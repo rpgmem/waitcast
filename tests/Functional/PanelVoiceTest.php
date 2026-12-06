@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Devices\Page;
+use WaitCast\Follow\Qr;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Settings;
@@ -89,9 +90,12 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Tap to turn on the sound', $html );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-voice', $html );
 		self::assertSame( array( 'waitcast-panel' ), wp_scripts()->registered['waitcast-panel-voice']->deps );
-		// The content player (#34) follows the panel too, beside the media layer.
+		// The content player (#34) follows the panel too, beside the media
+		// layer, and draws a post's code (#100) through the QR script.
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-content', $html );
-		self::assertSame( array( 'waitcast-panel' ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		self::assertSame( array( 'waitcast-panel', Qr::HANDLE ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		self::assertStringContainsString( Plugin::url() . 'assets/js/qr', $html );
+		self::assertStringContainsString( '<template data-waitcast-post>', $html );
 		self::assertStringContainsString( 'data-waitcast-media', $html );
 
 		$data = (string) wp_scripts()->get_data( 'waitcast-panel-voice', 'data' );

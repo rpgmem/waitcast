@@ -60,6 +60,11 @@ final class Media {
 	public const PAGE_SECONDS = 30;
 
 	/**
+	 * How long each post of a posts item shows by default (#100).
+	 */
+	public const POST_SECONDS = 15;
+
+	/**
 	 * The MIME types each kind accepts.
 	 */
 	public const TYPES = array(
@@ -232,7 +237,10 @@ final class Media {
 		if ( is_int( $item['duration'] ?? null ) ) {
 			return $item['duration'];
 		}
-		return ContentItems::KIND_PAGE === $item['kind'] ? self::PAGE_SECONDS : self::IMAGE_SECONDS;
+		return array(
+			ContentItems::KIND_PAGE => self::PAGE_SECONDS,
+			ContentItems::KIND_POST => self::POST_SECONDS,
+		)[ $item['kind'] ] ?? self::IMAGE_SECONDS;
 	}
 
 	/**

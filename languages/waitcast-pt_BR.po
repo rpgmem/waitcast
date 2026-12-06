@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 18:29+0000\n"
+"POT-Creation-Date: 2026-12-06 18:36+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -664,7 +664,7 @@ msgstr "menos de 1 min"
 msgid "—"
 msgstr "—"
 
-#: src/console/shortcode.php:138 src/devices/page.php:238
+#: src/console/shortcode.php:138 src/devices/page.php:240
 #: templates/console.php:137
 msgid "Priority"
 msgstr "Prioritário"
@@ -703,55 +703,55 @@ msgstr "Sua sessão terminou. Entre de novo para continuar."
 msgid "Ticket %s is waiting"
 msgstr "Senha %s aguardando"
 
-#: src/content/media.php:91
+#: src/content/media.php:96
 msgid "The file is not in the Media Library."
 msgstr "O arquivo não está na Biblioteca de Mídia."
 
-#: src/content/media.php:97
+#: src/content/media.php:102
 msgid "An image must be a JPG, PNG or WebP file."
 msgstr "Uma imagem precisa ser um arquivo JPG, PNG ou WebP."
 
-#: src/content/media.php:98
+#: src/content/media.php:103
 msgid "A video must be an MP4 file."
 msgstr "Um vídeo precisa ser um arquivo MP4."
 
-#: src/content/media.php:99
+#: src/content/media.php:104
 msgid "Music must be an MP3 or M4A file."
 msgstr "A música precisa ser um arquivo MP3 ou M4A."
 
 #. translators: %s: the largest size allowed, such as "2 MB".
 #. translators: %s: the largest size allowed, such as "15 MB".
-#: src/content/media.php:114 src/content/media.php:250
+#: src/content/media.php:119 src/content/media.php:258
 #, php-format
 msgid "The file is larger than %s."
 msgstr "O arquivo é maior que %s."
 
 #. translators: %s: the largest size a panel downloads, such as "2 MB".
-#: src/content/media.php:256
+#: src/content/media.php:264
 #, php-format
 msgid "No version of this image is %s or smaller, so a panel could not download it. Save it at a lower quality, or let WordPress make its smaller sizes."
 msgstr "Nenhuma versão desta imagem tem %s ou menos, então um painel não conseguiria baixá-la. Salve-a com qualidade menor ou deixe o WordPress gerar os tamanhos menores."
 
-#: src/content/media.php:282
+#: src/content/media.php:290
 msgid "This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264."
 msgstr "Este vídeo é HEVC (H.265), que muitos painéis não reproduzem. Exporte-o como MP4 com H.264."
 
-#: src/content/media.php:285
+#: src/content/media.php:293
 msgid "This video could not be read as H.264. Export it as MP4 with H.264 and AAC."
 msgstr "Não foi possível ler este vídeo como H.264. Exporte-o como MP4 com H.264 e AAC."
 
 #. translators: %d: the longest video allowed, in seconds.
-#: src/content/media.php:290
+#: src/content/media.php:298
 #, php-format
 msgid "A video can last up to %d seconds."
 msgstr "Um vídeo pode durar até %d segundos."
 
-#: src/content/media.php:294
+#: src/content/media.php:302
 msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr "Um vídeo pode ter até 1080p (1920×1080 ou 1080×1920)."
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:165
-#: src/model/desks.php:187 src/rest/content-controller.php:307
+#: src/model/desks.php:187 src/rest/content-controller.php:322
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -794,104 +794,104 @@ msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:236
+#: src/devices/page.php:238
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:237 templates/admin/location.php:50
+#: src/devices/page.php:239 templates/admin/location.php:50
 #: templates/admin/location.php:99 templates/console.php:136
 msgid "General"
 msgstr "Geral"
 
-#: src/devices/page.php:239
+#: src/devices/page.php:241
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:241 templates/follow.php:58
+#: src/devices/page.php:243 templates/follow.php:58
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:242 templates/follow.php:52
+#: src/devices/page.php:244 templates/follow.php:52
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:243 templates/follow.php:53
+#: src/devices/page.php:245 templates/follow.php:53
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:245 templates/follow.php:55
+#: src/devices/page.php:247 templates/follow.php:55
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:247
+#: src/devices/page.php:249
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:249
+#: src/devices/page.php:251
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:250 src/queue/ticket-service.php:90
+#: src/devices/page.php:252 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:251
+#: src/devices/page.php:253
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:252
+#: src/devices/page.php:254
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:253 src/issuer/issuer.php:128
+#: src/devices/page.php:255 src/issuer/issuer.php:128
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:254
+#: src/devices/page.php:256
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:255 src/issuer/issuer.php:121 src/issuer/issuer.php:214
+#: src/devices/page.php:257 src/issuer/issuer.php:121 src/issuer/issuer.php:214
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:256
+#: src/devices/page.php:258
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:258
+#: src/devices/page.php:260
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
 
-#: src/devices/page.php:259
+#: src/devices/page.php:261
 msgid "Reading the booking…"
 msgstr "Lendo o agendamento…"
 
-#: src/devices/page.php:260
+#: src/devices/page.php:262
 msgid "The booking could not be read. Try again."
 msgstr "Não foi possível ler o agendamento. Tente de novo."
 
-#: src/devices/page.php:261
+#: src/devices/page.php:263
 msgid "Point the camera at the QR code on your booking."
 msgstr "Aponte a câmera para o QR code do seu agendamento."
 
-#: src/devices/page.php:262
+#: src/devices/page.php:264
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr "Não foi possível abrir a câmera. Aproxime o código do leitor."
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:264
+#: src/devices/page.php:266
 #, php-format
 msgid "Booking: %s"
 msgstr "Agendamento: %s"
@@ -1069,6 +1069,14 @@ msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de
 #: src/queue/ticket-service.php:420
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
+
+#. translators: %d: how many of the latest posts play.
+#: src/rest/content-controller.php:288
+#, php-format
+msgid "The latest %d post"
+msgid_plural "The latest %d posts"
+msgstr[0] "Post mais recente: %d"
+msgstr[1] "Posts mais recentes: %d"
 
 #: src/rest/follow-controller.php:68
 msgid "This ticket can no longer be followed. A ticket is followed on the day it was issued."
@@ -2752,6 +2760,14 @@ msgstr "Na fila: %1$s geral · %2$s prioritária"
 #: templates/panel/part-offline.php:18
 msgid "No connection — tell the operator"
 msgstr "Sem conexão — avise o operador"
+
+#: templates/panel/part-post.php:26
+msgid "Read on your phone"
+msgstr "Leia no celular"
+
+#: templates/panel/part-post.php:27
+msgid "Point the camera at the code"
+msgstr "Aponte a câmera para o código"
 
 #: templates/panel/part-previous.php:16
 msgid "Previous"

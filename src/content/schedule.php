@@ -22,11 +22,14 @@ use WaitCast\Model\ContentItems;
  * is left out rather than handed to a device that could not play it. Pages
  * carry no size: they show live and are not downloaded. An image carries
  * its versions in `sources` (#98), and its `url` and `bytes` are the largest
- * of them, so the total is what a panel could download at most.
+ * of them, so the total is what a panel could download at most. A posts
+ * item is one entry per post, of kind `post`, with its `post` id and the
+ * `card` it draws ({@see Posts}).
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Source from Media
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null, sources?: list<Source>}
+ * @phpstan-import-type Card from Posts
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -48,6 +51,14 @@ final class Schedule {
 		$music  = array();
 		$bytes  = 0;
 		foreach ( self::items( (int) $device['location_id'], (int) $device['id'], $day ) as $item ) {
+			if ( ContentItems::KIND_POST === $item['kind'] ) {
+				// A posts item plays as one card per post (#100).
+				foreach ( Posts::entries( $item, self::window( $item ) ) as $entry ) {
+					$bytes   += $entry['bytes'];
+					$visual[] = $entry;
+				}
+				continue;
+			}
 			$entry = self::entry( $item, $day );
 			if ( null === $entry ) {
 				continue;
@@ -94,6 +105,20 @@ final class Schedule {
 	}
 
 	/**
+	 * An item's time window as the device reads it, `HH:MM` or null.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @phpstan-param Item $item
+	 * @return array{from: string|null, to: string|null}
+	 */
+	private static function window( array $item ): array {
+		return array(
+			'from' => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
+			'to'   => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
+		);
+	}
+
+	/**
 	 * One item as the device takes it, or null when its file cannot play.
 	 *
 	 * @param array<string, mixed> $item The item.
@@ -102,10 +127,7 @@ final class Schedule {
 	 * @return Entry|null
 	 */
 	private static function entry( array $item, string $day ): ?array {
-		$window = array(
-			'from' => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
-			'to'   => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
-		);
+		$window = self::window( $item );
 		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
 			return array(
 				'id'      => $item['id'],

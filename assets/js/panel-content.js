@@ -32,6 +32,9 @@
  * video and the music stop where they are, no item advances, and when it
  * leaves the next item plays and the music goes on, unless a call holds it.
  *
+ * A posts item (#100) is one entry per post, drawn as a card from the
+ * page's post template, with its image downloaded like an image's.
+ *
  * The device's health carries `cache_bytes` and `pending_items`, through
  * the device controller's `report()`.
  */
@@ -136,7 +139,8 @@
 		var limit = Number( manifest.limit ) || 0;
 		var used = 0;
 		return ( manifest.items || [] ).concat( manifest.music || [] ).filter( function ( entry ) {
-			return 'page' !== entry.kind;
+			// A page shows live, and a post without an image has no file.
+			return 'page' !== entry.kind && !! entry.url;
 		} ).map( function ( entry ) {
 			var fits = limit <= 0 || used + entry.bytes <= limit;
 			if ( fits ) {
@@ -154,6 +158,7 @@
 	 * @param {Object}  env.config   The panel's page data (timezone).
 	 * @param {Object}  env.device   The device controller.
 	 * @param {Function} env.fetch   fetch().
+	 * @param {Function} [env.qr]    `WaitCast.qr()`, which draws a post's code.
 	 * @return {Object} The player.
 	 */
 	function createContent( env ) {
@@ -350,6 +355,10 @@
 			if ( ! inWindow( entry, time ) ) {
 				return false;
 			}
+			if ( 'post' === entry.kind && ! entry.url ) {
+				// A card without an image needs neither a file nor a connection.
+				return true;
+			}
 			if ( 'page' === entry.kind || ! caches ) {
 				return ! offline;
 			}
@@ -414,8 +423,9 @@
 				idle();
 				return;
 			}
+			// A posts item is one entry per post, which share the item's id.
 			var at = shown ? list.findIndex( function ( entry ) {
-				return entry.id === shown.id;
+				return entry.id === shown.id && ( entry.post || 0 ) === ( shown.post || 0 );
 			} ) : -1;
 			show( list[ ( at + 1 ) % list.length ] );
 		}
@@ -447,9 +457,17 @@
 				timers.item = win.setTimeout( advance, seconds );
 				return;
 			}
+			if ( 'post' === entry.kind && ! entry.url ) {
+				post( entry, '', seconds );
+				return;
+			}
 			source( entry ).then( function ( url ) {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
+					return;
+				}
+				if ( url && 'post' === entry.kind ) {
+					post( entry, url, seconds );
 					return;
 				}
 				if ( ! url ) {
@@ -480,6 +498,96 @@
 				place( img, url );
 				timers.item = win.setTimeout( advance, seconds );
 			} );
+		}
+
+		/**
+		 * Draw a post's card (#100) from the page's `<template
+		 * data-waitcast-post>`, which holds every string: the text of each
+		 * `data-wc-post` element, the code of the post's short address, a dot
+		 * per post of its item, and the image when it has one. What the item
+		 * does not show is removed.
+		 *
+		 * @param {Object} entry   The post's entry.
+		 * @param {string} url     The image's address, empty for none.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function post( entry, url, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-post]' );
+			var card = entry.card || {};
+			if ( ! template ) {
+				revoke( url );
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = template.content.firstElementChild.cloneNode( true );
+			function part( name ) {
+				return root.querySelector( '[data-wc-post="' + name + '"]' );
+			}
+			function fill( name, text ) {
+				var el = part( name );
+				if ( ! el ) {
+					return;
+				}
+				if ( text ) {
+					el.textContent = text;
+				} else {
+					el.remove();
+				}
+			}
+			fill( 'title', card.title || entry.title || '' );
+			fill( 'excerpt', card.excerpt );
+			fill( 'category', card.category );
+			fill( 'date', card.date );
+			fill( 'address', card.address );
+			if ( ! card.category && ! card.date ) {
+				fill( 'meta', '' );
+			}
+			var qr = part( 'qr' );
+			var code = card.link && env.qr ? env.qr( card.link ) : null;
+			if ( qr && code ) {
+				qr.appendChild( code );
+			} else if ( qr ) {
+				qr.remove();
+			}
+			var dots = part( 'dots' );
+			if ( dots && card.count > 1 ) {
+				for ( var i = 0; i < card.count; i++ ) {
+					var dot = doc.createElement( 'li' );
+					if ( i === card.index ) {
+						dot.className = 'is-current';
+					}
+					dots.appendChild( dot );
+				}
+			} else if ( dots ) {
+				dots.remove();
+			}
+			var image = part( 'image' );
+			if ( url && image ) {
+				var img = doc.createElement( 'img' );
+				img.alt = '';
+				img.src = url;
+				image.appendChild( img );
+			} else {
+				if ( image ) {
+					image.remove();
+				}
+				root.classList.add( 'is-text' );
+			}
+			inset();
+			place( root, url );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Keep a card clear of what a layout lays over the media: in layout
+		 * C the head and the band cover its top and bottom.
+		 */
+		function inset() {
+			var layout = media.closest ? media.closest( '.wc-panel-c' ) : null;
+			var head = layout ? layout.querySelector( '.wc-panel-head' ) : null;
+			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
+			media.style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0 ) + 'px' );
+			media.style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
 		}
 
 		function place( el, url ) {
@@ -832,6 +940,7 @@
 				config: root.waitcastPanel || {},
 				device: waitcast.device,
 				fetch: root.fetch.bind( root ),
+				qr: waitcast.qr,
 			} );
 			if ( waitcast.device.report ) {
 				waitcast.device.report( content.report );

@@ -70,6 +70,9 @@ final class Layouts {
 			include $file;
 			$out .= '<template data-waitcast-layout="' . esc_attr( $id ) . '">' . (string) ob_get_clean() . '</template>';
 		}
-		return $out;
+		// A post's card (#100), the same on every layout.
+		ob_start();
+		include Plugin::dir() . 'templates/panel/part-post.php';
+		return $out . '<template data-waitcast-post>' . (string) ob_get_clean() . '</template>';
 	}
 }
