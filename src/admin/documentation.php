@@ -50,13 +50,28 @@ final class Documentation {
 			),
 			'overview'     => array(
 				'title'  => __( 'Overview', 'waitcast' ),
-				'icon'   => 'logo',
+				'icon'   => 'home',
 				'screen' => Menu::OVERVIEW,
+			),
+			'tickets'      => array(
+				'title'  => __( 'Tickets', 'waitcast' ),
+				'icon'   => 'ticket',
+				'screen' => Menu::TICKETS,
+			),
+			'reports'      => array(
+				'title'  => __( 'Reports', 'waitcast' ),
+				'icon'   => 'chart',
+				'screen' => Menu::REPORTS,
 			),
 			'locations'    => array(
 				'title'  => __( 'Locations, queues and desks', 'waitcast' ),
-				'icon'   => 'map-pin',
+				'icon'   => 'building',
 				'screen' => Menu::LOCATIONS,
+			),
+			'console'      => array(
+				'title'  => __( 'The operator\'s console', 'waitcast' ),
+				'icon'   => 'user',
+				'screen' => Menu::CONSOLE,
 			),
 			'devices'      => array(
 				'title'  => __( 'Devices and panels', 'waitcast' ),
@@ -65,28 +80,13 @@ final class Documentation {
 			),
 			'content'      => array(
 				'title'  => __( 'Content', 'waitcast' ),
-				'icon'   => 'logo',
+				'icon'   => 'list',
 				'screen' => Menu::CONTENT,
 			),
 			'messages'     => array(
 				'title'  => __( 'Message on panels', 'waitcast' ),
 				'icon'   => 'megaphone',
 				'screen' => Menu::MESSAGES,
-			),
-			'console'      => array(
-				'title'  => __( 'The operator\'s console', 'waitcast' ),
-				'icon'   => 'users',
-				'screen' => Menu::CONSOLE,
-			),
-			'reports'      => array(
-				'title'  => __( 'Reports', 'waitcast' ),
-				'icon'   => 'chart',
-				'screen' => Menu::REPORTS,
-			),
-			'tickets'      => array(
-				'title'  => __( 'Tickets', 'waitcast' ),
-				'icon'   => 'ticket',
-				'screen' => Menu::TICKETS,
 			),
 			'settings'     => array(
 				'title'  => __( 'Settings', 'waitcast' ),
@@ -105,6 +105,40 @@ final class Documentation {
 				'screen' => '',
 			),
 		);
+	}
+
+	/**
+	 * The quick navigation, in the topics' order: a topic of its own is a
+	 * leaf; the topics of the WaitCast page's sections gather under the
+	 * menu group of the section they document, as Free Form Certificate's
+	 * documentation follows its menu.
+	 *
+	 * @return list<array{group: string, title: string, topics: list<string>}>
+	 */
+	public static function tree(): array {
+		$groups = Menu::groups();
+		$tree   = array();
+		foreach ( self::topics() as $topic => $info ) {
+			$group = '' === $info['screen'] ? '' : Menu::sections()[ $info['screen'] ]['group'];
+			$last  = count( $tree ) - 1;
+			if ( '' !== $group && $last >= 0 && $group === $tree[ $last ]['group'] ) {
+				$tree[ $last ]['topics'][] = $topic;
+				continue;
+			}
+			$tree[] = array(
+				'group'  => $group,
+				'title'  => '' === $group ? '' : $groups[ $group ],
+				'topics' => array( $topic ),
+			);
+		}
+		return $tree;
+	}
+
+	/**
+	 * The search over the topics.
+	 */
+	public static function enqueue(): void {
+		wp_enqueue_script( 'waitcast-admin-docs', Plugin::asset( 'js/admin-docs.js' ), array(), Plugin::assetVersion( 'js/admin-docs.js' ), true );
 	}
 
 	/**
@@ -195,6 +229,7 @@ final class Documentation {
 		}
 		$steps  = self::steps();
 		$topics = self::topics();
+		$tree   = self::tree();
 		require Plugin::dir() . 'templates/admin/documentation.php';
 	}
 }

@@ -204,6 +204,7 @@
 	font-size: 13px;
 	font-weight: 600;
 	line-height: 1;
+	text-decoration: none;
 	cursor: pointer;
 }
 
@@ -626,6 +627,22 @@
 .wc-section-title {
 	margin: 0;
 	font-size: 1.3em;
+}
+
+/* Cards printed straight in a section stack with the layout's gap. */
+.wc-section > .wc-admin-card + .wc-admin-card {
+	margin-top: 16px;
+}
+
+/* A field never runs past its card: core's `.regular-text` is 25em, wider
+   than the side column. */
+.wc-admin-card input.regular-text,
+.wc-admin-card input[type="text"],
+.wc-admin-card input[type="url"],
+.wc-admin-card input[type="search"],
+.wc-admin-card textarea {
+	max-width: 100%;
+	box-sizing: border-box;
 }
 
 .wc-admin-subtabs {
@@ -1102,12 +1119,105 @@
 	margin-bottom: 0;
 }
 
-.wc-docs-contents {
-	margin: 0;
+/* The quick navigation, as Free Form Certificate's documentation draws it:
+   a search box, then a tree that follows the WaitCast menu's groups. */
+.wc-docs-nav {
+	max-height: calc(100vh - 64px);
+	overflow-y: auto;
 }
 
-.wc-docs-contents li {
-	margin-bottom: 6px;
+.wc-docs-search {
+	width: 100%;
+	max-width: 100%;
+	margin-bottom: 12px;
+	box-sizing: border-box;
+}
+
+.wc-docs-tree,
+.wc-docs-sublist {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-docs-tree li {
+	margin: 2px 0;
+}
+
+.wc-docs-sublist {
+	margin: 2px 0 4px 10px;
+	padding-left: 10px;
+	border-left: 1px solid var(--wc-admin-line);
+}
+
+.wc-docs-tree a,
+.wc-docs-branch summary {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 10px;
+	border-radius: 6px;
+	color: var(--wc-admin-accent);
+	font-weight: 500;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.wc-docs-branch summary {
+	color: var(--wc-admin-ink);
+	font-weight: 600;
+	list-style: none;
+}
+
+.wc-docs-branch summary::-webkit-details-marker {
+	display: none;
+}
+
+.wc-docs-tree .waitcast-icon {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}
+
+.wc-docs-tree a .waitcast-icon {
+	color: var(--wc-admin-muted);
+}
+
+.wc-docs-branch summary .waitcast-icon {
+	transition: transform 0.15s ease;
+}
+
+.wc-docs-branch details[open] > summary .waitcast-icon {
+	transform: rotate(90deg);
+}
+
+.wc-docs-tree a:hover,
+.wc-docs-tree a:focus-visible,
+.wc-docs-branch summary:hover,
+.wc-docs-branch summary:focus-visible {
+	background: var(--wc-admin-accent);
+	color: var(--wc-admin-accent-ink);
+}
+
+.wc-docs-tree a:hover .waitcast-icon,
+.wc-docs-tree a:focus-visible .waitcast-icon {
+	color: var(--wc-admin-accent-ink);
+}
+
+.wc-docs-tree li[hidden],
+.wc-docs [id^="waitcast-doc-"][hidden] {
+	display: none;
+}
+
+.wc-docs-none {
+	margin: 8px 10px 0;
+	color: var(--wc-admin-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wc-docs-branch summary .waitcast-icon {
+		transition: none;
+	}
 }
 
 /* Overview (#84). */

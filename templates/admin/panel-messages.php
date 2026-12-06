@@ -28,6 +28,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 $waitcast_post = admin_url( 'admin-post.php' );
 ?>
 <div class="wc-section">
+<h2 class="wc-admin-title wc-section-title">
+	<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+	<span><?php esc_html_e( 'Message on panels', 'waitcast' ); ?></span>
+</h2>
 <section class="wc-admin-card wc-panel-messages" id="waitcast-message" aria-labelledby="waitcast-message-title">
 	<h2 id="waitcast-message-title">
 		<?php echo Icons::svg( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

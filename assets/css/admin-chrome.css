@@ -1,8 +1,10 @@
 /**
  * WaitCast's mark in WordPress's own menu (#125), on every admin screen.
  *
- * The menu entry has no image of its own ("none"): the ticket drawing of the
- * icon registry is painted here as a mask in the menu's current colour, so it
+ * The menu entry has no image of its own ("none"): WaitCast's mark, the brand
+ * icon's ticket under broadcast waves (`Icons::brandMask()`, which a test
+ * holds this copy to), is painted here as a mask in the menu's current
+ * colour, so it
  * follows the admin colour scheme, the hover and the open state, as a
  * dashicon does. A stroke-only SVG handed to add_menu_page() would stay
  * black on the dark menu, which WordPress recolours only by fill.
@@ -15,5 +17,5 @@
 	margin: 7px auto 0;
 	padding: 0;
 	background-color: currentcolor;
-	mask: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z%22/%3E%3Cpath d=%22M14 7v2M14 11v2M14 15v2%22/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+	mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8.66%206.52a4.96%204.96%200%200%201%207.05%200M6%204.17a8.48%208.48%200%200%201%2012%200%22%2F%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%229.13%22%20r%3D%221.17%22%20fill%3D%22black%22%20stroke%3D%22none%22%2F%3E%3Cpath%20d%3D%22M3.66%2012.52h16.69a1.57%201.57%200%200%201%201.57%201.57v1.56a2.09%202.09%200%200%200%200%204.17v1.57a1.57%201.57%200%200%201-1.57%201.57H3.66a1.57%201.57%200%200%201-1.57-1.57v-1.57a2.09%202.09%200%200%200%200-4.17v-1.56a1.57%201.57%200%200%201%201.57-1.57z%22%2F%3E%3Cpath%20d%3D%22M10.96%2015.65h7.3M10.96%2018.78h4.69%22%2F%3E%3C%2Fsvg%3E") center / 20px 20px no-repeat;
 }

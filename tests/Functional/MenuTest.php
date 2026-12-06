@@ -7,6 +7,7 @@ namespace WaitCast\Tests\Functional;
 use WaitCast\Access\Roles;
 use WaitCast\Admin\Menu;
 use WaitCast\Content\Posts;
+use WaitCast\Icons;
 use WP_UnitTestCase;
 
 /**
@@ -110,6 +111,7 @@ final class MenuTest extends WP_UnitTestCase {
 		self::assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
 		self::assertMatchesRegularExpression( '/section=panels" class="is-current" aria-current="page">/', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[panel_names]"', $html, 'The open section prints beside the menu.' );
+		self::assertStringContainsString( Icons::brand(), $html, 'The page title carries the mark.' );
 	}
 
 	public function test_a_manager_sees_only_the_groups_with_sections(): void {
@@ -165,6 +167,7 @@ final class MenuTest extends WP_UnitTestCase {
 		self::assertTrue( wp_style_is( 'waitcast-admin-chrome' ) );
 		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/css/admin-chrome.css' );
 		self::assertStringContainsString( '#toplevel_page_' . Menu::SLUG . ' div.wp-menu-image::before', $css );
+		self::assertStringContainsString( 'mask: url("' . Icons::brandMask() . '")', $css, 'The menu paints the mark Icons holds.' );
 		self::assertTrue( is_file( dirname( __DIR__, 2 ) . '/assets/css/admin-chrome.min.css' ) );
 	}
 

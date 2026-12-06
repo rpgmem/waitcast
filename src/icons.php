@@ -163,6 +163,16 @@ final class Icons {
 	// ffc-icons:end -- the generated block ends here.
 
 	/**
+	 * WaitCast's own mark, the brand icon (`assets/img/brand/icon.svg`: a
+	 * ticket under the waves of a broadcast) redrawn in one colour on the
+	 * registry's 24-unit grid. It is the product's identity, not a meaning,
+	 * so it stays out of Free Form Certificate's registry and is never named
+	 * through svg(); it marks the plugin itself, in WordPress's menu and on
+	 * the WaitCast page's title.
+	 */
+	public const BRAND = '<path d="M8.66 6.52a4.96 4.96 0 0 1 7.05 0M6 4.17a8.48 8.48 0 0 1 12 0"/><circle cx="12" cy="9.13" r="1.17" fill="currentColor" stroke="none"/><path d="M3.66 12.52h16.69a1.57 1.57 0 0 1 1.57 1.57v1.56a2.09 2.09 0 0 0 0 4.17v1.57a1.57 1.57 0 0 1-1.57 1.57H3.66a1.57 1.57 0 0 1-1.57-1.57v-1.57a2.09 2.09 0 0 0 0-4.17v-1.56a1.57 1.57 0 0 1 1.57-1.57z"/><path d="M10.96 15.65h7.3M10.96 18.78h4.69"/>';
+
+	/**
 	 * Whether a name draws an icon.
 	 *
 	 * @param string $name Icon name.
@@ -183,5 +193,24 @@ final class Icons {
 			return '';
 		}
 		return '<svg class="' . esc_attr( trim( 'waitcast-icon ' . $classes ) ) . '" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . self::PATHS[ $name ] . '</svg>';
+	}
+
+	/**
+	 * WaitCast's mark as inline SVG, in the text's colour, hidden from
+	 * assistive technology like any icon.
+	 *
+	 * @param string $classes Extra classes.
+	 */
+	public static function brand( string $classes = '' ): string {
+		return '<svg class="' . esc_attr( trim( 'waitcast-icon waitcast-brand ' . $classes ) ) . '" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . self::BRAND . '</svg>';
+	}
+
+	/**
+	 * The mark as the data address `assets/css/admin-chrome.css` paints as a
+	 * mask: black on transparent, because a mask reads only the alpha.
+	 */
+	public static function brandMask(): string {
+		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . str_replace( 'currentColor', 'black', self::BRAND ) . '</svg>';
+		return 'data:image/svg+xml,' . rawurlencode( $svg );
 	}
 }
