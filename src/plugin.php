@@ -79,6 +79,8 @@ final class Plugin {
 		Console\Session::register();
 		// The console as an app screen, when Site PWA asks (#66).
 		Console\AppScreen::register();
+		// The app's notices for a ticket tied to an account (#68).
+		Push\Reinforcement::register();
 
 		// The page an issuer or a panel opens, and the one a person follows a
 		// ticket on.
