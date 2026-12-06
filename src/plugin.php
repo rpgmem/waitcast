@@ -72,6 +72,7 @@ final class Plugin {
 		Rest\DevicesController::register();
 		Rest\IssuerController::register();
 		Rest\ConsoleController::register();
+		Rest\PanelController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
 

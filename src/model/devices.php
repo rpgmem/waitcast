@@ -21,7 +21,7 @@ use WaitCast\Database\TableRepository;
  * the requests already in flight. Every change of token goes through a
  * conditional update here, so two overlapping requests cannot both rotate.
  *
- * @phpstan-type Device array{id: int, location_id: int, kind: string, label: string, token_hash: string, next_token_hash: string|null, previous_token_hash: string|null, rotated_at: int, paired_by: int|null, paired_at: int, revoked_at: int|null, revoked_by: int|null, last_seen_at: int|null, health: string|null}
+ * @phpstan-type Device array{id: int, location_id: int, kind: string, label: string, token_hash: string, next_token_hash: string|null, previous_token_hash: string|null, rotated_at: int, paired_by: int|null, paired_at: int, revoked_at: int|null, revoked_by: int|null, last_seen_at: int|null, health: string|null, settings: string|null}
  */
 final class Devices extends TableRepository {
 
@@ -94,6 +94,12 @@ final class Devices extends TableRepository {
 		'health'              => array(
 			'type'    => 'string',
 			'max'     => 1000,
+			'null'    => true,
+			'default' => null,
+		),
+		'settings'            => array(
+			'type'    => 'string',
+			'max'     => 2000,
 			'null'    => true,
 			'default' => null,
 		),

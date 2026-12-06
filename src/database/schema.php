@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 4;
+	public const REVISION = 5;
 
 	public const LOCATIONS   = 'waitcast_locations';
 	public const HOURS       = 'waitcast_location_hours';
@@ -174,12 +174,14 @@ finished_at bigint(20) unsigned DEFAULT NULL,
 recalled_at bigint(20) unsigned DEFAULT NULL,
 forwarded_from bigint(20) unsigned DEFAULT NULL,
 forwarded tinyint(1) NOT NULL DEFAULT 0,
+changed_at bigint(20) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 UNIQUE KEY location_day_number (location_id,day,number),
 KEY waiting (queue_id,status,forwarded,type,issued_at),
 KEY service_name (service_id,name_hash),
-KEY day (day)
+KEY day (day),
+KEY board (location_id,day,changed_at)
 ) $collate;",
 			"CREATE TABLE {$t[self::DAILY_STATS]} (
 day date NOT NULL,
@@ -210,6 +212,7 @@ revoked_at bigint(20) unsigned DEFAULT NULL,
 revoked_by bigint(20) unsigned DEFAULT NULL,
 last_seen_at bigint(20) unsigned DEFAULT NULL,
 health text DEFAULT NULL,
+settings text DEFAULT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 KEY next_token_hash (next_token_hash),

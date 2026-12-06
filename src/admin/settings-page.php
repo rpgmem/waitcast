@@ -78,7 +78,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int}
+	 * @return array{seen_interval: int, issue_rate: int, panel_names: bool}
 	 */
 	public static function sanitize( mixed $values ): array {
 		return Settings::sanitize( is_array( $values ) ? array_merge( Settings::all(), $values ) : Settings::all() );
