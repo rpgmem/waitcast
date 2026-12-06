@@ -128,6 +128,7 @@ final class Plugin {
 	 * source when `SCRIPT_DEBUG` is on.
 	 *
 	 * @param string $path Path under `assets/`, of the readable source (`js/device.js`).
+	 * @return non-empty-string
 	 */
 	public static function asset( string $path ): string {
 		return self::url() . 'assets/' . self::served( $path );
