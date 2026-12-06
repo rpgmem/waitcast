@@ -100,9 +100,14 @@ final class ContentController {
 				'callback'            => array( self::class, 'capture' ),
 				'permission_callback' => array( self::class, 'canManage' ),
 				'args'                => array(
-					'page' => array(
+					'page'     => array(
 						'type'    => 'string',
 						'default' => '',
+					),
+					'replaces' => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
 					),
 				),
 			)
@@ -281,6 +286,11 @@ final class ContentController {
 	 * `page` the page's address, which names it. Answers the attachment and
 	 * its preview address, for the item's card picture.
 	 *
+	 * `replaces` names the capture the form showed before this one, not yet
+	 * saved: once the new one is kept, the old one is let go if this manager
+	 * made it and nothing shows it ({@see Capture::release()}), so capturing
+	 * again does not leave the earlier tries in the Media Library.
+	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
@@ -288,6 +298,10 @@ final class ContentController {
 		$id = Capture::save( (string) $request->get_body(), (string) $request->get_header( 'content_type' ), (string) $request['page'] );
 		if ( $id instanceof WP_Error ) {
 			return $id;
+		}
+		$replaces = (int) $request['replaces'];
+		if ( $replaces > 0 && get_current_user_id() === (int) get_post_field( 'post_author', $replaces ) ) {
+			Capture::release( $replaces );
 		}
 		return DevicesController::private(
 			array(
@@ -299,7 +313,8 @@ final class ContentController {
 	}
 
 	/**
-	 * Remove an item. The file stays in the Media Library.
+	 * Remove an item. Its file stays in the Media Library; a capture its card
+	 * showed is let go ({@see ContentItems::delete()}).
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request

@@ -599,7 +599,17 @@
 			return devices.getDisplayMedia( { video: true, audio: false } ).then( function ( stream ) {
 				return frameOf( stream );
 			} ).then( function ( blob ) {
-				var address = config.rest + 'content/capture' + ( item.url ? '?page=' + encodeURIComponent( item.url ) : '' );
+				// The picture the form shows now, unsaved or not: the site lets
+				// it go when it is an earlier capture nothing shows (#160).
+				var replaces = Number( form.elements.namedItem( 'card_image' ).value ) || 0;
+				var query = [];
+				if ( item.url ) {
+					query.push( 'page=' + encodeURIComponent( item.url ) );
+				}
+				if ( replaces > 0 ) {
+					query.push( 'replaces=' + replaces );
+				}
+				var address = config.rest + 'content/capture' + ( query.length ? '?' + query.join( '&' ) : '' );
 				return env.fetch( address, {
 					method: 'POST',
 					headers: { Accept: 'application/json', 'X-WP-Nonce': config.nonce, 'Content-Type': blob.type || 'image/jpeg' },
