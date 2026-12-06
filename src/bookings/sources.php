@@ -35,15 +35,16 @@ use WP_Error;
  * - `resolve( string $scanned, int $now )` returns null when the scanned
  *   text is not the source's, a WP_Error whose message the issuer shows
  *   when it is but cannot be used, or the booking:
- *   `array{ref: string, name: string, calendar: string, day: string}`,
- *   `day` being `Y-m-d` in the site's timezone.
+ *   `array{ref: string, name: string, calendar: string, day: string, user?: int}`,
+ *   `day` being `Y-m-d` in the site's timezone and `user`, optional, the
+ *   booked person's account, which gives the ticket its push notices.
  * - `attended( string $ref )` is told when the ticket born from the
  *   booking is finished.
  *
  * The contract is documented in docs/bookings.md.
  *
  * @phpstan-type Source array{id: string, label: string, calendars: callable, resolve: callable, attended: callable}
- * @phpstan-type Booking array{source: string, ref: string, name: string, calendar: string, day: string}
+ * @phpstan-type Booking array{source: string, ref: string, name: string, calendar: string, day: string, user: int|null}
  */
 final class Sources {
 
@@ -213,6 +214,7 @@ final class Sources {
 		$calendar = is_scalar( $found['calendar'] ?? null ) ? (string) $found['calendar'] : '';
 		$name     = is_string( $found['name'] ?? null ) ? trim( sanitize_text_field( $found['name'] ) ) : '';
 		$day      = is_string( $found['day'] ?? null ) ? $found['day'] : '';
+		$user     = self::account( $found['user'] ?? null );
 		$date     = \DateTimeImmutable::createFromFormat( '!Y-m-d', $day );
 		if ( 1 !== preg_match( self::REF_PATTERN, $ref ) || 1 !== preg_match( self::REF_PATTERN, $calendar ) || '' === $name || false === $date || $date->format( 'Y-m-d' ) !== $day ) {
 			return null;
@@ -223,7 +225,22 @@ final class Sources {
 			'name'     => $name,
 			'calendar' => $calendar,
 			'day'      => $day,
+			'user'     => $user,
 		);
+	}
+
+	/**
+	 * The account a booking belongs to (#111): an existing user's id, as an
+	 * integer or a string of digits; anything else means no account, never
+	 * a refusal, because the account only adds the push notices.
+	 *
+	 * @param mixed $user What the source answered.
+	 */
+	private static function account( mixed $user ): ?int {
+		if ( is_string( $user ) && ctype_digit( $user ) ) {
+			$user = (int) $user;
+		}
+		return is_int( $user ) && $user > 0 && false !== get_userdata( $user ) ? $user : null;
 	}
 
 	/**

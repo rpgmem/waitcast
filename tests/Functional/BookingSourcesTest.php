@@ -17,6 +17,7 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Push\Reinforcement;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
@@ -47,6 +48,13 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 	 */
 	public static array $attended = array();
 
+	/**
+	 * Keys the fake source adds to its default booking, such as `user`.
+	 *
+	 * @var array<string, mixed>
+	 */
+	public static array $extra = array();
+
 	private int $location;
 	private int $queue;
 	private int $service;
@@ -55,6 +63,7 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		self::$attended = array();
+		self::$extra    = array();
 		Sources::reset();
 		add_action( Sources::ACTION, array( self::class, 'register' ), 10, 2 );
 		do_action( 'rest_api_init', rest_get_server() );
@@ -144,7 +153,7 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 	 *
 	 * @param string $scanned The text read.
 	 * @param int    $now     The moment.
-	 * @return array<string, string>|WP_Error|null
+	 * @return array<string, mixed>|WP_Error|null
 	 */
 	public static function resolve( string $scanned, int $now ): array|WP_Error|null {
 		if ( ! str_starts_with( $scanned, 'fake:' ) ) {
@@ -186,7 +195,7 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 					'day'      => $today,
 				);
 			default:
-				return array(
+				return self::$extra + array(
 					'ref'      => '42',
 					'name'     => '  Maria <i>Aparecida</i> Silva ',
 					'calendar' => '7',
@@ -531,5 +540,61 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 		Sources::reset();
 		Services::update( $this->service, array( 'booking_calendar' => '' ) );
 		self::assertStringNotContainsString( '[booking_calendar]', $render() );
+	}
+
+	/**
+	 * The account of the ticket born from `fake:ok`.
+	 */
+	private function issuedAccount(): ?int {
+		self::assertSame( 201, $this->take( $this->token(), 'fake:ok' )->get_status() );
+		global $wpdb;
+		$user = $wpdb->get_var( $wpdb->prepare( 'SELECT user_id FROM %i WHERE source_ref = %s', Schema::table( Schema::TICKETS ), 'fake:42' ) );
+		return null === $user ? null : (int) $user;
+	}
+
+	public function test_a_booking_without_an_account_issues_a_ticket_without_one(): void {
+		self::assertNull( Sources::resolve( 'fake:ok', time() )['user'] );
+		self::assertNull( $this->issuedAccount() );
+	}
+
+	public function test_a_booking_that_names_an_account_gives_it_to_the_ticket(): void {
+		$user        = self::factory()->user->create();
+		self::$extra = array( 'user' => $user );
+		self::assertSame( $user, Sources::resolve( 'fake:ok', time() )['user'] );
+		self::assertSame( $user, $this->issuedAccount() );
+	}
+
+	public function test_an_account_given_as_digits_is_read_as_its_id(): void {
+		$user        = self::factory()->user->create();
+		self::$extra = array( 'user' => (string) $user );
+		self::assertSame( $user, Sources::resolve( 'fake:ok', time() )['user'] );
+	}
+
+	public function test_an_account_that_is_not_one_is_dropped_and_the_booking_still_works(): void {
+		foreach ( array( 0, -3, '0', '12a', ' 5', 1.0, true, array( 1 ), PHP_INT_MAX, 'fake-user' ) as $value ) {
+			self::$extra = array( 'user' => $value );
+			$booking     = Sources::resolve( 'fake:ok', time() );
+			self::assertIsArray( $booking, 'the booking is read: ' . wp_json_encode( $value ) );
+			self::assertNull( $booking['user'], 'no account from ' . wp_json_encode( $value ) );
+		}
+		self::$extra = array( 'user' => PHP_INT_MAX );
+		self::assertNull( $this->issuedAccount() );
+	}
+
+	public function test_the_ticket_of_a_booked_account_gets_its_call_notice(): void {
+		$sent = array();
+		add_action(
+			'site_pwa_push',
+			static function ( $users, $message, $kind ) use ( &$sent ): void {
+				$sent[] = array( $users, $kind );
+			},
+			10,
+			3
+		);
+		$user        = self::factory()->user->create();
+		self::$extra = array( 'user' => $user );
+		$this->called( 'fake:ok' );
+		remove_all_actions( 'site_pwa_push' );
+		self::assertContains( array( $user, Reinforcement::KIND_CALLED ), $sent );
 	}
 }

@@ -40,16 +40,17 @@ add_action(
 | `resolve( $scanned, $now )` | the text read from the code, the moment (Unix UTC seconds) | `null` when the text is not yours; a `WP_Error` whose message the issuer shows when it is yours but cannot be used; or the booking |
 | `attended( $ref )` | the booking's reference | nothing; called when the ticket born from the booking is finished |
 
-A booking is `array{ ref: string, name: string, calendar: string, day: string }`:
+A booking is `array{ ref: string, name: string, calendar: string, day: string, user?: int }`:
 
 - `ref` and `calendar` match `[A-Za-z0-9_-]{1,40}`;
 - `name` is the booked person's name, as plain text;
-- `day` is the booking's date, `Y-m-d`, in the site's timezone.
+- `day` is the booking's date, `Y-m-d`, in the site's timezone;
+- `user`, optional, is the booked person's WordPress account, as an integer or a string of digits (#111). An account that does not exist, or any other value, reads as no account and the booking still works.
 
 An answer outside that shape, or a callable that throws, is read as "could not be read now"; it never breaks the issuer or the desk.
 
 ## What WaitCast does with it
 
 - **At the issuer** (`POST waitcast/v1/issuer/booking`), the code counts against the device's rate like a typed name. A booking for another day, or one that already has a ticket today (issued, called or finished), is refused. The answer is the name abbreviated, the location's active services, and the service linked to `<source>:<calendar>` when exactly one is; with none or several, the person chooses.
-- **Issuing** (`POST waitcast/v1/issuer/booking/ticket`) reads the code again, so the name and the reference are always the source's. The ticket's `source` is `booking` and its `source_ref` is `<source>:<ref>`.
+- **Issuing** (`POST waitcast/v1/issuer/booking/ticket`) reads the code again, so the name and the reference are always the source's. The ticket's `source` is `booking`, its `source_ref` is `<source>:<ref>`, and its account is `user`. With Site PWA, a ticket with an account gets the near and called notices on that person's app; a walk-in ticket has no account.
 - **At the desk**, finishing the ticket calls `attended( $ref )` once. Absent calls nothing, and the booking can take a ticket again the same day.
