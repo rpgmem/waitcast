@@ -140,6 +140,38 @@ final class DevicesRestTest extends WP_UnitTestCase {
 		self::assertSame( DeviceAuth::next( $token ), $me->get_headers()[ DeviceAuth::NEXT_HEADER ] );
 	}
 
+	public function test_a_device_reports_its_health_and_the_list_shows_it(): void {
+		$pair  = $this->call( 'POST', '/devices/pair', array( 'code' => $this->code() ) );
+		$token = (string) $pair->get_data()['token'];
+
+		$request = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/devices/health' );
+		$request->set_header( DeviceAuth::HEADER, $token );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( (string) wp_json_encode( array( 'version' => '0.0.1', 'fullscreen' => false ) ) );
+		$report = rest_get_server()->dispatch( $request );
+		self::assertSame( 200, $report->get_status() );
+		self::assertSame( '0.0.1', $report->get_data()['version'] );
+
+		wp_set_current_user( $this->admin );
+		$device = $this->call( 'GET', '/devices' )->get_data()[0];
+		self::assertTrue( $device['online'] );
+		self::assertNotNull( $device['last_seen_at'] );
+		self::assertContains( 'outdated', $device['warnings'] );
+		self::assertContains( 'not_fullscreen', $device['warnings'] );
+		self::assertArrayNotHasKey( 'token_hash', $device );
+
+		wp_set_current_user( 0 );
+		$refused = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/devices/health' );
+		self::assertSame( 401, rest_get_server()->dispatch( $refused )->get_status() );
+	}
+
+	public function test_any_device_request_records_it_as_seen(): void {
+		$pair = $this->call( 'POST', '/devices/pair', array( 'code' => $this->code() ) );
+		self::assertNull( Devices::find( (int) $pair->get_data()['device']['id'] )['last_seen_at'] );
+		$this->call( 'GET', '/devices/me', array(), array( DeviceAuth::HEADER => (string) $pair->get_data()['token'] ) );
+		self::assertNotNull( Devices::find( (int) $pair->get_data()['device']['id'] )['last_seen_at'] );
+	}
+
 	public function test_a_wrong_code_and_a_missing_token_are_refused(): void {
 		self::assertSame( 400, $this->call( 'POST', '/devices/pair', array( 'code' => 'ABCDEFGH' ) )->get_status() );
 		self::assertSame( 401, $this->call( 'GET', '/devices/me' )->get_status() );

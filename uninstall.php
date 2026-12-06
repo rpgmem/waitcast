@@ -32,6 +32,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $waitcast_table ) );
 	}
 	delete_option( 'waitcast_schema_revision' );
+	delete_option( 'waitcast_settings' );
 	// The pairing lockouts, one transient per address that sent a wrong code.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a hash cannot be listed any other way; they expire on their own where an object cache holds them.
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_pair_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_pair_' ) . '%' ) );

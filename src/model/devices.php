@@ -21,7 +21,7 @@ use WaitCast\Database\TableRepository;
  * the requests already in flight. Every change of token goes through a
  * conditional update here, so two overlapping requests cannot both rotate.
  *
- * @phpstan-type Device array{id: int, location_id: int, kind: string, label: string, token_hash: string, next_token_hash: string|null, previous_token_hash: string|null, rotated_at: int, paired_by: int|null, paired_at: int, revoked_at: int|null, revoked_by: int|null}
+ * @phpstan-type Device array{id: int, location_id: int, kind: string, label: string, token_hash: string, next_token_hash: string|null, previous_token_hash: string|null, rotated_at: int, paired_by: int|null, paired_at: int, revoked_at: int|null, revoked_by: int|null, last_seen_at: int|null, health: string|null}
  */
 final class Devices extends TableRepository {
 
@@ -86,6 +86,17 @@ final class Devices extends TableRepository {
 			'null'    => true,
 			'default' => null,
 		),
+		'last_seen_at'        => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'health'              => array(
+			'type'    => 'string',
+			'max'     => 1000,
+			'null'    => true,
+			'default' => null,
+		),
 	);
 
 	/**
@@ -120,6 +131,37 @@ final class Devices extends TableRepository {
 		$done = (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET previous_token_hash = token_hash, token_hash = next_token_hash, next_token_hash = NULL, rotated_at = %d WHERE id = %d AND next_token_hash = %s', Schema::table( self::TABLE ), $now, $id, $hash ) );
 		self::changed();
 		return 1 === $done;
+	}
+
+	/**
+	 * Record that a device was seen, unless it was within the interval. The
+	 * condition is in the update, so overlapping requests write once.
+	 *
+	 * @param int $id       Device id.
+	 * @param int $now      Unix UTC timestamp.
+	 * @param int $interval Seconds between two writes.
+	 */
+	public static function seen( int $id, int $now, int $interval ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a conditional write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET last_seen_at = %d WHERE id = %d AND ( last_seen_at IS NULL OR last_seen_at <= %d )', Schema::table( self::TABLE ), $now, $id, $now - $interval ) );
+		if ( $done ) {
+			self::changed();
+		}
+	}
+
+	/**
+	 * Store what a device reported about itself, which also means it was seen.
+	 *
+	 * @param int    $id     Device id.
+	 * @param string $health The report, as JSON.
+	 * @param int    $now    Unix UTC timestamp.
+	 */
+	public static function report( int $id, string $health, int $now ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET health = %s, last_seen_at = %d WHERE id = %d', Schema::table( self::TABLE ), $health, $now, $id ) );
+		self::changed();
 	}
 
 	/**

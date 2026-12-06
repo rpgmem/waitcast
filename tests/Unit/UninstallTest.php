@@ -25,6 +25,7 @@ final class UninstallTest extends TestCase {
 	 */
 	private const KNOWN = array(
 		'self::REVISION_OPTION' => \WaitCast\Database\Migrator::REVISION_OPTION,
+		'self::OPTION'          => \WaitCast\Settings::OPTION,
 	);
 
 	public function test_every_known_option_is_deleted(): void {
