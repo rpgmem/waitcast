@@ -9,12 +9,14 @@ declare(strict_types=1);
 
 namespace WaitCast;
 
+use WaitCast\Panel\Voice;
+
 /**
  * The settings that are not part of a location's configuration, in one
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, panel_names: bool}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, panel_names: bool, call_desk: string, call_alone: string, chime: string}
  */
 final class Settings {
 
@@ -46,6 +48,9 @@ final class Settings {
 			'seen_interval' => self::SEEN_INTERVAL_MIN,
 			'issue_rate'    => self::ISSUE_RATE_DEFAULT,
 			'panel_names'   => false,
+			'call_desk'     => '',
+			'call_alone'    => '',
+			'chime'         => '',
 		);
 	}
 
@@ -81,6 +86,9 @@ final class Settings {
 			'seen_interval' => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
 			'issue_rate'    => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
 			'panel_names'   => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
+			'call_desk'     => Voice::phrase( $values['call_desk'] ?? '' ),
+			'call_alone'    => Voice::phrase( $values['call_alone'] ?? '' ),
+			'chime'         => Voice::local( $values['chime'] ?? '' ),
 		);
 	}
 
@@ -104,6 +112,29 @@ final class Settings {
 	 */
 	public static function panelNames(): bool {
 		return self::all()['panel_names'];
+	}
+
+	/**
+	 * The phrase a panel speaks a call with a desk, or empty for the
+	 * translated default ({@see Voice::phrases()}).
+	 */
+	public static function callDesk(): string {
+		return self::all()['call_desk'];
+	}
+
+	/**
+	 * The phrase a panel speaks a call without a desk, or empty for the
+	 * default.
+	 */
+	public static function callAlone(): string {
+		return self::all()['call_alone'];
+	}
+
+	/**
+	 * The chime's address on this site, or empty for the drawn chime.
+	 */
+	public static function chime(): string {
+		return self::all()['chime'];
 	}
 
 	/**

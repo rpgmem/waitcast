@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Icons;
+use WaitCast\Panel\Voice;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Settings;
 
@@ -22,11 +23,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var array{seen_interval: int, issue_rate: int, panel_names: bool} $settings
+ * @var array{seen_interval: int, issue_rate: int, panel_names: bool, call_desk: string, call_alone: string, chime: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
 $waitcast_name  = Settings::OPTION;
+$waitcast_voice = Voice::phrases();
 ?>
 <div class="wrap waitcast-admin">
 	<h1 class="wc-admin-title">
@@ -69,6 +71,30 @@ $waitcast_name  = Settings::OPTION;
 						<?php esc_html_e( 'Show names on panels', 'waitcast' ); ?>
 					</label>
 					<p class="description"><?php esc_html_e( 'Panels show the ticket only. On, they also show the first name and the initials of the surnames ("Maria S. O."). Each panel can say otherwise.', 'waitcast' ); ?></p>
+				</div>
+
+				<h2>
+					<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Panel voice', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description">
+					<?php
+					/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
+					echo esc_html( sprintf( __( 'What a panel says when it calls a ticket. %1$s is the ticket\'s code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page.', 'waitcast' ), '{{ticket}}', '{{counter}}', '{{service}}' ) );
+					?>
+				</p>
+				<div class="wc-admin-field">
+					<label for="waitcast-call-desk"><?php esc_html_e( 'A call with a desk', 'waitcast' ); ?></label>
+					<input id="waitcast-call-desk" class="regular-text" type="text" maxlength="<?php echo esc_attr( (string) Voice::PHRASE_MAX ); ?>" name="<?php echo esc_attr( $waitcast_name ); ?>[call_desk]" value="<?php echo esc_attr( $settings['call_desk'] ); ?>" placeholder="<?php echo esc_attr( $waitcast_voice['desk'] ); ?>">
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-call-alone"><?php esc_html_e( 'A call without a desk', 'waitcast' ); ?></label>
+					<input id="waitcast-call-alone" class="regular-text" type="text" maxlength="<?php echo esc_attr( (string) Voice::PHRASE_MAX ); ?>" name="<?php echo esc_attr( $waitcast_name ); ?>[call_alone]" value="<?php echo esc_attr( $settings['call_alone'] ); ?>" placeholder="<?php echo esc_attr( $waitcast_voice['alone'] ); ?>">
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-chime"><?php esc_html_e( 'Chime (address of an audio file)', 'waitcast' ); ?></label>
+					<input id="waitcast-chime" class="regular-text" type="url" name="<?php echo esc_attr( $waitcast_name ); ?>[chime]" value="<?php echo esc_attr( $settings['chime'] ); ?>" placeholder="<?php echo esc_attr( home_url( '/wp-content/uploads/chime.mp3' ) ); ?>">
+					<p class="description"><?php esc_html_e( 'An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime.', 'waitcast' ); ?></p>
 				</div>
 			</form>
 
