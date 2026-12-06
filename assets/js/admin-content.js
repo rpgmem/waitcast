@@ -14,11 +14,16 @@
  * The rules stay folded until "Rules" opens them. An empty field is no rule;
  * no weekday ticked is every day; no panel ticked is every panel.
  *
- * Posts of this site (#102) are added from their own form: the latest posts
- * (how many, the categories) or one post or page, picked from what
- * `wp/v2/search` finds, with what the card shows. A posts item's rules edit
- * what its card shows and, for the latest posts, how many and which
- * categories; a fixed post is changed by adding another.
+ * One Add button (#115) opens a short menu: images or videos open the Media
+ * Library; a web page, the latest posts or one post or page put a new item
+ * at the end of the list, open with only its own fields. Nothing reaches the
+ * site until its Add; Cancel drops it, and one new item is open at a time.
+ *
+ * Posts of this site (#102): the latest posts (how many, the categories) or
+ * one post or page, picked from what `wp/v2/search` finds, with what the
+ * card shows. A posts item's rules edit what its card shows and, for the
+ * latest posts, how many and which categories; a fixed post is changed by
+ * adding another.
  */
 ( function ( root ) {
 	'use strict';
@@ -267,6 +272,7 @@
 				} ) );
 				q( '[data-wc-empty="' + list + '"]' ).hidden = mine.length > 0;
 			} );
+			empty();
 			var limit = Number( data.limit ) || Number( config.limit ) || 0;
 			var usage = q( '[data-wc-usage]' );
 			if ( ! usage.hasAttribute( 'data-wc-pattern' ) ) {
@@ -277,6 +283,16 @@
 				.replace( '{{limit}}', size( limit, locale ) );
 			q( '[data-wc-meter]' ).style.width = Math.min( 100, limit ? ( data.bytes / limit ) * 100 : 0 ) + '%';
 			q( '[data-wc-over]' ).hidden = ! data.over_limit;
+		}
+
+		/**
+		 * Hide the screen list's empty note while it has items or a new one.
+		 */
+		function empty() {
+			var shown = items.some( function ( item ) {
+				return 'music' !== item.kind;
+			} );
+			q( '[data-wc-empty="screen"]' ).hidden = shown || q( '[data-wc-drafts]' ).children.length > 0;
 		}
 
 		/**
@@ -506,8 +522,8 @@
 		 * @param {Element} form The posts form.
 		 */
 		function source( form ) {
-			var chosen = form.querySelector( 'input[name="source"]:checked' );
-			var value = chosen ? chosen.value : 'latest';
+			var field = form.elements.namedItem( 'source' );
+			var value = field && field.value ? field.value : 'latest';
 			form.querySelectorAll( '[data-wc-source]' ).forEach( function ( el ) {
 				el.hidden = el.getAttribute( 'data-wc-source' ) !== value;
 				el.querySelectorAll( 'input, select' ).forEach( function ( input ) {
@@ -575,6 +591,101 @@
 			return add( [ body ], form );
 		}
 
+		/**
+		 * Open or close the Add menu.
+		 *
+		 * @param {boolean} open Whether it opens.
+		 */
+		function menu( open ) {
+			var button = q( '[data-wc-add-menu]' );
+			var options = q( '[data-wc-add-options]' );
+			if ( ! button || ! options ) {
+				return;
+			}
+			options.hidden = ! open;
+			button.setAttribute( 'aria-expanded', String( open ) );
+			if ( open ) {
+				var first = options.querySelector( 'button' );
+				if ( first ) {
+					first.focus();
+				}
+			}
+		}
+
+		/**
+		 * Drop the new item, if one is open.
+		 */
+		function cancel() {
+			q( '[data-wc-drafts]' ).replaceChildren();
+			empty();
+		}
+
+		/**
+		 * Put a new item at the end of the screen list, open with its fields.
+		 *
+		 * @param {string} type `page`, `latest` or `one`.
+		 * @return {?Element} The new item's form.
+		 */
+		function draft( type ) {
+			var template = q( 'template[data-wc-draft-template="' + ( 'page' === type ? 'page' : 'post' ) + '"]' );
+			if ( ! template ) {
+				return null;
+			}
+			menu( false );
+			error( '' );
+			var li = template.content.firstElementChild.cloneNode( true );
+			var form = li.querySelector( '[data-wc-draft-form]' );
+			var place = q( '[data-wc-drafts]' );
+			place.replaceChildren( li );
+			empty();
+			li.querySelector( '[data-wc-draft-cancel]' ).addEventListener( 'click', cancel );
+			if ( 'page' !== type ) {
+				form.elements.namedItem( 'source' ).value = type;
+				var timer = null;
+				form.querySelector( '[data-wc-post-search]' ).addEventListener( 'input', function ( event ) {
+					win.clearTimeout( timer );
+					timer = win.setTimeout( function () {
+						search( form, String( event.target.value ).trim() );
+					}, SEARCH_DELAY );
+				} );
+				source( form );
+			}
+			form.addEventListener( 'submit', function ( event ) {
+				event.preventDefault();
+				submitDraft( form );
+			} );
+			var first = form.querySelector( 'input:not([type="hidden"]):not([disabled]), select:not([disabled])' );
+			if ( first ) {
+				first.focus();
+			}
+			return form;
+		}
+
+		/**
+		 * Add what a new item says; it leaves for its stored row once the
+		 * site takes it, and stays open with the field marked otherwise.
+		 *
+		 * @param {Element} form The new item's form.
+		 * @return {Promise<void>} Settles when redrawn.
+		 */
+		function submitDraft( form ) {
+			var kind = form.elements.namedItem( 'kind' ).value;
+			var sent;
+			if ( 'page' === kind ) {
+				form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
+					el.removeAttribute( 'aria-invalid' );
+				} );
+				sent = add( [ { kind: 'page', url: String( form.elements.namedItem( 'url' ).value ).trim() } ], form );
+			} else {
+				sent = addPosts( form );
+			}
+			return sent.then( function () {
+				if ( q( '[data-wc-error]' ).hidden ) {
+					cancel();
+				}
+			} );
+		}
+
 		function remove( item ) {
 			error( '' );
 			return api( 'content/' + item.id, { method: 'DELETE' } ).then( function ( answer ) {
@@ -626,38 +737,31 @@
 			} );
 			rootEl.querySelectorAll( '[data-wc-add]' ).forEach( function ( button ) {
 				button.addEventListener( 'click', function () {
+					menu( false );
 					pick( button );
 				} );
 			} );
-			var pageForm = q( '[data-wc-page-form]' );
-			pageForm.addEventListener( 'submit', function ( event ) {
-				event.preventDefault();
-				var url = pageForm.elements.namedItem( 'url' );
-				add( [ { kind: 'page', url: url.value.trim() } ], pageForm ).then( function () {
-					if ( q( '[data-wc-error]' ).hidden ) {
-						url.value = '';
-					}
+			var addButton = q( '[data-wc-add-menu]' );
+			if ( addButton ) {
+				addButton.addEventListener( 'click', function () {
+					menu( q( '[data-wc-add-options]' ).hidden );
 				} );
-			} );
-			var postForm = q( '[data-wc-post-form]' );
-			if ( postForm ) {
-				var timer = null;
-				postForm.querySelectorAll( 'input[name="source"]' ).forEach( function ( radio ) {
-					radio.addEventListener( 'change', function () {
-						source( postForm );
+				rootEl.querySelectorAll( '[data-wc-draft]' ).forEach( function ( button ) {
+					button.addEventListener( 'click', function () {
+						draft( button.getAttribute( 'data-wc-draft' ) );
 					} );
 				} );
-				postForm.querySelector( '[data-wc-post-search]' ).addEventListener( 'input', function ( event ) {
-					win.clearTimeout( timer );
-					timer = win.setTimeout( function () {
-						search( postForm, String( event.target.value ).trim() );
-					}, SEARCH_DELAY );
+				doc.addEventListener( 'keydown', function ( event ) {
+					if ( 'Escape' === event.key && ! q( '[data-wc-add-options]' ).hidden ) {
+						menu( false );
+						addButton.focus();
+					}
 				} );
-				postForm.addEventListener( 'submit', function ( event ) {
-					event.preventDefault();
-					addPosts( postForm );
+				doc.addEventListener( 'click', function ( event ) {
+					if ( ! q( '[data-wc-add-options]' ).hidden && ! q( '.wc-content-add' ).contains( event.target ) ) {
+						menu( false );
+					}
 				} );
-				source( postForm );
 			}
 			return choose( locations[ 0 ].id );
 		}
@@ -674,6 +778,10 @@
 			search: search,
 			addPosts: addPosts,
 			source: source,
+			menu: menu,
+			draft: draft,
+			cancel: cancel,
+			submitDraft: submitDraft,
 			state: function () {
 				return { location: location, items: items };
 			},
