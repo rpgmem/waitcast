@@ -86,6 +86,11 @@ final class ContentPageTest extends WP_UnitTestCase {
 		$claimed = Pairing::claim( $panel['code'], '', time() );
 		self::assertIsArray( $claimed );
 		self::assertIsArray( Pairing::claim( $issuer['code'], '', time() ) );
+		$gone = Pairing::create( Devices::KIND_PANEL, $first, 'Old screen', 1, time() );
+		self::assertIsArray( $gone );
+		$revoked = Pairing::claim( $gone['code'], '', time() );
+		self::assertIsArray( $revoked );
+		self::assertTrue( Devices::update( (int) $revoked['device']['id'], array( 'revoked_at' => time() ) ) );
 
 		$data = ContentPage::data();
 		self::assertSame( rest_url( 'waitcast/v1/' ), $data['rest'] );
@@ -110,7 +115,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 				),
 			),
 			$data['locations'],
-			'Only panels are offered, never an issuer.'
+			'Only panels still paired are offered, never an issuer or a revoked panel (#117).'
 		);
 		self::assertSame( array( 'image/jpeg', 'image/png', 'image/webp', 'video/mp4' ), $data['types']['screen'] );
 		self::assertSame( Media::TYPES['music'], $data['types']['music'] );
