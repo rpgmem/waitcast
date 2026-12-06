@@ -28,6 +28,7 @@ use WaitCast\Devices\Pairing;
 	?>
 </p>
 <p><?php esc_html_e( 'The list shows each device\'s state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Settings.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'A device that has not reached the site for the days set in WaitCast → Settings (7 by default, from 1 to 30) is revoked by the daily job, and shows "Revoked automatically". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards.', 'waitcast' ); ?></p>

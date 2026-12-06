@@ -293,6 +293,45 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'B screen', $this->render( array( 'location' => '999999' ) ) );
 	}
 
+	public function test_the_attention_filter_keeps_the_active_devices_that_need_a_look(): void {
+		$fine   = $this->device( Devices::KIND_PANEL, 'Fine screen' );
+		$silent = $this->device( Devices::KIND_ISSUER, 'Silent totem' );
+		$gone   = $this->device( Devices::KIND_PANEL, 'Gone screen' );
+		Devices::seen( $fine, time(), 60 );
+		Devices::report(
+			$fine,
+			(string) wp_json_encode(
+				array(
+					'version'    => Plugin::VERSION,
+					'fullscreen' => true,
+					'voice'      => true,
+				)
+			),
+			time()
+		);
+		Pairing::revoke( $gone, 1, time() );
+
+		self::assertSame( array( $silent ), array_column( DevicesPage::devices( 0, DevicesPage::locationNames(), time(), true ), 'id' ), 'A device never seen needs a look; a fine one and a revoked one do not.' );
+
+		$html = $this->render( array( 'attention' => '1' ) );
+		self::assertStringContainsString( 'Silent totem', $html );
+		self::assertStringNotContainsString( 'Fine screen', $html );
+		self::assertStringNotContainsString( 'Gone screen', $html );
+		self::assertMatchesRegularExpression( '/name="attention" value="1"\s+checked/', $html );
+		self::assertStringContainsString( '<input type="hidden" name="attention" value="1">', $html, 'A revoke keeps the filter.' );
+
+		$redirect = (string) DevicesPage::process(
+			array(
+				'waitcast_action' => 'revoke',
+				'device'          => (string) $silent,
+				'attention'       => '1',
+			)
+		);
+		self::assertStringContainsString( 'attention=1', $redirect );
+		self::assertStringContainsString( 'No device needs a look.', $this->render( array( 'attention' => '1' ) ) );
+		self::assertStringNotContainsString( 'name="attention" value="1" checked', $this->render(), 'Unticked without the argument.' );
+	}
+
 	public function test_without_a_location_the_screen_asks_for_one_first(): void {
 		Locations::delete( $this->location );
 		$html = $this->render();

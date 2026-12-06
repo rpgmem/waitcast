@@ -5,6 +5,7 @@
  * Printed by Admin\DevicesPage::render(), which hands it `$devices` (the
  * table's rows), `$locations` (id => name), `$filter` (the location shown, 0
  * for all), `$code` (the code a pairing made in this request, or null),
+ * `$attention` (whether only the devices that need a look are shown),
  * `$notice`, `$errors` and `$old`.
  *
  * @package WaitCast
@@ -29,6 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}> $devices
  * @var array<int, string> $locations
  * @var int $filter
+ * @var bool $attention
  * @var array{code: string, expires_at: int, url: string, kind: string, label: string}|null $code
  * @var string $notice
  * @var array<string, string> $errors
@@ -93,9 +95,9 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 					<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Paired devices', 'waitcast' ); ?></span>
 				</h2>
-				<?php if ( count( $locations ) > 1 ) : ?>
-					<form class="wc-devices-filter" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
-						<input type="hidden" name="page" value="<?php echo esc_attr( DevicesPage::SLUG ); ?>">
+				<form class="wc-devices-filter" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+					<input type="hidden" name="page" value="<?php echo esc_attr( DevicesPage::SLUG ); ?>">
+					<?php if ( count( $locations ) > 1 ) : ?>
 						<label for="waitcast-devices-filter"><?php esc_html_e( 'Location', 'waitcast' ); ?></label>
 						<select id="waitcast-devices-filter" name="location">
 							<option value=""><?php esc_html_e( 'Every location', 'waitcast' ); ?></option>
@@ -103,13 +105,19 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 								<option value="<?php echo esc_attr( (string) $waitcast_id ); ?>" <?php selected( $filter, $waitcast_id ); ?>><?php echo esc_html( $waitcast_name ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<button type="submit" class="wc-btn wc-btn-neutral">
-							<?php echo $waitcast_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Filter', 'waitcast' ); ?></span>
-						</button>
-					</form>
-				<?php endif; ?>
-				<?php if ( array() === $devices ) : ?>
+					<?php endif; ?>
+					<label class="wc-devices-attention">
+						<input type="checkbox" name="attention" value="1" <?php checked( $attention ); ?>>
+						<span><?php esc_html_e( 'Only those that need a look', 'waitcast' ); ?></span>
+					</label>
+					<button type="submit" class="wc-btn wc-btn-neutral">
+						<?php echo $waitcast_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Filter', 'waitcast' ); ?></span>
+					</button>
+				</form>
+				<?php if ( array() === $devices && $attention ) : ?>
+					<p><?php esc_html_e( 'No device needs a look.', 'waitcast' ); ?></p>
+				<?php elseif ( array() === $devices ) : ?>
 					<p><?php esc_html_e( 'No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen.', 'waitcast' ); ?></p>
 				<?php else : ?>
 					<div class="wc-structure-scroll">
@@ -183,6 +191,9 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													<input type="hidden" name="waitcast_action" value="revoke">
 													<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>">
 													<input type="hidden" name="filter" value="<?php echo esc_attr( (string) $filter ); ?>">
+													<?php if ( $attention ) : ?>
+														<input type="hidden" name="attention" value="1">
+													<?php endif; ?>
 													<button type="submit" class="wc-btn wc-btn-danger">
 														<?php echo $waitcast_icon( 'unlink' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 														<span><?php esc_html_e( 'Revoke', 'waitcast' ); ?></span>

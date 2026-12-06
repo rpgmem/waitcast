@@ -94,6 +94,7 @@ final class Plugin {
 			Admin\SettingsPage::register();
 			Admin\ContentPage::register();
 			Admin\ReportsPage::register();
+			Admin\OverviewPage::register();
 			Admin\LocationsPage::register();
 			Admin\DevicesPage::register();
 			Admin\Documentation::register();

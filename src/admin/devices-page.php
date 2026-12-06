@@ -154,9 +154,10 @@ final class DevicesPage {
 			wp_die( esc_html__( 'You do not have permission to manage devices.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading the filter and the message of a redirect; nothing is written.
-		$filter = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) );
-		$panel  = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['panel'] ?? '' ) ) );
-		$done   = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
+		$filter    = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) );
+		$panel     = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['panel'] ?? '' ) ) );
+		$done      = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
+		$attention = '1' === sanitize_key( (string) wp_unslash( $_GET['attention'] ?? '' ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$locations = self::locationNames();
 		$errors    = self::$errors;
@@ -177,7 +178,7 @@ final class DevicesPage {
 		}
 
 		$filter  = isset( $locations[ $filter ] ) ? $filter : 0;
-		$devices = self::devices( $filter, $locations, time() );
+		$devices = self::devices( $filter, $locations, time(), $attention );
 		$code    = self::$code;
 		$notice  = 'revoked' === $done ? __( 'The device was revoked. Its next request is refused.', 'waitcast' ) : '';
 		require Plugin::dir() . 'templates/admin/devices.php';
@@ -207,14 +208,16 @@ final class DevicesPage {
 
 	/**
 	 * The devices as the table shows them: the active ones first, by name,
-	 * then the revoked ones.
+	 * then the revoked ones. With `$attention`, only the active devices that
+	 * report a warning: the "needs a look" filter the overview links to.
 	 *
 	 * @param int                $location  A location's id, or 0 for every one.
 	 * @param array<int, string> $locations The locations' names.
 	 * @param int                $now       Unix UTC timestamp.
+	 * @param bool               $attention Keep only the devices that need a look.
 	 * @return list<DeviceView>
 	 */
-	public static function devices( int $location, array $locations, int $now ): array {
+	public static function devices( int $location, array $locations, int $now, bool $attention = false ): array {
 		$rows = array();
 		foreach ( Devices::where( $location > 0 ? array( 'location_id' => $location ) : array() ) as $device ) {
 			$described = DeviceHealth::describe( $device, $now );
@@ -233,6 +236,10 @@ final class DevicesPage {
 				'version'       => is_string( $health['version'] ?? null ) ? $health['version'] : '',
 				'warnings'      => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
 			);
+		}
+		if ( $attention ) {
+			// A revoked device carries no warning, so this keeps active ones only.
+			$rows = array_values( array_filter( $rows, static fn( array $row ): bool => array() !== $row['warnings'] ) );
 		}
 		usort(
 			$rows,
@@ -324,6 +331,9 @@ final class DevicesPage {
 		$location = LocationsPage::int( $post['filter'] ?? 0 );
 		if ( $location > 0 ) {
 			$args['location'] = $location;
+		}
+		if ( '1' === ( $post['attention'] ?? '' ) ) {
+			$args['attention'] = 1;
 		}
 		return self::url( $args );
 	}
