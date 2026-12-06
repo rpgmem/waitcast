@@ -5,11 +5,13 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/admin-content.js' );
-const { createScreen, screenKind, ruled, size, rules, EVERY_DAY } = require( path );
+const { createScreen, screenKind, ruled, size, rules, postFields, EVERY_DAY } = require( path );
 
 // The shape of templates/admin/content.php: what the script reads.
-const KINDS = [ 'image', 'video', 'page', 'music' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const KINDS = [ 'image', 'video', 'page', 'music', 'post' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
 const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
+const CATEGORIES = [ 3, 9 ].map( ( id ) => `<label><input type="checkbox" name="post_categories" value="${ id }"> C${ id }</label>` ).join( '' );
+const SHOWS = ( defaults ) => [ 1, 2, 4 ].map( ( bit ) => `<label><input type="checkbox" name="post_show" value="${ bit }"${ defaults && 1 === bit ? ' checked' : '' }> S${ bit }</label>` ).join( '' );
 const MARKUP = `
 <div data-wc-content>
 	<div data-wc-error hidden><p data-wc-error-text></p></div>
@@ -18,6 +20,15 @@ const MARKUP = `
 		<ol data-wc-list="screen"></ol><p data-wc-empty="screen">Nothing</p>
 		<button type="button" data-wc-add="screen" data-wc-frame-title="Pick" data-wc-frame-button="Add">Add</button>
 		<form data-wc-page-form><input type="url" name="url"><button type="submit">Add page</button></form>
+		<form data-wc-post-form>
+			<input type="radio" name="source" value="latest" checked><input type="radio" name="source" value="one">
+			<div data-wc-source="latest"><input type="number" name="post_count" value="3"></div>
+			<fieldset data-wc-source="latest">${ CATEGORIES }</fieldset>
+			<div data-wc-source="one" hidden><input type="search" data-wc-post-search disabled><select name="post_id" data-wc-post-select disabled></select></div>
+			<p data-wc-post-none hidden>Nothing found.</p>
+			${ SHOWS( true ) }
+			<button type="submit">Add posts</button>
+		</form>
 		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
 		<button type="button" data-wc-add="music" data-wc-frame-title="Music" data-wc-frame-button="Add music">Add music</button>
 		<div data-wc-location-field><select data-wc-location></select></div>
@@ -38,8 +49,11 @@ const MARKUP = `
 		<button type="button" data-wc-toggle aria-expanded="false">Rules</button>
 		<button type="button" data-wc-remove>Remove</button>
 		<form data-wc-rules hidden>
-			<label data-wc-for="image page"><input type="number" name="duration"></label>
+			<label data-wc-for="image page post"><input type="number" name="duration"></label>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
+			<label data-wc-for="post" data-wc-latest><input type="number" name="post_count"></label>
+			<fieldset data-wc-for="post" data-wc-latest>${ CATEGORIES }</fieldset>
+			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
 			<input type="time" name="time_from"><input type="time" name="time_to">
 			${ DAYS }
@@ -51,6 +65,7 @@ const MARKUP = `
 
 const CONFIG = {
 	rest: 'https://site.test/wp-json/waitcast/v1/',
+	search: 'https://site.test/wp-json/wp/v2/search',
 	nonce: 'fake-nonce',
 	limit: 1024 * 1048576,
 	locations: [
@@ -385,7 +400,8 @@ describe( 'an item', () => {
 
 		expect( image.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="reload"]' ).disabled ).toBe( true );
-		expect( video.querySelector( '[data-wc-for="image page"]' ).hidden ).toBe( true );
+		expect( video.querySelector( '[data-wc-for="image page post"]' ).hidden ).toBe( true );
+		expect( image.querySelector( '[name="post_show"]' ).disabled ).toBe( true );
 		expect( page.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( false );
 		expect( video.querySelector( '[name="starts_on"]' ).value ).toBe( '2026-12-01' );
 		// Every day shows as no day ticked.
@@ -474,6 +490,126 @@ describe( 'an item', () => {
 		fetch.answers.push( () => ( { status: 404, body: { message: 'The record no longer exists.' } } ) );
 		await screen.remove( { id: 9 } );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'The record no longer exists.' );
+	} );
+} );
+
+describe( 'posts', () => {
+	const POSTS = [
+		item( 1, 'post', { attachment_id: null, post_id: null, post_count: 3, post_categories: '9', post_show: 5, title: 'The latest 3 posts', bytes: 0, seconds: 15 } ),
+		item( 2, 'post', { attachment_id: null, post_id: 42, post_count: 0, post_categories: '', post_show: 1, title: 'Spring fair', bytes: 0, seconds: 15 } ),
+	];
+
+	it( 'adds the latest posts of the categories ticked, with what the card shows', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		const form = q( '[data-wc-post-form]' );
+		expect( form.querySelector( '[data-wc-source="one"]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-post-select]' ).disabled ).toBe( true );
+		form.elements.namedItem( 'post_count' ).value = '5';
+		form.querySelector( '[name="post_categories"][value="9"]' ).checked = true;
+		form.querySelector( '[name="post_show"][value="2"]' ).checked = true;
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'post', post_show: 3, post_count: 5, post_categories: [ 9 ] } );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
+	} );
+
+	it( 'finds one post by a search, and adds it without a count', async () => {
+		vi.useFakeTimers();
+		try {
+			const { screen, fetch } = setup();
+			await screen.start();
+			const form = q( '[data-wc-post-form]' );
+			fetch.answers.push( ( url ) => ( { status: 200, body: url.includes( 'search=&' ) || url.endsWith( 'search=' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
+			const one = form.querySelector( 'input[name="source"][value="one"]' );
+			one.checked = true;
+			one.dispatchEvent( new Event( 'change' ) );
+			await vi.advanceTimersByTimeAsync( 0 );
+			expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.search + '?type=post&subtype=post,page&per_page=20&search=' );
+			expect( fetch.mock.calls[ 1 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
+			const select = form.querySelector( '[data-wc-post-select]' );
+			expect( Array.from( select.options ).map( ( o ) => [ o.value, o.textContent ] ) ).toEqual( [ [ '42', 'Spring & fair' ], [ '43', 'About' ] ] );
+			expect( form.querySelector( '[data-wc-source="latest"]' ).hidden ).toBe( true );
+			expect( form.elements.namedItem( 'post_count' ).disabled ).toBe( true );
+
+			// Typing waits for a pause, and an empty answer says so.
+			const box = form.querySelector( '[data-wc-post-search]' );
+			box.value = 'fa';
+			box.dispatchEvent( new Event( 'input' ) );
+			box.value = 'zzz';
+			box.dispatchEvent( new Event( 'input' ) );
+			fetch.answers.push( () => ( { status: 200, body: [] } ) );
+			await vi.advanceTimersByTimeAsync( 300 );
+			expect( fetch ).toHaveBeenCalledTimes( 3 );
+			expect( fetch.mock.calls[ 2 ][ 0 ] ).toContain( '&search=zzz' );
+			expect( select.options.length ).toBe( 0 );
+			expect( form.querySelector( '[data-wc-post-none]' ).hidden ).toBe( false );
+
+			// A refused search says why.
+			fetch.answers.push( () => ( { status: 403, body: { message: 'Sorry, you are not allowed.' } } ) );
+			await screen.search( form, 'x' );
+			expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Sorry, you are not allowed.' );
+
+			const option = document.createElement( 'option' );
+			option.value = '42';
+			select.appendChild( option );
+			fetch.answers.push( () => ( { status: 400, body: { message: 'The value of post_id is not valid.', data: { column: 'post_id' } } } ) );
+			await screen.addPosts( form );
+			expect( fetch.body( 4 ) ).toEqual( { kind: 'post', post_show: 1, post_id: 42 } );
+			expect( select.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+
+			// Back to the latest posts: the search has already run once.
+			const latest = form.querySelector( 'input[name="source"][value="latest"]' );
+			latest.checked = true;
+			latest.dispatchEvent( new Event( 'change' ) );
+			one.checked = true;
+			one.dispatchEvent( new Event( 'change' ) );
+			expect( select.disabled ).toBe( false );
+			expect( fetch ).toHaveBeenCalledTimes( 6 );
+		} finally {
+			vi.useRealTimers();
+		}
+	} );
+
+	it( 'edits the latest posts\' count, categories and card, and only the card of a fixed post', async () => {
+		const { screen, fetch } = setup( { list: POSTS } );
+		await screen.start();
+		const [ latest, fixed ] = rows( 'screen' );
+		expect( latest.querySelector( '[data-wc-kind="post"]' ).hidden ).toBe( false );
+		const form = latest.querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'post_count' ).value ).toBe( '3' );
+		expect( form.querySelector( '[name="post_categories"][value="9"]' ).checked ).toBe( true );
+		expect( form.querySelector( '[name="post_categories"][value="3"]' ).checked ).toBe( false );
+		expect( Array.from( form.querySelectorAll( '[name="post_show"]' ) ).map( ( b ) => b.checked ) ).toEqual( [ true, false, true ] );
+		expect( form.querySelector( '[data-wc-for="image page post"]' ).hidden ).toBe( false );
+
+		form.querySelector( '[name="post_categories"][value="9"]' ).checked = false;
+		form.elements.namedItem( 'post_count' ).value = '10';
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		expect( fetch.body( 1 ) ).toMatchObject( { post_show: 5, post_count: 10, post_categories: [], duration: '' } );
+
+		const own = fixed.querySelector( '[data-wc-rules]' );
+		own.querySelectorAll( '[data-wc-latest]' ).forEach( ( el ) => expect( el.hidden ).toBe( true ) );
+		expect( own.elements.namedItem( 'post_count' ).disabled ).toBe( true );
+		const body = rules( own, 'post' );
+		expect( body.post_show ).toBe( 1 );
+		expect( 'post_count' in body ).toBe( false );
+	} );
+
+	it( 'reads the card\'s boxes, leaving out what is switched off', () => {
+		const form = document.createElement( 'form' );
+		form.innerHTML = SHOWS( true ) + CATEGORIES + '<input type="number" name="post_count" value="2">';
+		form.querySelector( '[name="post_categories"][value="3"]' ).checked = true;
+		form.querySelector( '[name="post_categories"][value="3"]' ).disabled = true;
+		expect( postFields( form ) ).toEqual( { post_show: 1, post_count: 2, post_categories: [] } );
+		form.querySelector( '[name="post_count"]' ).value = 'x';
+		expect( postFields( form ).post_count ).toBe( 0 );
+		expect( postFields( document.createElement( 'form' ) ) ).toEqual( { post_show: 0 } );
 	} );
 } );
 

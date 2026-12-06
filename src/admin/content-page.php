@@ -110,6 +110,7 @@ final class ContentPage {
 		}
 		return array(
 			'rest'      => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/' ) ),
+			'search'    => esc_url_raw( rest_url( 'wp/v2/search' ) ),
 			'nonce'     => wp_create_nonce( 'wp_rest' ),
 			'locations' => $locations,
 			'limit'     => Schedule::LIMIT_BYTES,
@@ -130,7 +131,36 @@ final class ContentPage {
 		$weekdays       = self::weekdays();
 		$panel_messages = PanelMessagesForm::rows( time() );
 		$panel_feedback = PanelMessagesForm::feedback( wp_unslash( $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the redirect's message keys, only looked up in fixed lists.
+		$categories     = self::categories();
 		require Plugin::dir() . 'templates/admin/content.php';
+	}
+
+	/**
+	 * The post categories a posts item may narrow to, by name.
+	 *
+	 * @return list<array{id: int, name: string}>
+	 */
+	public static function categories(): array {
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'category',
+				'hide_empty' => false,
+				'orderby'    => 'name',
+			)
+		);
+		if ( ! is_array( $terms ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $terms as $term ) {
+			if ( $term instanceof \WP_Term ) {
+				$out[] = array(
+					'id'   => $term->term_id,
+					'name' => html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ),
+				);
+			}
+		}
+		return $out;
 	}
 
 	/**

@@ -335,7 +335,8 @@
 	font-weight: 600;
 }
 
-.wc-content-grid label[hidden] {
+.wc-content-grid label[hidden],
+.wc-content-grid[hidden] {
 	display: none;
 }
 
@@ -366,6 +367,27 @@
 .wc-content-choices .description {
 	flex-basis: 100%;
 	margin: 0;
+}
+
+.wc-content-post-form {
+	margin-top: 24px;
+	padding-top: 16px;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-content-post-form > .wc-content-choices:first-child {
+	margin-top: 0;
+}
+
+.wc-content-post-form .wc-content-grid {
+	margin-top: 12px;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+
+.wc-content-post-form .wc-content-grid input[type="search"],
+.wc-content-post-form select {
+	width: 100%;
+	max-width: 100%;
 }
 
 .wc-content-page-form {

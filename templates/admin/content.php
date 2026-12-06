@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<int, string> $weekdays
  * @var list<array{id: int, label: string, location: string, message: array{title: string, until: int}|null}> $panel_messages
  * @var array{notice: string, error: string} $panel_feedback
+ * @var list<array{id: int, name: string}> $categories
  */
 $waitcast_icon  = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_kinds = array(
@@ -34,7 +35,38 @@ $waitcast_kinds = array(
 	ContentItems::KIND_VIDEO => array( 'monitor', __( 'Video', 'waitcast' ) ),
 	ContentItems::KIND_PAGE  => array( 'globe', __( 'Web page', 'waitcast' ) ),
 	ContentItems::KIND_MUSIC => array( 'list', __( 'Music', 'waitcast' ) ),
+	ContentItems::KIND_POST  => array( 'file', __( 'Posts', 'waitcast' ) ),
 );
+$waitcast_shows = array(
+	ContentItems::SHOW_EXCERPT  => __( 'Excerpt', 'waitcast' ),
+	ContentItems::SHOW_DATE     => __( 'Date', 'waitcast' ),
+	ContentItems::SHOW_CATEGORY => __( 'Category', 'waitcast' ),
+);
+/**
+ * The category boxes, for the add form and an item's rules.
+ */
+$waitcast_categories = static function () use ( $categories ): void {
+	foreach ( $categories as $waitcast_category ) {
+		printf(
+			'<label><input type="checkbox" name="post_categories" value="%1$s"> %2$s</label>',
+			esc_attr( (string) $waitcast_category['id'] ),
+			esc_html( $waitcast_category['name'] )
+		);
+	}
+};
+/**
+ * The boxes of what a card shows, ticked by the defaults when asked.
+ */
+$waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows ): void {
+	foreach ( $waitcast_shows as $waitcast_bit => $waitcast_label ) {
+		printf(
+			'<label><input type="checkbox" name="post_show" value="%1$s"%2$s> %3$s</label>',
+			esc_attr( (string) $waitcast_bit ),
+			$defaults && ContentItems::SHOW_EXCERPT === $waitcast_bit ? ' checked' : '',
+			esc_html( $waitcast_label )
+		);
+	}
+};
 ?>
 <div class="wrap waitcast-admin wc-content" data-wc-content>
 	<h1 class="wc-admin-title">
@@ -102,6 +134,49 @@ $waitcast_kinds = array(
 					</button>
 				</form>
 				<p class="description"><?php esc_html_e( 'A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page.', 'waitcast' ); ?></p>
+
+				<form class="wc-content-post-form" data-wc-post-form>
+					<fieldset class="wc-content-choices">
+						<legend><?php esc_html_e( 'Posts of this site', 'waitcast' ); ?></legend>
+						<label><input type="radio" name="source" value="latest" checked> <?php esc_html_e( 'The latest posts', 'waitcast' ); ?></label>
+						<label><input type="radio" name="source" value="one"> <?php esc_html_e( 'One post or page', 'waitcast' ); ?></label>
+					</fieldset>
+					<div class="wc-content-grid" data-wc-source="latest">
+						<label>
+							<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
+							<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1" value="3">
+						</label>
+					</div>
+					<?php if ( array() !== $categories ) : ?>
+						<fieldset class="wc-content-choices" data-wc-source="latest">
+							<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
+							<?php $waitcast_categories(); ?>
+							<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>
+						</fieldset>
+					<?php endif; ?>
+					<div class="wc-content-grid" data-wc-source="one" hidden>
+						<label>
+							<span><?php esc_html_e( 'Search posts and pages', 'waitcast' ); ?></span>
+							<input type="search" class="regular-text" data-wc-post-search maxlength="100" disabled>
+						</label>
+						<label>
+							<span><?php esc_html_e( 'Post or page', 'waitcast' ); ?></span>
+							<select name="post_id" data-wc-post-select required disabled></select>
+						</label>
+					</div>
+					<p class="wc-content-empty" data-wc-post-none hidden><?php esc_html_e( 'Nothing found.', 'waitcast' ); ?></p>
+					<fieldset class="wc-content-choices">
+						<legend><?php esc_html_e( 'The card shows', 'waitcast' ); ?></legend>
+						<?php $waitcast_show_boxes( true ); ?>
+					</fieldset>
+					<div class="wc-admin-actions">
+						<button type="submit" class="wc-btn wc-btn-create">
+							<?php echo $waitcast_icon( 'file' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Add posts', 'waitcast' ); ?></span>
+						</button>
+					</div>
+				</form>
+				<p class="description"><?php esc_html_e( 'A post plays as a card with its featured image, title and a QR code of its short link, which a person reads with a phone to take the post along. Only a published post without a password plays; one taken back leaves the panels.', 'waitcast' ); ?></p>
 			</section>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-music-title">
@@ -209,13 +284,17 @@ $waitcast_kinds = array(
 			</div>
 			<form class="wc-content-rules" data-wc-rules hidden>
 				<div class="wc-content-grid">
-					<label data-wc-for="image page">
+					<label data-wc-for="image page post">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="duration" min="1" max="<?php echo esc_attr( (string) ContentItems::DURATION_MAX ); ?>" step="1">
 					</label>
 					<label data-wc-for="page">
 						<span><?php esc_html_e( 'Reload every (seconds, 0 for never)', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="reload" required min="0" max="<?php echo esc_attr( (string) ContentItems::RELOAD_MAX ); ?>" step="1">
+					</label>
+					<label data-wc-for="post" data-wc-latest>
+						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1">
 					</label>
 					<label>
 						<span><?php esc_html_e( 'From the date', 'waitcast' ); ?></span>
@@ -234,6 +313,17 @@ $waitcast_kinds = array(
 						<input type="time" name="time_to">
 					</label>
 				</div>
+				<?php if ( array() !== $categories ) : ?>
+					<fieldset class="wc-content-choices" data-wc-for="post" data-wc-latest>
+						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
+						<?php $waitcast_categories(); ?>
+						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>
+					</fieldset>
+				<?php endif; ?>
+				<fieldset class="wc-content-choices" data-wc-for="post">
+					<legend><?php esc_html_e( 'The card shows', 'waitcast' ); ?></legend>
+					<?php $waitcast_show_boxes( false ); ?>
+				</fieldset>
 				<fieldset class="wc-content-choices">
 					<legend><?php esc_html_e( 'Weekdays', 'waitcast' ); ?></legend>
 					<?php foreach ( $weekdays as $waitcast_bit => $waitcast_day ) : ?>

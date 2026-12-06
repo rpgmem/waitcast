@@ -9,6 +9,7 @@ use WaitCast\Admin\ContentPage;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Devices\Pairing;
+use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WP_UnitTestCase;
@@ -113,6 +114,40 @@ final class ContentPageTest extends WP_UnitTestCase {
 		);
 		self::assertSame( array( 'image/jpeg', 'image/png', 'image/webp', 'video/mp4' ), $data['types']['screen'] );
 		self::assertSame( Media::TYPES['music'], $data['types']['music'] );
+	}
+
+	public function test_the_posts_form_offers_the_categories_and_what_the_card_shows(): void {
+		$this->manager();
+		Locations::insert( array( 'name' => 'Reception' ) );
+		self::assertSame( rest_url( 'wp/v2/search' ), ContentPage::data()['search'] );
+		$news   = self::factory()->category->create( array( 'name' => 'News & events' ) );
+		$sports = self::factory()->category->create( array( 'name' => 'Arts' ) );
+		$names  = array_column( ContentPage::categories(), 'name', 'id' );
+		self::assertSame( 'News & events', $names[ $news ], 'A name is text, not markup.' );
+		self::assertArrayHasKey( $sports, $names, 'An empty category is offered too.' );
+		self::assertSame( array( 'Arts', 'News & events', 'Uncategorized' ), array_values( $names ), 'By name.' );
+
+		ob_start();
+		ContentPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'data-wc-post-form', $html );
+		self::assertStringContainsString( 'data-wc-post-select', $html );
+		self::assertStringContainsString( 'data-wc-kind="post"', $html );
+		self::assertSame( 2, substr_count( $html, 'name="post_categories" value="' . $news . '"' ), 'In the add form and in an item\'s rules.' );
+		self::assertStringContainsString( 'News &amp; events', $html );
+		self::assertSame( 6, substr_count( $html, 'name="post_show"' ) );
+		self::assertSame( 1, substr_count( $html, 'name="post_show" value="' . ContentItems::SHOW_EXCERPT . '" checked' ), 'Only the add form starts with the excerpt on.' );
+		self::assertStringNotContainsString( 'name="post_show" value="' . ContentItems::SHOW_DATE . '" checked', $html );
+		self::assertStringContainsString( 'max="' . ContentItems::POST_COUNT_MAX . '"', $html );
+
+		// The default category is never deleted while it is the default.
+		update_option( 'default_category', 0 );
+		foreach ( get_terms( array( 'taxonomy' => 'category', 'hide_empty' => false, 'fields' => 'ids' ) ) as $id ) {
+			wp_delete_term( (int) $id, 'category' );
+		}
+		ob_start();
+		ContentPage::render();
+		self::assertStringNotContainsString( 'name="post_categories"', (string) ob_get_clean(), 'No category, no box.' );
 	}
 
 	public function test_the_template_holds_the_strings_the_fields_and_no_item(): void {

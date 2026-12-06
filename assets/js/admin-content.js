@@ -13,12 +13,58 @@
  *
  * The rules stay folded until "Rules" opens them. An empty field is no rule;
  * no weekday ticked is every day; no panel ticked is every panel.
+ *
+ * Posts of this site (#102) are added from their own form: the latest posts
+ * (how many, the categories) or one post or page, picked from what
+ * `wp/v2/search` finds, with what the card shows. A posts item's rules edit
+ * what its card shows and, for the latest posts, how many and which
+ * categories; a fixed post is changed by adding another.
  */
 ( function ( root ) {
 	'use strict';
 
 	var EVERY_DAY = 127;
 	var MB = 1048576;
+	var SEARCH_DELAY = 300;
+	var SEARCH_COUNT = 20;
+
+	/**
+	 * The sum of the values of a form's ticked boxes of one name.
+	 *
+	 * @param {Element} form The form.
+	 * @param {string}  name The boxes' name.
+	 * @return {Array<number>} The values ticked.
+	 */
+	function ticked( form, name ) {
+		var out = [];
+		form.querySelectorAll( 'input[name="' + name + '"]:checked' ).forEach( function ( box ) {
+			if ( ! box.disabled ) {
+				out.push( Number( box.value ) );
+			}
+		} );
+		return out;
+	}
+
+	/**
+	 * What a posts form says about the card and, unless the field is off,
+	 * the latest posts.
+	 *
+	 * @param {Element} form The form.
+	 * @return {Object} post_show, and post_count with post_categories.
+	 */
+	function postFields( form ) {
+		var data = {
+			post_show: ticked( form, 'post_show' ).reduce( function ( sum, bit ) {
+				return sum + bit;
+			}, 0 ),
+		};
+		var count = form.querySelector( 'input[name="post_count"]' );
+		if ( count && ! count.disabled ) {
+			data.post_count = Number( count.value ) || 0;
+			data.post_categories = ticked( form, 'post_categories' );
+		}
+		return data;
+	}
 
 	/**
 	 * The kind an attachment plays as on the screen list.
@@ -85,11 +131,14 @@
 			weekdays: weekdays || EVERY_DAY,
 			panels: panels.join( ',' ),
 		};
-		if ( 'image' === kind || 'page' === kind ) {
+		if ( 'image' === kind || 'page' === kind || 'post' === kind ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
 		if ( 'page' === kind ) {
 			data.reload = Number( value( 'reload' ) ) || 0;
+		}
+		if ( 'post' === kind ) {
+			Object.assign( data, postFields( form ) );
 		}
 		return data;
 	}
@@ -99,7 +148,7 @@
 	 *
 	 * @param {Object}   env          What it runs against.
 	 * @param {Window}   env.window   The window.
-	 * @param {Object}   env.config   `waitcastContent`: rest, nonce, locations, limit, types.
+	 * @param {Object}   env.config   `waitcastContent`: rest, search, nonce, locations, limit, types.
 	 * @param {Function} env.fetch    fetch().
 	 * @param {?Function} env.media   `wp.media`, or null without the picker.
 	 * @return {Object} The controller.
@@ -135,17 +184,18 @@
 		/**
 		 * Call a route as the signed-in manager.
 		 *
-		 * @param {string} path      Route under the namespace.
+		 * @param {string} path      Route under the namespace, or a whole address.
 		 * @param {Object} [options] method and body.
 		 * @return {Promise<{ok: boolean, status: number, data: *}>} The answer.
 		 */
 		function api( path, options ) {
 			var opts = options || {};
+			var url = /^https?:/.test( path ) ? path : config.rest + path;
 			var headers = { Accept: 'application/json', 'X-WP-Nonce': config.nonce };
 			if ( opts.body !== undefined ) {
 				headers[ 'Content-Type' ] = 'application/json';
 			}
-			return env.fetch( config.rest + path, {
+			return env.fetch( url, {
 				method: opts.method || 'GET',
 				headers: headers,
 				body: opts.body === undefined ? undefined : JSON.stringify( opts.body ),
@@ -296,6 +346,24 @@
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
 			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
+			if ( 'post' === item.kind ) {
+				// A fixed post has no count or categories to edit.
+				form.querySelectorAll( '[data-wc-latest]' ).forEach( function ( el ) {
+					el.hidden = null !== item.post_id && undefined !== item.post_id;
+					el.querySelectorAll( 'input' ).forEach( function ( input ) {
+						input.disabled = el.hidden;
+					} );
+				} );
+				set( 'post_count', item.post_count || '' );
+				var categories = String( item.post_categories || '' ).split( ',' ).filter( Boolean ).map( Number );
+				form.querySelectorAll( 'input[name="post_categories"]' ).forEach( function ( box ) {
+					box.checked = categories.indexOf( Number( box.value ) ) !== -1;
+				} );
+				var show = Number( item.post_show ) || 0;
+				form.querySelectorAll( 'input[name="post_show"]' ).forEach( function ( box ) {
+					box.checked = 0 !== ( show & Number( box.value ) );
+				} );
+			}
 			var days = Number( item.weekdays ) || EVERY_DAY;
 			form.querySelectorAll( 'input[name="weekdays"]' ).forEach( function ( box ) {
 				// Every day shows as none ticked: the simple case stays empty.
@@ -431,6 +499,82 @@
 			return !! ( answer.ok && answer.data && 'refused' === answer.data.framing );
 		}
 
+		/**
+		 * Show the posts form's fields for the source ticked: the latest
+		 * posts, or one post or page.
+		 *
+		 * @param {Element} form The posts form.
+		 */
+		function source( form ) {
+			var chosen = form.querySelector( 'input[name="source"]:checked' );
+			var value = chosen ? chosen.value : 'latest';
+			form.querySelectorAll( '[data-wc-source]' ).forEach( function ( el ) {
+				el.hidden = el.getAttribute( 'data-wc-source' ) !== value;
+				el.querySelectorAll( 'input, select' ).forEach( function ( input ) {
+					input.disabled = el.hidden;
+				} );
+			} );
+			if ( 'one' === value && 0 === form.querySelector( '[data-wc-post-select]' ).options.length ) {
+				search( form, '' );
+			}
+		}
+
+		/**
+		 * Fill the post picker with what the site finds for a term: posts
+		 * and pages, the latest first when the term is empty.
+		 *
+		 * @param {Element} form The posts form.
+		 * @param {string}  term What was typed.
+		 * @return {Promise<void>} Settles when filled.
+		 */
+		function search( form, term ) {
+			var select = form.querySelector( '[data-wc-post-select]' );
+			var url = config.search + ( config.search.indexOf( '?' ) === -1 ? '?' : '&' ) +
+				'type=post&subtype=post,page&per_page=' + SEARCH_COUNT + '&search=' + encodeURIComponent( term );
+			return api( url ).then( function ( answer ) {
+				if ( refused( answer, null ) ) {
+					return;
+				}
+				var found = Array.isArray( answer.data ) ? answer.data : [];
+				select.replaceChildren.apply( select, found.map( function ( entry ) {
+					var option = doc.createElement( 'option' );
+					option.value = String( entry.id );
+					option.textContent = plain( entry.title );
+					return option;
+				} ) );
+				form.querySelector( '[data-wc-post-none]' ).hidden = found.length > 0;
+			} );
+		}
+
+		/**
+		 * A title as text: the site sends it with HTML entities.
+		 *
+		 * @param {*} value The title.
+		 * @return {string} The text.
+		 */
+		function plain( value ) {
+			var parsed = new win.DOMParser().parseFromString( String( value || '' ), 'text/html' );
+			return parsed.documentElement.textContent.trim();
+		}
+
+		/**
+		 * Add what the posts form says.
+		 *
+		 * @param {Element} form The posts form.
+		 * @return {Promise<void>} Settles when redrawn.
+		 */
+		function addPosts( form ) {
+			var body = Object.assign( { kind: 'post' }, postFields( form ) );
+			var select = form.querySelector( '[data-wc-post-select]' );
+			if ( ! select.disabled ) {
+				body.post_id = Number( select.value ) || '';
+			}
+			form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
+				el.removeAttribute( 'aria-invalid' );
+			} );
+			return add( [ body ], form );
+		}
+
 		function remove( item ) {
 			error( '' );
 			return api( 'content/' + item.id, { method: 'DELETE' } ).then( function ( answer ) {
@@ -495,6 +639,26 @@
 					}
 				} );
 			} );
+			var postForm = q( '[data-wc-post-form]' );
+			if ( postForm ) {
+				var timer = null;
+				postForm.querySelectorAll( 'input[name="source"]' ).forEach( function ( radio ) {
+					radio.addEventListener( 'change', function () {
+						source( postForm );
+					} );
+				} );
+				postForm.querySelector( '[data-wc-post-search]' ).addEventListener( 'input', function ( event ) {
+					win.clearTimeout( timer );
+					timer = win.setTimeout( function () {
+						search( postForm, String( event.target.value ).trim() );
+					}, SEARCH_DELAY );
+				} );
+				postForm.addEventListener( 'submit', function ( event ) {
+					event.preventDefault();
+					addPosts( postForm );
+				} );
+				source( postForm );
+			}
 			return choose( locations[ 0 ].id );
 		}
 
@@ -507,6 +671,9 @@
 			save: save,
 			remove: remove,
 			pick: pick,
+			search: search,
+			addPosts: addPosts,
+			source: source,
 			state: function () {
 				return { location: location, items: items };
 			},
@@ -519,6 +686,7 @@
 		ruled: ruled,
 		size: size,
 		rules: rules,
+		postFields: postFields,
 		EVERY_DAY: EVERY_DAY,
 	};
 
