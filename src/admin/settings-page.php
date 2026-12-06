@@ -45,6 +45,8 @@ final class SettingsPage {
 	 * posts only its own fields, and {@see self::sanitize()} keeps every other
 	 * stored value.
 	 */
+	public const TAB_GENERAL = Menu::GENERAL;
+
 	public const TAB_DEVICES = Menu::ISSUING;
 
 	public const TAB_PANELS = Menu::PANELS;
@@ -81,7 +83,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int}
+	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -161,6 +163,7 @@ final class SettingsPage {
 	 */
 	public static function tabs(): array {
 		return array(
+			self::TAB_GENERAL => true,
 			self::TAB_DEVICES => true,
 			self::TAB_PANELS  => true,
 			self::TAB_KEY     => false,
@@ -175,7 +178,7 @@ final class SettingsPage {
 	 */
 	public static function tab( mixed $requested ): string {
 		$tab = is_string( $requested ) ? sanitize_key( $requested ) : '';
-		return isset( self::tabs()[ $tab ] ) ? $tab : self::TAB_DEVICES;
+		return isset( self::tabs()[ $tab ] ) ? $tab : self::TAB_GENERAL;
 	}
 
 	/**

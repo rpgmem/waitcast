@@ -4,7 +4,8 @@
  *
  * Printed by Admin\Documentation::render(), which hands it the `$steps` of
  * Getting started, the `$topics`, each printed from its partial under
- * templates/docs/, and the quick navigation's `$tree`.
+ * templates/docs/, the quick navigation's `$tree` and the `$credits` the
+ * opening card names, read from the plugin header.
  *
  * @package WaitCast
  */
@@ -24,6 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, array{title: string, help: string, done: bool, screen: string}> $steps
  * @var array<string, array{title: string, icon: string, screen: string}>            $topics
  * @var list<array{group: string, title: string, topics: list<string>}>             $tree
+ * @var array{author: string, author_uri: string, plugin_uri: string}               $credits
  */
 $waitcast_left = count( array_filter( array_column( $steps, 'done' ), static fn( bool $done ): bool => ! $done ) );
 ?>
@@ -35,6 +37,34 @@ $waitcast_left = count( array_filter( array_column( $steps, 'done' ), static fn(
 
 	<div class="wc-admin-layout">
 		<div class="wc-admin-main">
+			<section class="wc-admin-card" id="waitcast-doc-about">
+				<h2>
+					<?php echo Icons::svg( 'book' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Complete Plugin Documentation', 'waitcast' ); ?></span>
+				</h2>
+				<p><?php esc_html_e( 'WaitCast runs a reception\'s service tickets and its screens from WordPress: an issuer gives the ticket, a panel calls it between scheduled content, and an operator calls the next one from the console.', 'waitcast' ); ?></p>
+				<p class="wc-docs-credits">
+					<?php
+					echo wp_kses_post(
+						sprintf(
+							/* translators: %s: plugin author's name, linked to the author's page */
+							__( 'Developed by %s.', 'waitcast' ),
+							'<a href="' . esc_url( $credits['author_uri'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $credits['author'] ) . '</a>'
+						)
+					);
+					echo ' ';
+					echo wp_kses_post(
+						sprintf(
+							/* translators: %s: link to the plugin's source repository */
+							__( 'Source code and issue tracker: %s', 'waitcast' ),
+							'<a href="' . esc_url( $credits['plugin_uri'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( (string) preg_replace( '#^https?://#', '', $credits['plugin_uri'] ) ) . '</a>'
+						)
+					);
+					?>
+				</p>
+				<p class="wc-docs-credits"><?php esc_html_e( 'Free software under the AGPLv3 or later, made in Brazil: free of charge forever, with no paid edition, locked feature or subscription.', 'waitcast' ); ?></p>
+			</section>
+
 			<section class="wc-admin-card" id="waitcast-doc-start">
 				<h2>
 					<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

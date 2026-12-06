@@ -91,8 +91,8 @@ final class Documentation {
 			'settings'     => array(
 				'title'  => __( 'Settings', 'waitcast' ),
 				'icon'   => 'settings',
-				'screen' => Menu::ISSUING,
-				'also'   => array( Menu::PANELS, Menu::KEY ),
+				'screen' => Menu::GENERAL,
+				'also'   => array( Menu::ISSUING, Menu::PANELS, Menu::KEY ),
 			),
 			'privacy'      => array(
 				'title'  => __( 'Privacy', 'waitcast' ),
@@ -247,15 +247,39 @@ final class Documentation {
 	}
 
 	/**
+	 * Who made the plugin and where its code lives, read from the plugin
+	 * header, so the documentation's opening card and the header cannot
+	 * disagree (the card is Free Form Certificate's).
+	 *
+	 * @return array{author: string, author_uri: string, plugin_uri: string}
+	 */
+	public static function credits(): array {
+		$header = get_file_data(
+			Plugin::file(),
+			array(
+				'author'     => 'Author',
+				'author_uri' => 'Author URI',
+				'plugin_uri' => 'Plugin URI',
+			)
+		);
+		return array(
+			'author'     => trim( (string) ( $header['author'] ?? '' ) ),
+			'author_uri' => trim( (string) ( $header['author_uri'] ?? '' ) ),
+			'plugin_uri' => trim( (string) ( $header['plugin_uri'] ?? '' ) ),
+		);
+	}
+
+	/**
 	 * Print the screen.
 	 */
 	public static function render(): void {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to read the WaitCast documentation.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
-		$steps  = self::steps();
-		$topics = self::topics();
-		$tree   = self::tree();
+		$steps   = self::steps();
+		$topics  = self::topics();
+		$tree    = self::tree();
+		$credits = self::credits();
 		require Plugin::dir() . 'templates/admin/documentation.php';
 	}
 }
