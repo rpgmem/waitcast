@@ -326,6 +326,7 @@
 		 * @return {Promise<void>} Settles when redrawn.
 		 */
 		function add( bodies, form ) {
+			var framed = false;
 			error( '' );
 			return bodies.reduce( function ( chain, body ) {
 				return chain.then( function ( stop ) {
@@ -333,12 +334,14 @@
 						return true;
 					}
 					return api( 'content?location_id=' + location, { method: 'POST', body: body } ).then( function ( answer ) {
-						return refused( answer, form );
+						var stop = refused( answer, form );
+						framed = framed || framing( answer );
+						return stop;
 					} );
 				} );
 			}, Promise.resolve( false ) ).then( function ( stopped ) {
 				if ( ! stopped ) {
-					status( text( 'saved' ) );
+					status( text( framed ? 'framing' : 'saved' ) );
 				}
 				return load();
 			} );
@@ -412,9 +415,20 @@
 				if ( refused( answer, form ) ) {
 					return null;
 				}
-				status( text( 'saved' ) );
+				status( text( framing( answer ) ? 'framing' : 'saved' ) );
 				return load();
 			} );
+		}
+
+		/**
+		 * Whether a saved page is one the site still refuses to frame for a
+		 * panel (#94).
+		 *
+		 * @param {{ok: boolean, data: *}} answer The site's answer.
+		 * @return {boolean} Whether the warning applies.
+		 */
+		function framing( answer ) {
+			return !! ( answer.ok && answer.data && 'refused' === answer.data.framing );
 		}
 
 		function remove( item ) {

@@ -23,7 +23,7 @@ use WaitCast\Model\ContentItems;
  * carry no size: they show live and are not downloaded.
  *
  * @phpstan-import-type Item from ContentItems
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, from: string|null, to: string|null}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -45,7 +45,7 @@ final class Schedule {
 		$music  = array();
 		$bytes  = 0;
 		foreach ( self::items( (int) $device['location_id'], (int) $device['id'], $day ) as $item ) {
-			$entry = self::entry( $item );
+			$entry = self::entry( $item, $day );
 			if ( null === $entry ) {
 				continue;
 			}
@@ -94,10 +94,11 @@ final class Schedule {
 	 * One item as the device takes it, or null when its file cannot play.
 	 *
 	 * @param array<string, mixed> $item The item.
+	 * @param string               $day  The day, `Y-m-d`, which signs a page on this site.
 	 * @phpstan-param Item $item
 	 * @return Entry|null
 	 */
-	private static function entry( array $item ): ?array {
+	private static function entry( array $item, string $day ): ?array {
 		$window = array(
 			'from' => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
 			'to'   => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
@@ -106,10 +107,13 @@ final class Schedule {
 			return array(
 				'id'      => $item['id'],
 				'kind'    => $item['kind'],
-				'url'     => $item['url'],
+				// A page on this site carries the day's signature, which lets it
+				// be framed here even when the site refuses framing (#94).
+				'url'     => Frame::sign( $item['url'], $day ),
 				'title'   => '',
 				'bytes'   => 0,
 				'version' => substr( md5( $item['url'] ), 0, 12 ),
+				'same'    => Frame::sameSite( $item['url'] ),
 				'seconds' => Media::seconds( $item ),
 				'reload'  => $item['reload'],
 			) + $window;
@@ -134,6 +138,7 @@ final class Schedule {
 			'version' => substr( md5( $url . '|' . $bytes . '|' . ( null === $post ? '' : $post->post_modified_gmt ) ), 0, 12 ),
 			'seconds' => Media::seconds( $item ),
 			'reload'  => 0,
+			'same'    => false,
 		) + $window;
 	}
 }

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Access\Roles;
+use WaitCast\Content\Frame;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
@@ -165,7 +166,7 @@ final class ContentController {
 		if ( $id instanceof WP_Error ) {
 			return DevicesController::badRequest( $id );
 		}
-		return DevicesController::private( self::describe( (array) ContentItems::find( $id ) ), 201 );
+		return DevicesController::private( self::framing( self::describe( (array) ContentItems::find( $id ) ) ), 201 );
 	}
 
 	/**
@@ -183,7 +184,21 @@ final class ContentController {
 		if ( $done instanceof WP_Error ) {
 			return DevicesController::badRequest( $done );
 		}
-		return DevicesController::private( self::describe( (array) ContentItems::find( $id ) ) );
+		return DevicesController::private( self::framing( self::describe( (array) ContentItems::find( $id ) ) ) );
+	}
+
+	/**
+	 * A saved item with `framing`: `refused` when it is a page on this site
+	 * that the site still refuses to frame for a panel (#94), which only a
+	 * header from the web server or a CDN can cause; empty otherwise. Asked
+	 * on save only, never for the list, because it costs a request.
+	 *
+	 * @param array<string, mixed> $item The item as described.
+	 * @return array<string, mixed>
+	 */
+	private static function framing( array $item ): array {
+		$refused = ContentItems::KIND_PAGE === ( $item['kind'] ?? '' ) ? Frame::refused( (string) $item['url'] ) : null;
+		return $item + array( 'framing' => true === $refused ? 'refused' : '' );
 	}
 
 	/**

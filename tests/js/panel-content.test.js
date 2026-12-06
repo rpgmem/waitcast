@@ -333,6 +333,15 @@ describe( 'the sequence', () => {
 		content.stop();
 	} );
 
+	it( 'frames a page of its own site without allow-same-origin', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 3, 'page', { url: 'https://site.test/news/?waitcast_frame=20261207.' + 'a'.repeat( 32 ), bytes: 0, seconds: 30, same: true } ) ], music: [] } ) ) } );
+		await content.start();
+		const page = media.querySelector( 'iframe' );
+		expect( page.src ).toContain( 'waitcast_frame=' );
+		expect( page.getAttribute( 'sandbox' ) ).toBe( 'allow-scripts allow-forms' );
+		content.stop();
+	} );
+
 	it( 'reloads a page every so often while it shows', async () => {
 		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 120, reload: 30 } ) ], music: [] } ) ) } );
 		await content.start();
