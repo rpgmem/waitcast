@@ -729,3 +729,38 @@
 	width: 100%;
 	height: auto;
 }
+
+/* WaitCast → Devices → a panel (#50). */
+
+.wc-device-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.wc-panel-choices {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.wc-panel-choices legend:not(.screen-reader-text) {
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.wc-panel-colors,
+.wc-panel-numbers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 24px;
+}
+
+.wc-panel-colors input[type="color"] {
+	width: 72px;
+	height: 40px;
+	padding: 2px;
+}

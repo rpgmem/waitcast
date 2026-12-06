@@ -162,7 +162,10 @@ final class Config {
 				'waitcast_contrast',
 				/* translators: %s: the lowest contrast ratio, such as 3:1. */
 				sprintf( __( 'The accent and the background must contrast at least %s:1. Pick a lighter or darker accent.', 'waitcast' ), number_format_i18n( self::GRAPHIC_RATIO ) ),
-				array( 'status' => 400 )
+				array(
+					'status' => 400,
+					'key'    => 'accent',
+				)
 			);
 		}
 		if ( ! is_numeric( $values['next_count'] ) || (int) $values['next_count'] < 0 || (int) $values['next_count'] > self::NEXT_MAX ) {
@@ -280,12 +283,20 @@ final class Config {
 	}
 
 	/**
-	 * The error for a value that does not fit.
+	 * The error for a value that does not fit; its data names the setting,
+	 * so a form can mark the field.
 	 *
 	 * @param string $key The setting.
 	 */
 	private static function invalid( string $key ): WP_Error {
-		/* translators: %s: a setting's key. */
-		return new WP_Error( 'waitcast_invalid_setting', sprintf( __( 'The panel setting "%s" is not valid.', 'waitcast' ), $key ), array( 'status' => 400 ) );
+		return new WP_Error(
+			'waitcast_invalid_setting',
+			/* translators: %s: a setting's key. */
+			sprintf( __( 'The panel setting "%s" is not valid.', 'waitcast' ), $key ),
+			array(
+				'status' => 400,
+				'key'    => $key,
+			)
+		);
 	}
 }
