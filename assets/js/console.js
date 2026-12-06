@@ -111,6 +111,8 @@
 		var doc = rootEl.ownerDocument;
 		var state = null;
 		var busy = false;
+		var polling = false;
+		var acted = 0;
 		var offset = 0;
 
 		function part( name ) {
@@ -257,6 +259,7 @@
 				return Promise.resolve( null );
 			}
 			setBusy( true );
+			acted++;
 			return request( method, path, body ).then( apply, fail ).then( function ( result ) {
 				setBusy( false );
 				render();
@@ -264,8 +267,53 @@
 			} );
 		}
 
+		/**
+		 * Ask the site for the state in the background. Unlike an action it
+		 * leaves the controls alone, so the screen does not flicker on every
+		 * poll; an answer equal to the one shown, its clock aside, redraws
+		 * nothing, which also keeps an open list or a typed value in place.
+		 * An answer is dropped when an action started after it was asked,
+		 * because the action's own answer is newer.
+		 *
+		 * @return {Promise<Object|null>} The state, or null on failure.
+		 */
 		function refresh() {
-			return act( 'GET', '' );
+			if ( busy || polling ) {
+				return Promise.resolve( null );
+			}
+			polling = true;
+			var since = acted;
+			return request( 'GET', '' ).then( function ( data ) {
+				polling = false;
+				if ( busy || since !== acted ) {
+					return null;
+				}
+				if ( state && same( state, data ) ) {
+					state.now = data.now;
+					offset = data.now * 1000 - env.now();
+					notice( '' );
+					tick();
+					return data;
+				}
+				return apply( data );
+			}, function ( error ) {
+				polling = false;
+				return fail( error );
+			} );
+		}
+
+		/**
+		 * Whether two states differ only in the server's clock.
+		 *
+		 * @param {Object} a A state.
+		 * @param {Object} b Another state.
+		 * @return {boolean} Whether they show the same.
+		 */
+		function same( a, b ) {
+			var strip = function ( key, value ) {
+				return 'now' === key ? undefined : value;
+			};
+			return JSON.stringify( a, strip ) === JSON.stringify( b, strip );
 		}
 
 		function code( el, ticket ) {

@@ -71,3 +71,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The console fits the app on a desktop** (#134). It stacks by its own width instead of the window's, so the Site PWA app frame no longer splits it into two cramped columns.
 - **The console's app screen sits in More → Operator** (#136). It took a slot of the bottom bar, which belongs to what every user of the app uses; it is now "WaitCast console" in the group with the other screens for work done for others.
+- **The console no longer blinks on its background refresh** (#142). The poll leaves the controls enabled, redraws nothing when only the server clock moved, and drops an answer older than an action started meanwhile.
