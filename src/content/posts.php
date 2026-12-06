@@ -83,7 +83,7 @@ final class Posts {
 			$args['category__in'] = $categories;
 		}
 		$query = new WP_Query( $args );
-		return array_values( array_filter( $query->posts, static fn( mixed $post ): bool => $post instanceof WP_Post ) );
+		return array_values( array_filter( (array) $query->posts, static fn( mixed $post ): bool => $post instanceof WP_Post ) );
 	}
 
 	/**
