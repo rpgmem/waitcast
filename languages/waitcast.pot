@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 02:11+0000\n"
+"POT-Creation-Date: 2026-12-06 02:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -64,6 +64,90 @@ msgstr ""
 msgid "Panel"
 msgstr ""
 
+#. translators: 1: the step's number, 2: the number of steps.
+#: src/devices/page.php:184
+#, php-format
+msgid "Step %1$d of %2$d"
+msgstr ""
+
+#: src/devices/page.php:185
+msgid "General"
+msgstr ""
+
+#: src/devices/page.php:186
+msgid "Priority"
+msgstr ""
+
+#: src/devices/page.php:187
+msgid "No wait now"
+msgstr ""
+
+#. translators: %d: minutes.
+#: src/devices/page.php:189
+#, php-format
+msgid "Estimated wait: about %d min"
+msgstr ""
+
+#: src/devices/page.php:190
+msgid "You are next"
+msgstr ""
+
+#: src/devices/page.php:191
+msgid "1 person ahead of you"
+msgstr ""
+
+#. translators: %d: people ahead, two or more.
+#: src/devices/page.php:193
+#, php-format
+msgid "%d people ahead of you"
+msgstr ""
+
+#. translators: %d: minutes.
+#: src/devices/page.php:195
+#, php-format
+msgid "estimated wait of about %d min"
+msgstr ""
+
+#. translators: %s: the day and time tickets are issued again.
+#: src/devices/page.php:197
+#, php-format
+msgid "Tickets are issued again on %s."
+msgstr ""
+
+#: src/devices/page.php:198 src/queue/ticket-service.php:82
+msgid "Tickets are not being issued now."
+msgstr ""
+
+#: src/devices/page.php:199
+msgid "This issuer has no location. Ask a manager to set one."
+msgstr ""
+
+#: src/devices/page.php:200
+msgid "No service is taking tickets now."
+msgstr ""
+
+#: src/devices/page.php:201 src/issuer/issuer.php:116
+msgid "Type your full name, with at least a first and a last name."
+msgstr ""
+
+#: src/devices/page.php:202
+msgid "Issuing…"
+msgstr ""
+
+#: src/devices/page.php:203 src/issuer/issuer.php:109
+msgid "Wait a moment before issuing another ticket."
+msgstr ""
+
+#: src/devices/page.php:204
+msgid "The ticket could not be issued. Try again."
+msgstr ""
+
+#. translators: %d: seconds.
+#: src/devices/page.php:206
+#, php-format
+msgid "This screen returns to the start in %d s."
+msgstr ""
+
 #: src/devices/pairing.php:114
 msgid "Too many wrong codes from this network. Try again later."
 msgstr ""
@@ -72,16 +156,8 @@ msgstr ""
 msgid "The pairing code is not valid or has expired."
 msgstr ""
 
-#: src/issuer/issuer.php:109
-msgid "Wait a moment before issuing another ticket."
-msgstr ""
-
 #: src/issuer/issuer.php:113 src/queue/ticket-service.php:369
 msgid "This service is not available."
-msgstr ""
-
-#: src/issuer/issuer.php:116
-msgid "Type your full name, with at least a first and a last name."
 msgstr ""
 
 #: src/model/queues.php:63
@@ -90,10 +166,6 @@ msgstr ""
 
 #: src/queue/ticket-service.php:73
 msgid "The ticket request is not valid."
-msgstr ""
-
-#: src/queue/ticket-service.php:82
-msgid "Tickets are not being issued now."
 msgstr ""
 
 #: src/queue/ticket-service.php:87
@@ -148,16 +220,84 @@ msgstr ""
 msgid "Pairing code"
 msgstr ""
 
-#: templates/device.php:54
+#: templates/device.php:54 templates/issuer.php:77
 msgid "Delete"
 msgstr ""
 
-#: templates/device.php:58
+#: templates/device.php:58 templates/issuer.php:81
 msgid "Clear"
 msgstr ""
 
 #: templates/device.php:61
 msgid "Pair"
+msgstr ""
+
+#: templates/issuer.php:24
+msgid "Back"
+msgstr ""
+
+#: templates/issuer.php:33
+msgid "How will you be served?"
+msgstr ""
+
+#: templates/issuer.php:37
+msgid "General service"
+msgstr ""
+
+#: templates/issuer.php:38
+msgid "For everyone."
+msgstr ""
+
+#: templates/issuer.php:42
+msgid "Priority service"
+msgstr ""
+
+#: templates/issuer.php:43
+msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
+msgstr ""
+
+#: templates/issuer.php:49
+msgid "Which service do you need?"
+msgstr ""
+
+#: templates/issuer.php:54
+msgid "Waits are estimates: the service may move faster or slower."
+msgstr ""
+
+#: templates/issuer.php:59
+msgid "Type your full name"
+msgstr ""
+
+#: templates/issuer.php:63
+msgid "Issue ticket"
+msgstr ""
+
+#: templates/issuer.php:70
+msgid "Your name is used only for your service and is deleted after 30 days."
+msgstr ""
+
+#: templates/issuer.php:74
+msgid "Space"
+msgstr ""
+
+#: templates/issuer.php:90
+msgid "Ticket issued"
+msgstr ""
+
+#: templates/issuer.php:93
+msgid "Your ticket"
+msgstr ""
+
+#: templates/issuer.php:97
+msgid "The service may move faster or slower. Watch the panel."
+msgstr ""
+
+#: templates/issuer.php:101
+msgid "Done"
+msgstr ""
+
+#: templates/issuer.php:107
+msgid "Ticket issuing is closed"
 msgstr ""
 
 #. Plugin header: Description

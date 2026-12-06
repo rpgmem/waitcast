@@ -71,6 +71,7 @@ wp_styles()->do_items();
 		<h1 data-wc-part="label"></h1>
 		<p class="wc-muted" data-wc-part="kind"></p>
 	</div>
+	<?php require __DIR__ . '/issuer.php'; ?>
 </main>
 <?php wp_print_footer_scripts(); ?>
 </body>

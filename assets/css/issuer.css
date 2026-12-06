@@ -1,0 +1,319 @@
+/*
+ * The issuer app, on top of device.css (its tokens, buttons and keyboard).
+ * Laid out for a landscape tablet or totem; a narrow screen stacks.
+ */
+
+.wc-issuer {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	min-height: calc(100vh - 48px);
+	min-height: calc(100dvh - 48px);
+}
+
+.wc-issuer-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 16px;
+	min-height: 64px;
+}
+
+.wc-issuer-location {
+	font-weight: 600;
+}
+
+.wc-issuer-chip {
+	padding: 6px 14px;
+	border: 2px solid var(--wc-line);
+	border-radius: 999px;
+	font-weight: 700;
+}
+
+.wc-issuer-chip.is-priority {
+	border-color: var(--wc-accent);
+	background: var(--wc-accent);
+	color: var(--wc-accent-ink);
+}
+
+.wc-issuer-step {
+	margin-left: auto;
+}
+
+.wc-issuer-clock {
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.wc-issuer-screen {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 24px;
+}
+
+/* Step 1: general or priority */
+
+.wc-issuer-types {
+	display: grid;
+	flex: 1 1 auto;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 24px;
+}
+
+.wc-issuer-type,
+.wc-issuer-service {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+	box-sizing: border-box;
+	padding: 32px;
+	border: 3px solid var(--wc-line);
+	border-radius: 20px;
+	background: var(--wc-surface);
+	color: var(--wc-ink);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.wc-issuer-type.is-priority {
+	border-color: var(--wc-accent);
+	background: var(--wc-accent);
+	color: var(--wc-accent-ink);
+}
+
+.wc-issuer-type:focus-visible,
+.wc-issuer-service:focus-visible {
+	outline: 3px solid var(--wc-accent);
+	outline-offset: 3px;
+}
+
+.wc-issuer-type:active,
+.wc-issuer-service:active {
+	transform: translateY(1px);
+	filter: brightness(1.15);
+}
+
+.wc-issuer-type-icon {
+	width: 56px;
+	height: 56px;
+}
+
+.wc-issuer-type-name {
+	font-family: var(--wc-font-display);
+	font-size: 2.1rem;
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.wc-issuer-type-note {
+	font-size: 1rem;
+	line-height: 1.35;
+}
+
+/* Step 2: the service */
+
+.wc-issuer-services {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 20px;
+}
+
+.wc-issuer-service {
+	justify-content: space-between;
+	min-height: 140px;
+	padding: 24px 28px;
+}
+
+.wc-issuer-service-name {
+	font-size: 1.6rem;
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.wc-issuer-service-wait {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	font-size: 0.9rem;
+}
+
+.wc-issuer-note {
+	margin: auto 0 0;
+	font-size: 0.85rem;
+}
+
+/* Step 3: the name */
+
+.wc-issuer-name {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.wc-issuer-name label {
+	font-family: var(--wc-font-display);
+	font-size: 2.1rem;
+	font-weight: 700;
+}
+
+.wc-issuer-name-row {
+	display: flex;
+	gap: 16px;
+}
+
+.wc-issuer-name-input {
+	box-sizing: border-box;
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 76px;
+	padding: 0 24px;
+	border: 3px solid var(--wc-line);
+	border-radius: 14px;
+	background: var(--wc-surface);
+	color: var(--wc-ink);
+	font: 600 1.6rem/1 var(--wc-font);
+	caret-color: var(--wc-accent);
+}
+
+.wc-issuer-name-input:focus {
+	border-color: var(--wc-accent);
+	outline: none;
+}
+
+.wc-issuer-error {
+	min-height: 1.4em;
+	margin: 0;
+	color: var(--wc-danger);
+}
+
+.wc-issuer-privacy {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 0.8rem;
+}
+
+.wc-issuer-name .wc-keyboard {
+	margin-top: auto;
+}
+
+.wc-key.is-armed {
+	border-color: var(--wc-accent);
+	background: var(--wc-accent);
+	color: var(--wc-accent-ink);
+}
+
+.wc-key-wide {
+	max-width: 640px;
+	flex-grow: 6;
+	font-size: 1.1rem;
+}
+
+.wc-key-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	max-width: 200px;
+	flex-grow: 2;
+}
+
+/* Step 4: the ticket */
+
+.wc-issuer-issued-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	font-size: 1.1rem;
+	font-weight: 700;
+}
+
+.wc-issuer-ticket {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	justify-content: center;
+	gap: 8px;
+	padding: 40px;
+	border-radius: 20px;
+	background: var(--wc-accent);
+	color: var(--wc-accent-ink);
+}
+
+.wc-issuer-ticket-label {
+	font-size: 1rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.wc-issuer-code {
+	font-family: var(--wc-font-display);
+	font-size: clamp(5rem, 16vw, 9rem);
+	font-weight: 700;
+	line-height: 0.9;
+}
+
+.wc-issuer-ticket-service {
+	font-size: 1.4rem;
+	font-weight: 600;
+}
+
+.wc-issuer-ahead {
+	margin-top: 12px;
+	font-size: 1.2rem;
+}
+
+.wc-issuer-ticket-note {
+	font-size: 0.85rem;
+}
+
+.wc-issuer-issued-foot {
+	display: flex;
+	align-items: center;
+	gap: 20px;
+}
+
+.wc-issuer-issued-foot .wc-btn {
+	margin-left: auto;
+	min-width: 220px;
+}
+
+/* Closed */
+
+.wc-issuer-closed {
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+.wc-issuer-closed p {
+	margin: 0;
+	font-size: 1.2rem;
+}
+
+.wc-issuer-closed-icon {
+	width: 72px;
+	height: 72px;
+	color: var(--wc-accent);
+}
+
+@media (max-width: 760px) {
+	.wc-issuer-types {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wc-issuer-name-row {
+		flex-direction: column;
+	}
+
+	.wc-issuer-type-name,
+	.wc-issuer-name label {
+		font-size: 1.6rem;
+	}
+}

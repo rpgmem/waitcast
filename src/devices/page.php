@@ -163,5 +163,49 @@ final class Page {
 				),
 			)
 		);
+		self::enqueueIssuer();
+	}
+
+	/**
+	 * The issuer app. It loads on every device page, because which kind the
+	 * device is lives in the browser, and it starts only for an issuer.
+	 */
+	private static function enqueueIssuer(): void {
+		wp_enqueue_style( 'waitcast-issuer', Plugin::asset( 'css/issuer.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/issuer.css' ) );
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		wp_localize_script(
+			'waitcast-issuer',
+			'waitcastIssuer',
+			array(
+				'locale'   => str_replace( '_', '-', get_locale() ),
+				'timezone' => wp_timezone_string(),
+				'strings'  => array(
+					/* translators: 1: the step's number, 2: the number of steps. */
+					'step'          => __( 'Step %1$d of %2$d', 'waitcast' ),
+					'general'       => __( 'General', 'waitcast' ),
+					'priority'      => __( 'Priority', 'waitcast' ),
+					'noWait'        => __( 'No wait now', 'waitcast' ),
+					/* translators: %d: minutes. */
+					'waitAbout'     => __( 'Estimated wait: about %d min', 'waitcast' ),
+					'aheadNone'     => __( 'You are next', 'waitcast' ),
+					'aheadOne'      => __( '1 person ahead of you', 'waitcast' ),
+					/* translators: %d: people ahead, two or more. */
+					'aheadMany'     => __( '%d people ahead of you', 'waitcast' ),
+					/* translators: %d: minutes. */
+					'estimate'      => __( 'estimated wait of about %d min', 'waitcast' ),
+					/* translators: %s: the day and time tickets are issued again. */
+					'closedAt'      => __( 'Tickets are issued again on %s.', 'waitcast' ),
+					'closedUnknown' => __( 'Tickets are not being issued now.', 'waitcast' ),
+					'noLocation'    => __( 'This issuer has no location. Ask a manager to set one.', 'waitcast' ),
+					'noServices'    => __( 'No service is taking tickets now.', 'waitcast' ),
+					'nameShort'     => __( 'Type your full name, with at least a first and a last name.', 'waitcast' ),
+					'issuing'       => __( 'Issuing…', 'waitcast' ),
+					'rate'          => __( 'Wait a moment before issuing another ticket.', 'waitcast' ),
+					'failed'        => __( 'The ticket could not be issued. Try again.', 'waitcast' ),
+					/* translators: %d: seconds. */
+					'returning'     => __( 'This screen returns to the start in %d s.', 'waitcast' ),
+				),
+			)
+		);
 	}
 }

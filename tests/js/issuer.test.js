@@ -1,0 +1,433 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire( import.meta.url );
+const issuerApi = require( '../../assets/js/issuer.js' );
+const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { keyboard } = require( '../../assets/js/device.js' );
+
+const STRINGS = {
+	step: 'Step %1$d of %2$d',
+	general: 'General',
+	priority: 'Priority',
+	noWait: 'No wait now',
+	waitAbout: 'About %d min',
+	aheadNone: 'You are next',
+	aheadOne: '1 person ahead',
+	aheadMany: '%d people ahead',
+	estimate: 'about %d min',
+	closedAt: 'Open again on %s.',
+	closedUnknown: 'Not issuing now.',
+	noLocation: 'No location.',
+	noServices: 'No service now.',
+	nameShort: 'Full name, please.',
+	issuing: 'Issuing…',
+	rate: 'Wait a moment.',
+	failed: 'Could not issue.',
+	returning: 'Back in %d s.',
+};
+
+const CONFIG = { locale: 'pt-BR', timezone: 'America/Sao_Paulo', strings: STRINGS };
+
+// The parts of templates/issuer.php the script reads.
+const MARKUP = `
+<div data-wc-part="paired"></div>
+<section data-wc-issuer="root" hidden>
+	<button type="button" data-wc-issuer="back" hidden>Back</button>
+	<span data-wc-issuer="location"></span>
+	<span data-wc-issuer="chip" hidden></span>
+	<span data-wc-issuer="step"></span>
+	<span data-wc-issuer="clock"></span>
+	<div data-wc-screen="type">
+		<button type="button" data-wc-type="general"><span>General</span></button>
+		<button type="button" data-wc-type="priority">Priority</button>
+	</div>
+	<div data-wc-screen="service" hidden>
+		<div data-wc-issuer="services"></div>
+		<template data-wc-issuer="service-template"><button type="button"><span data-wc-field="name"></span><span data-wc-field="wait"><svg></svg><span data-wc-field="wait-text"></span></span></button></template>
+	</div>
+	<div data-wc-screen="name" hidden>
+		<form data-wc-issuer="name-form">
+			<input data-wc-issuer="name">
+			<button type="submit" data-wc-issuer="issue">Issue</button>
+			<p data-wc-issuer="name-error"></p>
+			<div data-wc-issuer="name-keys"></div>
+			<button type="button" data-wc-key="space">Space</button>
+			<button type="button" data-wc-key="backspace">Delete</button>
+			<button type="button" data-wc-key="clear">Clear</button>
+		</form>
+	</div>
+	<div data-wc-screen="issued" hidden>
+		<span data-wc-issuer="code"></span>
+		<span data-wc-issuer="ticket-service"></span>
+		<span data-wc-issuer="ahead"></span>
+		<span data-wc-issuer="countdown"></span>
+		<button type="button" data-wc-issuer="done">Done</button>
+	</div>
+	<div data-wc-screen="closed" hidden><p data-wc-issuer="closed-text"></p></div>
+</section>`;
+
+const OPEN = {
+	location: { id: 1, name: 'Centro' },
+	issuing: true,
+	next_opening: null,
+	services: [
+		{ id: 3, name: 'Matrícula', waits: { general: { ahead: 4, minutes: 12 }, priority: { ahead: 0, minutes: 0 } } },
+		{ id: 5, name: 'Declarações', waits: { general: { ahead: 2, minutes: null }, priority: { ahead: 1, minutes: 0 } } },
+	],
+};
+
+/**
+ * A device controller answering from a list of handlers.
+ *
+ * @param {Array<Function>} answers One per request, given (path, options), returning {status, data} or an Error.
+ */
+function fakeDevice( answers ) {
+	const calls = [];
+	let paired = { id: 7, kind: 'issuer' };
+	return {
+		calls,
+		unpair() {
+			paired = null;
+		},
+		device: () => paired,
+		request: vi.fn( ( path, options ) => {
+			calls.push( { path, options } );
+			const handler = answers.shift() || ( () => ( { status: 200, data: OPEN } ) );
+			const answer = handler( path, options );
+			if ( answer instanceof Error ) {
+				return Promise.reject( answer );
+			}
+			return Promise.resolve( { ok: answer.status >= 200 && answer.status < 300, status: answer.status, data: answer.data } );
+		} ),
+	};
+}
+
+function el( key ) {
+	return document.querySelector( `[data-wc-issuer="${ key }"]` );
+}
+
+function screen() {
+	return document.querySelector( '[data-wc-screen]:not([hidden])' ).getAttribute( 'data-wc-screen' );
+}
+
+function click( selector ) {
+	document.querySelector( selector ).dispatchEvent( new window.MouseEvent( 'click', { bubbles: true } ) );
+}
+
+function press( key ) {
+	click( `[data-wc-key="${ key }"]` );
+}
+
+function typeWord( word ) {
+	Array.from( word.toUpperCase() ).forEach( press );
+}
+
+async function started( answers ) {
+	const device = fakeDevice( answers || [] );
+	const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+	await issuer.start();
+	return { device, issuer };
+}
+
+describe( 'the name rules', () => {
+	it( 'composes the accents a Portuguese name needs', () => {
+		expect( compose( '´', 'A' ) ).toBe( 'Á' );
+		expect( compose( '´', 'e' ) ).toBe( 'é' );
+		expect( compose( '~', 'O' ) ).toBe( 'Õ' );
+		expect( compose( '^', 'E' ) ).toBe( 'Ê' );
+		expect( compose( '~', 'T' ) ).toBe( 'T' );
+		expect( compose( '?', 'A' ) ).toBe( 'A' );
+	} );
+
+	it( 'capitalizes each part of a name', () => {
+		expect( capitalize( 'MARIA DA SILVA-OLIVEIRA' ) ).toBe( 'Maria Da Silva-Oliveira' );
+		expect( capitalize( "joão d'ávila" ) ).toBe( "João D'ávila" );
+	} );
+
+	it( 'cleans and checks a name as the site does', () => {
+		expect( cleanName( '  Ana   Souza ' ) ).toBe( 'Ana Souza' );
+		expect( cleanName( 'A'.repeat( 120 ) ) ).toHaveLength( 100 );
+		expect( cleanName( null ) ).toBe( '' );
+		expect( isFullName( 'Ana Souza' ) ).toBe( true );
+		expect( isFullName( "Ana D'Ávila-Souza" ) ).toBe( true );
+		expect( isFullName( 'Ana' ) ).toBe( false );
+		expect( isFullName( 'Ana 2' ) ).toBe( false );
+		expect( isFullName( '-Ana Souza' ) ).toBe( false );
+	} );
+
+	it( 'keeps the keyboard to letters, the dead keys and the name signs', () => {
+		expect( NAME_ROWS.join( '' ) ).toContain( 'Ç' );
+		[ '´', '~', '^', '-', "'" ].forEach( ( key ) => expect( NAME_ROWS.join( '' ) ).toContain( key ) );
+	} );
+} );
+
+describe( 'the words', () => {
+	it( 'fills placeholders in order and by position', () => {
+		expect( format( 'Step %1$d of %2$d', 2, 3 ) ).toBe( 'Step 2 of 3' );
+		expect( format( '%2$s, %1$s', 'a', 'b' ) ).toBe( 'b, a' );
+		expect( format( '%d and %d', 1 ) ).toBe( '1 and ' );
+		expect( format( undefined ) ).toBe( '' );
+	} );
+
+	it( 'says nothing rather than guess a wait', () => {
+		expect( waitText( null, STRINGS ) ).toBe( '' );
+		expect( waitText( { ahead: 0, minutes: null }, STRINGS ) ).toBe( 'No wait now' );
+		expect( waitText( { ahead: 3, minutes: null }, STRINGS ) ).toBe( '' );
+		expect( waitText( { ahead: 3, minutes: 0 }, STRINGS ) ).toBe( 'About 1 min' );
+		expect( waitText( { ahead: 3, minutes: 14 }, STRINGS ) ).toBe( 'About 14 min' );
+	} );
+
+	it( 'counts the people ahead', () => {
+		expect( aheadText( 0, STRINGS ) ).toBe( 'You are next' );
+		expect( aheadText( 1, STRINGS ) ).toBe( '1 person ahead' );
+		expect( aheadText( 4, STRINGS ) ).toBe( '4 people ahead' );
+	} );
+} );
+
+describe( 'the issuer', () => {
+	beforeEach( () => {
+		vi.useFakeTimers();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	} );
+
+	it( 'takes the screen over and asks for the location', async () => {
+		const { device } = await started();
+		expect( el( 'root' ).hidden ).toBe( false );
+		expect( document.querySelector( '[data-wc-part="paired"]' ).hidden ).toBe( true );
+		expect( device.calls[ 0 ].path ).toBe( 'issuer' );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'location' ).textContent ).toBe( 'Centro' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 3' );
+		expect( el( 'back' ).hidden ).toBe( true );
+		expect( el( 'clock' ).textContent ).toMatch( /\d{2}:\d{2}/ );
+	} );
+
+	it( 'walks the steps and issues a ticket', async () => {
+		const { device, issuer } = await started();
+		click( '[data-wc-type="priority"]' );
+		expect( screen() ).toBe( 'service' );
+		expect( el( 'chip' ).textContent ).toBe( 'Priority' );
+		expect( el( 'chip' ).classList.contains( 'is-priority' ) ).toBe( true );
+		const waits = Array.from( document.querySelectorAll( '[data-wc-field="wait-text"]' ) ).map( ( n ) => n.textContent );
+		expect( waits ).toEqual( [ 'No wait now', 'About 1 min' ] );
+
+		click( '[data-wc-service="3"]' );
+		expect( screen() ).toBe( 'name' );
+		expect( el( 'chip' ).textContent ).toBe( 'Priority · Matrícula' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 3 of 3' );
+
+		typeWord( 'jo' );
+		press( '~' );
+		expect( document.querySelector( '[data-wc-issuer="name-keys"] [data-wc-key="~"]' ).getAttribute( 'aria-pressed' ) ).toBe( 'true' );
+		press( 'A' );
+		typeWord( 'o' );
+		press( 'space' );
+		press( 'space' );
+		typeWord( 'sous' );
+		press( 'A' );
+		expect( el( 'name' ).value ).toBe( 'João Sousa' );
+
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return Promise.resolve( { ok: true, status: 201, data: { code: 'P015', type: 'priority', service: 'Matrícula', ahead: 3, minutes: 15 } } );
+		} );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		const post = device.calls.find( ( c ) => 'issuer/tickets' === c.path );
+		expect( post.options ).toEqual( { method: 'POST', body: { service: 3, type: 'priority', name: 'João Sousa' } } );
+		expect( el( 'code' ).textContent ).toBe( 'P015' );
+		expect( el( 'ticket-service' ).textContent ).toBe( 'Priority · Matrícula' );
+		expect( el( 'ahead' ).textContent ).toBe( '3 people ahead · about 15 min' );
+		expect( el( 'countdown' ).textContent ).toBe( `Back in ${ IDLE_ISSUED } s.` );
+		expect( issuer.state().name ).toBe( '' );
+
+		vi.advanceTimersByTime( 1000 );
+		expect( el( 'countdown' ).textContent ).toBe( `Back in ${ IDLE_ISSUED - 1 } s.` );
+		vi.advanceTimersByTime( ( IDLE_ISSUED - 1 ) * 1000 );
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'returns at once on Done and goes back a step at a time', async () => {
+		const { issuer } = await started();
+		click( '[data-wc-type="general"] span' );
+		click( '[data-wc-service="5"]' );
+		expect( el( 'back' ).hidden ).toBe( false );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'service' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( issuer.state().kind ).toBeNull();
+
+		issuer.go( 'issued' );
+		click( '[data-wc-issuer="done"]' );
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'edits the name with delete, clear and a cancelled accent', async () => {
+		const { issuer } = await started();
+		issuer.go( 'name' );
+		press( 'space' );
+		expect( issuer.state().name ).toBe( '' );
+		typeWord( 'ana' );
+		press( '´' );
+		press( '´' );
+		expect( issuer.state().dead ).toBeNull();
+		press( '^' );
+		press( 'T' );
+		expect( issuer.state().name ).toBe( 'Anat' );
+		press( 'backspace' );
+		expect( issuer.state().name ).toBe( 'Ana' );
+		press( 'clear' );
+		expect( el( 'name' ).value ).toBe( '' );
+		issuer.type( 'A'.repeat( 1 ) );
+		for ( let i = 0; i < 120; i++ ) {
+			issuer.type( 'B' );
+		}
+		expect( Array.from( issuer.state().name ) ).toHaveLength( 100 );
+	} );
+
+	it( 'takes a physical keyboard too, keeping only name characters', async () => {
+		const { issuer } = await started();
+		issuer.go( 'name' );
+		const input = el( 'name' );
+		input.value = 'maria 2 silva!';
+		input.dispatchEvent( new window.Event( 'input' ) );
+		expect( issuer.state().name ).toBe( 'Maria  Silva' );
+	} );
+
+	it( 'refuses a one-word name without asking the site', async () => {
+		const { device, issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		expect( await issuer.issue() ).toBe( false );
+		expect( el( 'name-error' ).textContent ).toBe( 'Full name, please.' );
+		expect( device.calls.filter( ( c ) => 'issuer/tickets' === c.path ) ).toHaveLength( 0 );
+	} );
+
+	it( 'issues nothing before a service is chosen', async () => {
+		const { issuer } = await started();
+		expect( await issuer.issue() ).toBe( false );
+	} );
+
+	it.each( [
+		[ 'a 429', () => ( { status: 429, data: { message: 'server words' } } ), 'Wait a moment.' ],
+		[ 'a 400 with its message', () => ( { status: 400, data: { message: 'This service is not available.' } } ), 'This service is not available.' ],
+		[ 'a 400 without a message', () => ( { status: 400, data: null } ), 'Could not issue.' ],
+		[ 'a 500', () => ( { status: 500, data: { message: 'database' } } ), 'Could not issue.' ],
+		[ 'no network', () => new Error( 'offline' ), 'Could not issue.' ],
+	] )( 'stays on the name and says why after %s', async ( label, answer, message ) => {
+		const { device, issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'lima' );
+		device.request.mockImplementationOnce( () => {
+			const out = answer();
+			return out instanceof Error ? Promise.reject( out ) : Promise.resolve( { ok: false, status: out.status, data: out.data } );
+		} );
+		const first = issuer.issue();
+		expect( el( 'issue' ).disabled ).toBe( true );
+		expect( await issuer.issue() ).toBe( false );
+		expect( await first ).toBe( false );
+		expect( screen() ).toBe( 'name' );
+		expect( el( 'name-error' ).textContent ).toBe( message );
+		expect( el( 'issue' ).disabled ).toBe( false );
+		expect( issuer.state().name ).toBe( 'Ana Lima' );
+	} );
+
+	it( 'returns to the start after a person walks away', async () => {
+		const { issuer } = await started();
+		click( '[data-wc-type="general"]' );
+		vi.advanceTimersByTime( IDLE_STEPS - 1000 );
+		el( 'root' ).dispatchEvent( new window.Event( 'pointerdown' ) );
+		vi.advanceTimersByTime( IDLE_STEPS - 1000 );
+		expect( screen() ).toBe( 'service' );
+		vi.advanceTimersByTime( 1000 );
+		expect( screen() ).toBe( 'type' );
+		expect( issuer.state().kind ).toBeNull();
+	} );
+
+	it( 'shows the next opening while closed, and opens when the site does', async () => {
+		const closed = { ...OPEN, issuing: false, next_opening: Date.UTC( 2026, 11, 7, 11, 0 ) / 1000 };
+		const { issuer } = await started( [ () => ( { status: 200, data: closed } ) ] );
+		expect( screen() ).toBe( 'closed' );
+		expect( el( 'closed-text' ).textContent ).toMatch( /^Open again on .*08:00\.$/ );
+
+		await issuer.refresh();
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'says when it does not know the next opening or has no location', async () => {
+		const { issuer } = await started( [
+			() => ( { status: 200, data: { ...OPEN, issuing: false } } ),
+			() => ( { status: 200, data: { location: null, issuing: false, next_opening: null, services: [] } } ),
+		] );
+		expect( el( 'closed-text' ).textContent ).toBe( 'Not issuing now.' );
+		await issuer.refresh();
+		expect( el( 'closed-text' ).textContent ).toBe( 'No location.' );
+	} );
+
+	it( 'keeps a person mid-way when the location closes, and redraws the services', async () => {
+		const { issuer } = await started( [
+			() => ( { status: 200, data: OPEN } ),
+			() => ( { status: 200, data: { ...OPEN, services: [ OPEN.services[ 1 ] ] } } ),
+			() => ( { status: 200, data: { ...OPEN, issuing: false } } ),
+		] );
+		click( '[data-wc-type="general"]' );
+		expect( document.querySelectorAll( '[data-wc-service]' ) ).toHaveLength( 2 );
+		await issuer.refresh();
+		expect( document.querySelectorAll( '[data-wc-service]' ) ).toHaveLength( 1 );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'service' );
+	} );
+
+	it( 'lists no service when none takes tickets', async () => {
+		await started( [ () => ( { status: 200, data: { ...OPEN, services: [] } } ) ] );
+		click( '[data-wc-type="general"]' );
+		expect( el( 'services' ).textContent ).toBe( 'No service now.' );
+	} );
+
+	it( 'keeps the last state when the site does not answer, and polls', async () => {
+		const { device } = await started( [
+			() => ( { status: 200, data: OPEN } ),
+			() => new Error( 'offline' ),
+			() => ( { status: 503, data: null } ),
+		] );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls.filter( ( c ) => 'issuer' === c.path ) ).toHaveLength( 3 );
+		expect( el( 'location' ).textContent ).toBe( 'Centro' );
+	} );
+
+	it( 'stops polling once the device is no longer paired', async () => {
+		const { device, issuer } = await started();
+		device.unpair();
+		await issuer.refresh();
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( device.calls ).toHaveLength( 1 );
+	} );
+
+	it( 'starts again on a new pairing without binding twice', async () => {
+		const { device, issuer } = await started();
+		await issuer.start();
+		click( '[data-wc-type="general"]' );
+		expect( screen() ).toBe( 'service' );
+		expect( device.calls ).toHaveLength( 2 );
+		expect( document.querySelectorAll( '[data-wc-issuer="name-keys"] [data-wc-key]' ) ).toHaveLength( NAME_ROWS.join( '' ).length );
+	} );
+
+	it( 'falls back to the device zone when the browser does not know the site zone', async () => {
+		const device = fakeDevice( [] );
+		const issuer = createIssuer( { window, config: { locale: 'pt-BR', timezone: '+99:99', strings: STRINGS }, device, keyboard } );
+		await issuer.start();
+		expect( el( 'clock' ).textContent ).toMatch( /\d{2}:\d{2}/ );
+	} );
+} );
