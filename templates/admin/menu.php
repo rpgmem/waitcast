@@ -29,7 +29,7 @@ $waitcast_titles = Menu::groups();
 ?>
 <div class="wrap waitcast-admin wc-admin-page">
 	<h1 class="wc-admin-title">
-		<?php echo Icons::svg( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<?php echo Icons::brand(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup: the plugin's own mark. ?>
 		<span><?php esc_html_e( 'WaitCast', 'waitcast' ); ?></span>
 	</h1>
 	<hr class="wp-header-end">

@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Posts;
 use WaitCast\Icons;
@@ -37,6 +38,10 @@ $waitcast_voice = Voice::phrases();
 $waitcast_form  = SettingsPage::tabs()[ $tab ];
 ?>
 <div class="wc-section">
+	<h2 class="wc-admin-title wc-section-title">
+		<?php echo Icons::svg( Menu::sections()[ $tab ]['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php echo esc_html( Menu::sections()[ $tab ]['label'] ); ?></span>
+	</h2>
 	<?php
 	// Outside WordPress's Settings menu, the Settings API's notices ("Settings
 	// saved." and the refusals of SettingsPage::sanitize()) are the screen's

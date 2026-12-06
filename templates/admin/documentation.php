@@ -3,8 +3,8 @@
  * WaitCast → Documentation.
  *
  * Printed by Admin\Documentation::render(), which hands it the `$steps` of
- * Getting started and the `$topics`, each printed from its partial under
- * templates/docs/.
+ * Getting started, the `$topics`, each printed from its partial under
+ * templates/docs/, and the quick navigation's `$tree`.
  *
  * @package WaitCast
  */
@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, array{title: string, help: string, done: bool, screen: string}> $steps
  * @var array<string, array{title: string, icon: string, screen: string}>            $topics
+ * @var list<array{group: string, title: string, topics: list<string>}>             $tree
  */
 $waitcast_left = count( array_filter( array_column( $steps, 'done' ), static fn( bool $done ): bool => ! $done ) );
 ?>
@@ -89,17 +90,51 @@ $waitcast_left = count( array_filter( array_column( $steps, 'done' ), static fn(
 			<?php endforeach; ?>
 		</div>
 
-		<nav class="wc-admin-side wc-admin-card" aria-label="<?php esc_attr_e( 'Topics', 'waitcast' ); ?>">
-			<h2>
-				<?php echo Icons::svg( 'clipboard' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Topics', 'waitcast' ); ?></span>
+		<nav class="wc-admin-side wc-admin-card wc-docs-nav" aria-labelledby="waitcast-docs-nav">
+			<h2 id="waitcast-docs-nav">
+				<?php echo Icons::svg( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Quick navigation', 'waitcast' ); ?></span>
 			</h2>
-			<ul class="wc-docs-contents">
-				<li><a href="#waitcast-doc-start"><?php esc_html_e( 'Getting started', 'waitcast' ); ?></a></li>
-				<?php foreach ( $topics as $waitcast_topic => $waitcast_info ) : ?>
-					<li><a href="#waitcast-doc-<?php echo esc_attr( $waitcast_topic ); ?>"><?php echo esc_html( $waitcast_info['title'] ); ?></a></li>
+			<input type="search" class="wc-docs-search" data-wc-docs-search placeholder="<?php esc_attr_e( 'Search documentation…', 'waitcast' ); ?>" aria-label="<?php esc_attr_e( 'Search documentation', 'waitcast' ); ?>">
+			<ul class="wc-docs-tree">
+				<li>
+					<a href="#waitcast-doc-start">
+						<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Getting started', 'waitcast' ); ?></span>
+					</a>
+				</li>
+				<?php foreach ( $tree as $waitcast_node ) : ?>
+					<?php if ( '' === $waitcast_node['group'] ) : ?>
+						<?php $waitcast_topic = $waitcast_node['topics'][0]; ?>
+						<li>
+							<a href="#waitcast-doc-<?php echo esc_attr( $waitcast_topic ); ?>">
+								<?php echo Icons::svg( $topics[ $waitcast_topic ]['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php echo esc_html( $topics[ $waitcast_topic ]['title'] ); ?></span>
+							</a>
+						</li>
+					<?php else : ?>
+						<li class="wc-docs-branch">
+							<details>
+								<summary>
+									<?php echo Icons::svg( 'chevron-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+									<span><?php echo esc_html( $waitcast_node['title'] ); ?></span>
+								</summary>
+								<ul class="wc-docs-sublist">
+									<?php foreach ( $waitcast_node['topics'] as $waitcast_topic ) : ?>
+										<li>
+											<a href="#waitcast-doc-<?php echo esc_attr( $waitcast_topic ); ?>">
+												<?php echo Icons::svg( $topics[ $waitcast_topic ]['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+												<span><?php echo esc_html( $topics[ $waitcast_topic ]['title'] ); ?></span>
+											</a>
+										</li>
+									<?php endforeach; ?>
+								</ul>
+							</details>
+						</li>
+					<?php endif; ?>
 				<?php endforeach; ?>
 			</ul>
+			<p class="wc-docs-none" data-wc-docs-none hidden><?php esc_html_e( 'Nothing matches.', 'waitcast' ); ?></p>
 		</nav>
 	</div>
 </div>

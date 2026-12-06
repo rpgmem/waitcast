@@ -33,7 +33,7 @@ $waitcast_docs = Documentation::link( Menu::DOCS );
 ?>
 <div class="wc-section wc-overview">
 	<h2 class="wc-admin-title wc-section-title">
-		<?php echo $waitcast_icon( 'logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<?php echo $waitcast_icon( 'home' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Overview', 'waitcast' ); ?></span>
 	</h2>
 

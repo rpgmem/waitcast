@@ -97,6 +97,41 @@ final class DocumentationTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '10 minutes', $html );
 	}
 
+	public function test_the_quick_navigation_follows_the_menu_groups(): void {
+		$tree   = Documentation::tree();
+		$topics = array_merge( ...array_column( $tree, 'topics' ) );
+		self::assertSame( array_keys( Documentation::topics() ), $topics, 'Every topic once, in the page\'s order.' );
+		foreach ( $tree as $node ) {
+			foreach ( $node['topics'] as $topic ) {
+				$screen = Documentation::topics()[ $topic ]['screen'];
+				self::assertSame( '' === $screen ? '' : Menu::sections()[ $screen ]['group'], $node['group'], $topic );
+			}
+			self::assertSame( '' === $node['group'] ? '' : Menu::groups()[ $node['group'] ], $node['title'] );
+			if ( '' === $node['group'] ) {
+				self::assertCount( 1, $node['topics'], 'A topic of its own is a leaf.' );
+			}
+		}
+		self::assertSame( array( 'operation', 'service', 'screens', 'settings' ), array_values( array_filter( array_column( $tree, 'group' ) ) ), 'Each group once, in the menu\'s order.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$html = $this->render();
+		self::assertSame( 4, substr_count( $html, '<li class="wc-docs-branch">' ) );
+		self::assertStringContainsString( 'data-wc-docs-search', $html );
+	}
+
+	public function test_the_search_script_loads_with_the_screen(): void {
+		Documentation::enqueue();
+		self::assertTrue( wp_script_is( 'waitcast-admin-docs' ) );
+	}
+
+	public function test_a_section_topic_wears_the_icon_of_its_menu_entry(): void {
+		foreach ( Documentation::topics() as $topic => $info ) {
+			if ( '' !== $info['screen'] && ! isset( $info['also'] ) ) {
+				self::assertSame( Menu::sections()[ $info['screen'] ]['icon'], $info['icon'], $topic );
+			}
+		}
+	}
+
 	public function test_the_steps_follow_the_site(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 		$html = $this->render();

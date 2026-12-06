@@ -153,18 +153,18 @@ final class OverviewPage {
 	 */
 	public static function links(): array {
 		$screens = array(
-			array( Menu::CONTENT, __( 'Content', 'waitcast' ), 'logo' ),
-			array( Menu::LOCATIONS, __( 'Locations', 'waitcast' ), 'map-pin' ),
-			array( Menu::DEVICES, __( 'Devices', 'waitcast' ), 'monitor' ),
-			array( Menu::REPORTS, __( 'Reports', 'waitcast' ), 'chart' ),
+			Menu::CONTENT,
+			Menu::LOCATIONS,
+			Menu::DEVICES,
+			Menu::REPORTS,
 		);
 		$links   = array();
 		foreach ( $screens as $screen ) {
-			$url = Documentation::link( $screen[0] );
+			$url = Documentation::link( $screen );
 			if ( '' !== $url ) {
 				$links[] = array(
-					'title' => $screen[1],
-					'icon'  => $screen[2],
+					'title' => Menu::sections()[ $screen ]['label'],
+					'icon'  => Menu::sections()[ $screen ]['icon'],
 					'url'   => $url,
 				);
 			}
