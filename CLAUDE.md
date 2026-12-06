@@ -158,6 +158,7 @@ Every push to `develop` goes to the testes site: `.github/workflows/deploy-devel
 
 These run in CI on every PR and on pushes to `main` and `develop`:
 - PHPUnit `unit` suite on PHP 8.3 and 8.4, and the functional suite against a real WordPress and MySQL (`phpunit.functional.xml.dist`). The functional suite runs on the latest WordPress and on **the declared floor**: the `floor` leg reads `Requires at least` from the plugin header, resolves it to that branch's newest patch release and swaps the WordPress test library to the same branch, so moving the floor moves the test. A floor nothing runs is a claim, not a requirement.
+- **`PHPUnit (PHP 8.4, reverse order)`** runs both suites with `--order-by=reverse` (#90), as Free Form Certificate does: a test that passes only because an earlier one left a global, an option or a hook behind fails there. Reset what a test changes in `set_up()`, never at the end of the test that changed it. Reproduce with the same command.
 - PHPStan level 8, and PHPCS with WPCS and PHPCompatibilityWP.
 - ESLint over `assets/js` and Stylelint over `assets/css`.
 - **Verify minified assets are up to date**: CI runs `npm run build` and fails when an `assets/**/*.min.*` file changes or appears. Run `npm run build` after editing any file under `assets/css` or `assets/js`, and commit the `.min` and `.map` beside it.
