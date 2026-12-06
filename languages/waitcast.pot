@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 21:24+0000\n"
+"POT-Creation-Date: 2026-12-06 22:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -372,7 +372,7 @@ msgstr ""
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/menu.php:170 templates/admin/content.php:408
+#: src/admin/menu.php:170 templates/admin/content.php:410
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:99
 msgid "Panels"
 msgstr ""
@@ -833,7 +833,7 @@ msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr ""
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
-#: src/model/desks.php:187 src/rest/content-controller.php:368
+#: src/model/desks.php:187 src/rest/content-controller.php:388
 msgid "The record no longer exists."
 msgstr ""
 
@@ -1020,7 +1020,7 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
-#: src/panel/config.php:154 src/rest/content-controller.php:285
+#: src/panel/config.php:154 src/rest/content-controller.php:303
 #: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr ""
@@ -1090,7 +1090,7 @@ msgstr ""
 msgid "Priority service"
 msgstr ""
 
-#: src/privacy/personal-data.php:107 templates/admin/content.php:346
+#: src/privacy/personal-data.php:107 templates/admin/content.php:348
 #: templates/admin/devices.php:270 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
@@ -1227,16 +1227,16 @@ msgstr ""
 msgid "This ticket is not being served at this desk."
 msgstr ""
 
-#: src/rest/content-controller.php:218
+#: src/rest/content-controller.php:219
 msgid "Only a piece of music has a track name, artist and album."
 msgstr ""
 
-#: src/rest/content-controller.php:221
+#: src/rest/content-controller.php:222
 msgid "You may not edit this file in the Media Library."
 msgstr ""
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:334
+#: src/rest/content-controller.php:354
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -1377,8 +1377,8 @@ msgstr ""
 msgid "Nothing plays on screen yet."
 msgstr ""
 
-#: templates/admin/content.php:100 templates/admin/content.php:227
-#: templates/admin/content.php:282
+#: templates/admin/content.php:100 templates/admin/content.php:228
+#: templates/admin/content.php:283
 msgid "Add"
 msgstr ""
 
@@ -1471,155 +1471,167 @@ msgid "Removed. The file stays in the Media Library."
 msgstr ""
 
 #: templates/admin/content.php:209
-msgid "Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank."
+msgid "Saved. This site does not let other sites show it inside a frame, so panels show its card instead: its title, picture and description, with a code to open it on a phone."
 msgstr ""
 
 #: templates/admin/content.php:210
+msgid "Saved. This site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it, so panels show its card instead. Allow framing by this site (SAMEORIGIN) there to show the page itself."
+msgstr ""
+
+#: templates/admin/content.php:211
 msgid "The site did not answer. Try again."
 msgstr ""
 
-#: templates/admin/content.php:218
+#: templates/admin/content.php:219
 msgid "New web page"
 msgstr ""
 
-#: templates/admin/content.php:221
+#: templates/admin/content.php:222
 msgid "Web page address"
 msgstr ""
 
-#: templates/admin/content.php:231 templates/admin/content.php:286
+#: templates/admin/content.php:232 templates/admin/content.php:287
 #: templates/console.php:113 templates/console.php:143
 msgid "Cancel"
 msgstr ""
 
-#: templates/admin/content.php:245
+#: templates/admin/content.php:246
 msgid "New: the latest posts"
 msgstr ""
 
-#: templates/admin/content.php:249
+#: templates/admin/content.php:250
 msgid "New: one post or page"
 msgstr ""
 
-#: templates/admin/content.php:253 templates/admin/content.php:370
+#: templates/admin/content.php:254 templates/admin/content.php:372
 msgid "How many"
 msgstr ""
 
-#: templates/admin/content.php:259 templates/admin/content.php:392
+#: templates/admin/content.php:260 templates/admin/content.php:394
 msgid "Categories"
 msgstr ""
 
-#: templates/admin/content.php:261 templates/admin/content.php:394
+#: templates/admin/content.php:262 templates/admin/content.php:396
 msgid "None ticked: every category."
 msgstr ""
 
-#: templates/admin/content.php:266
+#: templates/admin/content.php:267
 msgid "Search posts and pages"
 msgstr ""
 
-#: templates/admin/content.php:270
+#: templates/admin/content.php:271
 msgid "Post or page"
 msgstr ""
 
-#: templates/admin/content.php:274
+#: templates/admin/content.php:275
 msgid "Nothing found."
 msgstr ""
 
-#: templates/admin/content.php:276 templates/admin/content.php:398
+#: templates/admin/content.php:277 templates/admin/content.php:400
 msgid "The card shows"
 msgstr ""
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:308
+#: templates/admin/content.php:309
 #, php-format
 msgid "%s s"
 msgstr ""
 
-#: templates/admin/content.php:312
+#: templates/admin/content.php:313
 msgid "With rules"
 msgstr ""
 
-#: templates/admin/content.php:313
+#: templates/admin/content.php:314
+msgid "Shown as a card"
+msgstr ""
+
+#: templates/admin/content.php:314
+msgid "The page refuses to be shown inside a frame, so panels show its card: its title, picture and description, with a code to open it on a phone."
+msgstr ""
+
+#: templates/admin/content.php:315
 msgid "a removed panel"
 msgstr ""
 
 #. translators: %s: the names of the panels an item plays on, separated by commas.
-#: templates/admin/content.php:316
+#: templates/admin/content.php:318
 #, php-format
 msgid "Only on: %s"
 msgstr ""
 
-#: templates/admin/content.php:324
+#: templates/admin/content.php:326
 msgid "Move up"
 msgstr ""
 
-#: templates/admin/content.php:328
+#: templates/admin/content.php:330
 msgid "Move down"
 msgstr ""
 
-#: templates/admin/content.php:332
+#: templates/admin/content.php:334
 msgid "Rules"
 msgstr ""
 
-#: templates/admin/content.php:333
+#: templates/admin/content.php:335
 msgid "Details and rules"
 msgstr ""
 
-#: templates/admin/content.php:337 templates/admin/location.php:208
+#: templates/admin/content.php:339 templates/admin/location.php:208
 msgid "Remove"
 msgstr ""
 
-#: templates/admin/content.php:343
+#: templates/admin/content.php:345
 msgid "The track"
 msgstr ""
 
-#: templates/admin/content.php:350
+#: templates/admin/content.php:352
 msgid "Artist"
 msgstr ""
 
-#: templates/admin/content.php:354
+#: templates/admin/content.php:356
 msgid "Album"
 msgstr ""
 
-#: templates/admin/content.php:358
+#: templates/admin/content.php:360
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr ""
 
-#: templates/admin/content.php:362
+#: templates/admin/content.php:364
 msgid "Seconds on screen"
 msgstr ""
 
-#: templates/admin/content.php:366
+#: templates/admin/content.php:368
 msgid "Reload every (seconds, 0 for never)"
 msgstr ""
 
-#: templates/admin/content.php:374
+#: templates/admin/content.php:376
 msgid "From the date"
 msgstr ""
 
-#: templates/admin/content.php:378
+#: templates/admin/content.php:380
 msgid "Until the date"
 msgstr ""
 
-#: templates/admin/content.php:382
+#: templates/admin/content.php:384
 msgid "From the time"
 msgstr ""
 
-#: templates/admin/content.php:386
+#: templates/admin/content.php:388
 msgid "Until the time"
 msgstr ""
 
-#: templates/admin/content.php:402
+#: templates/admin/content.php:404
 msgid "Weekdays"
 msgstr ""
 
-#: templates/admin/content.php:410
+#: templates/admin/content.php:412
 msgid "None ticked: every panel of the location."
 msgstr ""
 
-#: templates/admin/content.php:412
+#: templates/admin/content.php:414
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr ""
 
-#: templates/admin/content.php:416
+#: templates/admin/content.php:418
 msgid "Save rules"
 msgstr ""
 
@@ -2818,27 +2830,31 @@ msgid "An image can be up to %1$s as uploaded. WordPress makes smaller versions 
 msgstr ""
 
 #: templates/docs/content.php:33
-msgid "A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin's reach: Save then warns, and the page shows blank until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
+msgid "A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin's reach: Save then warns, and panels show the page's card until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
 msgstr ""
 
 #: templates/docs/content.php:34
-msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category); with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
+msgid "Many sites do not let other sites show them inside a frame. WaitCast asks a web page whether it does when it is saved and again every night; a page that refuses is marked Shown as a card in the list, and panels show its card instead: the title, picture and description the page declares for sharing, its site's name and a code to open it on a phone, the way a post shows. The picture is copied to this site, so a panel keeps it offline; a page that declares none shows the Default post image of Settings. When the page cannot be reached, the last answer stands, and a page never reached plays as a page."
 msgstr ""
 
 #: templates/docs/content.php:35
-msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
+msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category); with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
 msgstr ""
 
 #: templates/docs/content.php:36
-msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
+msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
 msgstr ""
 
 #: templates/docs/content.php:37
+msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
+msgstr ""
+
+#: templates/docs/content.php:38
 msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr ""
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:43
+#: templates/docs/content.php:44
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr ""

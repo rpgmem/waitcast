@@ -176,24 +176,60 @@ final class Frame {
 	}
 
 	/**
-	 * Whether a page's response still refuses this site's frame: an
-	 * `X-Frame-Options` other than SAMEORIGIN, or a `frame-ancestors` without
-	 * `'self'`.
+	 * Whether a page's response refuses this site's frame.
+	 *
+	 * For a page of this site (`$same`), an `X-Frame-Options` other than
+	 * SAMEORIGIN refuses, and so does a `frame-ancestors` without `'self'` or a
+	 * wildcard. For a page of another site, any `X-Frame-Options` refuses,
+	 * because SAMEORIGIN names that site, not this one; a `frame-ancestors`
+	 * allows only with `*`, `https:` or this site's host as a source, since
+	 * `'self'` there is the other site again.
 	 *
 	 * @param array<string, string|list<string>> $headers The response headers, by lower-case name.
+	 * @param bool                               $same    Whether the page is on this site.
 	 */
-	public static function refuses( array $headers ): bool {
+	public static function refuses( array $headers, bool $same = true ): bool {
 		foreach ( (array) ( $headers['x-frame-options'] ?? array() ) as $value ) {
-			if ( 'sameorigin' !== strtolower( trim( (string) $value ) ) ) {
+			if ( ! $same || 'sameorigin' !== strtolower( trim( (string) $value ) ) ) {
 				return true;
 			}
 		}
 		foreach ( (array) ( $headers['content-security-policy'] ?? array() ) as $policy ) {
 			foreach ( explode( ';', (string) $policy ) as $directive ) {
 				$directive = strtolower( trim( $directive ) );
-				if ( 1 === preg_match( '/^frame-ancestors(\s|$)/', $directive ) && ! str_contains( $directive, "'self'" ) && ! str_contains( $directive, '*' ) ) {
+				if ( 1 !== preg_match( '/^frame-ancestors(\s|$)/', $directive ) ) {
+					continue;
+				}
+				if ( $same ? ( ! str_contains( $directive, "'self'" ) && ! str_contains( $directive, '*' ) ) : ! self::admits( $directive ) ) {
 					return true;
 				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether another site's `frame-ancestors` directive names this site:
+	 * `*`, `https:` (or `http:` on a site served over it), or a source whose
+	 * host is this site's, a `*.` wildcard included.
+	 *
+	 * @param string $directive The directive, lower case.
+	 */
+	private static function admits( string $directive ): bool {
+		$home   = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+		$scheme = strtolower( (string) wp_parse_url( home_url(), PHP_URL_SCHEME ) );
+		$tokens = preg_split( '/\s+/', $directive );
+		foreach ( array_slice( false === $tokens ? array() : $tokens, 1 ) as $source ) {
+			if ( '*' === $source || $scheme . ':' === $source || 'https:' === $source ) {
+				return true;
+			}
+			$host = (string) preg_replace( '#^[a-z][a-z0-9+.-]*://#', '', $source );
+			$host = (string) preg_replace( '#[:/].*$#', '', $host );
+			if ( '' === $host || '' === $home ) {
+				continue;
+			}
+			if ( $host === $home || ( str_starts_with( $host, '*.' ) && str_ends_with( $home, substr( $host, 1 ) ) ) ) {
+				return true;
 			}
 		}
 		return false;

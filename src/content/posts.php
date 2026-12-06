@@ -243,7 +243,7 @@ final class Posts {
 	 *
 	 * @param string $text The text.
 	 */
-	private static function plain( string $text ): string {
+	public static function plain( string $text ): string {
 		return trim( html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES, 'UTF-8' ) );
 	}
 }

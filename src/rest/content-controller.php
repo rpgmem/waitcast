@@ -12,6 +12,7 @@ namespace WaitCast\Rest;
 use WaitCast\Access\Roles;
 use WaitCast\Content\Frame;
 use WaitCast\Content\Media;
+use WaitCast\Content\PagePreview;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
@@ -226,17 +227,33 @@ final class ContentController {
 	}
 
 	/**
-	 * A saved item with `framing`: `refused` when it is a page on this site
-	 * that the site still refuses to frame for a panel (#94), which only a
-	 * header from the web server or a CDN can cause; empty otherwise. Asked
-	 * on save only, never for the list, because it costs a request.
+	 * A saved item with `framing`: `refused` when a page of another site
+	 * refuses a panel's frame, `refused_here` when this site still does, which
+	 * only a header from the web server or a CDN can cause (#94); empty
+	 * otherwise. Either refusal makes panels play the page's card (#52). The
+	 * page is asked again on every save, never for the list, because it costs
+	 * a request; an item that is not a page loses its preview.
 	 *
 	 * @param array<string, mixed> $item The item as described.
 	 * @return array<string, mixed>
 	 */
 	private static function framing( array $item ): array {
-		$refused = ContentItems::KIND_PAGE === ( $item['kind'] ?? '' ) ? Frame::refused( (string) $item['url'] ) : null;
-		return $item + array( 'framing' => true === $refused ? 'refused' : '' );
+		if ( ContentItems::KIND_PAGE !== ( $item['kind'] ?? '' ) ) {
+			PagePreview::forget( (int) $item['id'] );
+			return $item + array( 'framing' => '' );
+		}
+		$preview = PagePreview::refresh( (int) $item['id'], (string) $item['url'] );
+		$framing = '';
+		if ( true === $preview['refused'] ) {
+			$framing = Frame::sameSite( (string) $item['url'] ) ? 'refused_here' : 'refused';
+		}
+		return array_merge(
+			$item,
+			array(
+				'framing' => $framing,
+				'card'    => true === $preview['refused'],
+			)
+		);
 	}
 
 	/**
@@ -251,6 +268,7 @@ final class ContentController {
 			return self::missing();
 		}
 		ContentItems::delete( $id );
+		PagePreview::forget( $id );
 		return DevicesController::private( null, 204 );
 	}
 
@@ -316,6 +334,8 @@ final class ContentController {
 			'mime'    => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
 			'bytes'   => $attachment > 0 ? Media::bytes( $attachment ) : 0,
 			'seconds' => Media::seconds( $item ),
+			// Whether panels play the page's card in its place (#52).
+			'card'    => ContentItems::KIND_PAGE === $item['kind'] && true === ( PagePreview::get( (int) $item['id'], (string) $item['url'] )['refused'] ?? null ),
 		);
 	}
 

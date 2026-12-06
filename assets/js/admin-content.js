@@ -325,6 +325,7 @@
 			bytes.textContent = item.bytes > 0 ? size( item.bytes, locale ) : '';
 			bytes.hidden = ! ( item.bytes > 0 );
 			li.querySelector( '[data-wc-ruled]' ).hidden = ! ruled( item );
+			li.querySelector( '[data-wc-card]' ).hidden = ! item.card;
 			var only = li.querySelector( '[data-wc-only]' );
 			var names = scope( item, only.getAttribute( 'data-wc-removed' ) );
 			only.textContent = names.length ? only.textContent.trim().replace( '{{panels}}', names.join( ', ' ) ) : '';
@@ -451,7 +452,7 @@
 		 * @return {Promise<void>} Settles when redrawn.
 		 */
 		function add( bodies, form ) {
-			var framed = false;
+			var framed = '';
 			error( '' );
 			return bodies.reduce( function ( chain, body ) {
 				return chain.then( function ( stop ) {
@@ -466,7 +467,7 @@
 				} );
 			}, Promise.resolve( false ) ).then( function ( stopped ) {
 				if ( ! stopped ) {
-					status( text( framed ? 'framing' : 'saved' ) );
+					status( text( framed || 'saved' ) );
 				}
 				return load();
 			} );
@@ -540,20 +541,25 @@
 				if ( refused( answer, form ) ) {
 					return null;
 				}
-				status( text( framing( answer ) ? 'framing' : 'saved' ) );
+				status( text( framing( answer ) || 'saved' ) );
 				return load();
 			} );
 		}
 
 		/**
-		 * Whether a saved page is one the site still refuses to frame for a
-		 * panel (#94).
+		 * The warning for a saved page that refuses a panel's frame, whose card
+		 * panels play instead (#52): `framing` for another site's page,
+		 * `framing_here` for one this site still refuses (#94), empty otherwise.
 		 *
 		 * @param {{ok: boolean, data: *}} answer The site's answer.
-		 * @return {boolean} Whether the warning applies.
+		 * @return {string} The string's key, or empty.
 		 */
 		function framing( answer ) {
-			return !! ( answer.ok && answer.data && 'refused' === answer.data.framing );
+			var value = answer.ok && answer.data ? answer.data.framing : '';
+			if ( 'refused' === value ) {
+				return 'framing';
+			}
+			return 'refused_here' === value ? 'framing_here' : '';
 		}
 
 		/**

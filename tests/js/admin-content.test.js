@@ -36,7 +36,8 @@ const MARKUP = `
 	</div>
 	<span data-wc-status></span>
 	<span hidden data-wc-string="saved">Saved.</span>
-	<span hidden data-wc-string="framing">Saved, but refused.</span>
+	<span hidden data-wc-string="framing">Saved, shown as a card.</span>
+	<span hidden data-wc-string="framing_here">Saved, refused here.</span>
 	<span hidden data-wc-string="removed">Removed.</span>
 	<span hidden data-wc-string="failed">No answer.</span>
 	<template data-wc-draft-template="page"><li><form data-wc-draft-form>
@@ -56,7 +57,7 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
+		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-remove>Remove</button>
@@ -108,6 +109,7 @@ function item( id, kind, extra ) {
 		mime: '',
 		bytes: 'page' === kind ? 0 : 2 * 1048576,
 		seconds: 'video' === kind ? 42 : 10,
+		card: 'page' === kind,
 	}, extra || {} );
 }
 
@@ -237,6 +239,8 @@ describe( 'the screen', () => {
 		expect( video.querySelector( '[data-wc-size]' ).textContent ).toBe( '2 MB' );
 		expect( video.querySelector( '[data-wc-ruled]' ).hidden ).toBe( false );
 		expect( screenRows[ 2 ].querySelector( '[data-wc-size]' ).hidden ).toBe( true );
+		expect( screenRows[ 2 ].querySelector( '[data-wc-card]' ).hidden ).toBe( false );
+		expect( video.querySelector( '[data-wc-card]' ).hidden ).toBe( true );
 		expect( screenRows[ 0 ].querySelector( '[data-wc-move="-1"]' ).disabled ).toBe( true );
 		expect( screenRows[ 2 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( true );
 
@@ -393,12 +397,19 @@ describe( 'adding', () => {
 		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
 
-		// A page this site still refuses to frame saves with a warning (#94).
+		// A page that refuses a panel's frame saves with the card notice (#52).
 		form = screen.draft( 'page' );
-		form.elements.namedItem( 'url' ).value = 'https://site.test/news/';
+		form.elements.namedItem( 'url' ).value = 'https://news.test/other/';
 		fetch.answers.push( () => ( { status: 201, body: { framing: 'refused' } } ) );
 		await screen.submitDraft( form );
-		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved, but refused.' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved, shown as a card.' );
+
+		// One this site still refuses names the server or the CDN (#94).
+		form = screen.draft( 'page' );
+		form.elements.namedItem( 'url' ).value = 'https://site.test/news/';
+		fetch.answers.push( () => ( { status: 201, body: { framing: 'refused_here' } } ) );
+		await screen.submitDraft( form );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved, refused here.' );
 
 		form = screen.draft( 'page' );
 		const url = form.elements.namedItem( 'url' );
