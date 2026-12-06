@@ -57,13 +57,13 @@ final class Reinforcement {
 	 * @return array<string, mixed>
 	 */
 	public static function types( $types ): array {
-		$types                       = is_array( $types ) ? $types : array();
-		$types[ self::KIND_NEAR ]    = array(
+		$types                      = is_array( $types ) ? $types : array();
+		$types[ self::KIND_NEAR ]   = array(
 			'label'       => __( 'Your turn is near', 'waitcast' ),
 			'description' => __( 'When two tickets or fewer are ahead of yours.', 'waitcast' ),
 			'default'     => true,
 		);
-		$types[ self::KIND_CALLED ]  = array(
+		$types[ self::KIND_CALLED ] = array(
 			'label'       => __( 'Your ticket was called', 'waitcast' ),
 			'description' => __( 'When a desk calls your ticket.', 'waitcast' ),
 			'default'     => true,
@@ -75,7 +75,8 @@ final class Reinforcement {
 	 * After a ticket is called: tell its account, then tell every ticket of
 	 * the queue now near its turn.
 	 *
-	 * @param Ticket $ticket The ticket just called.
+	 * @param array<string, mixed> $ticket The ticket just called.
+	 * @phpstan-param Ticket $ticket
 	 */
 	public static function afterCall( array $ticket ): void {
 		self::called( $ticket );
@@ -85,7 +86,8 @@ final class Reinforcement {
 	/**
 	 * Tell a called ticket's account where to go.
 	 *
-	 * @param Ticket $ticket The ticket just called.
+	 * @param array<string, mixed> $ticket The ticket just called.
+	 * @phpstan-param Ticket $ticket
 	 */
 	public static function called( array $ticket ): void {
 		if ( null === $ticket['user_id'] ) {
@@ -134,17 +136,18 @@ final class Reinforcement {
 	 * Queue one notice for a ticket's account. The tag is the ticket's, so
 	 * the call replaces the "near" notice on the device.
 	 *
-	 * @param Ticket $ticket The ticket.
-	 * @param string $kind   The kind.
-	 * @param string $title  The title.
-	 * @param string $body   The body.
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @param string               $kind   The kind.
+	 * @param string               $title  The title.
+	 * @param string               $body   The body.
+	 * @phpstan-param Ticket $ticket
 	 */
 	private static function send( array $ticket, string $kind, string $title, string $body ): void {
 		if ( null === $ticket['user_id'] ) {
 			return;
 		}
-		do_action( // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which queues a push notice.
-			'site_pwa_push',
+		do_action(
+			'site_pwa_push', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which queues a push notice.
 			$ticket['user_id'],
 			array(
 				'title' => $title,

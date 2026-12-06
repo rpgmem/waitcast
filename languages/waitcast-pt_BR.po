@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:46+0000\n"
+"POT-Creation-Date: 2026-12-06 15:48+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -683,7 +683,7 @@ msgstr "O registro não existe mais."
 msgid "The value of %s is not valid."
 msgstr "O valor de %s não é válido."
 
-#: src/database/table-repository.php:344 src/queue/ticket-service.php:126
+#: src/database/table-repository.php:344 src/queue/ticket-service.php:127
 msgid "The record could not be saved."
 msgstr "Não foi possível salvar o registro."
 
@@ -762,7 +762,7 @@ msgstr "espera estimada de cerca de %d min"
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:248 src/queue/ticket-service.php:89
+#: src/devices/page.php:248 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
@@ -827,7 +827,7 @@ msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
 #: src/issuer/issuer.php:125 src/issuer/issuer.php:197
-#: src/queue/ticket-service.php:421 src/rest/console-controller.php:241
+#: src/queue/ticket-service.php:427 src/rest/console-controller.php:241
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -882,35 +882,85 @@ msgstr "Senha {{ticket}}, {{counter}}"
 msgid "Ticket {{ticket}}"
 msgstr "Senha {{ticket}}"
 
-#: src/queue/ticket-service.php:80
+#: src/push/reinforcement.php:62
+msgid "Your turn is near"
+msgstr "Sua vez está chegando"
+
+#: src/push/reinforcement.php:63
+msgid "When two tickets or fewer are ahead of yours."
+msgstr "Quando faltarem duas senhas ou menos antes da sua."
+
+#: src/push/reinforcement.php:67
+msgid "Your ticket was called"
+msgstr "Sua senha foi chamada"
+
+#: src/push/reinforcement.php:68
+msgid "When a desk calls your ticket."
+msgstr "Quando um guichê chamar a sua senha."
+
+#. translators: %s: the ticket's code.
+#: src/push/reinforcement.php:100
+#, php-format
+msgid "Ticket %s was called"
+msgstr "A senha %s foi chamada"
+
+#: src/push/reinforcement.php:102
+msgid "Go to the service desk."
+msgstr "Vá até o atendimento."
+
+#. translators: %s: the desk's name.
+#: src/push/reinforcement.php:104
+#, php-format
+msgid "Go to %s."
+msgstr "Vá até %s."
+
+#. translators: %s: the ticket's code.
+#: src/push/reinforcement.php:124
+#, php-format
+msgid "Ticket %s: your turn is near"
+msgstr "Senha %s: sua vez está chegando"
+
+#: src/push/reinforcement.php:126
+msgid "Yours is the next ticket. Stay close to the panel."
+msgstr "A sua é a próxima senha. Fique perto do painel."
+
+#. translators: %d: how many tickets are ahead.
+#: src/push/reinforcement.php:128
+#, php-format
+msgid "%d ticket is ahead of yours. Stay close to the panel."
+msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
+msgstr[0] "%d senha antes da sua. Fique perto do painel."
+msgstr[1] "%d senhas antes da sua. Fique perto do painel."
+
+#: src/queue/ticket-service.php:81
 msgid "The ticket request is not valid."
 msgstr "O pedido de senha não é válido."
 
-#: src/queue/ticket-service.php:94
+#: src/queue/ticket-service.php:95
 msgid "Type your full name."
 msgstr "Digite seu nome completo."
 
-#: src/queue/ticket-service.php:99
+#: src/queue/ticket-service.php:100
 msgid "There is already a ticket under this name for this service today."
 msgstr "Já existe uma senha com este nome para este serviço hoje."
 
-#: src/queue/ticket-service.php:152
+#: src/queue/ticket-service.php:153
 msgid "Open the desk before calling a ticket."
 msgstr "Abra o guichê antes de chamar uma senha."
 
-#: src/queue/ticket-service.php:155
+#: src/queue/ticket-service.php:156
 msgid "Finish the current ticket before calling the next one."
 msgstr "Finalize a senha atual antes de chamar a próxima."
 
-#: src/queue/ticket-service.php:181
+#: src/queue/ticket-service.php:187
 msgid "Other desks took the waiting tickets first. Try again."
 msgstr "Outros guichês chamaram as senhas em espera antes. Tente de novo."
 
-#: src/queue/ticket-service.php:232
+#: src/queue/ticket-service.php:238
 msgid "The ticket was just called. Wait a few seconds before calling it again."
 msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de novo."
 
-#: src/queue/ticket-service.php:414
+#: src/queue/ticket-service.php:420
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
 
@@ -2160,6 +2210,10 @@ msgstr "O endereço da página de acompanhamento leva um token aleatório depois
 #: templates/docs/privacy.php:19
 msgid "A device keeps a token, not an account. The plugin records when it was last seen and its health report (the app's version, voice, fullscreen and media), with nothing about people."
 msgstr "Um dispositivo guarda um token, não uma conta. O plugin registra quando ele foi visto pela última vez e o seu relatório de saúde (versão do aplicativo, voz, tela cheia e mídia), sem nada sobre pessoas."
+
+#: templates/docs/privacy.php:20
+msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets two notices on that person's app: that their turn is near (two tickets or fewer ahead) and that the ticket was called, with the desk. A notice shows on a locked screen, so it carries the ticket's code and the desk, never a name. Each person can turn either kind off in the app's Preferences; a walk-in ticket gets none."
+msgstr "Com o plugin Site PWA, uma senha ligada a uma conta, como a emitida a partir de um agendamento, gera dois avisos no aplicativo dessa pessoa: que a vez dela está chegando (duas senhas ou menos antes) e que a senha foi chamada, com o guichê. O aviso aparece na tela bloqueada, então traz o código da senha e o guichê, nunca um nome. Cada pessoa pode desligar qualquer um dos dois nas Preferências do aplicativo; uma senha sem conta não recebe nenhum."
 
 #: templates/docs/reports.php:19
 msgid "WaitCast → Reports counts, per day, location and service, the tickets issued, served, absent and unattended, with the mean wait and the mean service time."

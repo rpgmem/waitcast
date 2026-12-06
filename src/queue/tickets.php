@@ -444,7 +444,16 @@ final class Tickets {
 	public static function markNear( int $id ): bool {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
-		return 1 === $wpdb->update( self::table(), array( 'near_sent' => 1 ), array( 'id' => $id, 'near_sent' => 0 ), array( '%d' ), array( '%d', '%d' ) );
+		return 1 === $wpdb->update(
+			self::table(),
+			array( 'near_sent' => 1 ),
+			array(
+				'id'        => $id,
+				'near_sent' => 0,
+			),
+			array( '%d' ),
+			array( '%d', '%d' )
+		);
 	}
 
 	/**
