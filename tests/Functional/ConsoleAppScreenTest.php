@@ -68,14 +68,16 @@ final class ConsoleAppScreenTest extends WP_UnitTestCase {
 		self::assertArrayHasKey( AppScreen::ID, $registry->added, 'the action hands over the registry and the version' );
 	}
 
-	public function test_it_registers_a_nav_screen_for_operators_on_contract_1(): void {
+	public function test_it_registers_a_more_operator_screen_on_contract_1(): void {
 		$registry = self::registry();
 		AppScreen::add( $registry, 1 );
 		$screen = $registry->added[ AppScreen::ID ] ?? null;
 		self::assertIsArray( $screen );
-		self::assertSame( 'Console', $screen['label'] );
+		self::assertSame( 'WaitCast console', $screen['label'] );
 		self::assertSame( 'megaphone', $screen['icon'] );
-		self::assertSame( 'nav', $screen['place'] );
+		self::assertSame( 'more', $screen['place'] );
+		self::assertSame( 'operator', $screen['section'] );
+		self::assertSame( 'Call tickets at your desk', $screen['subtitle'] );
 		self::assertSame( Roles::CALL, $screen['capability'] );
 		self::assertSame( array( AppScreen::class, 'render' ), $screen['render'] );
 		self::assertTrue( is_callable( $screen['render'] ) );

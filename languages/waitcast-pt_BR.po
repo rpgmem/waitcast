@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 21:19+0000\n"
+"POT-Creation-Date: 2026-12-06 21:24+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -605,7 +605,7 @@ msgstr "Geral"
 msgid "Priority"
 msgstr "Prioritário"
 
-#: src/admin/tickets-page.php:179 src/console/app-screen.php:58
+#: src/admin/tickets-page.php:179
 msgid "Console"
 msgstr "Controle"
 
@@ -626,6 +626,14 @@ msgstr "Não foi possível ler este agendamento agora. Retire uma senha sem ele.
 #: src/bookings/sources.php:199
 msgid "This code is not a booking. Take a ticket without it."
 msgstr "Este código não é um agendamento. Retire uma senha sem ele."
+
+#: src/console/app-screen.php:62
+msgid "WaitCast console"
+msgstr "Controle WaitCast"
+
+#: src/console/app-screen.php:66
+msgid "Call tickets at your desk"
+msgstr "Chame senhas no seu guichê"
 
 #: src/console/shift.php:77
 msgid "This desk is not available."
@@ -2790,8 +2798,8 @@ msgid "While a desk is held, the sign-in lasts until the end of the day, so a se
 msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para que o logout forçado de um plugin de segurança não interrompa o turno."
 
 #: templates/docs/console.php:33
-msgid "With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
-msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle na navegação dos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
+msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
+msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle WaitCast em Mais → Operador e mostrada só aos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
 
 #: templates/docs/console.php:34
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."

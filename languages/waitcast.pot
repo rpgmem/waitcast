@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 21:19+0000\n"
+"POT-Creation-Date: 2026-12-06 21:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -607,7 +607,7 @@ msgstr ""
 msgid "Priority"
 msgstr ""
 
-#: src/admin/tickets-page.php:179 src/console/app-screen.php:58
+#: src/admin/tickets-page.php:179
 msgid "Console"
 msgstr ""
 
@@ -627,6 +627,14 @@ msgstr ""
 
 #: src/bookings/sources.php:199
 msgid "This code is not a booking. Take a ticket without it."
+msgstr ""
+
+#: src/console/app-screen.php:62
+msgid "WaitCast console"
+msgstr ""
+
+#: src/console/app-screen.php:66
+msgid "Call tickets at your desk"
 msgstr ""
 
 #: src/console/shift.php:77
@@ -2792,7 +2800,7 @@ msgid "While a desk is held, the sign-in lasts until the end of the day, so a se
 msgstr ""
 
 #: templates/docs/console.php:33
-msgid "With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
+msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
 msgstr ""
 
 #: templates/docs/console.php:34
