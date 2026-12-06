@@ -48,7 +48,16 @@ final class Shortcode {
 	 * The shortcode's markup.
 	 */
 	public static function render(): string {
-		$here = (string) get_permalink();
+		return self::markup( (string) get_permalink() );
+	}
+
+	/**
+	 * The console for a page at the given address: the shortcode's page, or
+	 * the app screen (#66).
+	 *
+	 * @param string $here Where sign-in and End shift return.
+	 */
+	public static function markup( string $here ): string {
 		if ( ! is_user_logged_in() ) {
 			return self::message( __( 'Sign in to open the console.', 'waitcast' ), wp_login_url( $here ), __( 'Sign in', 'waitcast' ) );
 		}
