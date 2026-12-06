@@ -208,6 +208,25 @@ final class Tickets {
 	}
 
 	/**
+	 * How many tickets of the queues' day a desk is serving now: called and
+	 * not yet finished or marked absent (#144).
+	 *
+	 * @param int[]  $queues Queue ids.
+	 * @param string $day    The day, `Y-m-d`.
+	 * @phpstan-param list<int> $queues
+	 */
+	public static function serving( array $queues, string $day ): int {
+		global $wpdb;
+		if ( ! $queues ) {
+			return 0;
+		}
+		$sql  = 'SELECT COUNT(*) FROM %i WHERE day = %s AND status = %s AND queue_id IN (' . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args = array_merge( array( self::table(), $day, TicketService::STATUS_CALLED ), $queues );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+	}
+
+	/**
 	 * How many tickets a desk could call now from its queues' day, and how
 	 * many of them are priority.
 	 *

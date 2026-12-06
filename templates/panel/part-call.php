@@ -2,8 +2,9 @@
 /**
  * The call: the ticket called last, its desk, its kind and service and,
  * where the panel allows it, the abbreviated name. Layout B shows the
- * return bar while a call holds the content's area. A part the layouts
- * include.
+ * return bar while a call holds the content's area. While no desk serves
+ * a ticket there is no call, and the place asks people to wait, or to
+ * take a ticket when none waits (#144). A part the layouts include.
  *
  * @package WaitCast
  */
@@ -25,5 +26,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<span><?php esc_html_e( 'Back to the content in a moment', 'waitcast' ); ?></span>
 		<span class="wc-panel-return-track" aria-hidden="true"><span class="wc-panel-return-bar"></span></span>
 	</span>
-	<span class="wc-panel-waiting" data-waitcast-unless="ticket"><?php esc_html_e( 'Waiting for the first call', 'waitcast' ); ?></span>
+	<span class="wc-panel-idle" data-waitcast-unless="ticket">
+		<span class="wc-panel-idle-state" data-waitcast-if="queued">
+			<?php echo WaitCast\Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-panel-idle-title"><?php esc_html_e( 'Please wait to be called', 'waitcast' ); ?></span>
+		</span>
+		<span class="wc-panel-idle-state" data-waitcast-unless="queued">
+			<?php echo WaitCast\Icons::svg( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-panel-idle-title"><?php esc_html_e( 'Take a ticket', 'waitcast' ); ?></span>
+			<span class="wc-panel-idle-text"><?php esc_html_e( 'at the issuer nearby to be served', 'waitcast' ); ?></span>
+		</span>
+	</span>
 </section>

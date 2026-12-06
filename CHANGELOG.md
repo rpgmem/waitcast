@@ -66,6 +66,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Admin polish and the WaitCast mark** (#129). WordPress's menu and the page title show WaitCast's mark (a ticket under broadcast waves); the documentation gets Free Form Certificate's quick navigation (search, a tree by menu group); every section wears its menu icon and title; link buttons lose their underline and fields stay inside their cards.
 - **Getting started asks for operators and managers** (#131). A step on WaitCast → Documentation and the overview stays open until an account holds the "WaitCast - Operator" or "WaitCast - Manager" role, and points to the Operator console section, which says how to give it.
 - **A note and an optional "Now playing" on the panel's track** (#133). The playlist draws the music icon before the playing track; a panel switch, off by default, leads it with "Now playing:".
+- **A panel says to wait, or to take a ticket, when nobody is being served** (#144). Once every desk has finished its ticket, the last call moves to Previous instead of staying under Now calling for good; the next call brings the panel back.
 - **A web page that refuses to be framed plays as a card** (#140). Saving a page, and the daily job, ask whether another site may frame it; one that refuses shows on panels as its title, picture, description and a QR code, like a post, and the list marks it.
 
 ### Fixed

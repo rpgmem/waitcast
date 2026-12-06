@@ -479,9 +479,45 @@
 	font-weight: 600;
 }
 
-.wc-panel-waiting {
-	font-size: calc(var(--wc-p-unit) * 2.5);
-	font-weight: 700;
+/* No desk serves a ticket: wait to be called, or take a ticket (#144). */
+
+.wc-panel-call.is-idle {
+	border: calc(var(--wc-p-unit) * 0.4) solid var(--wc-p-accent);
+	background: transparent;
+	color: var(--wc-p-bg-ink);
+}
+
+.wc-panel-idle,
+.wc-panel-idle-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.8);
+	text-align: center;
+}
+
+.wc-panel-idle[hidden],
+.wc-panel-idle-state[hidden] {
+	display: none;
+}
+
+.wc-panel-idle svg {
+	width: calc(var(--wc-p-unit) * 7);
+	height: calc(var(--wc-p-unit) * 7);
+	color: var(--wc-p-accent);
+}
+
+.wc-panel-idle-title {
+	font-family: var(--wc-font-display);
+	font-size: calc(var(--wc-p-unit) * 5);
+	font-weight: 800;
+	line-height: 1.05;
+}
+
+.wc-panel-idle-text {
+	font-size: calc(var(--wc-p-unit) * 2.2);
+	font-weight: 600;
+	opacity: 0.85;
 }
 
 /* The previous ticket: muted, with a check. */

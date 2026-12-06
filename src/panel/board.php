@@ -31,6 +31,9 @@ use WaitCast\Queue\Tickets;
  * ticket still waiting, general and priority apart, and a call names its
  * kind, as the panel prints them (#81). `message` is the announcement the
  * panel shows now (#88), with the seconds it has left, on every layout.
+ * While no desk serves a ticket of its queues there is no call: the last
+ * one is the previous, and the panel asks people to wait or to take a
+ * ticket (#144).
  *
  * @phpstan-import-type Values from Config
  * @phpstan-import-type Ticket from Tickets
@@ -79,6 +82,11 @@ final class Board {
 		$queues = self::queues( $config, (int) $device['location_id'] );
 		$names  = Config::showsName( $config );
 		$calls  = Tickets::latestCalls( $queues, $day, 2 );
+		if ( isset( $calls[0] ) && 0 === Tickets::serving( $queues, $day ) ) {
+			// Nobody is being served: the last call is over, so it moves to
+			// Previous and the call's place says what to do (#144).
+			array_unshift( $calls, null );
+		}
 		if ( isset( $calls[0] ) ) {
 			$view['current'] = self::call( $calls[0], $names );
 		}
