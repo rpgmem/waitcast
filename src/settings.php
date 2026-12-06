@@ -14,7 +14,7 @@ namespace WaitCast;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int}
  */
 final class Settings {
 
@@ -30,6 +30,13 @@ final class Settings {
 	public const SEEN_INTERVAL_MAX = 3600;
 
 	/**
+	 * Bounds and default of the tickets one issuer may issue per minute.
+	 */
+	public const ISSUE_RATE_MIN     = 1;
+	public const ISSUE_RATE_MAX     = 60;
+	public const ISSUE_RATE_DEFAULT = 6;
+
+	/**
 	 * The default value of each setting.
 	 *
 	 * @return Values
@@ -37,6 +44,7 @@ final class Settings {
 	public static function defaults(): array {
 		return array(
 			'seen_interval' => self::SEEN_INTERVAL_MIN,
+			'issue_rate'    => self::ISSUE_RATE_DEFAULT,
 		);
 	}
 
@@ -68,9 +76,9 @@ final class Settings {
 	 */
 	public static function sanitize( array $values ): array {
 		$defaults = self::defaults();
-		$interval = $values['seen_interval'] ?? null;
 		return array(
-			'seen_interval' => is_numeric( $interval ) ? min( self::SEEN_INTERVAL_MAX, max( self::SEEN_INTERVAL_MIN, (int) $interval ) ) : $defaults['seen_interval'],
+			'seen_interval' => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
+			'issue_rate'    => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
 		);
 	}
 
@@ -79,5 +87,24 @@ final class Settings {
 	 */
 	public static function seenInterval(): int {
 		return self::all()['seen_interval'];
+	}
+
+	/**
+	 * Tickets one issuer may issue per minute.
+	 */
+	public static function issueRate(): int {
+		return self::all()['issue_rate'];
+	}
+
+	/**
+	 * A number held to its bounds, or the default when it is not a number.
+	 *
+	 * @param mixed $value   The value.
+	 * @param int   $min     Lowest.
+	 * @param int   $max     Highest.
+	 * @param int   $fallback Used when the value is not numeric.
+	 */
+	private static function clamp( mixed $value, int $min, int $max, int $fallback ): int {
+		return is_numeric( $value ) ? min( $max, max( $min, (int) $value ) ) : $fallback;
 	}
 }

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 01:46+0000\n"
+"POT-Creation-Date: 2026-12-06 02:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -48,6 +48,18 @@ msgstr ""
 msgid "The pairing code is not valid or has expired."
 msgstr ""
 
+#: src/issuer/issuer.php:109
+msgid "Wait a moment before issuing another ticket."
+msgstr ""
+
+#: src/issuer/issuer.php:113 src/queue/ticket-service.php:369
+msgid "This service is not available."
+msgstr ""
+
+#: src/issuer/issuer.php:116
+msgid "Type your full name, with at least a first and a last name."
+msgstr ""
+
 #: src/model/queues.php:63
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr ""
@@ -84,8 +96,8 @@ msgstr ""
 msgid "This ticket is not being served at this desk."
 msgstr ""
 
-#: src/queue/ticket-service.php:369
-msgid "This service is not available."
+#: src/rest/issuer-controller.php:125
+msgid "This device is not an issuer."
 msgstr ""
 
 #: src/update/github-updater.php:326

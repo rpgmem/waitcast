@@ -149,6 +149,56 @@ final class Tickets {
 	}
 
 	/**
+	 * How many tickets wait ahead in a queue's day: every waiting ticket for a
+	 * general one, the waiting priority and forwarded ones for a priority one.
+	 *
+	 * @param int      $queue  Queue id.
+	 * @param string   $day    The day, `Y-m-d`.
+	 * @param string   $type   `general` or `priority`.
+	 * @param int|null $before Count only tickets with a lower id, for a ticket already issued.
+	 */
+	public static function waitingAhead( int $queue, string $day, string $type, ?int $before = null ): int {
+		global $wpdb;
+		$sql  = "SELECT COUNT(*) FROM %i WHERE queue_id = %d AND day = %s AND status = 'issued'";
+		$args = array( self::table(), $queue, $day );
+		if ( TicketService::TYPE_PRIORITY === $type ) {
+			$sql .= " AND ( type = 'priority' OR forwarded = 1 )";
+		}
+		if ( null !== $before ) {
+			$sql   .= ' AND id < %d';
+			$args[] = $before;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+	}
+
+	/**
+	 * The service time of a location's finished tickets on a day, of one
+	 * service when given: total seconds from call to finish, and how many.
+	 *
+	 * @param int      $location Location id.
+	 * @param string   $day      The day, `Y-m-d`.
+	 * @param int|null $service  Service id, or null for the whole location.
+	 * @return array{seconds: int, count: int}
+	 */
+	public static function serviceTime( int $location, string $day, ?int $service = null ): array {
+		global $wpdb;
+		$sql  = "SELECT COALESCE(SUM(GREATEST(finished_at, called_at) - called_at), 0) AS seconds, COUNT(*) AS count FROM %i
+			WHERE location_id = %d AND day = %s AND status = 'finished' AND called_at IS NOT NULL AND finished_at IS NOT NULL";
+		$args = array( self::table(), $location, $day );
+		if ( null !== $service ) {
+			$sql   .= ' AND service_id = %d';
+			$args[] = $service;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		return array(
+			'seconds' => is_array( $row ) ? (int) $row['seconds'] : 0,
+			'count'   => is_array( $row ) ? (int) $row['count'] : 0,
+		);
+	}
+
+	/**
 	 * Move a ticket out of one status, only if it is still in it.
 	 *
 	 * The `WHERE status` is what keeps two desks from taking the same ticket:
