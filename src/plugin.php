@@ -64,6 +64,9 @@ final class Plugin {
 		Queue\DailyJob::register();
 		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
 
+		// The REST routes devices and managers pair through.
+		Rest\DevicesController::register();
+
 		// Not behind is_admin(): WordPress also scans for updates from cron.
 		Update\GithubUpdater::register();
 	}

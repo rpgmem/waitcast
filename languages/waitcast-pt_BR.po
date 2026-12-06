@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 01:24+0000\n"
+"POT-Creation-Date: 2026-12-06 01:46+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -16,7 +16,8 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Domain: waitcast\n"
 
-#: src/database/table-repository.php:157 src/model/desks.php:106
+#: src/database/table-repository.php:157 src/devices/pairing.php:165
+#: src/model/desks.php:106
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -29,6 +30,22 @@ msgstr "O valor de %s não é válido."
 #: src/database/table-repository.php:344 src/queue/ticket-service.php:119
 msgid "The record could not be saved."
 msgstr "Não foi possível salvar o registro."
+
+#: src/devices/device-auth.php:139
+msgid "This device is not paired."
+msgstr "Este aparelho não está pareado."
+
+#: src/devices/device-auth.php:146
+msgid "This device was removed by a manager. Pair it again to use it."
+msgstr "Este aparelho foi removido por um gestor. Pareie-o novamente para usá-lo."
+
+#: src/devices/pairing.php:114
+msgid "Too many wrong codes from this network. Try again later."
+msgstr "Muitos códigos errados a partir desta rede. Tente novamente mais tarde."
+
+#: src/devices/pairing.php:121
+msgid "The pairing code is not valid or has expired."
+msgstr "O código de pareamento não é válido ou expirou."
 
 #: src/model/queues.php:63
 msgid "Move the services of this queue to another queue before deleting it."

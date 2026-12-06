@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 1;
+	public const REVISION = 2;
 
 	public const LOCATIONS   = 'waitcast_locations';
 	public const HOURS       = 'waitcast_location_hours';
@@ -41,7 +41,9 @@ final class Schema {
 	public const SEQUENCES   = 'waitcast_sequences';
 	public const TICKETS     = 'waitcast_tickets';
 	public const DAILY_STATS = 'waitcast_daily_stats';
-	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS );
+	public const DEVICES     = 'waitcast_devices';
+	public const PAIRINGS    = 'waitcast_device_pairings';
+	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -191,6 +193,40 @@ wait_count int(10) unsigned NOT NULL DEFAULT 0,
 service_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 service_count int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id)
+) $collate;",
+			"CREATE TABLE {$t[self::DEVICES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL DEFAULT 'panel',
+label varchar(50) NOT NULL DEFAULT '',
+token_hash char(64) NOT NULL,
+next_token_hash char(64) DEFAULT NULL,
+previous_token_hash char(64) DEFAULT NULL,
+rotated_at bigint(20) unsigned NOT NULL,
+paired_by bigint(20) unsigned DEFAULT NULL,
+paired_at bigint(20) unsigned NOT NULL,
+revoked_at bigint(20) unsigned DEFAULT NULL,
+revoked_by bigint(20) unsigned DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY token_hash (token_hash),
+KEY next_token_hash (next_token_hash),
+KEY previous_token_hash (previous_token_hash),
+KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::PAIRINGS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL DEFAULT 'panel',
+label varchar(50) NOT NULL DEFAULT '',
+code_hash char(64) NOT NULL,
+created_by bigint(20) unsigned DEFAULT NULL,
+created_at bigint(20) unsigned NOT NULL,
+expires_at bigint(20) unsigned NOT NULL,
+used_at bigint(20) unsigned DEFAULT NULL,
+device_id bigint(20) unsigned DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY code_hash (code_hash),
+KEY location_id (location_id)
 ) $collate;",
 		);
 	}
