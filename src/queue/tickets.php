@@ -16,7 +16,7 @@ use WaitCast\Database\Schema;
  * this class only reads and writes, and never from a cache, because a ticket
  * changes state every few seconds while its queue moves.
  *
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, changed_at: int}
  */
 final class Tickets {
 
@@ -24,7 +24,7 @@ final class Tickets {
 	 * The columns read back as integers; `forwarded` reads as a bool and the
 	 * rest as strings.
 	 */
-	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from' );
+	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from', 'changed_at' );
 
 	/**
 	 * Insert a ticket.
@@ -34,7 +34,8 @@ final class Tickets {
 	 */
 	public static function insert( array $row ): int {
 		global $wpdb;
-		$formats = array();
+		$row['changed_at'] = self::stamp();
+		$formats           = array();
 		foreach ( $row as $column => $value ) {
 			$formats[] = in_array( $column, self::INTS, true ) || 'forwarded' === $column ? '%d' : '%s';
 		}
@@ -328,7 +329,8 @@ final class Tickets {
 	 */
 	public static function claim( int $id, string $from, array $set ): bool {
 		global $wpdb;
-		$formats = array();
+		$set['changed_at'] = self::stamp();
+		$formats           = array();
 		foreach ( $set as $column => $value ) {
 			$formats[] = in_array( $column, self::INTS, true ) || 'forwarded' === $column ? '%d' : '%s';
 		}
@@ -344,6 +346,50 @@ final class Tickets {
 			array( '%d', '%s' )
 		);
 		return 1 === $changed;
+	}
+
+	/**
+	 * The board's version for a location and day: the moment, in
+	 * milliseconds, of the last change to any of its tickets, or 0. Every
+	 * write here stamps `changed_at`, so a panel can ask this one indexed
+	 * question and learn whether anything moved.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 */
+	public static function boardVersion( int $location, string $day ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; the version is what decides whether a cache holds.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT MAX(changed_at) FROM %i WHERE location_id = %d AND day = %s', self::table(), $location, $day ) );
+	}
+
+	/**
+	 * The latest calls of a day among some queues, the latest first: the
+	 * ticket's last call is `recalled_at` when there is one.
+	 *
+	 * @param int[]  $queues Queue ids.
+	 * @param string $day    The day, `Y-m-d`.
+	 * @param int    $limit  How many.
+	 * @phpstan-param list<int> $queues
+	 * @return list<Ticket>
+	 */
+	public static function latestCalls( array $queues, string $day, int $limit ): array {
+		global $wpdb;
+		if ( ! $queues ) {
+			return array();
+		}
+		$sql  = 'SELECT * FROM %i WHERE day = %s AND called_at IS NOT NULL AND queue_id IN (' . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') ORDER BY GREATEST(called_at, COALESCE(recalled_at, 0)) DESC, id DESC LIMIT %d';
+		$args = array_merge( array( self::table(), $day ), $queues, array( $limit ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
+	}
+
+	/**
+	 * The moment of a write, in milliseconds.
+	 */
+	private static function stamp(): int {
+		return (int) floor( microtime( true ) * 1000 );
 	}
 
 	/**

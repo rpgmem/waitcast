@@ -14,7 +14,7 @@ namespace WaitCast;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, panel_names: bool}
  */
 final class Settings {
 
@@ -45,6 +45,7 @@ final class Settings {
 		return array(
 			'seen_interval' => self::SEEN_INTERVAL_MIN,
 			'issue_rate'    => self::ISSUE_RATE_DEFAULT,
+			'panel_names'   => false,
 		);
 	}
 
@@ -79,6 +80,7 @@ final class Settings {
 		return array(
 			'seen_interval' => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
 			'issue_rate'    => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
+			'panel_names'   => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
 		);
 	}
 
@@ -94,6 +96,14 @@ final class Settings {
 	 */
 	public static function issueRate(): int {
 		return self::all()['issue_rate'];
+	}
+
+	/**
+	 * Whether panels show the abbreviated name by default; each panel can
+	 * say otherwise.
+	 */
+	public static function panelNames(): bool {
+		return self::all()['panel_names'];
 	}
 
 	/**

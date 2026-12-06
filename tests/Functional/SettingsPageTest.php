@@ -45,8 +45,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertFalse( $registered[ Settings::OPTION ]['show_in_rest'] );
 
 		// The save options.php performs once its nonce and capability pass.
-		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'other' => 'x' ) );
-		self::assertSame( array( 'seen_interval' => Settings::SEEN_INTERVAL_MIN, 'issue_rate' => Settings::ISSUE_RATE_MAX ), get_option( Settings::OPTION ) );
+		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'other' => 'x' ) );
+		self::assertSame( array( 'seen_interval' => Settings::SEEN_INTERVAL_MIN, 'issue_rate' => Settings::ISSUE_RATE_MAX, 'panel_names' => true ), get_option( Settings::OPTION ) );
 		unregister_setting( SettingsPage::SLUG, Settings::OPTION );
 	}
 
@@ -55,6 +55,20 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( 12, SettingsPage::sanitize( 'not an array' )['issue_rate'] );
 		self::assertSame( 12, SettingsPage::sanitize( array( 'seen_interval' => 120 ) )['issue_rate'] );
 		self::assertSame( 120, SettingsPage::sanitize( array( 'seen_interval' => 120 ) )['seen_interval'] );
+	}
+
+	public function test_the_names_checkbox_posts_a_hidden_zero_so_unticking_saves(): void {
+		Settings::update( array( 'panel_names' => true ) );
+		self::assertTrue( Settings::panelNames() );
+		self::assertFalse( SettingsPage::sanitize( array( 'panel_names' => '0' ) )['panel_names'] );
+		self::assertTrue( SettingsPage::sanitize( array( 'panel_names' => '1' ) )['panel_names'] );
+		self::assertTrue( SettingsPage::sanitize( array( 'seen_interval' => 120 ) )['panel_names'], 'Absent keeps what is stored.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		SettingsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertMatchesRegularExpression( '/name="waitcast_settings\[panel_names\]" value="0">\s*<label[^>]*>\s*<input[^>]*name="waitcast_settings\[panel_names\]" value="1"\s+checked/', $html );
 	}
 
 	public function test_the_assets_load_on_this_screen_only(): void {

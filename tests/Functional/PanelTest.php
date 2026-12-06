@@ -1,0 +1,313 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Console\Shift;
+use WaitCast\Database\Schema;
+use WaitCast\Devices\DeviceAuth;
+use WaitCast\Devices\Pairing;
+use WaitCast\Model\Desks;
+use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Panel\Board;
+use WaitCast\Panel\Config;
+use WaitCast\Queue\Tickets;
+use WaitCast\Queue\TicketService;
+use WaitCast\Rest\DevicesController;
+use WaitCast\Rest\PanelController;
+use WaitCast\Settings;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_UnitTestCase;
+
+/**
+ * The panel's backend: the board's version, a panel's configuration, what a
+ * panel is told and when it is told nothing changed.
+ *
+ * @covers \WaitCast\Panel\Config
+ * @covers \WaitCast\Panel\Board
+ * @covers \WaitCast\Rest\PanelController
+ * @covers \WaitCast\Queue\Tickets
+ */
+final class PanelTest extends WP_UnitTestCase {
+
+	private int $location;
+	private int $queue;
+	private int $service;
+	private int $desk;
+	private int $operator;
+	private int $panel;
+	private string $token;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		do_action( 'rest_api_init', rest_get_server() );
+		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$this->queue    = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Main' ) );
+		$this->service  = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Enrolment' ) );
+		$this->desk     = (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Desk 2' ) );
+		$this->operator = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+		self::assertIsArray( Shift::choose( $this->operator, $this->desk, time() ) );
+		[ $this->panel, $this->token ] = $this->pair( Devices::KIND_PANEL, $this->location );
+	}
+
+	/**
+	 * Pair a device.
+	 *
+	 * @return array{0: int, 1: string} Id and token.
+	 */
+	private function pair( string $kind, int $location ): array {
+		$pairing = Pairing::create( $kind, $location, 'Screen', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		return array( (int) $claim['device']['id'], $claim['token'] );
+	}
+
+	/**
+	 * Ask the panel route.
+	 */
+	private function poll( string $token, string $etag = '' ): WP_REST_Response {
+		$request = new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/panel' );
+		$request->set_header( DeviceAuth::HEADER, $token );
+		if ( '' !== $etag ) {
+			$request->set_header( 'If-None-Match', $etag );
+		}
+		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * Issue a ticket.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function issue( string $name = 'Maria Silva Oliveira', string $type = TicketService::TYPE_GENERAL ): array {
+		$issued = TicketService::issue( $this->service, $type, $name, TicketService::SOURCE_ISSUER );
+		self::assertIsArray( $issued );
+		return $issued['ticket'];
+	}
+
+	public function test_every_ticket_change_moves_its_own_locations_version_only(): void {
+		$day   = (string) wp_date( 'Y-m-d' );
+		$other = (int) Locations::insert( array( 'name' => 'Annex' ) );
+		self::assertSame( 0, Tickets::boardVersion( $this->location, $day ) );
+
+		$this->issue();
+		$after_issue = Tickets::boardVersion( $this->location, $day );
+		self::assertGreaterThan( 0, $after_issue );
+		self::assertSame( 0, Tickets::boardVersion( $other, $day ) );
+
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET changed_at = 1', Schema::table( Schema::TICKETS ) ) );
+		$called = TicketService::callNext( $this->desk, $this->operator );
+		self::assertIsArray( $called );
+		self::assertGreaterThan( 1, Tickets::boardVersion( $this->location, $day ), 'A call stamps the ticket again.' );
+	}
+
+	public function test_the_configuration_reads_leniently_and_saves_strictly(): void {
+		self::assertSame( Config::defaults(), Config::of( array( 'settings' => null ) ) );
+		self::assertSame( Config::defaults(), Config::of( array( 'settings' => '{not json' ) ) );
+		$odd = Config::of( array( 'settings' => (string) wp_json_encode( array( 'layout' => 'z', 'accent' => '#111111', 'background' => '#121212', 'next_count' => 99, 'logo' => 'yes', 'queues' => array( 3, '3', -1, 'x' ) ) ) ) );
+		self::assertSame( 'a', $odd['layout'] );
+		self::assertSame( Config::ACCENT_DEFAULT, $odd['accent'], 'A stored pair that fails contrast falls back.' );
+		self::assertSame( Config::NEXT_MAX, $odd['next_count'] );
+		self::assertTrue( $odd['logo'] );
+		self::assertSame( array( 3 ), $odd['queues'] );
+
+		$saved = Config::save( $this->panel, array( 'layout' => 'c', 'orientation' => 'portrait', 'accent' => '#FFFFFF', 'background' => '#1D4F9C', 'next_count' => 0, 'names' => 'show', 'clock' => false, 'queues' => array( $this->queue ), 'unknown' => 1 ) );
+		self::assertIsArray( $saved );
+		self::assertSame( '#ffffff', $saved['accent'] );
+		self::assertSame( 'portrait', $saved['orientation'] );
+		self::assertArrayNotHasKey( 'unknown', $saved );
+		self::assertSame( $saved, Config::of( (array) Devices::find( $this->panel ) ) );
+
+		$kept = Config::save( $this->panel, array( 'layout' => 'b' ) );
+		self::assertIsArray( $kept );
+		self::assertSame( 'portrait', $kept['orientation'], 'A partial save keeps the rest.' );
+
+		$refusals = array(
+			array( 'layout' => 'e' ),
+			array( 'orientation' => 'square' ),
+			array( 'names' => 'maybe' ),
+			array( 'accent' => 'red' ),
+			array( 'background' => '#12345' ),
+			array( 'next_count' => 11 ),
+			array( 'next_count' => -1 ),
+			array( 'logo' => 'yes' ),
+			array( 'queues' => array( 999999 ) ),
+			array( 'queues' => 'all' ),
+		);
+		foreach ( $refusals as $input ) {
+			$error = Config::save( $this->panel, $input );
+			self::assertWPError( $error, (string) wp_json_encode( $input ) );
+			self::assertSame( 'waitcast_invalid_setting', $error->get_error_code() );
+		}
+
+		$elsewhere = (int) Queues::insert( array( 'location_id' => (int) Locations::insert( array( 'name' => 'Annex' ) ), 'name' => 'Other' ) );
+		self::assertWPError( Config::save( $this->panel, array( 'queues' => array( $elsewhere ) ) ), 'A queue of another location.' );
+
+		$contrast = Config::save( $this->panel, array( 'accent' => '#1e2a38', 'background' => '#0f1720' ) );
+		self::assertWPError( $contrast );
+		self::assertSame( 'waitcast_contrast', $contrast->get_error_code() );
+
+		[ $issuer ] = $this->pair( Devices::KIND_ISSUER, $this->location );
+		self::assertSame( 'waitcast_not_panel', Config::save( $issuer, array() )->get_error_code() );
+	}
+
+	public function test_contrast_and_ink_follow_wcag(): void {
+		self::assertEqualsWithDelta( 21.0, Config::contrast( '#000000', '#ffffff' ), 0.01 );
+		self::assertEqualsWithDelta( 1.0, Config::contrast( '#f5b942', '#f5b942' ), 0.01 );
+		self::assertGreaterThanOrEqual( Config::GRAPHIC_RATIO, Config::contrast( Config::ACCENT_DEFAULT, Config::BACKGROUND_DEFAULT ) );
+		self::assertSame( '#000000', Config::ink( Config::ACCENT_DEFAULT ) );
+		self::assertSame( '#ffffff', Config::ink( Config::BACKGROUND_DEFAULT ) );
+		foreach ( array( '#777777', '#1d4f9c', '#f5b942', '#808080', '#00ff00' ) as $color ) {
+			self::assertGreaterThanOrEqual( Config::TEXT_RATIO, Config::contrast( $color, Config::ink( $color ) ), $color );
+		}
+	}
+
+	public function test_names_follow_the_panel_then_the_global_setting(): void {
+		$values = Config::defaults();
+		self::assertFalse( Config::showsName( $values ) );
+		Settings::update( array( 'panel_names' => true ) );
+		self::assertTrue( Config::showsName( $values ) );
+		$values['names'] = 'hide';
+		self::assertFalse( Config::showsName( $values ) );
+		Settings::update( array( 'panel_names' => false ) );
+		$values['names'] = 'show';
+		self::assertTrue( Config::showsName( $values ) );
+	}
+
+	public function test_the_board_shows_the_call_the_previous_one_and_the_next(): void {
+		$first  = $this->issue( 'Maria Silva Oliveira' );
+		$second = $this->issue( 'João Pedro dos Santos' );
+		$this->issue( 'Ana Souza' );
+		$this->issue( 'Rui Costa' );
+		Config::save( $this->panel, array( 'next_count' => 1 ) );
+		$day = (string) wp_date( 'Y-m-d' );
+
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( 'Reception', $view['location'] );
+		self::assertNull( $view['current'] );
+		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment' ) ), $view['next'] );
+		self::assertSame( 3, $view['more'] );
+		self::assertSame( '#000000', $view['config']['accent_ink'] );
+		self::assertFalse( $view['config']['show_name'] );
+
+		global $wpdb;
+		$table = Schema::table( Schema::TICKETS );
+		TicketService::callNext( $this->desk, $this->operator, time() - 120 );
+		TicketService::finish( $first['id'], $this->desk );
+		TicketService::callNext( $this->desk, $this->operator, time() - 60 );
+
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $second['code'], $view['current']['code'] );
+		self::assertSame( 'Desk 2', $view['current']['counter'] );
+		self::assertSame( 'Enrolment', $view['current']['service'] );
+		self::assertNull( $view['current']['name'], 'Names are off by default.' );
+		self::assertSame( $first['code'], $view['previous']['code'] );
+		self::assertSame( 1, $view['more'] );
+
+		$key = $view['current']['key'];
+		$wpdb->update( $table, array( 'recalled_at' => time() + 5 ), array( 'id' => $second['id'] ) );
+		self::assertNotSame( $key, Board::view( (array) Devices::find( $this->panel ), $day )['current']['key'], 'A call again is a new call.' );
+
+		Config::save( $this->panel, array( 'names' => 'show' ) );
+		$named = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( 'João P. S.', $named['current']['name'] );
+		self::assertStringNotContainsString( 'Santos', (string) wp_json_encode( $named ) );
+
+		Config::save( $this->panel, array( 'layout' => Config::LAYOUT_CONTENT_ONLY ) );
+		$content = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertNull( $content['current'] );
+		self::assertNull( $content['previous'] );
+		self::assertSame( array(), $content['next'] );
+		self::assertSame( 0, $content['more'] );
+	}
+
+	public function test_the_board_keeps_to_the_chosen_queues(): void {
+		$other   = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Second' ) );
+		$service = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $other, 'name' => 'Documents' ) );
+		self::assertIsArray( TicketService::issue( $service, TicketService::TYPE_GENERAL, 'Ana Souza', TicketService::SOURCE_ISSUER ) );
+		$this->issue();
+		$day = (string) wp_date( 'Y-m-d' );
+
+		$both = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( 2, count( $both['next'] ) + $both['more'], 'Both queues by default.' );
+		Config::save( $this->panel, array( 'queues' => array( $other ) ) );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertCount( 1, $view['next'] );
+		self::assertSame( 'Documents', $view['next'][0]['service'] );
+		self::assertSame( array( $other ), Board::queues( Config::of( (array) Devices::find( $this->panel ) ), $this->location ) );
+
+		self::assertSame( array( $this->queue, $other ), Board::queues( array( 'queues' => array( 999999 ) ) + Config::defaults(), $this->location ), 'A chosen queue that is gone means every queue.' );
+	}
+
+	public function test_the_route_answers_a_panel_and_304_while_nothing_changes(): void {
+		$this->issue();
+		$first = $this->poll( $this->token );
+		self::assertSame( 200, $first->get_status() );
+		self::assertSame( 'no-store', $first->get_headers()['Cache-Control'] );
+		$etag = (string) $first->get_headers()['ETag'];
+		self::assertMatchesRegularExpression( '/^"[0-9a-f]{32}"$/', $etag );
+		self::assertSame( 'Reception', $first->get_data()['location'] );
+
+		$same = $this->poll( $this->token, $etag );
+		self::assertSame( 304, $same->get_status() );
+		self::assertNull( $same->get_data() );
+		self::assertSame( $etag, $same->get_headers()['ETag'] );
+
+		usleep( 2000 );
+		TicketService::callNext( $this->desk, $this->operator );
+		$moved = $this->poll( $this->token, $etag );
+		self::assertSame( 200, $moved->get_status(), 'A call changes the tag.' );
+		$etag = (string) $moved->get_headers()['ETag'];
+
+		Config::save( $this->panel, array( 'layout' => 'b' ) );
+		self::assertSame( 200, $this->poll( $this->token, $etag )->get_status(), 'A new configuration changes the tag.' );
+		$etag = (string) $this->poll( $this->token )->get_headers()['ETag'];
+		Settings::update( array( 'panel_names' => true ) );
+		self::assertSame( 200, $this->poll( $this->token, $etag )->get_status(), 'The global names setting changes the tag.' );
+	}
+
+	public function test_the_route_refuses_anything_but_a_paired_panel(): void {
+		[ , $issuer ] = $this->pair( Devices::KIND_ISSUER, $this->location );
+		$refused      = $this->poll( $issuer );
+		self::assertSame( 403, $refused->get_status() );
+		self::assertSame( 'waitcast_not_panel', $refused->get_data()['code'] );
+		self::assertSame( 401, $this->poll( 'fake-token' )->get_status() );
+		self::assertSame( 401, $this->poll( '' )->get_status() );
+	}
+
+	public function test_only_a_manager_configures_a_panel(): void {
+		$route = '/' . DevicesController::NAMESPACE . '/devices/' . $this->panel . '/panel';
+		foreach ( array( 0, $this->operator ) as $user ) {
+			wp_set_current_user( $user );
+			$request = new WP_REST_Request( 'POST', $route );
+			$request->set_body_params( array( 'layout' => 'b' ) );
+			self::assertContains( rest_get_server()->dispatch( $request )->get_status(), array( 401, 403 ) );
+		}
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$request = new WP_REST_Request( 'POST', $route );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( (string) wp_json_encode( array( 'layout' => 'b', 'next_count' => 4 ) ) );
+		$saved = rest_get_server()->dispatch( $request );
+		self::assertSame( 200, $saved->get_status() );
+		self::assertSame( 'b', $saved->get_data()['layout'] );
+		self::assertSame( 4, Config::of( (array) Devices::find( $this->panel ) )['next_count'] );
+
+		$bad = new WP_REST_Request( 'POST', $route );
+		$bad->set_body_params( array( 'accent' => '#0f1720' ) );
+		self::assertSame( 400, rest_get_server()->dispatch( $bad )->get_status() );
+	}
+
+	public function test_the_hooks_are_registered(): void {
+		PanelController::register();
+		self::assertSame( 10, has_action( 'rest_api_init', array( PanelController::class, 'routes' ) ) );
+	}
+}

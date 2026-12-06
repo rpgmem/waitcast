@@ -1,0 +1,275 @@
+<?php
+/**
+ * A panel's own configuration.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Panel;
+
+use WaitCast\Model\Devices;
+use WaitCast\Model\Queues;
+use WaitCast\Settings;
+use WP_Error;
+
+/**
+ * How one panel shows the queue (#26): its layout and orientation, its two
+ * colours, how many next tickets, whether a name shows, which of the logo,
+ * the clock and the playlist show, and which queues of its location.
+ *
+ * Stored as JSON in the device's `settings` column. Reading is lenient (a
+ * value that no longer fits falls back to its default, so a panel always
+ * draws); saving is strict, and refuses a colour pair below
+ * {@see GRAPHIC_RATIO}, the contrast WCAG asks of graphics, which the call's
+ * block is. The text on each colour is black or white, whichever contrasts
+ * more, which always reaches {@see TEXT_RATIO}.
+ *
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, names: string, logo: bool, clock: bool, playlist: bool, queues: list<int>}
+ */
+final class Config {
+
+	/**
+	 * The layouts: (a) a ticket strip beside the content, (b) the call takes
+	 * the whole screen for a moment, (c) the call over the content, (d)
+	 * content only, with no tickets.
+	 */
+	public const LAYOUTS = array( 'a', 'b', 'c', 'd' );
+
+	public const LAYOUT_CONTENT_ONLY = 'd';
+
+	public const ORIENTATIONS = array( 'landscape', 'portrait' );
+
+	/**
+	 * Whether the panel shows a name: as the global setting says, always, or
+	 * never.
+	 */
+	public const NAMES = array( 'inherit', 'show', 'hide' );
+
+	public const NEXT_MAX = 10;
+
+	public const ACCENT_DEFAULT = '#f5b942';
+
+	public const BACKGROUND_DEFAULT = '#0f1720';
+
+	public const GRAPHIC_RATIO = 3.0;
+
+	public const TEXT_RATIO = 4.5;
+
+	private const COLOR_PATTERN = '/^#[0-9a-f]{6}$/';
+
+	/**
+	 * A new panel's configuration.
+	 *
+	 * @return Values
+	 */
+	public static function defaults(): array {
+		return array(
+			'layout'      => 'a',
+			'orientation' => 'landscape',
+			'accent'      => self::ACCENT_DEFAULT,
+			'background'  => self::BACKGROUND_DEFAULT,
+			'next_count'  => 3,
+			'names'       => 'inherit',
+			'logo'        => true,
+			'clock'       => true,
+			'playlist'    => true,
+			'queues'      => array(),
+		);
+	}
+
+	/**
+	 * A device's configuration as the panel draws it.
+	 *
+	 * @param array<string, mixed> $device The device.
+	 * @return Values
+	 */
+	public static function of( array $device ): array {
+		$stored = is_string( $device['settings'] ?? null ) ? json_decode( $device['settings'], true ) : null;
+		$stored = is_array( $stored ) ? $stored : array();
+		$values = self::defaults();
+		foreach ( array(
+			'layout'      => self::LAYOUTS,
+			'orientation' => self::ORIENTATIONS,
+			'names'       => self::NAMES,
+		) as $key => $allowed ) {
+			if ( in_array( $stored[ $key ] ?? null, $allowed, true ) ) {
+				$values[ $key ] = $stored[ $key ];
+			}
+		}
+		$accent     = self::color( $stored['accent'] ?? null );
+		$background = self::color( $stored['background'] ?? null );
+		if ( null !== $accent && null !== $background && self::contrast( $accent, $background ) >= self::GRAPHIC_RATIO ) {
+			$values['accent']     = $accent;
+			$values['background'] = $background;
+		}
+		if ( is_int( $stored['next_count'] ?? null ) ) {
+			$values['next_count'] = min( self::NEXT_MAX, max( 0, $stored['next_count'] ) );
+		}
+		foreach ( array( 'logo', 'clock', 'playlist' ) as $key ) {
+			if ( is_bool( $stored[ $key ] ?? null ) ) {
+				$values[ $key ] = $stored[ $key ];
+			}
+		}
+		$values['queues'] = self::ids( $stored['queues'] ?? array() );
+		return $values;
+	}
+
+	/**
+	 * Save a panel's configuration: the values given over the stored ones,
+	 * each checked.
+	 *
+	 * @param int                  $device Device id.
+	 * @param array<string, mixed> $input  Key => value.
+	 * @return Values|WP_Error What was saved.
+	 */
+	public static function save( int $device, array $input ): array|WP_Error {
+		$row = Devices::find( $device );
+		if ( null === $row || Devices::KIND_PANEL !== $row['kind'] ) {
+			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$values = array_merge( self::of( $row ), array_intersect_key( $input, self::defaults() ) );
+
+		foreach ( array(
+			'layout'      => self::LAYOUTS,
+			'orientation' => self::ORIENTATIONS,
+			'names'       => self::NAMES,
+		) as $key => $allowed ) {
+			if ( ! in_array( $values[ $key ], $allowed, true ) ) {
+				return self::invalid( $key );
+			}
+		}
+		$accent     = self::color( $values['accent'] );
+		$background = self::color( $values['background'] );
+		if ( null === $accent || null === $background ) {
+			return self::invalid( null === $accent ? 'accent' : 'background' );
+		}
+		if ( self::contrast( $accent, $background ) < self::GRAPHIC_RATIO ) {
+			return new WP_Error(
+				'waitcast_contrast',
+				/* translators: %s: the lowest contrast ratio, such as 3:1. */
+				sprintf( __( 'The accent and the background must contrast at least %s:1. Pick a lighter or darker accent.', 'waitcast' ), number_format_i18n( self::GRAPHIC_RATIO ) ),
+				array( 'status' => 400 )
+			);
+		}
+		if ( ! is_numeric( $values['next_count'] ) || (int) $values['next_count'] < 0 || (int) $values['next_count'] > self::NEXT_MAX ) {
+			return self::invalid( 'next_count' );
+		}
+		foreach ( array( 'logo', 'clock', 'playlist' ) as $key ) {
+			if ( ! is_bool( $values[ $key ] ) ) {
+				return self::invalid( $key );
+			}
+		}
+		$queues = is_array( $values['queues'] ) ? self::ids( $values['queues'] ) : null;
+		if ( null === $queues || count( $queues ) !== count( (array) $values['queues'] ) ) {
+			return self::invalid( 'queues' );
+		}
+		foreach ( $queues as $queue ) {
+			$found = Queues::find( $queue );
+			if ( null === $found || (int) $found['location_id'] !== $row['location_id'] ) {
+				return self::invalid( 'queues' );
+			}
+		}
+
+		$clean = array(
+			'layout'      => (string) $values['layout'],
+			'orientation' => (string) $values['orientation'],
+			'accent'      => $accent,
+			'background'  => $background,
+			'next_count'  => (int) $values['next_count'],
+			'names'       => (string) $values['names'],
+			'logo'        => $values['logo'],
+			'clock'       => $values['clock'],
+			'playlist'    => $values['playlist'],
+			'queues'      => $queues,
+		);
+		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );
+		return $saved instanceof WP_Error ? $saved : $clean;
+	}
+
+	/**
+	 * Whether a panel with this configuration shows names.
+	 *
+	 * @param array<string, mixed> $values The configuration.
+	 * @phpstan-param Values $values
+	 */
+	public static function showsName( array $values ): bool {
+		return 'inherit' === $values['names'] ? Settings::panelNames() : 'show' === $values['names'];
+	}
+
+	/**
+	 * The text colour on a background: black or white, whichever contrasts
+	 * more.
+	 *
+	 * @param string $color A `#rrggbb` colour.
+	 */
+	public static function ink( string $color ): string {
+		return self::contrast( $color, '#000000' ) >= self::contrast( $color, '#ffffff' ) ? '#000000' : '#ffffff';
+	}
+
+	/**
+	 * The WCAG contrast ratio of two `#rrggbb` colours, from 1 to 21.
+	 *
+	 * @param string $a A colour.
+	 * @param string $b Another.
+	 */
+	public static function contrast( string $a, string $b ): float {
+		$la = self::luminance( $a );
+		$lb = self::luminance( $b );
+		return ( max( $la, $lb ) + 0.05 ) / ( min( $la, $lb ) + 0.05 );
+	}
+
+	/**
+	 * A colour's relative luminance (WCAG 2).
+	 *
+	 * @param string $color A `#rrggbb` colour.
+	 */
+	private static function luminance( string $color ): float {
+		$channels = array();
+		foreach ( array( 1, 3, 5 ) as $at ) {
+			$value      = hexdec( substr( $color, $at, 2 ) ) / 255;
+			$channels[] = $value <= 0.04045 ? $value / 12.92 : ( ( $value + 0.055 ) / 1.055 ) ** 2.4;
+		}
+		return 0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2];
+	}
+
+	/**
+	 * A colour in `#rrggbb`, lowercase, or null.
+	 *
+	 * @param mixed $value The value.
+	 */
+	private static function color( mixed $value ): ?string {
+		if ( ! is_string( $value ) ) {
+			return null;
+		}
+		$value = strtolower( trim( $value ) );
+		return 1 === preg_match( self::COLOR_PATTERN, $value ) ? $value : null;
+	}
+
+	/**
+	 * Positive integer ids, unique, in order.
+	 *
+	 * @param mixed $value The value.
+	 * @return list<int>
+	 */
+	private static function ids( mixed $value ): array {
+		$ids = array();
+		foreach ( is_array( $value ) ? $value : array() as $id ) {
+			if ( is_numeric( $id ) && (int) $id > 0 && ! in_array( (int) $id, $ids, true ) ) {
+				$ids[] = (int) $id;
+			}
+		}
+		return $ids;
+	}
+
+	/**
+	 * The error for a value that does not fit.
+	 *
+	 * @param string $key The setting.
+	 */
+	private static function invalid( string $key ): WP_Error {
+		/* translators: %s: a setting's key. */
+		return new WP_Error( 'waitcast_invalid_setting', sprintf( __( 'The panel setting "%s" is not valid.', 'waitcast' ), $key ), array( 'status' => 400 ) );
+	}
+}

@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var array{seen_interval: int, issue_rate: int}                  $settings
+ * @var array{seen_interval: int, issue_rate: int, panel_names: bool} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -61,6 +61,14 @@ $waitcast_name  = Settings::OPTION;
 						echo esc_html( sprintf( __( 'The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d.', 'waitcast' ), Settings::ISSUE_RATE_MIN, Settings::ISSUE_RATE_MAX ) );
 						?>
 					</p>
+				</div>
+				<div class="wc-admin-field">
+					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[panel_names]" value="0">
+					<label for="waitcast-panel-names">
+						<input id="waitcast-panel-names" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[panel_names]" value="1" <?php checked( $settings['panel_names'] ); ?>>
+						<?php esc_html_e( 'Show names on panels', 'waitcast' ); ?>
+					</label>
+					<p class="description"><?php esc_html_e( 'Panels show the ticket only. On, they also show the first name and the initials of the surnames ("Maria S. O."). Each panel can say otherwise.', 'waitcast' ); ?></p>
 				</div>
 			</form>
 
