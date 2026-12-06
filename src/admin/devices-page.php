@@ -242,11 +242,12 @@ final class DevicesPage {
 	}
 
 	/**
-	 * Make a pairing and keep its code for this render.
+	 * Make a pairing and keep its code for this render. It never redirects:
+	 * the code must not travel in an address.
 	 *
 	 * @param array<string, mixed> $post The post.
 	 */
-	private static function pair( array $post ): ?string {
+	private static function pair( array $post ): null {
 		$kind     = LocationsPage::text( $post['kind'] ?? '' );
 		$location = LocationsPage::int( $post['location'] ?? 0 );
 		$label    = LocationsPage::text( $post['label'] ?? '' );
