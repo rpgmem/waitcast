@@ -68,6 +68,9 @@ final class Plugin {
 		Rest\DevicesController::register();
 		Rest\IssuerController::register();
 
+		// The page an issuer or a panel opens.
+		Devices\Page::register();
+
 		// Not behind is_admin(): WordPress also scans for updates from cron.
 		Update\GithubUpdater::register();
 	}
@@ -98,5 +101,38 @@ final class Plugin {
 	 */
 	public static function url(): string {
 		return plugin_dir_url( self::$file );
+	}
+
+	/**
+	 * URL of an asset under `assets/`: the `.min` build, or the readable
+	 * source when `SCRIPT_DEBUG` is on.
+	 *
+	 * @param string $path Path under `assets/`, of the readable source (`js/device.js`).
+	 */
+	public static function asset( string $path ): string {
+		return self::url() . 'assets/' . self::served( $path );
+	}
+
+	/**
+	 * The `?ver=` of an asset: the plugin's version and the served file's
+	 * time, so a merge reaches a browser before the version moves.
+	 *
+	 * @param string $path Path under `assets/`, of the readable source.
+	 */
+	public static function assetVersion( string $path ): string {
+		$time = @filemtime( self::dir() . 'assets/' . self::served( $path ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a missing file only drops the time from the key.
+		return self::VERSION . ( false === $time ? '' : '.' . $time );
+	}
+
+	/**
+	 * The file served for a readable source.
+	 *
+	 * @param string $path Path under `assets/`.
+	 */
+	private static function served( string $path ): string {
+		if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) {
+			return $path;
+		}
+		return (string) preg_replace( '/\.(js|css)$/', '.min.$1', $path );
 	}
 }

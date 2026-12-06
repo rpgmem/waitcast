@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Devices\Page;
+use WaitCast\Devices\Pairing;
+use WaitCast\Icons;
+use WaitCast\Plugin;
+use WP_UnitTestCase;
+
+/**
+ * The device page: its address, its document and what it hands the script.
+ *
+ * @covers \WaitCast\Devices\Page
+ * @covers \WaitCast\Icons
+ * @covers \WaitCast\Plugin
+ */
+final class DevicePageTest extends WP_UnitTestCase {
+
+	public function set_up(): void {
+		parent::set_up();
+		$this->set_permalink_structure( '/%postname%/' );
+		wp_scripts()->registered = array();
+		wp_scripts()->queue      = array();
+		wp_styles()->registered  = array();
+		wp_styles()->queue       = array();
+	}
+
+	public function tear_down(): void {
+		remove_all_actions( 'site_pwa_device' );
+		remove_all_filters( 'site_pwa_device_api' );
+		parent::tear_down();
+	}
+
+	public function test_the_address_reaches_the_page_and_nothing_else(): void {
+		delete_option( Page::REWRITE_OPTION );
+		Page::rules();
+		self::assertSame( Page::REWRITE_REVISION, (int) get_option( Page::REWRITE_OPTION ), 'The rules were flushed once for this revision.' );
+		self::assertSame( home_url( '/waitcast/device/' ), Page::url() );
+
+		$this->go_to( Page::url() );
+		self::assertTrue( Page::requested() );
+		$this->go_to( home_url( '/waitcast/device/?code=ABCDEFGH' ) );
+		self::assertTrue( Page::requested(), 'The pairing code rides on the same address.' );
+		$this->go_to( home_url( '/waitcast/devices/' ) );
+		self::assertFalse( Page::requested() );
+		$this->go_to( home_url( '/' ) );
+		self::assertFalse( Page::requested() );
+	}
+
+	public function test_render_does_nothing_on_any_other_request(): void {
+		$this->go_to( home_url( '/' ) );
+		ob_start();
+		Page::render();
+		self::assertSame( '', ob_get_clean() );
+	}
+
+	public function test_the_rules_are_flushed_only_when_the_revision_moves(): void {
+		update_option( Page::REWRITE_OPTION, Page::REWRITE_REVISION );
+		$flushed = 0;
+		$count   = static function () use ( &$flushed ): void {
+			++$flushed;
+		};
+		add_action( 'generate_rewrite_rules', $count );
+		Page::rules();
+		self::assertSame( 0, $flushed );
+		update_option( Page::REWRITE_OPTION, Page::REWRITE_REVISION - 1 );
+		Page::rules();
+		self::assertSame( 1, $flushed );
+		remove_action( 'generate_rewrite_rules', $count );
+	}
+
+	public function test_the_document_prints_its_own_assets(): void {
+		$html = Page::document();
+
+		self::assertStringStartsWith( '<!doctype html>', $html );
+		foreach ( array( 'boot', 'pair', 'pair-form', 'code', 'error', 'keys', 'app', 'label', 'kind' ) as $part ) {
+			self::assertStringContainsString( 'data-wc-part="' . $part . '"', $html, $part );
+		}
+		self::assertStringContainsString( 'inputmode="none"', $html, 'The device\'s own keyboard stays closed.' );
+		self::assertStringContainsString( Plugin::url() . 'assets/css/device', $html );
+		self::assertStringContainsString( Plugin::url() . 'assets/js/device', $html );
+		self::assertStringContainsString( 'waitcastDevice', $html );
+		self::assertStringContainsString( '<svg class="waitcast-icon', $html );
+	}
+
+	public function test_the_script_receives_the_routes_and_the_code_alphabet(): void {
+		Page::document();
+		$data = (string) wp_scripts()->get_data( 'waitcast-device', 'data' );
+		self::assertSame( 1, preg_match( '/var waitcastDevice = (\{.*\});/s', $data, $json ) );
+		$config = json_decode( $json[1], true );
+		self::assertSame( rest_url( 'waitcast/v1/' ), $config['rest'] );
+		self::assertSame( Pairing::ALPHABET, $config['alphabet'] );
+		self::assertSame( Pairing::CODE_LENGTH, (int) $config['length'], 'wp_localize_script() hands numbers over as strings.' );
+		self::assertSame( Plugin::VERSION, $config['version'] );
+		self::assertSame( array( 'pairing', 'failed', 'short', 'unpaired', 'issuer', 'panel' ), array_keys( $config['strings'] ) );
+	}
+
+	public function test_site_pwa_is_asked_only_when_it_speaks_the_contract(): void {
+		$asked = 0;
+		add_action(
+			'site_pwa_device',
+			static function () use ( &$asked ): void {
+				++$asked;
+			}
+		);
+		Page::document();
+		self::assertSame( 0, $asked, 'Without Site PWA the page asks nothing.' );
+
+		add_filter( 'site_pwa_device_api', static fn(): int => 1 );
+		self::assertTrue( Page::sitePwa() );
+		Page::document();
+		self::assertSame( 1, $asked );
+	}
+
+	public function test_assets_are_the_minified_build_with_the_file_time(): void {
+		self::assertSame( Plugin::url() . 'assets/js/device.min.js', Plugin::asset( 'js/device.js' ) );
+		self::assertSame( Plugin::url() . 'assets/css/device.min.css', Plugin::asset( 'css/device.css' ) );
+		self::assertSame( Plugin::VERSION . '.' . filemtime( Plugin::dir() . 'assets/js/device.min.js' ), Plugin::assetVersion( 'js/device.js' ) );
+		self::assertSame( Plugin::VERSION, Plugin::assetVersion( 'js/missing.js' ) );
+	}
+
+	public function test_icons_come_from_the_registry_only(): void {
+		self::assertTrue( Icons::has( 'priority' ) );
+		self::assertSame( '', Icons::svg( 'not-an-icon' ) );
+		$svg = Icons::svg( 'backspace', 'big "x"' );
+		self::assertStringStartsWith( '<svg class="waitcast-icon big &quot;x&quot;"', $svg );
+		self::assertStringContainsString( 'aria-hidden="true"', $svg );
+		self::assertStringContainsString( Icons::PATHS['backspace'], $svg );
+	}
+}
