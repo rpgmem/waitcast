@@ -34,6 +34,24 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_schema_revision' );
 	delete_option( 'waitcast_settings' );
 	delete_option( 'waitcast_panel_messages' );
+	// What a panel shows of a page that refuses its frame, and the pictures
+	// copied for it under uploads (#52).
+	delete_option( 'waitcast_page_previews' );
+	$waitcast_uploads = wp_upload_dir( null, false );
+	$waitcast_folder  = trailingslashit( (string) $waitcast_uploads['basedir'] ) . 'waitcast/previews';
+	if ( is_dir( $waitcast_folder ) ) {
+		foreach ( (array) glob( $waitcast_folder . '/*' ) as $waitcast_file ) {
+			if ( is_string( $waitcast_file ) && is_file( $waitcast_file ) ) {
+				wp_delete_file( $waitcast_file );
+			}
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's own folder under uploads, emptied just above.
+		rmdir( $waitcast_folder );
+		if ( array() === glob( dirname( $waitcast_folder ) . '/*' ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's parent folder, removed only when nothing else is left in it.
+			rmdir( dirname( $waitcast_folder ) );
+		}
+	}
 	delete_option( 'waitcast_rewrite_revision' );
 	// The roles live in each site's wp_user_roles; WaitCast never writes a
 	// capability onto WordPress's own roles (Roles::grant() is a filter).

@@ -29,6 +29,7 @@ use WaitCast\Model\ContentItems;
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
+ * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
@@ -129,6 +130,11 @@ final class Schedule {
 	private static function entry( array $item, string $day ): ?array {
 		$window = self::window( $item );
 		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
+			$preview = PagePreview::get( $item['id'], $item['url'] );
+			if ( null !== $preview && true === $preview['refused'] ) {
+				// The page refuses the panel's frame: its card plays instead (#52).
+				return self::card( $item, $preview, $window );
+			}
 			return array(
 				'id'      => $item['id'],
 				'kind'    => $item['kind'],
@@ -184,6 +190,60 @@ final class Schedule {
 			$track           = Media::track( $attachment );
 			$entry['artist'] = $track['artist'];
 			$entry['album']  = $track['album'];
+		}
+		return $entry;
+	}
+
+	/**
+	 * The card a panel shows for a page that refuses its frame: the page's
+	 * title (else its address), description and site name, its picture copied
+	 * to this site (else the default post image) and a QR of the page, played
+	 * the way a post plays (#52).
+	 *
+	 * @param array<string, mixed>                      $item    The item.
+	 * @param array<string, mixed>                      $preview The page's preview.
+	 * @param array{from: string|null, to: string|null} $window  The item's time window.
+	 * @phpstan-param Item $item
+	 * @phpstan-param Preview $preview
+	 * @return Entry
+	 */
+	private static function card( array $item, array $preview, array $window ): array {
+		$address = Posts::address( $item['url'] );
+		$host    = (string) wp_parse_url( $item['url'], PHP_URL_HOST );
+		$sources = null === $preview['image'] ? Posts::defaultSources() : array(
+			array(
+				'url'    => PagePreview::imageUrl( $preview['image']['file'] ),
+				'width'  => $preview['image']['width'],
+				'height' => $preview['image']['height'],
+				'bytes'  => $preview['image']['bytes'],
+			),
+		);
+		$largest = end( $sources );
+		$card    = array(
+			'title'    => '' === $preview['title'] ? $address : $preview['title'],
+			'excerpt'  => '' === $preview['description'] ? null : $preview['description'],
+			'date'     => null,
+			'category' => '' !== $preview['site'] ? $preview['site'] : ( '' === $host ? null : (string) preg_replace( '/^www\./i', '', $host ) ),
+			'link'     => $item['url'],
+			'address'  => $address,
+		);
+		$entry   = array(
+			'id'      => $item['id'],
+			'post'    => 0,
+			'kind'    => ContentItems::KIND_POST,
+			'url'     => false === $largest ? '' : $largest['url'],
+			'title'   => $card['title'],
+			'bytes'   => false === $largest ? 0 : $largest['bytes'],
+			// The card's text and picture, so a page that changed them is
+			// shown anew.
+			'version' => substr( md5( $item['url'] . '|' . $card['title'] . '|' . (string) $card['excerpt'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
+			'seconds' => Media::seconds( $item ),
+			'reload'  => 0,
+			'same'    => false,
+			'card'    => $card,
+		) + $window;
+		if ( array() !== $sources ) {
+			$entry['sources'] = $sources;
 		}
 		return $entry;
 	}

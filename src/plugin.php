@@ -77,6 +77,8 @@ final class Plugin {
 		Panel\Messages::register();
 		Rest\ContentController::register();
 		Content\Frame::register();
+		// A page that refuses a panel's frame is asked again each day (#52).
+		Content\PagePreview::register();
 		Rest\FollowController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
