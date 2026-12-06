@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 01:17+0000\n"
+"POT-Creation-Date: 2026-12-06 01:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -27,12 +27,48 @@ msgstr ""
 msgid "The value of %s is not valid."
 msgstr ""
 
-#: src/database/table-repository.php:344
+#: src/database/table-repository.php:344 src/queue/ticket-service.php:119
 msgid "The record could not be saved."
 msgstr ""
 
 #: src/model/queues.php:63
 msgid "Move the services of this queue to another queue before deleting it."
+msgstr ""
+
+#: src/queue/ticket-service.php:73
+msgid "The ticket request is not valid."
+msgstr ""
+
+#: src/queue/ticket-service.php:82
+msgid "Tickets are not being issued now."
+msgstr ""
+
+#: src/queue/ticket-service.php:87
+msgid "Type your full name."
+msgstr ""
+
+#: src/queue/ticket-service.php:92
+msgid "There is already a ticket under this name for this service today."
+msgstr ""
+
+#: src/queue/ticket-service.php:145
+msgid "Open the desk before calling a ticket."
+msgstr ""
+
+#: src/queue/ticket-service.php:148
+msgid "Finish the current ticket before calling the next one."
+msgstr ""
+
+#: src/queue/ticket-service.php:183
+msgid "Other desks took the waiting tickets first. Try again."
+msgstr ""
+
+#: src/queue/ticket-service.php:362
+msgid "This ticket is not being served at this desk."
+msgstr ""
+
+#: src/queue/ticket-service.php:369
+msgid "This service is not available."
 msgstr ""
 
 #: src/update/github-updater.php:326

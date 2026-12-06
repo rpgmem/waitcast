@@ -39,6 +39,40 @@ final class OpeningHours extends TableRepository {
 	);
 
 	/**
+	 * Whether a location issues tickets at a moment.
+	 *
+	 * A closure that day closes it. A location with no hours configured is
+	 * always open, so a new one works before anyone sets them; once any day
+	 * has hours, a weekday without a row is closed. Inside an open day, a
+	 * ticket is issued from `opens` up to, not including, `last_issue`.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 */
+	public static function issuing( int $location, int $now ): bool {
+		if ( Closures::where(
+			array(
+				'location_id' => $location,
+				'day'         => wp_date( 'Y-m-d', $now ),
+			)
+		) ) {
+			return false;
+		}
+		$hours = self::where( array( 'location_id' => $location ) );
+		if ( ! $hours ) {
+			return true;
+		}
+		$weekday = (int) wp_date( 'w', $now );
+		$time    = (string) wp_date( 'H:i:s', $now );
+		foreach ( $hours as $row ) {
+			if ( $row['weekday'] === $weekday ) {
+				return $row['opens'] <= $time && $time < $row['last_issue'];
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * The last issue falls inside the day's hours: opens < last issue <= closes.
 	 *
 	 * @param array<string, mixed> $row The row as it would be stored.
