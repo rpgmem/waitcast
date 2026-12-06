@@ -2,8 +2,10 @@
 /**
  * WaitCast → Settings.
  *
- * Printed by Admin\SettingsPage::render(), which hands it `$settings` (the
- * stored settings) and `$status` (where the encryption secret comes from).
+ * Printed by Admin\SettingsPage::render(), which hands it `$tab` (the open
+ * tab), `$settings` (the stored settings) and `$status` (where the encryption
+ * secret comes from). Each tab is a page of its own (#92); a form tab posts
+ * only its own fields, and the sanitizer keeps the others.
  *
  * @package WaitCast
  */
@@ -23,12 +25,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
+ * @var string $tab
  * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
 $waitcast_name  = Settings::OPTION;
 $waitcast_voice = Voice::phrases();
+$waitcast_tabs  = SettingsPage::tabs();
+$waitcast_form  = $waitcast_tabs[ $tab ]['form'];
 ?>
 <div class="wrap waitcast-admin">
 	<h1 class="wc-admin-title">
@@ -42,10 +47,23 @@ $waitcast_voice = Voice::phrases();
 	settings_errors();
 	?>
 
-	<div class="wc-admin-layout">
+	<div class="wc-admin-tabbed">
+		<nav class="wc-admin-card wc-admin-tabs" aria-label="<?php esc_attr_e( 'Settings sections', 'waitcast' ); ?>">
+			<?php foreach ( $waitcast_tabs as $waitcast_key => $waitcast_entry ) : ?>
+				<a href="<?php echo esc_url( SettingsPage::url( $waitcast_key ) ); ?>" class="<?php echo $tab === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $tab === $waitcast_key ? 'aria-current="page"' : ''; ?>>
+					<?php echo Icons::svg( $waitcast_entry['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php echo esc_html( $waitcast_entry['label'] ); ?></span>
+				</a>
+			<?php endforeach; ?>
+		</nav>
+
 		<div class="wc-admin-main">
-			<form id="waitcast-settings" class="wc-admin-card" method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
+			<?php if ( $waitcast_form ) : ?>
+			<form id="waitcast-settings" class="wc-admin-stack" method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
 				<?php settings_fields( SettingsPage::SLUG ); ?>
+			<?php endif; ?>
+			<?php if ( SettingsPage::TAB_DEVICES === $tab ) : ?>
+			<section class="wc-admin-card">
 				<h2>
 					<?php echo Icons::svg( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Devices and issuing', 'waitcast' ); ?></span>
@@ -80,6 +98,13 @@ $waitcast_voice = Voice::phrases();
 						?>
 					</p>
 				</div>
+			</section>
+			<?php elseif ( SettingsPage::TAB_PANELS === $tab ) : ?>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Panels', 'waitcast' ); ?></span>
+				</h2>
 				<div class="wc-admin-field">
 					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[panel_names]" value="0">
 					<label for="waitcast-panel-names">
@@ -88,7 +113,8 @@ $waitcast_voice = Voice::phrases();
 					</label>
 					<p class="description"><?php esc_html_e( 'Panels show the ticket only. On, they also show the first name and the initials of the surnames ("Maria S. O."). Each panel can say otherwise.', 'waitcast' ); ?></p>
 				</div>
-
+			</section>
+			<section class="wc-admin-card">
 				<h2>
 					<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Panel voice', 'waitcast' ); ?></span>
@@ -112,8 +138,8 @@ $waitcast_voice = Voice::phrases();
 					<input id="waitcast-chime" class="regular-text" type="url" name="<?php echo esc_attr( $waitcast_name ); ?>[chime]" value="<?php echo esc_attr( $settings['chime'] ); ?>" placeholder="<?php echo esc_attr( home_url( '/wp-content/uploads/chime.mp3' ) ); ?>">
 					<p class="description"><?php esc_html_e( 'An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime.', 'waitcast' ); ?></p>
 				</div>
-			</form>
-
+			</section>
+			<?php else : ?>
 			<section class="wc-admin-card" aria-labelledby="waitcast-key-title">
 				<h2 id="waitcast-key-title">
 					<?php echo Icons::svg( 'encryption' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -169,15 +195,21 @@ $waitcast_voice = Voice::phrases();
 				</ol>
 				<p class="description"><?php esc_html_e( 'No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read.', 'waitcast' ); ?></p>
 			</section>
+			<?php endif; ?>
+			<?php if ( $waitcast_form ) : ?>
+			</form>
+			<?php endif; ?>
 		</div>
 
 		<aside class="wc-admin-side">
-			<div class="wc-admin-card">
-				<button type="submit" form="waitcast-settings" class="wc-btn wc-btn-primary">
-					<?php echo Icons::svg( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Save settings', 'waitcast' ); ?></span>
-				</button>
-			</div>
+			<?php if ( $waitcast_form ) : ?>
+				<div class="wc-admin-card">
+					<button type="submit" form="waitcast-settings" class="wc-btn wc-btn-primary">
+						<?php echo Icons::svg( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Save settings', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			<?php endif; ?>
 		</aside>
 	</div>
 </div>

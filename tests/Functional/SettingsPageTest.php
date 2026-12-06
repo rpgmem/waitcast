@@ -31,6 +31,27 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		wp_scripts()->queue = array();
 	}
 
+	public function tear_down(): void {
+		unset( $_GET['tab'] );
+		parent::tear_down();
+	}
+
+	/**
+	 * The screen as an administrator sees one tab of it.
+	 *
+	 * @param string|null $tab The `tab` query argument, or none.
+	 */
+	private function screen( ?string $tab = null ): string {
+		if ( null === $tab ) {
+			unset( $_GET['tab'] );
+		} else {
+			$_GET['tab'] = $tab;
+		}
+		ob_start();
+		SettingsPage::render();
+		return (string) ob_get_clean();
+	}
+
 	public function test_the_screen_is_in_the_waitcast_menu_for_administrators_only(): void {
 		global $submenu;
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -84,9 +105,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertTrue( SettingsPage::sanitize( array( 'seen_interval' => 120 ) )['panel_names'], 'Absent keeps what is stored.' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		ob_start();
-		SettingsPage::render();
-		$html = (string) ob_get_clean();
+		$html = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertMatchesRegularExpression( '/name="waitcast_settings\[panel_names\]" value="0">\s*<label[^>]*>\s*<input[^>]*name="waitcast_settings\[panel_names\]" value="1"\s+checked/', $html );
 	}
 
@@ -110,16 +129,16 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	public function test_the_screen_prints_the_form_the_card_and_no_secret(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Settings::update( array( 'seen_interval' => 300, 'issue_rate' => 9 ) );
-		ob_start();
-		SettingsPage::render();
-		$html = (string) ob_get_clean();
+		$form = $this->screen();
 
-		self::assertStringContainsString( 'action="' . admin_url( 'options.php' ) . '"', $html );
-		self::assertStringContainsString( "name='option_page' value='waitcast'", $html );
-		self::assertStringContainsString( 'name="_wpnonce"', $html );
-		self::assertStringContainsString( 'name="waitcast_settings[seen_interval]" value="300"', $html );
-		self::assertStringContainsString( 'name="waitcast_settings[issue_rate]" value="9"', $html );
-		self::assertStringContainsString( 'form="waitcast-settings"', $html, 'Save in the side column posts the settings form.' );
+		self::assertStringContainsString( 'action="' . admin_url( 'options.php' ) . '"', $form );
+		self::assertStringContainsString( "name='option_page' value='waitcast'", $form );
+		self::assertStringContainsString( 'name="_wpnonce"', $form );
+		self::assertStringContainsString( 'name="waitcast_settings[seen_interval]" value="300"', $form );
+		self::assertStringContainsString( 'name="waitcast_settings[issue_rate]" value="9"', $form );
+		self::assertStringContainsString( 'form="waitcast-settings"', $form, 'Save in the side column posts the settings form.' );
+
+		$html = $this->screen( SettingsPage::TAB_KEY );
 		self::assertMatchesRegularExpression( '/<textarea[^>]*data-wc-key-line[^>]*>/', $html );
 		$state = SettingsPage::keyState( Encryption::keyStatus() );
 		self::assertMatchesRegularExpression( '/<span class="wc-admin-badge is-' . ( $state['configured'] ? 'success' : 'warning' ) . '" data-wc-key-badge>' . preg_quote( esc_html( $state['badge'] ), '/' ) . '<\/span>/', $html, 'The card\'s title says whether a key is configured.' );
@@ -135,11 +154,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	public function test_the_screen_prints_the_settings_notices_itself(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		add_settings_error( Settings::OPTION, 'waitcast_test', 'A refused value.' );
-		ob_start();
-		SettingsPage::render();
-		$html = (string) ob_get_clean();
+		$html = $this->screen();
 		self::assertStringContainsString( 'A refused value.', $html, 'outside Settings, WordPress does not print them' );
-		self::assertLessThan( strpos( $html, 'wc-admin-layout' ), strpos( $html, 'A refused value.' ), 'above the cards' );
+		self::assertLessThan( strpos( $html, 'wc-admin-tabbed' ), strpos( $html, 'A refused value.' ), 'above the cards' );
 	}
 
 	public function test_the_card_says_where_the_key_comes_from(): void {
@@ -235,11 +252,93 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	public function test_the_screen_prints_the_voice_fields_with_the_defaults_as_placeholders(): void {
 		Settings::update( array( 'call_alone' => 'Senha "{{ticket}}"' ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		ob_start();
-		SettingsPage::render();
-		$html = (string) ob_get_clean();
+		$html = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( 'name="waitcast_settings[call_desk]" value="" placeholder="Ticket {{ticket}}, {{counter}}"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[call_alone]" value="Senha &quot;{{ticket}}&quot;"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[chime]"', $html );
+	}
+
+	public function test_the_menu_lists_every_tab_and_marks_the_open_one(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$html = $this->screen( SettingsPage::TAB_PANELS );
+
+		self::assertSame( array( SettingsPage::TAB_DEVICES, SettingsPage::TAB_PANELS, SettingsPage::TAB_KEY ), array_keys( SettingsPage::tabs() ) );
+		foreach ( array_keys( SettingsPage::tabs() ) as $tab ) {
+			self::assertStringContainsString( 'href="' . esc_url( SettingsPage::url( $tab ) ) . '"', $html );
+		}
+		self::assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
+		self::assertMatchesRegularExpression( '/<a href="[^"]*tab=panels" class="is-current" aria-current="page">/', $html );
+	}
+
+	public function test_each_tab_prints_its_own_fields_only(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$devices = $this->screen( SettingsPage::TAB_DEVICES );
+		self::assertStringContainsString( '[revoke_idle]', $devices );
+		self::assertStringNotContainsString( '[panel_names]', $devices );
+		self::assertStringNotContainsString( '[call_desk]', $devices );
+		self::assertStringNotContainsString( 'data-wc-key-line', $devices );
+
+		$panels = $this->screen( SettingsPage::TAB_PANELS );
+		self::assertStringContainsString( '[panel_names]', $panels );
+		self::assertStringContainsString( '[chime]', $panels );
+		self::assertStringNotContainsString( '[seen_interval]', $panels );
+		self::assertStringContainsString( 'form="waitcast-settings"', $panels );
+
+		$key = $this->screen( SettingsPage::TAB_KEY );
+		self::assertStringContainsString( 'data-wc-key-line', $key );
+		self::assertStringNotContainsString( 'options.php', $key, 'The key tab has no form.' );
+		self::assertStringNotContainsString( 'form="waitcast-settings"', $key, 'and so no Save.' );
+		self::assertStringContainsString( '<aside class="wc-admin-side">', $key, 'The side column stays, so the panel keeps its width.' );
+	}
+
+	public function test_a_tab_opens_with_its_own_icon(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		foreach ( SettingsPage::tabs() as $tab => $entry ) {
+			$main = (string) strstr( $this->screen( $tab ), 'class="wc-admin-main"' );
+			self::assertSame( 1, preg_match( '/<h2[^>]*>\s*(<svg[^>]*>.*?<\/svg>)/s', $main, $first ), $tab );
+			self::assertSame( \WaitCast\Icons::svg( $entry['icon'] ), $first[1], $tab );
+		}
+	}
+
+	public function test_an_unknown_tab_opens_the_first_one(): void {
+		self::assertSame( SettingsPage::TAB_DEVICES, SettingsPage::tab( 'nope' ) );
+		self::assertSame( SettingsPage::TAB_DEVICES, SettingsPage::tab( null ) );
+		self::assertSame( SettingsPage::TAB_DEVICES, SettingsPage::tab( array( 'key' ) ) );
+		self::assertSame( SettingsPage::TAB_KEY, SettingsPage::tab( 'KEY' ), 'sanitize_key lowers the case' );
+	}
+
+	public function test_saving_one_tab_keeps_the_other_tabs_values(): void {
+		Settings::update(
+			array(
+				'seen_interval' => 300,
+				'panel_names'   => true,
+				'call_desk'     => 'Senha {{ticket}}, {{counter}}',
+			)
+		);
+
+		// What the Panels tab posts: its own fields, nothing of Devices and issuing.
+		$panels = SettingsPage::sanitize(
+			array(
+				'panel_names' => '0',
+				'call_desk'   => '',
+				'call_alone'  => '',
+				'chime'       => '',
+			)
+		);
+		self::assertSame( 300, $panels['seen_interval'] );
+		self::assertFalse( $panels['panel_names'] );
+
+		// What Devices and issuing posts: the panel settings stay.
+		$devices = SettingsPage::sanitize(
+			array(
+				'seen_interval' => '600',
+				'issue_rate'    => '5',
+				'revoke_idle'   => '3',
+			)
+		);
+		self::assertSame( 600, $devices['seen_interval'] );
+		self::assertTrue( $devices['panel_names'] );
+		self::assertSame( 'Senha {{ticket}}, {{counter}}', $devices['call_desk'] );
 	}
 }

@@ -45,7 +45,8 @@
 	margin-top: 16px;
 }
 
-.wc-admin-main {
+.wc-admin-main,
+.wc-admin-stack {
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
