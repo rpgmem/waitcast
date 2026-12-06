@@ -33,7 +33,7 @@ use WP_Error;
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
  * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}
- * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string}
+ * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}
  */
 final class DevicesPage {
 
@@ -136,6 +136,7 @@ final class DevicesPage {
 		$action   = is_string( $post['waitcast_action'] ?? null ) ? $post['waitcast_action'] : '';
 		$redirect = match ( $action ) {
 			'pair'       => self::pair( $post ),
+			'repair'     => self::repair( $post ),
 			'revoke'     => self::revoke( $post ),
 			'save_panel' => PanelSettings::process( $post, self::$errors ),
 			default      => null,
@@ -306,6 +307,34 @@ final class DevicesPage {
 			'url'        => add_query_arg( 'code', $pairing['code'], Page::url() ),
 			'kind'       => $kind,
 			'label'      => $label,
+			'again'      => false,
+		);
+		self::$old  = array();
+		return null;
+	}
+
+	/**
+	 * Make a code that pairs a listed device again (#113), for a device that
+	 * lost its key or was replaced, keeping its name, location and panel
+	 * settings. Like a new pairing, the code is rendered, never redirected.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 */
+	private static function repair( array $post ): null {
+		$id      = LocationsPage::int( $post['device'] ?? 0 );
+		$pairing = Pairing::repair( $id, get_current_user_id(), time() );
+		if ( $pairing instanceof WP_Error ) {
+			self::$errors['form'] = $pairing->get_error_message();
+			return null;
+		}
+		$device     = (array) Devices::find( $id );
+		self::$code = array(
+			'code'       => $pairing['code'],
+			'expires_at' => $pairing['expires_at'],
+			'url'        => add_query_arg( 'code', $pairing['code'], Page::url() ),
+			'kind'       => (string) $device['kind'],
+			'label'      => (string) $device['label'],
+			'again'      => true,
 		);
 		self::$old  = array();
 		return null;

@@ -266,4 +266,60 @@ final class DevicesTest extends WP_UnitTestCase {
 		self::assertSame( array(), DevicePairings::where( array( 'location_id' => $this->location ) ) );
 		self::assertCount( 1, DevicePairings::where( array( 'location_id' => $other ) ) );
 	}
+
+	public function test_a_device_is_paired_again_as_itself(): void {
+		$claim = $this->paired();
+		$id    = (int) $claim['device']['id'];
+		Devices::update( $id, array( 'settings' => '{"layout":"b"}' ) );
+		$day  = self::NOW + 10 + DeviceAuth::ROTATE_AFTER;
+		$auth = DeviceAuth::authenticate( $claim['token'], $day );
+		self::assertIsArray( $auth );
+
+		$again = Pairing::repair( $id, 7, $day + 1 );
+		self::assertIsArray( $again );
+		$pairing = DevicePairings::find( $again['id'] );
+		self::assertNotNull( $pairing );
+		self::assertSame( $id, $pairing['device_id'], 'the code names its device before the claim' );
+
+		$new = Pairing::claim( $again['code'], self::ADDRESS, $day + 2 );
+		self::assertIsArray( $new );
+		self::assertSame( $id, $new['device']['id'] );
+		self::assertCount( 1, Devices::where(), 'no second row' );
+		self::assertSame( 'Hall panel', $new['device']['label'] );
+		self::assertSame( $this->location, $new['device']['location_id'] );
+		self::assertSame( '{"layout":"b"}', $new['device']['settings'] );
+		self::assertSame( 7, $new['device']['paired_by'] );
+		self::assertSame( $day + 2, $new['device']['paired_at'] );
+		self::assertNotSame( $claim['token'], $new['token'] );
+
+		self::assertSame( 'waitcast_device_unknown', self::errorCode( DeviceAuth::authenticate( $claim['token'], $day + 3 ) ), 'the old token stops' );
+		self::assertSame( 'waitcast_device_unknown', self::errorCode( DeviceAuth::authenticate( (string) $auth['next'], $day + 3 ) ), 'so does the pending next one' );
+		self::assertIsArray( DeviceAuth::authenticate( $new['token'], $day + 3 ) );
+		self::assertSame( 'waitcast_pair_invalid', self::errorCode( Pairing::claim( $again['code'], self::ADDRESS, $day + 4 ) ), 'spent once' );
+	}
+
+	public function test_a_revoked_device_comes_back_when_paired_again(): void {
+		$claim = $this->paired();
+		$id    = (int) $claim['device']['id'];
+		self::assertTrue( Pairing::revoke( $id, 1, self::NOW + 20 ) );
+
+		$again = Pairing::repair( $id, 1, self::NOW + 30 );
+		self::assertIsArray( $again );
+		$new = Pairing::claim( $again['code'], self::ADDRESS, self::NOW + 40 );
+		self::assertIsArray( $new );
+		self::assertNull( $new['device']['revoked_at'] );
+		self::assertNull( $new['device']['revoked_by'] );
+		self::assertIsArray( DeviceAuth::authenticate( $new['token'], self::NOW + 50 ) );
+	}
+
+	public function test_pairing_again_a_device_that_is_gone_pairs_nothing(): void {
+		self::assertSame( 'waitcast_not_found', self::errorCode( Pairing::repair( 999999, 1, self::NOW ) ) );
+
+		$claim = $this->paired();
+		$again = Pairing::repair( (int) $claim['device']['id'], 1, self::NOW + 20 );
+		self::assertIsArray( $again );
+		Devices::delete( (int) $claim['device']['id'] );
+		self::assertSame( 'waitcast_pair_invalid', self::errorCode( Pairing::claim( $again['code'], self::ADDRESS, self::NOW + 30 ) ) );
+		self::assertSame( array(), Devices::where() );
+	}
 }

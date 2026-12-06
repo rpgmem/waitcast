@@ -71,9 +71,10 @@ final class Pairing {
 	 * @param string $label    What the manager calls the device.
 	 * @param int    $user     Who creates it.
 	 * @param int    $now      Unix UTC timestamp.
+	 * @param int    $device   The device the code pairs again (#113), 0 for a new one.
 	 * @return array{id: int, code: string, expires_at: int}|WP_Error The code, which is not stored and cannot be read again.
 	 */
-	public static function create( string $kind, int $location, string $label, int $user, int $now ): array|WP_Error {
+	public static function create( string $kind, int $location, string $label, int $user, int $now, int $device = 0 ): array|WP_Error {
 		DevicePairings::prune( $now );
 		$code = self::code();
 		$id   = DevicePairings::insert(
@@ -85,6 +86,7 @@ final class Pairing {
 				'created_by'  => $user > 0 ? $user : null,
 				'created_at'  => $now,
 				'expires_at'  => $now + self::CODE_TTL,
+				'device_id'   => $device > 0 ? $device : null,
 			)
 		);
 		if ( $id instanceof WP_Error ) {
@@ -95,6 +97,26 @@ final class Pairing {
 			'code'       => $code,
 			'expires_at' => $now + self::CODE_TTL,
 		);
+	}
+
+	/**
+	 * A code that pairs an existing device again (#113): the browser that
+	 * claims it takes the device's place, with its id, name, location and
+	 * panel settings, and the token the device held stops working. A revoked
+	 * device comes back too, which is how one revoked for being idle returns
+	 * without being configured again.
+	 *
+	 * @param int $device Device id.
+	 * @param int $user   Who creates the code.
+	 * @param int $now    Unix UTC timestamp.
+	 * @return array{id: int, code: string, expires_at: int}|WP_Error
+	 */
+	public static function repair( int $device, int $user, int $now ): array|WP_Error {
+		$row = Devices::find( $device );
+		if ( null === $row ) {
+			return new WP_Error( 'waitcast_not_found', __( 'This device no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		return self::create( $row['kind'], $row['location_id'], $row['label'], $user, $now, $row['id'] );
 	}
 
 	/**
@@ -122,7 +144,10 @@ final class Pairing {
 		}
 
 		$token = bin2hex( random_bytes( 32 ) );
-		$id    = Devices::insert(
+		if ( null !== $pairing['device_id'] ) {
+			return self::replace( (int) $pairing['device_id'], $pairing['created_by'], $token, $now );
+		}
+		$id = Devices::insert(
 			array(
 				'location_id' => $pairing['location_id'],
 				'kind'        => $pairing['kind'],
@@ -140,6 +165,46 @@ final class Pairing {
 
 		/**
 		 * The row just inserted.
+		 *
+		 * @var Device $device
+		 */
+		$device = Devices::find( $id );
+		return array(
+			'device' => $device,
+			'token'  => $token,
+		);
+	}
+
+	/**
+	 * Give an existing device a new token, dropping the ones it had and any
+	 * revocation. A device deleted since the code was made answers the
+	 * same error as a bad code.
+	 *
+	 * @param int      $id    Device id.
+	 * @param int|null $user  Who made the code.
+	 * @param string   $token The new token.
+	 * @param int      $now   Unix UTC timestamp.
+	 * @return array{device: Device, token: string}|WP_Error
+	 */
+	private static function replace( int $id, ?int $user, string $token, int $now ): array|WP_Error {
+		$done = null === Devices::find( $id ) ? false : Devices::update(
+			$id,
+			array(
+				'token_hash'          => hash( 'sha256', $token ),
+				'next_token_hash'     => null,
+				'previous_token_hash' => null,
+				'rotated_at'          => $now,
+				'paired_by'           => $user,
+				'paired_at'           => $now,
+				'revoked_at'          => null,
+				'revoked_by'          => null,
+			)
+		);
+		if ( true !== $done ) {
+			return new WP_Error( 'waitcast_pair_invalid', __( 'The pairing code is not valid or has expired.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		/**
+		 * The row just updated.
 		 *
 		 * @var Device $device
 		 */
