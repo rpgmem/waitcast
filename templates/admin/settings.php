@@ -144,7 +144,7 @@ $waitcast_form  = $waitcast_tabs[ $tab ]['form'];
 				$waitcast_builtin = Posts::builtInUrl();
 				$waitcast_chosen  = $settings['post_image'] > 0 ? wp_get_attachment_image_url( $settings['post_image'], 'medium' ) : false;
 				?>
-			<section class="wc-admin-card" data-wc-post-image data-wc-builtin="<?php echo esc_url( $waitcast_builtin ); ?>">
+			<section class="wc-admin-card" data-wc-post-image>
 				<h2>
 					<?php echo Icons::svg( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Default post image', 'waitcast' ); ?></span>

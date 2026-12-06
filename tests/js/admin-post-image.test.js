@@ -13,7 +13,7 @@ const BUILTIN = 'https://example.test/wp-content/plugins/waitcast/assets/img/pos
  */
 function markup( id ) {
 	document.body.innerHTML = `
-<section data-wc-post-image data-wc-builtin="${ BUILTIN }">
+<section data-wc-post-image>
 	<figure>
 		<img src="${ id > 0 ? 'https://example.test/chosen-300x225.jpg' : BUILTIN }" alt="" data-wc-post-image-preview>
 		<figcaption>
@@ -55,7 +55,7 @@ describe( 'the default post image field', () => {
 
 	it( 'does nothing on a page without the card', () => {
 		document.body.innerHTML = '';
-		expect( createField( { doc: document, media: null } ) ).toBeNull();
+		expect( createField( { doc: document, builtin: BUILTIN, media: null } ) ).toBeNull();
 	} );
 
 	it( 'takes the picked image, previewed at its medium size', () => {
@@ -64,7 +64,7 @@ describe( 'the default post image field', () => {
 			url: 'https://example.test/full.jpg',
 			sizes: { medium: { url: 'https://example.test/medium.jpg' } },
 		} );
-		createField( { doc: document, media } );
+		createField( { doc: document, builtin: BUILTIN, media } );
 
 		q( '[data-wc-post-image-choose]' ).click();
 
@@ -83,7 +83,7 @@ describe( 'the default post image field', () => {
 
 	it( 'opens one picker however often it is asked', () => {
 		const media = fakeMedia( { id: 7, url: 'https://example.test/full.jpg' } );
-		createField( { doc: document, media } );
+		createField( { doc: document, builtin: BUILTIN, media } );
 
 		q( '[data-wc-post-image-choose]' ).click();
 		q( '[data-wc-post-image-choose]' ).click();
@@ -95,7 +95,7 @@ describe( 'the default post image field', () => {
 
 	it( 'goes back to the built-in image', () => {
 		markup( 42 );
-		createField( { doc: document, media: fakeMedia( {} ) } );
+		createField( { doc: document, builtin: BUILTIN, media: fakeMedia( {} ) } );
 
 		q( '[data-wc-post-image-reset]' ).click();
 
@@ -108,7 +108,7 @@ describe( 'the default post image field', () => {
 
 	it( 'hides the choice without the Media Library, and keeps the reset', () => {
 		markup( 42 );
-		const field = createField( { doc: document, media: null } );
+		const field = createField( { doc: document, builtin: BUILTIN, media: null } );
 
 		expect( q( '[data-wc-post-image-choose]' ).hidden ).toBe( true );
 		field.open();
@@ -118,7 +118,7 @@ describe( 'the default post image field', () => {
 	} );
 
 	it( 'reads a picked attachment without an address as the built-in image', () => {
-		const field = createField( { doc: document, media: null } );
+		const field = createField( { doc: document, builtin: BUILTIN, media: null } );
 		expect( field.previewUrl( {} ) ).toBe( '' );
 		field.set( 9, '' );
 		expect( q( '[data-wc-post-image-preview]' ).src ).toBe( BUILTIN );

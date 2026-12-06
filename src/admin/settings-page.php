@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Admin;
 
+use WaitCast\Content\Posts;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
@@ -163,6 +164,7 @@ final class SettingsPage {
 			// The default post image's picker (#106) needs the Media Library.
 			wp_enqueue_media();
 			wp_enqueue_script( 'waitcast-admin-post-image', Plugin::asset( 'js/admin-post-image.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-post-image.js' ), true );
+			wp_localize_script( 'waitcast-admin-post-image', 'waitcastPostImage', array( 'builtin' => Posts::builtInUrl() ) );
 		}
 		wp_enqueue_script( 'waitcast-admin-key', Plugin::asset( 'js/admin-key.js' ), array(), Plugin::assetVersion( 'js/admin-key.js' ), true );
 		wp_localize_script(

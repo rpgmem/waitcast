@@ -2,7 +2,8 @@
  * The default post image on WaitCast → Settings → Panels (#106): pick an
  * image from the Media Library, or go back to the built-in one. The choice
  * is an attachment id in a hidden field, saved with the form; the strings
- * live in the template.
+ * live in the template, and the built-in image's address comes from
+ * `waitcastPostImage`, never from the page's text.
  */
 ( function ( root ) {
 	'use strict';
@@ -10,9 +11,10 @@
 	/**
 	 * Wire the card.
 	 *
-	 * @param {Object}    env       What the card needs.
-	 * @param {Document}  env.doc   The document.
-	 * @param {?Function} env.media `wp.media`, or null without the picker.
+	 * @param {Object}    env         What the card needs.
+	 * @param {Document}  env.doc     The document.
+	 * @param {?Function} env.media   `wp.media`, or null without the picker.
+	 * @param {string}    env.builtin The built-in image's address.
 	 * @return {?Object} The controller, or null on a page without the card.
 	 */
 	function createField( env ) {
@@ -35,7 +37,7 @@
 		 */
 		function set( id, url ) {
 			input.value = String( id );
-			preview.src = id > 0 && url ? url : card.getAttribute( 'data-wc-builtin' );
+			preview.src = id > 0 && url ? url : env.builtin;
 			reset.hidden = ! ( id > 0 );
 			card.querySelector( '[data-wc-post-image-label="builtin"]' ).hidden = id > 0;
 			card.querySelector( '[data-wc-post-image-label="chosen"]' ).hidden = ! ( id > 0 );
@@ -89,5 +91,6 @@
 	createField( {
 		doc: root.document,
 		media: root.wp && root.wp.media ? root.wp.media : null,
+		builtin: ( root.waitcastPostImage || {} ).builtin || '',
 	} );
 }( typeof window !== 'undefined' ? window : this ) );
