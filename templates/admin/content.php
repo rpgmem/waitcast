@@ -34,7 +34,7 @@ $waitcast_kinds = array(
 	ContentItems::KIND_IMAGE => array( 'logo', __( 'Image', 'waitcast' ) ),
 	ContentItems::KIND_VIDEO => array( 'monitor', __( 'Video', 'waitcast' ) ),
 	ContentItems::KIND_PAGE  => array( 'globe', __( 'Web page', 'waitcast' ) ),
-	ContentItems::KIND_MUSIC => array( 'list', __( 'Music', 'waitcast' ) ),
+	ContentItems::KIND_MUSIC => array( 'music-track', __( 'Music', 'waitcast' ) ),
 	ContentItems::KIND_POST  => array( 'file', __( 'Posts', 'waitcast' ) ),
 );
 $waitcast_shows = array(
@@ -151,7 +151,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-music-title">
 				<h2 id="waitcast-music-title">
-					<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<?php echo $waitcast_icon( 'music' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Music', 'waitcast' ); ?></span>
 				</h2>
 				<p class="description"><?php esc_html_e( 'The tracks play one after another while the screen plays, and pause while a ticket is called.', 'waitcast' ); ?></p>

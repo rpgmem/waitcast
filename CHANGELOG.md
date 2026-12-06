@@ -68,6 +68,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A note and an optional "Now playing" on the panel's track** (#133). The playlist draws the music icon before the playing track; a panel switch, off by default, leads it with "Now playing:".
 - **A web page that refuses to be framed plays as a card** (#140). Saving a page, and the daily job, ask whether another site may frame it; one that refuses shows on panels as its title, picture, description and a QR code, like a post, and the list marks it.
 
+### Changed
+
+- **Music has its own icons on the content screen** (#146). The Music card's heading uses the panel's two notes, and each track a single note with sound waves, copied from Free Form Certificate's registry.
+
 ### Fixed
 
 - **The console fits the app on a desktop** (#134). It stacks by its own width instead of the window's, so the Site PWA app frame no longer splits it into two cramped columns.
