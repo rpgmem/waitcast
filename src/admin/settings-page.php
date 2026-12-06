@@ -1,0 +1,155 @@
+<?php
+/**
+ * Settings → WaitCast.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Admin;
+
+use WaitCast\Plugin;
+use WaitCast\Privacy\Encryption;
+use WaitCast\Settings;
+
+/**
+ * The plugin's settings screen: the general settings, and the encryption key
+ * card that says where the key comes from and helps an administrator put one
+ * in `wp-config.php`.
+ *
+ * The settings save through `options.php` (the Settings API), which checks
+ * the screen's nonce and `manage_options` and passes the values through
+ * `Settings::sanitize()`. The key is never shown, saved or received: the
+ * card only reports which constants are in use, and the suggested key is made
+ * in the browser.
+ *
+ * @phpstan-import-type KeyStatus from Encryption
+ */
+final class SettingsPage {
+
+	/**
+	 * The screen's slug, and the Settings API group its form posts.
+	 */
+	public const SLUG = 'waitcast';
+
+	/**
+	 * The capability the screen and its save require.
+	 */
+	public const CAPABILITY = 'manage_options';
+
+	/**
+	 * Hook the menu entry on `admin_menu`, the setting on `admin_init` (where
+	 * `options.php` looks for it when the form posts) and the assets on
+	 * `admin_enqueue_scripts`, each at the default priority: nothing here
+	 * depends on running before or after another plugin.
+	 */
+	public static function register(): void {
+		add_action( 'admin_menu', array( self::class, 'menu' ) );
+		add_action( 'admin_init', array( self::class, 'registerSetting' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
+	}
+
+	/**
+	 * Add Settings → WaitCast.
+	 */
+	public static function menu(): void {
+		add_options_page( __( 'WaitCast', 'waitcast' ), __( 'WaitCast', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
+	}
+
+	/**
+	 * Register the option with its sanitizer.
+	 */
+	public static function registerSetting(): void {
+		register_setting(
+			self::SLUG,
+			Settings::OPTION,
+			array(
+				'type'              => 'object',
+				'sanitize_callback' => array( self::class, 'sanitize' ),
+				'default'           => Settings::defaults(),
+				'show_in_rest'      => false,
+			)
+		);
+	}
+
+	/**
+	 * The posted settings, clamped; anything not an array keeps the stored
+	 * values.
+	 *
+	 * @param mixed $values What the form posted.
+	 * @return array{seen_interval: int, issue_rate: int}
+	 */
+	public static function sanitize( mixed $values ): array {
+		return Settings::sanitize( is_array( $values ) ? array_merge( Settings::all(), $values ) : Settings::all() );
+	}
+
+	/**
+	 * The screen's stylesheet and script, on this screen only.
+	 *
+	 * @param string $hook The screen's hook suffix.
+	 */
+	public static function enqueue( string $hook ): void {
+		if ( 'settings_page_' . self::SLUG !== $hook ) {
+			return;
+		}
+		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
+		wp_enqueue_script( 'waitcast-admin-key', Plugin::asset( 'js/admin-key.js' ), array(), Plugin::assetVersion( 'js/admin-key.js' ), true );
+		wp_localize_script(
+			'waitcast-admin-key',
+			'waitcastKey',
+			array(
+				'constant' => Encryption::KEY_CONSTANT,
+				'strings'  => array(
+					'copied' => __( 'Copied. Paste it into wp-config.php.', 'waitcast' ),
+					'manual' => __( 'Select the line and copy it with Ctrl+C.', 'waitcast' ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Print the screen.
+	 */
+	public static function render(): void {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to change these settings.', 'waitcast' ), '', array( 'response' => 403 ) );
+		}
+		$settings = Settings::all();
+		$status   = Encryption::keyStatus();
+		require Plugin::dir() . 'templates/admin/settings.php';
+	}
+
+	/**
+	 * The words of the key card's state: a level (`success` or `warning`) and
+	 * its sentences, from what {@see Encryption::keyStatus()} reports.
+	 *
+	 * @param array<string, mixed> $status Where the secret comes from.
+	 * @phpstan-param KeyStatus $status
+	 * @return array{level: string, lines: list<string>}
+	 */
+	public static function keyState( array $status ): array {
+		$lines = array();
+		$level = 'success';
+		if ( $status['own'] ) {
+			/* translators: %s: the constant's name. */
+			$lines[] = sprintf( __( 'Names are encrypted with the plugin\'s own key, %s.', 'waitcast' ), Encryption::KEY_CONSTANT );
+		} else {
+			$level   = 'warning';
+			$lines[] = __( 'Names are encrypted with WordPress\'s secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin\'s own key below.', 'waitcast' );
+		}
+		if ( $status['previous'] ) {
+			/* translators: %s: the constant's name. */
+			$lines[] = sprintf( __( 'A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone.', 'waitcast' ), Encryption::PREVIOUS_CONSTANT );
+		}
+		foreach ( $status['ignored'] as $name ) {
+			$level = 'warning';
+			/* translators: 1: the constant's name, 2: the shortest length a key may have. */
+			$lines[] = sprintf( __( '%1$s is defined but ignored: a key needs at least %2$d characters.', 'waitcast' ), $name, Encryption::MIN_SECRET );
+		}
+		return array(
+			'level' => $level,
+			'lines' => $lines,
+		);
+	}
+}

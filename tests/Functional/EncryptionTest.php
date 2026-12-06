@@ -46,20 +46,40 @@ final class EncryptionTest extends WP_UnitTestCase {
 
 	/**
 	 * One test, because a constant cannot be undefined: it walks the rotation
-	 * from the salt to the plugin's own key in the order an administrator does.
+	 * from the salt to the plugin's own key, then to a second key, in the
+	 * order an administrator does.
 	 */
-	public function test_the_own_key_replaces_the_salt_and_the_previous_one_still_reads(): void {
-		self::assertFalse( Encryption::hasOwnKey() );
-		$old  = Encryption::encrypt( 'Maria' );
-		$hash = Encryption::hash( 'maria', 'name' );
+	public function test_the_own_key_replaces_the_salt_and_older_secrets_still_read(): void {
+		self::assertSame( array( 'own' => false, 'previous' => false, 'ignored' => array() ), Encryption::keyStatus() );
+		$salted = Encryption::encrypt( 'Maria' );
+		$hash   = Encryption::hash( 'maria', 'name' );
 
 		define( 'WAITCAST_ENCRYPTION_KEY', 'fake-waitcast-encryption-key-0123456789' );
 		self::assertTrue( Encryption::hasOwnKey() );
-		self::assertNull( Encryption::decrypt( $old ), 'The new key alone does not open the old value.' );
+		self::assertSame( array( 'own' => true, 'previous' => false, 'ignored' => array() ), Encryption::keyStatus() );
+		self::assertSame( 'Maria', Encryption::decrypt( $salted ), 'A name kept under the salt still opens: adopting an own key loses nothing.' );
 		self::assertNotSame( $hash, Encryption::hash( 'maria', 'name' ) );
-
-		define( 'WAITCAST_ENCRYPTION_KEY_PREVIOUS', wp_salt( 'secure_auth' ) );
-		self::assertSame( 'Maria', Encryption::decrypt( $old ) );
 		self::assertSame( 'Ana', Encryption::decrypt( Encryption::encrypt( 'Ana' ) ) );
+
+		$older = self::encryptedUnder( 'Rita', 'fake-waitcast-previous-key-0123456789' );
+		self::assertNull( Encryption::decrypt( $older ), 'A secret nobody names opens nothing.' );
+		define( 'WAITCAST_ENCRYPTION_KEY_PREVIOUS', 'fake-waitcast-previous-key-0123456789' );
+		self::assertSame( array( 'own' => true, 'previous' => true, 'ignored' => array() ), Encryption::keyStatus() );
+		self::assertSame( 'Rita', Encryption::decrypt( $older ) );
+		self::assertSame( 'Maria', Encryption::decrypt( $salted ) );
+	}
+
+	/**
+	 * A value in the plugin's format under a given secret, as an earlier key
+	 * wrote it.
+	 *
+	 * @param string $plain  The value.
+	 * @param string $secret The secret.
+	 */
+	private static function encryptedUnder( string $plain, string $secret ): string {
+		$iv     = random_bytes( 12 );
+		$tag    = '';
+		$cipher = (string) openssl_encrypt( $plain, 'aes-256-gcm', hash_hmac( 'sha256', 'waitcast-encryption', $secret, true ), OPENSSL_RAW_DATA, $iv, $tag, '', 16 );
+		return 'v1:' . base64_encode( $iv . $tag . $cipher );
 	}
 }

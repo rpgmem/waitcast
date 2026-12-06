@@ -20,6 +20,7 @@ O plugin está em desenvolvimento e ainda não faz nada.
 
 1. Baixe o `waitcast-X.Y.Z.zip` da última release no GitHub.
 2. No WordPress, vá em Plugins → Adicionar novo → Enviar plugin, escolha o zip e ative.
+3. Vá em Configurações → WaitCast e copie a linha `WAITCAST_ENCRYPTION_KEY` sugerida para o `wp-config.php`. Até lá, os nomes são criptografados com o salt `secure_auth` do WordPress, o que funciona, mas torna ilegíveis os nomes dos últimos 30 dias se os salts forem trocados. Adotar a chave depois não perde nada, e o cartão dessa tela traz os passos para trocá-la.
 
 == Changelog ==
 
