@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 02:59+0000\n"
+"POT-Creation-Date: 2026-12-06 03:04+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -151,7 +151,7 @@ msgid "—"
 msgstr "—"
 
 #: src/console/shortcode.php:115 src/devices/page.php:186
-#: templates/console.php:135
+#: templates/console.php:136
 msgid "Priority"
 msgstr "Prioritário"
 
@@ -163,17 +163,23 @@ msgstr "Encaminhada"
 msgid "In use"
 msgstr "Em uso"
 
-#. translators: %s: a ticket's code.
+#. translators: %s: a time of day.
 #: src/console/shortcode.php:119
+#, php-format
+msgid "Session until %s"
+msgstr "Sessão até %s"
+
+#. translators: %s: a ticket's code.
+#: src/console/shortcode.php:121
 #, php-format
 msgid "Ticket %s issued."
 msgstr "Senha %s emitida."
 
-#: src/console/shortcode.php:120
+#: src/console/shortcode.php:122
 msgid "The site did not answer. Check the connection and try again."
 msgstr "O site não respondeu. Verifique a conexão e tente de novo."
 
-#: src/console/shortcode.php:121
+#: src/console/shortcode.php:123
 msgid "Your session has ended. Sign in again to go on."
 msgstr "Sua sessão terminou. Entre de novo para continuar."
 
@@ -230,7 +236,7 @@ msgstr "Painel"
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:185 templates/console.php:134
+#: src/devices/page.php:185 templates/console.php:135
 msgid "General"
 msgstr "Geral"
 
@@ -313,7 +319,7 @@ msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
 #: src/issuer/issuer.php:113 src/queue/ticket-service.php:414
-#: src/rest/console-controller.php:233
+#: src/rest/console-controller.php:240
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -463,103 +469,103 @@ msgstr "O guichê fica com você até o fim do dia ou até você encerrar o turn
 msgid "No desk is set up yet. Ask a manager to add one."
 msgstr "Nenhum guichê cadastrado ainda. Peça a um gestor para criar um."
 
-#: templates/console.php:48
+#: templates/console.php:49
 msgid "Desk active"
 msgstr "Guichê ativo"
 
-#: templates/console.php:52
+#: templates/console.php:53
 msgid "End shift"
 msgstr "Encerrar turno"
 
-#: templates/console.php:60
+#: templates/console.php:61
 msgid "Desk free"
 msgstr "Guichê livre"
 
-#: templates/console.php:63
+#: templates/console.php:64
 msgid "The desk is paused. Switch it on to call the next ticket."
 msgstr "O guichê está pausado. Ative-o para chamar a próxima senha."
 
-#: templates/console.php:66
+#: templates/console.php:67
 msgid "Call next"
 msgstr "Chamar próxima"
 
-#: templates/console.php:69
+#: templates/console.php:70
 msgid "Next"
 msgstr "Próxima"
 
-#: templates/console.php:74
+#: templates/console.php:75
 msgid "No ticket waiting."
 msgstr "Nenhuma senha esperando."
 
-#: templates/console.php:79
+#: templates/console.php:80
 msgid "Serving"
 msgstr "Atendendo"
 
-#: templates/console.php:92
+#: templates/console.php:93
 msgid "Finish"
 msgstr "Finalizar"
 
-#: templates/console.php:96
+#: templates/console.php:97
 msgid "Call again"
 msgstr "Chamar de novo"
 
-#: templates/console.php:100
+#: templates/console.php:101
 msgid "Forward…"
 msgstr "Encaminhar…"
 
-#: templates/console.php:104 templates/console.php:118
+#: templates/console.php:105 templates/console.php:119
 msgid "Absent"
 msgstr "Ausente"
 
-#: templates/console.php:108
+#: templates/console.php:109
 msgid "Forward to"
 msgstr "Encaminhar para"
 
-#: templates/console.php:110
+#: templates/console.php:111
 msgid "Forward"
 msgstr "Encaminhar"
 
-#: templates/console.php:111 templates/console.php:141
+#: templates/console.php:112 templates/console.php:142
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: templates/console.php:113
+#: templates/console.php:114
 msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket: the person issues a new one."
 msgstr "Encaminhar torna a senha a próxima do serviço escolhido. Ausente encerra a senha: a pessoa emite uma nova."
 
-#: templates/console.php:117
+#: templates/console.php:118
 msgid "Served today"
 msgstr "Atendidos hoje"
 
-#: templates/console.php:119
+#: templates/console.php:120
 msgid "Mean wait"
 msgstr "Espera média"
 
-#: templates/console.php:120
+#: templates/console.php:121
 msgid "Mean service"
 msgstr "Atendimento médio"
 
-#: templates/console.php:127 templates/issuer.php:63
+#: templates/console.php:128 templates/issuer.php:63
 msgid "Issue ticket"
 msgstr "Emitir senha"
 
-#: templates/console.php:130
+#: templates/console.php:131
 msgid "Service"
 msgstr "Serviço"
 
-#: templates/console.php:133
+#: templates/console.php:134
 msgid "Service type"
 msgstr "Tipo de atendimento"
 
-#: templates/console.php:137
+#: templates/console.php:138
 msgid "Full name (optional)"
 msgstr "Nome completo (opcional)"
 
-#: templates/console.php:140
+#: templates/console.php:141
 msgid "Issue"
 msgstr "Emitir"
 
-#: templates/console.php:148
+#: templates/console.php:149
 msgid "Queue"
 msgstr "Fila"
 

@@ -115,6 +115,8 @@ final class Shortcode {
 			'priority'     => __( 'Priority', 'waitcast' ),
 			'forwarded'    => __( 'Forwarded', 'waitcast' ),
 			'taken'        => __( 'In use', 'waitcast' ),
+			/* translators: %s: a time of day. */
+			'sessionUntil' => __( 'Session until %s', 'waitcast' ),
 			/* translators: %s: a ticket's code. */
 			'issued'       => __( 'Ticket %s issued.', 'waitcast' ),
 			'failed'       => __( 'The site did not answer. Check the connection and try again.', 'waitcast' ),

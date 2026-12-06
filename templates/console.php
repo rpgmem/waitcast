@@ -42,6 +42,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<header class="wc-console-bar">
 			<span class="wc-console-desk" data-wc-field="desk"></span>
 			<span class="wc-console-muted" data-wc-field="location"></span>
+			<span class="wc-console-muted wc-console-session" data-wc-field="session" hidden></span>
 			<label class="wc-console-switch">
 				<input type="checkbox" role="switch" data-wc-action="active">
 				<span class="wc-console-switch-track" aria-hidden="true"></span>

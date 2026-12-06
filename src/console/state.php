@@ -30,7 +30,7 @@ use WaitCast\Queue\TicketService;
  * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, services: list<array{id: int, name: string}>}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, services: list<array{id: int, name: string}>, session_until: int|null}
  */
 final class State {
 
@@ -64,18 +64,19 @@ final class State {
 		$mine = Shift::desk( $user, $now );
 		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
 			return array(
-				'now'        => $now,
-				'day'        => $day,
-				'desk'       => null,
-				'desks'      => $desks,
-				'serving'    => null,
-				'next'       => null,
-				'queue'      => array(),
-				'last'       => null,
-				'waiting'    => null,
-				'figures'    => null,
-				'open_desks' => 0,
-				'services'   => array(),
+				'now'           => $now,
+				'day'           => $day,
+				'desk'          => null,
+				'desks'         => $desks,
+				'serving'       => null,
+				'next'          => null,
+				'queue'         => array(),
+				'last'          => null,
+				'waiting'       => null,
+				'figures'       => null,
+				'open_desks'    => 0,
+				'services'      => array(),
+				'session_until' => null,
 			);
 		}
 
@@ -103,28 +104,29 @@ final class State {
 			)
 		);
 		return array(
-			'now'        => $now,
-			'day'        => $day,
-			'desk'       => self::desk( $mine, $locations, $user, $since ),
-			'desks'      => $desks,
-			'serving'    => null === $serving ? null : self::ticket( $serving ),
-			'next'       => null === $next ? null : self::ticket( $next ),
-			'queue'      => array_map( array( self::class, 'ticket' ), Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ) ),
-			'last'       => null === $last ? null : array(
+			'now'           => $now,
+			'day'           => $day,
+			'desk'          => self::desk( $mine, $locations, $user, $since ),
+			'desks'         => $desks,
+			'serving'       => null === $serving ? null : self::ticket( $serving ),
+			'next'          => null === $next ? null : self::ticket( $next ),
+			'queue'         => array_map( array( self::class, 'ticket' ), Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ) ),
+			'last'          => null === $last ? null : array(
 				'code'        => $last['code'],
 				'absent'      => TicketService::STATUS_ABSENT === $last['status'],
 				'called_at'   => $last['called_at'],
 				'finished_at' => $last['finished_at'],
 			),
-			'waiting'    => Tickets::waitingFor( $queues, $day, $filter ),
-			'figures'    => array(
+			'waiting'       => Tickets::waitingFor( $queues, $day, $filter ),
+			'figures'       => array(
 				'finished'     => $figures['finished'],
 				'absent'       => $figures['absent'],
 				'wait_mean'    => $figures['wait_count'] > 0 ? intdiv( $figures['wait_seconds'], $figures['wait_count'] ) : null,
 				'service_mean' => $figures['service_count'] > 0 ? intdiv( $figures['service_seconds'], $figures['service_count'] ) : null,
 			),
-			'open_desks' => count( $open ),
-			'services'   => $services,
+			'open_desks'    => count( $open ),
+			'services'      => $services,
+			'session_until' => Session::until( $now ),
 		);
 	}
 

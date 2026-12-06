@@ -20,6 +20,7 @@ const STRINGS = {
 	priority: 'Priority',
 	forwarded: 'Forwarded',
 	taken: 'In use',
+	sessionUntil: 'Session until %s',
 	issued: 'Ticket %s issued.',
 	failed: 'The site did not answer.',
 	signedOut: 'Your session has ended.',
@@ -34,7 +35,7 @@ const MARKUP = `
 	<p data-wc-screen="loading">Loading</p>
 	<section data-wc-screen="choose" hidden><div data-wc-console="desks"></div><p data-wc-console="no-desks" hidden>None</p></section>
 	<section data-wc-screen="work" hidden>
-		<span data-wc-field="desk"></span><span data-wc-field="location"></span>
+		<span data-wc-field="desk"></span><span data-wc-field="location"></span><span data-wc-field="session" hidden></span>
 		<input type="checkbox" data-wc-action="active">
 		<button type="button" data-wc-action="end">End shift</button>
 		<div data-wc-state="free" hidden>
@@ -178,6 +179,17 @@ describe( 'the console', () => {
 		expect( items[ 1 ].querySelector( '.screen-reader-text' ).textContent ).toBe( 'Priority' );
 		expect( items[ 1 ].querySelector( '[data-wc-field="wait"]' ).textContent ).toBe( '2 min' );
 		expect( root.querySelectorAll( '[data-wc-console="issue-service"] option' ) ).toHaveLength( 2 );
+	} );
+
+	it( 'says when the session ends, and nothing when the state has no end', async () => {
+		const end = Date.UTC( 2023, 10, 14, 23, 59, 59 ) / 1000;
+		start( [ reply( 200, state( { session_until: end } ) ), reply( 200, state( { session_until: null } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-field="session"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="session"]' ).textContent ).toBe( 'Session until 23:59' );
+		await app.refresh();
+		expect( el( '[data-wc-field="session"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-field="session"]' ).textContent ).toBe( '' );
 	} );
 
 	it( 'keeps elapsed times on the server clock', async () => {
