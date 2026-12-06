@@ -12,6 +12,7 @@ use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Locations;
 use WaitCast\Rest\DevicesController;
+use WaitCast\Settings;
 use WP_Error;
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -25,6 +26,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Model\ContentItems
  * @covers \WaitCast\Content\Schedule
  * @covers \WaitCast\Rest\ContentController
+ * @covers \WaitCast\Model\Locations
  */
 final class CardPictureTest extends WP_UnitTestCase {
 
@@ -82,9 +84,9 @@ final class CardPictureTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 	}
 
-	private function capture( string $body, string $type, string $page = self::PAGE ): \WP_REST_Response {
+	private function capture( string $body, string $type, string $page = self::PAGE, int $replaces = 0 ): \WP_REST_Response {
 		$request = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/content/capture' );
-		$request->set_query_params( array( 'page' => $page ) );
+		$request->set_query_params( array( 'page' => $page, 'replaces' => $replaces ) );
 		$request->set_header( 'Content-Type', $type );
 		$request->set_body( $body );
 		return rest_do_request( $request );
@@ -202,5 +204,96 @@ final class CardPictureTest extends WP_UnitTestCase {
 		self::assertSame( 401, $this->capture( self::jpeg(), 'image/jpeg' )->get_status() );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
 		self::assertSame( 403, $this->capture( self::jpeg(), 'image/jpeg' )->get_status() );
+	}
+
+	/**
+	 * A capture made by the current user, through the route.
+	 */
+	private function captured(): int {
+		$response = $this->capture( self::jpeg(), 'image/jpeg' );
+		self::assertSame( 201, $response->get_status() );
+		return (int) $response->get_data()['id'];
+	}
+
+	private static function exists( int $id ): bool {
+		return null !== get_post( $id );
+	}
+
+	public function test_a_capture_carries_its_mark_and_a_chosen_image_does_not(): void {
+		$this->manager();
+		$id = $this->captured();
+		self::assertSame( '1', get_post_meta( $id, Capture::META, true ) );
+		self::assertSame( '', get_post_meta( $this->image, Capture::META, true ) );
+		self::assertFalse( Capture::release( $this->image ), 'A chosen image is never deleted.' );
+		self::assertTrue( self::exists( $this->image ) );
+		self::assertFalse( Capture::release( 0 ) );
+	}
+
+	public function test_capturing_again_lets_go_of_the_unsaved_capture_this_manager_made(): void {
+		$this->manager();
+		$first  = $this->captured();
+		$second = (int) $this->capture( self::jpeg(), 'image/jpeg', self::PAGE, $first )->get_data()['id'];
+		self::assertFalse( self::exists( $first ), 'The earlier try is gone.' );
+		self::assertTrue( self::exists( $second ) );
+
+		$this->capture( self::jpeg(), 'image/jpeg', self::PAGE, $this->image );
+		self::assertTrue( self::exists( $this->image ), 'A chosen image named as replaced stays.' );
+
+		$this->manager();
+		$this->capture( self::jpeg(), 'image/jpeg', self::PAGE, $second );
+		self::assertTrue( self::exists( $second ), 'Another manager\'s capture stays.' );
+	}
+
+	public function test_saving_another_picture_or_none_lets_go_of_the_capture(): void {
+		$this->manager();
+		$capture = $this->captured();
+		$id      = (int) $this->page( array( 'card_image' => $capture ) );
+
+		self::assertTrue( ContentItems::update( $id, array( 'duration' => 20 ) ) );
+		self::assertTrue( self::exists( $capture ), 'A save that keeps the picture keeps it.' );
+
+		self::assertTrue( ContentItems::update( $id, array( 'card_image' => $this->image ) ) );
+		self::assertFalse( self::exists( $capture ) );
+
+		self::assertTrue( ContentItems::update( $id, array( 'card_image' => null ) ) );
+		self::assertTrue( self::exists( $this->image ), 'A chosen image stays when it is replaced.' );
+
+		$again = $this->captured();
+		self::assertTrue( ContentItems::update( $id, array( 'card_image' => $again ) ) );
+		self::assertInstanceOf( WP_Error::class, ContentItems::update( $id, array( 'card_image' => -5 ) ) );
+		self::assertTrue( self::exists( $again ), 'A refused save lets nothing go.' );
+	}
+
+	public function test_a_capture_still_shown_elsewhere_is_kept(): void {
+		$this->manager();
+		$capture = $this->captured();
+		$one     = (int) $this->page( array( 'card_image' => $capture ) );
+		$two     = (int) $this->page( array( 'card_image' => $capture ) );
+		ContentItems::update( $one, array( 'card_image' => null ) );
+		self::assertTrue( self::exists( $capture ), 'The other item still shows it.' );
+
+		Settings::update( array( 'logo' => $capture ) );
+		ContentItems::delete( $two );
+		self::assertTrue( self::exists( $capture ), 'The logo still shows it.' );
+
+		Settings::update( array( 'logo' => 0 ) );
+		self::assertTrue( Capture::release( $capture ) );
+		self::assertFalse( self::exists( $capture ) );
+	}
+
+	public function test_removing_the_item_or_its_location_lets_go_of_the_capture(): void {
+		$this->manager();
+		$capture = $this->captured();
+		$id      = (int) $this->page( array( 'card_image' => $capture ) );
+		$request = new WP_REST_Request( 'DELETE', '/' . DevicesController::NAMESPACE . '/content/' . $id );
+		self::assertSame( 204, rest_do_request( $request )->get_status() );
+		self::assertFalse( self::exists( $capture ) );
+
+		$capture = $this->captured();
+		$this->page( array( 'card_image' => $capture ) );
+		$this->page( array( 'card_image' => $this->image ) );
+		self::assertTrue( Locations::delete( $this->location ) );
+		self::assertFalse( self::exists( $capture ) );
+		self::assertTrue( self::exists( $this->image ) );
 	}
 }

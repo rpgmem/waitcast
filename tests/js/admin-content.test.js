@@ -856,6 +856,11 @@ describe( 'a page\'s card picture', () => {
 		expect( call[ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
 		expect( form.elements.namedItem( 'card_image' ).value ).toBe( '90' );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Captured.' );
+
+		fetch.answers.push( () => ( { status: 201, body: { id: 91, url: 'https://site.test/d-300.jpg' } } ) );
+		await screen.capturePicture( item( 3, 'page' ), form );
+		expect( fetch.mock.calls[ 2 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) + '&replaces=90' );
+		expect( form.elements.namedItem( 'card_image' ).value ).toBe( '91' );
 	} );
 
 	it( 'says nothing when the share is cancelled, and says so when the capture fails', async () => {

@@ -71,7 +71,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The admin in Free Form Certificate's look, with a dark mode** (#148). Cards, headings, the menu and buttons follow FFC Settings; Settings → General → Dark Mode (Off, On, Auto) turns the screens dark, and FFC's Dark Mode decides while FFC is active. Documentation opens with the plugin's author, repository and licence.
 - **A refusing page plays its embeddable version before the card** (#150). A page whose site refuses the frame is asked for its oEmbed version, such as a video's player; when that frame is allowed, panels play it in the page's place, a video muted, and the list marks it "Shown embedded".
 - **Choose the logo panels and issuers show** (#152). Settings → General → Logo switches between the site's logo (the theme's, or else the site icon) and a custom image from the Media Library, which stays stored while the site's is shown.
-- **A page's card can carry a picture of your own** (#154). Its rules choose one from the Media Library or capture the page in the manager's own browser (`getDisplayMedia()`), kept in the Media Library; nothing outside the site draws it. Empty goes back to the page's picture.
+- **A page's card can carry a picture of your own** (#154, #160). Its rules choose one from the Media Library or capture the page in the manager's own browser (`getDisplayMedia()`), kept in the Media Library; nothing outside the site draws it. Empty goes back to the page's picture. A capture nothing shows any more is deleted.
 
 ### Changed
 

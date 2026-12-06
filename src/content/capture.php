@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Content;
 
 use WaitCast\Model\ContentItems;
+use WaitCast\Settings;
 use WP_Error;
 
 /**
@@ -22,6 +23,12 @@ use WP_Error;
  * {@see PagePreview::IMAGE_BYTES}, whose bytes say the type the request
  * claims. Only then is it written, through `media_handle_sideload()`, and
  * held to the same rule as any image a panel plays ({@see Media::check()}).
+ *
+ * A capture is marked ({@see self::META}) so it can be let go: once nothing
+ * shows it any more, because a newer picture replaced it or its item was
+ * removed, {@see self::release()} deletes it, and the Media Library does not
+ * fill with pictures of the same page. An image the manager chose from the
+ * library carries no mark and is never deleted.
  */
 final class Capture {
 
@@ -33,6 +40,11 @@ final class Capture {
 		'image/png'  => 'png',
 		'image/webp' => 'webp',
 	);
+
+	/**
+	 * The post meta that marks an attachment as a capture WaitCast made.
+	 */
+	public const META = '_waitcast_capture';
 
 	/**
 	 * Add a captured picture to the Media Library.
@@ -89,7 +101,36 @@ final class Capture {
 			wp_delete_attachment( $id, true );
 			return self::refuse( $check->get_error_message() );
 		}
+		update_post_meta( $id, self::META, 1 );
 		return $id;
+	}
+
+	/**
+	 * Delete a capture nothing shows any more: no content item's card or file,
+	 * and neither the panels' logo nor the posts' fallback picture. Anything
+	 * else, an image the manager chose from the library included, is left.
+	 *
+	 * @param int $id The attachment's id.
+	 * @return bool Whether it was deleted.
+	 */
+	public static function release( int $id ): bool {
+		if ( $id <= 0 || ! get_post_meta( $id, self::META, true ) || self::inUse( $id ) ) {
+			return false;
+		}
+		return false !== wp_delete_attachment( $id, true );
+	}
+
+	/**
+	 * Whether anything WaitCast shows uses an attachment.
+	 *
+	 * @param int $id The attachment's id.
+	 */
+	private static function inUse( int $id ): bool {
+		$settings = Settings::all();
+		return $id === $settings['logo']
+			|| $id === $settings['post_image']
+			|| array() !== ContentItems::where( array( 'card_image' => $id ) )
+			|| array() !== ContentItems::where( array( 'attachment_id' => $id ) );
 	}
 
 	/**

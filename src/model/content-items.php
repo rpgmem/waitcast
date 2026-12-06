@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Model;
 
+use WaitCast\Content\Capture;
 use WaitCast\Content\Media;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
@@ -39,6 +40,8 @@ use WP_Error;
  *
  * A page's `card_image` is the Media Library image its card shows in place of
  * the page's own picture (#154), NULL for the page's; only a page takes one.
+ * A capture it stops showing, replaced or with its item removed, is let go
+ * ({@see Capture::release()}).
  *
  * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_categories: string, post_show: int, card_image: int|null}
  */
@@ -158,6 +161,48 @@ final class ContentItems extends TableRepository {
 			'default' => null,
 		),
 	);
+
+	/**
+	 * Update some columns of an item, and let go of a capture its card no
+	 * longer shows.
+	 *
+	 * @param int                  $id   Item id.
+	 * @param array<string, mixed> $data Column => value.
+	 * @return true|WP_Error
+	 */
+	public static function update( int $id, array $data ): true|WP_Error {
+		$before = (int) ( self::find( $id )['card_image'] ?? 0 );
+		$done   = parent::update( $id, $data );
+		$after  = (int) ( self::find( $id )['card_image'] ?? 0 );
+		if ( true === $done && $before > 0 && $after !== $before ) {
+			Capture::release( $before );
+		}
+		return $done;
+	}
+
+	/**
+	 * Delete an item, and let go of the capture its card showed.
+	 *
+	 * @param int $id Item id.
+	 * @return true|WP_Error
+	 */
+	public static function delete( int $id ): true|WP_Error {
+		$item = self::find( $id );
+		parent::delete( $id );
+		self::release( null === $item ? array() : array( $item ) );
+		return true;
+	}
+
+	/**
+	 * Let go of the captures some removed items showed on their cards.
+	 *
+	 * @param array<int, array<string, mixed>> $items The items, already deleted.
+	 */
+	public static function release( array $items ): void {
+		foreach ( $items as $item ) {
+			Capture::release( (int) ( $item['card_image'] ?? 0 ) );
+		}
+	}
 
 	/**
 	 * A location's items, in play order.
