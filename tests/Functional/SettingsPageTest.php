@@ -308,7 +308,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		SettingsPage::enqueue( 'waitcast_page_waitcast' );
 		self::assertTrue( wp_script_is( 'waitcast-admin-post-image' ) );
 		self::assertTrue( wp_script_is( 'media-editor' ) );
-		self::assertStringContainsString( '"builtin":"' . Posts::builtInUrl() . '"', (string) wp_scripts()->get_data( 'waitcast-admin-post-image', 'data' ) );
+		// The floor WordPress escapes the slashes and the latest does not, so read the value.
+		self::assertSame( 1, preg_match( '/waitcastPostImage = (\{.*\});/', (string) wp_scripts()->get_data( 'waitcast-admin-post-image', 'data' ), $config ) );
+		self::assertSame( array( 'builtin' => Posts::builtInUrl() ), json_decode( $config[1], true ) );
 	}
 
 	public function test_the_menu_lists_every_tab_and_marks_the_open_one(): void {
