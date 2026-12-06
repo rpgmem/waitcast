@@ -101,6 +101,22 @@ $waitcast_shows   = array(
 				</div>
 			</section>
 
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-shows-title">
+				<h2 id="waitcast-panel-shows-title">
+					<?php echo $waitcast_icon( 'eye' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'On the screen', 'waitcast' ); ?></span>
+				</h2>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'On the screen', 'waitcast' ); ?></legend>
+					<?php foreach ( $waitcast_shows as $waitcast_key => $waitcast_text ) : ?>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values[ $waitcast_key ] ); ?>>
+							<?php echo esc_html( $waitcast_text ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+			</section>
+
 			<section class="wc-admin-card" aria-labelledby="waitcast-panel-colors-title">
 				<h2 id="waitcast-panel-colors-title">
 					<?php echo $waitcast_icon( 'palette' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -170,27 +186,12 @@ $waitcast_shows   = array(
 		</div>
 
 		<aside class="wc-admin-side">
-			<section class="wc-admin-card" aria-labelledby="waitcast-panel-shows-title">
-				<h2 id="waitcast-panel-shows-title">
-					<?php echo $waitcast_icon( 'eye' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'On the screen', 'waitcast' ); ?></span>
-				</h2>
-				<fieldset class="wc-panel-choices">
-					<legend class="screen-reader-text"><?php esc_html_e( 'On the screen', 'waitcast' ); ?></legend>
-					<?php foreach ( $waitcast_shows as $waitcast_key => $waitcast_text ) : ?>
-						<label>
-							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values[ $waitcast_key ] ); ?>>
-							<?php echo esc_html( $waitcast_text ); ?>
-						</label>
-					<?php endforeach; ?>
-				</fieldset>
-				<div class="wc-admin-actions">
-					<button type="submit" class="wc-btn wc-btn-primary">
-						<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Save panel', 'waitcast' ); ?></span>
-					</button>
-				</div>
-			</section>
+			<div class="wc-admin-card">
+				<button type="submit" class="wc-btn wc-btn-primary">
+					<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Save panel', 'waitcast' ); ?></span>
+				</button>
+			</div>
 		</aside>
 	</form>
 </div>
