@@ -1,6 +1,6 @@
 <?php
 /**
- * WaitCast → Locations: one location, by tab.
+ * WaitCast → Locations: one location, its parts as tabs at the top (#125).
  *
  * Printed by Admin\LocationsPage::render(), which hands it `$location`, the
  * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
@@ -59,9 +59,9 @@ $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): 
 	}
 };
 ?>
-<div class="wrap waitcast-admin wc-location">
+<div class="wc-section wc-location">
 	<div class="wc-admin-heading">
-		<h1 class="wc-admin-title">
+		<h2 class="wc-admin-title wc-section-title">
 			<?php echo $waitcast_icon( 'building' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span>
 				<?php
@@ -69,7 +69,7 @@ $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): 
 				echo esc_html( sprintf( __( 'Edit location: %s', 'waitcast' ), (string) $location['name'] ) );
 				?>
 			</span>
-		</h1>
+		</h2>
 		<a class="wc-btn wc-btn-neutral" href="<?php echo esc_url( LocationsPage::url() ); ?>">
 			<?php echo $waitcast_icon( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'All locations', 'waitcast' ); ?></span>
@@ -78,16 +78,16 @@ $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): 
 
 	<?php require __DIR__ . '/partials/notices.php'; ?>
 
-	<div class="wc-admin-tabbed">
-		<nav class="wc-admin-card wc-admin-tabs" aria-label="<?php esc_attr_e( 'Location sections', 'waitcast' ); ?>">
-			<?php foreach ( $waitcast_tabs as $waitcast_key => $waitcast_entry ) : ?>
-				<a href="<?php echo esc_url( LocationsPage::url( $waitcast_id, $waitcast_key ) ); ?>" class="<?php echo $tab === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $tab === $waitcast_key ? 'aria-current="page"' : ''; ?>>
-					<?php echo $waitcast_icon( $waitcast_entry[0] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php echo esc_html( $waitcast_entry[1] ); ?></span>
-				</a>
-			<?php endforeach; ?>
-		</nav>
+	<nav class="wc-admin-subtabs" aria-label="<?php esc_attr_e( 'Location sections', 'waitcast' ); ?>">
+		<?php foreach ( $waitcast_tabs as $waitcast_key => $waitcast_entry ) : ?>
+			<a href="<?php echo esc_url( LocationsPage::url( $waitcast_id, $waitcast_key ) ); ?>" class="<?php echo $tab === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $tab === $waitcast_key ? 'aria-current="page"' : ''; ?>>
+				<?php echo $waitcast_icon( $waitcast_entry[0] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php echo esc_html( $waitcast_entry[1] ); ?></span>
+			</a>
+		<?php endforeach; ?>
+	</nav>
 
+	<div class="wc-admin-layout">
 		<div class="wc-admin-main">
 			<?php if ( LocationsPage::TAB_GENERAL === $tab ) : ?>
 				<form id="waitcast-location-general" class="wc-admin-card" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">

@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationStructure;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
@@ -91,7 +92,8 @@ final class LocationStructureTest extends WP_UnitTestCase {
 	 */
 	private function render( string $tab ): string {
 		$_GET = array(
-			'page'     => LocationsPage::SLUG,
+			'page'     => Menu::SLUG,
+				'section'  => Menu::LOCATIONS,
 			'location' => (string) $this->location,
 			'tab'      => $tab,
 		);

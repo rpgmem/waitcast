@@ -26,11 +26,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 $waitcast_left = count( array_filter( array_column( $steps, 'done' ), static fn( bool $done ): bool => ! $done ) );
 ?>
-<div class="wrap waitcast-admin wc-docs">
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-docs">
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo Icons::svg( 'book' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Documentation', 'waitcast' ); ?></span>
-	</h1>
+	</h2>
 
 	<div class="wc-admin-layout">
 		<div class="wc-admin-main">

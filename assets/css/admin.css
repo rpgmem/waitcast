@@ -1,6 +1,7 @@
 /*
- * Settings → WaitCast, laid out as Free Form Certificate's settings screens:
- * flat cards with an icon in each heading, and a side column with Save.
+ * The WaitCast page, laid out as Free Form Certificate's settings screens:
+ * a menu card beside the open section (#125), flat cards with an icon in
+ * each heading, and a side column with Save.
  * Colours are tokens, so a later dark mode overrides them only.
  */
 
@@ -11,6 +12,7 @@
 	--wc-admin-muted: #50575e;
 	--wc-admin-accent: #2271b1;
 	--wc-admin-accent-ink: #fff;
+	--wc-admin-accent-soft: #e6f0f8;
 	--wc-admin-success: #00703c;
 	--wc-admin-success-bg: #edfaef;
 	--wc-admin-warning: #8a4b00;
@@ -563,34 +565,97 @@
 	margin-top: 16px;
 }
 
-.wc-admin-tabbed {
+.wc-admin-frame {
 	display: grid;
-	grid-template-columns: 200px minmax(0, 1fr) 260px;
+	grid-template-columns: 240px minmax(0, 1fr);
 	align-items: start;
-	gap: 20px;
+	gap: 24px;
 	margin-top: 16px;
 }
 
-.wc-admin-tabs {
+.wc-admin-menu {
+	position: sticky;
+	top: 48px;
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	padding: 8px;
+	gap: 2px;
+	padding: 4px 8px 12px;
 }
 
-.wc-admin-tabs a {
+.wc-admin-menu-group {
+	margin: 0;
+	padding: 14px 12px 6px;
+	color: var(--wc-admin-muted);
+	font-size: 12px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.wc-admin-menu a {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 8px 10px;
+	gap: 12px;
+	padding: 9px 12px;
 	border-radius: 6px;
 	color: var(--wc-admin-ink);
+	font-size: 14px;
 	text-decoration: none;
 }
 
-.wc-admin-tabs a.is-current {
-	background: var(--wc-admin-accent);
-	color: var(--wc-admin-accent-ink);
+.wc-admin-menu a:hover {
+	background: var(--wc-admin-code-bg);
+}
+
+.wc-admin-menu a.is-current {
+	background: var(--wc-admin-accent-soft);
+	box-shadow: inset 3px 0 0 var(--wc-admin-accent);
+	font-weight: 600;
+}
+
+.wc-admin-menu a:focus-visible {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: -2px;
+}
+
+.wc-admin-section > .wc-section > .wc-admin-layout:first-child,
+.wc-admin-section > .wc-section > .wc-admin-stack:first-child {
+	margin-top: 0;
+}
+
+.wc-section-title {
+	margin: 0;
+	font-size: 1.3em;
+}
+
+.wc-admin-subtabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 16px;
+	border-bottom: 1px solid var(--wc-admin-line);
+}
+
+.wc-admin-subtabs a {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: -1px;
+	padding: 12px 14px 10px;
+	border-bottom: 3px solid transparent;
+	color: var(--wc-admin-muted);
+	text-decoration: none;
+}
+
+.wc-admin-subtabs a.is-current {
+	border-bottom-color: var(--wc-admin-accent);
+	color: var(--wc-admin-ink);
+	font-weight: 600;
+}
+
+.wc-admin-subtabs a:focus-visible {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: -2px;
 }
 
 .wc-admin-side .wc-admin-card + .wc-admin-card {
@@ -763,21 +828,25 @@
 	white-space: nowrap;
 }
 
-@media (max-width: 1200px) {
-	.wc-admin-tabbed {
-		grid-template-columns: 200px minmax(0, 1fr);
+@media (max-width: 1280px) {
+	.wc-admin-section .wc-admin-layout {
+		grid-template-columns: minmax(0, 1fr);
 	}
 
-	.wc-admin-tabbed > .wc-admin-side {
-		grid-column: 1 / -1;
+	.wc-admin-section .wc-admin-side {
 		position: static;
+		order: -1;
 	}
 }
 
 @media (max-width: 960px) {
-	.wc-admin-layout,
-	.wc-admin-tabbed {
+	.wc-admin-frame,
+	.wc-admin-layout {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wc-admin-menu {
+		position: static;
 	}
 
 	.wc-admin-side {

@@ -35,20 +35,6 @@ final class ContentPageTest extends WP_UnitTestCase {
 		return $id;
 	}
 
-	public function test_the_menu_opens_on_content_for_whoever_manages_content(): void {
-		global $menu, $submenu;
-		$menu    = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
-		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
-		$this->manager();
-		ContentPage::menu();
-		self::assertContains( ContentPage::SLUG, array_column( $menu, 2 ) );
-		$entry = array_values( array_filter( $menu, static fn( array $item ): bool => ContentPage::SLUG === $item[2] ) )[0];
-		self::assertSame( Roles::MANAGE_CONTENT, $entry[1] );
-		self::assertStringStartsWith( 'data:image/svg+xml;base64,', $entry[6] );
-		self::assertStringContainsString( 'stroke="black"', (string) base64_decode( substr( $entry[6], 26 ) ) ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- reads back the menu's data URI.
-		self::assertSame( array( ContentPage::SLUG ), array_column( $submenu[ ContentPage::SLUG ], 2 ) );
-	}
-
 	public function test_an_operator_or_an_editor_is_refused(): void {
 		foreach ( array( Roles::OPERATOR, 'editor' ) as $role ) {
 			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
@@ -60,19 +46,6 @@ final class ContentPageTest extends WP_UnitTestCase {
 				self::assertStringContainsString( 'permission', $e->getMessage() );
 			}
 		}
-	}
-
-	public function test_the_assets_load_on_this_screen_only(): void {
-		$this->manager();
-		ContentPage::enqueue( 'settings_page_waitcast' );
-		self::assertFalse( wp_script_is( 'waitcast-admin-content' ) );
-
-		ContentPage::enqueue( 'toplevel_page_' . ContentPage::SLUG );
-		self::assertTrue( wp_script_is( 'waitcast-admin-content' ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-		self::assertTrue( wp_script_is( 'media-editor' ), 'The Media Library picker loads with it.' );
-		$data = (string) wp_scripts()->get_data( 'waitcast-admin-content', 'data' );
-		self::assertStringContainsString( 'var waitcastContent = ', $data );
 	}
 
 	public function test_the_script_starts_from_the_locations_their_panels_and_the_limits(): void {
@@ -192,9 +165,4 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertSame( 0, array_key_first( ContentPage::weekdays() ) );
 	}
 
-	public function test_the_hooks_are_registered(): void {
-		ContentPage::register();
-		self::assertSame( 10, has_action( 'admin_menu', array( ContentPage::class, 'menu' ) ) );
-		self::assertSame( 10, has_action( 'admin_enqueue_scripts', array( ContentPage::class, 'enqueue' ) ) );
-	}
 }

@@ -35,8 +35,6 @@ use WP_Error;
  */
 final class LocationsPage {
 
-	public const SLUG = 'waitcast-locations';
-
 	public const CAPABILITY = Roles::MANAGE_LOCATIONS;
 
 	/**
@@ -72,40 +70,6 @@ final class LocationsPage {
 	 * @var array<string, mixed>
 	 */
 	private static array $old = array();
-
-	/**
-	 * Hook the entry on `admin_menu` at 11, after {@see ContentPage} adds the
-	 * WaitCast menu at the default 10, and the stylesheet on
-	 * `admin_enqueue_scripts`.
-	 */
-	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 11 );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add WaitCast → Locations, and handle its forms on its `load-` hook,
-	 * which runs before the screen prints anything, so a success can
-	 * redirect.
-	 */
-	public static function menu(): void {
-		$hook = add_submenu_page( ContentPage::SLUG, __( 'Locations', 'waitcast' ), __( 'Locations', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
-		if ( is_string( $hook ) && '' !== $hook ) {
-			add_action( 'load-' . $hook, array( self::class, 'handle' ) );
-		}
-	}
-
-	/**
-	 * The admin stylesheet, on this screen only.
-	 *
-	 * @param string $hook The screen's hook suffix.
-	 */
-	public static function enqueue( string $hook ): void {
-		if ( get_plugin_page_hookname( self::SLUG, ContentPage::SLUG ) !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
-	}
 
 	/**
 	 * Handle a posted form: redirect on success, or keep the errors for
@@ -207,14 +171,14 @@ final class LocationsPage {
 	 * @param array<string, string> $args    More query arguments.
 	 */
 	public static function url( int $location = 0, string $tab = '', array $args = array() ): string {
-		$query = array( 'page' => self::SLUG );
+		$query = array();
 		if ( $location > 0 ) {
 			$query['location'] = $location;
 		}
 		if ( '' !== $tab ) {
 			$query['tab'] = $tab;
 		}
-		return add_query_arg( $query + $args, admin_url( 'admin.php' ) );
+		return Menu::url( Menu::LOCATIONS, $query + $args );
 	}
 
 	/**

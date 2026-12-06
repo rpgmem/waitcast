@@ -5,14 +5,8 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\ContentPage;
-use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\Documentation;
-use WaitCast\Admin\LocationsPage;
-use WaitCast\Admin\OverviewPage;
-use WaitCast\Admin\ReportsPage;
-use WaitCast\Admin\SettingsPage;
-use WaitCast\Admin\TicketsPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
@@ -56,37 +50,27 @@ final class DocumentationTest extends WP_UnitTestCase {
 		return str_contains( $html, 'class="is-done" data-waitcast-step="' . $step . '"' );
 	}
 
-	public function test_every_waitcast_screen_has_a_topic_and_a_known_address(): void {
-		global $submenu;
-		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu these calls build.
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		ContentPage::menu();
-		ReportsPage::menu();
-		TicketsPage::menu();
-		OverviewPage::menu();
-		LocationsPage::menu();
-		DevicesPage::menu();
-		SettingsPage::menu(); // Priority 12, before Documentation's 13.
-		Documentation::menu();
+	public function test_every_waitcast_section_has_a_topic_and_a_known_address(): void {
+		$sections = array_keys( Menu::sections() );
+		self::assertGreaterThanOrEqual( 10, count( $sections ), 'the scan read the WaitCast menu' );
+		self::assertSame( Menu::DOCS, end( $sections ), 'Documentation is the menu\'s last entry' );
 
-		$screens = array_column( $submenu[ ContentPage::SLUG ] ?? array(), 2 );
-		self::assertGreaterThanOrEqual( 5, count( $screens ), 'the scan read the WaitCast menu' );
-		self::assertSame( Documentation::SLUG, end( $screens ), 'Documentation is the menu\'s last entry' );
-		self::assertContains( SettingsPage::SLUG, $screens, 'Settings is in the WaitCast menu' );
-
-		$documented = array_filter( array_column( Documentation::topics(), 'screen' ) );
-		foreach ( $screens as $screen ) {
-			if ( Documentation::SLUG === $screen ) {
+		$documented = array();
+		foreach ( Documentation::topics() as $topic ) {
+			$documented = array_merge( $documented, array( $topic['screen'] ), $topic['also'] ?? array() );
+		}
+		$documented = array_values( array_filter( $documented ) );
+		foreach ( $sections as $section ) {
+			if ( Menu::DOCS === $section ) {
 				continue;
 			}
-			self::assertContains( $screen, $documented, "The {$screen} screen has no documentation topic." );
-			self::assertArrayHasKey( $screen, Documentation::screens(), "The {$screen} screen has no address." );
+			self::assertContains( $section, $documented, "The {$section} section has no documentation topic." );
 		}
-		foreach ( $documented as $screen ) {
-			self::assertContains( $screen, $screens, "A topic documents {$screen}, which is not a screen." );
+		foreach ( $documented as $section ) {
+			self::assertContains( $section, $sections, "A topic documents {$section}, which is not a section." );
 		}
 		foreach ( Documentation::steps() as $id => $step ) {
-			self::assertArrayHasKey( $step['screen'], Documentation::screens(), "The {$id} step names no screen." );
+			self::assertContains( $step['screen'], $sections, "The {$id} step names no section." );
 		}
 	}
 
@@ -155,13 +139,13 @@ final class DocumentationTest extends WP_UnitTestCase {
 
 	public function test_a_step_links_only_to_a_screen_the_user_opens(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
-		self::assertSame( '', Documentation::link( SettingsPage::SLUG ), 'a manager cannot open Settings' );
+		self::assertSame( '', Documentation::link( Menu::KEY ), 'a manager cannot open Settings' );
 		self::assertSame( '', Documentation::link( 'unknown' ) );
-		self::assertStringContainsString( 'page=' . DevicesPage::SLUG, Documentation::link( DevicesPage::SLUG ) );
-		self::assertStringNotContainsString( 'page=' . SettingsPage::SLUG . '"', $this->render() );
+		self::assertSame( Menu::url( Menu::DEVICES ), Documentation::link( Menu::DEVICES ) );
+		self::assertStringNotContainsString( 'section=' . Menu::KEY . '"', $this->render() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		self::assertStringContainsString( 'admin.php?page=' . SettingsPage::SLUG . '"', $this->render() );
+		self::assertStringContainsString( 'section=' . Menu::KEY . '"', $this->render() );
 	}
 
 	public function test_an_operator_is_refused(): void {
@@ -170,12 +154,4 @@ final class DocumentationTest extends WP_UnitTestCase {
 		Documentation::render();
 	}
 
-	public function test_the_style_loads_on_this_screen_only(): void {
-		wp_styles()->queue = array();
-		Documentation::enqueue( 'toplevel_page_' . ContentPage::SLUG );
-		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
-		Documentation::enqueue( get_plugin_page_hookname( Documentation::SLUG, ContentPage::SLUG ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-		wp_styles()->queue = array();
-	}
 }

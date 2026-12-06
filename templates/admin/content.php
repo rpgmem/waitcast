@@ -68,11 +68,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 	}
 };
 ?>
-<div class="wrap waitcast-admin wc-content" data-wc-content>
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-content" data-wc-content>
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Content', 'waitcast' ); ?></span>
-	</h1>
+	</h2>
 
 	<div class="wc-admin-state is-warning wc-content-message" data-wc-error role="alert" hidden>
 		<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -202,8 +202,6 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 			</div>
 		</aside>
 	</div>
-
-	<?php require __DIR__ . '/panel-messages.php'; ?>
 
 	<span class="screen-reader-text" data-wc-status role="status"></span>
 	<span hidden data-wc-string="saved"><?php esc_html_e( 'Saved.', 'waitcast' ); ?></span>

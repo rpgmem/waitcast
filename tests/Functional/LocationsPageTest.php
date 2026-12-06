@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\ContentPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Closures;
@@ -59,7 +59,7 @@ final class LocationsPageTest extends WP_UnitTestCase {
 	 * @param array<string, string> $query The GET arguments.
 	 */
 	private function render( array $query = array() ): string {
-		$_GET = $query + array( 'page' => LocationsPage::SLUG );
+		$_GET = $query + array( 'page' => Menu::SLUG, 'section' => Menu::LOCATIONS );
 		ob_start();
 		LocationsPage::render();
 		return (string) ob_get_clean();
@@ -419,19 +419,4 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'All locations', $html );
 	}
 
-	public function test_the_entry_joins_the_waitcast_menu_and_its_style_loads_there_only(): void {
-		global $submenu;
-		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
-		LocationsPage::menu();
-		$entry = array_values( array_filter( $submenu[ ContentPage::SLUG ], static fn( array $item ): bool => LocationsPage::SLUG === $item[2] ) );
-		self::assertCount( 1, $entry );
-		self::assertSame( Roles::MANAGE_LOCATIONS, $entry[0][1] );
-		self::assertNotFalse( has_action( 'load-' . get_plugin_page_hookname( LocationsPage::SLUG, ContentPage::SLUG ), array( LocationsPage::class, 'handle' ) ) );
-
-		wp_styles()->queue = array();
-		LocationsPage::enqueue( 'toplevel_page_' . ContentPage::SLUG );
-		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
-		LocationsPage::enqueue( get_plugin_page_hookname( LocationsPage::SLUG, ContentPage::SLUG ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-	}
 }

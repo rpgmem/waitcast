@@ -7,6 +7,7 @@ namespace WaitCast\Tests\Functional;
 use RuntimeException;
 use WaitCast\Access\Roles;
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationStructure;
 use WaitCast\Bookings\Sources;
 use WaitCast\Database\Schema;
@@ -523,7 +524,8 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 		$render = function (): string {
 			$_GET = array(
-				'page'     => LocationsPage::SLUG,
+				'page'     => Menu::SLUG,
+				'section'  => Menu::LOCATIONS,
 				'location' => (string) $this->location,
 				'tab'      => LocationsPage::TAB_QUEUES,
 			);

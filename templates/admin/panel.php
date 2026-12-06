@@ -55,8 +55,8 @@ $waitcast_shows   = array(
 	'dots_posts'   => __( 'Position dots on posts', 'waitcast' ),
 );
 ?>
-<div class="wrap waitcast-admin wc-devices wc-panel-settings">
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-devices wc-panel-settings">
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span>
 			<?php
@@ -64,7 +64,7 @@ $waitcast_shows   = array(
 			echo esc_html( sprintf( __( '%1$s · %2$s', 'waitcast' ), (string) $device['label'], $location ) );
 			?>
 		</span>
-	</h1>
+	</h2>
 	<p><a href="<?php echo esc_url( DevicesPage::url() ); ?>"><?php esc_html_e( '← All devices', 'waitcast' ); ?></a></p>
 
 	<?php require __DIR__ . '/partials/notices.php'; ?>

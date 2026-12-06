@@ -37,8 +37,6 @@ use WP_Error;
  */
 final class DevicesPage {
 
-	public const SLUG = 'waitcast-devices';
-
 	public const CAPABILITY = Roles::MANAGE_DEVICES;
 
 	/**
@@ -68,36 +66,10 @@ final class DevicesPage {
 	private static ?array $code = null;
 
 	/**
-	 * Hook the entry on `admin_menu` at 11, after {@see ContentPage} adds the
-	 * WaitCast menu at the default 10, and the assets on
-	 * `admin_enqueue_scripts`.
+	 * The QR of a new code; {@see Menu::enqueue()} calls it on this section
+	 * only.
 	 */
-	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 11 );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add WaitCast → Devices, and handle its forms on its `load-` hook, which
-	 * runs before the screen prints anything, so a revoke can redirect.
-	 */
-	public static function menu(): void {
-		$hook = add_submenu_page( ContentPage::SLUG, __( 'Devices', 'waitcast' ), __( 'Devices', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
-		if ( is_string( $hook ) && '' !== $hook ) {
-			add_action( 'load-' . $hook, array( self::class, 'handle' ) );
-		}
-	}
-
-	/**
-	 * The admin stylesheet and the QR of a new code, on this screen only.
-	 *
-	 * @param string $hook The screen's hook suffix.
-	 */
-	public static function enqueue( string $hook ): void {
-		if ( get_plugin_page_hookname( self::SLUG, ContentPage::SLUG ) !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
+	public static function enqueue(): void {
 		Qr::register();
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 	}
@@ -191,7 +163,7 @@ final class DevicesPage {
 	 * @param array<string, string|int> $args More query arguments.
 	 */
 	public static function url( array $args = array() ): string {
-		return add_query_arg( array( 'page' => self::SLUG ) + $args, admin_url( 'admin.php' ) );
+		return Menu::url( Menu::DEVICES, $args );
 	}
 
 	/**

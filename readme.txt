@@ -20,7 +20,7 @@ The plugin is in development and has no release yet. WaitCast → Documentation,
 
 1. Download `waitcast-X.Y.Z.zip` from the latest GitHub release.
 2. In WordPress, go to Plugins → Add New → Upload Plugin, choose the zip and activate it.
-3. Go to WaitCast → Settings and copy the suggested `WAITCAST_ENCRYPTION_KEY` line into `wp-config.php`. Until then, names are encrypted with WordPress's `secure_auth` salt, which works but makes the names of the last 30 days unreadable if the salts change. Adopting the key later loses nothing, and the card there lists the steps to rotate it.
+3. Go to WaitCast → Encryption key and copy the suggested `WAITCAST_ENCRYPTION_KEY` line into `wp-config.php`. Until then, names are encrypted with WordPress's `secure_auth` salt, which works but makes the names of the last 30 days unreadable if the salts change. Adopting the key later loses nothing, and the card there lists the steps to rotate it.
 4. Put `[waitcast_console]` on a page for the operators, and give each one the "WaitCast - Operator" role. They choose a desk there at the start of the shift, and their session then lasts until 23:59, even with All-In-One Security's forced logout on.
 
 == Changelog ==

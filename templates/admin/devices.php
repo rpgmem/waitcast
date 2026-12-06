@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
 use WaitCast\Model\Devices;
@@ -47,11 +48,11 @@ $waitcast_reason   = static function ( string $key ) use ( $errors ): void {
 $waitcast_now      = time();
 $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( 'location' ) : $filter;
 ?>
-<div class="wrap waitcast-admin wc-devices">
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-devices">
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Devices', 'waitcast' ); ?></span>
-	</h1>
+	</h2>
 
 	<?php require __DIR__ . '/partials/notices.php'; ?>
 
@@ -104,7 +105,8 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 					<span><?php esc_html_e( 'Paired devices', 'waitcast' ); ?></span>
 				</h2>
 				<form class="wc-devices-filter" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
-					<input type="hidden" name="page" value="<?php echo esc_attr( DevicesPage::SLUG ); ?>">
+					<input type="hidden" name="page" value="<?php echo esc_attr( Menu::SLUG ); ?>">
+					<input type="hidden" name="section" value="<?php echo esc_attr( Menu::DEVICES ); ?>">
 					<?php if ( count( $locations ) > 1 ) : ?>
 						<label for="waitcast-devices-filter"><?php esc_html_e( 'Location', 'waitcast' ); ?></label>
 						<select id="waitcast-devices-filter" name="location">
@@ -229,7 +231,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 						echo esc_html( sprintf( _n( 'A revoked device is deleted %d day after it was revoked, with its health report.', 'A revoked device is deleted %d days after it was revoked, with its health report.', DailyJob::REVOKED_DAYS, 'waitcast' ), DailyJob::REVOKED_DAYS ) );
 						echo ' ';
 						/* translators: %d: a number of days. */
-						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (WaitCast → Settings).', 'A device not seen for %d days is revoked automatically (WaitCast → Settings).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
+						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing).', 'A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
 						?>
 					</p>
 				<?php endif; ?>

@@ -35,48 +35,15 @@ final class ContentPage {
 	/**
 	 * The menu's slug, and this screen's.
 	 */
-	public const SLUG = 'waitcast-content';
 
 	public const CAPABILITY = Roles::MANAGE_CONTENT;
 
 	/**
-	 * Hook the menu on `admin_menu` and the assets on
-	 * `admin_enqueue_scripts`, at the default priority: nothing here depends
-	 * on another plugin's entries.
+	 * The section's script with the Media Library's picker;
+	 * {@see Menu::enqueue()} calls it on this section only.
 	 */
-	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add the WaitCast menu, with Content as its first screen.
-	 */
-	public static function menu(): void {
-		add_menu_page( __( 'WaitCast', 'waitcast' ), __( 'WaitCast', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ), self::menuIcon(), 58 );
-		add_submenu_page( self::SLUG, __( 'Content', 'waitcast' ), __( 'Content', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
-	}
-
-	/**
-	 * The menu's icon: the registry's ticket, as WordPress takes an SVG.
-	 */
-	public static function menuIcon(): string {
-		$svg = str_replace( 'currentColor', 'black', \WaitCast\Icons::svg( 'ticket' ) );
-		return 'data:image/svg+xml;base64,' . base64_encode( $svg ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a data URI of the plugin's own icon, which add_menu_page() takes in this form.
-	}
-
-	/**
-	 * The screen's assets, on this screen only, with the Media Library's
-	 * picker.
-	 *
-	 * @param string $hook The screen's hook suffix.
-	 */
-	public static function enqueue( string $hook ): void {
-		if ( 'toplevel_page_' . self::SLUG !== $hook ) {
-			return;
-		}
+	public static function enqueue(): void {
 		wp_enqueue_media();
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
 		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-content.js' ), true );
 		wp_localize_script( 'waitcast-admin-content', 'waitcastContent', self::data() );
 	}
@@ -132,10 +99,8 @@ final class ContentPage {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to manage content.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
-		$weekdays       = self::weekdays();
-		$panel_messages = PanelMessagesForm::rows( time() );
-		$panel_feedback = PanelMessagesForm::feedback( wp_unslash( $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the redirect's message keys, only looked up in fixed lists.
-		$categories     = self::categories();
+		$weekdays   = self::weekdays();
+		$categories = self::categories();
 		require Plugin::dir() . 'templates/admin/content.php';
 	}
 

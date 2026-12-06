@@ -92,19 +92,14 @@ final class Plugin {
 		Devices\Page::register();
 		Follow\Page::register();
 
-		// The WaitCast menu, Settings included; their hooks fire only in
+		// The WaitCast page and its sections; their hooks fire only in
 		// wp-admin, and options.php is an admin request, so the settings
 		// form's save is covered too.
 		if ( is_admin() ) {
+			Admin\Menu::register();
 			Admin\SettingsPage::register();
-			Admin\ContentPage::register();
 			Admin\PanelMessagesForm::register();
 			Admin\ReportsPage::register();
-			Admin\TicketsPage::register();
-			Admin\OverviewPage::register();
-			Admin\LocationsPage::register();
-			Admin\DevicesPage::register();
-			Admin\Documentation::register();
 		}
 
 		// Not behind is_admin(): WordPress also scans for updates from cron.

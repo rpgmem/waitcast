@@ -33,44 +33,13 @@ use WaitCast\Queue\Tickets;
  */
 final class OverviewPage {
 
-	public const SLUG = 'waitcast-overview';
-
 	public const CAPABILITY = Roles::VIEW_REPORTS;
-
-	/**
-	 * Hook the entry on `admin_menu` at 11, after {@see ContentPage} adds the
-	 * WaitCast menu at the default 10; it asks for the first position, so the
-	 * menu's own link opens it. The stylesheet on `admin_enqueue_scripts`.
-	 */
-	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 11 );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add WaitCast → Overview, first in the menu.
-	 */
-	public static function menu(): void {
-		add_submenu_page( ContentPage::SLUG, __( 'WaitCast overview', 'waitcast' ), __( 'Overview', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ), 0 );
-	}
-
-	/**
-	 * The admin stylesheet, on this screen only.
-	 *
-	 * @param string $hook The screen's hook suffix.
-	 */
-	public static function enqueue( string $hook ): void {
-		if ( get_plugin_page_hookname( self::SLUG, ContentPage::SLUG ) !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
-	}
 
 	/**
 	 * The screen's address.
 	 */
 	public static function url(): string {
-		return add_query_arg( array( 'page' => self::SLUG ), admin_url( 'admin.php' ) );
+		return Menu::url( Menu::OVERVIEW );
 	}
 
 	/**
@@ -184,10 +153,10 @@ final class OverviewPage {
 	 */
 	public static function links(): array {
 		$screens = array(
-			array( ContentPage::SLUG, __( 'Content', 'waitcast' ), 'logo' ),
-			array( LocationsPage::SLUG, __( 'Locations', 'waitcast' ), 'map-pin' ),
-			array( DevicesPage::SLUG, __( 'Devices', 'waitcast' ), 'monitor' ),
-			array( ReportsPage::SLUG, __( 'Reports', 'waitcast' ), 'chart' ),
+			array( Menu::CONTENT, __( 'Content', 'waitcast' ), 'logo' ),
+			array( Menu::LOCATIONS, __( 'Locations', 'waitcast' ), 'map-pin' ),
+			array( Menu::DEVICES, __( 'Devices', 'waitcast' ), 'monitor' ),
+			array( Menu::REPORTS, __( 'Reports', 'waitcast' ), 'chart' ),
 		);
 		$links   = array();
 		foreach ( $screens as $screen ) {

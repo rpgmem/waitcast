@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\ContentPage;
 use WaitCast\Admin\TicketsPage;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -282,19 +281,4 @@ final class TicketsPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'name=Nobody', $html );
 	}
 
-	public function test_the_entry_joins_the_waitcast_menu_and_its_style_loads_there_only(): void {
-		global $submenu;
-		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
-		$this->manager();
-		TicketsPage::menu();
-		$entry = array_values( array_filter( $submenu[ ContentPage::SLUG ], static fn( array $item ): bool => TicketsPage::SLUG === $item[2] ) );
-		self::assertCount( 1, $entry );
-		self::assertSame( Roles::VIEW_TICKETS, $entry[0][1] );
-
-		wp_styles()->queue = array();
-		TicketsPage::enqueue( 'toplevel_page_' . ContentPage::SLUG );
-		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
-		TicketsPage::enqueue( get_plugin_page_hookname( TicketsPage::SLUG, ContentPage::SLUG ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-	}
 }

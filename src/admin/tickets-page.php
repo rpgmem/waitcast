@@ -35,8 +35,6 @@ use WaitCast\Queue\TicketService;
  */
 final class TicketsPage {
 
-	public const SLUG = 'waitcast-tickets';
-
 	public const CAPABILITY = Roles::VIEW_TICKETS;
 
 	/**
@@ -48,35 +46,6 @@ final class TicketsPage {
 	 * Tickets a page.
 	 */
 	public const PER_PAGE = 50;
-
-	/**
-	 * Hook the entry on `admin_menu` at 11, with the plugin's other screens
-	 * after {@see ContentPage} adds the menu at 10, and the stylesheet on
-	 * `admin_enqueue_scripts`, at the default priority.
-	 */
-	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 11 );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add WaitCast → Tickets.
-	 */
-	public static function menu(): void {
-		add_submenu_page( ContentPage::SLUG, __( 'Tickets', 'waitcast' ), __( 'Tickets', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
-	}
-
-	/**
-	 * The admin stylesheet, on this screen only.
-	 *
-	 * @param string $hook The screen's hook suffix.
-	 */
-	public static function enqueue( string $hook ): void {
-		if ( get_plugin_page_hookname( self::SLUG, ContentPage::SLUG ) !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
-	}
 
 	/**
 	 * Print the screen.
