@@ -367,7 +367,7 @@ final class LocationsPage {
 	 *
 	 * @param int $location The location.
 	 */
-	private static function deleteLocation( int $location ): ?string {
+	private static function deleteLocation( int $location ): string {
 		Locations::delete( $location );
 		return self::url( 0, '', array( 'done' => 'deleted' ) );
 	}
@@ -455,7 +455,7 @@ final class LocationsPage {
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
 	 */
-	private static function deleteClosure( int $location, array $post ): ?string {
+	private static function deleteClosure( int $location, array $post ): string {
 		$closure = Closures::find( self::int( $post['closure'] ?? 0 ) );
 		if ( null !== $closure && $location === (int) $closure['location_id'] ) {
 			Closures::delete( (int) $closure['id'] );
