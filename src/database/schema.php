@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 2;
+	public const REVISION = 3;
 
 	public const LOCATIONS   = 'waitcast_locations';
 	public const HOURS       = 'waitcast_location_hours';
@@ -207,6 +207,8 @@ paired_by bigint(20) unsigned DEFAULT NULL,
 paired_at bigint(20) unsigned NOT NULL,
 revoked_at bigint(20) unsigned DEFAULT NULL,
 revoked_by bigint(20) unsigned DEFAULT NULL,
+last_seen_at bigint(20) unsigned DEFAULT NULL,
+health text DEFAULT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 KEY next_token_hash (next_token_hash),

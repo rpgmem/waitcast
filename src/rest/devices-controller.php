@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Devices\DeviceAuth;
+use WaitCast\Devices\DeviceHealth;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Devices;
 use WP_Error;
@@ -124,6 +125,16 @@ final class DevicesController {
 		);
 		register_rest_route(
 			self::NAMESPACE,
+			'/devices/health',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'health' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
 			'/devices/me',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
@@ -164,7 +175,13 @@ final class DevicesController {
 	 */
 	public static function listDevices( WP_REST_Request $request ): WP_REST_Response {
 		$equals = isset( $request['location_id'] ) ? array( 'location_id' => (int) $request['location_id'] ) : array();
-		return self::private( array_map( array( Devices::class, 'public' ), Devices::where( $equals ) ) );
+		$now    = time();
+		return self::private(
+			array_map(
+				static fn( array $device ): array => DeviceHealth::describe( $device, $now ),
+				Devices::where( $equals )
+			)
+		);
 	}
 
 	/**
@@ -218,14 +235,35 @@ final class DevicesController {
 	}
 
 	/**
-	 * The device a request's token names. For every device route.
+	 * A device reports its health: version, voice, fullscreen, media cache.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function health( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::device( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$body = $request->get_json_params();
+		return self::withNext( self::private( DeviceHealth::report( $auth['device'], is_array( $body ) ? $body : array(), time() ) ), $auth['next'] );
+	}
+
+	/**
+	 * The device a request's token names, recorded as seen. For every device
+	 * route.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 * @return array{device: Device, next: string|null}|WP_Error
 	 */
 	public static function device( WP_REST_Request $request ): array|WP_Error {
-		return DeviceAuth::authenticate( (string) $request->get_header( DeviceAuth::HEADER ), time() );
+		$now  = time();
+		$auth = DeviceAuth::authenticate( (string) $request->get_header( DeviceAuth::HEADER ), $now );
+		if ( ! $auth instanceof WP_Error ) {
+			DeviceHealth::seen( $auth['device'], $now );
+		}
+		return $auth;
 	}
 
 	/**

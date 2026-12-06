@@ -1,0 +1,154 @@
+<?php
+/**
+ * What a manager learns of a device.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Devices;
+
+use WaitCast\Model\Devices;
+use WaitCast\Plugin;
+use WaitCast\Settings;
+
+/**
+ * When a device was last seen, and what it says about itself.
+ *
+ * A panel asks every two seconds, so writing each request would turn every
+ * poll into a write. "Last seen" is written at most once per
+ * {@see Settings::seenInterval()} (60 seconds to an hour), and a device counts
+ * as online while it was seen within twice that interval, which leaves one
+ * missed write of slack.
+ *
+ * The report holds what the manager can act on and nothing that identifies a
+ * person or a network: the app's version, whether the device has a voice in
+ * the site's language, whether it runs in fullscreen, its media cache and
+ * the items it has not downloaded yet. No address and no user agent.
+ *
+ * @phpstan-import-type Device from Devices
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, pending_items: int|null}
+ */
+final class DeviceHealth {
+
+	public const WARN_OFFLINE        = 'offline';
+	public const WARN_OUTDATED       = 'outdated';
+	public const WARN_NOT_FULLSCREEN = 'not_fullscreen';
+	public const WARN_NO_VOICE       = 'no_voice';
+	public const WARN_PENDING_MEDIA  = 'pending_media';
+
+	/**
+	 * Record that a device was seen, once per interval at most.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @phpstan-param Device $device
+	 * @param int                  $now    Unix UTC timestamp.
+	 */
+	public static function seen( array $device, int $now ): void {
+		$interval = Settings::seenInterval();
+		if ( null !== $device['last_seen_at'] && $now - $device['last_seen_at'] < $interval ) {
+			return;
+		}
+		Devices::seen( $device['id'], $now, $interval );
+	}
+
+	/**
+	 * Store a device's report. An unchanged report inside the interval writes
+	 * nothing, so a device may send it as often as it likes.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @phpstan-param Device $device
+	 * @param array<string, mixed> $input  What the device sent.
+	 * @param int                  $now    Unix UTC timestamp.
+	 * @return Health What was kept.
+	 */
+	public static function report( array $device, array $input, int $now ): array {
+		$health = self::clean( $input );
+		$json   = (string) wp_json_encode( $health );
+		if ( $json !== $device['health'] || null === $device['last_seen_at'] || $now - $device['last_seen_at'] >= Settings::seenInterval() ) {
+			Devices::report( $device['id'], $json, $now );
+		}
+		return $health;
+	}
+
+	/**
+	 * A report with only the fields it may hold, each of its type. A field
+	 * the device did not send, or sent of another type, is null: unknown,
+	 * which raises no warning.
+	 *
+	 * @param array<string, mixed> $input What the device sent.
+	 * @return Health
+	 */
+	public static function clean( array $input ): array {
+		$version = $input['version'] ?? '';
+		return array(
+			'version'       => is_string( $version ) && 1 === preg_match( '/^[0-9A-Za-z.\-]{1,20}$/', $version ) ? $version : '',
+			'voice'         => self::flag( $input['voice'] ?? null ),
+			'fullscreen'    => self::flag( $input['fullscreen'] ?? null ),
+			'cache_bytes'   => self::count( $input['cache_bytes'] ?? null ),
+			'pending_items' => self::count( $input['pending_items'] ?? null ),
+		);
+	}
+
+	/**
+	 * A device as the manager's list shows it: its public fields, when it was
+	 * last seen, whether it is online, its last report and what needs a look.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @param int                  $now    Unix UTC timestamp.
+	 * @return array<string, mixed>
+	 */
+	public static function describe( array $device, int $now ): array {
+		$seen   = isset( $device['last_seen_at'] ) ? (int) $device['last_seen_at'] : null;
+		$online = null !== $seen && $now - $seen <= 2 * Settings::seenInterval();
+		$stored = is_string( $device['health'] ?? null ) ? json_decode( $device['health'], true ) : null;
+		$health = is_array( $stored ) ? self::clean( $stored ) : null;
+
+		$warnings = array();
+		if ( ! $online ) {
+			$warnings[] = self::WARN_OFFLINE;
+		}
+		if ( null !== $health ) {
+			if ( '' !== $health['version'] && Plugin::VERSION !== $health['version'] ) {
+				$warnings[] = self::WARN_OUTDATED;
+			}
+			if ( false === $health['fullscreen'] ) {
+				$warnings[] = self::WARN_NOT_FULLSCREEN;
+			}
+			if ( Devices::KIND_PANEL === ( $device['kind'] ?? '' ) ) {
+				if ( false === $health['voice'] ) {
+					$warnings[] = self::WARN_NO_VOICE;
+				}
+				if ( ( $health['pending_items'] ?? 0 ) > 0 ) {
+					$warnings[] = self::WARN_PENDING_MEDIA;
+				}
+			}
+		}
+
+		return Devices::public( $device ) + array(
+			'last_seen_at' => $seen,
+			'online'       => $online,
+			'health'       => $health,
+			'warnings'     => $warnings,
+		);
+	}
+
+	/**
+	 * A yes/no field, or null when it is not one.
+	 *
+	 * @param mixed $value The value sent.
+	 */
+	private static function flag( mixed $value ): ?bool {
+		return is_bool( $value ) ? $value : null;
+	}
+
+	/**
+	 * A non-negative count, or null when it is not one.
+	 *
+	 * @param mixed $value The value sent.
+	 */
+	private static function count( mixed $value ): ?int {
+		return is_int( $value ) && $value >= 0 ? $value : null;
+	}
+}
