@@ -223,7 +223,7 @@ abstract class TableRepository {
 	protected static function typed( array $raw ): array {
 		$row = array();
 		foreach ( $raw as $column => $value ) {
-			$type = 'id' === $column ? 'int' : ( static::COLUMNS[ $column ]['type'] ?? 'string' );
+			$type = 'id' === $column ? 'int' : ( isset( static::COLUMNS[ $column ] ) ? static::COLUMNS[ $column ]['type'] : 'string' );
 			if ( null === $value ) {
 				$row[ $column ] = null;
 			} elseif ( 'int' === $type ) {
