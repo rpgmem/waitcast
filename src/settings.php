@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string}
  */
 final class Settings {
 
@@ -26,6 +26,12 @@ final class Settings {
 	 * The option holding every setting.
 	 */
 	public const OPTION = 'waitcast_settings';
+
+	/**
+	 * The admin's dark mode: off, on, or following the device (`auto`), as
+	 * Free Form Certificate's setting reads.
+	 */
+	public const DARK_MODES = array( 'off', 'on', 'auto' );
 
 	/**
 	 * Bounds of the device's "last seen" interval, in seconds.
@@ -63,6 +69,7 @@ final class Settings {
 			'call_alone'    => '',
 			'chime'         => '',
 			'post_image'    => 0,
+			'dark_mode'     => 'off',
 		);
 	}
 
@@ -103,7 +110,15 @@ final class Settings {
 			'call_alone'    => Voice::phrase( $values['call_alone'] ?? '' ),
 			'chime'         => Voice::local( $values['chime'] ?? '' ),
 			'post_image'    => self::image( $values['post_image'] ?? 0 ),
+			'dark_mode'     => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
 		);
+	}
+
+	/**
+	 * The admin's own dark mode, one of {@see self::DARK_MODES}.
+	 */
+	public static function darkMode(): string {
+		return self::all()['dark_mode'];
 	}
 
 	/**

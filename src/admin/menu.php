@@ -53,6 +53,8 @@ final class Menu {
 
 	public const MESSAGES = 'messages';
 
+	public const GENERAL = 'general';
+
 	public const ISSUING = 'issuing';
 
 	public const PANELS = 'panels';
@@ -157,6 +159,13 @@ final class Menu {
 				'icon'  => 'megaphone',
 				'cap'   => Roles::MANAGE_CONTENT,
 				'page'  => PanelMessagesForm::class,
+			),
+			self::GENERAL   => array(
+				'group' => 'settings',
+				'label' => __( 'General', 'waitcast' ),
+				'icon'  => 'settings',
+				'cap'   => SettingsPage::CAPABILITY,
+				'page'  => SettingsPage::class,
 			),
 			self::ISSUING   => array(
 				'group' => 'settings',
@@ -280,6 +289,7 @@ final class Menu {
 			return;
 		}
 		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
+		Theme::enqueue();
 		$page = self::page( self::current() );
 		if ( null !== $page && method_exists( $page, 'enqueue' ) ) {
 			$page::enqueue();

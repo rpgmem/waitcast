@@ -68,6 +68,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A note and an optional "Now playing" on the panel's track** (#133). The playlist draws the music icon before the playing track; a panel switch, off by default, leads it with "Now playing:".
 - **A panel says to wait, or to take a ticket, when nobody is being served** (#144). Once every desk has finished its ticket, the last call moves to Previous instead of staying under Now calling for good; the next call brings the panel back.
 - **A web page that refuses to be framed plays as a card** (#140). Saving a page, and the daily job, ask whether another site may frame it; one that refuses shows on panels as its title, picture, description and a QR code, like a post, and the list marks it.
+- **The admin in Free Form Certificate's look, with a dark mode** (#148). Cards, headings, the menu and buttons follow FFC Settings; Settings → General → Dark Mode (Off, On, Auto) turns the screens dark, and FFC's Dark Mode decides while FFC is active. Documentation opens with the plugin's author, repository and licence.
 
 ### Changed
 

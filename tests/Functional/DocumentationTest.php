@@ -97,6 +97,23 @@ final class DocumentationTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '10 minutes', $html );
 	}
 
+	public function test_the_screen_opens_with_the_author_and_the_repository_from_the_header(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$credits = Documentation::credits();
+		self::assertSame( 'https://github.com/rpgmem/waitcast', $credits['plugin_uri'] );
+		self::assertNotSame( '', $credits['author'] );
+		self::assertNotSame( '', $credits['author_uri'] );
+
+		$html  = $this->render();
+		$about = strpos( $html, 'id="waitcast-doc-about"' );
+		self::assertIsInt( $about );
+		self::assertLessThan( strpos( $html, 'id="waitcast-doc-start"' ), $about, 'The card opens the screen.' );
+		self::assertStringContainsString( 'Complete Plugin Documentation', $html );
+		self::assertStringContainsString( '<a href="' . esc_url( $credits['author_uri'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $credits['author'] ) . '</a>', $html );
+		self::assertStringContainsString( '>github.com/rpgmem/waitcast</a>', $html );
+		self::assertStringContainsString( 'AGPLv3', $html );
+	}
+
 	public function test_the_quick_navigation_follows_the_menu_groups(): void {
 		$tree   = Documentation::tree();
 		$topics = array_merge( ...array_column( $tree, 'topics' ) );

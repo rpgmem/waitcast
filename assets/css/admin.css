@@ -2,28 +2,33 @@
  * The WaitCast page, laid out as Free Form Certificate's settings screens:
  * a menu card beside the open section (#125), flat cards with an icon in
  * each heading, and a side column with Save.
- * Colours are tokens, so a later dark mode overrides them only.
+ * Colours, corners and sizes are Free Form Certificate's, measured on its
+ * settings screen; the dark palette at the end redefines colours only.
  */
 
 .waitcast-admin {
 	--wc-admin-surface: #fff;
+	--wc-admin-border: #8e8f91;
 	--wc-admin-line: #dcdcde;
 	--wc-admin-ink: #1d2327;
-	--wc-admin-muted: #50575e;
+	--wc-admin-muted: #646970;
 	--wc-admin-accent: #2271b1;
+	--wc-admin-accent-hover: #135e96;
 	--wc-admin-accent-ink: #fff;
-	--wc-admin-accent-soft: #e6f0f8;
-	--wc-admin-success: #00703c;
-	--wc-admin-success-bg: #edfaef;
-	--wc-admin-warning: #8a4b00;
-	--wc-admin-warning-bg: #fcf9e8;
-	--wc-admin-create: #00703c;
-	--wc-admin-create-ink: #fff;
-	--wc-admin-danger: #b32d2e;
-	--wc-admin-danger-ink: #fff;
-	--wc-admin-caution: #8a4b00;
-	--wc-admin-caution-bg: #fff;
+	--wc-admin-accent-soft: #e7f3ff;
+	--wc-admin-success: #0a5c1a;
+	--wc-admin-success-bg: #e7f5ec;
+	--wc-admin-success-border: #00801e;
+	--wc-admin-warning: #6e4e00;
+	--wc-admin-warning-bg: #fff8e5;
+	--wc-admin-warning-border: #dba617;
+	--wc-admin-danger: #8a2424;
+	--wc-admin-danger-bg: #fcf0f1;
+	--wc-admin-danger-border: #d63638;
 	--wc-admin-code-bg: #f6f7f7;
+	--wc-admin-shadow: 0 1px 1px rgb(0 0 0 / 4%);
+	--wc-admin-track: #f0f0f1;
+	--wc-admin-halo: rgb(34 113 177 / 18%);
 }
 
 .waitcast-admin .waitcast-icon {
@@ -61,16 +66,20 @@
 
 .wc-admin-card {
 	box-sizing: border-box;
-	padding: 16px 20px;
-	border: 1px solid var(--wc-admin-line);
+	padding: 20px;
+	border: 1px solid var(--wc-admin-border);
 	border-radius: 8px;
 	background: var(--wc-admin-surface);
+	box-shadow: var(--wc-admin-shadow);
 	color: var(--wc-admin-ink);
 }
 
 .wc-admin-card h2 {
-	margin: 0 0 12px;
-	font-size: 1.2em;
+	margin: 0 0 16px;
+	padding-bottom: 10px;
+	border-bottom: 1px solid var(--wc-admin-line);
+	font-size: 16px;
+	font-weight: 600;
 }
 
 .wc-admin-card h3 {
@@ -196,14 +205,15 @@
 	align-items: center;
 	justify-content: center;
 	gap: 6px;
-	min-height: 36px;
-	padding: 0 14px;
+	box-sizing: border-box;
+	min-height: 34px;
+	padding: 0 12px;
 	border: 1px solid transparent;
-	border-radius: 6px;
+	border-radius: 8px;
 	font-family: inherit;
 	font-size: 13px;
-	font-weight: 600;
-	line-height: 1;
+	font-weight: 500;
+	line-height: 1.2;
 	text-decoration: none;
 	cursor: pointer;
 }
@@ -213,37 +223,77 @@
 	height: 16px;
 }
 
+.waitcast-admin .wc-btn:focus {
+	box-shadow: none;
+}
+
 .waitcast-admin .wc-btn:focus-visible {
 	outline: 2px solid var(--wc-admin-accent);
 	outline-offset: 2px;
 }
 
-.waitcast-admin .wc-btn-primary {
+/* A link button's colour is restated in every state: core's `a:hover` and
+   `a:focus` outrank a single class and would repaint the label. */
+.waitcast-admin .wc-btn-primary,
+.waitcast-admin .wc-btn-primary:focus,
+.waitcast-admin .wc-btn-primary:active {
 	width: 100%;
 	background: var(--wc-admin-accent);
 	color: var(--wc-admin-accent-ink);
 }
 
-.waitcast-admin .wc-btn-neutral {
+.waitcast-admin .wc-btn-primary:hover {
+	background: var(--wc-admin-accent-hover);
+	color: var(--wc-admin-accent-ink);
+}
+
+.waitcast-admin .wc-btn-neutral,
+.waitcast-admin .wc-btn-neutral:hover,
+.waitcast-admin .wc-btn-neutral:focus,
+.waitcast-admin .wc-btn-neutral:active {
 	border-color: var(--wc-admin-line);
-	background: var(--wc-admin-surface);
+	background: var(--wc-admin-code-bg);
 	color: var(--wc-admin-ink);
 }
 
-.waitcast-admin .wc-btn-create {
-	background: var(--wc-admin-create);
-	color: var(--wc-admin-create-ink);
+.waitcast-admin .wc-btn-neutral:hover {
+	border-color: var(--wc-admin-border);
 }
 
-.waitcast-admin .wc-btn-danger {
-	background: var(--wc-admin-danger);
-	color: var(--wc-admin-danger-ink);
+.waitcast-admin .wc-btn-create,
+.waitcast-admin .wc-btn-create:hover,
+.waitcast-admin .wc-btn-create:focus,
+.waitcast-admin .wc-btn-create:active {
+	background: var(--wc-admin-success-bg);
+	color: var(--wc-admin-success);
 }
 
-.waitcast-admin .wc-btn-caution {
-	border-color: var(--wc-admin-caution);
-	background: var(--wc-admin-caution-bg);
-	color: var(--wc-admin-caution);
+.waitcast-admin .wc-btn-create:hover {
+	border-color: var(--wc-admin-success-border);
+}
+
+.waitcast-admin .wc-btn-caution,
+.waitcast-admin .wc-btn-caution:hover,
+.waitcast-admin .wc-btn-caution:focus,
+.waitcast-admin .wc-btn-caution:active {
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-warning);
+}
+
+.waitcast-admin .wc-btn-caution:hover {
+	border-color: var(--wc-admin-warning-border);
+}
+
+.waitcast-admin .wc-btn-danger,
+.waitcast-admin .wc-btn-danger:hover,
+.waitcast-admin .wc-btn-danger:focus,
+.waitcast-admin .wc-btn-danger:active {
+	background: var(--wc-admin-danger-bg);
+	color: var(--wc-admin-danger);
+}
+
+.waitcast-admin .wc-btn-danger:hover {
+	border-color: var(--wc-admin-danger-border);
 }
 
 .waitcast-admin .wc-btn-primary.wc-btn-inline {
@@ -251,7 +301,7 @@
 }
 
 .waitcast-admin .wc-btn-icon {
-	width: 36px;
+	width: 34px;
 	padding: 0;
 }
 
@@ -548,8 +598,8 @@
 }
 
 .wc-content [aria-invalid="true"] {
-	border-color: var(--wc-admin-danger);
-	box-shadow: 0 0 0 1px var(--wc-admin-danger);
+	border-color: var(--wc-admin-danger-border);
+	box-shadow: 0 0 0 1px var(--wc-admin-danger-border);
 }
 
 /* WaitCast → Locations (#44): a menu card, the tab's cards, a side column. */
@@ -568,9 +618,9 @@
 
 .wc-admin-frame {
 	display: grid;
-	grid-template-columns: 240px minmax(0, 1fr);
+	grid-template-columns: 220px minmax(0, 1fr);
 	align-items: start;
-	gap: 24px;
+	gap: 20px;
 	margin-top: 16px;
 }
 
@@ -580,27 +630,28 @@
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
-	padding: 4px 8px 12px;
+	padding: 6px;
+	box-shadow: none;
 }
 
 .wc-admin-menu-group {
 	margin: 0;
-	padding: 14px 12px 6px;
+	padding: 6px 12px 4px;
 	color: var(--wc-admin-muted);
-	font-size: 12px;
-	font-weight: 600;
-	letter-spacing: 0.08em;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
 	text-transform: uppercase;
 }
 
 .wc-admin-menu a {
 	display: flex;
 	align-items: center;
-	gap: 12px;
-	padding: 9px 12px;
+	gap: 8px;
+	padding: 8px 10px;
 	border-radius: 6px;
 	color: var(--wc-admin-ink);
-	font-size: 14px;
+	font-size: 13px;
 	text-decoration: none;
 }
 
@@ -611,6 +662,7 @@
 .wc-admin-menu a.is-current {
 	background: var(--wc-admin-accent-soft);
 	box-shadow: inset 3px 0 0 var(--wc-admin-accent);
+	color: var(--wc-admin-accent-hover);
 	font-weight: 600;
 }
 
@@ -686,8 +738,8 @@
 
 .wc-location [aria-invalid="true"],
 .wc-locations [aria-invalid="true"] {
-	border-color: var(--wc-admin-danger);
-	box-shadow: 0 0 0 1px var(--wc-admin-danger);
+	border-color: var(--wc-admin-danger-border);
+	box-shadow: 0 0 0 1px var(--wc-admin-danger-border);
 }
 
 .wc-danger-zone {
@@ -1292,3 +1344,186 @@
 	max-width: 40em;
 }
 
+
+/*
+ * A setting with a few values that have no order (Dark Mode): Free Form
+ * Certificate's segmented control. One native radio per segment, so it
+ * posts and works without a script; the chosen one is filled and bold.
+ */
+
+.wc-segmented {
+	display: inline-flex;
+	flex-wrap: wrap;
+	max-width: 100%;
+	box-sizing: border-box;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid var(--wc-admin-border);
+	border-radius: 12px;
+	background: var(--wc-admin-track);
+}
+
+.wc-segmented-option {
+	position: relative;
+	display: flex;
+	cursor: pointer;
+}
+
+.wc-admin-field .wc-segmented-option {
+	margin: 0;
+	font-weight: 400;
+}
+
+.wc-segmented-option input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.wc-segmented-label {
+	padding: 4px 12px;
+	border-radius: 12px;
+	color: var(--wc-admin-ink);
+	font-size: 13px;
+	line-height: 1.4;
+	white-space: nowrap;
+}
+
+.wc-segmented-option:hover input:not(:checked, :disabled) + .wc-segmented-label {
+	background: var(--wc-admin-halo);
+}
+
+.wc-segmented-option input:checked + .wc-segmented-label {
+	background: var(--wc-admin-accent);
+	color: var(--wc-admin-accent-ink);
+	font-weight: 600;
+}
+
+.wc-segmented-option input:focus-visible + .wc-segmented-label {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: 1px;
+}
+
+.wc-segmented-option input:disabled + .wc-segmented-label {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.wc-admin-field legend {
+	margin-bottom: 8px;
+	font-weight: 600;
+}
+
+.wc-segmented + .description {
+	margin-top: 8px;
+}
+
+/*
+ * Dark mode (#148): Free Form Certificate's dark palette. Only colours
+ * change; `wc-admin-dark` is put on <html> by assets/js/admin-dark.js.
+ */
+
+:root.wc-admin-dark {
+	color-scheme: dark;
+}
+
+:root.wc-admin-dark body.wp-admin {
+	background-color: #1d2327;
+	color: #e7e8ea;
+}
+
+:root.wc-admin-dark .waitcast-admin {
+	--wc-admin-surface: #2c3338;
+	--wc-admin-border: #6f7c89;
+	--wc-admin-line: #3c434a;
+	--wc-admin-ink: #e7e8ea;
+	--wc-admin-muted: #a7aaad;
+	--wc-admin-accent: #5dabde;
+	--wc-admin-accent-hover: #7cbde8;
+	--wc-admin-accent-ink: #1d2327;
+	--wc-admin-accent-soft: #1a2f42;
+	--wc-admin-success: #81c784;
+	--wc-admin-success-bg: #1a2e1a;
+	--wc-admin-success-border: #4caf50;
+	--wc-admin-warning: #ffe082;
+	--wc-admin-warning-bg: #332b10;
+	--wc-admin-warning-border: #f0b849;
+	--wc-admin-danger: #ef9a9a;
+	--wc-admin-danger-bg: #2e1515;
+	--wc-admin-danger-border: #e88080;
+	--wc-admin-code-bg: #23282d;
+	--wc-admin-track: #23282d;
+	--wc-admin-halo: rgb(93 171 222 / 22%);
+	--wc-admin-shadow: none;
+
+	color: var(--wc-admin-ink);
+}
+
+/* What core styles inside the page, recoloured with the tokens. */
+:root.wc-admin-dark .waitcast-admin h1,
+:root.wc-admin-dark .waitcast-admin h2,
+:root.wc-admin-dark .waitcast-admin h3,
+:root.wc-admin-dark .waitcast-admin p,
+:root.wc-admin-dark .waitcast-admin label,
+:root.wc-admin-dark .waitcast-admin legend,
+:root.wc-admin-dark .waitcast-admin th,
+:root.wc-admin-dark .waitcast-admin td,
+:root.wc-admin-dark .waitcast-admin dt,
+:root.wc-admin-dark .waitcast-admin dd,
+:root.wc-admin-dark .waitcast-admin li {
+	color: var(--wc-admin-ink);
+}
+
+:root.wc-admin-dark .waitcast-admin .description {
+	color: var(--wc-admin-muted);
+}
+
+:root.wc-admin-dark .waitcast-admin a:not(.wc-btn, .wc-admin-menu a) {
+	color: var(--wc-admin-accent);
+}
+
+:root.wc-admin-dark .waitcast-admin input[type="text"],
+:root.wc-admin-dark .waitcast-admin input[type="number"],
+:root.wc-admin-dark .waitcast-admin input[type="search"],
+:root.wc-admin-dark .waitcast-admin input[type="url"],
+:root.wc-admin-dark .waitcast-admin input[type="email"],
+:root.wc-admin-dark .waitcast-admin input[type="date"],
+:root.wc-admin-dark .waitcast-admin input[type="time"],
+:root.wc-admin-dark .waitcast-admin input[type="checkbox"],
+:root.wc-admin-dark .waitcast-admin input[type="radio"],
+:root.wc-admin-dark .waitcast-admin select,
+:root.wc-admin-dark .waitcast-admin textarea {
+	border-color: var(--wc-admin-border);
+	background-color: var(--wc-admin-code-bg);
+	color: var(--wc-admin-ink);
+}
+
+:root.wc-admin-dark .waitcast-admin .widefat {
+	border-color: var(--wc-admin-line);
+	background: var(--wc-admin-surface);
+}
+
+:root.wc-admin-dark .waitcast-admin .widefat thead th,
+:root.wc-admin-dark .waitcast-admin .widefat thead td,
+:root.wc-admin-dark .waitcast-admin .widefat tfoot th,
+:root.wc-admin-dark .waitcast-admin .widefat td,
+:root.wc-admin-dark .waitcast-admin .widefat th {
+	border-color: var(--wc-admin-line);
+}
+
+:root.wc-admin-dark .waitcast-admin .striped > tbody > :nth-child(odd) {
+	background-color: var(--wc-admin-code-bg);
+}
+
+:root.wc-admin-dark .waitcast-admin .notice {
+	background: var(--wc-admin-surface);
+	color: var(--wc-admin-ink);
+}
+
+:root.wc-admin-dark .waitcast-admin code {
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-ink);
+}

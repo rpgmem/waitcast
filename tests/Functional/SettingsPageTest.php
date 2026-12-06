@@ -71,6 +71,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'call_alone'    => '',
 				'chime'         => '',
 				'post_image'    => 0,
+				'dark_mode'     => 'off',
 			),
 			get_option( Settings::OPTION )
 		);
@@ -99,7 +100,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	public function test_the_screen_prints_the_form_the_card_and_no_secret(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		Settings::update( array( 'seen_interval' => 300, 'issue_rate' => 9 ) );
-		$form = $this->screen();
+		$form = $this->screen( SettingsPage::TAB_DEVICES );
 
 		self::assertStringContainsString( 'action="' . admin_url( 'options.php' ) . '"', $form );
 		self::assertStringContainsString( "name='option_page' value='waitcast'", $form );
@@ -292,9 +293,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	}
 
 	public function test_an_unknown_tab_opens_the_first_one(): void {
-		self::assertSame( SettingsPage::TAB_DEVICES, SettingsPage::tab( 'nope' ) );
-		self::assertSame( SettingsPage::TAB_DEVICES, SettingsPage::tab( null ) );
-		self::assertSame( SettingsPage::TAB_DEVICES, SettingsPage::tab( array( 'key' ) ) );
+		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( 'nope' ) );
+		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( null ) );
+		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( array( 'key' ) ) );
 		self::assertSame( SettingsPage::TAB_KEY, SettingsPage::tab( 'KEY' ), 'sanitize_key lowers the case' );
 	}
 
