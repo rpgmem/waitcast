@@ -460,6 +460,45 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertNotNull( get_post( $this->image ), 'The file stays in the Media Library.' );
 	}
 
+	public function test_a_track_s_name_artist_and_album_are_corrected_in_the_media_library(): void {
+		$music = $this->attachment( 'audio/mpeg', 4 * Media::MB, array( 'length' => 120, 'artist' => 'Band' ) );
+		wp_update_post(
+			array(
+				'ID'         => $music,
+				'post_title' => 'track-01',
+			)
+		);
+		$id    = $this->item( array( 'kind' => 'music', 'attachment_id' => $music ) );
+		$image = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+
+		// A manager who may not edit the file is refused, and nothing is saved.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$listed = $this->call( 'GET', '/content', array( 'location_id' => $this->location ) )->get_data()['items'][0];
+		self::assertSame( array( 'track-01', 'Band', '' ), array( $listed['track_title'], $listed['track_artist'], $listed['track_album'] ) );
+		$refused = $this->call( 'PATCH', '/content/' . $id, array( 'weekdays' => 2, 'track_title' => 'Song' ) );
+		self::assertSame( 403, $refused->get_status() );
+		self::assertSame( ContentItems::EVERY_DAY, ContentItems::find( $id )['weekdays'] ?? null );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$empty = $this->call( 'PATCH', '/content/' . $id, array( 'weekdays' => 2, 'track_title' => '  ' ) );
+		self::assertSame( 400, $empty->get_status() );
+		self::assertSame( 'track_title', $empty->get_data()['data']['column'] );
+		self::assertSame( ContentItems::EVERY_DAY, ContentItems::find( $id )['weekdays'] ?? null, 'A refused name saves nothing.' );
+		self::assertSame( 400, $this->call( 'PATCH', '/content/' . $id, array( 'track_title' => 'Song', 'track_album' => str_repeat( 'a', Media::TRACK_MAX + 1 ) ) )->get_status() );
+		self::assertSame( 400, $this->call( 'PATCH', '/content/' . $image, array( 'track_title' => 'Song' ) )->get_status(), 'Only music has track details.' );
+
+		$saved = $this->call( 'PATCH', '/content/' . $id, array( 'weekdays' => 2, 'track_title' => ' Song <b>(live)</b> ', 'track_artist' => '', 'track_album' => 'Tour' ) );
+		self::assertSame( 200, $saved->get_status(), (string) wp_json_encode( $saved->get_data() ) );
+		self::assertSame( 'Song (live)', $saved->get_data()['track_title'] );
+		self::assertSame( 'Song (live)', get_the_title( $music ), 'The title is the file\'s own.' );
+		self::assertSame( 2, $saved->get_data()['weekdays'] );
+		self::assertSame( array( 'title' => 'Song (live)', 'artist' => '', 'album' => 'Tour' ), Media::track( $music ) );
+		self::assertSame( 120, wp_get_attachment_metadata( $music )['length'], 'The rest of the metadata stays.' );
+
+		$entry = Schedule::manifest( (array) Devices::find( $this->panel ), self::MONDAY )['music'][0];
+		self::assertSame( array( 'Song (live)', '', 'Tour' ), array( $entry['title'], $entry['artist'], $entry['album'] ) );
+	}
+
 	public function test_only_a_content_manager_reaches_the_routes(): void {
 		$id = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		foreach ( array( 0, self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) ) as $user ) {

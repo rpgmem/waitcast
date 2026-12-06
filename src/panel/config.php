@@ -17,7 +17,8 @@ use WP_Error;
 /**
  * How one panel shows the queue (#26): its layout and orientation, its two
  * colours, how many next tickets, whether a name shows, which of the logo,
- * the clock and the playlist show, whether the position dots show on media
+ * the clock show, which of the playing track's name, artist and album the
+ * playlist names (#121), whether the position dots show on media
  * and on posts (#119), which queues of its location, and how many more times
  * a call is spoken (#30).
  *
@@ -28,7 +29,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, playlist: bool, dots_media: bool, dots_posts: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, track_title: bool, track_artist: bool, track_album: bool, dots_media: bool, dots_posts: bool, queues: list<int>}
  */
 final class Config {
 
@@ -53,7 +54,7 @@ final class Config {
 	/**
 	 * The yes/no settings.
 	 */
-	public const SWITCHES = array( 'logo', 'clock', 'playlist', 'dots_media', 'dots_posts' );
+	public const SWITCHES = array( 'logo', 'clock', 'track_title', 'track_artist', 'track_album', 'dots_media', 'dots_posts' );
 
 	public const NEXT_MAX = 10;
 
@@ -80,19 +81,21 @@ final class Config {
 	 */
 	public static function defaults(): array {
 		return array(
-			'layout'      => 'a',
-			'orientation' => 'landscape',
-			'accent'      => self::ACCENT_DEFAULT,
-			'background'  => self::BACKGROUND_DEFAULT,
-			'next_count'  => 3,
-			'repeat'      => 0,
-			'names'       => 'inherit',
-			'logo'        => true,
-			'clock'       => true,
-			'playlist'    => true,
-			'dots_media'  => true,
-			'dots_posts'  => true,
-			'queues'      => array(),
+			'layout'       => 'a',
+			'orientation'  => 'landscape',
+			'accent'       => self::ACCENT_DEFAULT,
+			'background'   => self::BACKGROUND_DEFAULT,
+			'next_count'   => 3,
+			'repeat'       => 0,
+			'names'        => 'inherit',
+			'logo'         => true,
+			'clock'        => true,
+			'track_title'  => true,
+			'track_artist' => true,
+			'track_album'  => false,
+			'dots_media'   => true,
+			'dots_posts'   => true,
+			'queues'       => array(),
 		);
 	}
 
@@ -199,19 +202,21 @@ final class Config {
 		}
 
 		$clean = array(
-			'layout'      => (string) $values['layout'],
-			'orientation' => (string) $values['orientation'],
-			'accent'      => $accent,
-			'background'  => $background,
-			'next_count'  => (int) $values['next_count'],
-			'repeat'      => (int) $values['repeat'],
-			'names'       => (string) $values['names'],
-			'logo'        => $values['logo'],
-			'clock'       => $values['clock'],
-			'playlist'    => $values['playlist'],
-			'dots_media'  => $values['dots_media'],
-			'dots_posts'  => $values['dots_posts'],
-			'queues'      => $queues,
+			'layout'       => (string) $values['layout'],
+			'orientation'  => (string) $values['orientation'],
+			'accent'       => $accent,
+			'background'   => $background,
+			'next_count'   => (int) $values['next_count'],
+			'repeat'       => (int) $values['repeat'],
+			'names'        => (string) $values['names'],
+			'logo'         => $values['logo'],
+			'clock'        => $values['clock'],
+			'track_title'  => $values['track_title'],
+			'track_artist' => $values['track_artist'],
+			'track_album'  => $values['track_album'],
+			'dots_media'   => $values['dots_media'],
+			'dots_posts'   => $values['dots_posts'],
+			'queues'       => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );
 		return $saved instanceof WP_Error ? $saved : $clean;

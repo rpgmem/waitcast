@@ -23,7 +23,8 @@
  * the location's name shows through.
  *
  * The music items play one after another on a loop; the playlist region
- * names the track when the panel's configuration shows it. A call
+ * names the track by what the panel's configuration shows of its name,
+ * artist and album (#121). A call
  * (`waitcast:call`) pauses the music, and the voice finishing
  * (`waitcast:speaking` false), or MUSIC_HOLD at most, resumes it. Sound a
  * browser blocks until someone touches the screen starts at the first touch.
@@ -185,6 +186,7 @@
 		var shown = null;
 		var shownUrl = '';
 		var dots = { media: true, posts: true };
+		var naming = { title: true, artist: true, album: false };
 		var rotation = { index: 0, count: 0 };
 		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
 		var audio = null;
@@ -672,7 +674,7 @@
 				revoke( trackUrl );
 				trackUrl = url;
 				audio.src = url;
-				name( entry.title || '' );
+				name( label( entry ) );
 				if ( ! held && ! quiet ) {
 					play();
 				}
@@ -688,6 +690,24 @@
 			trackUrl = '';
 			track = null;
 			name( '' );
+		}
+
+		/**
+		 * What the playlist says of a track: its name, artist and album, as
+		 * far as the panel's configuration names each and the file has it
+		 * (#121).
+		 *
+		 * @param {Object} entry The track's entry.
+		 * @return {string} The text, empty for nothing.
+		 */
+		function label( entry ) {
+			return [
+				naming.title ? entry.title : '',
+				naming.artist ? entry.artist : '',
+				naming.album ? entry.album : '',
+			].filter( function ( part ) {
+				return !! part;
+			} ).join( ' · ' );
 		}
 
 		function name( title ) {
@@ -856,7 +876,7 @@
 		 * The stage the panel mounted: the media layer, the playlist region
 		 * when its configuration shows it, and where the dots show.
 		 *
-		 * @param {Object} stage `{ media, playlist, dots }`.
+		 * @param {Object} stage `{ media, playlist, dots, track }`.
 		 */
 		function attach( stage ) {
 			var moved = media !== ( stage.media || null );
@@ -864,7 +884,9 @@
 			dots = { media: false !== marks.media, posts: false !== marks.posts };
 			media = stage.media || null;
 			playlist = stage.playlist || null;
-			name( track ? track.title || '' : '' );
+			var says = stage.track || {};
+			naming = { title: false !== says.title, artist: false !== says.artist, album: !! says.album };
+			name( track ? label( track ) : '' );
 			if ( moved ) {
 				shown = null;
 				// Another layout is another content area, which may want

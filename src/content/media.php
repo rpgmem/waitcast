@@ -207,6 +207,79 @@ final class Media {
 	}
 
 	/**
+	 * The longest a track's name, artist or album may be.
+	 */
+	public const TRACK_MAX = 200;
+
+	/**
+	 * A piece of music as the Media Library names it (#121): its title, and
+	 * the artist and album WordPress read from the file or a manager typed.
+	 *
+	 * @param int $attachment Attachment id.
+	 * @return array{title: string, artist: string, album: string}
+	 */
+	public static function track( int $attachment ): array {
+		$meta = wp_get_attachment_metadata( $attachment );
+		$meta = is_array( $meta ) ? $meta : array();
+		return array(
+			'title'  => html_entity_decode( get_the_title( $attachment ), ENT_QUOTES, 'UTF-8' ),
+			'artist' => is_string( $meta['artist'] ?? null ) ? $meta['artist'] : '',
+			'album'  => is_string( $meta['album'] ?? null ) ? $meta['album'] : '',
+		);
+	}
+
+	/**
+	 * A track's name, artist and album as they may be saved: plain text of
+	 * up to TRACK_MAX characters, the name required.
+	 *
+	 * @param string $title  The name.
+	 * @param string $artist The artist.
+	 * @param string $album  The album.
+	 * @return array{title: string, artist: string, album: string}|WP_Error
+	 */
+	public static function cleanTrack( string $title, string $artist, string $album ): array|WP_Error {
+		$values = array(
+			'title'  => sanitize_text_field( $title ),
+			'artist' => sanitize_text_field( $artist ),
+			'album'  => sanitize_text_field( $album ),
+		);
+		foreach ( $values as $key => $value ) {
+			if ( mb_strlen( $value ) > self::TRACK_MAX || ( 'title' === $key && '' === $value ) ) {
+				return new WP_Error( 'waitcast_invalid', __( 'Give the track a name of up to 200 characters; the artist and the album take up to 200 too.', 'waitcast' ), array( 'column' => 'track_' . $key ) );
+			}
+		}
+		return $values;
+	}
+
+	/**
+	 * Correct a track's name, artist and album in the Media Library, where
+	 * every use of the file reads them: the title is the attachment's, the
+	 * artist and album its metadata, the fields WordPress's own edit screen
+	 * writes.
+	 *
+	 * @param int                                                 $attachment Attachment id.
+	 * @param array{title: string, artist: string, album: string} $track   From {@see cleanTrack()}.
+	 */
+	public static function saveTrack( int $attachment, array $track ): true|WP_Error {
+		$done = wp_update_post(
+			array(
+				'ID'         => $attachment,
+				'post_title' => $track['title'],
+			),
+			true
+		);
+		if ( $done instanceof WP_Error ) {
+			return $done;
+		}
+		$meta           = wp_get_attachment_metadata( $attachment );
+		$meta           = is_array( $meta ) ? $meta : array();
+		$meta['artist'] = $track['artist'];
+		$meta['album']  = $track['album'];
+		wp_update_attachment_metadata( $attachment, $meta );
+		return true;
+	}
+
+	/**
 	 * The size of an attachment's file in bytes, 0 when it is gone.
 	 *
 	 * @param int $attachment Attachment id.

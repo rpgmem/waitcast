@@ -58,9 +58,10 @@ const MARKUP = `
 		<strong data-wc-title></strong>
 		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
-		<button type="button" data-wc-toggle aria-expanded="false">Rules</button>
+		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-remove>Remove</button>
 		<form data-wc-rules hidden>
+			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
 			<label data-wc-for="image page post"><input type="number" name="duration"></label>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
 			<label data-wc-for="post" data-wc-latest><input type="number" name="post_count"></label>
@@ -479,6 +480,28 @@ describe( 'an item', () => {
 
 		await screen.choose( 2 );
 		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-panels-field]' ).hidden ).toBe( true );
+	} );
+
+	it( 'edits a track\'s name, artist and album with its rules, and names the artist in the list', async () => {
+		const list = [ item( 4, 'music', { title: 'Song', track_title: 'Song', track_artist: 'Band', track_album: '' } ), item( 1, 'image' ) ];
+		const { screen, fetch } = setup( { list } );
+		await screen.start();
+		const [ track ] = rows( 'music' );
+		const [ image ] = rows( 'screen' );
+		expect( track.querySelector( '[data-wc-title]' ).textContent ).toBe( 'Song · Band' );
+		expect( track.querySelector( '[data-wc-label="music"]' ).hidden ).toBe( false );
+		expect( track.querySelector( '[data-wc-label="rules"]' ).hidden ).toBe( true );
+		expect( image.querySelector( '[data-wc-label="music"]' ).hidden ).toBe( true );
+		expect( image.querySelector( '[name="track_title"]' ).disabled ).toBe( true );
+		const form = track.querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'track_artist' ).value ).toBe( 'Band' );
+		form.elements.namedItem( 'track_title' ).value = ' Song (live) ';
+		form.elements.namedItem( 'track_album' ).value = 'Tour';
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4' );
+		expect( fetch.body( 1 ) ).toMatchObject( { track_title: 'Song (live)', track_artist: 'Band', track_album: 'Tour' } );
+		expect( fetch.body( 1 ) ).not.toHaveProperty( 'duration' );
 	} );
 
 	it( 'saves its rules, and marks the field a refusal names', async () => {

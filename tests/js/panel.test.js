@@ -48,7 +48,9 @@ function options( extra ) {
 		show_name: false,
 		logo: true,
 		clock: true,
-		playlist: true,
+		track_title: true,
+		track_artist: true,
+		track_album: false,
 		queues: [],
 	}, extra || {} );
 }
@@ -174,23 +176,29 @@ describe( 'the panel', () => {
 		panel.draw( board() );
 		expect( heard ).toHaveBeenCalledTimes( 1 );
 
-		// The configuration hides the playlist: the region hides and is not handed over.
+		// The configuration names nothing of the track: the region hides and is not handed over.
 		q( '[data-waitcast-panel="playlist"]' ).hidden = false;
-		panel.draw( board( { config: options( { playlist: false } ) } ) );
+		panel.draw( board( { config: options( { track_title: false, track_artist: false } ) } ) );
 		expect( heard ).toHaveBeenCalledTimes( 2 );
 		expect( heard.mock.calls[ 1 ][ 0 ].playlist ).toBe( null );
 		expect( q( '[data-waitcast-panel="playlist"]' ).hidden ).toBe( true );
 
 		// A new layout is a new stage.
-		panel.draw( board( { config: options( { layout: 'b', playlist: false } ) } ) );
+		panel.draw( board( { config: options( { layout: 'b', track_title: false, track_artist: false } ) } ) );
 		expect( heard ).toHaveBeenCalledTimes( 3 );
 		expect( heard.mock.calls[ 2 ][ 0 ].media ).toBe( q( '.layout-b [data-waitcast-media]' ) );
 
 		// The dots are on until the configuration turns one off, which is a new stage too (#119).
 		expect( heard.mock.calls[ 2 ][ 0 ].dots ).toEqual( { media: true, posts: true } );
-		panel.draw( board( { config: options( { layout: 'b', playlist: false, dots_posts: false } ) } ) );
+		panel.draw( board( { config: options( { layout: 'b', track_title: false, track_artist: false, dots_posts: false } ) } ) );
 		expect( heard ).toHaveBeenCalledTimes( 4 );
 		expect( heard.mock.calls[ 3 ][ 0 ].dots ).toEqual( { media: true, posts: false } );
+
+		// The album alone keeps the playlist, and says what to name (#121).
+		panel.draw( board( { config: options( { layout: 'b', track_title: false, track_artist: false, track_album: true, dots_posts: false } ) } ) );
+		expect( heard ).toHaveBeenCalledTimes( 5 );
+		expect( heard.mock.calls[ 4 ][ 0 ].playlist ).toBe( q( '.layout-b [data-waitcast-panel="playlist"]' ) );
+		expect( heard.mock.calls[ 4 ][ 0 ].track ).toEqual( { title: false, artist: false, album: true } );
 	} );
 
 	it( 'puts a value in as text, never as markup', async () => {

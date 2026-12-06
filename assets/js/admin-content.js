@@ -145,6 +145,12 @@
 		if ( 'post' === kind ) {
 			Object.assign( data, postFields( form ) );
 		}
+		if ( 'music' === kind ) {
+			// Saved to the file in the Media Library (#121).
+			data.track_title = value( 'track_title' );
+			data.track_artist = value( 'track_artist' );
+			data.track_album = value( 'track_album' );
+		}
 		return data;
 	}
 
@@ -309,7 +315,10 @@
 			li.querySelectorAll( '[data-wc-kind]' ).forEach( function ( el ) {
 				el.hidden = el.getAttribute( 'data-wc-kind' ) !== item.kind;
 			} );
-			li.querySelector( '[data-wc-title]' ).textContent = item.title || item.url || '';
+			li.querySelector( '[data-wc-title]' ).textContent = [ item.title || item.url || '', item.track_artist || '' ].filter( Boolean ).join( ' · ' );
+			li.querySelectorAll( '[data-wc-label]' ).forEach( function ( el ) {
+				el.hidden = ( 'music' === item.kind ) !== ( 'music' === el.getAttribute( 'data-wc-label' ) );
+			} );
 			var seconds = li.querySelector( '[data-wc-seconds]' );
 			seconds.textContent = seconds.textContent.trim().replace( '{{seconds}}', String( item.seconds ) );
 			var bytes = li.querySelector( '[data-wc-size]' );
@@ -357,6 +366,9 @@
 				}
 			};
 			set( 'duration', item.duration );
+			set( 'track_title', item.track_title );
+			set( 'track_artist', item.track_artist );
+			set( 'track_album', item.track_album );
 			set( 'reload', item.reload || 0 );
 			set( 'starts_on', item.starts_on );
 			set( 'ends_on', item.ends_on );

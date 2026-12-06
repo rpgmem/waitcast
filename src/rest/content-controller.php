@@ -176,15 +176,53 @@ final class ContentController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function change( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$id = (int) $request['id'];
-		if ( null === ContentItems::find( $id ) ) {
+		$id   = (int) $request['id'];
+		$item = ContentItems::find( $id );
+		if ( null === $item ) {
 			return self::missing();
+		}
+		$track = self::trackFields( $request, $item );
+		if ( $track instanceof WP_Error ) {
+			return $track;
 		}
 		$done = ContentItems::update( $id, self::fields( $request ) );
 		if ( $done instanceof WP_Error ) {
 			return DevicesController::badRequest( $done );
 		}
+		if ( null !== $track ) {
+			$saved = Media::saveTrack( (int) $item['attachment_id'], $track );
+			if ( $saved instanceof WP_Error ) {
+				return DevicesController::badRequest( $saved );
+			}
+		}
 		return DevicesController::private( self::framing( self::describe( (array) ContentItems::find( $id ) ) ) );
+	}
+
+	/**
+	 * A music item's corrected name, artist and album, when the request
+	 * carries `track_title` (#121): null when it does not; an error when
+	 * the item is not music, or the manager may not edit the file, since
+	 * the change is the Media Library's and shows wherever the file is used.
+	 * Checked before anything is saved, so a refused name saves nothing.
+	 *
+	 * @param WP_REST_Request      $request The request.
+	 * @param array<string, mixed> $item    The item.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 * @return array{title: string, artist: string, album: string}|WP_Error|null
+	 */
+	private static function trackFields( WP_REST_Request $request, array $item ): array|WP_Error|null {
+		if ( ! $request->has_param( 'track_title' ) ) {
+			return null;
+		}
+		if ( ContentItems::KIND_MUSIC !== $item['kind'] ) {
+			return DevicesController::badRequest( new WP_Error( 'waitcast_invalid', __( 'Only a piece of music has a track name, artist and album.', 'waitcast' ), array( 'column' => 'track_title' ) ) );
+		}
+		if ( ! current_user_can( 'edit_post', (int) $item['attachment_id'] ) ) {
+			return new WP_Error( 'waitcast_forbidden', __( 'You may not edit this file in the Media Library.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		$text  = static fn( string $key ): string => is_scalar( $request[ $key ] ) ? (string) $request[ $key ] : '';
+		$clean = Media::cleanTrack( $text( 'track_title' ), $text( 'track_artist' ), $text( 'track_album' ) );
+		return $clean instanceof WP_Error ? DevicesController::badRequest( $clean ) : $clean;
 	}
 
 	/**
@@ -265,6 +303,14 @@ final class ContentController {
 	 */
 	private static function describe( array $item ): array {
 		$attachment = null === $item['attachment_id'] ? 0 : (int) $item['attachment_id'];
+		if ( ContentItems::KIND_MUSIC === $item['kind'] && $attachment > 0 ) {
+			$track = Media::track( $attachment );
+			$item += array(
+				'track_title'  => $track['title'],
+				'track_artist' => $track['artist'],
+				'track_album'  => $track['album'],
+			);
+		}
 		return $item + array(
 			'title'   => ContentItems::KIND_POST === $item['kind'] ? self::postsTitle( $item ) : ( $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'] ),
 			'mime'    => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
