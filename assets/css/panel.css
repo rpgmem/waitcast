@@ -415,6 +415,18 @@
 	margin-left: auto;
 }
 
+/* Standing, the call and the bar stack below the content: side by side,
+   the call took the width and pushed the bar off the screen. */
+.is-portrait .wc-panel-b {
+	grid-template-rows: minmax(0, 1fr) auto auto;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.is-portrait .wc-panel-b > .wc-panel-call {
+	justify-content: center;
+	margin: var(--wc-p-gap) var(--wc-p-gap) 0;
+}
+
 .wc-panel.is-calling .wc-panel-b > .wc-panel-call {
 	z-index: 3;
 	flex-direction: column;
@@ -431,6 +443,10 @@
 
 .wc-panel.is-calling .wc-panel-b .wc-panel-ticket {
 	font-size: calc(var(--wc-p-unit) * 24);
+}
+
+.wc-panel.is-portrait.is-calling .wc-panel-b .wc-panel-ticket {
+	font-size: calc(var(--wc-p-unit) * 16);
 }
 
 .wc-panel.is-calling .wc-panel-b .wc-panel-call .wc-panel-counter {
@@ -509,7 +525,11 @@
 
 .wc-panel-c .wc-panel-call {
 	flex-direction: row;
-	gap: var(--wc-p-gap);
+	flex-wrap: wrap;
+	justify-content: center;
+	max-width: 100%;
+	min-width: 0;
+	gap: 0 var(--wc-p-gap);
 }
 
 .wc-panel-c .wc-panel-ticket {
