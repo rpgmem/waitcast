@@ -78,6 +78,46 @@ final class IssuerController {
 				),
 			)
 		);
+		$code = array(
+			'type'      => 'string',
+			'minLength' => 1,
+			'maxLength' => 500,
+			'required'  => true,
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/booking',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'booking' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array( 'code' => $code ),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/booking/ticket',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'issueBooking' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'code'    => $code,
+					'service' => array(
+						'type'     => 'integer',
+						'minimum'  => 1,
+						'required' => true,
+					),
+					'type'    => array(
+						'type'     => 'string',
+						'enum'     => array( TicketService::TYPE_GENERAL, TicketService::TYPE_PRIORITY ),
+						'required' => true,
+					),
+				),
+			)
+		);
 	}
 
 	/**
@@ -106,6 +146,43 @@ final class IssuerController {
 			return $auth;
 		}
 		$ticket = Issuer::issue( $auth['device'], (int) $request['service'], (string) $request['type'], (string) $request['name'], time() );
+		if ( $ticket instanceof WP_Error ) {
+			return $ticket;
+		}
+		return DevicesController::withNext( self::private( $ticket, 201 ), $auth['next'] );
+	}
+
+	/**
+	 * Read a booking's code (#56). A POST, so the code stays out of the
+	 * address and every log that keeps one.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function booking( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$booking = Issuer::booking( $auth['device'], (string) $request['code'], time() );
+		if ( $booking instanceof WP_Error ) {
+			return $booking;
+		}
+		return DevicesController::withNext( self::private( $booking ), $auth['next'] );
+	}
+
+	/**
+	 * Issue the ticket of a booking.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function issueBooking( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$ticket = Issuer::issueBooking( $auth['device'], (string) $request['code'], (int) $request['service'], (string) $request['type'], time() );
 		if ( $ticket instanceof WP_Error ) {
 			return $ticket;
 		}

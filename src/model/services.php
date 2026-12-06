@@ -23,39 +23,46 @@ final class Services extends TableRepository {
 	protected const TABLE = Schema::SERVICES;
 
 	protected const COLUMNS = array(
-		'location_id'     => array(
+		'location_id'      => array(
 			'type' => 'int',
 			'ref'  => Locations::class,
 		),
-		'queue_id'        => array(
+		'queue_id'         => array(
 			'type' => 'int',
 			'ref'  => Queues::class,
 		),
-		'name'            => array(
+		'name'             => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'prefix_general'  => array(
+		'prefix_general'   => array(
 			'type'    => 'string',
 			'max'     => 3,
 			'pattern' => '/^[A-Z]{1,3}$/',
 			'default' => 'A',
 		),
-		'prefix_priority' => array(
+		'prefix_priority'  => array(
 			'type'    => 'string',
 			'max'     => 3,
 			'pattern' => '/^[A-Z]{1,3}$/',
 			'default' => 'P',
 		),
-		'position'        => array(
+		'position'         => array(
 			'type'    => 'int',
 			'range'   => array( 0, 65535 ),
 			'default' => 0,
 		),
-		'active'          => array(
+		'active'           => array(
 			'type'    => 'bool',
 			'default' => true,
+		),
+		// A booking source's calendar, `<source>:<calendar>` (#56), or ''.
+		'booking_calendar' => array(
+			'type'    => 'string',
+			'max'     => 61,
+			'pattern' => '/^(?:[a-z0-9_]{1,20}:[A-Za-z0-9_-]{1,40})?$/',
+			'default' => '',
 		),
 	);
 

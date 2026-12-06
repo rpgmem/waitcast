@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Admin;
 
+use WaitCast\Bookings\Sources;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Queues;
@@ -31,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
  * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<ServiceView>}
- * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool}
+ * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string}
  * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string}
  */
 final class LocationStructure {
@@ -82,13 +83,14 @@ final class LocationStructure {
 			$id    = (int) $row['id'];
 			$input = is_array( $posted_services[ $id ] ?? null ) ? $posted_services[ $id ] : null;
 			$view  = array(
-				'id'              => $id,
-				'name'            => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
-				'queue_id'        => null !== $input ? LocationsPage::int( $input['queue_id'] ?? 0 ) : (int) $row['queue_id'],
-				'prefix_general'  => null !== $input ? LocationsPage::text( $input['prefix_general'] ?? '' ) : (string) $row['prefix_general'],
-				'prefix_priority' => null !== $input ? LocationsPage::text( $input['prefix_priority'] ?? '' ) : (string) $row['prefix_priority'],
-				'position'        => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
-				'active'          => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
+				'id'               => $id,
+				'name'             => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
+				'queue_id'         => null !== $input ? LocationsPage::int( $input['queue_id'] ?? 0 ) : (int) $row['queue_id'],
+				'prefix_general'   => null !== $input ? LocationsPage::text( $input['prefix_general'] ?? '' ) : (string) $row['prefix_general'],
+				'prefix_priority'  => null !== $input ? LocationsPage::text( $input['prefix_priority'] ?? '' ) : (string) $row['prefix_priority'],
+				'position'         => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
+				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
+				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
 			);
 			// A refused move shows the service under the queue it was stored in.
 			$services[ (int) $row['queue_id'] ][] = $view;
@@ -163,6 +165,31 @@ final class LocationStructure {
 	}
 
 	/**
+	 * The calendars a service may be linked to (#56): every registered
+	 * source's, and a link stored on a service of this location whose
+	 * calendar is no longer offered, so saving the form does not drop it
+	 * unseen. Empty while no source is registered and no link is stored,
+	 * which hides the column.
+	 *
+	 * @param array<int, mixed> $queues The location's queues, as the form shows them.
+	 * @phpstan-param list<QueueView> $queues
+	 * @return array<string, string> `<source>:<calendar>` => label.
+	 */
+	public static function calendars( array $queues ): array {
+		$calendars = Sources::calendars();
+		foreach ( $queues as $queue ) {
+			foreach ( $queue['services'] as $service ) {
+				$link = $service['booking_calendar'];
+				if ( '' !== $link && ! isset( $calendars[ $link ] ) ) {
+					/* translators: %s: a stored link to a booking calendar, such as "ffc:12". */
+					$calendars[ $link ] = sprintf( __( 'No longer offered (%s)', 'waitcast' ), $link );
+				}
+			}
+		}
+		return $calendars;
+	}
+
+	/**
 	 * The reason a column was refused, as a person reads it.
 	 *
 	 * @param WP_Error $error The model's error.
@@ -177,6 +204,7 @@ final class LocationStructure {
 			'prefix_general', 'prefix_priority' => __( 'Use one to three letters, A to Z.', 'waitcast' ),
 			'queue_id'                          => __( 'Choose one of this location\'s queues.', 'waitcast' ),
 			'service_id'                        => __( 'Choose one of this location\'s services.', 'waitcast' ),
+			'booking_calendar'                  => __( 'Choose one of the listed calendars.', 'waitcast' ),
 			default                             => __( 'Choose one of the options.', 'waitcast' ),
 		};
 	}
@@ -216,22 +244,25 @@ final class LocationStructure {
 			if ( ! is_array( $input ) ) {
 				continue;
 			}
-			self::record(
-				'service',
-				(int) $row['id'],
-				Services::update(
-					(int) $row['id'],
-					array(
-						'name'            => LocationsPage::text( $input['name'] ?? '' ),
-						'queue_id'        => LocationsPage::text( $input['queue_id'] ?? '' ),
-						'prefix_general'  => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
-						'prefix_priority' => strtoupper( LocationsPage::text( $input['prefix_priority'] ?? '' ) ),
-						'position'        => LocationsPage::text( $input['position'] ?? '' ),
-						'active'          => ! empty( $input['active'] ),
-					)
-				),
-				$errors
+			$data = array(
+				'name'            => LocationsPage::text( $input['name'] ?? '' ),
+				'queue_id'        => LocationsPage::text( $input['queue_id'] ?? '' ),
+				'prefix_general'  => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
+				'prefix_priority' => strtoupper( LocationsPage::text( $input['prefix_priority'] ?? '' ) ),
+				'position'        => LocationsPage::text( $input['position'] ?? '' ),
+				'active'          => ! empty( $input['active'] ),
 			);
+			// The select is printed only while a source offers calendars; a
+			// form without it keeps the stored link.
+			if ( isset( $input['booking_calendar'] ) ) {
+				$calendar = LocationsPage::text( $input['booking_calendar'] );
+				if ( '' !== $calendar && $calendar !== $row['booking_calendar'] && ! isset( Sources::calendars()[ $calendar ] ) ) {
+					$errors[ 'service.' . (int) $row['id'] . '.booking_calendar' ] = __( 'Choose one of the listed calendars.', 'waitcast' );
+					continue;
+				}
+				$data['booking_calendar'] = $calendar;
+			}
+			self::record( 'service', (int) $row['id'], Services::update( (int) $row['id'], $data ), $errors );
 		}
 		return array() === $errors ? LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'queues' ) ) : null;
 	}

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Queue;
 
+use WaitCast\Bookings\Sources;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
@@ -194,7 +195,9 @@ final class TicketService {
 	}
 
 	/**
-	 * Finish the ticket a desk is serving.
+	 * Finish the ticket a desk is serving. A ticket born from a booking tells
+	 * its source the person was served, once: only the call that moves the
+	 * ticket out of `called` reaches it.
 	 *
 	 * @param int      $ticket Ticket id.
 	 * @param int      $desk   Desk id.
@@ -202,7 +205,11 @@ final class TicketService {
 	 * @return Ticket|WP_Error
 	 */
 	public static function finish( int $ticket, int $desk, ?int $now = null ): array|WP_Error {
-		return self::close( $ticket, $desk, self::STATUS_FINISHED, $now ?? time() );
+		$closed = self::close( $ticket, $desk, self::STATUS_FINISHED, $now ?? time() );
+		if ( ! $closed instanceof WP_Error && self::SOURCE_BOOKING === $closed['source'] ) {
+			Sources::attended( (string) $closed['source_ref'] );
+		}
+		return $closed;
 	}
 
 	/**

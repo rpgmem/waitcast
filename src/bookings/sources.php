@@ -1,0 +1,251 @@
+<?php
+/**
+ * Booking sources.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Bookings;
+
+use Throwable;
+use WP_Error;
+
+/**
+ * The plugins that hold bookings a ticket can be born from (#56).
+ *
+ * Free Form Certificate is the first; WaitCast names none and requires none.
+ * A producer registers on an action, and needs no `function_exists()`:
+ * without WaitCast the action never fires.
+ *
+ *     add_action( 'waitcast_register_booking_sources', static function ( $sources, int $api ): void {
+ *         if ( 1 !== $api ) {
+ *             return;
+ *         }
+ *         $sources->add( 'ffc', array(
+ *             'label'     => 'Free Form Certificate',
+ *             'calendars' => array( My\Bookings::class, 'calendars' ),
+ *             'resolve'   => array( My\Bookings::class, 'resolve' ),
+ *             'attended'  => array( My\Bookings::class, 'attended' ),
+ *         ) );
+ *     }, 10, 2 );
+ *
+ * - `calendars()` returns calendar id => name, offered beside each service.
+ * - `resolve( string $scanned, int $now )` returns null when the scanned
+ *   text is not the source's, a WP_Error whose message the issuer shows
+ *   when it is but cannot be used, or the booking:
+ *   `array{ref: string, name: string, calendar: string, day: string}`,
+ *   `day` being `Y-m-d` in the site's timezone.
+ * - `attended( string $ref )` is told when the ticket born from the
+ *   booking is finished.
+ *
+ * The contract is documented in docs/bookings.md.
+ *
+ * @phpstan-type Source array{id: string, label: string, calendars: callable, resolve: callable, attended: callable}
+ * @phpstan-type Booking array{source: string, ref: string, name: string, calendar: string, day: string}
+ */
+final class Sources {
+
+	/**
+	 * The contract's version, passed as the action's second argument. Raised
+	 * only when a change would break a producer written for the previous one.
+	 */
+	public const API_VERSION = 1;
+
+	/**
+	 * The action producers register on.
+	 */
+	public const ACTION = 'waitcast_register_booking_sources';
+
+	/**
+	 * A source's id: what a service's link and a ticket's reference start
+	 * with.
+	 */
+	public const ID_PATTERN = '/^[a-z0-9_]{1,20}$/';
+
+	/**
+	 * A calendar id or a booking reference, as stored.
+	 */
+	public const REF_PATTERN = '/^[A-Za-z0-9_-]{1,40}$/';
+
+	/**
+	 * The registered sources, once the action has run.
+	 *
+	 * @var array<string, Source>|null
+	 */
+	private static ?array $sources = null;
+
+	/**
+	 * The registry handed to the action; only the action builds one.
+	 *
+	 * @var array<string, Source>
+	 */
+	private array $added = array();
+
+	/**
+	 * Only {@see self::all()} builds the registry it hands the action.
+	 */
+	private function __construct() {}
+
+	/**
+	 * Register a source. A malformed one, or a second source under an id
+	 * already taken, is ignored.
+	 *
+	 * @param string               $id     The source's id.
+	 * @param array<string, mixed> $source Its label and callables.
+	 * @return bool Whether it was registered.
+	 */
+	public function add( string $id, array $source ): bool {
+		if ( 1 !== preg_match( self::ID_PATTERN, $id ) || isset( $this->added[ $id ] ) ) {
+			return false;
+		}
+		$label = is_string( $source['label'] ?? null ) ? trim( $source['label'] ) : '';
+		foreach ( array( 'calendars', 'resolve', 'attended' ) as $key ) {
+			if ( ! is_callable( $source[ $key ] ?? null ) ) {
+				return false;
+			}
+		}
+		if ( '' === $label ) {
+			return false;
+		}
+		$this->added[ $id ] = array(
+			'id'        => $id,
+			'label'     => $label,
+			'calendars' => $source['calendars'],
+			'resolve'   => $source['resolve'],
+			'attended'  => $source['attended'],
+		);
+		return true;
+	}
+
+	/**
+	 * Every registered source, the action run on the first call.
+	 *
+	 * @return array<string, Source>
+	 */
+	public static function all(): array {
+		if ( null === self::$sources ) {
+			$registry = new self();
+			do_action( 'waitcast_register_booking_sources', $registry, self::API_VERSION );
+			self::$sources = $registry->added;
+		}
+		return self::$sources;
+	}
+
+	/**
+	 * Forget the registered sources, so the action runs again. For tests.
+	 */
+	public static function reset(): void {
+		self::$sources = null;
+	}
+
+	/**
+	 * Every source's calendars, `<source>:<calendar>` => "Source: name". A
+	 * source that fails or answers nothing usable adds none.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function calendars(): array {
+		$calendars = array();
+		foreach ( self::all() as $id => $source ) {
+			try {
+				$listed = call_user_func( $source['calendars'] );
+			} catch ( Throwable $e ) {
+				continue;
+			}
+			foreach ( is_array( $listed ) ? $listed : array() as $calendar => $name ) {
+				$calendar = (string) $calendar;
+				if ( 1 === preg_match( self::REF_PATTERN, $calendar ) && is_string( $name ) && '' !== trim( $name ) ) {
+					/* translators: 1: a booking source, such as a plugin's name, 2: one of its calendars. */
+					$calendars[ $id . ':' . $calendar ] = sprintf( __( '%1$s: %2$s', 'waitcast' ), $source['label'], trim( wp_strip_all_tags( $name ) ) );
+				}
+			}
+		}
+		return $calendars;
+	}
+
+	/**
+	 * The booking a scanned text names, asking each source in turn until one
+	 * claims it.
+	 *
+	 * @param string $scanned The text read from the code.
+	 * @param int    $now     The moment, Unix UTC seconds.
+	 * @return Booking|WP_Error
+	 */
+	public static function resolve( string $scanned, int $now ): array|WP_Error {
+		$scanned = trim( $scanned );
+		if ( '' !== $scanned ) {
+			foreach ( self::all() as $id => $source ) {
+				try {
+					$found = call_user_func( $source['resolve'], $scanned, $now );
+				} catch ( Throwable $e ) {
+					return new WP_Error( 'waitcast_booking_failed', __( 'This booking could not be read now. Take a ticket without it.', 'waitcast' ), array( 'status' => 400 ) );
+				}
+				if ( null === $found ) {
+					continue;
+				}
+				if ( $found instanceof WP_Error ) {
+					return new WP_Error( 'waitcast_booking_refused', $found->get_error_message(), array( 'status' => 400 ) );
+				}
+				$booking = self::booking( $id, $found );
+				if ( null === $booking ) {
+					return new WP_Error( 'waitcast_booking_failed', __( 'This booking could not be read now. Take a ticket without it.', 'waitcast' ), array( 'status' => 400 ) );
+				}
+				return $booking;
+			}
+		}
+		return new WP_Error( 'waitcast_booking_unknown', __( 'This code is not a booking. Take a ticket without it.', 'waitcast' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * A source's answer checked, or null when it is not a booking.
+	 *
+	 * @param string $source Its id.
+	 * @param mixed  $found  What it answered.
+	 * @return Booking|null
+	 */
+	private static function booking( string $source, mixed $found ): ?array {
+		if ( ! is_array( $found ) ) {
+			return null;
+		}
+		$ref      = is_scalar( $found['ref'] ?? null ) ? (string) $found['ref'] : '';
+		$calendar = is_scalar( $found['calendar'] ?? null ) ? (string) $found['calendar'] : '';
+		$name     = is_string( $found['name'] ?? null ) ? trim( sanitize_text_field( $found['name'] ) ) : '';
+		$day      = is_string( $found['day'] ?? null ) ? $found['day'] : '';
+		$date     = \DateTimeImmutable::createFromFormat( '!Y-m-d', $day );
+		if ( 1 !== preg_match( self::REF_PATTERN, $ref ) || 1 !== preg_match( self::REF_PATTERN, $calendar ) || '' === $name || false === $date || $date->format( 'Y-m-d' ) !== $day ) {
+			return null;
+		}
+		return array(
+			'source'   => $source,
+			'ref'      => $ref,
+			'name'     => $name,
+			'calendar' => $calendar,
+			'day'      => $day,
+		);
+	}
+
+	/**
+	 * Tell a ticket's source that the person was served. A ticket not born
+	 * from a booking, an unknown source and a failing one are left alone:
+	 * the ticket is finished either way.
+	 *
+	 * @param string $source_ref The ticket's `source_ref`, `<source>:<ref>`.
+	 */
+	public static function attended( string $source_ref ): void {
+		$parts = explode( ':', $source_ref, 2 );
+		if ( 2 !== count( $parts ) || 1 !== preg_match( self::REF_PATTERN, $parts[1] ) ) {
+			return;
+		}
+		$source = self::all()[ $parts[0] ] ?? null;
+		if ( null === $source ) {
+			return;
+		}
+		try {
+			call_user_func( $source['attended'], $parts[1] );
+		} catch ( Throwable $e ) {
+			return;
+		}
+	}
+}
