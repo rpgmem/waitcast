@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 16:53+0000\n"
+"POT-Creation-Date: 2026-12-06 17:20+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -21,11 +21,11 @@ msgid "WaitCast"
 msgstr "WaitCast"
 
 #: src/admin/content-page.php:57 src/admin/documentation.php:132
-#: src/admin/overview-page.php:187 templates/admin/content.php:38
+#: src/admin/overview-page.php:187 templates/admin/content.php:41
 msgid "Content"
 msgstr "Conteúdo"
 
-#: src/admin/content-page.php:128
+#: src/admin/content-page.php:128 src/admin/panel-messages-form.php:133
 msgid "You do not have permission to manage content."
 msgstr "Você não tem permissão para gerenciar o conteúdo."
 
@@ -352,6 +352,14 @@ msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] "%1$s: %2$d dispositivo precisa de atenção."
 msgstr[1] "%1$s: %2$d dispositivos precisam de atenção."
 
+#: src/admin/panel-messages-form.php:91
+msgid "Sent. The panels show it within a few seconds."
+msgstr "Enviada. Os painéis a mostram em poucos segundos."
+
+#: src/admin/panel-messages-form.php:92
+msgid "The message left the panel."
+msgstr "A mensagem saiu do painel."
+
 #: src/admin/panel-settings.php:142
 msgid "A: the tickets in a strip beside the content"
 msgstr "A: as senhas numa faixa ao lado do conteúdo"
@@ -394,7 +402,7 @@ msgstr "Marque só filas do local deste painel."
 msgid "Day"
 msgstr "Dia"
 
-#: src/admin/reports-page.php:129 templates/admin/content.php:99
+#: src/admin/reports-page.php:129 templates/admin/content.php:102
 #: templates/admin/devices.php:101 templates/admin/devices.php:129
 #: templates/admin/devices.php:242 templates/admin/locations.php:53
 #: templates/admin/overview.php:53 templates/admin/reports.php:69
@@ -905,18 +913,18 @@ msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou deslig
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
-#: src/panel/board.php:153
+#: src/panel/board.php:156
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr "Prioritária"
 
-#: src/panel/board.php:154
+#: src/panel/board.php:157
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
 
 #: src/panel/config.php:142 src/rest/content-controller.php:232
-#: src/rest/panel-controller.php:82
+#: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
@@ -931,6 +939,24 @@ msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha 
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
+
+#: src/panel/messages.php:200
+msgid "You do not have permission to send messages to panels."
+msgstr "Você não tem permissão para enviar mensagens aos painéis."
+
+#: src/panel/messages.php:201
+msgid "Give the message a title."
+msgstr "Dê um título à mensagem."
+
+#. translators: 1: the fewest minutes, 2: the most.
+#: src/panel/messages.php:203
+#, php-format
+msgid "A message shows for %1$d to %2$d minutes."
+msgstr "Uma mensagem fica de %1$d a %2$d minutos."
+
+#: src/panel/messages.php:204
+msgid "Choose at least one panel."
+msgstr "Escolha ao menos um painel."
 
 #. translators: spoken by the panel. {{ticket}} is the ticket code, {{counter}} the desk; keep both tokens as they are.
 #: src/panel/voice.php:42
@@ -1036,172 +1062,172 @@ msgstr "Este aparelho não é um emissor."
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr "A verificação de integridade do pacote de atualização (SHA-256) falhou. Instalação cancelada."
 
-#: templates/admin/content.php:29
+#: templates/admin/content.php:32
 msgid "Image"
 msgstr "Imagem"
 
-#: templates/admin/content.php:30
+#: templates/admin/content.php:33
 msgid "Video"
 msgstr "Vídeo"
 
-#: templates/admin/content.php:31
+#: templates/admin/content.php:34
 msgid "Web page"
 msgstr "Página da web"
 
-#: templates/admin/content.php:32 templates/admin/content.php:82
-#: templates/admin/content.php:88
+#: templates/admin/content.php:35 templates/admin/content.php:85
+#: templates/admin/content.php:91
 msgid "Music"
 msgstr "Música"
 
-#: templates/admin/content.php:47
+#: templates/admin/content.php:50
 msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
 msgstr "Ainda não há local. O conteúdo pertence a um local e é exibido nos seus painéis; quando houver um local, o conteúdo dele é definido aqui."
 
-#: templates/admin/content.php:55
+#: templates/admin/content.php:58
 msgid "On screen"
 msgstr "Na tela"
 
-#: templates/admin/content.php:57
+#: templates/admin/content.php:60
 msgid "Images, videos and web pages play in this order on every panel of the location, every day, all day. Open an item's rules to narrow it by date, weekday, time or panel."
 msgstr "Imagens, vídeos e páginas da web são exibidos nesta ordem em todos os painéis do local, todos os dias, o dia todo. Abra as regras de um item para limitá-lo por data, dia da semana, horário ou painel."
 
-#: templates/admin/content.php:59
+#: templates/admin/content.php:62
 msgid "Nothing plays on screen yet."
 msgstr "Nada é exibido na tela ainda."
 
-#: templates/admin/content.php:61
+#: templates/admin/content.php:64
 msgid "Add to the screen"
 msgstr "Adicionar à tela"
 
-#: templates/admin/content.php:61
+#: templates/admin/content.php:64
 msgid "Images and videos for the screen"
 msgstr "Imagens e vídeos para a tela"
 
-#: templates/admin/content.php:63
+#: templates/admin/content.php:66
 msgid "Add images or videos"
 msgstr "Adicionar imagens ou vídeos"
 
-#: templates/admin/content.php:68
+#: templates/admin/content.php:71
 msgid "Web page address"
 msgstr "Endereço da página da web"
 
-#: templates/admin/content.php:73
+#: templates/admin/content.php:76
 msgid "Add web page"
 msgstr "Adicionar página da web"
 
-#: templates/admin/content.php:76
+#: templates/admin/content.php:79
 msgid "A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page."
 msgstr "Uma página da web é exibida ao vivo, por isso o painel a pula enquanto estiver sem conexão. Alguns sites não permitem ser exibidos dentro de outra página."
 
-#: templates/admin/content.php:84
+#: templates/admin/content.php:87
 msgid "The tracks play one after another while the screen plays, and pause while a ticket is called."
 msgstr "As faixas tocam uma após a outra enquanto a tela exibe o conteúdo e pausam enquanto uma senha é chamada."
 
-#: templates/admin/content.php:86
+#: templates/admin/content.php:89
 msgid "No music."
 msgstr "Nenhuma música."
 
-#: templates/admin/content.php:88 templates/admin/content.php:90
+#: templates/admin/content.php:91 templates/admin/content.php:93
 msgid "Add music"
 msgstr "Adicionar música"
 
-#: templates/admin/content.php:104
+#: templates/admin/content.php:107
 msgid "Space on a panel"
 msgstr "Espaço em um painel"
 
 #. translators: 1: the size of the files, such as "120 MB", 2: the limit, such as "1,024 MB".
-#: templates/admin/content.php:109
+#: templates/admin/content.php:112
 #, php-format
 msgid "%1$s of %2$s"
 msgstr "%1$s de %2$s"
 
-#: templates/admin/content.php:113
+#: templates/admin/content.php:116
 msgid "Each panel downloads its files before it plays them, so they play without delay and without a connection."
 msgstr "Cada painel baixa os arquivos antes de exibi-los, para que sejam exibidos sem atraso e sem conexão."
 
-#: templates/admin/content.php:116
+#: templates/admin/content.php:119
 msgid "This is more than a panel keeps. The files past the limit will not play: remove some, or narrow them by panel or date."
 msgstr "Isso é mais do que um painel guarda. Os arquivos além do limite não serão exibidos: remova alguns ou limite-os por painel ou data."
 
-#: templates/admin/content.php:123
+#: templates/admin/content.php:128
 msgid "Saved."
 msgstr "Salvo."
 
-#: templates/admin/content.php:124
+#: templates/admin/content.php:129
 msgid "Removed. The file stays in the Media Library."
 msgstr "Removido. O arquivo continua na Biblioteca de mídia."
 
-#: templates/admin/content.php:125
+#: templates/admin/content.php:130
 msgid "The site did not answer. Try again."
 msgstr "O site não respondeu. Tente novamente."
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:142
+#: templates/admin/content.php:147
 #, php-format
 msgid "%s s"
 msgstr "%s s"
 
-#: templates/admin/content.php:146
+#: templates/admin/content.php:151
 msgid "With rules"
 msgstr "Com regras"
 
-#: templates/admin/content.php:152
+#: templates/admin/content.php:157
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/admin/content.php:156
+#: templates/admin/content.php:161
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/admin/content.php:160
+#: templates/admin/content.php:165
 msgid "Rules"
 msgstr "Regras"
 
-#: templates/admin/content.php:164 templates/admin/location.php:208
+#: templates/admin/content.php:169 templates/admin/location.php:208
 msgid "Remove"
 msgstr "Remover"
 
-#: templates/admin/content.php:171
+#: templates/admin/content.php:176
 msgid "Seconds on screen"
 msgstr "Segundos na tela"
 
-#: templates/admin/content.php:175
+#: templates/admin/content.php:180
 msgid "Reload every (seconds, 0 for never)"
 msgstr "Recarregar a cada (segundos, 0 para nunca)"
 
-#: templates/admin/content.php:179
+#: templates/admin/content.php:184
 msgid "From the date"
 msgstr "A partir da data"
 
-#: templates/admin/content.php:183
+#: templates/admin/content.php:188
 msgid "Until the date"
 msgstr "Até a data"
 
-#: templates/admin/content.php:187
+#: templates/admin/content.php:192
 msgid "From the time"
 msgstr "A partir do horário"
 
-#: templates/admin/content.php:191
+#: templates/admin/content.php:196
 msgid "Until the time"
 msgstr "Até o horário"
 
-#: templates/admin/content.php:196
+#: templates/admin/content.php:201
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:202
+#: templates/admin/content.php:207 templates/admin/panel-messages.php:57
 msgid "Panels"
 msgstr "Painéis"
 
-#: templates/admin/content.php:204
+#: templates/admin/content.php:209
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:206
+#: templates/admin/content.php:211
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:210
+#: templates/admin/content.php:215
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -1799,6 +1825,51 @@ msgstr[1] "Configuração: faltam %d passos."
 msgid "Go to"
 msgstr "Ir para"
 
+#: templates/admin/panel-messages.php:33
+msgid "Message on panels"
+msgstr "Mensagem nos painéis"
+
+#: templates/admin/panel-messages.php:35
+msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
+msgstr "Um aviso curto ocupa a área de conteúdo dos painéis escolhidos pelos minutos definidos: as mídias e a música pausam, o sinal sonoro toca uma vez e ele sai sozinho. Uma nova mensagem substitui a que o painel mostra; uma chamada continua tendo a sua vez."
+
+#: templates/admin/panel-messages.php:51
+msgid "No panel is paired yet."
+msgstr "Nenhum painel pareado ainda."
+
+#. translators: 1: a panel's name, 2: its location.
+#. translators: 1: a service's name, 2: its location's name.
+#: templates/admin/panel-messages.php:65 templates/admin/reports.php:86
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr "%1$s (%2$s)"
+
+#. translators: 1: a message's title, 2: a time.
+#: templates/admin/panel-messages.php:72
+#, php-format
+msgid "Showing \"%1$s\" until %2$s"
+msgstr "Mostrando \"%1$s\" até %2$s"
+
+#: templates/admin/panel-messages.php:77
+msgid "End now"
+msgstr "Encerrar agora"
+
+#: templates/admin/panel-messages.php:85
+msgid "Title"
+msgstr "Título"
+
+#: templates/admin/panel-messages.php:89
+msgid "Text"
+msgstr "Texto"
+
+#: templates/admin/panel-messages.php:93
+msgid "Minutes on screen"
+msgstr "Minutos na tela"
+
+#: templates/admin/panel-messages.php:99
+msgid "Send now"
+msgstr "Enviar agora"
+
 #: templates/admin/panel.php:44
 msgid "As the WaitCast settings say"
 msgstr "Conforme as configurações do WaitCast"
@@ -1918,12 +1989,6 @@ msgstr "Até"
 #: templates/admin/reports.php:80
 msgid "All services"
 msgstr "Todos os serviços"
-
-#. translators: 1: a service's name, 2: its location's name.
-#: templates/admin/reports.php:86
-#, php-format
-msgid "%1$s (%2$s)"
-msgstr "%1$s (%2$s)"
 
 #: templates/admin/reports.php:93
 msgid "Group by"
@@ -2279,6 +2344,10 @@ msgstr "Sem regra, um item passa todos os dias em todos os painéis do seu local
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
 
+#: templates/docs/content.php:33
+msgid "Message on panels, below the lists, puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
+msgstr "Mensagem nos painéis, abaixo das listas, coloca um aviso curto nos painéis marcados: um título, um texto opcional e os minutos que ele fica. Ele ocupa a área de conteúdo na hora; as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba, ele sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, Encerrar agora a retira, e uma chamada continua tendo a sua vez. É uma tela pública: não escreva nomes."
+
 #: templates/docs/developers.php:16
 msgid "Filters:"
 msgstr "Filtros:"
@@ -2296,18 +2365,22 @@ msgid "changes the chime's address, which must be on this site."
 msgstr "altera o endereço do sinal sonoro, que precisa estar neste site."
 
 #: templates/docs/developers.php:21
+msgid "let another plugin list the panels and send them a message, for a user who may manage content. The contract is documented in docs/panel-messages.md, in the plugin's repository."
+msgstr "permitem que outro plugin liste os painéis e envie uma mensagem a eles, para um usuário que pode gerenciar o conteúdo. O contrato está documentado em docs/panel-messages.md, no repositório do plugin."
+
+#: templates/docs/developers.php:22
 msgid "switch off or redirect the updates from GitHub."
 msgstr "desligam ou redirecionam as atualizações pelo GitHub."
 
-#: templates/docs/developers.php:23
+#: templates/docs/developers.php:24
 msgid "Actions:"
 msgstr "Ações:"
 
-#: templates/docs/developers.php:25
+#: templates/docs/developers.php:26
 msgid "registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. The contract is documented in docs/bookings.md, in the plugin's repository."
 msgstr "registra os agendamentos de um plugin como origem de senhas: seus calendários, como um código lido indica um agendamento e o que fazer quando a pessoa é atendida. O contrato está documentado em docs/bookings.md, no repositório do plugin."
 
-#: templates/docs/developers.php:27
+#: templates/docs/developers.php:28
 msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
 msgstr "As rotas REST ficam em waitcast/v1. Um aparelho se autentica com o seu token; o controle e a tela de conteúdo, com o login do WordPress e o nonce REST."
 

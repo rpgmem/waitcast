@@ -447,6 +447,41 @@ describe( 'the music', () => {
 		content.stop();
 	} );
 
+	it( 'pauses the media and the music for a panel message, and goes on after it', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video' ), entry( 1, 'image' ) ], music: [ entry( 4, 'music' ) ] } ) ) } );
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		const video = media.querySelector( 'video' );
+		const paused = vi.spyOn( video, 'pause' ).mockImplementation( () => {} );
+		content.quiet( true );
+		content.quiet( true );
+		expect( paused ).toHaveBeenCalledTimes( 1 );
+		expect( audio.paused ).toBe( true );
+		expect( content.state().quiet ).toBe( true );
+
+		// No item moves while it shows, and a call that ends keeps it quiet.
+		await vi.advanceTimersByTimeAsync( 60 * 1000 );
+		expect( media.querySelector( 'video' ) ).toBe( video );
+		content.hold();
+		content.release();
+		expect( audio.paused ).toBe( true );
+		content.advance();
+		expect( media.querySelector( 'video' ) ).toBe( video );
+
+		content.quiet( false );
+		await flush();
+		expect( audio.paused ).toBe( false );
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+
+		// After a call holds the music, the message's end leaves it held.
+		content.hold();
+		content.quiet( true );
+		content.quiet( false );
+		expect( audio.paused ).toBe( true );
+		content.stop();
+	} );
+
 	it( 'waits for a touch where the browser blocks sound, showing the sound button', async () => {
 		const button = document.createElement( 'button' );
 		button.setAttribute( 'data-wc-panel', 'sound' );
@@ -564,5 +599,10 @@ describe( 'wiring', () => {
 		document.dispatchEvent( new CustomEvent( 'waitcast:offline', { detail: false } ) );
 		document.dispatchEvent( new CustomEvent( 'waitcast:stage', { detail: { media: moved, playlist: null } } ) );
 		expect( moved.querySelector( 'iframe' ) ).not.toBe( null );
+
+		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: { id: 'm1' } } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: null } ) );
+		expect( audio.paused ).toBe( false );
 	} );
 } );

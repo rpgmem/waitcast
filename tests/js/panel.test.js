@@ -23,7 +23,8 @@ const QUEUE = `${ CALL }
 	<span class="count" data-waitcast-if="waiting">Waiting: {{general}} general · {{priority}} priority</span>
 </section>
 <div data-waitcast-panel="offline" hidden>No connection</div>`;
-const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-media hidden></div><div data-waitcast-panel="playlist" hidden></div>';
+const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-media hidden></div><div data-waitcast-panel="playlist" hidden></div>' +
+	'<div data-waitcast-panel="message" hidden><p class="mt">{{title}}</p><p class="mb" data-waitcast-if="body">{{body}}</p></div>';
 const HEAD = '<div data-waitcast-panel="logo"></div><time data-waitcast-panel="clock"></time>';
 
 const MARKUP = `
@@ -351,6 +352,51 @@ describe( 'the panel', () => {
 		device.answers.push( ok( board( { config: options( { repeat: 2 } ), current: { key: '9-1', code: 'P003', counter: '', service: '', name: null } } ), '"v2"' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( heard.mock.calls[ 0 ][ 0 ].detail ).toMatchObject( { code: 'P003', repeat: 2 } );
+	} );
+
+	it( 'shows a message over the media for its seconds, and says each change', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:message', heard );
+		const region = () => q( '[data-waitcast-panel="message"]' );
+		device.answers.push( ok( board( { message: { id: 'm1', title: 'Was showing', body: '', seconds: 30 } } ) ) );
+		await panel.start();
+		expect( region().hidden ).toBe( false );
+		expect( q( '.mt' ).textContent ).toBe( 'Was showing' );
+		expect( q( '.mb' ).hidden ).toBe( true );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail.fresh ).toBe( false );
+
+		device.answers.push( ok( board( { message: { id: 'm2', title: '<b>Down</b>', body: 'Please wait', seconds: 10 } } ), '"v2"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( q( '.mt' ).textContent ).toBe( '<b>Down</b>' );
+		expect( q( '.mt b' ) ).toBeNull();
+		expect( q( '.mb' ).textContent ).toBe( 'Please wait' );
+		expect( root().classList.contains( 'has-message' ) ).toBe( true );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+		expect( heard.mock.calls[ 1 ][ 0 ].detail ).toMatchObject( { id: 'm2', fresh: true } );
+
+		// The same message on the next board says nothing again.
+		device.answers.push( ok( board( { message: { id: 'm2', title: '<b>Down</b>', body: 'Please wait', seconds: 8 } } ), '"v3"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+
+		// It leaves on the panel's own clock, with no answer from the site.
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( region().hidden ).toBe( true );
+		expect( root().classList.contains( 'has-message' ) ).toBe( false );
+		expect( heard.mock.calls[ heard.mock.calls.length - 1 ][ 0 ].detail ).toBeNull();
+		expect( panel.state().message ).toBe( '' );
+		document.removeEventListener( 'waitcast:message', heard );
+	} );
+
+	it( 'keeps the message class across a redraw, and drops a message with no time left', async () => {
+		device.answers.push( ok( board( { message: { id: 'm1', title: 'T', body: '', seconds: 30 } } ) ) );
+		await panel.start();
+		panel.draw( board( { config: options( { layout: 'b' } ), message: { id: 'm1', title: 'T', body: '', seconds: 28 } } ) );
+		expect( root().classList.contains( 'has-message' ) ).toBe( true );
+		expect( q( '.layout-b .mt' ).textContent ).toBe( 'T' );
+		panel.draw( board( { message: { id: 'm3', title: 'Late', body: '', seconds: 0 } } ) );
+		expect( root().classList.contains( 'has-message' ) ).toBe( false );
 	} );
 
 	it( 'keeps the offline class across a redraw', async () => {

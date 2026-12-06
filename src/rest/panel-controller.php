@@ -13,6 +13,7 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
+use WaitCast\Panel\Messages;
 use WaitCast\Queue\Tickets;
 use WaitCast\Settings;
 use WP_Error;
@@ -113,7 +114,8 @@ final class PanelController {
 	/**
 	 * The tag of a panel's answer: it changes when a ticket of its location
 	 * changes, when the day turns, and when its configuration, the global
-	 * names setting or its location's name does.
+	 * names setting, its location's name or the message it shows does; a
+	 * message that runs out changes it too (#88).
 	 *
 	 * @param array<string, mixed> $device The panel.
 	 * @param string               $day    The day, `Y-m-d`.
@@ -126,6 +128,7 @@ final class PanelController {
 			(string) $device['settings'],
 			Settings::panelNames() ? '1' : '0',
 			(string) ( Locations::find( $device['location_id'] )['name'] ?? '' ),
+			Messages::current( $device['id'], time() )['id'] ?? '',
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

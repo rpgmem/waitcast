@@ -127,7 +127,9 @@ final class ContentPage {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to manage content.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
-		$weekdays = self::weekdays();
+		$weekdays       = self::weekdays();
+		$panel_messages = PanelMessagesForm::rows( time() );
+		$panel_feedback = PanelMessagesForm::feedback( wp_unslash( $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the redirect's message keys, only looked up in fixed lists.
 		require Plugin::dir() . 'templates/admin/content.php';
 	}
 

@@ -16,6 +16,10 @@
  * restart, unless it runs in a kiosk mode that allows it) makes the chime or
  * the voice answer blocked: the "tap to turn on the sound" button shows, and
  * the tap plays the call that was waiting and hides it.
+ *
+ * A panel message (`waitcast:message`, #88) plays the chime once and says
+ * nothing; a message that was already showing before a reload, or that
+ * arrives while the panel is offline, plays nothing.
  */
 ( function ( root ) {
 	'use strict';
@@ -315,6 +319,19 @@
 			return speaking( play( call, 0, generation ) );
 		}
 
+		/**
+		 * Chime for a new panel message.
+		 *
+		 * @param {?Object} message The message, or null when it leaves.
+		 * @return {Promise<void>} Settles when the chime ends.
+		 */
+		function notice( message ) {
+			if ( ! message || ! message.fresh || offline ) {
+				return Promise.resolve();
+			}
+			return chime().then( function () {} );
+		}
+
 		function setOffline( shown ) {
 			offline = !! shown;
 			if ( offline ) {
@@ -330,6 +347,9 @@
 			doc.addEventListener( 'waitcast:offline', function ( event ) {
 				setOffline( event.detail );
 			} );
+			doc.addEventListener( 'waitcast:message', function ( event ) {
+				notice( event.detail );
+			} );
 			var el = button();
 			if ( el ) {
 				el.addEventListener( 'click', unlock );
@@ -339,6 +359,7 @@
 		return {
 			start: start,
 			announce: announce,
+			notice: notice,
 			unlock: unlock,
 			offline: setOffline,
 			state: function () {

@@ -867,3 +867,46 @@
 	align-items: center;
 	gap: 4px;
 }
+
+/* The Message on panels card of the content screen (#88). */
+
+.wc-panel-messages {
+	margin-top: 20px;
+}
+
+.wc-panel-message-form fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.wc-panel-message-form legend {
+	margin-bottom: 4px;
+	padding: 0;
+	font-weight: 600;
+}
+
+.wc-panel-message-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-panel-message-list li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 6px 0;
+}
+
+.wc-panel-message-now {
+	color: var(--wc-admin-muted);
+}
+
+.wc-panel-message-form input[type="text"],
+.wc-panel-message-form textarea {
+	width: 100%;
+	max-width: 40em;
+}
+

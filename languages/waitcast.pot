@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 16:54+0000\n"
+"POT-Creation-Date: 2026-12-06 17:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -23,11 +23,11 @@ msgid "WaitCast"
 msgstr ""
 
 #: src/admin/content-page.php:57 src/admin/documentation.php:132
-#: src/admin/overview-page.php:187 templates/admin/content.php:38
+#: src/admin/overview-page.php:187 templates/admin/content.php:41
 msgid "Content"
 msgstr ""
 
-#: src/admin/content-page.php:128
+#: src/admin/content-page.php:128 src/admin/panel-messages-form.php:133
 msgid "You do not have permission to manage content."
 msgstr ""
 
@@ -354,6 +354,14 @@ msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/admin/panel-messages-form.php:91
+msgid "Sent. The panels show it within a few seconds."
+msgstr ""
+
+#: src/admin/panel-messages-form.php:92
+msgid "The message left the panel."
+msgstr ""
+
 #: src/admin/panel-settings.php:142
 msgid "A: the tickets in a strip beside the content"
 msgstr ""
@@ -396,7 +404,7 @@ msgstr ""
 msgid "Day"
 msgstr ""
 
-#: src/admin/reports-page.php:129 templates/admin/content.php:99
+#: src/admin/reports-page.php:129 templates/admin/content.php:102
 #: templates/admin/devices.php:101 templates/admin/devices.php:129
 #: templates/admin/devices.php:242 templates/admin/locations.php:53
 #: templates/admin/overview.php:53 templates/admin/reports.php:69
@@ -907,18 +915,18 @@ msgstr ""
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr ""
 
-#: src/panel/board.php:153
+#: src/panel/board.php:156
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr ""
 
-#: src/panel/board.php:154
+#: src/panel/board.php:157
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
 #: src/panel/config.php:142 src/rest/content-controller.php:232
-#: src/rest/panel-controller.php:82
+#: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr ""
 
@@ -932,6 +940,24 @@ msgstr ""
 #: src/panel/config.php:295
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
+msgstr ""
+
+#: src/panel/messages.php:200
+msgid "You do not have permission to send messages to panels."
+msgstr ""
+
+#: src/panel/messages.php:201
+msgid "Give the message a title."
+msgstr ""
+
+#. translators: 1: the fewest minutes, 2: the most.
+#: src/panel/messages.php:203
+#, php-format
+msgid "A message shows for %1$d to %2$d minutes."
+msgstr ""
+
+#: src/panel/messages.php:204
+msgid "Choose at least one panel."
 msgstr ""
 
 #. translators: spoken by the panel. {{ticket}} is the ticket code, {{counter}} the desk; keep both tokens as they are.
@@ -1038,172 +1064,172 @@ msgstr ""
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr ""
 
-#: templates/admin/content.php:29
+#: templates/admin/content.php:32
 msgid "Image"
 msgstr ""
 
-#: templates/admin/content.php:30
+#: templates/admin/content.php:33
 msgid "Video"
 msgstr ""
 
-#: templates/admin/content.php:31
+#: templates/admin/content.php:34
 msgid "Web page"
 msgstr ""
 
-#: templates/admin/content.php:32 templates/admin/content.php:82
-#: templates/admin/content.php:88
+#: templates/admin/content.php:35 templates/admin/content.php:85
+#: templates/admin/content.php:91
 msgid "Music"
 msgstr ""
 
-#: templates/admin/content.php:47
+#: templates/admin/content.php:50
 msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
 msgstr ""
 
-#: templates/admin/content.php:55
+#: templates/admin/content.php:58
 msgid "On screen"
 msgstr ""
 
-#: templates/admin/content.php:57
+#: templates/admin/content.php:60
 msgid "Images, videos and web pages play in this order on every panel of the location, every day, all day. Open an item's rules to narrow it by date, weekday, time or panel."
 msgstr ""
 
-#: templates/admin/content.php:59
+#: templates/admin/content.php:62
 msgid "Nothing plays on screen yet."
 msgstr ""
 
-#: templates/admin/content.php:61
+#: templates/admin/content.php:64
 msgid "Add to the screen"
 msgstr ""
 
-#: templates/admin/content.php:61
+#: templates/admin/content.php:64
 msgid "Images and videos for the screen"
 msgstr ""
 
-#: templates/admin/content.php:63
+#: templates/admin/content.php:66
 msgid "Add images or videos"
 msgstr ""
 
-#: templates/admin/content.php:68
+#: templates/admin/content.php:71
 msgid "Web page address"
 msgstr ""
 
-#: templates/admin/content.php:73
+#: templates/admin/content.php:76
 msgid "Add web page"
 msgstr ""
 
-#: templates/admin/content.php:76
+#: templates/admin/content.php:79
 msgid "A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page."
 msgstr ""
 
-#: templates/admin/content.php:84
+#: templates/admin/content.php:87
 msgid "The tracks play one after another while the screen plays, and pause while a ticket is called."
 msgstr ""
 
-#: templates/admin/content.php:86
+#: templates/admin/content.php:89
 msgid "No music."
 msgstr ""
 
-#: templates/admin/content.php:88 templates/admin/content.php:90
+#: templates/admin/content.php:91 templates/admin/content.php:93
 msgid "Add music"
 msgstr ""
 
-#: templates/admin/content.php:104
+#: templates/admin/content.php:107
 msgid "Space on a panel"
 msgstr ""
 
 #. translators: 1: the size of the files, such as "120 MB", 2: the limit, such as "1,024 MB".
-#: templates/admin/content.php:109
+#: templates/admin/content.php:112
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
 
-#: templates/admin/content.php:113
+#: templates/admin/content.php:116
 msgid "Each panel downloads its files before it plays them, so they play without delay and without a connection."
 msgstr ""
 
-#: templates/admin/content.php:116
+#: templates/admin/content.php:119
 msgid "This is more than a panel keeps. The files past the limit will not play: remove some, or narrow them by panel or date."
 msgstr ""
 
-#: templates/admin/content.php:123
+#: templates/admin/content.php:128
 msgid "Saved."
 msgstr ""
 
-#: templates/admin/content.php:124
+#: templates/admin/content.php:129
 msgid "Removed. The file stays in the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:125
+#: templates/admin/content.php:130
 msgid "The site did not answer. Try again."
 msgstr ""
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:142
+#: templates/admin/content.php:147
 #, php-format
 msgid "%s s"
 msgstr ""
 
-#: templates/admin/content.php:146
+#: templates/admin/content.php:151
 msgid "With rules"
 msgstr ""
 
-#: templates/admin/content.php:152
+#: templates/admin/content.php:157
 msgid "Move up"
 msgstr ""
 
-#: templates/admin/content.php:156
+#: templates/admin/content.php:161
 msgid "Move down"
 msgstr ""
 
-#: templates/admin/content.php:160
+#: templates/admin/content.php:165
 msgid "Rules"
 msgstr ""
 
-#: templates/admin/content.php:164 templates/admin/location.php:208
+#: templates/admin/content.php:169 templates/admin/location.php:208
 msgid "Remove"
 msgstr ""
 
-#: templates/admin/content.php:171
+#: templates/admin/content.php:176
 msgid "Seconds on screen"
 msgstr ""
 
-#: templates/admin/content.php:175
+#: templates/admin/content.php:180
 msgid "Reload every (seconds, 0 for never)"
 msgstr ""
 
-#: templates/admin/content.php:179
+#: templates/admin/content.php:184
 msgid "From the date"
 msgstr ""
 
-#: templates/admin/content.php:183
+#: templates/admin/content.php:188
 msgid "Until the date"
 msgstr ""
 
-#: templates/admin/content.php:187
+#: templates/admin/content.php:192
 msgid "From the time"
 msgstr ""
 
-#: templates/admin/content.php:191
+#: templates/admin/content.php:196
 msgid "Until the time"
 msgstr ""
 
-#: templates/admin/content.php:196
+#: templates/admin/content.php:201
 msgid "Weekdays"
 msgstr ""
 
-#: templates/admin/content.php:202
+#: templates/admin/content.php:207 templates/admin/panel-messages.php:57
 msgid "Panels"
 msgstr ""
 
-#: templates/admin/content.php:204
+#: templates/admin/content.php:209
 msgid "None ticked: every panel of the location."
 msgstr ""
 
-#: templates/admin/content.php:206
+#: templates/admin/content.php:211
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr ""
 
-#: templates/admin/content.php:210
+#: templates/admin/content.php:215
 msgid "Save rules"
 msgstr ""
 
@@ -1801,6 +1827,51 @@ msgstr[1] ""
 msgid "Go to"
 msgstr ""
 
+#: templates/admin/panel-messages.php:33
+msgid "Message on panels"
+msgstr ""
+
+#: templates/admin/panel-messages.php:35
+msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
+msgstr ""
+
+#: templates/admin/panel-messages.php:51
+msgid "No panel is paired yet."
+msgstr ""
+
+#. translators: 1: a panel's name, 2: its location.
+#. translators: 1: a service's name, 2: its location's name.
+#: templates/admin/panel-messages.php:65 templates/admin/reports.php:86
+#, php-format
+msgid "%1$s (%2$s)"
+msgstr ""
+
+#. translators: 1: a message's title, 2: a time.
+#: templates/admin/panel-messages.php:72
+#, php-format
+msgid "Showing \"%1$s\" until %2$s"
+msgstr ""
+
+#: templates/admin/panel-messages.php:77
+msgid "End now"
+msgstr ""
+
+#: templates/admin/panel-messages.php:85
+msgid "Title"
+msgstr ""
+
+#: templates/admin/panel-messages.php:89
+msgid "Text"
+msgstr ""
+
+#: templates/admin/panel-messages.php:93
+msgid "Minutes on screen"
+msgstr ""
+
+#: templates/admin/panel-messages.php:99
+msgid "Send now"
+msgstr ""
+
 #: templates/admin/panel.php:44
 msgid "As the WaitCast settings say"
 msgstr ""
@@ -1919,12 +1990,6 @@ msgstr ""
 
 #: templates/admin/reports.php:80
 msgid "All services"
-msgstr ""
-
-#. translators: 1: a service's name, 2: its location's name.
-#: templates/admin/reports.php:86
-#, php-format
-msgid "%1$s (%2$s)"
 msgstr ""
 
 #: templates/admin/reports.php:93
@@ -2281,6 +2346,10 @@ msgstr ""
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr ""
 
+#: templates/docs/content.php:33
+msgid "Message on panels, below the lists, puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
+msgstr ""
+
 #: templates/docs/developers.php:16
 msgid "Filters:"
 msgstr ""
@@ -2298,18 +2367,22 @@ msgid "changes the chime's address, which must be on this site."
 msgstr ""
 
 #: templates/docs/developers.php:21
+msgid "let another plugin list the panels and send them a message, for a user who may manage content. The contract is documented in docs/panel-messages.md, in the plugin's repository."
+msgstr ""
+
+#: templates/docs/developers.php:22
 msgid "switch off or redirect the updates from GitHub."
 msgstr ""
 
-#: templates/docs/developers.php:23
+#: templates/docs/developers.php:24
 msgid "Actions:"
 msgstr ""
 
-#: templates/docs/developers.php:25
+#: templates/docs/developers.php:26
 msgid "registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. The contract is documented in docs/bookings.md, in the plugin's repository."
 msgstr ""
 
-#: templates/docs/developers.php:27
+#: templates/docs/developers.php:28
 msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
 msgstr ""
 

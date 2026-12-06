@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<li><code>waitcast_panel_layouts</code> <?php esc_html_e( 'adds a panel layout: its id => a template file.', 'waitcast' ); ?></li>
 	<li><code>waitcast_call_phrases</code> <?php esc_html_e( 'changes the phrases a panel speaks.', 'waitcast' ); ?></li>
 	<li><code>waitcast_panel_chime</code> <?php esc_html_e( 'changes the chime\'s address, which must be on this site.', 'waitcast' ); ?></li>
+	<li><code>waitcast_panel_message_panels</code>, <code>waitcast_send_panel_message</code> <?php esc_html_e( 'let another plugin list the panels and send them a message, for a user who may manage content. The contract is documented in docs/panel-messages.md, in the plugin\'s repository.', 'waitcast' ); ?></li>
 	<li><code>waitcast_github_updater_enabled</code>, <code>waitcast_github_updater_repo</code> <?php esc_html_e( 'switch off or redirect the updates from GitHub.', 'waitcast' ); ?></li>
 </ul>
 <p><?php esc_html_e( 'Actions:', 'waitcast' ); ?></p>

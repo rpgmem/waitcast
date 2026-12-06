@@ -33,6 +33,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	}
 	delete_option( 'waitcast_schema_revision' );
 	delete_option( 'waitcast_settings' );
+	delete_option( 'waitcast_panel_messages' );
 	delete_option( 'waitcast_rewrite_revision' );
 	// The roles live in each site's wp_user_roles; WaitCast never writes a
 	// capability onto WordPress's own roles (Roles::grant() is a filter).

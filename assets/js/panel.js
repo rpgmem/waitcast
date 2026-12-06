@@ -18,6 +18,12 @@
  * region shows, and the next answer hides it; `waitcast:offline` says each
  * change. The stage's media layer and the playlist go to the content player
  * through `waitcast:stage`.
+ *
+ * A message (#88) fills the stage's `message` region over the media and
+ * marks the panel `has-message` for the seconds the board gives it, on the
+ * panel's own clock, so it leaves without waiting for a poll; a 304 keeps
+ * it. `waitcast:message` says each change: the message when one arrives or
+ * replaces another, null when it leaves.
  */
 ( function ( root ) {
 	'use strict';
@@ -128,7 +134,9 @@
 		var board = null;
 		var failures = 0;
 		var running = false;
-		var timers = { poll: null, clock: null, hold: null };
+		var timers = { poll: null, clock: null, hold: null, message: null };
+		var messageId = '';
+		var drawn = false;
 		var clockFormat = null;
 		var stageSaid = { media: undefined, playlist: undefined };
 
@@ -240,7 +248,7 @@
 		 * @param {Object} options The configuration.
 		 */
 		function style( options ) {
-			var kept = [ 'is-calling', 'is-offline' ].filter( function ( name ) {
+			var kept = [ 'is-calling', 'is-offline', 'has-message' ].filter( function ( name ) {
 				return rootEl.classList.contains( name );
 			} );
 			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout,
@@ -353,6 +361,34 @@
 		}
 
 		/**
+		 * Show the board's message, or take it off. The region is filled
+		 * again on every board, since a new layout starts it pristine.
+		 *
+		 * `fresh` is false on the first board after a load: the message was
+		 * announced before the reload, so the chime does not play again.
+		 *
+		 * @param {?Object} current `{ id, title, body, seconds }`, or null.
+		 */
+		function message( current ) {
+			var shown = !! ( current && current.id && current.seconds > 0 );
+			fill( 'message', shown ? { title: current.title, body: current.body } : {}, shown );
+			var id = shown ? String( current.id ) : '';
+			if ( id === messageId ) {
+				return;
+			}
+			messageId = id;
+			clear( 'message' );
+			rootEl.classList.toggle( 'has-message', shown );
+			if ( shown ) {
+				timers.message = win.setTimeout( function () {
+					timers.message = null;
+					message( null );
+				}, current.seconds * 1000 );
+			}
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:message', { detail: shown ? Object.assign( {}, current, { fresh: drawn } ) : null } ) );
+		}
+
+		/**
 		 * Draw a board.
 		 *
 		 * @param {Object} data The panel route's answer.
@@ -369,7 +405,9 @@
 			fill( 'call', callValues( data.current ) );
 			fill( 'previous', callValues( data.previous ), !! data.previous );
 			fillNext( data );
+			message( data.message || null );
 			announce( data.current, options.repeat );
+			drawn = true;
 		}
 
 		function offline( shown ) {
@@ -458,7 +496,7 @@
 			poll: poll,
 			draw: draw,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, board: board, running: running };
+				return { layout: layout, etag: etag, failures: failures, board: board, running: running, message: messageId };
 			},
 		};
 	}
