@@ -34,7 +34,7 @@ final class Locations extends TableRepository {
 
 	/**
 	 * Delete a location with its configuration: hours, closures, queues,
-	 * services, desks, paired devices and pending pairings. Its tickets stay until retention removes them, and
+	 * services, desks, paired devices, pending pairings and content items. Its tickets stay until retention removes them, and
 	 * its daily figures stay, so a report still counts what it served.
 	 *
 	 * @param int $id Location id.
@@ -44,7 +44,7 @@ final class Locations extends TableRepository {
 		foreach ( Desks::where( array( 'location_id' => $id ) ) as $desk ) {
 			Desks::delete( (int) $desk['id'] );
 		}
-		foreach ( array( Schema::HOURS, Schema::CLOSURES, Schema::SERVICES, Schema::QUEUES, Schema::DEVICES, Schema::PAIRINGS ) as $table ) {
+		foreach ( array( Schema::HOURS, Schema::CLOSURES, Schema::SERVICES, Schema::QUEUES, Schema::DEVICES, Schema::PAIRINGS, Schema::CONTENT ) as $table ) {
 			self::deleteWhere( $table, 'location_id', $id );
 		}
 		return parent::delete( $id );

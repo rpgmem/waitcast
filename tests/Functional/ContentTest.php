@@ -1,0 +1,409 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Content\Media;
+use WaitCast\Content\Schedule;
+use WaitCast\Devices\DeviceAuth;
+use WaitCast\Devices\Pairing;
+use WaitCast\Model\ContentItems;
+use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Rest\DevicesController;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_UnitTestCase;
+
+/**
+ * A location's content (#32): the format rules, the item model, the routes a
+ * manager uses and the manifest a panel downloads from.
+ *
+ * The videos under tests/fixtures/media are real one-second files (H.264,
+ * HEVC, and H.264 at 1440p), so the codec, length and size are the ones
+ * WordPress reads from the file at upload, not values a test wrote.
+ *
+ * @covers \WaitCast\Content\Media
+ * @covers \WaitCast\Content\Schedule
+ * @covers \WaitCast\Model\ContentItems
+ * @covers \WaitCast\Rest\ContentController
+ * @covers \WaitCast\Model\Locations
+ */
+final class ContentTest extends WP_UnitTestCase {
+
+	private const MONDAY = '2026-12-07';
+
+	private int $location;
+	private int $panel;
+	private string $token;
+	private int $image;
+	private int $video;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		do_action( 'rest_api_init', rest_get_server() );
+		$this->location               = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		[ $this->panel, $this->token ] = $this->pair( Devices::KIND_PANEL, $this->location );
+		$this->image                  = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$this->video                  = $this->upload( 'h264.mp4' );
+	}
+
+	/**
+	 * Pair a device.
+	 *
+	 * @return array{0: int, 1: string} Id and token.
+	 */
+	private function pair( string $kind, int $location ): array {
+		$pairing = Pairing::create( $kind, $location, 'Screen', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		return array( (int) $claim['device']['id'], $claim['token'] );
+	}
+
+	/**
+	 * Upload one of the test's media files.
+	 */
+	private function upload( string $name ): int {
+		return self::factory()->attachment->create_upload_object( dirname( __DIR__ ) . '/fixtures/media/' . $name );
+	}
+
+	/**
+	 * A plain attachment of a MIME type, with a size, and no file.
+	 */
+	private function attachment( string $mime, int $bytes, array $meta = array() ): int {
+		$id = self::factory()->attachment->create( array( 'post_mime_type' => $mime ) );
+		wp_update_attachment_metadata( $id, array_merge( array( 'filesize' => $bytes ), $meta ) );
+		return $id;
+	}
+
+	/**
+	 * Add an item.
+	 *
+	 * @param array<string, mixed> $data Columns.
+	 */
+	private function item( array $data ): int {
+		$id = ContentItems::insert( array_merge( array( 'location_id' => $this->location ), $data ) );
+		self::assertIsInt( $id, $id instanceof WP_Error ? $id->get_error_message() : '' );
+		return $id;
+	}
+
+	/**
+	 * Send a request as the current user.
+	 *
+	 * @param array<string, mixed> $body JSON body.
+	 */
+	private function call( string $method, string $path, array $body = array() ): WP_REST_Response {
+		$request = new WP_REST_Request( $method, '/' . DevicesController::NAMESPACE . $path );
+		if ( 'GET' === $method ) {
+			$request->set_query_params( $body );
+		} else {
+			$request->set_header( 'Content-Type', 'application/json' );
+			$request->set_body( (string) wp_json_encode( $body ) );
+		}
+		return rest_do_request( $request );
+	}
+
+	/**
+	 * Ask the manifest as a panel.
+	 */
+	private function manifest( string $token, string $etag = '' ): WP_REST_Response {
+		$request = new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/panel/content' );
+		$request->set_header( DeviceAuth::HEADER, $token );
+		if ( '' !== $etag ) {
+			$request->set_header( 'If-None-Match', $etag );
+		}
+		return rest_do_request( $request );
+	}
+
+	public function test_a_file_must_fit_its_kind(): void {
+		self::assertTrue( Media::check( $this->image, ContentItems::KIND_IMAGE ) );
+		self::assertTrue( Media::check( $this->video, ContentItems::KIND_VIDEO ) );
+		self::assertTrue( Media::check( $this->attachment( 'audio/mpeg', 3 * Media::MB ), ContentItems::KIND_MUSIC ) );
+		self::assertTrue( Media::check( $this->attachment( 'audio/x-m4a', 3 * Media::MB ), ContentItems::KIND_MUSIC ) );
+
+		$refusals = array(
+			'waitcast_media_missing'    => array( 999999, ContentItems::KIND_IMAGE ),
+			'waitcast_media_type'       => array( $this->video, ContentItems::KIND_IMAGE ),
+			'waitcast_media_size'       => array( $this->attachment( 'image/png', Media::IMAGE_BYTES + 1 ), ContentItems::KIND_IMAGE ),
+			'waitcast_media_codec'      => array( $this->upload( 'hevc.mp4' ), ContentItems::KIND_VIDEO ),
+			'waitcast_media_resolution' => array( $this->upload( 'big.mp4' ), ContentItems::KIND_VIDEO ),
+			'waitcast_media_length'     => array(
+				$this->attachment(
+					'video/mp4',
+					Media::MB,
+					array(
+						'codec'  => 'H.264/MPEG-4 AVC',
+						'length' => 61,
+					)
+				),
+				ContentItems::KIND_VIDEO,
+			),
+		);
+		foreach ( $refusals as $code => [ $attachment, $kind ] ) {
+			$error = Media::check( $attachment, $kind );
+			self::assertWPError( $error, $code );
+			self::assertSame( $code, $error->get_error_code() );
+			self::assertSame( 400, $error->get_error_data()['status'] );
+		}
+
+		$hevc = Media::check( $this->upload( 'hevc.mp4' ), ContentItems::KIND_VIDEO );
+		self::assertStringContainsString( 'HEVC', $hevc->get_error_message(), 'The refusal names the rule.' );
+		$unknown = Media::check( $this->attachment( 'video/mp4', Media::MB ), ContentItems::KIND_VIDEO );
+		self::assertSame( 'waitcast_media_codec', $unknown->get_error_code(), 'A codec nothing read is refused.' );
+		self::assertSame( 'waitcast_media_missing', Media::check( $this->image, ContentItems::KIND_PAGE )->get_error_code() );
+	}
+
+	public function test_the_codec_is_read_from_the_file_where_wordpress_stored_none(): void {
+		// WordPress 6.8's getID3 names no codec for an MP4: strip it from the
+		// upload and from the read again, so only the FourCC is left.
+		$strip = static function ( array $meta ): array {
+			unset( $meta['codec'] );
+			return $meta;
+		};
+		add_filter( 'wp_read_video_metadata', $strip, 20 );
+		foreach ( array( 'h264.mp4' => true, 'hevc.mp4' => 'waitcast_media_codec' ) as $name => $expected ) {
+			$id   = $this->upload( $name );
+			$meta = (array) wp_get_attachment_metadata( $id );
+			unset( $meta['codec'] );
+			wp_update_attachment_metadata( $id, $meta );
+
+			$result = Media::check( $id, ContentItems::KIND_VIDEO );
+			if ( true === $expected ) {
+				self::assertTrue( $result, $name );
+			} else {
+				self::assertSame( $expected, $result->get_error_code(), $name );
+			}
+			self::assertSame( 'h264.mp4' === $name ? 'avc1' : 'hvc1', get_post_meta( $id, Media::CODEC_META, true ), 'The FourCC read is kept.' );
+
+			// Kept, it is not read again: a changed value is what comes back.
+			update_post_meta( $id, Media::CODEC_META, 'avc3' );
+			self::assertSame( 'avc3', Media::codec( $id, $meta ) );
+		}
+		remove_filter( 'wp_read_video_metadata', $strip, 20 );
+		$stored = $this->upload( 'h264.mp4' );
+		self::assertSame( 'H.264/MPEG-4 AVC', Media::codec( $stored, array( 'codec' => 'H.264/MPEG-4 AVC' ) ) );
+		self::assertSame( '', get_post_meta( $stored, Media::CODEC_META, true ), 'A stored codec needs no copy.' );
+		self::assertSame( '', Media::codec( $this->attachment( 'video/mp4', Media::MB ), array() ), 'No file, no codec.' );
+	}
+
+	public function test_sizes_and_seconds(): void {
+		self::assertSame( 3542, Media::bytes( $this->video ) );
+		self::assertSame( 0, Media::bytes( 999999 ) );
+		$bare = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/test-image.jpg' );
+		wp_update_attachment_metadata( $bare, array() );
+		self::assertSame( (int) filesize( (string) get_attached_file( $bare ) ), Media::bytes( $bare ), 'Without the metadata, the file is measured.' );
+
+		self::assertSame( 1, Media::seconds( array( 'kind' => 'video', 'attachment_id' => $this->video, 'duration' => 99 ) ), 'A video lasts as long as its file.' );
+		self::assertSame( Media::IMAGE_SECONDS, Media::seconds( array( 'kind' => 'image', 'attachment_id' => $this->image, 'duration' => null ) ) );
+		self::assertSame( 25, Media::seconds( array( 'kind' => 'image', 'attachment_id' => $this->image, 'duration' => 25 ) ) );
+		self::assertSame( Media::PAGE_SECONDS, Media::seconds( array( 'kind' => 'page', 'attachment_id' => null, 'duration' => null ) ) );
+		self::assertSame( Media::IMAGE_SECONDS, Media::seconds( array( 'kind' => 'music', 'attachment_id' => 999999, 'duration' => null ) ), 'A file with no length falls back.' );
+	}
+
+	public function test_an_item_is_checked_across_its_columns(): void {
+		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$this->item( array( 'kind' => 'page', 'url' => 'https://example.org/news', 'reload' => 300 ) );
+		$this->item(
+			array(
+				'kind'          => 'video',
+				'attachment_id' => $this->video,
+				'starts_on'     => '2026-12-01',
+				'ends_on'       => '2026-12-31',
+				'time_from'     => '08:00',
+				'time_to'       => '12:00',
+				'weekdays'      => 62,
+				'panels'        => (string) $this->panel,
+			)
+		);
+
+		[ $other ] = $this->pair( Devices::KIND_PANEL, (int) Locations::insert( array( 'name' => 'Annex' ) ) );
+		[ $issuer ] = $this->pair( Devices::KIND_ISSUER, $this->location );
+		$refusals   = array(
+			'url'           => array( 'kind' => 'page' ),
+			'url '          => array( 'kind' => 'page', 'url' => 'javascript:alert(1)' ),
+			'url  '         => array( 'kind' => 'page', 'url' => 'https://example.org', 'attachment_id' => $this->image ),
+			'attachment_id' => array( 'kind' => 'image' ),
+			'attachment_id ' => array( 'kind' => 'image', 'attachment_id' => $this->image, 'url' => 'https://example.org' ),
+			'ends_on'       => array( 'kind' => 'image', 'attachment_id' => $this->image, 'starts_on' => '2026-12-10', 'ends_on' => '2026-12-09' ),
+			'time_to'       => array( 'kind' => 'image', 'attachment_id' => $this->image, 'time_from' => '08:00' ),
+			'time_to '      => array( 'kind' => 'image', 'attachment_id' => $this->image, 'time_from' => '12:00', 'time_to' => '08:00' ),
+			'panels'        => array( 'kind' => 'image', 'attachment_id' => $this->image, 'panels' => (string) $other ),
+			'panels '       => array( 'kind' => 'image', 'attachment_id' => $this->image, 'panels' => (string) $issuer ),
+			'panels  '      => array( 'kind' => 'image', 'attachment_id' => $this->image, 'panels' => '1;2' ),
+			'weekdays'      => array( 'kind' => 'image', 'attachment_id' => $this->image, 'weekdays' => 0 ),
+			'kind'          => array( 'kind' => 'audio', 'attachment_id' => $this->image ),
+		);
+		foreach ( $refusals as $column => $data ) {
+			$error = ContentItems::insert( array_merge( array( 'location_id' => $this->location ), $data ) );
+			self::assertWPError( $error, $column );
+			self::assertSame( trim( $column ), $error->get_error_data()['column'] ?? null, $column );
+		}
+		$media = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => 'video', 'attachment_id' => $this->image ) );
+		self::assertSame( 'waitcast_media_type', $media->get_error_code(), 'A file that does not fit says why.' );
+		self::assertCount( 3, ContentItems::forLocation( $this->location ) );
+	}
+
+	public function test_the_day_the_weekdays_and_the_panels_narrow_what_plays(): void {
+		$always  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'position' => 2 ) );
+		$first   = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'position' => 1 ) );
+		$weekend = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'weekdays' => 1 | 64 ) );
+		$past    = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'ends_on' => '2026-12-06' ) );
+		$future  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'starts_on' => '2026-12-08' ) );
+		$mine    = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'position' => 3, 'panels' => (string) $this->panel ) );
+		[ $second ] = $this->pair( Devices::KIND_PANEL, $this->location );
+		$theirs  = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'panels' => (string) $second ) );
+
+		$ids = static fn( array $items ): array => array_column( $items, 'id' );
+		self::assertSame( array( $first, $always, $mine ), $ids( Schedule::items( $this->location, $this->panel, self::MONDAY ) ) );
+		self::assertSame( array( $weekend, $past, $first, $always, $mine ), $ids( Schedule::items( $this->location, $this->panel, '2026-12-06' ) ), 'Sunday.' );
+		self::assertSame( array( $future, $theirs, $first, $always ), $ids( Schedule::items( $this->location, $second, '2026-12-08' ) ) );
+	}
+
+	public function test_the_manifest_carries_what_the_device_downloads(): void {
+		$music = $this->attachment( 'audio/mpeg', 4 * Media::MB, array( 'length' => 185.2 ) );
+		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'duration' => 15, 'time_from' => '08:00', 'time_to' => '12:30' ) );
+		$this->item( array( 'kind' => 'page', 'url' => 'https://example.org/news', 'reload' => 300 ) );
+		$this->item( array( 'kind' => 'music', 'attachment_id' => $music ) );
+		$gone = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video ) );
+
+		// A file deleted from the Media Library is left out.
+		$removed = $this->upload( 'h264.mp4' );
+		$this->item( array( 'kind' => 'video', 'attachment_id' => $removed ) );
+		wp_delete_attachment( $removed, true );
+
+		$device   = (array) Devices::find( $this->panel );
+		$manifest = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( self::MONDAY, $manifest['day'] );
+		self::assertCount( 3, $manifest['items'] );
+		self::assertCount( 1, $manifest['music'] );
+
+		[ $image, $page, $video ] = $manifest['items'];
+		self::assertSame( wp_get_attachment_url( $this->image ), $image['url'] );
+		self::assertSame( Media::bytes( $this->image ), $image['bytes'] );
+		self::assertSame( 15, $image['seconds'] );
+		self::assertSame( '08:00', $image['from'] );
+		self::assertSame( '12:30', $image['to'] );
+		self::assertMatchesRegularExpression( '/^[0-9a-f]{12}$/', $image['version'] );
+		self::assertSame( 0, $page['bytes'] );
+		self::assertSame( 300, $page['reload'] );
+		self::assertNull( $page['from'] );
+		self::assertSame( $gone, $video['id'] );
+		self::assertSame( 186, $manifest['music'][0]['seconds'] );
+		self::assertSame( Media::bytes( $this->image ) + 4 * Media::MB + 3542, $manifest['bytes'] );
+		self::assertFalse( $manifest['over_limit'] );
+
+		// A schedule past the limit says so.
+		$big = $this->attachment( 'audio/mpeg', 19 * Media::MB );
+		for ( $i = 0; $i < 54; $i++ ) {
+			$this->item( array( 'kind' => 'music', 'attachment_id' => $big ) );
+		}
+		self::assertTrue( Schedule::manifest( $device, self::MONDAY )['over_limit'] );
+	}
+
+	public function test_a_replaced_file_changes_its_version(): void {
+		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$device = (array) Devices::find( $this->panel );
+		$before = Schedule::manifest( $device, self::MONDAY )['items'][0]['version'];
+		// The Media Library's "Replace" plugins keep the id and change the date.
+		global $wpdb;
+		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2030-01-01 00:00:00' ), array( 'ID' => $this->image ) );
+		clean_post_cache( $this->image );
+		self::assertNotSame( $before, Schedule::manifest( $device, self::MONDAY )['items'][0]['version'] );
+	}
+
+	public function test_the_panel_route_answers_its_manifest_and_304(): void {
+		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$first = $this->manifest( $this->token );
+		self::assertSame( 200, $first->get_status() );
+		self::assertSame( 'no-store', $first->get_headers()['Cache-Control'] );
+		$etag = $first->get_headers()['ETag'];
+		self::assertCount( 1, $first->get_data()['items'] );
+
+		self::assertSame( 304, $this->manifest( $this->token, $etag )->get_status() );
+		$this->item( array( 'kind' => 'page', 'url' => 'https://example.org/' ) );
+		$changed = $this->manifest( $this->token, $etag );
+		self::assertSame( 200, $changed->get_status() );
+		self::assertNotSame( $etag, $changed->get_headers()['ETag'] );
+
+		[ , $issuer ] = $this->pair( Devices::KIND_ISSUER, $this->location );
+		self::assertSame( 403, $this->manifest( $issuer )->get_status() );
+		self::assertSame( 401, $this->manifest( 'fake-token-unknown' )->get_status() );
+
+		$annex           = (int) Locations::insert( array( 'name' => 'Annex' ) );
+		[ , $elsewhere ] = $this->pair( Devices::KIND_PANEL, $annex );
+		self::assertSame( array(), $this->manifest( $elsewhere )->get_data()['items'], 'A panel sees its own location only.' );
+	}
+
+	public function test_a_manager_adds_changes_orders_and_removes_items(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+
+		$created = $this->call( 'POST', '/content', array( 'location_id' => $this->location, 'kind' => 'image', 'attachment_id' => $this->image, 'duration' => '', 'panels' => array( $this->panel ) ) );
+		self::assertSame( 201, $created->get_status(), (string) wp_json_encode( $created->get_data() ) );
+		$a = $created->get_data();
+		self::assertSame( 0, $a['position'] );
+		self::assertNull( $a['duration'] );
+		self::assertSame( (string) $this->panel, $a['panels'] );
+		self::assertSame( 'image/jpeg', $a['mime'] );
+		self::assertSame( Media::IMAGE_SECONDS, $a['seconds'] );
+
+		$b = $this->call( 'POST', '/content', array( 'location_id' => $this->location, 'kind' => 'page', 'url' => 'https://example.org/' ) )->get_data();
+		self::assertSame( 1, $b['position'] );
+		self::assertSame( 'https://example.org/', $b['title'] );
+
+		$refused = $this->call( 'POST', '/content', array( 'location_id' => $this->location, 'kind' => 'video', 'attachment_id' => $this->upload( 'hevc.mp4' ) ) );
+		self::assertSame( 400, $refused->get_status() );
+		self::assertSame( 'waitcast_media_codec', $refused->get_data()['code'] );
+
+		$changed = $this->call( 'PATCH', '/content/' . $a['id'], array( 'duration' => 20, 'location_id' => 999 ) );
+		self::assertSame( 200, $changed->get_status() );
+		self::assertSame( 20, $changed->get_data()['duration'] );
+		self::assertSame( $this->location, $changed->get_data()['location_id'], 'An item never moves to another location.' );
+		self::assertSame( 400, $this->call( 'PATCH', '/content/' . $a['id'], array( 'weekdays' => 200 ) )->get_status() );
+
+		$order = $this->call( 'POST', '/content/order', array( 'location_id' => $this->location, 'ids' => array( $b['id'] ) ) );
+		self::assertSame( array( $b['id'], $a['id'] ), $order->get_data() );
+		self::assertSame( 400, $this->call( 'POST', '/content/order', array( 'location_id' => $this->location, 'ids' => array( 999999 ) ) )->get_status() );
+
+		$list = $this->call( 'GET', '/content', array( 'location_id' => $this->location ) )->get_data();
+		self::assertSame( array( $b['id'], $a['id'] ), array_column( $list['items'], 'id' ) );
+		self::assertSame( Media::bytes( $this->image ), $list['bytes'] );
+		self::assertSame( Schedule::LIMIT_BYTES, $list['limit'] );
+		self::assertFalse( $list['over_limit'] );
+
+		self::assertSame( 204, $this->call( 'DELETE', '/content/' . $a['id'] )->get_status() );
+		self::assertSame( 404, $this->call( 'DELETE', '/content/' . $a['id'] )->get_status() );
+		self::assertSame( 404, $this->call( 'PATCH', '/content/' . $a['id'], array( 'duration' => 5 ) )->get_status() );
+		self::assertNotNull( get_post( $this->image ), 'The file stays in the Media Library.' );
+	}
+
+	public function test_only_a_content_manager_reaches_the_routes(): void {
+		$id = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		foreach ( array( 0, self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) ) as $user ) {
+			wp_set_current_user( $user );
+			self::assertContains( $this->call( 'GET', '/content', array( 'location_id' => $this->location ) )->get_status(), array( 401, 403 ) );
+			self::assertContains( $this->call( 'POST', '/content', array( 'location_id' => $this->location, 'kind' => 'page', 'url' => 'https://example.org/' ) )->get_status(), array( 401, 403 ) );
+			self::assertContains( $this->call( 'DELETE', '/content/' . $id )->get_status(), array( 401, 403 ) );
+			self::assertContains( $this->call( 'POST', '/content/order', array( 'location_id' => $this->location, 'ids' => array( $id ) ) )->get_status(), array( 401, 403 ) );
+		}
+		self::assertNotNull( ContentItems::find( $id ) );
+
+		$manager = self::factory()->user->create( array( 'role' => Roles::MANAGER ) );
+		self::assertTrue( user_can( $manager, Roles::MANAGE_CONTENT ) );
+		self::assertTrue( user_can( self::factory()->user->create( array( 'role' => 'administrator' ) ), Roles::MANAGE_CONTENT ) );
+	}
+
+	public function test_deleting_a_location_takes_its_content_only(): void {
+		$annex = (int) Locations::insert( array( 'name' => 'Annex' ) );
+		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$kept = ContentItems::insert( array( 'location_id' => $annex, 'kind' => 'image', 'attachment_id' => $this->image ) );
+		self::assertIsInt( $kept );
+		Locations::delete( $this->location );
+		self::assertSame( array(), ContentItems::forLocation( $this->location ) );
+		self::assertNotNull( ContentItems::find( $kept ) );
+	}
+}

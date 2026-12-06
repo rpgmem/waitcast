@@ -1,0 +1,221 @@
+<?php
+/**
+ * The files a panel can play.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Content;
+
+use WaitCast\Model\ContentItems;
+use WP_Error;
+use WP_Post;
+
+/**
+ * The format rules of the epic's decision 6 (#32), checked against a Media
+ * Library attachment: its MIME type, its size, and for a video what WordPress
+ * read from the file when it was uploaded (codec, length, frame size).
+ *
+ * A panel is often an Android TV box, which decodes H.264 everywhere and
+ * HEVC only sometimes, so a video is MP4 with H.264 and nothing else; a video
+ * whose codec WordPress could not read is refused too, since nothing says it
+ * would play. Each refusal names the rule, so a manager knows what to change.
+ */
+final class Media {
+
+	public const MB = 1048576;
+
+	public const IMAGE_BYTES = 2 * self::MB;
+
+	public const VIDEO_BYTES = 50 * self::MB;
+
+	public const MUSIC_BYTES = 20 * self::MB;
+
+	public const VIDEO_SECONDS = 60;
+
+	/**
+	 * The longest side of a video: 1080p in either orientation.
+	 */
+	public const VIDEO_SIDE = 1920;
+
+	public const IMAGE_SECONDS = 10;
+
+	public const PAGE_SECONDS = 30;
+
+	/**
+	 * The MIME types each kind accepts.
+	 */
+	public const TYPES = array(
+		ContentItems::KIND_IMAGE => array( 'image/jpeg', 'image/png', 'image/webp' ),
+		ContentItems::KIND_VIDEO => array( 'video/mp4' ),
+		ContentItems::KIND_MUSIC => array( 'audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/m4a' ),
+	);
+
+	private const H264 = '/avc|h\.?264/i';
+
+	private const HEVC = '/hevc|hvc1|hev1|h\.?265/i';
+
+	/**
+	 * The post meta that keeps a video's codec when WordPress did not store
+	 * one: read once from the file, never again for each manifest.
+	 */
+	public const CODEC_META = '_waitcast_video_codec';
+
+	/**
+	 * Whether an attachment can play as an item of a kind.
+	 *
+	 * @param int    $attachment Attachment id.
+	 * @param string $kind       An item kind other than page.
+	 * @return true|WP_Error
+	 */
+	public static function check( int $attachment, string $kind ): true|WP_Error {
+		$post = get_post( $attachment );
+		if ( ! $post instanceof WP_Post || 'attachment' !== $post->post_type || ! isset( self::TYPES[ $kind ] ) ) {
+			return self::refuse( 'waitcast_media_missing', __( 'The file is not in the Media Library.', 'waitcast' ) );
+		}
+		if ( ! in_array( (string) $post->post_mime_type, self::TYPES[ $kind ], true ) ) {
+			return self::refuse(
+				'waitcast_media_type',
+				array(
+					ContentItems::KIND_IMAGE => __( 'An image must be a JPG, PNG or WebP file.', 'waitcast' ),
+					ContentItems::KIND_VIDEO => __( 'A video must be an MP4 file.', 'waitcast' ),
+					ContentItems::KIND_MUSIC => __( 'Music must be an MP3 or M4A file.', 'waitcast' ),
+				)[ $kind ] ?? ''
+			);
+		}
+
+		$limit = array(
+			ContentItems::KIND_IMAGE => self::IMAGE_BYTES,
+			ContentItems::KIND_VIDEO => self::VIDEO_BYTES,
+			ContentItems::KIND_MUSIC => self::MUSIC_BYTES,
+		)[ $kind ];
+		if ( self::bytes( $attachment ) > $limit ) {
+			/* translators: %s: the largest size allowed, such as "2 MB". */
+			return self::refuse( 'waitcast_media_size', sprintf( __( 'The file is larger than %s.', 'waitcast' ), size_format( $limit ) ) );
+		}
+
+		if ( ContentItems::KIND_VIDEO === $kind ) {
+			return self::video( $attachment );
+		}
+		return true;
+	}
+
+	/**
+	 * The size of an attachment's file in bytes, 0 when it is gone.
+	 *
+	 * @param int $attachment Attachment id.
+	 */
+	public static function bytes( int $attachment ): int {
+		$meta = wp_get_attachment_metadata( $attachment );
+		if ( is_array( $meta ) && isset( $meta['filesize'] ) && is_numeric( $meta['filesize'] ) ) {
+			return (int) $meta['filesize'];
+		}
+		$file = get_attached_file( $attachment );
+		return is_string( $file ) && is_readable( $file ) ? (int) filesize( $file ) : 0;
+	}
+
+	/**
+	 * How long an item plays, in seconds: the duration it was given, or the
+	 * default of its kind; a video or a piece of music plays its whole file.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 */
+	public static function seconds( array $item ): int {
+		if ( in_array( $item['kind'], array( ContentItems::KIND_VIDEO, ContentItems::KIND_MUSIC ), true ) ) {
+			$meta = wp_get_attachment_metadata( (int) $item['attachment_id'] );
+			$long = is_array( $meta ) && isset( $meta['length'] ) && is_numeric( $meta['length'] ) ? (int) ceil( (float) $meta['length'] ) : 0;
+			if ( $long > 0 ) {
+				return $long;
+			}
+		}
+		if ( is_int( $item['duration'] ?? null ) ) {
+			return $item['duration'];
+		}
+		return ContentItems::KIND_PAGE === $item['kind'] ? self::PAGE_SECONDS : self::IMAGE_SECONDS;
+	}
+
+	/**
+	 * The video rules: H.264, never HEVC; up to VIDEO_SECONDS; up to 1080p.
+	 *
+	 * @param int $attachment Attachment id.
+	 * @return true|WP_Error
+	 */
+	private static function video( int $attachment ): true|WP_Error {
+		$meta  = wp_get_attachment_metadata( $attachment );
+		$meta  = is_array( $meta ) ? $meta : array();
+		$codec = self::codec( $attachment, $meta );
+		if ( 1 === preg_match( self::HEVC, $codec ) ) {
+			return self::refuse( 'waitcast_media_codec', __( 'This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264.', 'waitcast' ) );
+		}
+		if ( 1 !== preg_match( self::H264, $codec ) ) {
+			return self::refuse( 'waitcast_media_codec', __( 'This video could not be read as H.264. Export it as MP4 with H.264 and AAC.', 'waitcast' ) );
+		}
+		$length = isset( $meta['length'] ) && is_numeric( $meta['length'] ) ? (float) $meta['length'] : 0.0;
+		if ( $length > self::VIDEO_SECONDS + 0.5 ) {
+			/* translators: %d: the longest video allowed, in seconds. */
+			return self::refuse( 'waitcast_media_length', sprintf( __( 'A video can last up to %d seconds.', 'waitcast' ), self::VIDEO_SECONDS ) );
+		}
+		$side = max( (int) ( $meta['width'] ?? 0 ), (int) ( $meta['height'] ?? 0 ) );
+		if ( $side > self::VIDEO_SIDE ) {
+			return self::refuse( 'waitcast_media_resolution', __( 'A video can be up to 1080p (1920×1080 or 1080×1920).', 'waitcast' ) );
+		}
+		return true;
+	}
+
+	/**
+	 * A video's codec: what WordPress stored at upload, or else what reading
+	 * the file again gives, its codec or its FourCC (`avc1`, `hvc1`), kept in
+	 * {@see CODEC_META}. The getID3 of WordPress 6.8 names no codec for an
+	 * MP4, and WordPress keeps no FourCC, so the file is the one place to ask.
+	 *
+	 * @param int                  $attachment Attachment id.
+	 * @param array<string, mixed> $meta       The attachment's metadata.
+	 */
+	public static function codec( int $attachment, array $meta ): string {
+		if ( is_string( $meta['codec'] ?? null ) && '' !== $meta['codec'] ) {
+			return $meta['codec'];
+		}
+		$kept = get_post_meta( $attachment, self::CODEC_META, true );
+		if ( is_string( $kept ) && '' !== $kept ) {
+			return $kept;
+		}
+		$file = get_attached_file( $attachment );
+		if ( ! is_string( $file ) || ! is_readable( $file ) ) {
+			return '';
+		}
+		if ( ! function_exists( 'wp_read_video_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+		// WordPress hands its filter the whole getID3 analysis, FourCC
+		// included; the filter is added for this one read and removed after it.
+		$fourcc = '';
+		$catch  = static function ( mixed $metadata, mixed $file, mixed $format, mixed $data ) use ( &$fourcc ): mixed {
+			unset( $file, $format );
+			if ( is_array( $data ) && is_array( $data['video'] ?? null ) && is_string( $data['video']['fourcc'] ?? null ) ) {
+				$fourcc = $data['video']['fourcc'];
+			}
+			return $metadata;
+		};
+		add_filter( 'wp_read_video_metadata', $catch, 10, 4 );
+		$read = wp_read_video_metadata( $file );
+		remove_filter( 'wp_read_video_metadata', $catch, 10 );
+		$codec = is_array( $read ) && is_string( $read['codec'] ?? null ) && '' !== $read['codec'] ? $read['codec'] : $fourcc;
+		$codec = sanitize_text_field( $codec );
+		if ( '' !== $codec ) {
+			update_post_meta( $attachment, self::CODEC_META, $codec );
+		}
+		return $codec;
+	}
+
+	/**
+	 * A refusal a REST answer carries as a 400.
+	 *
+	 * @param string $code    Error code.
+	 * @param string $message What is wrong.
+	 */
+	private static function refuse( string $code, string $message ): WP_Error {
+		return new WP_Error( $code, $message, array( 'status' => 400 ) );
+	}
+}

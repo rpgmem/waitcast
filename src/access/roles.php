@@ -34,6 +34,11 @@ final class Roles {
 	 */
 	public const MANAGE_DEVICES = 'waitcast_manage_devices';
 
+	/**
+	 * Add, order and schedule what a location's panels play (#32).
+	 */
+	public const MANAGE_CONTENT = 'waitcast_manage_content';
+
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
 
@@ -42,7 +47,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 1;
+	public const REVISION = 2;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -66,7 +71,7 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT );
 	}
 
 	/**
@@ -82,7 +87,7 @@ final class Roles {
 			),
 			self::MANAGER  => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES ),
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT ),
 			),
 		);
 	}

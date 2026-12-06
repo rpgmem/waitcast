@@ -21,7 +21,7 @@ global $wpdb;
 
 // The tables, named here because uninstall runs without the plugin loaded;
 // UninstallTest holds this list to Schema::ALL. On a network, every site.
-$waitcast_tables = array( 'waitcast_locations', 'waitcast_location_hours', 'waitcast_closures', 'waitcast_queues', 'waitcast_services', 'waitcast_desks', 'waitcast_desk_queues', 'waitcast_sequences', 'waitcast_tickets', 'waitcast_daily_stats', 'waitcast_devices', 'waitcast_device_pairings' );
+$waitcast_tables = array( 'waitcast_locations', 'waitcast_location_hours', 'waitcast_closures', 'waitcast_queues', 'waitcast_services', 'waitcast_desks', 'waitcast_desk_queues', 'waitcast_sequences', 'waitcast_tickets', 'waitcast_daily_stats', 'waitcast_devices', 'waitcast_device_pairings', 'waitcast_content_items' );
 $waitcast_sites  = is_multisite() ? get_sites( array( 'fields' => 'ids' ) ) : array( 0 );
 foreach ( $waitcast_sites as $waitcast_site ) {
 	if ( is_multisite() ) {
@@ -49,6 +49,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// The desk each operator chose today; user meta is shared by every site of
 	// a network, so deleting it once per site deletes nothing twice.
 	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );
+	// The codec read from a video WordPress stored none for (#32).
+	delete_metadata( 'post', 0, '_waitcast_video_codec', '', true );
 	if ( is_multisite() ) {
 		restore_current_blog();
 	}

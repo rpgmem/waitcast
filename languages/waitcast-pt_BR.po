@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 03:33+0000\n"
+"POT-Creation-Date: 2026-12-06 03:40+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -183,8 +183,48 @@ msgstr "O site não respondeu. Verifique a conexão e tente de novo."
 msgid "Your session has ended. Sign in again to go on."
 msgstr "Sua sessão terminou. Entre de novo para continuar."
 
+#: src/content/media.php:69
+msgid "The file is not in the Media Library."
+msgstr "O arquivo não está na Biblioteca de Mídia."
+
+#: src/content/media.php:75
+msgid "An image must be a JPG, PNG or WebP file."
+msgstr "Uma imagem precisa ser um arquivo JPG, PNG ou WebP."
+
+#: src/content/media.php:76
+msgid "A video must be an MP4 file."
+msgstr "Um vídeo precisa ser um arquivo MP4."
+
+#: src/content/media.php:77
+msgid "Music must be an MP3 or M4A file."
+msgstr "A música precisa ser um arquivo MP3 ou M4A."
+
+#. translators: %s: the largest size allowed, such as "2 MB".
+#: src/content/media.php:89
+#, php-format
+msgid "The file is larger than %s."
+msgstr "O arquivo é maior que %s."
+
+#: src/content/media.php:143
+msgid "This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264."
+msgstr "Este vídeo é HEVC (H.265), que muitos painéis não reproduzem. Exporte-o como MP4 com H.264."
+
+#: src/content/media.php:146
+msgid "This video could not be read as H.264. Export it as MP4 with H.264 and AAC."
+msgstr "Não foi possível ler este vídeo como H.264. Exporte-o como MP4 com H.264 e AAC."
+
+#. translators: %d: the longest video allowed, in seconds.
+#: src/content/media.php:151
+#, php-format
+msgid "A video can last up to %d seconds."
+msgstr "Um vídeo pode durar até %d segundos."
+
+#: src/content/media.php:155
+msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
+msgstr "Um vídeo pode ter até 1080p (1920×1080 ou 1080×1920)."
+
 #: src/database/table-repository.php:157 src/devices/pairing.php:165
-#: src/model/desks.php:187
+#: src/model/desks.php:187 src/rest/content-controller.php:292
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -327,7 +367,8 @@ msgstr "Este serviço não está disponível."
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 
-#: src/panel/config.php:142 src/rest/panel-controller.php:82
+#: src/panel/config.php:142 src/rest/content-controller.php:232
+#: src/rest/panel-controller.php:82
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
