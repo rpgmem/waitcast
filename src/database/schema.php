@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 5;
+	public const REVISION = 6;
 
 	public const LOCATIONS   = 'waitcast_locations';
 	public const HOURS       = 'waitcast_location_hours';
@@ -43,7 +43,8 @@ final class Schema {
 	public const DAILY_STATS = 'waitcast_daily_stats';
 	public const DEVICES     = 'waitcast_devices';
 	public const PAIRINGS    = 'waitcast_device_pairings';
-	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS );
+	public const CONTENT     = 'waitcast_content_items';
+	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -232,6 +233,24 @@ used_at bigint(20) unsigned DEFAULT NULL,
 device_id bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY code_hash (code_hash),
+KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::CONTENT]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL DEFAULT 'image',
+attachment_id bigint(20) unsigned DEFAULT NULL,
+url varchar(500) NOT NULL DEFAULT '',
+position smallint(5) unsigned NOT NULL DEFAULT 0,
+duration smallint(5) unsigned DEFAULT NULL,
+reload int(10) unsigned NOT NULL DEFAULT 0,
+starts_on date DEFAULT NULL,
+ends_on date DEFAULT NULL,
+weekdays tinyint(3) unsigned NOT NULL DEFAULT 127,
+time_from time DEFAULT NULL,
+time_to time DEFAULT NULL,
+panels varchar(255) NOT NULL DEFAULT '',
+PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",
 		);

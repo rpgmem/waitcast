@@ -1,0 +1,215 @@
+<?php
+/**
+ * What a location's panels play.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Model;
+
+use WaitCast\Content\Media;
+use WaitCast\Database\Schema;
+use WaitCast\Database\TableRepository;
+use WP_Error;
+
+/**
+ * One item of a location's content (#32): an image, a video or a piece of
+ * music from the Media Library, or a web page by its address.
+ *
+ * With nothing but a kind and a file, an item plays every day, all day, on
+ * every panel of its location, in `position` order; that is the simple case
+ * the epic asks to be immediate. The rules narrow it: a date range and a time
+ * window on the wall clock (Category B: no timezone semantics), weekdays as a
+ * bitmask (bit N is `date( 'w' )` N, so 127 is every day), and a list of the
+ * location's panels. A time window runs from `time_from` up to, not
+ * including, `time_to`, and never crosses midnight.
+ *
+ * `duration` is the seconds an image or a page shows, NULL for its kind's
+ * default; a video and a piece of music last as long as their file. `reload`
+ * reloads a page every so many seconds, 0 for never.
+ *
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string}
+ */
+final class ContentItems extends TableRepository {
+
+	protected const TABLE = Schema::CONTENT;
+
+	public const KIND_IMAGE = 'image';
+	public const KIND_VIDEO = 'video';
+	public const KIND_PAGE  = 'page';
+	public const KIND_MUSIC = 'music';
+	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC );
+
+	public const EVERY_DAY = 127;
+
+	public const DURATION_MAX = 3600;
+
+	public const RELOAD_MAX = 86400;
+
+	protected const COLUMNS = array(
+		'location_id'   => array(
+			'type' => 'int',
+			'ref'  => Locations::class,
+		),
+		'kind'          => array(
+			'type'   => 'enum',
+			'values' => self::KINDS,
+		),
+		'attachment_id' => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'url'           => array(
+			'type'    => 'string',
+			'max'     => 500,
+			'default' => '',
+		),
+		'position'      => array(
+			'type'    => 'int',
+			'range'   => array( 0, 65535 ),
+			'default' => 0,
+		),
+		'duration'      => array(
+			'type'    => 'int',
+			'range'   => array( 1, self::DURATION_MAX ),
+			'null'    => true,
+			'default' => null,
+		),
+		'reload'        => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::RELOAD_MAX ),
+			'default' => 0,
+		),
+		'starts_on'     => array(
+			'type'    => 'date',
+			'null'    => true,
+			'default' => null,
+		),
+		'ends_on'       => array(
+			'type'    => 'date',
+			'null'    => true,
+			'default' => null,
+		),
+		'weekdays'      => array(
+			'type'    => 'int',
+			'range'   => array( 1, self::EVERY_DAY ),
+			'default' => self::EVERY_DAY,
+		),
+		'time_from'     => array(
+			'type'    => 'time',
+			'null'    => true,
+			'default' => null,
+		),
+		'time_to'       => array(
+			'type'    => 'time',
+			'null'    => true,
+			'default' => null,
+		),
+		'panels'        => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^(\d+(,\d+)*)?$/',
+			'default' => '',
+		),
+	);
+
+	/**
+	 * A location's items, in play order.
+	 *
+	 * @param int $location Location id.
+	 * @return list<Item>
+	 */
+	public static function forLocation( int $location ): array {
+		$items = self::where( array( 'location_id' => $location ) );
+		usort(
+			$items,
+			static fn( array $a, array $b ): int => array( $a['position'], $a['id'] ) <=> array( $b['position'], $b['id'] )
+		);
+		/**
+		 * The rows of this table.
+		 *
+		 * @var list<Item> $items
+		 */
+		return $items;
+	}
+
+	/**
+	 * The panel ids an item is limited to; empty for every panel.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @return list<int>
+	 */
+	public static function panelIds( array $item ): array {
+		$panels = (string) ( $item['panels'] ?? '' );
+		return '' === $panels ? array() : array_map( 'intval', explode( ',', $panels ) );
+	}
+
+	/**
+	 * Set the order of a location's items: the ids given come first, in that
+	 * order, and the rest follow in the order they had.
+	 *
+	 * @param int   $location Location id.
+	 * @param int[] $ids      Item ids.
+	 * @phpstan-param list<int> $ids
+	 * @return true|WP_Error
+	 */
+	public static function reorder( int $location, array $ids ): true|WP_Error {
+		$items = self::forLocation( $location );
+		$known = array_column( $items, 'id' );
+		foreach ( $ids as $id ) {
+			if ( ! in_array( $id, $known, true ) ) {
+				return self::invalid( 'position' );
+			}
+		}
+		$order = array_values( array_unique( array_merge( $ids, $known ) ) );
+		foreach ( $order as $position => $id ) {
+			$done = self::update( $id, array( 'position' => $position ) );
+			if ( $done instanceof WP_Error ) {
+				return $done;
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * The rules across columns: a page has an address and no file, a file
+	 * item has a file that fits its kind, the dates and times are in order,
+	 * and the panels are panels of the item's location.
+	 *
+	 * @param array<string, mixed> $row The row as it would be stored.
+	 * @param int|null             $id  The row's id, null on insert.
+	 */
+	protected static function check( array $row, ?int $id ): ?WP_Error {
+		unset( $id );
+		if ( self::KIND_PAGE === $row['kind'] ) {
+			$url = (string) $row['url'];
+			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
+				return self::invalid( 'url' );
+			}
+		} else {
+			if ( '' !== $row['url'] || null === $row['attachment_id'] ) {
+				return self::invalid( 'attachment_id' );
+			}
+			$media = Media::check( (int) $row['attachment_id'], (string) $row['kind'] );
+			if ( $media instanceof WP_Error ) {
+				return $media;
+			}
+		}
+		if ( null !== $row['starts_on'] && null !== $row['ends_on'] && $row['ends_on'] < $row['starts_on'] ) {
+			return self::invalid( 'ends_on' );
+		}
+		if ( ( null === $row['time_from'] ) !== ( null === $row['time_to'] ) || ( null !== $row['time_from'] && $row['time_to'] <= $row['time_from'] ) ) {
+			return self::invalid( 'time_to' );
+		}
+		foreach ( self::panelIds( $row ) as $panel ) {
+			$device = Devices::find( $panel );
+			if ( null === $device || Devices::KIND_PANEL !== $device['kind'] || $device['location_id'] !== (int) $row['location_id'] ) {
+				return self::invalid( 'panels' );
+			}
+		}
+		return null;
+	}
+}

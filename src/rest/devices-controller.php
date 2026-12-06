@@ -286,7 +286,7 @@ final class DevicesController {
 	 * @param mixed $data   The body.
 	 * @param int   $status The status.
 	 */
-	private static function private( mixed $data, int $status = 200 ): WP_REST_Response {
+	public static function private( mixed $data, int $status = 200 ): WP_REST_Response {
 		return new WP_REST_Response( $data, $status, array( 'Cache-Control' => 'no-store' ) );
 	}
 
@@ -295,7 +295,7 @@ final class DevicesController {
 	 *
 	 * @param WP_Error $error The error.
 	 */
-	private static function badRequest( WP_Error $error ): WP_Error {
+	public static function badRequest( WP_Error $error ): WP_Error {
 		$data = $error->get_error_data();
 		if ( ! is_array( $data ) || ! isset( $data['status'] ) ) {
 			$error->add_data( array_merge( is_array( $data ) ? $data : array(), array( 'status' => 400 ) ) );

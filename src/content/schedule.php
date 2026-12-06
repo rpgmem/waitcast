@@ -1,0 +1,136 @@
+<?php
+/**
+ * What a panel plays today.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Content;
+
+use WaitCast\Model\ContentItems;
+
+/**
+ * A panel's content manifest (#32): the items of its location that play on a
+ * day, in order, each with what the device needs to download it before it
+ * plays. The date range, the weekdays and the panel list are applied here;
+ * the time window is handed over as it is, because the device decides minute
+ * by minute and keeps playing from its cache when the site does not answer.
+ *
+ * A file item whose attachment no longer exists, or no longer fits its kind,
+ * is left out rather than handed to a device that could not play it. Pages
+ * carry no size: they show live and are not downloaded.
+ *
+ * @phpstan-import-type Item from ContentItems
+ * @phpstan-type Entry array{id: int, kind: string, url: string, bytes: int, version: string, seconds: int, reload: int, from: string|null, to: string|null}
+ * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
+ */
+final class Schedule {
+
+	/**
+	 * The cache a panel may fill, from the epic's decision 6.
+	 */
+	public const LIMIT_BYTES = 1024 * Media::MB;
+
+	/**
+	 * A panel's manifest for a day.
+	 *
+	 * @param array<string, mixed> $device The panel's row.
+	 * @param string               $day    The day, `Y-m-d`, in the site's timezone.
+	 * @return Manifest
+	 */
+	public static function manifest( array $device, string $day ): array {
+		$visual = array();
+		$music  = array();
+		$bytes  = 0;
+		foreach ( self::items( (int) $device['location_id'], (int) $device['id'], $day ) as $item ) {
+			$entry = self::entry( $item );
+			if ( null === $entry ) {
+				continue;
+			}
+			$bytes += $entry['bytes'];
+			if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
+				$music[] = $entry;
+			} else {
+				$visual[] = $entry;
+			}
+		}
+		return array(
+			'day'        => $day,
+			'items'      => $visual,
+			'music'      => $music,
+			'bytes'      => $bytes,
+			'limit'      => self::LIMIT_BYTES,
+			'over_limit' => $bytes > self::LIMIT_BYTES,
+		);
+	}
+
+	/**
+	 * The items of a location that play on a day for one panel, in order.
+	 *
+	 * @param int    $location Location id.
+	 * @param int    $panel    The panel's device id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return list<Item>
+	 */
+	public static function items( int $location, int $panel, string $day ): array {
+		$weekday = (int) gmdate( 'w', (int) strtotime( $day . ' 00:00:00 UTC' ) );
+		return array_values(
+			array_filter(
+				ContentItems::forLocation( $location ),
+				static function ( array $item ) use ( $panel, $day, $weekday ): bool {
+					$panels = ContentItems::panelIds( $item );
+					return ( null === $item['starts_on'] || $item['starts_on'] <= $day )
+						&& ( null === $item['ends_on'] || $item['ends_on'] >= $day )
+						&& 0 !== ( $item['weekdays'] & ( 1 << $weekday ) )
+						&& ( array() === $panels || in_array( $panel, $panels, true ) );
+				}
+			)
+		);
+	}
+
+	/**
+	 * One item as the device takes it, or null when its file cannot play.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @phpstan-param Item $item
+	 * @return Entry|null
+	 */
+	private static function entry( array $item ): ?array {
+		$window = array(
+			'from' => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
+			'to'   => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
+		);
+		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
+			return array(
+				'id'      => $item['id'],
+				'kind'    => $item['kind'],
+				'url'     => $item['url'],
+				'bytes'   => 0,
+				'version' => substr( md5( $item['url'] ), 0, 12 ),
+				'seconds' => Media::seconds( $item ),
+				'reload'  => $item['reload'],
+			) + $window;
+		}
+
+		$attachment = (int) $item['attachment_id'];
+		$url        = wp_get_attachment_url( $attachment );
+		if ( ! is_string( $url ) || true !== Media::check( $attachment, $item['kind'] ) ) {
+			return null;
+		}
+		$bytes = Media::bytes( $attachment );
+		$post  = get_post( $attachment );
+		return array(
+			'id'      => $item['id'],
+			'kind'    => $item['kind'],
+			'url'     => $url,
+			'bytes'   => $bytes,
+			// A file replaced in the Media Library changes its version, so the
+			// device downloads it again.
+			'version' => substr( md5( $url . '|' . $bytes . '|' . ( null === $post ? '' : $post->post_modified_gmt ) ), 0, 12 ),
+			'seconds' => Media::seconds( $item ),
+			'reload'  => 0,
+		) + $window;
+	}
+}
