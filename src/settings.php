@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace WaitCast;
 
+use WaitCast\Content\Media;
+use WaitCast\Model\ContentItems;
 use WaitCast\Panel\Voice;
 
 /**
@@ -16,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int}
  */
 final class Settings {
 
@@ -60,6 +62,7 @@ final class Settings {
 			'call_desk'     => '',
 			'call_alone'    => '',
 			'chime'         => '',
+			'post_image'    => 0,
 		);
 	}
 
@@ -99,6 +102,7 @@ final class Settings {
 			'call_desk'     => Voice::phrase( $values['call_desk'] ?? '' ),
 			'call_alone'    => Voice::phrase( $values['call_alone'] ?? '' ),
 			'chime'         => Voice::local( $values['chime'] ?? '' ),
+			'post_image'    => self::image( $values['post_image'] ?? 0 ),
 		);
 	}
 
@@ -152,6 +156,29 @@ final class Settings {
 	 */
 	public static function chime(): string {
 		return self::all()['chime'];
+	}
+
+	/**
+	 * The Media Library image a post without a featured image plays on a
+	 * panel (#106), or 0 for the plugin's own.
+	 */
+	public static function postImage(): int {
+		return self::all()['post_image'];
+	}
+
+	/**
+	 * An attachment id that is a JPG, PNG or WebP image, the kinds a panel
+	 * plays, or 0. A deleted attachment reads as 0, which is the built-in
+	 * image.
+	 *
+	 * @param mixed $value The value.
+	 */
+	private static function image( mixed $value ): int {
+		$id = is_numeric( $value ) ? (int) $value : 0;
+		if ( $id <= 0 || ! wp_attachment_is_image( $id ) ) {
+			return 0;
+		}
+		return in_array( get_post_mime_type( $id ), Media::TYPES[ ContentItems::KIND_IMAGE ], true ) ? $id : 0;
 	}
 
 	/**

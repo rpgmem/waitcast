@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\SettingsPage;
+use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WaitCast\Panel\Voice;
 use WaitCast\Privacy\Encryption;
@@ -26,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -138,6 +139,36 @@ $waitcast_form  = $waitcast_tabs[ $tab ]['form'];
 					<input id="waitcast-chime" class="regular-text" type="url" name="<?php echo esc_attr( $waitcast_name ); ?>[chime]" value="<?php echo esc_attr( $settings['chime'] ); ?>" placeholder="<?php echo esc_attr( home_url( '/wp-content/uploads/chime.mp3' ) ); ?>">
 					<p class="description"><?php esc_html_e( 'An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime.', 'waitcast' ); ?></p>
 				</div>
+			</section>
+				<?php
+				$waitcast_builtin = Posts::builtInUrl();
+				$waitcast_chosen  = $settings['post_image'] > 0 ? wp_get_attachment_image_url( $settings['post_image'], 'medium' ) : false;
+				?>
+			<section class="wc-admin-card" data-wc-post-image data-wc-builtin="<?php echo esc_url( $waitcast_builtin ); ?>">
+				<h2>
+					<?php echo Icons::svg( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Default post image', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image.', 'waitcast' ); ?></p>
+				<figure class="wc-admin-post-image">
+					<img src="<?php echo esc_url( is_string( $waitcast_chosen ) ? $waitcast_chosen : $waitcast_builtin ); ?>" alt="" data-wc-post-image-preview>
+					<figcaption data-wc-post-image-caption>
+						<span data-wc-post-image-label="builtin" <?php echo $settings['post_image'] > 0 ? 'hidden' : ''; ?>><?php esc_html_e( 'The built-in image', 'waitcast' ); ?></span>
+						<span data-wc-post-image-label="chosen" <?php echo $settings['post_image'] > 0 ? '' : 'hidden'; ?>><?php esc_html_e( 'An image from the Media Library', 'waitcast' ); ?></span>
+					</figcaption>
+				</figure>
+				<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[post_image]" value="<?php echo esc_attr( (string) $settings['post_image'] ); ?>" data-wc-post-image-input>
+				<div class="wc-admin-actions">
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-post-image-choose data-wc-frame-title="<?php esc_attr_e( 'Default post image', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Use this image', 'waitcast' ); ?>">
+						<?php echo Icons::svg( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Choose an image', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-caution" data-wc-post-image-reset <?php echo $settings['post_image'] > 0 ? '' : 'hidden'; ?>>
+						<?php echo Icons::svg( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Use the built-in image', 'waitcast' ); ?></span>
+					</button>
+				</div>
+				<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. The change reaches the panels when you save.', 'waitcast' ); ?></p>
 			</section>
 			<?php else : ?>
 			<section class="wc-admin-card" aria-labelledby="waitcast-key-title">
