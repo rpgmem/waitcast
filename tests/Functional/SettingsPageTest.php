@@ -24,6 +24,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		delete_option( Settings::OPTION );
+		// The Settings API keeps its notices in a global that outlives a test,
+		// so a refusal one test provokes would be read by the next one.
+		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- each test starts with no notice.
 		wp_styles()->queue  = array();
 		wp_scripts()->queue = array();
 	}
@@ -135,7 +138,6 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		ob_start();
 		SettingsPage::render();
 		$html = (string) ob_get_clean();
-		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the next test reads its own notices.
 		self::assertStringContainsString( 'A refused value.', $html, 'outside Settings, WordPress does not print them' );
 		self::assertLessThan( strpos( $html, 'wc-admin-layout' ), strpos( $html, 'A refused value.' ), 'above the cards' );
 	}
