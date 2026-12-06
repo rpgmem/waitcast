@@ -130,13 +130,13 @@ final class ContentPageTest extends WP_UnitTestCase {
 		ob_start();
 		ContentPage::render();
 		$html = (string) ob_get_clean();
-		self::assertStringContainsString( 'data-wc-post-form', $html );
+		self::assertStringContainsString( '<template data-wc-draft-template="post">', $html );
 		self::assertStringContainsString( 'data-wc-post-select', $html );
 		self::assertStringContainsString( 'data-wc-kind="post"', $html );
-		self::assertSame( 2, substr_count( $html, 'name="post_categories" value="' . $news . '"' ), 'In the add form and in an item\'s rules.' );
+		self::assertSame( 2, substr_count( $html, 'name="post_categories" value="' . $news . '"' ), 'In the new item and in an item\'s rules.' );
 		self::assertStringContainsString( 'News &amp; events', $html );
 		self::assertSame( 6, substr_count( $html, 'name="post_show"' ) );
-		self::assertSame( 1, substr_count( $html, 'name="post_show" value="' . ContentItems::SHOW_EXCERPT . '" checked' ), 'Only the add form starts with the excerpt on.' );
+		self::assertSame( 1, substr_count( $html, 'name="post_show" value="' . ContentItems::SHOW_EXCERPT . '" checked' ), 'Only the new item starts with the excerpt on.' );
 		self::assertStringNotContainsString( 'name="post_show" value="' . ContentItems::SHOW_DATE . '" checked', $html );
 		self::assertStringContainsString( 'max="' . ContentItems::POST_COUNT_MAX . '"', $html );
 
@@ -161,7 +161,11 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '<template data-wc-item>', $html );
 		self::assertStringContainsString( 'data-wc-add="screen"', $html );
 		self::assertStringContainsString( 'data-wc-add="music"', $html );
-		self::assertStringContainsString( 'data-wc-page-form', $html );
+		self::assertStringContainsString( '<template data-wc-draft-template="page">', $html );
+		self::assertSame( 1, substr_count( $html, 'data-wc-add-menu' ), 'One Add button on the screen list.' );
+		foreach ( array( 'page', 'latest', 'one' ) as $type ) {
+			self::assertStringContainsString( 'data-wc-draft="' . $type . '"', $html );
+		}
 		foreach ( array( 'duration', 'reload', 'starts_on', 'ends_on', 'time_from', 'time_to' ) as $field ) {
 			self::assertStringContainsString( 'name="' . $field . '"', $html );
 		}

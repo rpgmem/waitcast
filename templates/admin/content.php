@@ -90,93 +90,63 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'On screen', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'Images, videos and web pages play in this order on every panel of the location, every day, all day. Open an item\'s rules to narrow it by date, weekday, time or panel.', 'waitcast' ); ?></p>
-				<p class="description">
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: the largest image file, such as "15 MB", 2: the largest version a panel downloads, such as "2 MB". */
-							__( 'Images: JPG, PNG or WebP of up to %1$s. WordPress makes smaller versions of each image, and each panel downloads only the one that fits its screen, which must be %2$s or less.', 'waitcast' ),
-							size_format( Media::IMAGE_UPLOAD_BYTES ),
-							size_format( Media::IMAGE_BYTES )
-						)
-					);
-					?>
-				</p>
-				<p class="description">
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: the largest video file, such as "50 MB", 2: the longest video, in seconds. */
-							__( 'Videos: MP4 with H.264 of up to %1$s, %2$d seconds and 1080p. A panel downloads the file as it is.', 'waitcast' ),
-							size_format( Media::VIDEO_BYTES ),
-							Media::VIDEO_SECONDS
-						)
-					);
-					?>
-				</p>
+				<p class="description"><?php esc_html_e( 'Images, videos, web pages and posts play in this order on every panel of the location, every day, all day. Open an item\'s rules to narrow it by date, weekday, time or panel.', 'waitcast' ); ?></p>
 				<ol class="wc-content-list" data-wc-list="screen"></ol>
+				<ol class="wc-content-list wc-content-drafts" data-wc-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="screen"><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>
-				<div class="wc-admin-actions">
-					<button type="button" class="wc-btn wc-btn-create" data-wc-add="screen" data-wc-frame-title="<?php esc_attr_e( 'Images and videos for the screen', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Add to the screen', 'waitcast' ); ?>">
-						<?php echo $waitcast_icon( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Add images or videos', 'waitcast' ); ?></span>
+				<div class="wc-admin-actions wc-content-add">
+					<button type="button" class="wc-btn wc-btn-create" data-wc-add-menu aria-haspopup="true" aria-expanded="false" aria-controls="waitcast-add-options">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
 					</button>
-				</div>
-				<form class="wc-content-page-form" data-wc-page-form>
-					<label>
-						<span><?php esc_html_e( 'Web page address', 'waitcast' ); ?></span>
-						<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
-					</label>
-					<button type="submit" class="wc-btn wc-btn-create">
-						<?php echo $waitcast_icon( 'globe' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Add web page', 'waitcast' ); ?></span>
-					</button>
-				</form>
-				<p class="description"><?php esc_html_e( 'A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page.', 'waitcast' ); ?></p>
-
-				<form class="wc-content-post-form" data-wc-post-form>
-					<fieldset class="wc-content-choices">
-						<legend><?php esc_html_e( 'Posts of this site', 'waitcast' ); ?></legend>
-						<label><input type="radio" name="source" value="latest" checked> <?php esc_html_e( 'The latest posts', 'waitcast' ); ?></label>
-						<label><input type="radio" name="source" value="one"> <?php esc_html_e( 'One post or page', 'waitcast' ); ?></label>
-					</fieldset>
-					<div class="wc-content-grid" data-wc-source="latest">
-						<label>
-							<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
-							<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1" value="3">
-						</label>
-					</div>
-					<?php if ( array() !== $categories ) : ?>
-						<fieldset class="wc-content-choices" data-wc-source="latest">
-							<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
-							<?php $waitcast_categories(); ?>
-							<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>
-						</fieldset>
-					<?php endif; ?>
-					<div class="wc-content-grid" data-wc-source="one" hidden>
-						<label>
-							<span><?php esc_html_e( 'Search posts and pages', 'waitcast' ); ?></span>
-							<input type="search" class="regular-text" data-wc-post-search maxlength="100" disabled>
-						</label>
-						<label>
-							<span><?php esc_html_e( 'Post or page', 'waitcast' ); ?></span>
-							<select name="post_id" data-wc-post-select required disabled></select>
-						</label>
-					</div>
-					<p class="wc-content-empty" data-wc-post-none hidden><?php esc_html_e( 'Nothing found.', 'waitcast' ); ?></p>
-					<fieldset class="wc-content-choices">
-						<legend><?php esc_html_e( 'The card shows', 'waitcast' ); ?></legend>
-						<?php $waitcast_show_boxes( true ); ?>
-					</fieldset>
-					<div class="wc-admin-actions">
-						<button type="submit" class="wc-btn wc-btn-create">
+					<div class="wc-content-add-options" id="waitcast-add-options" data-wc-add-options hidden>
+						<button type="button" class="wc-content-add-option" data-wc-add="screen" data-wc-frame-title="<?php esc_attr_e( 'Images and videos for the screen', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Add to the screen', 'waitcast' ); ?>">
+							<?php echo $waitcast_icon( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Images or videos', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="page">
+							<?php echo $waitcast_icon( 'globe' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Web page', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="latest">
+							<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'The latest posts', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="one">
 							<?php echo $waitcast_icon( 'file' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Add posts', 'waitcast' ); ?></span>
+							<span><?php esc_html_e( 'One post or page', 'waitcast' ); ?></span>
 						</button>
 					</div>
-				</form>
-				<p class="description"><?php esc_html_e( 'A post plays as a card with its featured image, title and a QR code of its short link, which a person reads with a phone to take the post along. Only a published post without a password plays; one taken back leaves the panels.', 'waitcast' ); ?></p>
+				</div>
+				<details class="wc-content-formats">
+					<summary><?php esc_html_e( 'Accepted formats', 'waitcast' ); ?></summary>
+					<p class="description">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: the largest image file, such as "15 MB", 2: the largest version a panel downloads, such as "2 MB". */
+								__( 'Images: JPG, PNG or WebP of up to %1$s. WordPress makes smaller versions of each image, and each panel downloads only the one that fits its screen, which must be %2$s or less.', 'waitcast' ),
+								size_format( Media::IMAGE_UPLOAD_BYTES ),
+								size_format( Media::IMAGE_BYTES )
+							)
+						);
+						?>
+					</p>
+					<p class="description">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: the largest video file, such as "50 MB", 2: the longest video, in seconds. */
+								__( 'Videos: MP4 with H.264 of up to %1$s, %2$d seconds and 1080p. A panel downloads the file as it is.', 'waitcast' ),
+								size_format( Media::VIDEO_BYTES ),
+								Media::VIDEO_SECONDS
+							)
+						);
+						?>
+					</p>
+					<p class="description"><?php esc_html_e( 'A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'A post plays as a card with its featured image, title and a QR code of its short link, which a person reads with a phone to take the post along. Only a published post without a password plays; one taken back leaves the panels.', 'waitcast' ); ?></p>
+				</details>
 			</section>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-music-title">
@@ -240,6 +210,87 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 	<span hidden data-wc-string="removed"><?php esc_html_e( 'Removed. The file stays in the Media Library.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="framing"><?php esc_html_e( 'Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="failed"><?php esc_html_e( 'The site did not answer. Try again.', 'waitcast' ); ?></span>
+
+	<template data-wc-draft-template="page">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="page">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'globe' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New web page', 'waitcast' ); ?></strong>
+				</p>
+				<label>
+					<span><?php esc_html_e( 'Web page address', 'waitcast' ); ?></span>
+					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
+				</label>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
+	<template data-wc-draft-template="post">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="post">
+				<input type="hidden" name="source" value="latest">
+				<p class="wc-content-draft-title" data-wc-source="latest">
+					<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New: the latest posts', 'waitcast' ); ?></strong>
+				</p>
+				<p class="wc-content-draft-title" data-wc-source="one" hidden>
+					<?php echo $waitcast_icon( 'file' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New: one post or page', 'waitcast' ); ?></strong>
+				</p>
+				<div class="wc-content-grid" data-wc-source="latest">
+					<label>
+						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1" value="3">
+					</label>
+				</div>
+				<?php if ( array() !== $categories ) : ?>
+					<fieldset class="wc-content-choices" data-wc-source="latest">
+						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
+						<?php $waitcast_categories(); ?>
+						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>
+					</fieldset>
+				<?php endif; ?>
+				<div class="wc-content-grid" data-wc-source="one" hidden>
+					<label>
+						<span><?php esc_html_e( 'Search posts and pages', 'waitcast' ); ?></span>
+						<input type="search" class="regular-text" data-wc-post-search maxlength="100" disabled>
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Post or page', 'waitcast' ); ?></span>
+						<select name="post_id" data-wc-post-select required disabled></select>
+					</label>
+				</div>
+				<p class="wc-content-empty" data-wc-post-none hidden><?php esc_html_e( 'Nothing found.', 'waitcast' ); ?></p>
+				<fieldset class="wc-content-choices">
+					<legend><?php esc_html_e( 'The card shows', 'waitcast' ); ?></legend>
+					<?php $waitcast_show_boxes( true ); ?>
+				</fieldset>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
 
 	<template data-wc-item>
 		<li class="wc-content-item">

@@ -17,18 +17,16 @@ const MARKUP = `
 	<div data-wc-error hidden><p data-wc-error-text></p></div>
 	<div data-wc-none hidden></div>
 	<div data-wc-screen hidden>
-		<ol data-wc-list="screen"></ol><p data-wc-empty="screen">Nothing</p>
-		<button type="button" data-wc-add="screen" data-wc-frame-title="Pick" data-wc-frame-button="Add">Add</button>
-		<form data-wc-page-form><input type="url" name="url"><button type="submit">Add page</button></form>
-		<form data-wc-post-form>
-			<input type="radio" name="source" value="latest" checked><input type="radio" name="source" value="one">
-			<div data-wc-source="latest"><input type="number" name="post_count" value="3"></div>
-			<fieldset data-wc-source="latest">${ CATEGORIES }</fieldset>
-			<div data-wc-source="one" hidden><input type="search" data-wc-post-search disabled><select name="post_id" data-wc-post-select disabled></select></div>
-			<p data-wc-post-none hidden>Nothing found.</p>
-			${ SHOWS( true ) }
-			<button type="submit">Add posts</button>
-		</form>
+		<ol data-wc-list="screen"></ol><ol data-wc-drafts></ol><p data-wc-empty="screen">Nothing</p>
+		<div class="wc-content-add">
+			<button type="button" data-wc-add-menu aria-expanded="false">Add</button>
+			<div data-wc-add-options hidden>
+				<button type="button" data-wc-add="screen" data-wc-frame-title="Pick" data-wc-frame-button="Add">Images or videos</button>
+				<button type="button" data-wc-draft="page">Web page</button>
+				<button type="button" data-wc-draft="latest">The latest posts</button>
+				<button type="button" data-wc-draft="one">One post or page</button>
+			</div>
+		</div>
 		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
 		<button type="button" data-wc-add="music" data-wc-frame-title="Music" data-wc-frame-button="Add music">Add music</button>
 		<div data-wc-location-field><select data-wc-location></select></div>
@@ -41,6 +39,20 @@ const MARKUP = `
 	<span hidden data-wc-string="framing">Saved, but refused.</span>
 	<span hidden data-wc-string="removed">Removed.</span>
 	<span hidden data-wc-string="failed">No answer.</span>
+	<template data-wc-draft-template="page"><li><form data-wc-draft-form>
+		<input type="hidden" name="kind" value="page"><input type="url" name="url">
+		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
+	</form></li></template>
+	<template data-wc-draft-template="post"><li><form data-wc-draft-form>
+		<input type="hidden" name="kind" value="post"><input type="hidden" name="source" value="latest">
+		<p data-wc-source="latest">Latest</p><p data-wc-source="one" hidden>One</p>
+		<div data-wc-source="latest"><input type="number" name="post_count" value="3"></div>
+		<fieldset data-wc-source="latest">${ CATEGORIES }</fieldset>
+		<div data-wc-source="one" hidden><input type="search" data-wc-post-search disabled><select name="post_id" data-wc-post-select disabled></select></div>
+		<p data-wc-post-none hidden>Nothing found.</p>
+		${ SHOWS( true ) }
+		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
+	</form></li></template>
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
@@ -327,35 +339,79 @@ describe( 'adding', () => {
 		expect( fetch ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'adds a web page, and keeps the address when it is refused', async () => {
+	it( 'opens one Add menu, closed by Escape, a click outside or a choice', async () => {
+		const { screen } = setup();
+		await screen.start();
+		const button = q( '[data-wc-add-menu]' );
+		const options = q( '[data-wc-add-options]' );
+		button.click();
+		expect( options.hidden ).toBe( false );
+		expect( button.getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+		expect( document.activeElement ).toBe( q( '[data-wc-add="screen"]' ) );
+		document.dispatchEvent( new KeyboardEvent( 'keydown', { key: 'Escape' } ) );
+		expect( options.hidden ).toBe( true );
+		expect( document.activeElement ).toBe( button );
+		button.click();
+		document.body.click();
+		expect( options.hidden ).toBe( true );
+		button.click();
+		button.click();
+		expect( button.getAttribute( 'aria-expanded' ) ).toBe( 'false' );
+		button.click();
+		q( '[data-wc-draft="page"]' ).click();
+		expect( options.hidden ).toBe( true );
+		expect( q( '[data-wc-drafts] [data-wc-draft-form]' ) ).not.toBeNull();
+	} );
+
+	it( 'opens a new web page at the end of the list, and Cancel drops it without a request', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await screen.start();
+		expect( q( '[data-wc-empty="screen"]' ).hidden ).toBe( false );
+		const form = screen.draft( 'page' );
+		expect( document.activeElement ).toBe( form.elements.namedItem( 'url' ) );
+		expect( q( '[data-wc-empty="screen"]' ).hidden ).toBe( true );
+		// One new item at a time.
+		screen.draft( 'latest' );
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 1 );
+		q( '[data-wc-draft-cancel]' ).click();
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
+		expect( q( '[data-wc-empty="screen"]' ).hidden ).toBe( false );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'adds a new web page, and keeps it open with the address marked when it is refused', async () => {
 		const { screen, fetch } = setup();
 		await screen.start();
-		const form = q( '[data-wc-page-form]' );
-		const url = form.elements.namedItem( 'url' );
-		url.value = ' https://news.test/ ';
+		let form = screen.draft( 'page' );
+		form.elements.namedItem( 'url' ).value = ' https://news.test/ ';
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
 		await flush();
 		expect( fetch.body( 1 ) ).toEqual( { kind: 'page', url: 'https://news.test/' } );
-		expect( url.value ).toBe( '' );
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
 
 		// A page this site still refuses to frame saves with a warning (#94).
-		url.value = 'https://site.test/news/';
+		form = screen.draft( 'page' );
+		form.elements.namedItem( 'url' ).value = 'https://site.test/news/';
 		fetch.answers.push( () => ( { status: 201, body: { framing: 'refused' } } ) );
-		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
-		await flush();
-		await flush();
+		await screen.submitDraft( form );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved, but refused.' );
 
+		form = screen.draft( 'page' );
+		const url = form.elements.namedItem( 'url' );
 		url.value = 'ftp://x';
 		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'The value of url is not valid.', data: { column: 'url', status: 400 } } } ) );
-		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
-		await flush();
-		await flush();
+		await screen.submitDraft( form );
+		expect( q( '[data-wc-drafts]' ).contains( form ) ).toBe( true );
 		expect( url.value ).toBe( 'ftp://x' );
 		expect( url.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+
+		// Sent again, the mark goes.
+		fetch.answers.push( () => ( { status: 400, body: { message: 'No.' } } ) );
+		await screen.submitDraft( form );
+		expect( url.hasAttribute( 'aria-invalid' ) ).toBe( false );
 	} );
 } );
 
@@ -502,9 +558,11 @@ describe( 'posts', () => {
 	it( 'adds the latest posts of the categories ticked, with what the card shows', async () => {
 		const { screen, fetch } = setup();
 		await screen.start();
-		const form = q( '[data-wc-post-form]' );
-		expect( form.querySelector( '[data-wc-source="one"]' ).hidden ).toBe( true );
+		q( '[data-wc-draft="latest"]' ).click();
+		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
+		expect( form.querySelector( 'div[data-wc-source="one"]' ).hidden ).toBe( true );
 		expect( form.querySelector( '[data-wc-post-select]' ).disabled ).toBe( true );
+		expect( document.activeElement ).toBe( form.elements.namedItem( 'post_count' ) );
 		form.elements.namedItem( 'post_count' ).value = '5';
 		form.querySelector( '[name="post_categories"][value="9"]' ).checked = true;
 		form.querySelector( '[name="post_show"][value="2"]' ).checked = true;
@@ -515,25 +573,24 @@ describe( 'posts', () => {
 		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
 		expect( fetch.body( 1 ) ).toEqual( { kind: 'post', post_show: 3, post_count: 5, post_categories: [ 9 ] } );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
 	} );
-
 	it( 'finds one post by a search, and adds it without a count', async () => {
 		vi.useFakeTimers();
 		try {
 			const { screen, fetch } = setup();
 			await screen.start();
-			const form = q( '[data-wc-post-form]' );
-			fetch.answers.push( ( url ) => ( { status: 200, body: url.includes( 'search=&' ) || url.endsWith( 'search=' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
-			const one = form.querySelector( 'input[name="source"][value="one"]' );
-			one.checked = true;
-			one.dispatchEvent( new Event( 'change' ) );
+			fetch.answers.push( ( url ) => ( { status: 200, body: url.endsWith( 'search=' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
+			const form = screen.draft( 'one' );
 			await vi.advanceTimersByTimeAsync( 0 );
 			expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.search + '?type=post&subtype=post,page&per_page=20&search=' );
 			expect( fetch.mock.calls[ 1 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
 			const select = form.querySelector( '[data-wc-post-select]' );
 			expect( Array.from( select.options ).map( ( o ) => [ o.value, o.textContent ] ) ).toEqual( [ [ '42', 'Spring & fair' ], [ '43', 'About' ] ] );
-			expect( form.querySelector( '[data-wc-source="latest"]' ).hidden ).toBe( true );
+			expect( form.querySelector( 'div[data-wc-source="latest"]' ).hidden ).toBe( true );
+			expect( form.querySelector( 'p[data-wc-source="one"]' ).hidden ).toBe( false );
 			expect( form.elements.namedItem( 'post_count' ).disabled ).toBe( true );
+			expect( document.activeElement ).toBe( form.querySelector( '[data-wc-post-search]' ) );
 
 			// Typing waits for a pause, and an empty answer says so.
 			const box = form.querySelector( '[data-wc-post-search]' );
@@ -557,23 +614,14 @@ describe( 'posts', () => {
 			option.value = '42';
 			select.appendChild( option );
 			fetch.answers.push( () => ( { status: 400, body: { message: 'The value of post_id is not valid.', data: { column: 'post_id' } } } ) );
-			await screen.addPosts( form );
+			await screen.submitDraft( form );
 			expect( fetch.body( 4 ) ).toEqual( { kind: 'post', post_show: 1, post_id: 42 } );
 			expect( select.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
-
-			// Back to the latest posts: the search has already run once.
-			const latest = form.querySelector( 'input[name="source"][value="latest"]' );
-			latest.checked = true;
-			latest.dispatchEvent( new Event( 'change' ) );
-			one.checked = true;
-			one.dispatchEvent( new Event( 'change' ) );
-			expect( select.disabled ).toBe( false );
-			expect( fetch ).toHaveBeenCalledTimes( 6 );
+			expect( q( '[data-wc-drafts]' ).contains( form ) ).toBe( true );
 		} finally {
 			vi.useRealTimers();
 		}
 	} );
-
 	it( 'edits the latest posts\' count, categories and card, and only the card of a fixed post', async () => {
 		const { screen, fetch } = setup( { list: POSTS } );
 		await screen.start();
