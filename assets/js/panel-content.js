@@ -454,7 +454,13 @@
 				var frame = doc.createElement( 'iframe' );
 				frame.className = 'wc-panel-page';
 				frame.src = entry.url;
-				frame.setAttribute( 'referrerpolicy', 'no-referrer' );
+				// An embed's player may refuse to play without knowing the site
+				// it is on (YouTube does), so it gets the site's origin and no
+				// more; a page gets nothing (#150).
+				frame.setAttribute( 'referrerpolicy', entry.embed ? 'strict-origin' : 'no-referrer' );
+				if ( entry.embed ) {
+					frame.setAttribute( 'allow', 'autoplay; encrypted-media; picture-in-picture' );
+				}
 				// A page of this site framed with allow-same-origin could reach
 				// the panel's own storage, so it runs in an origin of its own (#94).
 				frame.setAttribute( 'sandbox', entry.same ? 'allow-scripts allow-forms' : 'allow-scripts allow-same-origin allow-forms' );
