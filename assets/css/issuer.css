@@ -332,6 +332,62 @@
 	color: var(--wc-accent);
 }
 
+/* A booking's code (#60) */
+
+.wc-issuer-flow-error:empty {
+	display: none;
+}
+
+.wc-issuer-booking-start {
+	align-self: center;
+	min-height: 64px;
+	padding: 0 32px;
+	font-size: 1.2rem;
+}
+
+.wc-issuer-booking {
+	position: relative;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+
+.wc-issuer-booking p {
+	margin: 0;
+	font-size: 1.2rem;
+}
+
+.wc-issuer-booking-icon {
+	width: 96px;
+	height: 96px;
+	color: var(--wc-accent);
+}
+
+/*
+ * The field a handheld reader types into keeps the focus but shows nothing:
+ * the code is not for the person to read, and it leaves with the next read.
+ */
+.wc-issuer-booking-form {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	opacity: 0;
+}
+
+.wc-issuer-booking-code {
+	width: 1px;
+	height: 1px;
+	border: 0;
+	padding: 0;
+}
+
+.wc-issuer-booking .wc-btn {
+	min-height: 64px;
+	padding: 0 32px;
+	font-size: 1.2rem;
+}
+
 @media (max-width: 760px) {
 	.wc-issuer-types {
 		grid-template-columns: minmax(0, 1fr);
