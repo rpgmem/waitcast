@@ -330,6 +330,35 @@
 	white-space: nowrap;
 }
 
+/* The note and the "Now playing" lead before the track's name (#133). */
+
+.wc-panel-playlist:not([hidden]) {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45em;
+}
+
+.wc-panel-playlist .waitcast-icon {
+	flex: none;
+	width: 1.1em;
+	height: 1.1em;
+}
+
+.wc-panel-playlist-lead {
+	flex: none;
+	font-weight: 700;
+}
+
+.wc-panel-playlist-lead[hidden] {
+	display: none;
+}
+
+.wc-panel-playlist-track {
+	overflow: hidden;
+	min-width: 0;
+	text-overflow: ellipsis;
+}
+
 /* A panel message (#88): over the media and the playlist while it lasts. */
 
 .wc-panel-message {

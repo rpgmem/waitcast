@@ -51,6 +51,7 @@ function options( extra ) {
 		track_title: true,
 		track_artist: true,
 		track_album: false,
+		now_playing: false,
 		queues: [],
 	}, extra || {} );
 }
@@ -198,7 +199,12 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { layout: 'b', track_title: false, track_artist: false, track_album: true, dots_posts: false } ) } ) );
 		expect( heard ).toHaveBeenCalledTimes( 5 );
 		expect( heard.mock.calls[ 4 ][ 0 ].playlist ).toBe( q( '.layout-b [data-waitcast-panel="playlist"]' ) );
-		expect( heard.mock.calls[ 4 ][ 0 ].track ).toEqual( { title: false, artist: false, album: true } );
+		expect( heard.mock.calls[ 4 ][ 0 ].track ).toEqual( { title: false, artist: false, album: true, lead: false } );
+
+		// "Now playing" is off until the configuration turns it on, which is a new stage (#133).
+		panel.draw( board( { config: options( { layout: 'b', track_title: false, track_artist: false, track_album: true, dots_posts: false, now_playing: true } ) } ) );
+		expect( heard ).toHaveBeenCalledTimes( 6 );
+		expect( heard.mock.calls[ 5 ][ 0 ].track.lead ).toBe( true );
 	} );
 
 	it( 'puts a value in as text, never as markup', async () => {

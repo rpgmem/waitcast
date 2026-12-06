@@ -29,7 +29,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, track_title: bool, track_artist: bool, track_album: bool, dots_media: bool, dots_posts: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, queues: list<int>}
  */
 final class Config {
 
@@ -54,7 +54,7 @@ final class Config {
 	/**
 	 * The yes/no settings.
 	 */
-	public const SWITCHES = array( 'logo', 'clock', 'track_title', 'track_artist', 'track_album', 'dots_media', 'dots_posts' );
+	public const SWITCHES = array( 'logo', 'clock', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts' );
 
 	public const NEXT_MAX = 10;
 
@@ -93,6 +93,7 @@ final class Config {
 			'track_title'  => true,
 			'track_artist' => true,
 			'track_album'  => false,
+			'now_playing'  => false,
 			'dots_media'   => true,
 			'dots_posts'   => true,
 			'queues'       => array(),
@@ -214,6 +215,7 @@ final class Config {
 			'track_title'  => $values['track_title'],
 			'track_artist' => $values['track_artist'],
 			'track_album'  => $values['track_album'],
+			'now_playing'  => $values['now_playing'],
 			'dots_media'   => $values['dots_media'],
 			'dots_posts'   => $values['dots_posts'],
 			'queues'       => $queues,

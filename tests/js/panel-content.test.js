@@ -692,6 +692,24 @@ describe( 'the music', () => {
 		content.stop();
 	} );
 
+	it( 'fills the name slot beside the note, and shows "Now playing" only when the panel turns it on', async () => {
+		const music = [ entry( 4, 'music', { seconds: 180, title: 'Song', artist: 'Band' } ) ];
+		const { content, playlist } = setup( { request: () => answer( manifest( { items: [], music } ), 200, '"e1"' ) } );
+		playlist.innerHTML = '<svg class="waitcast-icon"></svg><span data-waitcast-track="lead" hidden>Now playing:</span><span data-waitcast-track="name"></span>';
+		const lead = playlist.querySelector( '[data-waitcast-track="lead"]' );
+		const slot = playlist.querySelector( '[data-waitcast-track="name"]' );
+		await content.start();
+		await flush();
+		expect( playlist.hidden ).toBe( false );
+		expect( slot.textContent ).toBe( 'Song · Band' );
+		expect( playlist.querySelector( 'svg' ) ).not.toBe( null );
+		expect( lead.hidden ).toBe( true );
+		content.attach( { media: document.createElement( 'div' ), playlist, track: { title: true, artist: true, lead: true } } );
+		expect( lead.hidden ).toBe( false );
+		expect( slot.textContent ).toBe( 'Song · Band' );
+		content.stop();
+	} );
+
 	it( 'plays the tracks in turn and names the track', async () => {
 		const { content, playlist } = setup();
 		await content.start();

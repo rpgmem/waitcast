@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 21:03+0000\n"
+"POT-Creation-Date: 2026-12-06 21:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -101,7 +101,7 @@ msgid "Overview"
 msgstr ""
 
 #: src/admin/documentation.php:57 src/admin/menu.php:114
-#: templates/admin/panel.php:131 templates/admin/tickets.php:45
+#: templates/admin/panel.php:132 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr ""
 
@@ -238,7 +238,7 @@ msgstr ""
 msgid "Choose one of the listed calendars."
 msgstr ""
 
-#: src/admin/location-structure.php:208 src/admin/panel-settings.php:188
+#: src/admin/location-structure.php:208 src/admin/panel-settings.php:189
 msgid "Choose one of the options."
 msgstr ""
 
@@ -418,40 +418,40 @@ msgstr ""
 msgid "The message left the panel."
 msgstr ""
 
-#: src/admin/panel-settings.php:146
+#: src/admin/panel-settings.php:147
 msgid "A: the tickets in a strip beside the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:147
+#: src/admin/panel-settings.php:148
 msgid "B: a call takes the content's place for a moment"
 msgstr ""
 
-#: src/admin/panel-settings.php:148
+#: src/admin/panel-settings.php:149
 msgid "C: a call shows over the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:149
+#: src/admin/panel-settings.php:150
 msgid "D: content only, no tickets"
 msgstr ""
 
 #. translators: %s: a layout's id, added by another plugin.
-#: src/admin/panel-settings.php:154
+#: src/admin/panel-settings.php:155
 #, php-format
 msgid "Layout \"%s\""
 msgstr ""
 
-#: src/admin/panel-settings.php:181 src/admin/panel-settings.php:182
+#: src/admin/panel-settings.php:182 src/admin/panel-settings.php:183
 msgid "Use a colour in the #rrggbb form."
 msgstr ""
 
 #. translators: %d: the most next tickets a panel shows.
 #. translators: %d: the most times a call is repeated.
-#: src/admin/panel-settings.php:184 src/admin/panel-settings.php:186
+#: src/admin/panel-settings.php:185 src/admin/panel-settings.php:187
 #, php-format
 msgid "Use a whole number from 0 to %d."
 msgstr ""
 
-#: src/admin/panel-settings.php:187
+#: src/admin/panel-settings.php:188
 msgid "Tick only queues of this panel's location."
 msgstr ""
 
@@ -1012,19 +1012,19 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
-#: src/panel/config.php:153 src/rest/content-controller.php:285
+#: src/panel/config.php:154 src/rest/content-controller.php:285
 #: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr ""
 
 #. translators: %s: the lowest contrast ratio, such as 3:1.
-#: src/panel/config.php:175
+#: src/panel/config.php:176
 #, php-format
 msgid "The accent and the background must contrast at least %s:1. Pick a lighter or darker accent."
 msgstr ""
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:310
+#: src/panel/config.php:312
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr ""
@@ -2288,86 +2288,90 @@ msgid "The playing track's album"
 msgstr ""
 
 #: templates/admin/panel.php:54
-msgid "Position dots on images, videos and web pages"
+msgid "\"Now playing\" before the track"
 msgstr ""
 
 #: templates/admin/panel.php:55
+msgid "Position dots on images, videos and web pages"
+msgstr ""
+
+#: templates/admin/panel.php:56
 msgid "Position dots on posts"
 msgstr ""
 
 #. translators: 1: the panel's name, 2: its location.
-#: templates/admin/panel.php:64
+#: templates/admin/panel.php:65
 #, php-format
 msgid "%1$s · %2$s"
 msgstr ""
 
-#: templates/admin/panel.php:68
+#: templates/admin/panel.php:69
 msgid "← All devices"
 msgstr ""
 
-#: templates/admin/panel.php:81 templates/admin/panel.php:84
+#: templates/admin/panel.php:82 templates/admin/panel.php:85
 msgid "Layout"
 msgstr ""
 
-#: templates/admin/panel.php:94
+#: templates/admin/panel.php:95
 msgid "Orientation"
 msgstr ""
 
-#: templates/admin/panel.php:96
+#: templates/admin/panel.php:97
 msgid "Landscape"
 msgstr ""
 
-#: templates/admin/panel.php:97
+#: templates/admin/panel.php:98
 msgid "Portrait"
 msgstr ""
 
-#: templates/admin/panel.php:106
+#: templates/admin/panel.php:107
 msgid "Colours"
 msgstr ""
 
 #. translators: %s: the lowest contrast ratio, such as 3.
-#: templates/admin/panel.php:111
+#: templates/admin/panel.php:112
 #, php-format
 msgid "The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better."
 msgstr ""
 
-#: templates/admin/panel.php:116
+#: templates/admin/panel.php:117
 msgid "Accent"
 msgstr ""
 
-#: templates/admin/panel.php:120
+#: templates/admin/panel.php:121
 msgid "Background"
 msgstr ""
 
-#: templates/admin/panel.php:135
+#: templates/admin/panel.php:136
 msgid "Next tickets shown"
 msgstr ""
 
-#: templates/admin/panel.php:140
+#: templates/admin/panel.php:141
 msgid "Times a call is repeated"
 msgstr ""
 
-#: templates/admin/panel.php:145
+#: templates/admin/panel.php:146
 msgid "Names on the call"
 msgstr ""
 
-#: templates/admin/panel.php:155
+#: templates/admin/panel.php:156
 msgid "Queues shown"
 msgstr ""
 
-#: templates/admin/panel.php:156
+#: templates/admin/panel.php:157
 msgid "With none ticked, the panel shows every queue of its location."
 msgstr ""
 
-#: templates/admin/panel.php:158
+#: templates/admin/panel.php:159
 msgid "This location has no queue yet."
 msgstr ""
 
-#: templates/admin/panel.php:175 templates/admin/panel.php:178
+#: templates/admin/panel.php:176 templates/admin/panel.php:179
 msgid "On the screen"
 msgstr ""
 
-#: templates/admin/panel.php:189
+#: templates/admin/panel.php:190
 msgid "Save panel"
 msgstr ""
 
@@ -2898,7 +2902,7 @@ msgid "A device that has not reached the site for the days set in WaitCast → D
 msgstr ""
 
 #: templates/docs/devices.php:36
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr ""
 
 #: templates/docs/devices.php:37
@@ -3234,6 +3238,10 @@ msgstr ""
 
 #: templates/panel/part-post.php:27
 msgid "Point the camera at the code"
+msgstr ""
+
+#: templates/panel/part-stage.php:26
+msgid "Now playing:"
 msgstr ""
 
 #. Plugin header: Description

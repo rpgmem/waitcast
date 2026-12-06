@@ -710,11 +710,29 @@
 			} ).join( ' · ' );
 		}
 
+		/**
+		 * Show the track's name in the playlist region: in its
+		 * `data-waitcast-track="name"` slot, beside the note and the "Now
+		 * playing" lead the configuration turns on (#133); a layout without
+		 * the slot takes the name as the whole region's text.
+		 *
+		 * @param {string} title The text, empty to hide the region.
+		 */
 		function name( title ) {
-			if ( playlist ) {
-				playlist.textContent = title;
-				playlist.hidden = '' === title;
+			if ( ! playlist ) {
+				return;
 			}
+			var slot = playlist.querySelector( '[data-waitcast-track="name"]' );
+			var lead = playlist.querySelector( '[data-waitcast-track="lead"]' );
+			if ( slot ) {
+				slot.textContent = title;
+			} else {
+				playlist.textContent = title;
+			}
+			if ( lead ) {
+				lead.hidden = ! naming.lead;
+			}
+			playlist.hidden = '' === title;
 		}
 
 		/**
@@ -885,7 +903,7 @@
 			media = stage.media || null;
 			playlist = stage.playlist || null;
 			var says = stage.track || {};
-			naming = { title: false !== says.title, artist: false !== says.artist, album: !! says.album };
+			naming = { title: false !== says.title, artist: false !== says.artist, album: !! says.album, lead: !! says.lead };
 			name( track ? label( track ) : '' );
 			if ( moved ) {
 				shown = null;
