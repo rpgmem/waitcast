@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var array{seen_interval: int, issue_rate: int, panel_names: bool, call_desk: string, call_alone: string, chime: string} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -67,6 +67,16 @@ $waitcast_voice = Voice::phrases();
 						<?php
 						/* translators: 1: lowest value, 2: highest value. */
 						echo esc_html( sprintf( __( 'The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d.', 'waitcast' ), Settings::ISSUE_RATE_MIN, Settings::ISSUE_RATE_MAX ) );
+						?>
+					</p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-revoke-idle"><?php esc_html_e( 'Revoke a device not seen for (days)', 'waitcast' ); ?></label>
+					<input id="waitcast-revoke-idle" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[revoke_idle]" value="<?php echo esc_attr( (string) $settings['revoke_idle'] ); ?>" min="<?php echo esc_attr( (string) Settings::REVOKE_IDLE_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::REVOKE_IDLE_MAX ); ?>" step="1">
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value. */
+						echo esc_html( sprintf( __( 'The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d.', 'waitcast' ), Settings::REVOKE_IDLE_MIN, Settings::REVOKE_IDLE_MAX ) );
 						?>
 					</p>
 				</div>

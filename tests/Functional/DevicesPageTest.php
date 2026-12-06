@@ -7,6 +7,7 @@ namespace WaitCast\Tests\Functional;
 use WaitCast\Access\Roles;
 use WaitCast\Admin\ContentPage;
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Database\Schema;
 use WaitCast\Devices\DeviceHealth;
 use WaitCast\Devices\Page;
 use WaitCast\Devices\Pairing;
@@ -212,6 +213,19 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		$html  = $this->render();
 		self::assertStringContainsString( 'Leaves this list on ' . wp_date( (string) get_option( 'date_format' ), $until ), $html );
 		self::assertStringContainsString( 'A revoked device is deleted 30 days after it was revoked', $html );
+		self::assertStringContainsString( 'A device not seen for 7 days is revoked automatically', $html );
+		self::assertStringNotContainsString( 'Revoked automatically', $html, 'A manager\'s revocation names no automation.' );
+	}
+
+	public function test_a_device_the_daily_job_revoked_says_so(): void {
+		global $wpdb;
+		$id = $this->device( Devices::KIND_ISSUER, 'Lost totem' );
+		$wpdb->update( Schema::table( Schema::DEVICES ), array( 'paired_at' => time() - 40 * DAY_IN_SECONDS, 'last_seen_at' => null ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- ageing the fixture.
+		DailyJob::run( time() );
+		$row = (array) Devices::find( $id );
+		self::assertNotNull( $row['revoked_at'] ?? null );
+		self::assertNull( $row['revoked_by'] ?? null );
+		self::assertStringContainsString( 'Revoked automatically', $this->render() );
 	}
 
 	public function test_an_unknown_device_is_refused(): void {

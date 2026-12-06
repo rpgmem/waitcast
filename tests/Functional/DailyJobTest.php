@@ -9,6 +9,7 @@ use WaitCast\Model\Sequences;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
+use WaitCast\Settings;
 use WP_UnitTestCase;
 
 /**
@@ -224,5 +225,48 @@ final class DailyJobTest extends WP_UnitTestCase {
 		self::assertTrue( $present( $active ) );
 		self::assertSame( 0, DailyJob::run( self::NOW )['devices'] );
 		self::assertSame( $cutoff + DailyJob::REVOKED_DAYS * DAY_IN_SECONDS, DailyJob::revokedUntil( $cutoff ) );
+	}
+
+	public function test_a_device_not_seen_for_the_set_days_is_revoked_automatically(): void {
+		global $wpdb;
+		$table = Schema::table( Schema::DEVICES );
+		$make  = static function ( string $hash, ?int $seen, int $paired, ?int $revoked_at = null ) use ( $wpdb, $table ): int {
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- a fixture row in the plugin's own table.
+				$table,
+				array(
+					'location_id'  => 1,
+					'kind'         => 'issuer',
+					'label'        => $hash,
+					'token_hash'   => str_repeat( $hash, 64 ),
+					'rotated_at'   => $paired,
+					'paired_at'    => $paired,
+					'last_seen_at' => $seen,
+					'revoked_at'   => $revoked_at,
+					'revoked_by'   => null === $revoked_at ? null : 5,
+				)
+			);
+			return (int) $wpdb->insert_id;
+		};
+		$row = static fn( int $id ): array => (array) $wpdb->get_row( $wpdb->prepare( 'SELECT revoked_at, revoked_by FROM %i WHERE id = %d', $table, $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reading the fixture back.
+
+		Settings::update( array( 'revoke_idle' => 3 ) );
+		$limit   = self::NOW - 3 * DAY_IN_SECONDS;
+		$idle    = $make( 'd', $limit, $limit - DAY_IN_SECONDS );
+		$never   = $make( 'e', null, $limit );
+		$seen    = $make( 'f', $limit + 1, $limit - DAY_IN_SECONDS );
+		$fresh   = $make( 'g', null, $limit + 1 );
+		$revoked = $make( 'h', $limit - DAY_IN_SECONDS, $limit - DAY_IN_SECONDS, self::NOW - DAY_IN_SECONDS );
+
+		$result = DailyJob::run( self::NOW );
+		self::assertSame( 2, $result['idle'] );
+		foreach ( array( $idle, $never ) as $id ) {
+			self::assertSame( (string) self::NOW, $row( $id )['revoked_at'] );
+			self::assertNull( $row( $id )['revoked_by'] );
+		}
+		self::assertNull( $row( $seen )['revoked_at'] );
+		self::assertNull( $row( $fresh )['revoked_at'] );
+		self::assertSame( (string) ( self::NOW - DAY_IN_SECONDS ), $row( $revoked )['revoked_at'], 'An earlier revocation keeps its moment and revoker.' );
+		self::assertSame( '5', $row( $revoked )['revoked_by'] );
+		self::assertSame( 0, DailyJob::run( self::NOW )['idle'] );
 	}
 }

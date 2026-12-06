@@ -17,6 +17,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
 use WaitCast\Model\Devices;
 use WaitCast\Queue\DailyJob;
+use WaitCast\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}> $devices
+ * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}> $devices
  * @var array<int, string> $locations
  * @var int $filter
  * @var array{code: string, expires_at: int, url: string, kind: string, label: string}|null $code
@@ -132,7 +133,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 										<td><?php echo esc_html( $waitcast_device['location'] ); ?></td>
 										<td>
 											<?php if ( $waitcast_device['revoked'] ) : ?>
-												<span class="wc-device-state is-revoked"><?php esc_html_e( 'Revoked', 'waitcast' ); ?></span>
+												<span class="wc-device-state is-revoked"><?php echo esc_html( $waitcast_device['revoked_auto'] ? __( 'Revoked automatically', 'waitcast' ) : __( 'Revoked', 'waitcast' ) ); ?></span>
 												<?php if ( null !== $waitcast_device['revoked_until'] ) : ?>
 													<br>
 													<small>
@@ -198,6 +199,9 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 						<?php
 						/* translators: %d: a number of days. */
 						echo esc_html( sprintf( _n( 'A revoked device is deleted %d day after it was revoked, with its health report.', 'A revoked device is deleted %d days after it was revoked, with its health report.', DailyJob::REVOKED_DAYS, 'waitcast' ), DailyJob::REVOKED_DAYS ) );
+						echo ' ';
+						/* translators: %d: a number of days. */
+						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (WaitCast → Settings).', 'A device not seen for %d days is revoked automatically (WaitCast → Settings).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
 						?>
 					</p>
 				<?php endif; ?>

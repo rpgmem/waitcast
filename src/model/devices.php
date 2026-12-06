@@ -140,6 +140,41 @@ final class Devices extends TableRepository {
 	}
 
 	/**
+	 * Revoke every active device whose last contact, or its pairing when it
+	 * was never seen, is at or before a moment (#78). No one is named as the
+	 * revoker, which is how the Devices screen tells it from a manager's.
+	 *
+	 * @param int $before Unix UTC seconds.
+	 * @param int $now    Unix UTC seconds, the moment of revocation.
+	 * @return int How many devices were revoked.
+	 */
+	public static function revokeIdle( int $before, int $now ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a bulk write that retires its cache below; device authentication reads through that cache.
+		$done = (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET revoked_at = %d, revoked_by = NULL WHERE revoked_at IS NULL AND COALESCE(last_seen_at, paired_at) <= %d', Schema::table( self::TABLE ), $now, $before ) );
+		if ( $done > 0 ) {
+			self::changed();
+		}
+		return $done;
+	}
+
+	/**
+	 * Delete every device revoked at or before a moment (#76).
+	 *
+	 * @param int $before Unix UTC seconds.
+	 * @return int How many devices were deleted.
+	 */
+	public static function purgeRevoked( int $before ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a bulk delete that retires its cache below.
+		$done = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE revoked_at IS NOT NULL AND revoked_at <= %d', Schema::table( self::TABLE ), $before ) );
+		if ( $done > 0 ) {
+			self::changed();
+		}
+		return $done;
+	}
+
+	/**
 	 * Record that a device was seen, unless it was within the interval. The
 	 * condition is in the update, so overlapping requests write once.
 	 *
