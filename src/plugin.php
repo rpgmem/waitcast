@@ -66,6 +66,7 @@ final class Plugin {
 
 		// The REST routes devices and managers pair through.
 		Rest\DevicesController::register();
+		Rest\IssuerController::register();
 
 		// Not behind is_admin(): WordPress also scans for updates from cron.
 		Update\GithubUpdater::register();

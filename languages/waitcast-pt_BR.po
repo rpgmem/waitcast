@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 01:46+0000\n"
+"POT-Creation-Date: 2026-12-06 02:03+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -47,6 +47,18 @@ msgstr "Muitos códigos errados a partir desta rede. Tente novamente mais tarde.
 msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
+#: src/issuer/issuer.php:109
+msgid "Wait a moment before issuing another ticket."
+msgstr "Aguarde um instante antes de emitir outra senha."
+
+#: src/issuer/issuer.php:113 src/queue/ticket-service.php:369
+msgid "This service is not available."
+msgstr "Este serviço não está disponível."
+
+#: src/issuer/issuer.php:116
+msgid "Type your full name, with at least a first and a last name."
+msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
+
 #: src/model/queues.php:63
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
@@ -83,9 +95,9 @@ msgstr "Outros guichês chamaram as senhas em espera antes. Tente de novo."
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
 
-#: src/queue/ticket-service.php:369
-msgid "This service is not available."
-msgstr "Este serviço não está disponível."
+#: src/rest/issuer-controller.php:125
+msgid "This device is not an issuer."
+msgstr "Este aparelho não é um emissor."
 
 #: src/update/github-updater.php:326
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."

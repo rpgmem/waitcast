@@ -48,11 +48,12 @@ final class UninstallTest extends TestCase {
 		self::assertStringContainsString( "wp_clear_scheduled_hook( '" . \WaitCast\Queue\DailyJob::HOOK . "' )", $uninstall );
 	}
 
-	public function test_the_pairing_lockouts_are_deleted(): void {
+	public function test_the_transients_named_by_a_key_are_deleted(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		$prefix    = \WaitCast\Devices\Pairing::LOCKOUT_PREFIX;
-		self::assertStringContainsString( "esc_like( '_transient_{$prefix}' )", $uninstall );
-		self::assertStringContainsString( "esc_like( '_transient_timeout_{$prefix}' )", $uninstall );
+		foreach ( array( \WaitCast\Devices\Pairing::LOCKOUT_PREFIX, \WaitCast\Issuer\Issuer::RATE_PREFIX ) as $prefix ) {
+			self::assertStringContainsString( "esc_like( '_transient_{$prefix}' )", $uninstall );
+			self::assertStringContainsString( "esc_like( '_transient_timeout_{$prefix}' )", $uninstall );
+		}
 	}
 
 	public function test_every_table_is_dropped(): void {

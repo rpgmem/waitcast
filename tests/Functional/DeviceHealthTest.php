@@ -69,7 +69,7 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 		self::assertSame( 60, Settings::seenInterval() );
 
 		update_option( Settings::OPTION, array( 'seen_interval' => 5, 'unknown' => 1 ) );
-		self::assertSame( array( 'seen_interval' => 60 ), Settings::all() );
+		self::assertSame( array( 'seen_interval' => 60, 'issue_rate' => Settings::ISSUE_RATE_DEFAULT ), Settings::all() );
 		update_option( Settings::OPTION, 'garbage' );
 		self::assertSame( Settings::defaults(), Settings::all() );
 	}
