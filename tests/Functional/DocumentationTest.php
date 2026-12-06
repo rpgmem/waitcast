@@ -140,6 +140,7 @@ final class DocumentationTest extends WP_UnitTestCase {
 		}
 		self::assertSame( Encryption::hasOwnKey(), self::done( $html, 'key' ) );
 		self::assertStringContainsString( 'steps to go', $html );
+		self::assertTrue( self::done( $html, 'people' ), 'the manager signed in counts as staff' );
 
 		$location = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		Desks::insert(
@@ -170,6 +171,13 @@ final class DocumentationTest extends WP_UnitTestCase {
 			self::assertTrue( self::done( $html, $step ), $step );
 		}
 		self::assertFalse( self::done( $html, 'panel' ), 'a revoked panel is not a paired one' );
+	}
+
+	public function test_an_administrator_alone_leaves_the_people_step_open(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		self::assertFalse( self::done( $this->render(), 'people' ) );
+		self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+		self::assertTrue( self::done( $this->render(), 'people' ) );
 	}
 
 	public function test_a_step_links_only_to_a_screen_the_user_opens(): void {
