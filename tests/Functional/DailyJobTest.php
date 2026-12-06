@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Database\Schema;
+use WaitCast\Model\Sequences;
+use WaitCast\Queue\DailyJob;
+use WaitCast\Queue\Tickets;
+use WaitCast\Queue\TicketService;
+use WP_UnitTestCase;
+
+/**
+ * The daily job closes past days, keeps their figures and deletes tickets
+ * past the retention.
+ *
+ * @covers \WaitCast\Queue\DailyJob
+ */
+final class DailyJobTest extends WP_UnitTestCase {
+
+	/**
+	 * Monday 2026-12-07, 10:00 UTC, the site's timezone in the tests.
+	 */
+	private const NOW = 1796637600;
+
+	/**
+	 * A ticket row written as it would stand at the end of its life.
+	 *
+	 * @param string               $day     The day.
+	 * @param string               $status  The status.
+	 * @param array<string, mixed> $columns Times and ids to override.
+	 */
+	private function ticket( string $day, string $status, array $columns = array() ): int {
+		static $number = 0;
+		++$number;
+		$id = Tickets::insert(
+			$columns + array(
+				'location_id'    => 1,
+				'queue_id'       => 1,
+				'service_id'     => 1,
+				'day'            => $day,
+				'number'         => $number,
+				'code'           => 'A' . $number,
+				'type'           => TicketService::TYPE_GENERAL,
+				'status'         => $status,
+				'name_encrypted' => 'v1:fake',
+				'name_hash'      => str_repeat( 'a', 64 ),
+				'source'         => TicketService::SOURCE_ISSUER,
+				'token_hash'     => hash( 'sha256', 'fake-token-' . $number ),
+				'issued_at'      => 1000,
+			)
+		);
+		self::assertGreaterThan( 0, $id );
+		return $id;
+	}
+
+	/**
+	 * The figures of a day, location and service.
+	 *
+	 * @param string $day     The day.
+	 * @param int    $service Service id.
+	 * @return array<string, string>|null
+	 */
+	private function stats( string $day, int $service = 1 ): ?array {
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE day = %s AND location_id = 1 AND service_id = %d', Schema::table( Schema::DAILY_STATS ), $day, $service ), ARRAY_A );
+		return is_array( $row ) ? $row : null;
+	}
+
+	public function test_a_past_day_is_closed_and_consolidated(): void {
+		$day = '2026-12-06';
+		$this->ticket( $day, TicketService::STATUS_FINISHED, array( 'called_at' => 1060, 'finished_at' => 1360 ) );
+		$this->ticket( $day, TicketService::STATUS_ABSENT, array( 'called_at' => 1120 ) );
+		$left   = $this->ticket( $day, TicketService::STATUS_ISSUED );
+		$called = $this->ticket( $day, TicketService::STATUS_CALLED, array( 'called_at' => 1030 ) );
+		$other  = $this->ticket( $day, TicketService::STATUS_FINISHED, array( 'service_id' => 2, 'called_at' => 1010, 'finished_at' => 1020 ) );
+		$today  = $this->ticket( '2026-12-07', TicketService::STATUS_ISSUED );
+
+		$result = DailyJob::run( self::NOW );
+
+		self::assertSame( 2, $result['unattended'] );
+		self::assertSame( TicketService::STATUS_UNATTENDED, Tickets::find( $left )['status'] ?? null );
+		self::assertSame( TicketService::STATUS_UNATTENDED, Tickets::find( $called )['status'] ?? null, 'Called and never finished counts as unattended.' );
+		self::assertSame( TicketService::STATUS_ISSUED, Tickets::find( $today )['status'] ?? null, 'Today is still open.' );
+		self::assertNotNull( Tickets::find( $other ) );
+
+		self::assertSame(
+			array(
+				'day'             => $day,
+				'location_id'     => '1',
+				'service_id'      => '1',
+				'issued'          => '4',
+				'served'          => '1',
+				'absent'          => '1',
+				'unattended'      => '2',
+				'wait_seconds'    => '210',
+				'wait_count'      => '3',
+				'service_seconds' => '300',
+				'service_count'   => '1',
+			),
+			$this->stats( $day )
+		);
+		self::assertSame( '1', $this->stats( $day, 2 )['served'] ?? null, 'One row per service.' );
+		self::assertNull( $this->stats( '2026-12-07' ), 'Today is not consolidated yet.' );
+	}
+
+	public function test_running_again_changes_nothing(): void {
+		$this->ticket( '2026-12-06', TicketService::STATUS_FINISHED, array( 'called_at' => 1060, 'finished_at' => 1360 ) );
+		DailyJob::run( self::NOW );
+		$first = $this->stats( '2026-12-06' );
+
+		$again = DailyJob::run( self::NOW );
+
+		self::assertSame( 0, $again['unattended'] );
+		self::assertSame( 0, $again['deleted'] );
+		self::assertSame( $first, $this->stats( '2026-12-06' ) );
+	}
+
+	public function test_the_figures_hold_no_personal_data(): void {
+		global $wpdb;
+		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( Schema::DAILY_STATS ) ) );
+		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count' ), $columns );
+	}
+
+	public function test_tickets_past_the_retention_go_and_their_figures_stay(): void {
+		$gone = $this->ticket( '2026-11-06', TicketService::STATUS_FINISHED, array( 'called_at' => 1060, 'finished_at' => 1360 ) );
+		$kept = $this->ticket( '2026-11-07', TicketService::STATUS_FINISHED, array( 'called_at' => 1060, 'finished_at' => 1360 ) );
+
+		$result = DailyJob::run( self::NOW );
+
+		self::assertSame( 1, $result['deleted'] );
+		self::assertNull( Tickets::find( $gone ), 'Thirty-one days old.' );
+		self::assertNotNull( Tickets::find( $kept ), 'Thirty days old.' );
+		self::assertSame( '1', $this->stats( '2026-11-06' )['served'] ?? null, 'Consolidated before it was deleted, even on a first run.' );
+	}
+
+	public function test_a_long_backlog_is_deleted_in_batches(): void {
+		global $wpdb;
+		$values = array();
+		for ( $i = 1; $i <= 1001; $i++ ) {
+			$values[] = $wpdb->prepare( "(1, 1, 1, '2026-10-01', %d, 'A', 'general', 'finished', '', '', 'issuer', %s, 1000)", $i, hash( 'sha256', 'fake-backlog-' . $i ) );
+		}
+		$wpdb->query( 'INSERT INTO ' . Schema::table( Schema::TICKETS ) . ' (location_id, queue_id, service_id, day, number, code, type, status, name_encrypted, name_hash, source, token_hash, issued_at) VALUES ' . implode( ',', $values ) );
+
+		self::assertSame( 1001, DailyJob::run( self::NOW )['deleted'] );
+		self::assertSame( '1001', $this->stats( '2026-10-01' )['issued'] ?? null );
+	}
+
+	public function test_past_counters_are_dropped_and_todays_kept(): void {
+		global $wpdb;
+		Sequences::next( 1, '2026-12-06' );
+		Sequences::next( 1, '2026-12-07' );
+
+		DailyJob::run( self::NOW );
+
+		self::assertSame( array( '2026-12-07' ), $wpdb->get_col( $wpdb->prepare( 'SELECT day FROM %i', Schema::table( Schema::SEQUENCES ) ) ) );
+	}
+
+	public function test_the_day_follows_the_site_timezone(): void {
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		// 02:00 UTC on the 7th is still the 6th, 23:00, in São Paulo.
+		$late = $this->ticket( '2026-12-06', TicketService::STATUS_ISSUED );
+		DailyJob::run( (int) strtotime( '2026-12-07 02:00:00 UTC' ) );
+		update_option( 'timezone_string', '' );
+
+		self::assertSame( TicketService::STATUS_ISSUED, Tickets::find( $late )['status'] ?? null );
+	}
+
+	public function test_the_job_is_scheduled_once_after_midnight_and_cleared(): void {
+		DailyJob::unschedule();
+		remove_all_actions( 'init' );
+		DailyJob::register();
+		self::assertSame( 10, has_action( DailyJob::HOOK, array( DailyJob::class, 'handle' ) ) );
+		self::assertSame( 10, has_action( 'init', array( DailyJob::class, 'schedule' ) ) );
+
+		DailyJob::schedule();
+		DailyJob::schedule();
+		$next = wp_next_scheduled( DailyJob::HOOK );
+		self::assertIsInt( $next );
+		self::assertSame( '00:15', wp_date( 'H:i', $next ) );
+		self::assertGreaterThan( time(), $next );
+		self::assertSame( 'daily', wp_get_schedule( DailyJob::HOOK ) );
+		self::assertCount( 1, array_filter( _get_cron_array(), static fn( array $hooks ): bool => isset( $hooks[ DailyJob::HOOK ] ) ) );
+
+		DailyJob::unschedule();
+		self::assertFalse( wp_next_scheduled( DailyJob::HOOK ) );
+	}
+
+	public function test_the_cron_callback_runs_the_job_now(): void {
+		$old = $this->ticket( gmdate( 'Y-m-d', time() - DAY_IN_SECONDS ), TicketService::STATUS_ISSUED );
+		do_action( DailyJob::HOOK );
+		self::assertSame( TicketService::STATUS_UNATTENDED, Tickets::find( $old )['status'] ?? null );
+	}
+}
