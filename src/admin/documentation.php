@@ -118,18 +118,24 @@ final class Documentation {
 	public static function tree(): array {
 		$groups = Menu::groups();
 		$tree   = array();
+		$open   = null;
 		foreach ( self::topics() as $topic => $info ) {
 			$group = '' === $info['screen'] ? '' : Menu::sections()[ $info['screen'] ]['group'];
-			$last  = count( $tree ) - 1;
-			if ( '' !== $group && $last >= 0 && $group === $tree[ $last ]['group'] ) {
-				$tree[ $last ]['topics'][] = $topic;
+			if ( null !== $open && '' !== $group && $group === $open['group'] ) {
+				$open['topics'][] = $topic;
 				continue;
 			}
-			$tree[] = array(
+			if ( null !== $open ) {
+				$tree[] = $open;
+			}
+			$open = array(
 				'group'  => $group,
 				'title'  => '' === $group ? '' : $groups[ $group ],
 				'topics' => array( $topic ),
 			);
+		}
+		if ( null !== $open ) {
+			$tree[] = $open;
 		}
 		return $tree;
 	}
