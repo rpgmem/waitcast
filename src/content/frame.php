@@ -158,7 +158,7 @@ final class Frame {
 				continue;
 			}
 			if ( 'content-security-policy' === $name && false !== $colon ) {
-				$directives = array_filter( array_map( 'trim', explode( ';', substr( $line, $colon + 1 ) ) ), 'strlen' );
+				$directives = array_filter( array_map( 'trim', explode( ';', substr( $line, $colon + 1 ) ) ), static fn( string $part ): bool => '' !== $part );
 				foreach ( $directives as $index => $directive ) {
 					if ( 1 === preg_match( '/^frame-ancestors(\s|$)/i', $directive ) ) {
 						$directives[ $index ] = "frame-ancestors 'self'";
