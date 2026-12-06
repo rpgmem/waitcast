@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 04:45+0000\n"
+"POT-Creation-Date: 2026-12-06 04:53+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,12 +30,64 @@ msgstr ""
 msgid "You do not have permission to manage content."
 msgstr ""
 
-#: src/admin/location-structure.php:173
-msgid "Give it a name, up to 100 characters."
+#: src/admin/devices-page.php:83 templates/admin/devices.php:49
+msgid "Devices"
 msgstr ""
 
-#: src/admin/location-structure.php:174
+#: src/admin/devices-page.php:127 src/admin/devices-page.php:147
+msgid "You do not have permission to manage devices."
+msgstr ""
+
+#: src/admin/devices-page.php:159
+msgid "The device was revoked. Its next request is refused."
+msgstr ""
+
+#: src/admin/devices-page.php:226 templates/admin/devices.php:136
+msgid "Offline"
+msgstr ""
+
+#: src/admin/devices-page.php:227
+msgid "Runs an older version: reload it"
+msgstr ""
+
+#: src/admin/devices-page.php:228
+msgid "Not in fullscreen"
+msgstr ""
+
+#: src/admin/devices-page.php:229
+msgid "No voice to call tickets"
+msgstr ""
+
+#: src/admin/devices-page.php:230
+msgid "Media still downloading"
+msgstr ""
+
+#: src/admin/devices-page.php:241
+msgid "Issuer"
+msgstr ""
+
+#: src/admin/devices-page.php:241 src/devices/page.php:166
+msgid "Panel"
+msgstr ""
+
+#: src/admin/devices-page.php:254
+msgid "Choose an issuer or a panel."
+msgstr ""
+
+#: src/admin/devices-page.php:257
+msgid "Choose one of the locations."
+msgstr ""
+
+#: src/admin/devices-page.php:260 src/admin/location-structure.php:174
 msgid "Give it a name, up to 50 characters."
+msgstr ""
+
+#: src/admin/devices-page.php:289
+msgid "This device no longer exists."
+msgstr ""
+
+#: src/admin/location-structure.php:173
+msgid "Give it a name, up to 100 characters."
 msgstr ""
 
 #: src/admin/location-structure.php:175
@@ -176,8 +228,9 @@ msgid "Day"
 msgstr ""
 
 #: src/admin/reports-page.php:129 templates/admin/content.php:99
-#: templates/admin/locations.php:53 templates/admin/reports.php:69
-#: templates/admin/reports.php:139
+#: templates/admin/devices.php:97 templates/admin/devices.php:119
+#: templates/admin/devices.php:205 templates/admin/locations.php:53
+#: templates/admin/reports.php:69 templates/admin/reports.php:139
 msgid "Location"
 msgstr ""
 
@@ -463,10 +516,6 @@ msgstr ""
 
 #: src/devices/page.php:165
 msgid "Ticket issuer"
-msgstr ""
-
-#: src/devices/page.php:166
-msgid "Panel"
 msgstr ""
 
 #. translators: 1: the step's number, 2: the number of steps.
@@ -819,6 +868,121 @@ msgstr ""
 msgid "Save rules"
 msgstr ""
 
+#. translators: %s: the name given to the device.
+#: templates/admin/devices.php:63
+#, php-format
+msgid "Pairing code for %s"
+msgstr ""
+
+#. translators: %s: a time of day.
+#: templates/admin/devices.php:75
+#, php-format
+msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
+msgstr ""
+
+#: templates/admin/devices.php:81
+msgid "On the device, open:"
+msgstr ""
+
+#: templates/admin/devices.php:84
+msgid "QR code of the address"
+msgstr ""
+
+#: templates/admin/devices.php:92
+msgid "Paired devices"
+msgstr ""
+
+#: templates/admin/devices.php:99
+msgid "Every location"
+msgstr ""
+
+#: templates/admin/devices.php:106 templates/admin/reports.php:57
+msgid "Filter"
+msgstr ""
+
+#: templates/admin/devices.php:111
+msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
+msgstr ""
+
+#: templates/admin/devices.php:117
+msgid "Device"
+msgstr ""
+
+#: templates/admin/devices.php:118 templates/admin/devices.php:197
+msgid "Kind"
+msgstr ""
+
+#: templates/admin/devices.php:120 templates/admin/locations.php:54
+msgid "State"
+msgstr ""
+
+#: templates/admin/devices.php:121
+msgid "Version"
+msgstr ""
+
+#: templates/admin/devices.php:122
+msgid "Needs a look"
+msgstr ""
+
+#: templates/admin/devices.php:134
+msgid "Revoked"
+msgstr ""
+
+#: templates/admin/devices.php:136
+msgid "Online"
+msgstr ""
+
+#: templates/admin/devices.php:142
+msgid "Never seen"
+msgstr ""
+
+#. translators: %s: a time span, such as "5 mins".
+#: templates/admin/devices.php:144
+#, php-format
+msgid "Seen %s ago"
+msgstr ""
+
+#: templates/admin/devices.php:171
+msgid "Revoke"
+msgstr ""
+
+#: templates/admin/devices.php:191
+msgid "Pair a device"
+msgstr ""
+
+#: templates/admin/devices.php:194
+msgid "Add a location first: a device belongs to one."
+msgstr ""
+
+#: templates/admin/devices.php:199
+msgid "Issuer (tablet or totem)"
+msgstr ""
+
+#: templates/admin/devices.php:200
+msgid "Panel (screen)"
+msgstr ""
+
+#: templates/admin/devices.php:214 templates/admin/location.php:101
+#: templates/admin/location/queues.php:74
+#: templates/admin/location/queues.php:184
+#: templates/admin/location/queues.php:207 templates/admin/locations.php:96
+msgid "Name"
+msgstr ""
+
+#: templates/admin/devices.php:215
+msgid "Reception totem"
+msgstr ""
+
+#. translators: %d: how many minutes a pairing code lasts.
+#: templates/admin/devices.php:221
+#, php-format
+msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
+msgstr ""
+
+#: templates/admin/devices.php:227
+msgid "Make a pairing code"
+msgstr ""
+
 #: templates/admin/location.php:50
 msgid "Hours and holidays"
 msgstr ""
@@ -845,12 +1009,6 @@ msgstr ""
 
 #: templates/admin/location.php:81
 msgid "Location sections"
-msgstr ""
-
-#: templates/admin/location.php:101 templates/admin/location/queues.php:74
-#: templates/admin/location/queues.php:184
-#: templates/admin/location/queues.php:207 templates/admin/locations.php:96
-msgid "Name"
 msgstr ""
 
 #: templates/admin/location.php:104
@@ -1123,10 +1281,6 @@ msgstr ""
 msgid "There is no location yet. A location has its own hours, queues, services, desks and screens; add the first one beside this list."
 msgstr ""
 
-#: templates/admin/locations.php:54
-msgid "State"
-msgstr ""
-
 #: templates/admin/locations.php:56
 msgid "Services"
 msgstr ""
@@ -1165,10 +1319,6 @@ msgstr ""
 
 #: templates/admin/partials/notices.php:34
 msgid "Nothing was saved where a field is marked below. Check it and save again."
-msgstr ""
-
-#: templates/admin/reports.php:57
-msgid "Filter"
 msgstr ""
 
 #: templates/admin/reports.php:61
