@@ -9,12 +9,15 @@ declare(strict_types=1);
 
 namespace WaitCast\Issuer;
 
+use WaitCast\Bookings\Sources;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Services;
+use WaitCast\Privacy\Names;
 use WaitCast\Queue\Estimate;
+use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
 use WP_Error;
@@ -26,9 +29,13 @@ use WP_Error;
  * tickets a minute, and only under a full name: two words or more of letters,
  * apostrophes and hyphens. The name rule belongs to the issuer's form, not to
  * {@see TicketService}, which the console and bookings call with other names.
+ * A booking's code (#56) gives its own name, read from the source that
+ * claims it, and counts against the same rate.
  *
  * @phpstan-import-type Device from Devices
  * @phpstan-import-type Wait from Estimate
+ * @phpstan-import-type Ticket from Tickets
+ * @phpstan-import-type Booking from Sources
  */
 final class Issuer {
 
@@ -117,7 +124,116 @@ final class Issuer {
 			return new WP_Error( 'waitcast_name_invalid', __( 'Type your full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 
-		$issued = TicketService::issue( $service, $type, $name, TicketService::SOURCE_ISSUER, array( 'source_ref' => 'device:' . $device['id'] ), $now );
+		return self::answer( TicketService::issue( $service, $type, $name, TicketService::SOURCE_ISSUER, array( 'source_ref' => 'device:' . $device['id'] ), $now ), $row, $now );
+	}
+
+	/**
+	 * Read a booking's code at the issuer (#56): who it is for, shortened as
+	 * the console shows a name, and the services the person may take, with
+	 * the one linked to the booking's calendar when exactly one is. With none
+	 * or several linked, the person chooses; the booking is never refused for
+	 * that.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @phpstan-param Device $device
+	 * @param string               $scanned The text read from the code.
+	 * @param int                  $now     The moment, Unix UTC seconds.
+	 * @return array{name: string, service: int|null, services: list<array{id: int, name: string}>}|WP_Error
+	 */
+	public static function booking( array $device, string $scanned, int $now ): array|WP_Error {
+		$booking = self::readBooking( $device, $scanned, $now );
+		if ( $booking instanceof WP_Error ) {
+			return $booking;
+		}
+		$link     = $booking['source'] . ':' . $booking['calendar'];
+		$services = array();
+		$linked   = array();
+		foreach ( Services::where(
+			array(
+				'location_id' => $device['location_id'],
+				'active'      => true,
+			),
+			'position'
+		) as $row ) {
+			$services[] = array(
+				'id'   => (int) $row['id'],
+				'name' => (string) $row['name'],
+			);
+			if ( $link === $row['booking_calendar'] ) {
+				$linked[] = (int) $row['id'];
+			}
+		}
+		return array(
+			'name'     => Names::abbreviate( $booking['name'] ),
+			'service'  => 1 === count( $linked ) ? $linked[0] : null,
+			'services' => $services,
+		);
+	}
+
+	/**
+	 * Issue the ticket of a booking. The code is read again rather than
+	 * trusting what the issuer kept, so the name and the reference are the
+	 * source's, never the device's.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @phpstan-param Device $device
+	 * @param string               $scanned The text read from the code.
+	 * @param int                  $service The service chosen or linked.
+	 * @param string               $type    `general` or `priority`.
+	 * @param int                  $now     The moment, Unix UTC seconds.
+	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null, follow: string}|WP_Error
+	 */
+	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now ): array|WP_Error {
+		$booking = self::readBooking( $device, $scanned, $now );
+		if ( $booking instanceof WP_Error ) {
+			return $booking;
+		}
+		$row = Services::find( $service );
+		if ( null === $row || (int) $row['location_id'] !== $device['location_id'] ) {
+			return new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		return self::answer( TicketService::issue( $service, $type, $booking['name'], TicketService::SOURCE_BOOKING, array( 'source_ref' => $booking['source'] . ':' . $booking['ref'] ), $now ), $row, $now );
+	}
+
+	/**
+	 * A scanned booking that can give a ticket now: counted against the
+	 * issuer's rate, claimed by a source, for today and not yet used.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @phpstan-param Device $device
+	 * @param string               $scanned The text read from the code.
+	 * @param int                  $now     The moment, Unix UTC seconds.
+	 * @return Booking|WP_Error
+	 */
+	private static function readBooking( array $device, string $scanned, int $now ): array|WP_Error {
+		if ( ! self::withinRate( $device['id'], $now ) ) {
+			return new WP_Error( 'waitcast_rate_limited', __( 'Wait a moment before issuing another ticket.', 'waitcast' ), array( 'status' => 429 ) );
+		}
+		$booking = Sources::resolve( $scanned, $now );
+		if ( $booking instanceof WP_Error ) {
+			return $booking;
+		}
+		$today = (string) wp_date( 'Y-m-d', $now );
+		if ( $booking['day'] !== $today ) {
+			return new WP_Error( 'waitcast_booking_day', __( 'This booking is for another day.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		if ( Tickets::bookedToday( $booking['source'] . ':' . $booking['ref'], $today ) ) {
+			return new WP_Error( 'waitcast_booking_used', __( 'This booking already has a ticket today.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		return $booking;
+	}
+
+	/**
+	 * What the issuer shows of a ticket just issued, or the refusal with its
+	 * HTTP status.
+	 *
+	 * @param array<string, mixed>|WP_Error $issued What TicketService::issue() answered.
+	 * @phpstan-param array{ticket: Ticket, token: string}|WP_Error $issued
+	 * @param array<string, mixed>          $row    The service's row.
+	 * @param int                           $now    The moment, Unix UTC seconds.
+	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null, follow: string}|WP_Error
+	 */
+	private static function answer( array|WP_Error $issued, array $row, int $now ): array|WP_Error {
 		if ( $issued instanceof WP_Error ) {
 			$issued->add_data( array( 'status' => 'waitcast_db' === $issued->get_error_code() ? 500 : 400 ) );
 			return $issued;

@@ -67,7 +67,8 @@ final class ModelTest extends WP_UnitTestCase {
 				'prefix_general'  => 'A',
 				'prefix_priority' => 'P',
 				'position'        => 0,
-				'active'          => true,
+				'active'           => true,
+				'booking_calendar' => '',
 			),
 			$service
 		);

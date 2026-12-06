@@ -2,7 +2,7 @@
 /**
  * WaitCast → Locations → a location → Queues and services (#46).
  *
- * Included by templates/admin/location.php, which defines `$queues`,
+ * Included by templates/admin/location.php, which defines `$queues`, `$calendars`,
  * `$waitcast_id`, `$waitcast_icon`, `$errors` and `$old`. One form saves
  * every queue and service; the delete buttons name forms of their own,
  * printed after it, because a form cannot hold another.
@@ -22,7 +22,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool}>}> $queues
+ * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string}>}> $queues
+ * @var array<string, string> $calendars
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
  * @var array<string, string> $errors
@@ -108,6 +109,9 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 								<th scope="col"><?php esc_html_e( 'General prefix', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Priority prefix', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Queue', 'waitcast' ); ?></th>
+								<?php if ( array() !== $calendars ) : ?>
+									<th scope="col"><?php esc_html_e( 'Booking calendar', 'waitcast' ); ?></th>
+								<?php endif; ?>
 								<th scope="col"><?php esc_html_e( 'Order', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'On', 'waitcast' ); ?></th>
 								<td></td>
@@ -131,6 +135,16 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 											<?php endforeach; ?>
 										</select>
 									</td>
+									<?php if ( array() !== $calendars ) : ?>
+										<td>
+											<select name="<?php echo esc_attr( $waitcast_sb ); ?>[booking_calendar]" aria-label="<?php esc_attr_e( 'Booking calendar', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'booking_calendar' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+												<option value=""><?php esc_html_e( 'None', 'waitcast' ); ?></option>
+												<?php foreach ( $calendars as $waitcast_link => $waitcast_label ) : ?>
+													<option value="<?php echo esc_attr( $waitcast_link ); ?>" <?php selected( $waitcast_service['booking_calendar'], $waitcast_link ); ?>><?php echo esc_html( $waitcast_label ); ?></option>
+												<?php endforeach; ?>
+											</select>
+										</td>
+									<?php endif; ?>
 									<td><input class="wc-order" type="number" min="0" max="65535" required name="<?php echo esc_attr( $waitcast_sb ); ?>[position]" value="<?php echo esc_attr( $waitcast_service['position'] ); ?>" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'position' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td><input type="checkbox" name="<?php echo esc_attr( $waitcast_sb ); ?>[active]" value="1" aria-label="<?php esc_attr_e( 'On', 'waitcast' ); ?>" <?php checked( $waitcast_service['active'] ); ?>></td>
 									<td>

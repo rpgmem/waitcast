@@ -20,4 +20,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<li><code>waitcast_panel_chime</code> <?php esc_html_e( 'changes the chime\'s address, which must be on this site.', 'waitcast' ); ?></li>
 	<li><code>waitcast_github_updater_enabled</code>, <code>waitcast_github_updater_repo</code> <?php esc_html_e( 'switch off or redirect the updates from GitHub.', 'waitcast' ); ?></li>
 </ul>
+<p><?php esc_html_e( 'Actions:', 'waitcast' ); ?></p>
+<ul class="wc-docs-hooks">
+	<li><code>waitcast_register_booking_sources</code> <?php esc_html_e( 'registers a plugin\'s bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. The contract is documented in docs/bookings.md, in the plugin\'s repository.', 'waitcast' ); ?></li>
+</ul>
 <p><?php esc_html_e( 'The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce.', 'waitcast' ); ?></p>

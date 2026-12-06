@@ -6,7 +6,7 @@
  * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
  * weekday as the form shows it), `$closures` (from today on), `$now`
  * (issuing, next opening), `$queues` (each with its services), `$desks`,
- * `$services` (id => name), `$notice`, `$errors` and `$old`. The queues and
+ * `$services` (id => name), `$calendars` (the booking calendars a service may link to), `$notice`, `$errors` and `$old`. The queues and
  * desks tabs are partials under `location/`.
  *
  * @package WaitCast
@@ -34,6 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array<string, mixed>> $queues
  * @var list<array<string, mixed>> $desks
  * @var array<int, string> $services
+ * @var array<string, string> $calendars
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old

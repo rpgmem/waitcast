@@ -187,14 +187,15 @@ final class LocationsPage {
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
-		$tab      = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
-		$weekdays = self::weekdays();
-		$hours    = self::hours( $id, $old );
-		$closures = self::upcomingClosures( $id );
-		$now      = self::now( $id, time() );
-		$queues   = LocationStructure::queues( $id, $old );
-		$desks    = LocationStructure::desks( $id, $old, time() );
-		$services = LocationStructure::serviceNames( $id );
+		$tab       = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
+		$weekdays  = self::weekdays();
+		$hours     = self::hours( $id, $old );
+		$closures  = self::upcomingClosures( $id );
+		$now       = self::now( $id, time() );
+		$queues    = LocationStructure::queues( $id, $old );
+		$desks     = LocationStructure::desks( $id, $old, time() );
+		$services  = LocationStructure::serviceNames( $id );
+		$calendars = LocationStructure::calendars( $queues );
 		require Plugin::dir() . 'templates/admin/location.php';
 	}
 

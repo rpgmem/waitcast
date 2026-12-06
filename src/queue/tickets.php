@@ -96,6 +96,26 @@ final class Tickets {
 	}
 
 	/**
+	 * Whether a booking already gave a ticket today that is waiting, being
+	 * served or finished; one marked absent leaves the booking usable again.
+	 *
+	 * @param string $source_ref The booking, `<source>:<ref>`.
+	 * @param string $day        The day, `Y-m-d`.
+	 */
+	public static function bookedToday( string $source_ref, string $day ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		return null !== $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT id FROM %i WHERE source = 'booking' AND source_ref = %s AND day = %s AND status IN ('issued', 'called', 'finished') LIMIT 1",
+				self::table(),
+				$source_ref,
+				$day
+			)
+		);
+	}
+
+	/**
 	 * The ticket a desk is serving, if any.
 	 *
 	 * @param int $desk Desk id.
