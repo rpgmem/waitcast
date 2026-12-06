@@ -1,0 +1,26 @@
+=== WaitCast ===
+Contributors: rpgmem
+Tags: queue, tickets, digital signage, kiosk, reception
+Requires at least: 6.8
+Tested up to: 7.1.5
+Stable tag: 0.1.0
+Requires PHP: 8.3
+License: AGPLv3 or later
+License URI: https://www.gnu.org/licenses/agpl-3.0.html
+
+Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one.
+
+== Description ==
+
+WaitCast runs a reception's queue and its screens from WordPress. A paired kiosk issues tickets, a paired panel calls them with the device's own voice while it plays scheduled images, videos and pages, and a signed-in operator calls the next ticket from a console placed with a shortcode. A panel can also run content only, where there is no service desk.
+
+The plugin is in development and does nothing yet.
+
+== Installation ==
+
+1. Download `waitcast-X.Y.Z.zip` from the latest GitHub release.
+2. In WordPress, go to Plugins → Add New → Upload Plugin, choose the zip and activate it.
+
+== Changelog ==
+
+See `CHANGELOG.md` in the plugin's repository.

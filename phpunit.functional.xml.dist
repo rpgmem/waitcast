@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.5/phpunit.xsd"
+         bootstrap="tests/Functional/bootstrap.php"
+         colors="true"
+         convertDeprecationsToExceptions="false"
+         cacheResultFile=".phpunit.cache/test-results-functional">
+    <testsuites>
+        <testsuite name="functional">
+            <directory>tests/Functional</directory>
+            <exclude>tests/Functional/bootstrap.php</exclude>
+        </testsuite>
+    </testsuites>
+    <coverage processUncoveredFiles="false">
+        <include>
+            <file>waitcast.php</file>
+            <directory suffix=".php">src</directory>
+        </include>
+    </coverage>
+</phpunit>
