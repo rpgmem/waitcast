@@ -82,3 +82,4 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The console's app screen sits in More → Operator** (#136). It took a slot of the bottom bar, which belongs to what every user of the app uses; it is now "WaitCast console" in the group with the other screens for work done for others.
 - **A post card's dots sit below its code** (#138). They shared the row of the QR and its text, which squeezed the address into a narrow column on a narrow card; they now sit on a row of their own.
 - **The console no longer blinks on its background refresh** (#142). The poll leaves the controls enabled, redraws nothing when only the server clock moved, and drops an answer older than an action started meanwhile.
+- **The panel configuration screen lines its fields up** (#155). Fields in a row align at the top, a card's blocks are evenly spaced, and "On the screen" moved into the main column, leaving the side card to the Save button.
