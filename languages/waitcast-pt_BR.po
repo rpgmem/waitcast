@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 04:59+0000\n"
+"POT-Creation-Date: 2026-12-06 05:04+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -16,7 +16,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Domain: waitcast\n"
 
-#: src/admin/content-page.php:56 src/admin/settings-page.php:57
+#: src/admin/content-page.php:56 src/admin/settings-page.php:58
 msgid "WaitCast"
 msgstr "WaitCast"
 
@@ -315,36 +315,52 @@ msgstr "Atendimento médio (segundos)"
 msgid "Deleted (#%d)"
 msgstr "Excluído (#%d)"
 
-#: src/admin/settings-page.php:104
+#. translators: 1: the token the phrase must contain, 2: the most characters.
+#: src/admin/settings-page.php:110
+#, php-format
+msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
+msgstr "A chamada com guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
+
+#. translators: 1: the token the phrase must contain, 2: the most characters.
+#: src/admin/settings-page.php:116
+#, php-format
+msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
+msgstr "A chamada sem guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
+
+#: src/admin/settings-page.php:120
+msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
+msgstr "O aviso sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O aviso anterior foi mantido."
+
+#: src/admin/settings-page.php:141
 msgid "Copied. Paste it into wp-config.php."
 msgstr "Copiado. Cole no wp-config.php."
 
-#: src/admin/settings-page.php:105
+#: src/admin/settings-page.php:142
 msgid "Select the line and copy it with Ctrl+C."
 msgstr "Selecione a linha e copie com Ctrl+C."
 
-#: src/admin/settings-page.php:116
+#: src/admin/settings-page.php:153
 msgid "You do not have permission to change these settings."
 msgstr "Você não tem permissão para alterar estas configurações."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:136
+#: src/admin/settings-page.php:173
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr "Os nomes são criptografados com a chave própria do plugin, %s."
 
-#: src/admin/settings-page.php:139
+#: src/admin/settings-page.php:176
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr "Os nomes são criptografados com o salt secure_auth do WordPress. Funciona, mas trocar os salts torna ilegíveis os nomes dos últimos 30 dias. Defina abaixo a chave própria do plugin."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:143
+#: src/admin/settings-page.php:180
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr "Uma chave anterior, %s, ainda é lida. Remova-a 30 dias após a troca, quando a última senha gravada com ela já tiver sido apagada."
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:148
+#: src/admin/settings-page.php:185
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr "%1$s está definida, mas é ignorada: uma chave precisa ter pelo menos %2$d caracteres."
@@ -689,12 +705,12 @@ msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
 
 #. translators: spoken by the panel. {{ticket}} is the ticket code, {{counter}} the desk; keep both tokens as they are.
-#: src/panel/voice.php:39
+#: src/panel/voice.php:42
 msgid "Ticket {{ticket}}, {{counter}}"
 msgstr "Senha {{ticket}}, {{counter}}"
 
 #. translators: spoken by the panel when the call has no desk. {{ticket}} is the ticket code; keep the token as it is.
-#: src/panel/voice.php:41
+#: src/panel/voice.php:44
 msgid "Ticket {{ticket}}"
 msgstr "Senha {{ticket}}"
 
@@ -1538,93 +1554,119 @@ msgstr "Total"
 msgid "The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike."
 msgstr "A espera vai da emissão à chamada; o atendimento, da chamada à finalização, incluindo o trajeto até o guichê. Cada média dá o mesmo peso a todas as senhas."
 
-#: templates/admin/settings.php:34
+#: templates/admin/settings.php:36
 msgid "WaitCast settings"
 msgstr "Configurações do WaitCast"
 
-#: templates/admin/settings.php:43
+#: templates/admin/settings.php:45
 msgid "Devices and issuing"
 msgstr "Dispositivos e emissão"
 
-#: templates/admin/settings.php:46
+#: templates/admin/settings.php:48
 msgid "Device health interval (seconds)"
 msgstr "Intervalo de saúde dos dispositivos (segundos)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:51
+#: templates/admin/settings.php:53
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr "De quanto em quanto tempo o \"visto por último\" de um dispositivo é gravado. Um dispositivo conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
-#: templates/admin/settings.php:56
+#: templates/admin/settings.php:58
 msgid "Tickets per minute per issuer"
 msgstr "Senhas por minuto por emissor"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:61
+#: templates/admin/settings.php:63
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:69
+#: templates/admin/settings.php:71
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
-#: templates/admin/settings.php:71
+#: templates/admin/settings.php:73
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
 #: templates/admin/settings.php:78
+msgid "Panel voice"
+msgstr "Voz do painel"
+
+#. translators: 1: the ticket token, 2: the desk token, 3: the service token.
+#: templates/admin/settings.php:83
+#, php-format
+msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
+msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
+
+#: templates/admin/settings.php:87
+msgid "A call with a desk"
+msgstr "Chamada com guichê"
+
+#: templates/admin/settings.php:91
+msgid "A call without a desk"
+msgstr "Chamada sem guichê"
+
+#: templates/admin/settings.php:95
+msgid "Chime (address of an audio file)"
+msgstr "Aviso sonoro (endereço de um arquivo de áudio)"
+
+#: templates/admin/settings.php:97
+msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
+msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o aviso embutido."
+
+#: templates/admin/settings.php:104
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
-#: templates/admin/settings.php:89
+#: templates/admin/settings.php:115
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:90
+#: templates/admin/settings.php:116
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:91
+#: templates/admin/settings.php:117
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:96
+#: templates/admin/settings.php:122
 msgid "Copy"
 msgstr "Copiar"
 
-#: templates/admin/settings.php:100
+#: templates/admin/settings.php:126
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:105
+#: templates/admin/settings.php:131
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:110
+#: templates/admin/settings.php:136
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:116
+#: templates/admin/settings.php:142
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:122
+#: templates/admin/settings.php:148
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:126
+#: templates/admin/settings.php:152
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:134
+#: templates/admin/settings.php:160
 msgid "Save settings"
 msgstr "Salvar configurações"
 

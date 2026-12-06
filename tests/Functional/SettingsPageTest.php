@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Panel\Voice;
 use WaitCast\Settings;
 use WP_UnitTestCase;
 
@@ -46,7 +47,17 @@ final class SettingsPageTest extends WP_UnitTestCase {
 
 		// The save options.php performs once its nonce and capability pass.
 		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'other' => 'x' ) );
-		self::assertSame( array( 'seen_interval' => Settings::SEEN_INTERVAL_MIN, 'issue_rate' => Settings::ISSUE_RATE_MAX, 'panel_names' => true ), get_option( Settings::OPTION ) );
+		self::assertSame(
+			array(
+				'seen_interval' => Settings::SEEN_INTERVAL_MIN,
+				'issue_rate'    => Settings::ISSUE_RATE_MAX,
+				'panel_names'   => true,
+				'call_desk'     => '',
+				'call_alone'    => '',
+				'chime'         => '',
+			),
+			get_option( Settings::OPTION )
+		);
 		unregister_setting( SettingsPage::SLUG, Settings::OPTION );
 	}
 
@@ -132,5 +143,65 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( 10, has_action( 'admin_menu', array( SettingsPage::class, 'menu' ) ) );
 		self::assertSame( 10, has_action( 'admin_init', array( SettingsPage::class, 'registerSetting' ) ) );
 		self::assertSame( 10, has_action( 'admin_enqueue_scripts', array( SettingsPage::class, 'enqueue' ) ) );
+	}
+
+	public function test_the_call_phrases_and_the_chime_save_and_empty_means_the_default(): void {
+		$chime = home_url( '/wp-content/uploads/bell.mp3' );
+		$clean = SettingsPage::sanitize(
+			array(
+				'call_desk'  => ' Senha <b>{{ticket}}</b>, {{counter}} ',
+				'call_alone' => 'Senha {{ticket}}',
+				'chime'      => $chime,
+			)
+		);
+		self::assertSame( 'Senha {{ticket}}, {{counter}}', $clean['call_desk'] );
+		self::assertSame( 'Senha {{ticket}}', $clean['call_alone'] );
+		self::assertSame( $chime, $clean['chime'] );
+		self::assertSame( array(), get_settings_errors( Settings::OPTION ) );
+
+		Settings::update( $clean );
+		$cleared = SettingsPage::sanitize(
+			array(
+				'call_desk' => '',
+				'chime'     => '',
+			)
+		);
+		self::assertSame( '', $cleared['call_desk'] );
+		self::assertSame( '', $cleared['chime'] );
+		self::assertSame( 'Senha {{ticket}}', $cleared['call_alone'], 'An absent field keeps what is stored.' );
+	}
+
+	public function test_a_refused_phrase_or_chime_keeps_the_stored_one_and_says_why(): void {
+		$chime = home_url( '/bell.mp3' );
+		Settings::update(
+			array(
+				'call_desk'  => 'Senha {{ticket}}, {{counter}}',
+				'call_alone' => 'Senha {{ticket}}',
+				'chime'      => $chime,
+			)
+		);
+		$clean = SettingsPage::sanitize(
+			array(
+				'call_desk'  => 'No token, {{counter}}',
+				'call_alone' => '{{ticket}} ' . str_repeat( 'a', Voice::PHRASE_MAX ),
+				'chime'      => 'https://elsewhere.example/bell.mp3',
+			)
+		);
+		self::assertSame( 'Senha {{ticket}}, {{counter}}', $clean['call_desk'] );
+		self::assertSame( 'Senha {{ticket}}', $clean['call_alone'] );
+		self::assertSame( $chime, $clean['chime'] );
+		$codes = array_column( get_settings_errors( Settings::OPTION ), 'code' );
+		self::assertSame( array( 'waitcast_call_desk', 'waitcast_call_alone', 'waitcast_chime' ), $codes );
+	}
+
+	public function test_the_screen_prints_the_voice_fields_with_the_defaults_as_placeholders(): void {
+		Settings::update( array( 'call_alone' => 'Senha "{{ticket}}"' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ob_start();
+		SettingsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'name="waitcast_settings[call_desk]" value="" placeholder="Ticket {{ticket}}, {{counter}}"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[call_alone]" value="Senha &quot;{{ticket}}&quot;"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[chime]"', $html );
 	}
 }

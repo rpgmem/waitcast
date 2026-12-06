@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Admin;
 
+use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Settings;
@@ -78,10 +79,46 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, panel_names: bool}
+	 * @return array{seen_interval: int, issue_rate: int, panel_names: bool, call_desk: string, call_alone: string, chime: string}
 	 */
 	public static function sanitize( mixed $values ): array {
-		return Settings::sanitize( is_array( $values ) ? array_merge( Settings::all(), $values ) : Settings::all() );
+		$stored = Settings::all();
+		if ( ! is_array( $values ) ) {
+			return $stored;
+		}
+		$clean = Settings::sanitize( array_merge( $stored, $values ) );
+		foreach ( self::refusals() as $key => $message ) {
+			$posted = is_string( $values[ $key ] ?? null ) ? trim( $values[ $key ] ) : '';
+			if ( '' !== $posted && '' === $clean[ $key ] ) {
+				$clean[ $key ] = $stored[ $key ];
+				add_settings_error( Settings::OPTION, 'waitcast_' . $key, $message );
+			}
+		}
+		return $clean;
+	}
+
+	/**
+	 * What the screen says when a text setting is refused, by key. A refused
+	 * value keeps the stored one.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function refusals(): array {
+		return array(
+			'call_desk'  => sprintf(
+				/* translators: 1: the token the phrase must contain, 2: the most characters. */
+				__( 'The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept.', 'waitcast' ),
+				'{{ticket}}',
+				Voice::PHRASE_MAX
+			),
+			'call_alone' => sprintf(
+				/* translators: 1: the token the phrase must contain, 2: the most characters. */
+				__( 'The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept.', 'waitcast' ),
+				'{{ticket}}',
+				Voice::PHRASE_MAX
+			),
+			'chime'      => __( 'The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept.', 'waitcast' ),
+		);
 	}
 
 	/**

@@ -7,6 +7,7 @@ namespace WaitCast\Tests\Functional;
 use WaitCast\Devices\Page;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
+use WaitCast\Settings;
 use WP_UnitTestCase;
 
 /**
@@ -31,6 +32,7 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 	public function tear_down(): void {
 		remove_all_filters( 'waitcast_call_phrases' );
 		remove_all_filters( 'waitcast_panel_chime' );
+		delete_option( Settings::OPTION );
 		parent::tear_down();
 	}
 
@@ -97,5 +99,43 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 		$config = json_decode( $json[1], true );
 		self::assertSame( Voice::phrases(), $config['phrases'] );
 		self::assertSame( home_url( '/chime.mp3' ), $config['chime'] );
+	}
+
+	public function test_the_settings_replace_the_defaults_and_the_filter_has_the_last_word(): void {
+		Settings::update(
+			array(
+				'call_desk' => 'Senha {{ticket}}, {{counter}}',
+				'chime'     => home_url( '/bell.mp3' ),
+			)
+		);
+		self::assertSame( 'Senha {{ticket}}, {{counter}}', Voice::phrases()['desk'] );
+		self::assertSame( 'Ticket {{ticket}}', Voice::phrases()['alone'], 'An empty setting keeps the default.' );
+		self::assertSame( home_url( '/bell.mp3' ), Voice::chime() );
+
+		add_filter(
+			'waitcast_call_phrases',
+			static function ( array $phrases ): array {
+				$phrases['desk'] = 'Número {{ticket}}';
+				return $phrases;
+			}
+		);
+		add_filter( 'waitcast_panel_chime', static fn( string $url ): string => $url . '?v=2' );
+		self::assertSame( 'Número {{ticket}}', Voice::phrases()['desk'] );
+		self::assertSame( home_url( '/bell.mp3?v=2' ), Voice::chime() );
+	}
+
+	public function test_a_stored_value_off_the_rules_is_never_spoken_or_played(): void {
+		update_option(
+			Settings::OPTION,
+			array(
+				'call_desk' => 'No token',
+				'chime'     => 'https://elsewhere.example/bell.mp3',
+			)
+		);
+		self::assertSame( '', Settings::callDesk() );
+		self::assertSame( 'Ticket {{ticket}}, {{counter}}', Voice::phrases()['desk'] );
+		self::assertSame( '', Voice::chime() );
+		self::assertSame( '', Voice::local( 'javascript:alert(1)' ) );
+		self::assertSame( '', Voice::phrase( array( '{{ticket}}' ) ) );
 	}
 }
