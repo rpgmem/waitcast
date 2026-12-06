@@ -250,6 +250,33 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0 ), $content['waiting'] );
 	}
 
+	public function test_the_call_leaves_when_nobody_is_served(): void {
+		$first  = $this->issue( 'Maria Silva Oliveira' );
+		$second = $this->issue( 'João Pedro dos Santos' );
+		$day    = (string) wp_date( 'Y-m-d' );
+
+		TicketService::callNext( $this->desk, $this->operator, time() - 60 );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $first['code'], $view['current']['code'], 'A ticket being served is the call.' );
+
+		TicketService::finish( $first['id'], $this->desk );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertNull( $view['current'], 'Nobody is served: there is no call.' );
+		self::assertSame( $first['code'], $view['previous']['code'], 'The last call is the previous.' );
+		self::assertSame( 1, $view['waiting']['total'] );
+
+		TicketService::callNext( $this->desk, $this->operator, time() );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $second['code'], $view['current']['code'], 'The next call brings the call back.' );
+		self::assertSame( $first['code'], $view['previous']['code'] );
+
+		TicketService::absent( $second['id'], $this->desk );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertNull( $view['current'], 'An absent ticket ends the service too.' );
+		self::assertSame( $second['code'], $view['previous']['code'] );
+		self::assertSame( 0, $view['waiting']['total'] );
+	}
+
 	public function test_the_board_counts_who_waits_and_names_the_kind_of_a_call(): void {
 		$day = (string) wp_date( 'Y-m-d' );
 		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0 ), Board::view( (array) Devices::find( $this->panel ), $day )['waiting'], 'Nobody waits.' );

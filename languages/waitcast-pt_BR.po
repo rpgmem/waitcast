@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 22:38+0000\n"
+"POT-Creation-Date: 2026-12-06 22:44+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1008,12 +1008,12 @@ msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou deslig
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
-#: src/panel/board.php:156
+#: src/panel/board.php:164
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr "Prioritária"
 
-#: src/panel/board.php:157
+#: src/panel/board.php:165
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
@@ -2975,6 +2975,10 @@ msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa a
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr "Um painel com senhas mostra o tipo de cada chamada (prioritária ou geral) ao lado do serviço e informa, abaixo das próximas senhas, quantas aguardam, gerais e prioritárias separadamente."
 
+#: templates/docs/devices.php:38
+msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgstr "Quando nenhum guichê está atendendo uma senha das filas do painel, porque cada operador finalizou ou marcou como ausente a última e ninguém chamou de novo, o painel deixa de mostrar essa senha como chamada: ela passa para Anterior, e o lugar da chamada pede que as pessoas aguardem ser chamadas ou, quando ninguém aguarda, que retirem a senha no emissor. A próxima chamada traz o painel de volta e é anunciada como sempre."
+
 #: templates/docs/how-it-works.php:16
 msgid "A location is one reception, with its own opening hours, queues, services, desks and screens. People take a ticket on an issuer, a tablet or totem paired to the location. A panel, a screen paired to the same location, calls the ticket aloud, and an operator calls the next one from the console at a desk."
 msgstr "Um local é uma recepção, com o seu próprio horário de funcionamento, filas, serviços, guichês e telas. As pessoas retiram a senha num emissor, um tablet ou totem pareado ao local. Um painel, uma tela pareada ao mesmo local, chama a senha em voz alta, e um operador chama a próxima no controle, num guichê."
@@ -3181,7 +3185,7 @@ msgstr "Seu atendimento foi concluído. Obrigado."
 msgid "This ticket is closed. If you still need service, take a new ticket."
 msgstr "Esta senha foi encerrada. Se ainda precisar de atendimento, retire uma nova senha."
 
-#: templates/follow.php:82 templates/panel/part-call.php:19
+#: templates/follow.php:82 templates/panel/part-call.php:20
 msgid "Now calling"
 msgstr "Chamando agora"
 
@@ -3273,13 +3277,21 @@ msgstr "Aponte a câmera. O link mostra sua posição e o tempo estimado, e vale
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 
-#: templates/panel/part-call.php:25
+#: templates/panel/part-call.php:26
 msgid "Back to the content in a moment"
 msgstr "Volta ao conteúdo em instantes"
 
-#: templates/panel/part-call.php:28
-msgid "Waiting for the first call"
-msgstr "Aguardando a primeira chamada"
+#: templates/panel/part-call.php:32
+msgid "Please wait to be called"
+msgstr "Aguarde ser chamado"
+
+#: templates/panel/part-call.php:36
+msgid "Take a ticket"
+msgstr "Retire sua senha"
+
+#: templates/panel/part-call.php:37
+msgid "at the issuer nearby to be served"
+msgstr "no emissor ao lado para ser atendido"
 
 #: templates/panel/part-next.php:18
 msgctxt "the next tickets on a panel"
@@ -3320,6 +3332,9 @@ msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, u
 
 #~ msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were."
 #~ msgstr "O grupo Configurações do menu do WaitCast reúne o que vale para todos os locais, e só um administrador o abre: Aparelhos e emissão, Painéis e Chave de criptografia. Salvar configurações, na coluna lateral, salva a seção aberta e mantém as outras como estavam."
+
+#~ msgid "Waiting for the first call"
+#~ msgstr "Aguardando a primeira chamada"
 
 #~ msgid "Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank."
 #~ msgstr "Salvo, mas este site se recusa a mostrar a página dentro de um quadro, e a recusa vem do servidor web ou de uma CDN, onde o WaitCast não consegue removê-la. Permita lá o enquadramento por este site (SAMEORIGIN), ou o painel mostrará a página em branco."

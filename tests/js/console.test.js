@@ -300,6 +300,43 @@ describe( 'the console', () => {
 		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/call' ) );
 	} );
 
+	it( 'polls quietly: no control disabled, nothing redrawn when only the clock moved (#142)', async () => {
+		let resolve;
+		start( [ reply( 200, state() ) ] );
+		await app.refresh();
+		const item = el( '[data-wc-console="queue"] li' );
+		const option = el( '[data-wc-console="forward-to"]' ).innerHTML;
+		fetch.mockImplementationOnce( () => new Promise( ( r ) => {
+			resolve = r;
+		} ) );
+		const pending = app.refresh();
+		expect( el( '[data-wc-action="call"]' ).disabled ).toBe( false );
+		expect( root.classList.contains( 'is-busy' ) ).toBe( false );
+		expect( await app.refresh() ).toBeNull();
+		resolve( await reply( 200, state( { now: NOW + 10 } ) ) );
+		await pending;
+		expect( el( '[data-wc-console="queue"] li' ) ).toBe( item );
+		expect( el( '[data-wc-console="forward-to"]' ).innerHTML ).toBe( option );
+		fetch.mockImplementationOnce( () => reply( 200, state( { waiting: { total: 8, priority: 2 } } ) ) );
+		await app.refresh();
+		expect( el( '[data-wc-field="counts"]' ).textContent ).toContain( '6' );
+	} );
+
+	it( 'drops a poll answer that arrives while an action runs', async () => {
+		let resolve;
+		start( [ reply( 200, state() ) ] );
+		await app.refresh();
+		fetch.mockImplementationOnce( () => new Promise( ( r ) => {
+			resolve = r;
+		} ) );
+		const poll = app.refresh();
+		fetch.mockImplementationOnce( () => reply( 200, state( { serving: ticket( { called_at: NOW } ), next: null } ) ) );
+		el( '[data-wc-action="call"]' ).click();
+		resolve( await reply( 200, state() ) );
+		expect( await poll ).toBeNull();
+		await vi.waitFor( () => expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( false ) );
+	} );
+
 	it( 'ignores a second action while one is on its way', async () => {
 		let release;
 		start( [ reply( 200, state() ) ] );
