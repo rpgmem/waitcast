@@ -86,14 +86,19 @@ final class SettingsPage {
 		if ( ! is_array( $values ) ) {
 			return $stored;
 		}
-		$clean = Settings::sanitize( array_merge( $stored, $values ) );
+		$clean   = Settings::sanitize( array_merge( $stored, $values ) );
+		$refused = array();
 		foreach ( self::refusals() as $key => $message ) {
 			$posted = is_string( $values[ $key ] ?? null ) ? trim( $values[ $key ] ) : '';
-			if ( '' !== $posted && '' === $clean[ $key ] ) {
-				$clean[ $key ] = $stored[ $key ];
+			if ( '' !== $posted && '' === ( $clean[ $key ] ?? '' ) ) {
+				$refused[ $key ] = true;
 				add_settings_error( Settings::OPTION, 'waitcast_' . $key, $message );
 			}
 		}
+		// One key at a time, so each keeps its type.
+		$clean['call_desk']  = isset( $refused['call_desk'] ) ? $stored['call_desk'] : $clean['call_desk'];
+		$clean['call_alone'] = isset( $refused['call_alone'] ) ? $stored['call_alone'] : $clean['call_alone'];
+		$clean['chime']      = isset( $refused['chime'] ) ? $stored['chime'] : $clean['chime'];
 		return $clean;
 	}
 
