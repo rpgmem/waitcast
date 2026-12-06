@@ -374,7 +374,9 @@
 				frame.className = 'wc-panel-page';
 				frame.src = entry.url;
 				frame.setAttribute( 'referrerpolicy', 'no-referrer' );
-				frame.setAttribute( 'sandbox', 'allow-scripts allow-same-origin allow-forms' );
+				// A page of this site framed with allow-same-origin could reach
+				// the panel's own storage, so it runs in an origin of its own (#94).
+				frame.setAttribute( 'sandbox', entry.same ? 'allow-scripts allow-forms' : 'allow-scripts allow-same-origin allow-forms' );
 				frame.setAttribute( 'tabindex', '-1' );
 				place( frame, '' );
 				if ( entry.reload > 0 ) {

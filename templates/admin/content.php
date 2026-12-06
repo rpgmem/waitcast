@@ -127,6 +127,7 @@ $waitcast_kinds = array(
 	<span class="screen-reader-text" data-wc-status role="status"></span>
 	<span hidden data-wc-string="saved"><?php esc_html_e( 'Saved.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="removed"><?php esc_html_e( 'Removed. The file stays in the Media Library.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="framing"><?php esc_html_e( 'Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="failed"><?php esc_html_e( 'The site did not answer. Try again.', 'waitcast' ); ?></span>
 
 	<template data-wc-item>

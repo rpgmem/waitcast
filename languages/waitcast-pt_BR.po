@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 17:50+0000\n"
+"POT-Creation-Date: 2026-12-06 18:03+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -481,7 +481,7 @@ msgstr "Selecione a linha e copie com Ctrl+C."
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/settings-page.php:190 templates/admin/content.php:207
+#: src/admin/settings-page.php:190 templates/admin/content.php:208
 #: templates/admin/panel-messages.php:57 templates/admin/settings.php:106
 msgid "Panels"
 msgstr "Painéis"
@@ -744,7 +744,7 @@ msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr "Um vídeo pode ter até 1080p (1920×1080 ou 1080×1920)."
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:165
-#: src/model/desks.php:187 src/rest/content-controller.php:292
+#: src/model/desks.php:187 src/rest/content-controller.php:307
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -936,7 +936,7 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
 
-#: src/panel/config.php:142 src/rest/content-controller.php:232
+#: src/panel/config.php:142 src/rest/content-controller.php:247
 #: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
@@ -1171,72 +1171,76 @@ msgid "Removed. The file stays in the Media Library."
 msgstr "Removido. O arquivo continua na Biblioteca de mídia."
 
 #: templates/admin/content.php:130
+msgid "Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank."
+msgstr "Salvo, mas este site se recusa a mostrar a página dentro de um quadro, e a recusa vem do servidor web ou de uma CDN, onde o WaitCast não consegue removê-la. Permita lá o enquadramento por este site (SAMEORIGIN), ou o painel mostrará a página em branco."
+
+#: templates/admin/content.php:131
 msgid "The site did not answer. Try again."
 msgstr "O site não respondeu. Tente novamente."
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:147
+#: templates/admin/content.php:148
 #, php-format
 msgid "%s s"
 msgstr "%s s"
 
-#: templates/admin/content.php:151
+#: templates/admin/content.php:152
 msgid "With rules"
 msgstr "Com regras"
 
-#: templates/admin/content.php:157
+#: templates/admin/content.php:158
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/admin/content.php:161
+#: templates/admin/content.php:162
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/admin/content.php:165
+#: templates/admin/content.php:166
 msgid "Rules"
 msgstr "Regras"
 
-#: templates/admin/content.php:169 templates/admin/location.php:208
+#: templates/admin/content.php:170 templates/admin/location.php:208
 msgid "Remove"
 msgstr "Remover"
 
-#: templates/admin/content.php:176
+#: templates/admin/content.php:177
 msgid "Seconds on screen"
 msgstr "Segundos na tela"
 
-#: templates/admin/content.php:180
+#: templates/admin/content.php:181
 msgid "Reload every (seconds, 0 for never)"
 msgstr "Recarregar a cada (segundos, 0 para nunca)"
 
-#: templates/admin/content.php:184
+#: templates/admin/content.php:185
 msgid "From the date"
 msgstr "A partir da data"
 
-#: templates/admin/content.php:188
+#: templates/admin/content.php:189
 msgid "Until the date"
 msgstr "Até a data"
 
-#: templates/admin/content.php:192
+#: templates/admin/content.php:193
 msgid "From the time"
 msgstr "A partir do horário"
 
-#: templates/admin/content.php:196
+#: templates/admin/content.php:197
 msgid "Until the time"
 msgstr "Até o horário"
 
-#: templates/admin/content.php:201
+#: templates/admin/content.php:202
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:209
+#: templates/admin/content.php:210
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:211
+#: templates/admin/content.php:212
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:215
+#: templates/admin/content.php:216
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -2336,20 +2340,24 @@ msgid "WaitCast → Content sets what a location's panels play: a screen list of
 msgstr "WaitCast → Conteúdo define o que os painéis de um local passam: uma lista de tela com imagens, vídeos e páginas da web, e uma lista de músicas, cada uma na sua ordem. Um arquivo vem da Biblioteca de Mídia, e uma página pelo seu endereço."
 
 #: templates/docs/content.php:20
+msgid "A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin's reach: Save then warns, and the page shows blank until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
+msgstr "Uma página deste site aparece no painel mesmo quando uma configuração de segurança recusa o enquadramento, porque o painel a pede com uma assinatura do dia e o plugin então permite o enquadramento apenas por este site; outros sites continuam recusados. Uma recusa enviada pelo servidor web ou por uma CDN está fora do alcance do plugin: ao salvar, um aviso aparece, e a página fica em branco até que o enquadramento por este site (SAMEORIGIN) seja permitido lá. Uma página deste site roda separada do painel, então não consegue ler o que o painel guarda."
+
+#: templates/docs/content.php:21
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
 msgstr "O navegador só toca som depois que alguém toca na tela. Quando ele bloqueia a música, o painel mostra \"Toque para ligar o som\"; um toque inicia a música e a voz. Uma faixa que o aparelho não consegue tocar é pulada, e o nome dela não aparece."
 
-#: templates/docs/content.php:21
+#: templates/docs/content.php:22
 msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels."
 msgstr "Sem regra, um item passa todos os dias em todos os painéis do seu local. As regras avançadas o restringem a um intervalo de datas, um horário, alguns dias da semana ou alguns painéis."
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:27
+#: templates/docs/content.php:28
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
 
-#: templates/docs/content.php:33
+#: templates/docs/content.php:34
 msgid "Message on panels, below the lists, puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
 msgstr "Mensagem nos painéis, abaixo das listas, coloca um aviso curto nos painéis marcados: um título, um texto opcional e os minutos que ele fica. Ele ocupa a área de conteúdo na hora; as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba, ele sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, Encerrar agora a retira, e uma chamada continua tendo a sua vez. É uma tela pública: não escreva nomes."
 

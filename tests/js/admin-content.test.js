@@ -27,6 +27,7 @@ const MARKUP = `
 	</div>
 	<span data-wc-status></span>
 	<span hidden data-wc-string="saved">Saved.</span>
+	<span hidden data-wc-string="framing">Saved, but refused.</span>
 	<span hidden data-wc-string="removed">Removed.</span>
 	<span hidden data-wc-string="failed">No answer.</span>
 	<template data-wc-item><li>
@@ -323,6 +324,15 @@ describe( 'adding', () => {
 		await flush();
 		expect( fetch.body( 1 ) ).toEqual( { kind: 'page', url: 'https://news.test/' } );
 		expect( url.value ).toBe( '' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
+
+		// A page this site still refuses to frame saves with a warning (#94).
+		url.value = 'https://site.test/news/';
+		fetch.answers.push( () => ( { status: 201, body: { framing: 'refused' } } ) );
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		await flush();
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved, but refused.' );
 
 		url.value = 'ftp://x';
 		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'The value of url is not valid.', data: { column: 'url', status: 400 } } } ) );

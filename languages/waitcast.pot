@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 17:50+0000\n"
+"POT-Creation-Date: 2026-12-06 18:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -483,7 +483,7 @@ msgstr ""
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/settings-page.php:190 templates/admin/content.php:207
+#: src/admin/settings-page.php:190 templates/admin/content.php:208
 #: templates/admin/panel-messages.php:57 templates/admin/settings.php:106
 msgid "Panels"
 msgstr ""
@@ -746,7 +746,7 @@ msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr ""
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:165
-#: src/model/desks.php:187 src/rest/content-controller.php:292
+#: src/model/desks.php:187 src/rest/content-controller.php:307
 msgid "The record no longer exists."
 msgstr ""
 
@@ -938,7 +938,7 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
-#: src/panel/config.php:142 src/rest/content-controller.php:232
+#: src/panel/config.php:142 src/rest/content-controller.php:247
 #: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr ""
@@ -1173,72 +1173,76 @@ msgid "Removed. The file stays in the Media Library."
 msgstr ""
 
 #: templates/admin/content.php:130
+msgid "Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank."
+msgstr ""
+
+#: templates/admin/content.php:131
 msgid "The site did not answer. Try again."
 msgstr ""
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:147
+#: templates/admin/content.php:148
 #, php-format
 msgid "%s s"
 msgstr ""
 
-#: templates/admin/content.php:151
+#: templates/admin/content.php:152
 msgid "With rules"
 msgstr ""
 
-#: templates/admin/content.php:157
+#: templates/admin/content.php:158
 msgid "Move up"
 msgstr ""
 
-#: templates/admin/content.php:161
+#: templates/admin/content.php:162
 msgid "Move down"
 msgstr ""
 
-#: templates/admin/content.php:165
+#: templates/admin/content.php:166
 msgid "Rules"
 msgstr ""
 
-#: templates/admin/content.php:169 templates/admin/location.php:208
+#: templates/admin/content.php:170 templates/admin/location.php:208
 msgid "Remove"
 msgstr ""
 
-#: templates/admin/content.php:176
+#: templates/admin/content.php:177
 msgid "Seconds on screen"
 msgstr ""
 
-#: templates/admin/content.php:180
+#: templates/admin/content.php:181
 msgid "Reload every (seconds, 0 for never)"
 msgstr ""
 
-#: templates/admin/content.php:184
+#: templates/admin/content.php:185
 msgid "From the date"
 msgstr ""
 
-#: templates/admin/content.php:188
+#: templates/admin/content.php:189
 msgid "Until the date"
 msgstr ""
 
-#: templates/admin/content.php:192
+#: templates/admin/content.php:193
 msgid "From the time"
 msgstr ""
 
-#: templates/admin/content.php:196
+#: templates/admin/content.php:197
 msgid "Until the time"
 msgstr ""
 
-#: templates/admin/content.php:201
+#: templates/admin/content.php:202
 msgid "Weekdays"
 msgstr ""
 
-#: templates/admin/content.php:209
+#: templates/admin/content.php:210
 msgid "None ticked: every panel of the location."
 msgstr ""
 
-#: templates/admin/content.php:211
+#: templates/admin/content.php:212
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr ""
 
-#: templates/admin/content.php:215
+#: templates/admin/content.php:216
 msgid "Save rules"
 msgstr ""
 
@@ -2338,20 +2342,24 @@ msgid "WaitCast → Content sets what a location's panels play: a screen list of
 msgstr ""
 
 #: templates/docs/content.php:20
-msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
+msgid "A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin's reach: Save then warns, and the page shows blank until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
 msgstr ""
 
 #: templates/docs/content.php:21
+msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
+msgstr ""
+
+#: templates/docs/content.php:22
 msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels."
 msgstr ""
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:27
+#: templates/docs/content.php:28
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr ""
 
-#: templates/docs/content.php:33
+#: templates/docs/content.php:34
 msgid "Message on panels, below the lists, puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
 msgstr ""
 
