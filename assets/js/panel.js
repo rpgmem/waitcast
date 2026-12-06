@@ -408,7 +408,10 @@
 			style( options );
 			stage( options );
 			fill( 'content', { location: data.location } );
-			fill( 'call', callValues( data.current ) );
+			fill( 'call', Object.assign( callValues( data.current ), { queued: ( data.waiting || {} ).total } ) );
+			if ( regions.call ) {
+				regions.call.el.classList.toggle( 'is-idle', ! data.current );
+			}
 			fill( 'previous', callValues( data.previous ), !! data.previous );
 			fillNext( data );
 			message( data.message || null );
