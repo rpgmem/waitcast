@@ -20,11 +20,30 @@ namespace WaitCast\Privacy;
  *
  * Rotating needs no migration, because a ticket lives 30 days: the old secret
  * moves to `WAITCAST_ENCRYPTION_KEY_PREVIOUS`, which decryption tries second,
- * and is removed once the last ticket written with it is gone. The keyed hash
- * follows the active secret only, so a name issued before the rotation is not
- * matched by the duplicate check of the day it happens.
+ * and is removed once the last ticket written with it is gone. Decryption
+ * tries the salt last, so moving from the salt to an own key needs no previous
+ * key at all (#15). The keyed hash follows the active secret only, so a name
+ * issued before the rotation is not matched by the duplicate check of the day
+ * it happens.
+ *
+ * @phpstan-type KeyStatus array{own: bool, previous: bool, ignored: list<string>}
  */
 final class Encryption {
+
+	/**
+	 * The constant holding the plugin's own secret.
+	 */
+	public const KEY_CONSTANT = 'WAITCAST_ENCRYPTION_KEY';
+
+	/**
+	 * The constant holding the secret before a rotation.
+	 */
+	public const PREVIOUS_CONSTANT = 'WAITCAST_ENCRYPTION_KEY_PREVIOUS';
+
+	/**
+	 * The shortest secret a constant may hold to be used.
+	 */
+	public const MIN_SECRET = 32;
 
 	/**
 	 * The format marker every value starts with, so a later format can be told
@@ -35,7 +54,6 @@ final class Encryption {
 	private const CIPHER     = 'aes-256-gcm';
 	private const IV_LENGTH  = 12;
 	private const TAG_LENGTH = 16;
-	private const MIN_SECRET = 32;
 
 	/**
 	 * A value encrypted with the active key.
@@ -50,7 +68,8 @@ final class Encryption {
 	}
 
 	/**
-	 * A value decrypted with the active key, then the previous one.
+	 * A value decrypted with the active key, then the previous one, then the
+	 * salt when an own key replaced it.
 	 *
 	 * @param string $value What {@see encrypt()} returned.
 	 * @return string|null The value, or null when no key opens it or it was altered.
@@ -67,10 +86,8 @@ final class Encryption {
 		$tag    = substr( $raw, self::IV_LENGTH, self::TAG_LENGTH );
 		$cipher = substr( $raw, self::IV_LENGTH + self::TAG_LENGTH );
 
-		foreach ( array( self::secret(), self::previousSecret() ) as $secret ) {
-			if ( null === $secret ) {
-				continue;
-			}
+		$secrets = array_unique( array_filter( array( self::secret(), self::previousSecret(), wp_salt( 'secure_auth' ) ), 'is_string' ) );
+		foreach ( $secrets as $secret ) {
 			$plain = openssl_decrypt( $cipher, self::CIPHER, self::key( $secret ), OPENSSL_RAW_DATA, $iv, $tag );
 			if ( false !== $plain ) {
 				return $plain;
@@ -94,7 +111,28 @@ final class Encryption {
 	 * Whether the secret is the plugin's own constant rather than the salt.
 	 */
 	public static function hasOwnKey(): bool {
-		return null !== self::constant( 'WAITCAST_ENCRYPTION_KEY' );
+		return null !== self::constant( self::KEY_CONSTANT );
+	}
+
+	/**
+	 * Where the secret comes from, for the settings screen. It never carries a
+	 * value: whether the own key is used, whether a previous one is, and which
+	 * constants are defined but too short to be used.
+	 *
+	 * @return KeyStatus
+	 */
+	public static function keyStatus(): array {
+		$ignored = array();
+		foreach ( array( self::KEY_CONSTANT, self::PREVIOUS_CONSTANT ) as $name ) {
+			if ( defined( $name ) && null === self::constant( $name ) ) {
+				$ignored[] = $name;
+			}
+		}
+		return array(
+			'own'      => self::hasOwnKey(),
+			'previous' => null !== self::previousSecret(),
+			'ignored'  => $ignored,
+		);
 	}
 
 	/**
@@ -110,14 +148,14 @@ final class Encryption {
 	 * The active secret.
 	 */
 	private static function secret(): string {
-		return self::constant( 'WAITCAST_ENCRYPTION_KEY' ) ?? wp_salt( 'secure_auth' );
+		return self::constant( self::KEY_CONSTANT ) ?? wp_salt( 'secure_auth' );
 	}
 
 	/**
 	 * The secret before a rotation, when one is set.
 	 */
 	private static function previousSecret(): ?string {
-		return self::constant( 'WAITCAST_ENCRYPTION_KEY_PREVIOUS' );
+		return self::constant( self::PREVIOUS_CONSTANT );
 	}
 
 	/**

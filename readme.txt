@@ -20,6 +20,7 @@ The plugin is in development and does nothing yet.
 
 1. Download `waitcast-X.Y.Z.zip` from the latest GitHub release.
 2. In WordPress, go to Plugins → Add New → Upload Plugin, choose the zip and activate it.
+3. Go to Settings → WaitCast and copy the suggested `WAITCAST_ENCRYPTION_KEY` line into `wp-config.php`. Until then, names are encrypted with WordPress's `secure_auth` salt, which works but makes the names of the last 30 days unreadable if the salts change. Adopting the key later loses nothing, and the card there lists the steps to rotate it.
 
 == Changelog ==
 

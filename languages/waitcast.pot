@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 02:21+0000\n"
+"POT-Creation-Date: 2026-12-06 02:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,44 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: src/admin/settings-page.php:57
+msgid "WaitCast"
+msgstr ""
+
+#: src/admin/settings-page.php:104
+msgid "Copied. Paste it into wp-config.php."
+msgstr ""
+
+#: src/admin/settings-page.php:105
+msgid "Select the line and copy it with Ctrl+C."
+msgstr ""
+
+#: src/admin/settings-page.php:116
+msgid "You do not have permission to change these settings."
+msgstr ""
+
+#. translators: %s: the constant's name.
+#: src/admin/settings-page.php:136
+#, php-format
+msgid "Names are encrypted with the plugin's own key, %s."
+msgstr ""
+
+#: src/admin/settings-page.php:139
+msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
+msgstr ""
+
+#. translators: %s: the constant's name.
+#: src/admin/settings-page.php:143
+#, php-format
+msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
+msgstr ""
+
+#. translators: 1: the constant's name, 2: the shortest length a key may have.
+#: src/admin/settings-page.php:148
+#, php-format
+msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
+msgstr ""
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:165
 #: src/model/desks.php:106
@@ -198,6 +236,88 @@ msgstr ""
 
 #: src/update/github-updater.php:326
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
+msgstr ""
+
+#: templates/admin/settings.php:34
+msgid "WaitCast settings"
+msgstr ""
+
+#: templates/admin/settings.php:43
+msgid "Devices and issuing"
+msgstr ""
+
+#: templates/admin/settings.php:46
+msgid "Device health interval (seconds)"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:51
+#, php-format
+msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
+msgstr ""
+
+#: templates/admin/settings.php:56
+msgid "Tickets per minute per issuer"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:61
+#, php-format
+msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
+msgstr ""
+
+#: templates/admin/settings.php:70
+msgid "Encryption key"
+msgstr ""
+
+#: templates/admin/settings.php:81
+msgid "A new key"
+msgstr ""
+
+#: templates/admin/settings.php:82
+msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
+msgstr ""
+
+#: templates/admin/settings.php:83
+msgid "A line to paste into wp-config.php"
+msgstr ""
+
+#: templates/admin/settings.php:88
+msgid "Copy"
+msgstr ""
+
+#: templates/admin/settings.php:92
+msgid "Generate another"
+msgstr ""
+
+#: templates/admin/settings.php:97
+msgid "Rotating the key"
+msgstr ""
+
+#. translators: 1: the key's constant, 2: the previous key's constant.
+#: templates/admin/settings.php:102
+#, php-format
+msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
+msgstr ""
+
+#. translators: %s: the key's constant.
+#: templates/admin/settings.php:108
+#, php-format
+msgid "Add a new %s with the line above."
+msgstr ""
+
+#. translators: %s: the previous key's constant.
+#: templates/admin/settings.php:114
+#, php-format
+msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
+msgstr ""
+
+#: templates/admin/settings.php:118
+msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
+msgstr ""
+
+#: templates/admin/settings.php:126
+msgid "Save settings"
 msgstr ""
 
 #: templates/device.php:26
