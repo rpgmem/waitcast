@@ -30,7 +30,7 @@ use WaitCast\Model\ContentItems;
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -131,6 +131,22 @@ final class Schedule {
 		$window = self::window( $item );
 		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
 			$preview = PagePreview::get( $item['id'], $item['url'] );
+			if ( null !== $preview && true === $preview['refused'] && '' !== $preview['embed'] ) {
+				// The page refuses the frame, but its embeddable version (a
+				// video's player, say) does not: that plays in its place (#150).
+				return array(
+					'id'      => $item['id'],
+					'kind'    => $item['kind'],
+					'url'     => $preview['embed'],
+					'title'   => '',
+					'bytes'   => 0,
+					'version' => substr( md5( $preview['embed'] ), 0, 12 ),
+					'same'    => false,
+					'embed'   => true,
+					'seconds' => Media::seconds( $item ),
+					'reload'  => 0,
+				) + $window;
+			}
 			if ( null !== $preview && true === $preview['refused'] ) {
 				// The page refuses the panel's frame: its card plays instead (#52).
 				return self::card( $item, $preview, $window );

@@ -73,6 +73,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Music has its own icons on the content screen** (#146). The Music card's heading uses the panel's two notes, and each track a single note with sound waves, copied from Free Form Certificate's registry.
+- **A refusing page plays its embeddable version before the card** (#150). A page whose site refuses the frame is asked for its oEmbed version, such as a video's player; when that frame is allowed, panels play it in the page's place, a video muted, and the list marks it "Shown embedded".
 
 ### Fixed
 

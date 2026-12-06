@@ -229,8 +229,10 @@ final class ContentController {
 	/**
 	 * A saved item with `framing`: `refused` when a page of another site
 	 * refuses a panel's frame, `refused_here` when this site still does, which
-	 * only a header from the web server or a CDN can cause (#94); empty
-	 * otherwise. Either refusal makes panels play the page's card (#52). The
+	 * only a header from the web server or a CDN can cause (#94), `embedded`
+	 * when a refusing page has an embeddable version panels frame instead
+	 * (#150); empty otherwise. A refusal without one makes panels play the
+	 * page's card (#52). The
 	 * page is asked again on every save, never for the list, because it costs
 	 * a request; an item that is not a page loses its preview.
 	 *
@@ -245,13 +247,14 @@ final class ContentController {
 		$preview = PagePreview::refresh( (int) $item['id'], (string) $item['url'] );
 		$framing = '';
 		if ( true === $preview['refused'] ) {
-			$framing = Frame::sameSite( (string) $item['url'] ) ? 'refused_here' : 'refused';
+			$framing = '' !== $preview['embed'] ? 'embedded' : ( Frame::sameSite( (string) $item['url'] ) ? 'refused_here' : 'refused' );
 		}
 		return array_merge(
 			$item,
 			array(
 				'framing' => $framing,
-				'card'    => true === $preview['refused'],
+				'card'    => true === $preview['refused'] && '' === $preview['embed'],
+				'embed'   => true === $preview['refused'] && '' !== $preview['embed'],
 			)
 		);
 	}
@@ -320,6 +323,8 @@ final class ContentController {
 	 * @return array<string, mixed>
 	 */
 	private static function describe( array $item ): array {
+		$preview    = ContentItems::KIND_PAGE === $item['kind'] ? PagePreview::get( (int) $item['id'], (string) $item['url'] ) : null;
+		$shown      = null === $preview || true !== $preview['refused'] ? '' : ( '' === $preview['embed'] ? 'card' : 'embed' );
 		$attachment = null === $item['attachment_id'] ? 0 : (int) $item['attachment_id'];
 		if ( ContentItems::KIND_MUSIC === $item['kind'] && $attachment > 0 ) {
 			$track = Media::track( $attachment );
@@ -334,8 +339,10 @@ final class ContentController {
 			'mime'    => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
 			'bytes'   => $attachment > 0 ? Media::bytes( $attachment ) : 0,
 			'seconds' => Media::seconds( $item ),
-			// Whether panels play the page's card in its place (#52).
-			'card'    => ContentItems::KIND_PAGE === $item['kind'] && true === ( PagePreview::get( (int) $item['id'], (string) $item['url'] )['refused'] ?? null ),
+			// Whether panels play the page's card (#52) or its embeddable
+			// version (#150) in its place.
+			'card'    => 'card' === $shown,
+			'embed'   => 'embed' === $shown,
 		);
 	}
 

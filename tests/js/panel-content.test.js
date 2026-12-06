@@ -561,6 +561,7 @@ describe( 'the sequence', () => {
 		expect( page.src ).toBe( 'https://news.test/' );
 		expect( page.getAttribute( 'sandbox' ) ).toBe( 'allow-scripts allow-same-origin allow-forms' );
 		expect( page.getAttribute( 'referrerpolicy' ) ).toBe( 'no-referrer' );
+		expect( page.hasAttribute( 'allow' ) ).toBe( false );
 		await vi.advanceTimersByTimeAsync( 30 * 1000 );
 		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
 		await vi.advanceTimersByTimeAsync( 10 * 1000 );
@@ -598,6 +599,16 @@ describe( 'the sequence', () => {
 		const page = media.querySelector( 'iframe' );
 		expect( page.src ).toContain( 'waitcast_frame=' );
 		expect( page.getAttribute( 'sandbox' ) ).toBe( 'allow-scripts allow-forms' );
+		content.stop();
+	} );
+
+	it( 'frames an embed with the site\'s origin and leave to play on its own (#150)', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 3, 'page', { url: 'https://video.test/embed/abc?autoplay=1', bytes: 0, seconds: 30, embed: true } ) ], music: [] } ) ) } );
+		await content.start();
+		const page = media.querySelector( 'iframe' );
+		expect( page.getAttribute( 'referrerpolicy' ) ).toBe( 'strict-origin' );
+		expect( page.getAttribute( 'allow' ) ).toBe( 'autoplay; encrypted-media; picture-in-picture' );
+		expect( page.getAttribute( 'sandbox' ) ).toBe( 'allow-scripts allow-same-origin allow-forms' );
 		content.stop();
 	} );
 

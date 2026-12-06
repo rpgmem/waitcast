@@ -28,7 +28,7 @@ use WP_Http;
  * size limit; a failed request keeps the last answer for the same address.
  *
  * @phpstan-type Image array{file: string, width: int, height: int, bytes: int}
- * @phpstan-type Preview array{url: string, refused: bool|null, title: string, description: string, site: string, image: Image|null, checked: int}
+ * @phpstan-type Preview array{url: string, refused: bool|null, title: string, description: string, site: string, image: Image|null, checked: int, embed: string}
  */
 final class PagePreview {
 
@@ -56,6 +56,22 @@ final class PagePreview {
 	 * The widest a copied picture is kept.
 	 */
 	public const IMAGE_WIDTH = 1280;
+
+	/**
+	 * The most of an embed's own answer read to learn its headers, in bytes.
+	 */
+	public const EMBED_BYTES = 65536;
+
+	/**
+	 * The arguments a video's embed address gets, so it starts on its own:
+	 * muted, which browsers allow without a tap (YouTube reads `mute`,
+	 * Vimeo `muted`).
+	 */
+	public const AUTOPLAY = array(
+		'autoplay' => '1',
+		'mute'     => '1',
+		'muted'    => '1',
+	);
 
 	/**
 	 * The pictures copied, by MIME type, with the extension they keep.
@@ -140,7 +156,9 @@ final class PagePreview {
 
 		$headers = self::headers( $response );
 		$refused = $same ? Frame::refused( $url ) : Frame::refuses( $headers, false );
-		$meta    = self::meta( self::utf8( wp_remote_retrieve_body( $response ), $headers ), $url );
+		$html    = self::utf8( wp_remote_retrieve_body( $response ), $headers );
+		$meta    = self::meta( $html, $url );
+		$embed   = true === $refused && ! $same ? self::embed( $url, $html ) : '';
 		$image   = '' === $meta['image'] ? null : self::image( $id, $meta['image'], null === $previous ? null : $previous['image'] );
 		// The picture this item held before, for this address or an earlier one.
 		if ( null !== $stored && null !== $stored['image'] && ( null === $image || $image['file'] !== $stored['image']['file'] ) ) {
@@ -156,9 +174,112 @@ final class PagePreview {
 				'description' => $meta['description'],
 				'site'        => $meta['site'],
 				'image'       => $image,
+				'embed'       => $embed,
 				'checked'     => time(),
 			)
 		);
+	}
+
+	/**
+	 * The address of a page's embeddable version, or empty when it has none
+	 * a panel can frame.
+	 *
+	 * @param string $url  The page's address.
+	 * @param string $html The page, for the provider it declares.
+	 */
+	public static function embed( string $url, string $html ): string {
+		$oembed   = _wp_oembed_get_object();
+		$provider = $oembed->get_provider( $url, array( 'discover' => false ) );
+		if ( ! is_string( $provider ) || '' === $provider ) {
+			$provider = self::declared( $html, $url );
+		}
+		if ( '' === $provider ) {
+			return '';
+		}
+		$data = $oembed->fetch(
+			$provider,
+			$url,
+			array(
+				'width'  => 1920,
+				'height' => 1080,
+			)
+		);
+		if ( ! is_object( $data ) || ! isset( $data->type, $data->html ) || ! in_array( $data->type, array( 'video', 'rich' ), true ) || ! is_string( $data->html ) ) {
+			return '';
+		}
+		$src = self::frameSource( $data->html );
+		if ( '' === $src ) {
+			return '';
+		}
+		if ( 'video' === $data->type ) {
+			$src = add_query_arg( self::AUTOPLAY, $src );
+		}
+		return self::framable( $src ) ? $src : '';
+	}
+
+	/**
+	 * The oEmbed endpoint a page declares in its `<link rel="alternate">`,
+	 * JSON first; empty when it declares none on http or https.
+	 *
+	 * @param string $html The page.
+	 * @param string $url  The page's address, for a relative link.
+	 */
+	public static function declared( string $html, string $url ): string {
+		$found = array();
+		$tags  = new WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag( array( 'tag_name' => 'link' ) ) ) {
+			$rel  = $tags->get_attribute( 'rel' );
+			$type = $tags->get_attribute( 'type' );
+			$href = $tags->get_attribute( 'href' );
+			if ( ! is_string( $rel ) || ! is_string( $type ) || ! is_string( $href ) || 'alternate' !== strtolower( trim( $rel ) ) ) {
+				continue;
+			}
+			$type = strtolower( trim( $type ) );
+			if ( in_array( $type, array( 'application/json+oembed', 'text/xml+oembed', 'application/xml+oembed' ), true ) && ! isset( $found[ $type ] ) ) {
+				$found[ $type ] = WP_Http::make_absolute_url( html_entity_decode( $href, ENT_QUOTES, 'UTF-8' ), $url );
+			}
+		}
+		$endpoint = $found['application/json+oembed'] ?? reset( $found );
+		return is_string( $endpoint ) && in_array( strtolower( (string) wp_parse_url( $endpoint, PHP_URL_SCHEME ) ), array( 'http', 'https' ), true ) ? esc_url_raw( $endpoint ) : '';
+	}
+
+	/**
+	 * The address of the one `<iframe>` in a provider's markup, https only;
+	 * empty when there is none or more than one. Whatever else the markup
+	 * holds (a quote, a script) is never kept.
+	 *
+	 * @param string $html The provider's markup.
+	 */
+	public static function frameSource( string $html ): string {
+		$sources = array();
+		$tags    = new WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag( array( 'tag_name' => 'iframe' ) ) ) {
+			$src       = $tags->get_attribute( 'src' );
+			$sources[] = is_string( $src ) ? trim( $src ) : '';
+		}
+		if ( 1 !== count( $sources ) || 'https' !== strtolower( (string) wp_parse_url( $sources[0], PHP_URL_SCHEME ) ) ) {
+			return '';
+		}
+		return esc_url_raw( $sources[0], array( 'https' ) );
+	}
+
+	/**
+	 * Whether an embed's own answer lets this site frame it; a failed request
+	 * says no, since a panel would show an empty frame.
+	 *
+	 * @param string $src The embed's address.
+	 */
+	private static function framable( string $src ): bool {
+		$response = wp_safe_remote_get(
+			$src,
+			array(
+				'timeout'             => 8,
+				'redirection'         => 3,
+				'limit_response_size' => self::EMBED_BYTES,
+			)
+		);
+		$code     = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
+		return $code >= 200 && $code < 300 && ! Frame::refuses( self::headers( $response ), false );
 	}
 
 	/**
@@ -290,6 +411,7 @@ final class PagePreview {
 						'height' => (int) ( $image['height'] ?? 0 ),
 						'bytes'  => (int) ( $image['bytes'] ?? 0 ),
 					) : null,
+					'embed'       => is_string( $preview['embed'] ?? null ) ? $preview['embed'] : '',
 					'checked'     => (int) ( $preview['checked'] ?? 0 ),
 				);
 			}
@@ -326,6 +448,7 @@ final class PagePreview {
 			'description' => '',
 			'site'        => '',
 			'image'       => null,
+			'embed'       => '',
 			'checked'     => time(),
 		);
 	}

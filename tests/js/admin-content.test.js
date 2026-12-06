@@ -38,6 +38,7 @@ const MARKUP = `
 	<span hidden data-wc-string="saved">Saved.</span>
 	<span hidden data-wc-string="framing">Saved, shown as a card.</span>
 	<span hidden data-wc-string="framing_here">Saved, refused here.</span>
+	<span hidden data-wc-string="embedded">Saved, embedded.</span>
 	<span hidden data-wc-string="removed">Removed.</span>
 	<span hidden data-wc-string="failed">No answer.</span>
 	<template data-wc-draft-template="page"><li><form data-wc-draft-form>
@@ -57,7 +58,7 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
+		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-remove>Remove</button>
@@ -241,6 +242,7 @@ describe( 'the screen', () => {
 		expect( screenRows[ 2 ].querySelector( '[data-wc-size]' ).hidden ).toBe( true );
 		expect( screenRows[ 2 ].querySelector( '[data-wc-card]' ).hidden ).toBe( false );
 		expect( video.querySelector( '[data-wc-card]' ).hidden ).toBe( true );
+		expect( screenRows[ 2 ].querySelector( '[data-wc-embed]' ).hidden ).toBe( true );
 		expect( screenRows[ 0 ].querySelector( '[data-wc-move="-1"]' ).disabled ).toBe( true );
 		expect( screenRows[ 2 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( true );
 
@@ -410,6 +412,13 @@ describe( 'adding', () => {
 		fetch.answers.push( () => ( { status: 201, body: { framing: 'refused_here' } } ) );
 		await screen.submitDraft( form );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved, refused here.' );
+
+		// One whose embeddable version plays instead says so (#150).
+		form = screen.draft( 'page' );
+		form.elements.namedItem( 'url' ).value = 'https://video.test/watch/';
+		fetch.answers.push( () => ( { status: 201, body: { framing: 'embedded' } } ) );
+		await screen.submitDraft( form );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved, embedded.' );
 
 		form = screen.draft( 'page' );
 		const url = form.elements.namedItem( 'url' );

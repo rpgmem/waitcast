@@ -326,6 +326,7 @@
 			bytes.hidden = ! ( item.bytes > 0 );
 			li.querySelector( '[data-wc-ruled]' ).hidden = ! ruled( item );
 			li.querySelector( '[data-wc-card]' ).hidden = ! item.card;
+			li.querySelector( '[data-wc-embed]' ).hidden = ! item.embed;
 			var only = li.querySelector( '[data-wc-only]' );
 			var names = scope( item, only.getAttribute( 'data-wc-removed' ) );
 			only.textContent = names.length ? only.textContent.trim().replace( '{{panels}}', names.join( ', ' ) ) : '';
@@ -549,7 +550,8 @@
 		/**
 		 * The warning for a saved page that refuses a panel's frame, whose card
 		 * panels play instead (#52): `framing` for another site's page,
-		 * `framing_here` for one this site still refuses (#94), empty otherwise.
+		 * `framing_here` for one this site still refuses (#94), `embedded` for
+		 * one whose embeddable version plays instead (#150), empty otherwise.
 		 *
 		 * @param {{ok: boolean, data: *}} answer The site's answer.
 		 * @return {string} The string's key, or empty.
@@ -558,6 +560,9 @@
 			var value = answer.ok && answer.data ? answer.data.framing : '';
 			if ( 'refused' === value ) {
 				return 'framing';
+			}
+			if ( 'embedded' === value ) {
+				return 'embedded';
 			}
 			return 'refused_here' === value ? 'framing_here' : '';
 		}
