@@ -9,6 +9,7 @@ use WaitCast\Admin\ContentPage;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\Documentation;
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\OverviewPage;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Devices\Pairing;
@@ -60,6 +61,7 @@ final class DocumentationTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		ContentPage::menu();
 		ReportsPage::menu();
+		OverviewPage::menu();
 		LocationsPage::menu();
 		DevicesPage::menu();
 		SettingsPage::menu(); // Priority 12, before Documentation's 13.

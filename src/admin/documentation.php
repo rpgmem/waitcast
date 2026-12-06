@@ -73,6 +73,10 @@ final class Documentation {
 	 */
 	public static function screens(): array {
 		return array(
+			OverviewPage::SLUG  => array(
+				'url'        => OverviewPage::url(),
+				'capability' => OverviewPage::CAPABILITY,
+			),
 			LocationsPage::SLUG => array(
 				'url'        => LocationsPage::url(),
 				'capability' => LocationsPage::CAPABILITY,
@@ -108,6 +112,11 @@ final class Documentation {
 				'title'  => __( 'How WaitCast works', 'waitcast' ),
 				'icon'   => 'info',
 				'screen' => '',
+			),
+			'overview'     => array(
+				'title'  => __( 'Overview', 'waitcast' ),
+				'icon'   => 'logo',
+				'screen' => OverviewPage::SLUG,
 			),
 			'locations'    => array(
 				'title'  => __( 'Locations, queues and desks', 'waitcast' ),

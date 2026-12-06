@@ -837,3 +837,33 @@
 .wc-docs-contents li {
 	margin-bottom: 6px;
 }
+
+/* Overview (#84). */
+.wc-overview-table th[scope="row"] {
+	font-weight: 600;
+}
+
+.wc-overview-attention {
+	margin: 0;
+	padding-left: 1.2em;
+	list-style: disc;
+}
+
+.wc-overview-attention li + li {
+	margin-top: 6px;
+}
+
+.wc-overview-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-devices-attention {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}

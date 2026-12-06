@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 16:41+0000\n"
+"POT-Creation-Date: 2026-12-06 16:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,8 +22,8 @@ msgstr ""
 msgid "WaitCast"
 msgstr ""
 
-#: src/admin/content-page.php:57 src/admin/documentation.php:123
-#: templates/admin/content.php:38
+#: src/admin/content-page.php:57 src/admin/documentation.php:132
+#: src/admin/overview-page.php:187 templates/admin/content.php:38
 msgid "Content"
 msgstr ""
 
@@ -31,7 +31,8 @@ msgstr ""
 msgid "You do not have permission to manage content."
 msgstr ""
 
-#: src/admin/devices-page.php:85 templates/admin/devices.php:51
+#: src/admin/devices-page.php:85 src/admin/overview-page.php:189
+#: templates/admin/devices.php:53
 msgid "Devices"
 msgstr ""
 
@@ -39,59 +40,59 @@ msgstr ""
 msgid "You do not have permission to manage devices."
 msgstr ""
 
-#: src/admin/devices-page.php:168
+#: src/admin/devices-page.php:169
 msgid "The panel's configuration was saved. The panel draws it at its next request."
 msgstr ""
 
-#: src/admin/devices-page.php:176 src/admin/panel-settings.php:56
+#: src/admin/devices-page.php:177 src/admin/panel-settings.php:56
 msgid "This device is not an active panel."
 msgstr ""
 
-#: src/admin/devices-page.php:182
+#: src/admin/devices-page.php:183
 msgid "The device was revoked. Its next request is refused."
 msgstr ""
 
-#: src/admin/devices-page.php:251 templates/admin/devices.php:147
+#: src/admin/devices-page.php:258 templates/admin/devices.php:155
 msgid "Offline"
 msgstr ""
 
-#: src/admin/devices-page.php:252
+#: src/admin/devices-page.php:259
 msgid "Runs an older version: reload it"
 msgstr ""
 
-#: src/admin/devices-page.php:253
+#: src/admin/devices-page.php:260
 msgid "Not in fullscreen"
 msgstr ""
 
-#: src/admin/devices-page.php:254
+#: src/admin/devices-page.php:261
 msgid "No voice to call tickets"
 msgstr ""
 
-#: src/admin/devices-page.php:255
+#: src/admin/devices-page.php:262
 msgid "Media still downloading"
 msgstr ""
 
-#: src/admin/devices-page.php:266
+#: src/admin/devices-page.php:273
 msgid "Issuer"
 msgstr ""
 
-#: src/admin/devices-page.php:266 src/devices/page.php:166
+#: src/admin/devices-page.php:273 src/devices/page.php:166
 msgid "Panel"
 msgstr ""
 
-#: src/admin/devices-page.php:280
+#: src/admin/devices-page.php:287
 msgid "Choose an issuer or a panel."
 msgstr ""
 
-#: src/admin/devices-page.php:283
+#: src/admin/devices-page.php:290
 msgid "Choose one of the locations."
 msgstr ""
 
-#: src/admin/devices-page.php:286 src/admin/location-structure.php:201
+#: src/admin/devices-page.php:293 src/admin/location-structure.php:201
 msgid "Give it a name, up to 50 characters."
 msgstr ""
 
-#: src/admin/devices-page.php:315
+#: src/admin/devices-page.php:322
 msgid "This device no longer exists."
 msgstr ""
 
@@ -99,88 +100,93 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-#: src/admin/documentation.php:108
+#: src/admin/documentation.php:112
 msgid "How WaitCast works"
 msgstr ""
 
-#: src/admin/documentation.php:113
+#: src/admin/documentation.php:117 src/admin/overview-page.php:54
+#: templates/admin/overview.php:36
+msgid "Overview"
+msgstr ""
+
+#: src/admin/documentation.php:122
 msgid "Locations, queues and desks"
 msgstr ""
 
-#: src/admin/documentation.php:118
+#: src/admin/documentation.php:127
 msgid "Devices and panels"
 msgstr ""
 
-#: src/admin/documentation.php:128
+#: src/admin/documentation.php:137
 msgid "The operator's console"
 msgstr ""
 
-#: src/admin/documentation.php:133 src/admin/reports-page.php:63
-#: templates/admin/reports.php:50
+#: src/admin/documentation.php:142 src/admin/overview-page.php:190
+#: src/admin/reports-page.php:63 templates/admin/reports.php:50
 msgid "Reports"
 msgstr ""
 
-#: src/admin/documentation.php:138 src/admin/settings-page.php:69
+#: src/admin/documentation.php:147 src/admin/settings-page.php:69
 msgid "Settings"
 msgstr ""
 
-#: src/admin/documentation.php:143
+#: src/admin/documentation.php:152
 msgid "Privacy"
 msgstr ""
 
-#: src/admin/documentation.php:148
+#: src/admin/documentation.php:157
 msgid "For developers"
 msgstr ""
 
-#: src/admin/documentation.php:173
+#: src/admin/documentation.php:182
 msgid "An encryption key of the site's own"
 msgstr ""
 
-#: src/admin/documentation.php:174
+#: src/admin/documentation.php:183
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr ""
 
-#: src/admin/documentation.php:179
+#: src/admin/documentation.php:188
 msgid "A location"
 msgstr ""
 
-#: src/admin/documentation.php:180
+#: src/admin/documentation.php:189
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr ""
 
-#: src/admin/documentation.php:185
+#: src/admin/documentation.php:194
 msgid "A desk"
 msgstr ""
 
-#: src/admin/documentation.php:186
+#: src/admin/documentation.php:195
 msgid "Operators choose one on the console before they call."
 msgstr ""
 
-#: src/admin/documentation.php:191
+#: src/admin/documentation.php:200
 msgid "A paired issuer"
 msgstr ""
 
-#: src/admin/documentation.php:192
+#: src/admin/documentation.php:201
 msgid "The tablet or totem where people take a ticket."
 msgstr ""
 
-#: src/admin/documentation.php:197
+#: src/admin/documentation.php:206
 msgid "A paired panel"
 msgstr ""
 
-#: src/admin/documentation.php:198
+#: src/admin/documentation.php:207
 msgid "The screen that calls the tickets and plays the content."
 msgstr ""
 
-#: src/admin/documentation.php:203
+#: src/admin/documentation.php:212
 msgid "Content for the panels"
 msgstr ""
 
-#: src/admin/documentation.php:204
+#: src/admin/documentation.php:213
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr ""
 
-#: src/admin/documentation.php:243
+#: src/admin/documentation.php:252
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr ""
 
@@ -226,7 +232,8 @@ msgstr ""
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr ""
 
-#: src/admin/locations-page.php:92 templates/admin/locations.php:35
+#: src/admin/locations-page.php:92 src/admin/overview-page.php:188
+#: templates/admin/locations.php:35
 msgid "Locations"
 msgstr ""
 
@@ -322,6 +329,31 @@ msgstr ""
 msgid "Desk deleted."
 msgstr ""
 
+#: src/admin/overview-page.php:54
+msgid "WaitCast overview"
+msgstr ""
+
+#: src/admin/overview-page.php:81 src/admin/reports-page.php:83
+#: src/admin/reports-page.php:99
+msgid "You do not have permission to view reports."
+msgstr ""
+
+#. translators: 1: a location's name, 2: how many tickets wait.
+#: src/admin/overview-page.php:153
+#, php-format
+msgid "%1$s: %2$d ticket waits and no desk is open."
+msgid_plural "%1$s: %2$d tickets wait and no desk is open."
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: a location's name, 2: how many devices.
+#: src/admin/overview-page.php:164
+#, php-format
+msgid "%1$s: %2$d device needs a look."
+msgid_plural "%1$s: %2$d devices need a look."
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/admin/panel-settings.php:142
 msgid "A: the tickets in a strip beside the content"
 msgstr ""
@@ -359,19 +391,16 @@ msgstr ""
 msgid "Tick only queues of this panel's location."
 msgstr ""
 
-#: src/admin/reports-page.php:83 src/admin/reports-page.php:99
-msgid "You do not have permission to view reports."
-msgstr ""
-
 #: src/admin/reports-page.php:128 templates/admin/location.php:152
 #: templates/admin/reports.php:95 templates/admin/reports.php:137
 msgid "Day"
 msgstr ""
 
 #: src/admin/reports-page.php:129 templates/admin/content.php:99
-#: templates/admin/devices.php:99 templates/admin/devices.php:121
-#: templates/admin/devices.php:231 templates/admin/locations.php:53
-#: templates/admin/reports.php:69 templates/admin/reports.php:139
+#: templates/admin/devices.php:101 templates/admin/devices.php:129
+#: templates/admin/devices.php:242 templates/admin/locations.php:53
+#: templates/admin/overview.php:53 templates/admin/reports.php:69
+#: templates/admin/reports.php:139
 msgid "Location"
 msgstr ""
 
@@ -386,7 +415,8 @@ msgstr ""
 msgid "Issued"
 msgstr ""
 
-#: src/admin/reports-page.php:133 templates/admin/reports.php:144
+#: src/admin/reports-page.php:133 templates/admin/overview.php:57
+#: templates/admin/reports.php:144
 msgid "Served"
 msgstr ""
 
@@ -1178,99 +1208,107 @@ msgid "Save rules"
 msgstr ""
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:65
+#: templates/admin/devices.php:67
 #, php-format
 msgid "Pairing code for %s"
 msgstr ""
 
 #. translators: %s: a time of day.
-#: templates/admin/devices.php:77
+#: templates/admin/devices.php:79
 #, php-format
 msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
 msgstr ""
 
-#: templates/admin/devices.php:83
+#: templates/admin/devices.php:85
 msgid "On the device, open:"
 msgstr ""
 
-#: templates/admin/devices.php:86
+#: templates/admin/devices.php:88
 msgid "QR code of the address"
 msgstr ""
 
-#: templates/admin/devices.php:94
+#: templates/admin/devices.php:96
 msgid "Paired devices"
 msgstr ""
 
-#: templates/admin/devices.php:101
+#: templates/admin/devices.php:103
 msgid "Every location"
 msgstr ""
 
-#: templates/admin/devices.php:108 templates/admin/reports.php:57
+#: templates/admin/devices.php:111
+msgid "Only those that need a look"
+msgstr ""
+
+#: templates/admin/devices.php:115 templates/admin/reports.php:57
 msgid "Filter"
 msgstr ""
 
-#: templates/admin/devices.php:113
+#: templates/admin/devices.php:119
+msgid "No device needs a look."
+msgstr ""
+
+#: templates/admin/devices.php:121
 msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
 msgstr ""
 
-#: templates/admin/devices.php:119
+#: templates/admin/devices.php:127
 msgid "Device"
 msgstr ""
 
-#: templates/admin/devices.php:120 templates/admin/devices.php:223
+#: templates/admin/devices.php:128 templates/admin/devices.php:234
 msgid "Kind"
 msgstr ""
 
-#: templates/admin/devices.php:122 templates/admin/locations.php:54
+#: templates/admin/devices.php:130 templates/admin/locations.php:54
 msgid "State"
 msgstr ""
 
-#: templates/admin/devices.php:123
+#: templates/admin/devices.php:131
 msgid "Version"
 msgstr ""
 
-#: templates/admin/devices.php:124
+#: templates/admin/devices.php:132 templates/admin/overview.php:112
 msgid "Needs a look"
 msgstr ""
 
-#: templates/admin/devices.php:136
+#: templates/admin/devices.php:144
 msgid "Revoked"
 msgstr ""
 
-#: templates/admin/devices.php:136
+#: templates/admin/devices.php:144
 msgid "Revoked automatically"
 msgstr ""
 
 #. translators: %s: a date.
-#: templates/admin/devices.php:142
+#: templates/admin/devices.php:150
 #, php-format
 msgid "Leaves this list on %s"
 msgstr ""
 
-#: templates/admin/devices.php:147
+#: templates/admin/devices.php:155
 msgid "Online"
 msgstr ""
 
-#: templates/admin/devices.php:153
+#: templates/admin/devices.php:161
 msgid "Never seen"
 msgstr ""
 
 #. translators: %s: a time span, such as "5 mins".
-#: templates/admin/devices.php:155
+#: templates/admin/devices.php:163
 #, php-format
 msgid "Seen %s ago"
 msgstr ""
 
-#: templates/admin/devices.php:177
+#: templates/admin/devices.php:185
 msgid "Configure"
 msgstr ""
 
-#: templates/admin/devices.php:188
+#: templates/admin/devices.php:199
 msgid "Revoke"
 msgstr ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:201
+#: templates/admin/devices.php:212
 #, php-format
 msgid "A revoked device is deleted %d day after it was revoked, with its health report."
 msgid_plural "A revoked device is deleted %d days after it was revoked, with its health report."
@@ -1278,47 +1316,47 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:204
+#: templates/admin/devices.php:215
 #, php-format
 msgid "A device not seen for %d day is revoked automatically (WaitCast → Settings)."
 msgid_plural "A device not seen for %d days is revoked automatically (WaitCast → Settings)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/devices.php:217
+#: templates/admin/devices.php:228
 msgid "Pair a device"
 msgstr ""
 
-#: templates/admin/devices.php:220
+#: templates/admin/devices.php:231
 msgid "Add a location first: a device belongs to one."
 msgstr ""
 
-#: templates/admin/devices.php:225
+#: templates/admin/devices.php:236
 msgid "Issuer (tablet or totem)"
 msgstr ""
 
-#: templates/admin/devices.php:226
+#: templates/admin/devices.php:237
 msgid "Panel (screen)"
 msgstr ""
 
-#: templates/admin/devices.php:240 templates/admin/location.php:102
+#: templates/admin/devices.php:251 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
 #: templates/admin/location/queues.php:221 templates/admin/locations.php:96
 msgid "Name"
 msgstr ""
 
-#: templates/admin/devices.php:241
+#: templates/admin/devices.php:252
 msgid "Reception totem"
 msgstr ""
 
 #. translators: %d: how many minutes a pairing code lasts.
-#: templates/admin/devices.php:247
+#: templates/admin/devices.php:258
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
 msgstr ""
 
-#: templates/admin/devices.php:253
+#: templates/admin/devices.php:264
 msgid "Make a pairing code"
 msgstr ""
 
@@ -1523,7 +1561,7 @@ msgstr ""
 msgid "Order"
 msgstr ""
 
-#: templates/admin/location/desks.php:71
+#: templates/admin/location/desks.php:71 templates/admin/overview.php:44
 msgid "Today"
 msgstr ""
 
@@ -1697,6 +1735,72 @@ msgstr ""
 msgid "Add location"
 msgstr ""
 
+#: templates/admin/overview.php:47
+msgid "No active location yet. Add one on WaitCast → Locations."
+msgstr ""
+
+#: templates/admin/overview.php:54
+msgid "Issuing"
+msgstr ""
+
+#: templates/admin/overview.php:55
+msgid "Waiting"
+msgstr ""
+
+#: templates/admin/overview.php:56
+msgid "Open desks"
+msgstr ""
+
+#: templates/admin/overview.php:58 templates/console.php:106
+#: templates/console.php:120
+msgid "Absent"
+msgstr ""
+
+#: templates/admin/overview.php:59 templates/admin/reports.php:147
+#: templates/console.php:121
+msgid "Mean wait"
+msgstr ""
+
+#: templates/admin/overview.php:68
+msgid "Open"
+msgstr ""
+
+#: templates/admin/overview.php:70
+msgid "Closed"
+msgstr ""
+
+#. translators: %s: a date and time.
+#: templates/admin/overview.php:76
+#, php-format
+msgid "Opens %s"
+msgstr ""
+
+#. translators: %s: how many priority tickets wait.
+#: templates/admin/overview.php:89
+#, php-format
+msgid "%s priority"
+msgstr ""
+
+#: templates/admin/overview.php:103
+msgid "The day so far, read when this screen was opened. Reload it to see it again; the reports hold the closed days."
+msgstr ""
+
+#: templates/admin/overview.php:115
+msgid "Nothing right now."
+msgstr ""
+
+#. translators: %d: how many setup steps are still to do.
+#: templates/admin/overview.php:131
+#, php-format
+msgid "Setup: %d step to go."
+msgid_plural "Setup: %d steps to go."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/overview.php:148
+msgid "Go to"
+msgstr ""
+
 #: templates/admin/panel.php:44
 msgid "As the WaitCast settings say"
 msgstr ""
@@ -1853,10 +1957,6 @@ msgstr ""
 
 #: templates/admin/reports.php:130
 msgid "No figures for this period."
-msgstr ""
-
-#: templates/admin/reports.php:147 templates/console.php:121
-msgid "Mean wait"
 msgstr ""
 
 #: templates/admin/reports.php:148 templates/console.php:122
@@ -2061,10 +2161,6 @@ msgstr ""
 msgid "Forward…"
 msgstr ""
 
-#: templates/console.php:106 templates/console.php:120
-msgid "Absent"
-msgstr ""
-
 #: templates/console.php:110
 msgid "Forward to"
 msgstr ""
@@ -2228,22 +2324,26 @@ msgid "The list shows each device's state and what needs a look: offline, an old
 msgstr ""
 
 #: templates/docs/devices.php:31
-msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
+msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr ""
 
 #: templates/docs/devices.php:32
-msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
+msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr ""
 
 #: templates/docs/devices.php:33
-msgid "A device that has not reached the site for the days set in WaitCast → Settings (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr ""
 
 #: templates/docs/devices.php:34
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgid "A device that has not reached the site for the days set in WaitCast → Settings (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr ""
 
 #: templates/docs/devices.php:35
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgstr ""
+
+#: templates/docs/devices.php:36
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr ""
 
@@ -2289,6 +2389,18 @@ msgstr ""
 
 #: templates/docs/locations.php:21
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
+msgstr ""
+
+#: templates/docs/overview.php:16
+msgid "WaitCast → Overview is where the menu opens. It shows each active location today: whether it is issuing tickets or when it opens next, how many tickets wait and how many of them are priority, the open desks, and the tickets served and absent so far with the mean wait."
+msgstr ""
+
+#: templates/docs/overview.php:17
+msgid "Needs a look lists a location where tickets wait and no desk is open, the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look), and the setup steps still to do."
+msgstr ""
+
+#: templates/docs/overview.php:18
+msgid "The figures are read when the screen opens and are not refreshed on their own. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr ""
 
 #: templates/docs/privacy.php:16
