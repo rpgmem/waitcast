@@ -164,6 +164,37 @@ final class Page {
 			)
 		);
 		self::enqueueIssuer();
+		self::enqueuePanel();
+	}
+
+	/**
+	 * The panel app (#28). Like the issuer's, it loads on every device page
+	 * and starts only for a panel. The logo is the theme's custom logo, or
+	 * the site icon, or none, when the site's name stands in.
+	 */
+	private static function enqueuePanel(): void {
+		wp_enqueue_style( 'waitcast-panel', Plugin::asset( 'css/panel.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/panel.css' ) );
+		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel.js' ), true );
+		wp_localize_script(
+			'waitcast-panel',
+			'waitcastPanel',
+			array(
+				'locale'   => str_replace( '_', '-', get_locale() ),
+				'timezone' => wp_timezone_string(),
+				'logo'     => esc_url_raw( self::logo() ),
+				'site'     => get_bloginfo( 'name' ),
+			)
+		);
+	}
+
+	/**
+	 * The address of the logo a panel shows: the theme's custom logo, or the
+	 * site icon, or empty.
+	 */
+	public static function logo(): string {
+		$custom = (int) get_theme_mod( 'custom_logo' );
+		$url    = $custom > 0 ? wp_get_attachment_image_url( $custom, 'medium' ) : false;
+		return is_string( $url ) && '' !== $url ? $url : get_site_icon_url( 256 );
 	}
 
 	/**

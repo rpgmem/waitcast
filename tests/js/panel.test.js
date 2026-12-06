@@ -1,0 +1,349 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire( import.meta.url );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD } = require( '../../assets/js/panel.js' );
+
+// The shape of templates/panel/*.php: the regions and tokens the script reads.
+const CALL = `<section data-waitcast-panel="call">
+	<span data-waitcast-if="ticket">Now calling</span>
+	<span class="t" data-waitcast-if="ticket">{{ticket}}</span>
+	<span class="n" data-waitcast-if="name">{{name}}</span>
+	<span class="c" data-waitcast-if="counter">{{counter}}</span>
+	<span class="s" data-waitcast-if="service">{{service}}</span>
+	<span class="w" data-waitcast-unless="ticket">Waiting for the first call</span>
+</section>`;
+const QUEUE = `${ CALL }
+<section data-waitcast-panel="previous"><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
+<section data-waitcast-panel="next">
+	<span>Next</span>
+	<ol data-waitcast-list><li data-waitcast-item><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
+	<span data-waitcast-panel="more">+{{more}} waiting</span>
+</section>
+<div data-waitcast-panel="offline" hidden>No connection</div>`;
+const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-panel="playlist" hidden></div>';
+const HEAD = '<div data-waitcast-panel="logo"></div><time data-waitcast-panel="clock"></time>';
+
+const MARKUP = `
+<div data-wc-part="paired"></div>
+<section data-wc-panel="root" hidden></section>
+<template data-waitcast-layout="a"><div class="layout-a">${ STAGE }<aside>${ HEAD }${ QUEUE }</aside></div></template>
+<template data-waitcast-layout="b"><div class="layout-b">${ STAGE }<footer>${ HEAD }${ QUEUE }</footer></div></template>
+<template data-waitcast-layout="d"><div class="layout-d">${ STAGE }<footer>${ HEAD }</footer></div></template>`;
+
+const CONFIG = { locale: 'pt-BR', timezone: 'America/Sao_Paulo', logo: '', site: 'Escola' };
+
+function options( extra ) {
+	return Object.assign( {
+		layout: 'a',
+		orientation: 'landscape',
+		accent: '#f5b942',
+		accent_ink: '#000000',
+		background: '#0f1720',
+		background_ink: '#ffffff',
+		next_count: 3,
+		show_name: false,
+		logo: true,
+		clock: true,
+		playlist: true,
+		queues: [],
+	}, extra || {} );
+}
+
+function board( extra ) {
+	return Object.assign( {
+		day: '2026-12-06',
+		location: 'Centro',
+		config: options(),
+		current: { key: '7-100', code: 'A023', counter: 'Guichê 2', service: 'Matrícula', name: null },
+		previous: { key: '6-90', code: 'A022', counter: 'Guichê 1', service: 'Matrícula', name: null },
+		next: [ { code: 'A024', service: 'Matrícula' }, { code: 'P003', service: 'Declarações' } ],
+		more: 4,
+	}, extra || {} );
+}
+
+function headers( etag ) {
+	return { get: ( name ) => ( 'ETag' === name ? etag : null ) };
+}
+
+/**
+ * A device controller whose answers are queued by the test.
+ *
+ * @return {Object} The fake.
+ */
+function fakeDevice() {
+	const calls = [];
+	const answers = [];
+	return {
+		calls,
+		answers,
+		request( path, opts ) {
+			calls.push( { path, opts } );
+			const next = answers.length ? answers.shift() : { ok: false, status: 0, data: null, headers: headers( null ) };
+			return next instanceof Error ? Promise.reject( next ) : Promise.resolve( next );
+		},
+	};
+}
+
+function ok( data, etag ) {
+	return { ok: true, status: 200, data, headers: headers( etag || '"v1"' ) };
+}
+
+const q = ( selector ) => document.querySelector( selector );
+const root = () => q( '[data-wc-panel="root"]' );
+
+describe( 'panel helpers', () => {
+	it( 'fills tokens and leaves unknown ones empty', () => {
+		expect( fillText( '{{ticket}} at {{ counter }}', { ticket: 'A1', counter: 'Desk 2' } ) ).toBe( 'A1 at Desk 2' );
+		expect( fillText( '{{ticket}}-{{name}}', { ticket: 'A1', name: null } ) ).toBe( 'A1-' );
+	} );
+
+	it( 'tells a value from no value', () => {
+		expect( present( 'A1' ) ).toBe( true );
+		expect( present( 3 ) ).toBe( true );
+		[ null, undefined, '', 0 ].forEach( ( v ) => expect( present( v ) ).toBe( false ) );
+	} );
+} );
+
+describe( 'the panel', () => {
+	let device;
+	let panel;
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		document.body.innerHTML = MARKUP;
+		device = fakeDevice();
+		panel = createPanel( { window, config: CONFIG, device } );
+	} );
+
+	afterEach( () => {
+		panel.stop();
+		vi.useRealTimers();
+	} );
+
+	it( 'takes the screen over and draws layout A from the first board', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+
+		expect( q( '[data-wc-part="paired"]' ).hidden ).toBe( true );
+		expect( root().hidden ).toBe( false );
+		expect( q( '.layout-a' ) ).not.toBeNull();
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a is-landscape' );
+		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#f5b942' );
+		expect( root().style.getPropertyValue( '--wc-p-bg-ink' ) ).toBe( '#ffffff' );
+
+		const call = q( '[data-waitcast-panel="call"]' );
+		expect( call.querySelector( '.t' ).textContent ).toBe( 'A023' );
+		expect( call.querySelector( '.c' ).textContent ).toBe( 'Guichê 2' );
+		expect( call.querySelector( '.n' ).hidden ).toBe( true );
+		expect( call.querySelector( '.w' ).hidden ).toBe( true );
+
+		expect( q( '[data-waitcast-panel="previous"] .t' ).textContent ).toBe( 'A022' );
+		const items = document.querySelectorAll( '[data-waitcast-item]' );
+		expect( Array.from( items ).map( ( li ) => li.querySelector( '.t' ).textContent ) ).toEqual( [ 'A024', 'P003' ] );
+		expect( items[ 1 ].querySelector( '.s' ).textContent ).toBe( 'Declarações' );
+		expect( q( '[data-waitcast-panel="more"]' ).textContent ).toBe( '+4 waiting' );
+		expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="content"] .p' ).textContent ).toBe( 'Centro' );
+		expect( q( '[data-waitcast-panel="playlist"]' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="logo"] span' ).textContent ).toBe( 'Escola' );
+		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toMatch( /10:05/ );
+		// The first board is not a new call: it was announced before a reload.
+		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
+	} );
+
+	it( 'puts a value in as text, never as markup', async () => {
+		device.answers.push( ok( board( { current: { key: '1-1', code: '<b>X</b>', counter: '<img src=x>', service: 's', name: 'Maria S. O.' } } ) ) );
+		await panel.start();
+
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( '<b>X</b>' );
+		expect( q( '[data-waitcast-panel="call"] b' ) ).toBeNull();
+		expect( q( '[data-waitcast-panel="call"] img' ) ).toBeNull();
+		expect( q( '[data-waitcast-panel="call"] .n' ).hidden ).toBe( false );
+	} );
+
+	it( 'says it waits for the first call, and hides what is empty', async () => {
+		device.answers.push( ok( board( { current: null, previous: null, next: [], more: 0 } ) ) );
+		await panel.start();
+
+		expect( q( '[data-waitcast-panel="call"] .w' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .t' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="previous"]' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows the more badge alone when no next ticket is listed', async () => {
+		device.answers.push( ok( board( { next: [], more: 2 } ) ) );
+		await panel.start();
+
+		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( false );
+		expect( document.querySelectorAll( '[data-waitcast-item]' ) ).toHaveLength( 0 );
+		expect( q( '[data-waitcast-panel="more"]' ).textContent ).toBe( '+2 waiting' );
+	} );
+
+	it( 'shows the logo picture, and hides the logo and the clock when the panel says so', async () => {
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { logo: 'https://example.test/logo.png' } ), device } );
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		const img = q( '[data-waitcast-panel="logo"] img' );
+		expect( img.getAttribute( 'src' ) ).toBe( 'https://example.test/logo.png' );
+		expect( img.alt ).toBe( 'Escola' );
+
+		panel.draw( board( { config: options( { logo: false, clock: false } ) } ) );
+		expect( q( '[data-waitcast-panel="logo"]' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="clock"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'sends the last ETag, and a 304 changes nothing', async () => {
+		device.answers.push( ok( board(), '"v1"' ) );
+		await panel.start();
+		expect( device.calls[ 0 ].path ).toBe( 'panel' );
+		expect( device.calls[ 0 ].opts.headers ).toEqual( {} );
+
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls[ 1 ].opts.headers ).toEqual( { 'If-None-Match': '"v1"' } );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+		expect( panel.state().etag ).toBe( '"v1"' );
+	} );
+
+	it( 'marks a new call, and a call again, for a while', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:call', heard );
+
+		device.answers.push( ok( board( { current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v2"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail.code ).toBe( 'A024' );
+
+		// The same board again: no new call.
+		device.answers.push( ok( board( { current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v3"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+
+		await vi.advanceTimersByTimeAsync( CALL_HOLD );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
+
+		// Called again: the same ticket, a new key.
+		device.answers.push( ok( board( { current: { key: '8-150', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v4"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 6 );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+		document.removeEventListener( 'waitcast:call', heard );
+	} );
+
+	it( 'redraws when the layout or the orientation changes', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+
+		panel.draw( board( { config: options( { layout: 'b', orientation: 'portrait' } ) } ) );
+		expect( q( '.layout-a' ) ).toBeNull();
+		expect( q( '.layout-b' ) ).not.toBeNull();
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b is-portrait' );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+	} );
+
+	it( 'falls back to the content-only layout for one the page does not have', async () => {
+		device.answers.push( ok( board( { config: options( { layout: 'zz' } ) } ) ) );
+		await panel.start();
+		expect( q( '.layout-d' ) ).not.toBeNull();
+		expect( q( '[data-waitcast-panel="call"]' ) ).toBeNull();
+	} );
+
+	it( 'draws nothing when the page has no layout at all', async () => {
+		document.querySelectorAll( 'template' ).forEach( ( t ) => t.remove() );
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( root().children ).toHaveLength( 0 );
+		expect( panel.state().layout ).toBeNull();
+	} );
+
+	it( 'shows the offline notice after repeated failures, and hides it on the next answer', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+
+		device.answers.push( new Error( 'network' ) );
+		device.answers.push( { ok: false, status: 503, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( true );
+
+		device.answers.push( new Error( 'network' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( panel.state().failures ).toBe( OFFLINE_AFTER );
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( false );
+		expect( root().classList.contains( 'is-offline' ) ).toBe( true );
+		// The last board stays drawn under the notice.
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+
+		// Offline, it asks less often.
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls ).toHaveLength( 4 );
+		await vi.advanceTimersByTimeAsync( POLL_OFFLINE - POLL_EVERY );
+		expect( device.calls ).toHaveLength( 5 );
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( true );
+		expect( root().classList.contains( 'is-offline' ) ).toBe( false );
+	} );
+
+	it( 'keeps the offline class across a redraw', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		root().classList.add( 'is-offline' );
+		panel.draw( board() );
+		expect( root().classList.contains( 'is-offline' ) ).toBe( true );
+	} );
+
+	it( 'stops when the device is no longer a paired panel', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+
+		device.answers.push( { ok: false, status: 401, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( panel.state().running ).toBe( false );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 5 );
+		expect( device.calls ).toHaveLength( 2 );
+	} );
+
+	it( 'keeps the clock in the device timezone when the site one is unknown', async () => {
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { timezone: 'Not/AZone' } ), device } );
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).not.toBe( '' );
+		expect( q( '[data-waitcast-panel="clock"]' ).getAttribute( 'datetime' ) ).toBe( '2026-12-06T13:05:00.000Z' );
+	} );
+} );
+
+describe( 'the panel on the device page', () => {
+	afterEach( () => {
+		delete window.WaitCast;
+		delete window.waitcastPanel;
+		vi.useRealTimers();
+		vi.resetModules();
+	} );
+
+	it( 'starts for a panel and ignores an issuer', async () => {
+		vi.useFakeTimers();
+		document.body.innerHTML = MARKUP;
+		const device = fakeDevice();
+		device.answers.push( ok( board() ) );
+		let current = { kind: 'issuer' };
+		window.WaitCast = { device: Object.assign( device, { device: () => current } ) };
+		window.waitcastPanel = CONFIG;
+
+		const { readFileSync } = await import( 'node:fs' );
+		const { runInThisContext } = await import( 'node:vm' );
+		const file = require.resolve( '../../assets/js/panel.js' );
+		// Run under its real name, without module, as the browser loads it.
+		runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
+		expect( device.calls ).toHaveLength( 0 );
+
+		current = { kind: 'panel' };
+		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: current } ) );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( device.calls ).toHaveLength( 1 );
+		expect( root().hidden ).toBe( false );
+	} );
+} );

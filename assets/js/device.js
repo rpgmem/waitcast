@@ -149,12 +149,12 @@
 		 * Call a route as the device.
 		 *
 		 * @param {string} path            Route under the namespace.
-		 * @param {Object} [options]       method and body.
-		 * @return {Promise<{ok: boolean, status: number, data: *}>} The answer.
+		 * @param {Object} [options]       method, body and extra headers.
+		 * @return {Promise<{ok: boolean, status: number, data: *, headers: Headers}>} The answer.
 		 */
 		function request( path, options ) {
 			var opts = options || {};
-			var headers = { Accept: 'application/json' };
+			var headers = Object.assign( {}, opts.headers || {}, { Accept: 'application/json' } );
 			var current = token();
 			if ( current ) {
 				headers[ HEADER ] = current;
@@ -179,7 +179,7 @@
 					if ( 401 === response.status && current ) {
 						forget( strings.unpaired );
 					}
-					return { ok: response.ok, status: response.status, data: data };
+					return { ok: response.ok, status: response.status, data: data, headers: response.headers };
 				} );
 			} );
 		}

@@ -33,9 +33,10 @@ final class Config {
 	/**
 	 * The layouts: (a) a ticket strip beside the content, (b) the call takes
 	 * the whole screen for a moment, (c) the call over the content, (d)
-	 * content only, with no tickets.
+	 * content only, with no tickets. More join through `waitcast_panel_layouts`
+	 * ({@see Layouts}), and the configuration accepts any of them.
 	 */
-	public const LAYOUTS = array( 'a', 'b', 'c', 'd' );
+	public const BUILTIN_LAYOUTS = array( 'a', 'b', 'c', 'd' );
 
 	public const LAYOUT_CONTENT_ONLY = 'd';
 
@@ -90,7 +91,7 @@ final class Config {
 		$stored = is_array( $stored ) ? $stored : array();
 		$values = self::defaults();
 		foreach ( array(
-			'layout'      => self::LAYOUTS,
+			'layout'      => Layouts::ids(),
 			'orientation' => self::ORIENTATIONS,
 			'names'       => self::NAMES,
 		) as $key => $allowed ) {
@@ -132,7 +133,7 @@ final class Config {
 		$values = array_merge( self::of( $row ), array_intersect_key( $input, self::defaults() ) );
 
 		foreach ( array(
-			'layout'      => self::LAYOUTS,
+			'layout'      => Layouts::ids(),
 			'orientation' => self::ORIENTATIONS,
 			'names'       => self::NAMES,
 		) as $key => $allowed ) {
