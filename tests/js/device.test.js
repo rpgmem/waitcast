@@ -286,6 +286,22 @@ describe( 'the device page', () => {
 		expect( fetch ).toHaveBeenCalledTimes( 4 );
 	} );
 
+	it( 'adds what each reporter says to the health, and leaves out one that fails', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [ () => ( { status: 200, body: {} } ) ] );
+		const page = device( fetch );
+		const reporter = () => ( { cache_bytes: 300, pending_items: 2 } );
+		page.report( reporter );
+		page.report( reporter );
+		page.report( () => {
+			throw new Error( 'broken' );
+		} );
+		page.report( () => null );
+		page.report( 'not a function' );
+		await page.health();
+		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { version: '0.1.0', fullscreen: false, cache_bytes: 300, pending_items: 2 } );
+	} );
+
 	it( 'keeps the screen on and asks Site PWA for fullscreen on the first tap', async () => {
 		window.SitePwa = { api: 1, keepAwake: vi.fn(), kiosk: vi.fn() };
 		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );

@@ -289,6 +289,9 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( '08:00', $image['from'] );
 		self::assertSame( '12:30', $image['to'] );
 		self::assertMatchesRegularExpression( '/^[0-9a-f]{12}$/', $image['version'] );
+		self::assertSame( html_entity_decode( get_the_title( $this->image ), ENT_QUOTES, 'UTF-8' ), $image['title'] );
+		self::assertNotSame( '', $image['title'] );
+		self::assertSame( '', $page['title'] );
 		self::assertSame( 0, $page['bytes'] );
 		self::assertSame( 300, $page['reload'] );
 		self::assertNull( $page['from'] );

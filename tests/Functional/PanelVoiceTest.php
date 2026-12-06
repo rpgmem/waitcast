@@ -87,6 +87,10 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Tap to turn on the sound', $html );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-voice', $html );
 		self::assertSame( array( 'waitcast-panel' ), wp_scripts()->registered['waitcast-panel-voice']->deps );
+		// The content player (#34) follows the panel too, beside the media layer.
+		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-content', $html );
+		self::assertSame( array( 'waitcast-panel' ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		self::assertStringContainsString( 'data-waitcast-media', $html );
 
 		$data = (string) wp_scripts()->get_data( 'waitcast-panel-voice', 'data' );
 		self::assertSame( 1, preg_match( '/var waitcastVoice = (\{.*\});/s', $data, $json ) );
