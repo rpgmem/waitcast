@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 01:17+0000\n"
+"POT-Creation-Date: 2026-12-06 01:24+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -26,13 +26,49 @@ msgstr "O registro não existe mais."
 msgid "The value of %s is not valid."
 msgstr "O valor de %s não é válido."
 
-#: src/database/table-repository.php:344
+#: src/database/table-repository.php:344 src/queue/ticket-service.php:119
 msgid "The record could not be saved."
 msgstr "Não foi possível salvar o registro."
 
 #: src/model/queues.php:63
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
+
+#: src/queue/ticket-service.php:73
+msgid "The ticket request is not valid."
+msgstr "O pedido de senha não é válido."
+
+#: src/queue/ticket-service.php:82
+msgid "Tickets are not being issued now."
+msgstr "No momento não estão sendo emitidas senhas."
+
+#: src/queue/ticket-service.php:87
+msgid "Type your full name."
+msgstr "Digite seu nome completo."
+
+#: src/queue/ticket-service.php:92
+msgid "There is already a ticket under this name for this service today."
+msgstr "Já existe uma senha com este nome para este serviço hoje."
+
+#: src/queue/ticket-service.php:145
+msgid "Open the desk before calling a ticket."
+msgstr "Abra o guichê antes de chamar uma senha."
+
+#: src/queue/ticket-service.php:148
+msgid "Finish the current ticket before calling the next one."
+msgstr "Finalize a senha atual antes de chamar a próxima."
+
+#: src/queue/ticket-service.php:183
+msgid "Other desks took the waiting tickets first. Try again."
+msgstr "Outros guichês chamaram as senhas em espera antes. Tente de novo."
+
+#: src/queue/ticket-service.php:362
+msgid "This ticket is not being served at this desk."
+msgstr "Esta senha não está sendo atendida neste guichê."
+
+#: src/queue/ticket-service.php:369
+msgid "This service is not available."
+msgstr "Este serviço não está disponível."
 
 #: src/update/github-updater.php:326
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
