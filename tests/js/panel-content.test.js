@@ -447,16 +447,34 @@ describe( 'the music', () => {
 		content.stop();
 	} );
 
-	it( 'waits for a touch where the browser blocks sound', async () => {
+	it( 'waits for a touch where the browser blocks sound, showing the sound button', async () => {
+		const button = document.createElement( 'button' );
+		button.setAttribute( 'data-wc-panel', 'sound' );
+		button.hidden = true;
+		document.body.append( button );
 		FakeAudio.blocked = true;
 		const { content } = setup();
 		await content.start();
 		await flush();
 		const audio = FakeAudio.last;
 		expect( audio.paused ).toBe( true );
+		expect( button.hidden ).toBe( false );
 		FakeAudio.blocked = false;
 		document.dispatchEvent( new Event( 'pointerdown' ) );
 		expect( audio.paused ).toBe( false );
+		expect( button.hidden ).toBe( true );
+		content.stop();
+		button.remove();
+	} );
+
+	it( 'clears the track\'s name when the device cannot play it', async () => {
+		const { content, playlist } = setup();
+		await content.start();
+		await flush();
+		expect( playlist.textContent ).not.toBe( '' );
+		FakeAudio.last.emit( 'error' );
+		expect( playlist.textContent ).toBe( '' );
+		expect( playlist.hidden ).toBe( true );
 		content.stop();
 	} );
 
