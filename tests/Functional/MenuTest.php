@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\Menu;
+use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WP_UnitTestCase;
@@ -152,14 +153,20 @@ final class MenuTest extends WP_UnitTestCase {
 		Menu::enqueue( Menu::HOOK );
 		self::assertTrue( wp_script_is( 'waitcast-admin-key' ) );
 		self::assertStringContainsString( '"constant":"WAITCAST_ENCRYPTION_KEY"', (string) wp_scripts()->get_data( 'waitcast-admin-key', 'data' ) );
-		self::assertFalse( wp_script_is( 'waitcast-admin-post-image' ) );
+		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ) );
 
-		$_GET['section'] = Menu::PANELS;
-		Menu::enqueue( Menu::HOOK );
-		self::assertTrue( wp_script_is( 'waitcast-admin-post-image' ) );
+		foreach ( array( Menu::GENERAL, Menu::PANELS ) as $section ) {
+			wp_dequeue_script( SettingsPage::IMAGE_FIELD );
+			$_GET['section'] = $section;
+			Menu::enqueue( Menu::HOOK );
+			self::assertTrue( wp_script_is( SettingsPage::IMAGE_FIELD ), $section );
+		}
 		// The floor WordPress escapes the slashes and the latest does not, so read the value.
-		self::assertSame( 1, preg_match( '/waitcastPostImage = (\{.*\});/', (string) wp_scripts()->get_data( 'waitcast-admin-post-image', 'data' ), $config ) );
-		self::assertSame( array( 'builtin' => Posts::builtInUrl() ), json_decode( $config[1], true ) );
+		self::assertSame( 1, preg_match( '/waitcastImageFields = (\{.*\});/', (string) wp_scripts()->get_data( SettingsPage::IMAGE_FIELD, 'data' ), $config ) );
+		self::assertSame(
+			array( 'post_image' => Posts::builtInUrl() ),
+			json_decode( $config[1], true )
+		);
 	}
 
 	public function test_the_menu_mark_loads_on_every_admin_screen(): void {
