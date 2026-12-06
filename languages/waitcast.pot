@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:30+0000\n"
+"POT-Creation-Date: 2026-12-06 15:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -442,25 +442,45 @@ msgid "You do not have permission to change these settings."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:178
+#: src/admin/settings-page.php:180
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr ""
 
-#: src/admin/settings-page.php:181
+#: src/admin/settings-page.php:183
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:185
+#: src/admin/settings-page.php:187
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr ""
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:190
+#: src/admin/settings-page.php:192
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
+msgstr ""
+
+#: src/admin/settings-page.php:195
+msgid "The plugin's own key is configured."
+msgstr ""
+
+#: src/admin/settings-page.php:197
+msgid "The key in wp-config.php is too short to be used."
+msgstr ""
+
+#: src/admin/settings-page.php:199
+msgid "No own key is configured."
+msgstr ""
+
+#: src/admin/settings-page.php:203
+msgid "Configured"
+msgstr ""
+
+#: src/admin/settings-page.php:203
+msgid "Not configured"
 msgstr ""
 
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
@@ -1803,53 +1823,53 @@ msgstr ""
 msgid "Encryption key"
 msgstr ""
 
-#: templates/admin/settings.php:115
+#: templates/admin/settings.php:117
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:116
+#: templates/admin/settings.php:118
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:117
+#: templates/admin/settings.php:119
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:122
+#: templates/admin/settings.php:124
 msgid "Copy"
 msgstr ""
 
-#: templates/admin/settings.php:126
+#: templates/admin/settings.php:128
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:131
+#: templates/admin/settings.php:133
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:136
+#: templates/admin/settings.php:138
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:142
+#: templates/admin/settings.php:144
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:148
+#: templates/admin/settings.php:150
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:152
+#: templates/admin/settings.php:154
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:160
+#: templates/admin/settings.php:162
 msgid "Save settings"
 msgstr ""
 
@@ -2160,7 +2180,7 @@ msgid "Panel voice: the phrase a panel speaks for a call with a desk and for one
 msgstr ""
 
 #: templates/docs/settings.php:29
-msgid "Encryption key: where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
+msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr ""
 
 #: templates/follow.php:27 templates/follow.php:46 templates/issuer.php:113

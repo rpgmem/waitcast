@@ -102,10 +102,12 @@ $waitcast_voice = Voice::phrases();
 				<h2 id="waitcast-key-title">
 					<?php echo Icons::svg( 'encryption' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Encryption key', 'waitcast' ); ?></span>
+					<span class="wc-admin-badge <?php echo esc_attr( $waitcast_state['configured'] ? 'is-success' : 'is-warning' ); ?>" data-wc-key-badge><?php echo esc_html( $waitcast_state['badge'] ); ?></span>
 				</h2>
 				<div class="wc-admin-state is-<?php echo esc_attr( $waitcast_state['level'] ); ?>" data-wc-key-state>
 					<?php echo Icons::svg( 'success' === $waitcast_state['level'] ? 'success' : 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<div>
+						<p class="wc-admin-state-title"><?php echo esc_html( $waitcast_state['title'] ); ?></p>
 						<?php foreach ( $waitcast_state['lines'] as $waitcast_line ) : ?>
 							<p><?php echo esc_html( $waitcast_line ); ?></p>
 						<?php endforeach; ?>

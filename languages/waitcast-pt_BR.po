@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:30+0000\n"
+"POT-Creation-Date: 2026-12-06 15:33+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -440,26 +440,46 @@ msgid "You do not have permission to change these settings."
 msgstr "Você não tem permissão para alterar estas configurações."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:178
+#: src/admin/settings-page.php:180
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr "Os nomes são criptografados com a chave própria do plugin, %s."
 
-#: src/admin/settings-page.php:181
+#: src/admin/settings-page.php:183
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr "Os nomes são criptografados com o salt secure_auth do WordPress. Funciona, mas trocar os salts torna ilegíveis os nomes dos últimos 30 dias. Defina abaixo a chave própria do plugin."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:185
+#: src/admin/settings-page.php:187
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr "Uma chave anterior, %s, ainda é lida. Remova-a 30 dias após a troca, quando a última senha gravada com ela já tiver sido apagada."
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:190
+#: src/admin/settings-page.php:192
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr "%1$s está definida, mas é ignorada: uma chave precisa ter pelo menos %2$d caracteres."
+
+#: src/admin/settings-page.php:195
+msgid "The plugin's own key is configured."
+msgstr "A chave própria do plugin está configurada."
+
+#: src/admin/settings-page.php:197
+msgid "The key in wp-config.php is too short to be used."
+msgstr "A chave no wp-config.php é curta demais para ser usada."
+
+#: src/admin/settings-page.php:199
+msgid "No own key is configured."
+msgstr "Nenhuma chave própria está configurada."
+
+#: src/admin/settings-page.php:203
+msgid "Configured"
+msgstr "Configurada"
+
+#: src/admin/settings-page.php:203
+msgid "Not configured"
+msgstr "Não configurada"
 
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
 #: src/bookings/sources.php:161
@@ -1801,53 +1821,53 @@ msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
-#: templates/admin/settings.php:115
+#: templates/admin/settings.php:117
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:116
+#: templates/admin/settings.php:118
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:117
+#: templates/admin/settings.php:119
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:122
+#: templates/admin/settings.php:124
 msgid "Copy"
 msgstr "Copiar"
 
-#: templates/admin/settings.php:126
+#: templates/admin/settings.php:128
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:131
+#: templates/admin/settings.php:133
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:136
+#: templates/admin/settings.php:138
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:142
+#: templates/admin/settings.php:144
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:148
+#: templates/admin/settings.php:150
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:152
+#: templates/admin/settings.php:154
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:160
+#: templates/admin/settings.php:162
 msgid "Save settings"
 msgstr "Salvar configurações"
 
@@ -2158,8 +2178,8 @@ msgid "Panel voice: the phrase a panel speaks for a call with a desk and for one
 msgstr "Voz do painel: a frase que um painel fala numa chamada com guichê e numa sem, onde %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O aviso sonoro é um arquivo de áudio neste site; vazio toca o aviso padrão. Um painel lê os dois ao carregar, por isso recarregue-o depois de uma mudança."
 
 #: templates/docs/settings.php:29
-msgid "Encryption key: where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
-msgstr "Chave de criptografia: de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
+msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
+msgstr "Chave de criptografia: se a chave própria do plugin está configurada, o que o selo ao lado do título diz (Configurada ou Não configurada), de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
 
 #: templates/follow.php:27 templates/follow.php:46 templates/issuer.php:113
 msgid "Your ticket"

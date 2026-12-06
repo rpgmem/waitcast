@@ -26,4 +26,4 @@ if ( ! defined( 'ABSPATH' ) ) {
 	);
 	?>
 </p>
-<p><?php esc_html_e( 'Encryption key: where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Encryption key: whether the plugin\'s own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days.', 'waitcast' ); ?></p>
