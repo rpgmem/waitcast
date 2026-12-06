@@ -63,6 +63,7 @@ final class Plugin {
 		// missing, cleared on deactivation.
 		Queue\DailyJob::register();
 		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
+		register_deactivation_hook( $file, array( Push\DeviceAlert::class, 'unschedule' ) );
 
 		// The roles, synced beside the schema, and every capability for a
 		// manage_options holder.
@@ -86,6 +87,7 @@ final class Plugin {
 		Console\AppScreen::register();
 		// The app's notices for a ticket tied to an account (#68).
 		Push\Reinforcement::register();
+		Push\DeviceAlert::register();
 		Privacy\PersonalData::register();
 		Privacy\Policy::register();
 

@@ -65,6 +65,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within a minute where an object cache holds them.
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_issue_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_issue_' ) . '%' ) );
 	wp_clear_scheduled_hook( 'waitcast_daily' );
+	wp_clear_scheduled_hook( 'waitcast_device_alert' );
+	delete_option( 'waitcast_device_alerts' );
 	// The desk each operator chose today; user meta is shared by every site of
 	// a network, so deleting it once per site deletes nothing twice.
 	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );

@@ -25,7 +25,7 @@ final class UninstallTest extends TestCase {
 	 */
 	private const KNOWN = array(
 		'self::REVISION_OPTION' => \WaitCast\Database\Migrator::REVISION_OPTION,
-		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Content\PagePreview::OPTION ),
+		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION ),
 		'self::REWRITE_OPTION'  => \WaitCast\Devices\Page::REWRITE_OPTION,
 		'self::ROLES_OPTION'    => \WaitCast\Access\Roles::ROLES_OPTION,
 	);
@@ -45,9 +45,11 @@ final class UninstallTest extends TestCase {
 		self::assertStringContainsString( "delete_site_transient( '" . \WaitCast\Update\GithubUpdater::CACHE_KEY . "' )", $uninstall );
 	}
 
-	public function test_the_daily_job_is_unscheduled(): void {
+	public function test_the_scheduled_events_are_cleared(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		self::assertStringContainsString( "wp_clear_scheduled_hook( '" . \WaitCast\Queue\DailyJob::HOOK . "' )", $uninstall );
+		foreach ( array( \WaitCast\Queue\DailyJob::HOOK, \WaitCast\Push\DeviceAlert::HOOK ) as $hook ) {
+			self::assertStringContainsString( "wp_clear_scheduled_hook( '{$hook}' )", $uninstall );
+		}
 	}
 
 	public function test_the_transients_named_by_a_key_are_deleted(): void {

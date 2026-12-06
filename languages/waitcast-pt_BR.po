@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 23:27+0000\n"
+"POT-Creation-Date: 2026-12-06 23:43+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1170,6 +1170,48 @@ msgstr "Para a nossa equipe: a conta que chamou cada senha e o guichê em que el
 #, php-format
 msgid "Only the staff we authorise to look up tickets see the full name, on a screen of the site's administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets."
 msgstr "Somente a equipe que autorizamos a consultar senhas vê o nome completo, em uma tela da administração do site, para confirmar se e quando alguém foi atendido; essa lista não pode ser baixada e dura os mesmos %d dias que as senhas."
+
+#: src/push/device-alert.php:99
+msgid "Every five minutes"
+msgstr "A cada cinco minutos"
+
+#: src/push/device-alert.php:132
+msgid "A panel or issuer stopped answering"
+msgstr "Um painel ou emissor parou de responder"
+
+#: src/push/device-alert.php:133
+msgid "During opening hours, and again when it answers once more."
+msgstr "Durante o horário de funcionamento, e de novo quando volta a responder."
+
+#. translators: %s: the panel's name.
+#: src/push/device-alert.php:242
+#, php-format
+msgid "Panel %s is not answering"
+msgstr "O painel %s não está respondendo"
+
+#. translators: %s: the issuer's name.
+#: src/push/device-alert.php:244
+#, php-format
+msgid "Issuer %s is not answering"
+msgstr "O emissor %s não está respondendo"
+
+#. translators: 1: the location's name, 2: the time the device was last seen.
+#: src/push/device-alert.php:246
+#, php-format
+msgid "%1$s: last seen at %2$s."
+msgstr "%1$s: visto pela última vez às %2$s."
+
+#. translators: %s: the panel's name.
+#: src/push/device-alert.php:250
+#, php-format
+msgid "Panel %s is answering again"
+msgstr "O painel %s voltou a responder"
+
+#. translators: %s: the issuer's name.
+#: src/push/device-alert.php:252
+#, php-format
+msgid "Issuer %s is answering again"
+msgstr "O emissor %s voltou a responder"
 
 #: src/push/reinforcement.php:68
 msgid "Your turn is near"
@@ -3065,34 +3107,38 @@ msgid "The list shows each device's state and what needs a look: offline, an old
 msgstr "A lista mostra o estado de cada aparelho e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido em Aparelhos e emissão."
 
 #: templates/docs/devices.php:31
+msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
+msgstr "Com o Site PWA, quem gerencia aparelhos recebe um aviso no celular quando um painel ou emissor fica sem responder por três vezes esse intervalo enquanto o local está aberto, e outro quando ele volta a responder. Cada aviso informa o aparelho e o local e abre esta lista. Um aparelho desligado depois do fechamento não gera aviso. Cada gestor pode desligar o aviso nas Preferências do aplicativo, em \"Um painel ou emissor parou de responder\"."
+
+#: templates/docs/devices.php:32
 msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr "Filtre a lista por local e marque Só os que precisam de atenção para manter os dispositivos ativos que relatam um aviso. WaitCast → Visão geral leva até lá."
 
-#: templates/docs/devices.php:32
+#: templates/docs/devices.php:33
 msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr "Revogue um aparelho perdido ou substituído: o token dele para de funcionar na hora, e pareá-lo de novo exige um novo código."
 
-#: templates/docs/devices.php:33
+#: templates/docs/devices.php:34
 msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
 msgstr "Parear de novo, em qualquer aparelho da lista, gera um código para esse mesmo aparelho: quando o navegador perdeu a chave, o aparelho foi trocado ou foi revogado. O aparelho mantém o nome, o local e as configurações do painel e volta ativo; quando o código for usado, a chave que ele tinha deixa de funcionar. No aparelho, abra o endereço ou leia o QR, que já leva o código, mesmo que a página ainda mostre o pareamento antigo."
 
-#: templates/docs/devices.php:34
+#: templates/docs/devices.php:35
 msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr "Um aparelho revogado fica na lista, por último, por 30 dias, com a data em que sai abaixo do seu estado; depois a rotina diária o exclui, junto com o relatório de saúde. Um aparelho que não foi revogado nunca é excluído."
 
-#: templates/docs/devices.php:35
+#: templates/docs/devices.php:36
 msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Aparelhos e emissão (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
 
-#: templates/docs/devices.php:36
+#: templates/docs/devices.php:37
 msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
 
-#: templates/docs/devices.php:37
+#: templates/docs/devices.php:38
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr "Um painel com senhas mostra o tipo de cada chamada (prioritária ou geral) ao lado do serviço e informa, abaixo das próximas senhas, quantas aguardam, gerais e prioritárias separadamente."
 
-#: templates/docs/devices.php:38
+#: templates/docs/devices.php:39
 msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
 msgstr "Quando nenhum guichê está atendendo uma senha das filas do painel, porque cada operador finalizou ou marcou como ausente a última e ninguém chamou de novo, o painel deixa de mostrar essa senha como chamada: ela passa para Anterior, e o lugar da chamada pede que as pessoas aguardem ser chamadas ou, quando ninguém aguarda, que retirem a senha no emissor. A próxima chamada traz o painel de volta e é anunciada como sempre."
 
