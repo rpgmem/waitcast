@@ -19,6 +19,8 @@
 	--wc-admin-create-ink: #fff;
 	--wc-admin-danger: #b32d2e;
 	--wc-admin-danger-ink: #fff;
+	--wc-admin-caution: #8a4b00;
+	--wc-admin-caution-bg: #fff;
 	--wc-admin-code-bg: #f6f7f7;
 }
 
@@ -186,6 +188,12 @@
 .waitcast-admin .wc-btn-danger {
 	background: var(--wc-admin-danger);
 	color: var(--wc-admin-danger-ink);
+}
+
+.waitcast-admin .wc-btn-caution {
+	border-color: var(--wc-admin-caution);
+	background: var(--wc-admin-caution-bg);
+	color: var(--wc-admin-caution);
 }
 
 .waitcast-admin .wc-btn-primary.wc-btn-inline {
@@ -377,8 +385,146 @@
 	box-shadow: 0 0 0 1px var(--wc-admin-danger);
 }
 
+/* WaitCast → Locations (#44): a menu card, the tab's cards, a side column. */
+
+.wc-admin-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.wc-admin-notice {
+	margin-top: 16px;
+}
+
+.wc-admin-tabbed {
+	display: grid;
+	grid-template-columns: 200px minmax(0, 1fr) 260px;
+	align-items: start;
+	gap: 20px;
+	margin-top: 16px;
+}
+
+.wc-admin-tabs {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 8px;
+}
+
+.wc-admin-tabs a {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 10px;
+	border-radius: 6px;
+	color: var(--wc-admin-ink);
+	text-decoration: none;
+}
+
+.wc-admin-tabs a.is-current {
+	background: var(--wc-admin-accent);
+	color: var(--wc-admin-accent-ink);
+}
+
+.wc-admin-side .wc-admin-card + .wc-admin-card {
+	margin-top: 20px;
+}
+
+.wc-field-error {
+	margin: 4px 0 0;
+	color: var(--wc-admin-danger);
+}
+
+.wc-location [aria-invalid="true"],
+.wc-locations [aria-invalid="true"] {
+	border-color: var(--wc-admin-danger);
+	box-shadow: 0 0 0 1px var(--wc-admin-danger);
+}
+
+.wc-danger-zone {
+	border-color: var(--wc-admin-danger);
+}
+
+.wc-hours-table {
+	border-collapse: collapse;
+}
+
+.wc-hours-table th,
+.wc-hours-table td {
+	padding: 6px 12px 6px 0;
+	text-align: left;
+}
+
+.wc-hours-table tr.has-error th {
+	color: var(--wc-admin-danger);
+}
+
+.wc-hours-error td {
+	padding-top: 0;
+}
+
+.wc-closures {
+	margin: 0 0 16px;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-closures li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 8px 0;
+	border-bottom: 1px solid var(--wc-admin-line);
+}
+
+.wc-closures-day {
+	font-weight: 600;
+}
+
+.wc-closures-label {
+	flex: 1;
+	color: var(--wc-admin-muted);
+}
+
+.wc-closures-empty {
+	color: var(--wc-admin-muted);
+}
+
+.wc-closures-add {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px;
+}
+
+.wc-closures-add label {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wc-closures-add label > span {
+	font-weight: 600;
+}
+
+@media (max-width: 1200px) {
+	.wc-admin-tabbed {
+		grid-template-columns: 200px minmax(0, 1fr);
+	}
+
+	.wc-admin-tabbed > .wc-admin-side {
+		grid-column: 1 / -1;
+		position: static;
+	}
+}
+
 @media (max-width: 960px) {
-	.wc-admin-layout {
+	.wc-admin-layout,
+	.wc-admin-tabbed {
 		grid-template-columns: minmax(0, 1fr);
 	}
 

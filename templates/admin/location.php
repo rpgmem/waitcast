@@ -1,0 +1,259 @@
+<?php
+/**
+ * WaitCast → Locations: one location, by tab.
+ *
+ * Printed by Admin\LocationsPage::render(), which hands it `$location`, the
+ * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
+ * weekday as the form shows it), `$closures` (from today on), `$now`
+ * (issuing, next opening), `$notice`, `$errors` and `$old`.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\ReportsPage;
+use WaitCast\Icons;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Template variables.
+ *
+ * @var array<string, mixed> $location
+ * @var string $tab
+ * @var array<int, string> $weekdays
+ * @var array<int, array{open: bool, opens: string, last_issue: string, closes: string}> $hours
+ * @var list<array{id: int, day: string, label: string}> $closures
+ * @var array{issuing: bool, next: int|null} $now
+ * @var string $notice
+ * @var array<string, string> $errors
+ * @var array<string, mixed> $old
+ */
+$waitcast_icon   = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id     = (int) $location['id'];
+$waitcast_action = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
+$waitcast_name   = 'save_general' === $waitcast_action && is_string( $old['name'] ?? null ) ? $old['name'] : (string) $location['name'];
+$waitcast_active = 'save_general' === $waitcast_action ? ! empty( $old['active'] ) : (bool) $location['active'];
+$waitcast_day    = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
+$waitcast_label  = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
+$waitcast_tabs   = array(
+	LocationsPage::TAB_GENERAL => array( 'settings', __( 'General', 'waitcast' ) ),
+	LocationsPage::TAB_HOURS   => array( 'clock', __( 'Hours and holidays', 'waitcast' ) ),
+);
+$waitcast_form   = LocationsPage::TAB_HOURS === $tab ? 'waitcast-location-hours' : 'waitcast-location-general';
+$waitcast_error  = static function ( string $key, string $id ) use ( $errors ): void {
+	if ( isset( $errors[ $key ] ) ) {
+		echo '<p id="' . esc_attr( $id ) . '" class="wc-field-error">' . esc_html( $errors[ $key ] ) . '</p>';
+	}
+};
+?>
+<div class="wrap waitcast-admin wc-location">
+	<div class="wc-admin-heading">
+		<h1 class="wc-admin-title">
+			<?php echo $waitcast_icon( 'building' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span>
+				<?php
+				/* translators: %s: the location's name. */
+				echo esc_html( sprintf( __( 'Edit location: %s', 'waitcast' ), (string) $location['name'] ) );
+				?>
+			</span>
+		</h1>
+		<a class="wc-btn wc-btn-neutral" href="<?php echo esc_url( LocationsPage::url() ); ?>">
+			<?php echo $waitcast_icon( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'All locations', 'waitcast' ); ?></span>
+		</a>
+	</div>
+
+	<?php require __DIR__ . '/partials/notices.php'; ?>
+
+	<div class="wc-admin-tabbed">
+		<nav class="wc-admin-card wc-admin-tabs" aria-label="<?php esc_attr_e( 'Location sections', 'waitcast' ); ?>">
+			<?php foreach ( $waitcast_tabs as $waitcast_key => $waitcast_entry ) : ?>
+				<a href="<?php echo esc_url( LocationsPage::url( $waitcast_id, $waitcast_key ) ); ?>" class="<?php echo $tab === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $tab === $waitcast_key ? 'aria-current="page"' : ''; ?>>
+					<?php echo $waitcast_icon( $waitcast_entry[0] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php echo esc_html( $waitcast_entry[1] ); ?></span>
+				</a>
+			<?php endforeach; ?>
+		</nav>
+
+		<div class="wc-admin-main">
+			<?php if ( LocationsPage::TAB_GENERAL === $tab ) : ?>
+				<form id="waitcast-location-general" class="wc-admin-card" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">
+					<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+					<input type="hidden" name="waitcast_action" value="save_general">
+					<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+					<h2>
+						<?php echo $waitcast_icon( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'General', 'waitcast' ); ?></span>
+					</h2>
+					<div class="wc-admin-field">
+						<label for="waitcast-location-name"><?php esc_html_e( 'Name', 'waitcast' ); ?></label>
+						<input id="waitcast-location-name" class="regular-text" type="text" name="name" required maxlength="100" value="<?php echo esc_attr( $waitcast_name ); ?>" <?php echo isset( $errors['name'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-name-error"' : ''; ?>>
+						<?php $waitcast_error( 'name', 'waitcast-location-name-error' ); ?>
+						<p class="description"><?php esc_html_e( 'Shown on the panels, the issuer and the page that follows a ticket.', 'waitcast' ); ?></p>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-location-active">
+							<input id="waitcast-location-active" type="checkbox" name="active" value="1" <?php checked( $waitcast_active ); ?>>
+							<?php esc_html_e( 'Active', 'waitcast' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Off, the location keeps its settings and its figures but issues no ticket.', 'waitcast' ); ?></p>
+					</div>
+				</form>
+
+				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">
+					<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+					<input type="hidden" name="waitcast_action" value="delete_location">
+					<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+					<h2>
+						<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Delete this location', 'waitcast' ); ?></span>
+					</h2>
+					<details>
+						<summary><?php esc_html_e( 'What goes with it', 'waitcast' ); ?></summary>
+						<p><?php esc_html_e( 'Its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports. This cannot be undone.', 'waitcast' ); ?></p>
+						<label for="waitcast-location-confirm">
+							<input id="waitcast-location-confirm" type="checkbox" required>
+							<?php esc_html_e( 'I understand that this cannot be undone.', 'waitcast' ); ?>
+						</label>
+						<div class="wc-admin-actions">
+							<button type="submit" class="wc-btn wc-btn-danger">
+								<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Delete location', 'waitcast' ); ?></span>
+							</button>
+						</div>
+					</details>
+				</form>
+			<?php else : ?>
+				<form id="waitcast-location-hours" class="wc-admin-card" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_HOURS ) ); ?>">
+					<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+					<input type="hidden" name="waitcast_action" value="save_hours">
+					<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+					<h2>
+						<?php echo $waitcast_icon( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Opening hours', 'waitcast' ); ?></span>
+					</h2>
+					<p class="description"><?php esc_html_e( 'Tickets are issued from opening until the last issue; the time up to closing lets the queue empty. With no day open, the location issues at any time.', 'waitcast' ); ?></p>
+					<table class="wc-hours-table">
+						<thead>
+							<tr>
+								<th scope="col"><?php esc_html_e( 'Day', 'waitcast' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Opens', 'waitcast' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Last issue', 'waitcast' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Closes', 'waitcast' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $weekdays as $waitcast_day_number => $waitcast_day_name ) : ?>
+								<?php
+								$waitcast_row  = $hours[ $waitcast_day_number ];
+								$waitcast_base = 'hours[' . $waitcast_day_number . ']';
+								$waitcast_key  = 'hours.' . $waitcast_day_number;
+								$waitcast_err  = 'waitcast-hours-' . $waitcast_day_number . '-error';
+								?>
+								<tr class="<?php echo isset( $errors[ $waitcast_key ] ) ? 'has-error' : ''; ?>">
+									<th scope="row">
+										<label>
+											<input type="checkbox" name="<?php echo esc_attr( $waitcast_base ); ?>[open]" value="1" <?php checked( $waitcast_row['open'] ); ?>>
+											<?php echo esc_html( $waitcast_day_name ); ?>
+										</label>
+									</th>
+									<?php foreach ( array( 'opens', 'last_issue', 'closes' ) as $waitcast_field ) : ?>
+										<td>
+											<input type="time" name="<?php echo esc_attr( $waitcast_base . '[' . $waitcast_field . ']' ); ?>" value="<?php echo esc_attr( $waitcast_row[ $waitcast_field ] ); ?>" aria-label="<?php echo esc_attr( $waitcast_day_name ); ?>" <?php echo isset( $errors[ $waitcast_key ] ) ? 'aria-invalid="true" aria-describedby="' . esc_attr( $waitcast_err ) . '"' : ''; ?>>
+										</td>
+									<?php endforeach; ?>
+								</tr>
+								<?php if ( isset( $errors[ $waitcast_key ] ) ) : ?>
+									<tr class="wc-hours-error"><td colspan="4"><?php $waitcast_error( $waitcast_key, $waitcast_err ); ?></td></tr>
+								<?php endif; ?>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</form>
+
+				<section class="wc-admin-card" aria-labelledby="waitcast-closures-title">
+					<h2 id="waitcast-closures-title">
+						<?php echo $waitcast_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Closed days', 'waitcast' ); ?></span>
+					</h2>
+					<p class="description"><?php esc_html_e( 'Holidays and any other day the location issues no ticket, whatever its hours say.', 'waitcast' ); ?></p>
+					<?php if ( array() === $closures ) : ?>
+						<p class="wc-closures-empty"><?php esc_html_e( 'No closed day ahead.', 'waitcast' ); ?></p>
+					<?php else : ?>
+						<ul class="wc-closures">
+							<?php foreach ( $closures as $waitcast_closure ) : ?>
+								<li>
+									<span class="wc-closures-day"><?php echo esc_html( ReportsPage::day( $waitcast_closure['day'] ) ); ?></span>
+									<span class="wc-closures-label"><?php echo esc_html( $waitcast_closure['label'] ); ?></span>
+									<form method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_HOURS ) ); ?>">
+										<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+										<input type="hidden" name="waitcast_action" value="delete_closure">
+										<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+										<input type="hidden" name="closure" value="<?php echo esc_attr( (string) $waitcast_closure['id'] ); ?>">
+										<button type="submit" class="wc-btn wc-btn-caution">
+											<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+											<span><?php esc_html_e( 'Remove', 'waitcast' ); ?></span>
+										</button>
+									</form>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+					<form class="wc-closures-add" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_HOURS ) ); ?>">
+						<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+						<input type="hidden" name="waitcast_action" value="add_closure">
+						<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+						<label>
+							<span><?php esc_html_e( 'Date', 'waitcast' ); ?></span>
+							<input type="date" name="day" required value="<?php echo esc_attr( $waitcast_day ); ?>" <?php echo isset( $errors['day'] ) ? 'aria-invalid="true" aria-describedby="waitcast-closure-day-error"' : ''; ?>>
+						</label>
+						<label>
+							<span><?php esc_html_e( 'Reason (optional)', 'waitcast' ); ?></span>
+							<input type="text" name="label" maxlength="100" value="<?php echo esc_attr( $waitcast_label ); ?>" <?php echo isset( $errors['label'] ) ? 'aria-invalid="true" aria-describedby="waitcast-closure-label-error"' : ''; ?>>
+						</label>
+						<button type="submit" class="wc-btn wc-btn-create">
+							<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Add closed day', 'waitcast' ); ?></span>
+						</button>
+					</form>
+					<?php $waitcast_error( 'day', 'waitcast-closure-day-error' ); ?>
+					<?php $waitcast_error( 'label', 'waitcast-closure-label-error' ); ?>
+				</section>
+			<?php endif; ?>
+		</div>
+
+		<aside class="wc-admin-side">
+			<div class="wc-admin-card">
+				<button type="submit" form="<?php echo esc_attr( $waitcast_form ); ?>" class="wc-btn wc-btn-primary">
+					<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Save changes', 'waitcast' ); ?></span>
+				</button>
+			</div>
+			<div class="wc-admin-card">
+				<h2>
+					<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Now', 'waitcast' ); ?></span>
+				</h2>
+				<?php if ( ! (bool) $location['active'] ) : ?>
+					<p><?php esc_html_e( 'Off: issuing no ticket.', 'waitcast' ); ?></p>
+				<?php elseif ( $now['issuing'] ) : ?>
+					<p><?php esc_html_e( 'Issuing tickets.', 'waitcast' ); ?></p>
+				<?php elseif ( null !== $now['next'] ) : ?>
+					<p>
+						<?php
+						/* translators: %s: the date and time the location next opens. */
+						echo esc_html( sprintf( __( 'Closed. Opens %s.', 'waitcast' ), (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $now['next'] ) ) );
+						?>
+					</p>
+				<?php else : ?>
+					<p><?php esc_html_e( 'Closed, and no opening in the next two weeks.', 'waitcast' ); ?></p>
+				<?php endif; ?>
+			</div>
+		</aside>
+	</div>
+</div>

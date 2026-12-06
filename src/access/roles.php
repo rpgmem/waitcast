@@ -44,6 +44,11 @@ final class Roles {
 	 */
 	public const VIEW_REPORTS = 'waitcast_view_reports';
 
+	/**
+	 * Create and edit locations, their hours and closed days (#44).
+	 */
+	public const MANAGE_LOCATIONS = 'waitcast_manage_locations';
+
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
 
@@ -52,7 +57,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 3;
+	public const REVISION = 4;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -76,7 +81,7 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS );
 	}
 
 	/**
@@ -92,7 +97,7 @@ final class Roles {
 			),
 			self::MANAGER  => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS ),
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS ),
 			),
 		);
 	}

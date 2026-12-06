@@ -1,0 +1,513 @@
+<?php
+/**
+ * WaitCast → Locations.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Admin;
+
+use WaitCast\Access\Roles;
+use WaitCast\Model\Closures;
+use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Plugin;
+use WP_Error;
+
+/**
+ * The locations and, per location, its general settings, opening hours and
+ * closed days (#44), as #1's "Admin · Local" mockup lays them out: a list,
+ * then an edit page with tabs.
+ *
+ * Printed on the server with no script. Every form posts back to this screen
+ * and is handled on its `load-` hook, before any output: a success redirects
+ * (post/redirect/get), so a reload never posts twice; a refusal renders the
+ * form again with what was typed and the reason beside the field. Each form
+ * checks {@see Roles::MANAGE_LOCATIONS} and the screen's nonce.
+ *
+ * @phpstan-type Errors array<string, string>
+ */
+final class LocationsPage {
+
+	public const SLUG = 'waitcast-locations';
+
+	public const CAPABILITY = Roles::MANAGE_LOCATIONS;
+
+	/**
+	 * The nonce action every form of the screen carries.
+	 */
+	public const NONCE = 'waitcast_locations';
+
+	public const TAB_GENERAL = 'general';
+	public const TAB_HOURS   = 'hours';
+	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS );
+
+	/**
+	 * The time a weekday offers when it opens for the first time.
+	 */
+	public const DEFAULT_HOURS = array(
+		'opens'      => '08:00',
+		'last_issue' => '16:30',
+		'closes'     => '17:00',
+	);
+
+	/**
+	 * What a refused form said, field => reason, for this request only.
+	 *
+	 * @var array<string, string>
+	 */
+	private static array $errors = array();
+
+	/**
+	 * What a refused form posted, so the screen shows it again.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private static array $old = array();
+
+	/**
+	 * Hook the entry on `admin_menu` at 11, after {@see ContentPage} adds the
+	 * WaitCast menu at the default 10, and the stylesheet on
+	 * `admin_enqueue_scripts`.
+	 */
+	public static function register(): void {
+		add_action( 'admin_menu', array( self::class, 'menu' ), 11 );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
+	}
+
+	/**
+	 * Add WaitCast → Locations, and handle its forms on its `load-` hook,
+	 * which runs before the screen prints anything, so a success can
+	 * redirect.
+	 */
+	public static function menu(): void {
+		$hook = add_submenu_page( ContentPage::SLUG, __( 'Locations', 'waitcast' ), __( 'Locations', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
+		if ( is_string( $hook ) && '' !== $hook ) {
+			add_action( 'load-' . $hook, array( self::class, 'handle' ) );
+		}
+	}
+
+	/**
+	 * The admin stylesheet, on this screen only.
+	 *
+	 * @param string $hook The screen's hook suffix.
+	 */
+	public static function enqueue( string $hook ): void {
+		if ( get_plugin_page_hookname( self::SLUG, ContentPage::SLUG ) !== $hook ) {
+			return;
+		}
+		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
+	}
+
+	/**
+	 * Handle a posted form: redirect on success, or keep the errors for
+	 * {@see render()}.
+	 */
+	public static function handle(): void {
+		if ( 'POST' !== sanitize_text_field( wp_unslash( (string) ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) ) ) {
+			return;
+		}
+		$redirect = self::process( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- process() checks the capability and the nonce before anything else.
+		if ( null !== $redirect ) {
+			wp_safe_redirect( $redirect );
+			exit;
+		}
+	}
+
+	/**
+	 * Run a posted form. The capability and the nonce are checked first; a
+	 * failure of either ends the request.
+	 *
+	 * @param array<string, mixed> $post The unslashed post.
+	 * @return string|null Where to go on success, or null to show the errors.
+	 */
+	public static function process( array $post ): ?string {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to manage locations.', 'waitcast' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( self::NONCE );
+		self::$errors = array();
+		self::$old    = $post;
+
+		$location = self::int( $post['location'] ?? 0 );
+		$action   = is_string( $post['waitcast_action'] ?? null ) ? $post['waitcast_action'] : '';
+		if ( 'add_location' !== $action && null === Locations::find( $location ) ) {
+			self::$errors['form'] = __( 'This location no longer exists.', 'waitcast' );
+			return null;
+		}
+
+		return match ( $action ) {
+			'add_location'    => self::addLocation( $post ),
+			'save_general'    => self::saveGeneral( $location, $post ),
+			'delete_location' => self::deleteLocation( $location ),
+			'save_hours'      => self::saveHours( $location, $post ),
+			'add_closure'     => self::addClosure( $location, $post ),
+			'delete_closure'  => self::deleteClosure( $location, $post ),
+			default           => null,
+		};
+	}
+
+	/**
+	 * Print the list, or a location's edit page.
+	 */
+	public static function render(): void {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to manage locations.', 'waitcast' ), '', array( 'response' => 403 ) );
+		}
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading which page and tab to show, and the message of a redirect; nothing is written.
+		$id     = self::int( sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) );
+		$tab    = sanitize_key( (string) ( $_GET['tab'] ?? self::TAB_GENERAL ) );
+		$done   = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
+		$errors = self::$errors;
+		$old    = self::$old;
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$notice = self::notice( $done );
+
+		if ( 0 === $id ) {
+			$locations = self::summaries();
+			require Plugin::dir() . 'templates/admin/locations.php';
+			return;
+		}
+		$location = Locations::find( $id );
+		if ( null === $location ) {
+			$notice    = '';
+			$errors    = array( 'form' => __( 'This location no longer exists.', 'waitcast' ) );
+			$locations = self::summaries();
+			require Plugin::dir() . 'templates/admin/locations.php';
+			return;
+		}
+		$tab      = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
+		$weekdays = self::weekdays();
+		$hours    = self::hours( $id, $old );
+		$closures = self::upcomingClosures( $id );
+		$now      = self::now( $id, time() );
+		require Plugin::dir() . 'templates/admin/location.php';
+	}
+
+	/**
+	 * A page of the screen.
+	 *
+	 * @param int                   $location A location's id, or 0 for the list.
+	 * @param string                $tab      The tab.
+	 * @param array<string, string> $args    More query arguments.
+	 */
+	public static function url( int $location = 0, string $tab = '', array $args = array() ): string {
+		$query = array( 'page' => self::SLUG );
+		if ( $location > 0 ) {
+			$query['location'] = $location;
+		}
+		if ( '' !== $tab ) {
+			$query['tab'] = $tab;
+		}
+		return add_query_arg( $query + $args, admin_url( 'admin.php' ) );
+	}
+
+	/**
+	 * The locations as the list shows them.
+	 *
+	 * @return list<array{id: int, name: string, active: bool, days: int, services: int, desks: int, closures: int}>
+	 */
+	public static function summaries(): array {
+		$today = (string) wp_date( 'Y-m-d' );
+		$rows  = array();
+		foreach ( Locations::where( array(), 'name' ) as $location ) {
+			$id     = (int) $location['id'];
+			$rows[] = array(
+				'id'       => $id,
+				'name'     => (string) $location['name'],
+				'active'   => (bool) $location['active'],
+				'days'     => count( OpeningHours::where( array( 'location_id' => $id ) ) ),
+				'services' => count( Services::where( array( 'location_id' => $id ) ) ),
+				'desks'    => count( Desks::where( array( 'location_id' => $id ) ) ),
+				'closures' => count( array_filter( Closures::where( array( 'location_id' => $id ) ), static fn( array $row ): bool => (string) $row['day'] >= $today ) ),
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * The weekdays in the site's week order, `date( 'w' )` => name.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function weekdays(): array {
+		global $wp_locale;
+		$start = (int) get_option( 'start_of_week', 0 );
+		$days  = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			$day          = ( $start + $i ) % 7;
+			$days[ $day ] = (string) $wp_locale->get_weekday( $day );
+		}
+		return $days;
+	}
+
+	/**
+	 * Each weekday's hours as the form shows them: what was posted when a
+	 * save was refused, else what is stored, else closed with the default
+	 * times ready.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $old      What a refused form posted.
+	 * @return array<int, array{open: bool, opens: string, last_issue: string, closes: string}>
+	 */
+	public static function hours( int $location, array $old = array() ): array {
+		$stored = array();
+		foreach ( OpeningHours::where( array( 'location_id' => $location ) ) as $row ) {
+			$stored[ (int) $row['weekday'] ] = $row;
+		}
+		$posted = 'save_hours' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['hours'] ?? null ) ? $old['hours'] : null;
+		$hours  = array();
+		for ( $day = 0; $day < 7; $day++ ) {
+			if ( null !== $posted ) {
+				$input         = is_array( $posted[ $day ] ?? null ) ? $posted[ $day ] : array();
+				$hours[ $day ] = array(
+					'open'       => ! empty( $input['open'] ),
+					'opens'      => self::text( $input['opens'] ?? '' ),
+					'last_issue' => self::text( $input['last_issue'] ?? '' ),
+					'closes'     => self::text( $input['closes'] ?? '' ),
+				);
+				continue;
+			}
+			$row           = $stored[ $day ] ?? null;
+			$hours[ $day ] = array(
+				'open'       => null !== $row,
+				'opens'      => null !== $row ? substr( (string) $row['opens'], 0, 5 ) : self::DEFAULT_HOURS['opens'],
+				'last_issue' => null !== $row ? substr( (string) $row['last_issue'], 0, 5 ) : self::DEFAULT_HOURS['last_issue'],
+				'closes'     => null !== $row ? substr( (string) $row['closes'], 0, 5 ) : self::DEFAULT_HOURS['closes'],
+			);
+		}
+		return $hours;
+	}
+
+	/**
+	 * A location's closed days from today on, in date order.
+	 *
+	 * @param int $location The location.
+	 * @return list<array{id: int, day: string, label: string}>
+	 */
+	public static function upcomingClosures( int $location ): array {
+		$today = (string) wp_date( 'Y-m-d' );
+		$rows  = array();
+		foreach ( Closures::where( array( 'location_id' => $location ), 'day' ) as $row ) {
+			if ( (string) $row['day'] >= $today ) {
+				$rows[] = array(
+					'id'    => (int) $row['id'],
+					'day'   => (string) $row['day'],
+					'label' => (string) $row['label'],
+				);
+			}
+		}
+		return $rows;
+	}
+
+	/**
+	 * Whether a location issues now, and when it next opens if not.
+	 *
+	 * @param int $location The location.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 * @return array{issuing: bool, next: int|null}
+	 */
+	public static function now( int $location, int $now ): array {
+		$issuing = OpeningHours::issuing( $location, $now );
+		return array(
+			'issuing' => $issuing,
+			'next'    => $issuing ? null : OpeningHours::nextOpening( $location, $now ),
+		);
+	}
+
+	/**
+	 * Add a location with its default queue, then open it.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 */
+	private static function addLocation( array $post ): ?string {
+		$id = Locations::insert( array( 'name' => self::text( $post['name'] ?? '' ) ) );
+		if ( $id instanceof WP_Error ) {
+			self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
+			return null;
+		}
+		// #1: by default one queue holds every service of a location.
+		Queues::insert(
+			array(
+				'location_id' => $id,
+				'name'        => __( 'Main queue', 'waitcast' ),
+			)
+		);
+		return self::url( $id, self::TAB_GENERAL, array( 'done' => 'added' ) );
+	}
+
+	/**
+	 * Save a location's name and whether it is active.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveGeneral( int $location, array $post ): ?string {
+		$saved = Locations::update(
+			$location,
+			array(
+				'name'   => self::text( $post['name'] ?? '' ),
+				'active' => ! empty( $post['active'] ),
+			)
+		);
+		if ( $saved instanceof WP_Error ) {
+			self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
+			return null;
+		}
+		return self::url( $location, self::TAB_GENERAL, array( 'done' => 'saved' ) );
+	}
+
+	/**
+	 * Delete a location with its configuration; its figures stay.
+	 *
+	 * @param int $location The location.
+	 */
+	private static function deleteLocation( int $location ): ?string {
+		Locations::delete( $location );
+		return self::url( 0, '', array( 'done' => 'deleted' ) );
+	}
+
+	/**
+	 * Save each weekday: insert or update an open day, delete a closed one.
+	 * A refused day keeps its error and what was typed; the others are saved.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveHours( int $location, array $post ): ?string {
+		$posted = is_array( $post['hours'] ?? null ) ? $post['hours'] : array();
+		$stored = array();
+		foreach ( OpeningHours::where( array( 'location_id' => $location ) ) as $row ) {
+			$stored[ (int) $row['weekday'] ] = (int) $row['id'];
+		}
+		for ( $day = 0; $day < 7; $day++ ) {
+			$input = is_array( $posted[ $day ] ?? null ) ? $posted[ $day ] : array();
+			if ( empty( $input['open'] ) ) {
+				if ( isset( $stored[ $day ] ) ) {
+					OpeningHours::delete( $stored[ $day ] );
+				}
+				continue;
+			}
+			$times = array(
+				'opens'      => self::text( $input['opens'] ?? '' ),
+				'last_issue' => self::text( $input['last_issue'] ?? '' ),
+				'closes'     => self::text( $input['closes'] ?? '' ),
+			);
+			$saved = isset( $stored[ $day ] )
+				? OpeningHours::update( $stored[ $day ], $times )
+				: OpeningHours::insert(
+					$times + array(
+						'location_id' => $location,
+						'weekday'     => $day,
+					)
+				);
+			if ( $saved instanceof WP_Error ) {
+				self::$errors[ 'hours.' . $day ] = self::hoursError( $saved );
+			}
+		}
+		return array() === self::$errors ? self::url( $location, self::TAB_HOURS, array( 'done' => 'hours' ) ) : null;
+	}
+
+	/**
+	 * Add a closed day, refusing a day already closed.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function addClosure( int $location, array $post ): ?string {
+		$day = self::text( $post['day'] ?? '' );
+		if ( '' !== $day && array() !== Closures::where(
+			array(
+				'location_id' => $location,
+				'day'         => $day,
+			)
+		) ) {
+			self::$errors['day'] = __( 'This day is already closed.', 'waitcast' );
+			return null;
+		}
+		$saved = Closures::insert(
+			array(
+				'location_id' => $location,
+				'day'         => $day,
+				'label'       => self::text( $post['label'] ?? '' ),
+			)
+		);
+		if ( $saved instanceof WP_Error ) {
+			$data = $saved->get_error_data();
+			if ( is_array( $data ) && 'label' === ( $data['column'] ?? '' ) ) {
+				self::$errors['label'] = __( 'Use up to 100 characters.', 'waitcast' );
+			} else {
+				self::$errors['day'] = __( 'Choose a date.', 'waitcast' );
+			}
+			return null;
+		}
+		return self::url( $location, self::TAB_HOURS, array( 'done' => 'closure-added' ) );
+	}
+
+	/**
+	 * Remove a closed day of this location; one of another is left alone.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function deleteClosure( int $location, array $post ): ?string {
+		$closure = Closures::find( self::int( $post['closure'] ?? 0 ) );
+		if ( null !== $closure && $location === (int) $closure['location_id'] ) {
+			Closures::delete( (int) $closure['id'] );
+		}
+		return self::url( $location, self::TAB_HOURS, array( 'done' => 'closure-deleted' ) );
+	}
+
+	/**
+	 * The reason a day's hours were refused, by the field the model named.
+	 *
+	 * @param WP_Error $error The model's error.
+	 */
+	private static function hoursError( WP_Error $error ): string {
+		$data   = $error->get_error_data();
+		$column = is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '';
+		return 'last_issue' === $column
+			? __( 'The last issue must come after opening and no later than closing.', 'waitcast' )
+			: __( 'Use times such as 08:00.', 'waitcast' );
+	}
+
+	/**
+	 * The message of a redirect, or an empty string.
+	 *
+	 * @param string $done The `done` argument.
+	 */
+	private static function notice( string $done ): string {
+		return match ( $done ) {
+			'added'           => __( 'Location added, with one queue. Set its hours next.', 'waitcast' ),
+			'saved'           => __( 'Location saved.', 'waitcast' ),
+			'deleted'         => __( 'Location deleted. Its figures stay in the reports.', 'waitcast' ),
+			'hours'           => __( 'Opening hours saved.', 'waitcast' ),
+			'closure-added'   => __( 'Closed day added.', 'waitcast' ),
+			'closure-deleted' => __( 'Closed day removed.', 'waitcast' ),
+			default           => '',
+		};
+	}
+
+	/**
+	 * A posted text, trimmed, or an empty string.
+	 *
+	 * @param mixed $value The input.
+	 */
+	private static function text( mixed $value ): string {
+		return is_scalar( $value ) ? trim( sanitize_text_field( (string) $value ) ) : '';
+	}
+
+	/**
+	 * A positive id, or 0.
+	 *
+	 * @param mixed $value The input.
+	 */
+	private static function int( mixed $value ): int {
+		return is_scalar( $value ) && 1 === preg_match( '/^\d{1,19}$/', (string) $value ) ? (int) $value : 0;
+	}
+}
