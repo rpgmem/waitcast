@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<int, string> $locations
  * @var int $filter
  * @var bool $attention
- * @var array{code: string, expires_at: int, url: string, kind: string, label: string}|null $code
+ * @var array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}|null $code
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
@@ -63,8 +63,13 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 						<?php echo $waitcast_icon( 'key' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span>
 							<?php
-							/* translators: %s: the name given to the device. */
-							echo esc_html( sprintf( __( 'Pairing code for %s', 'waitcast' ), $code['label'] ) );
+							echo esc_html(
+								$code['again']
+									/* translators: %s: the name given to the device. */
+									? sprintf( __( 'Code to pair %s again', 'waitcast' ), $code['label'] )
+									/* translators: %s: the name given to the device. */
+									: sprintf( __( 'Pairing code for %s', 'waitcast' ), $code['label'] )
+							);
 							?>
 						</span>
 					</h2>
@@ -82,6 +87,9 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 								);
 								?>
 							</p>
+							<?php if ( $code['again'] ) : ?>
+								<p><?php esc_html_e( 'The device keeps its name, location and settings. Once the code is used, the key it had stops working.', 'waitcast' ); ?></p>
+							<?php endif; ?>
 							<p><?php esc_html_e( 'On the device, open:', 'waitcast' ); ?></p>
 							<p class="wc-pair-code-url"><code><?php echo esc_html( $code['url'] ); ?></code></p>
 						</div>
@@ -185,6 +193,15 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													<span><?php esc_html_e( 'Configure', 'waitcast' ); ?></span>
 												</a>
 											<?php endif; ?>
+											<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
+												<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+												<input type="hidden" name="waitcast_action" value="repair">
+												<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>">
+												<button type="submit" class="wc-btn wc-btn-neutral">
+													<?php echo $waitcast_icon( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+													<span><?php esc_html_e( 'Pair again', 'waitcast' ); ?></span>
+												</button>
+											</form>
 											<?php if ( ! $waitcast_device['revoked'] ) : ?>
 												<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
 													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>

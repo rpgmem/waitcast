@@ -198,7 +198,8 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		$html = $this->render( array( 'done' => 'revoked' ) );
 		self::assertStringContainsString( 'The device was revoked.', $html );
 		self::assertStringContainsString( 'is-revoked', $html );
-		self::assertStringNotContainsString( 'name="device" value="' . $id . '"', $html );
+		self::assertStringNotContainsString( 'name="waitcast_action" value="revoke"', $html, 'a revoked device has nothing left to revoke' );
+		self::assertStringContainsString( 'name="waitcast_action" value="repair"', $html, 'it can be paired again' );
 	}
 
 	public function test_a_revoked_device_says_when_it_leaves_the_list(): void {
@@ -358,5 +359,50 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		self::assertTrue( wp_script_is( 'waitcast-admin-devices' ) );
 		self::assertStringContainsString( 'admin-devices', (string) wp_scripts()->registered['waitcast-admin-devices']->src );
 		self::assertTrue( is_file( Plugin::dir() . 'assets/js/admin-devices.min.js' ) );
+	}
+
+	public function test_pair_again_shows_a_code_for_that_device_and_keeps_it(): void {
+		$id = $this->device( Devices::KIND_PANEL, 'Hall panel' );
+		Pairing::revoke( $id, 1, time() );
+		$html = $this->render();
+		self::assertMatchesRegularExpression( '/name="waitcast_action" value="repair">\s*<input type="hidden" name="device" value="' . $id . '">/', $html, 'a revoked device offers it too' );
+
+		self::assertNull( DevicesPage::process( array( 'waitcast_action' => 'repair', 'device' => (string) $id ) ) );
+		$html = $this->render();
+		self::assertStringContainsString( 'Code to pair Hall panel again', $html );
+		self::assertStringContainsString( 'keeps its name, location and settings', $html );
+		self::assertSame( 1, preg_match( '/<code>([' . Pairing::ALPHABET . ']{' . Pairing::CODE_LENGTH . '})<\/code>/', $html, $match ) );
+
+		$claim = Pairing::claim( $match[1], '203.0.113.9', time() );
+		self::assertIsArray( $claim );
+		self::assertSame( $id, $claim['device']['id'] );
+		self::assertNull( $claim['device']['revoked_at'] );
+		self::assertCount( 1, Devices::where() );
+	}
+
+	public function test_pair_again_refuses_an_unknown_device_and_needs_the_nonce(): void {
+		self::assertNull( DevicesPage::process( array( 'waitcast_action' => 'repair', 'device' => '999999' ) ) );
+		self::assertStringContainsString( 'This device no longer exists.', $this->render() );
+		self::assertSame( array(), DevicePairings::where( array() ) );
+
+		$id       = $this->device();
+		$_REQUEST = array();
+		try {
+			DevicesPage::process( array( 'waitcast_action' => 'repair', 'device' => (string) $id ) );
+			self::fail( 'process ran without a nonce' );
+		} catch ( \WPDieException $e ) {
+			self::assertStringContainsString( 'link', $e->getMessage() );
+		}
+		self::assertCount( 1, DevicePairings::where( array() ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		try {
+			DevicesPage::process( array( 'waitcast_action' => 'repair', 'device' => (string) $id ) );
+			self::fail( 'process ran for an operator' );
+		} catch ( \WPDieException $e ) {
+			self::assertStringContainsString( 'permission', $e->getMessage() );
+		}
+		self::assertCount( 1, DevicePairings::where( array() ) );
 	}
 }
