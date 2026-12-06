@@ -84,6 +84,8 @@ final class Plugin {
 		Console\AppScreen::register();
 		// The app's notices for a ticket tied to an account (#68).
 		Push\Reinforcement::register();
+		Privacy\PersonalData::register();
+		Privacy\Policy::register();
 
 		// The page an issuer or a panel opens, and the one a person follows a
 		// ticket on.

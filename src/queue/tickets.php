@@ -457,6 +457,47 @@ final class Tickets {
 	}
 
 	/**
+	 * A page of the tickets tied to an account, oldest first, for the
+	 * personal data exporter and eraser (#104).
+	 *
+	 * @param int $user   The account's id.
+	 * @param int $limit  How many.
+	 * @param int $offset How many to skip.
+	 * @return list<Ticket>
+	 */
+	public static function forUser( int $user, int $limit, int $offset ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket is never read from a cache.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d', self::table(), $user, $limit, $offset ), ARRAY_A );
+		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
+	}
+
+	/**
+	 * Remove a ticket's name and its link to an account, keeping the ticket
+	 * for the day's totals. The board's version moves, so a panel that shows
+	 * names drops it at its next poll.
+	 *
+	 * @param int    $id    Ticket id.
+	 * @param string $blank The encrypted empty name.
+	 */
+	public static function forget( int $id, string $blank ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
+		return false !== $wpdb->update(
+			self::table(),
+			array(
+				'name_encrypted' => $blank,
+				'name_hash'      => '',
+				'user_id'        => null,
+				'changed_at'     => self::stamp(),
+			),
+			array( 'id' => $id ),
+			array( '%s', '%s', '%d', '%d' ),
+			array( '%d' )
+		);
+	}
+
+	/**
 	 * The moment of a write, in milliseconds.
 	 */
 	private static function stamp(): int {
