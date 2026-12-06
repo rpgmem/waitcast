@@ -163,12 +163,14 @@ final class SettingsPage {
 	}
 
 	/**
-	 * The words of the key card's state: a level (`success` or `warning`) and
-	 * its sentences, from what {@see Encryption::keyStatus()} reports.
+	 * The words of the key card's state, from what
+	 * {@see Encryption::keyStatus()} reports: whether the plugin's own key is
+	 * in use (the badge beside the card's title, #62), a level (`success` or
+	 * `warning`), the status in one sentence, and the details under it.
 	 *
 	 * @param array<string, mixed> $status Where the secret comes from.
 	 * @phpstan-param KeyStatus $status
-	 * @return array{level: string, lines: list<string>}
+	 * @return array{configured: bool, badge: string, level: string, title: string, lines: list<string>}
 	 */
 	public static function keyState( array $status ): array {
 		$lines = array();
@@ -189,9 +191,19 @@ final class SettingsPage {
 			/* translators: 1: the constant's name, 2: the shortest length a key may have. */
 			$lines[] = sprintf( __( '%1$s is defined but ignored: a key needs at least %2$d characters.', 'waitcast' ), $name, Encryption::MIN_SECRET );
 		}
+		if ( $status['own'] ) {
+			$title = __( 'The plugin\'s own key is configured.', 'waitcast' );
+		} elseif ( in_array( Encryption::KEY_CONSTANT, $status['ignored'], true ) ) {
+			$title = __( 'The key in wp-config.php is too short to be used.', 'waitcast' );
+		} else {
+			$title = __( 'No own key is configured.', 'waitcast' );
+		}
 		return array(
-			'level' => $level,
-			'lines' => $lines,
+			'configured' => $status['own'],
+			'badge'      => $status['own'] ? __( 'Configured', 'waitcast' ) : __( 'Not configured', 'waitcast' ),
+			'level'      => $level,
+			'title'      => $title,
+			'lines'      => $lines,
 		);
 	}
 }

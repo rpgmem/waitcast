@@ -107,6 +107,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="waitcast_settings[issue_rate]" value="9"', $html );
 		self::assertStringContainsString( 'form="waitcast-settings"', $html, 'Save in the side column posts the settings form.' );
 		self::assertMatchesRegularExpression( '/<textarea[^>]*data-wc-key-line[^>]*>/', $html );
+		$state = SettingsPage::keyState( Encryption::keyStatus() );
+		self::assertMatchesRegularExpression( '/<span class="wc-admin-badge is-' . ( $state['configured'] ? 'success' : 'warning' ) . '" data-wc-key-badge>' . preg_quote( esc_html( $state['badge'] ), '/' ) . '<\/span>/', $html, 'The card\'s title says whether a key is configured.' );
+		self::assertStringContainsString( '<p class="wc-admin-state-title">' . esc_html( $state['title'] ) . '</p>', $html );
 		self::assertDoesNotMatchRegularExpression( '/<textarea[^>]*name=/', $html, 'The suggested key is never a form field.' );
 		self::assertStringNotContainsString( wp_salt( 'secure_auth' ), $html );
 		if ( defined( Encryption::KEY_CONSTANT ) ) {
@@ -118,11 +121,17 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	public function test_the_card_says_where_the_key_comes_from(): void {
 		$salt = SettingsPage::keyState( array( 'own' => false, 'previous' => false, 'ignored' => array() ) );
 		self::assertSame( 'warning', $salt['level'] );
+		self::assertFalse( $salt['configured'] );
+		self::assertSame( 'Not configured', $salt['badge'] );
+		self::assertSame( 'No own key is configured.', $salt['title'] );
 		self::assertCount( 1, $salt['lines'] );
 		self::assertStringContainsString( 'secure_auth', $salt['lines'][0] );
 
 		$own = SettingsPage::keyState( array( 'own' => true, 'previous' => false, 'ignored' => array() ) );
 		self::assertSame( 'success', $own['level'] );
+		self::assertTrue( $own['configured'] );
+		self::assertSame( 'Configured', $own['badge'] );
+		self::assertSame( 'The plugin\'s own key is configured.', $own['title'] );
 		self::assertStringContainsString( Encryption::KEY_CONSTANT, $own['lines'][0] );
 
 		$rotating = SettingsPage::keyState( array( 'own' => true, 'previous' => true, 'ignored' => array() ) );
@@ -132,10 +141,13 @@ final class SettingsPageTest extends WP_UnitTestCase {
 
 		$short = SettingsPage::keyState( array( 'own' => false, 'previous' => false, 'ignored' => array( Encryption::KEY_CONSTANT ) ) );
 		self::assertSame( 'warning', $short['level'] );
+		self::assertSame( 'Not configured', $short['badge'], 'A key too short is not a key.' );
+		self::assertSame( 'The key in wp-config.php is too short to be used.', $short['title'] );
 		self::assertStringContainsString( 'at least 32 characters', $short['lines'][1] );
 
 		$short_previous = SettingsPage::keyState( array( 'own' => true, 'previous' => false, 'ignored' => array( Encryption::PREVIOUS_CONSTANT ) ) );
 		self::assertSame( 'warning', $short_previous['level'], 'An ignored constant is always worth a look.' );
+		self::assertSame( 'Configured', $short_previous['badge'], 'The own key is still in use.' );
 	}
 
 	public function test_the_hooks_are_registered(): void {
