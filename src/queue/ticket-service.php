@@ -17,6 +17,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Sequences;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Push\Reinforcement;
 use WP_Error;
 
 /**
@@ -175,7 +176,12 @@ final class TicketService {
 				)
 			);
 			if ( $called ) {
-				return Tickets::find( $best['id'] );
+				$ticket = Tickets::find( $best['id'] );
+				if ( null !== $ticket ) {
+					// The app's notices: this ticket was called, and who is now near (#68).
+					Reinforcement::afterCall( $ticket );
+				}
+				return $ticket;
 			}
 		}
 		return new WP_Error( 'waitcast_contended', __( 'Other desks took the waiting tickets first. Try again.', 'waitcast' ) );

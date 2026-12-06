@@ -16,13 +16,13 @@ use WaitCast\Database\Schema;
  * this class only reads and writes, and never from a cache, because a ticket
  * changes state every few seconds while its queue moves.
  *
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, changed_at: int}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int}
  */
 final class Tickets {
 
 	/**
-	 * The columns read back as integers; `forwarded` reads as a bool and the
-	 * rest as strings.
+	 * The columns read back as integers; `forwarded` and `near_sent` read as
+	 * bools and the rest as strings.
 	 */
 	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from', 'changed_at' );
 
@@ -420,6 +420,43 @@ final class Tickets {
 	}
 
 	/**
+	 * The waiting tickets of a queue's day that belong to an account and were
+	 * not told yet that their turn is near (#68).
+	 *
+	 * @param int    $queue Queue id.
+	 * @param string $day   The day, `Y-m-d`.
+	 * @return list<Ticket>
+	 */
+	public static function awaitingNear( int $queue, string $day ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, never cached.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE queue_id = %d AND day = %s AND status = 'issued' AND user_id IS NOT NULL AND near_sent = 0 ORDER BY id", self::table(), $queue, $day ), ARRAY_A );
+		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
+	}
+
+	/**
+	 * Mark a ticket as told that its turn is near, once: only the call that
+	 * flips the flag gets true, so two desks calling at once send one notice.
+	 * The board's version is left alone, since no panel shows the flag.
+	 *
+	 * @param int $id Ticket id.
+	 */
+	public static function markNear( int $id ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
+		return 1 === $wpdb->update(
+			self::table(),
+			array( 'near_sent' => 1 ),
+			array(
+				'id'        => $id,
+				'near_sent' => 0,
+			),
+			array( '%d' ),
+			array( '%d', '%d' )
+		);
+	}
+
+	/**
 	 * The moment of a write, in milliseconds.
 	 */
 	private static function stamp(): int {
@@ -434,7 +471,7 @@ final class Tickets {
 	 */
 	private static function typed( array $row ): array {
 		foreach ( $row as $column => $value ) {
-			if ( 'forwarded' === $column ) {
+			if ( 'forwarded' === $column || 'near_sent' === $column ) {
 				$row[ $column ] = (bool) $value;
 			} elseif ( null !== $value && in_array( $column, self::INTS, true ) ) {
 				$row[ $column ] = (int) $value;

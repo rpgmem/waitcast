@@ -1,0 +1,160 @@
+<?php
+/**
+ * Push notices that reinforce the panel's call.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Push;
+
+use WaitCast\Model\Desks;
+use WaitCast\Queue\Tickets;
+
+/**
+ * A ticket tied to an account (a booking's) gets two notices through the Site
+ * PWA app (#68): its turn is near, and it was called at a desk. They are a
+ * reinforcement, never the call: the panel and its voice stay the official
+ * call, and a walk-in ticket with no account gets none.
+ *
+ * Both go through `site_pwa_push`, which queues them on WP-Cron and drops
+ * them where the app is absent, push is off or the person turned the kind
+ * off; without Site PWA the action does nothing. A notice shows on a locked
+ * screen, so it carries the ticket's code and the desk, never a name.
+ *
+ * @phpstan-import-type Ticket from Tickets
+ */
+final class Reinforcement {
+
+	/**
+	 * The kind of the "turn is near" notice.
+	 */
+	public const KIND_NEAR = 'waitcast_near';
+
+	/**
+	 * The kind of the "ticket called" notice.
+	 */
+	public const KIND_CALLED = 'waitcast_called';
+
+	/**
+	 * Tickets ahead at or under which a ticket is told its turn is near.
+	 */
+	public const NEAR = 2;
+
+	/**
+	 * Declare the kinds, so each person can turn each off on the app's
+	 * Preferences. Default priority: the filter only collects entries.
+	 */
+	public static function register(): void {
+		add_filter( 'site_pwa_push_types', array( self::class, 'types' ) ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's filter, which collects the kinds of notice.
+	}
+
+	/**
+	 * Add the two kinds.
+	 *
+	 * @param mixed $types The kinds declared so far.
+	 * @return array<string, mixed>
+	 */
+	public static function types( $types ): array {
+		$types                      = is_array( $types ) ? $types : array();
+		$types[ self::KIND_NEAR ]   = array(
+			'label'       => __( 'Your turn is near', 'waitcast' ),
+			'description' => __( 'When two tickets or fewer are ahead of yours.', 'waitcast' ),
+			'default'     => true,
+		);
+		$types[ self::KIND_CALLED ] = array(
+			'label'       => __( 'Your ticket was called', 'waitcast' ),
+			'description' => __( 'When a desk calls your ticket.', 'waitcast' ),
+			'default'     => true,
+		);
+		return $types;
+	}
+
+	/**
+	 * After a ticket is called: tell its account, then tell every ticket of
+	 * the queue now near its turn.
+	 *
+	 * @param array<string, mixed> $ticket The ticket just called.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function afterCall( array $ticket ): void {
+		self::called( $ticket );
+		self::near( $ticket['queue_id'], $ticket['day'] );
+	}
+
+	/**
+	 * Tell a called ticket's account where to go.
+	 *
+	 * @param array<string, mixed> $ticket The ticket just called.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function called( array $ticket ): void {
+		if ( null === $ticket['user_id'] ) {
+			return;
+		}
+		$desk  = null === $ticket['desk_id'] ? null : Desks::find( $ticket['desk_id'] );
+		$label = null === $desk ? '' : (string) $desk['label'];
+		self::send(
+			$ticket,
+			self::KIND_CALLED,
+			/* translators: %s: the ticket's code. */
+			sprintf( __( 'Ticket %s was called', 'waitcast' ), $ticket['code'] ),
+			'' === $label
+				? __( 'Go to the service desk.', 'waitcast' )
+				/* translators: %s: the desk's name. */
+				: sprintf( __( 'Go to %s.', 'waitcast' ), $label )
+		);
+	}
+
+	/**
+	 * Tell each ticket of a queue's day, once, that its turn is near.
+	 *
+	 * @param int    $queue Queue id.
+	 * @param string $day   The day, `Y-m-d`.
+	 */
+	public static function near( int $queue, string $day ): void {
+		foreach ( Tickets::awaitingNear( $queue, $day ) as $ticket ) {
+			$ahead = Tickets::waitingAhead( $queue, $day, $ticket['type'], $ticket['id'] );
+			if ( $ahead > self::NEAR || ! Tickets::markNear( $ticket['id'] ) ) {
+				continue;
+			}
+			self::send(
+				$ticket,
+				self::KIND_NEAR,
+				/* translators: %s: the ticket's code. */
+				sprintf( __( 'Ticket %s: your turn is near', 'waitcast' ), $ticket['code'] ),
+				0 === $ahead
+					? __( 'Yours is the next ticket. Stay close to the panel.', 'waitcast' )
+					/* translators: %d: how many tickets are ahead. */
+					: sprintf( _n( '%d ticket is ahead of yours. Stay close to the panel.', '%d tickets are ahead of yours. Stay close to the panel.', $ahead, 'waitcast' ), $ahead )
+			);
+		}
+	}
+
+	/**
+	 * Queue one notice for a ticket's account. The tag is the ticket's, so
+	 * the call replaces the "near" notice on the device.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @param string               $kind   The kind.
+	 * @param string               $title  The title.
+	 * @param string               $body   The body.
+	 * @phpstan-param Ticket $ticket
+	 */
+	private static function send( array $ticket, string $kind, string $title, string $body ): void {
+		if ( null === $ticket['user_id'] ) {
+			return;
+		}
+		do_action(
+			'site_pwa_push', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which queues a push notice.
+			$ticket['user_id'],
+			array(
+				'title' => $title,
+				'body'  => $body,
+				'tag'   => 'waitcast-ticket-' . $ticket['id'],
+			),
+			$kind
+		);
+	}
+}
