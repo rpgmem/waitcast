@@ -63,6 +63,10 @@ final class ConsoleController {
 						'minimum'  => 1,
 						'required' => true,
 					),
+					'app'  => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
 				),
 			),
 			'/pause'   => array( WP_REST_Server::CREATABLE, 'pause', array() ),
@@ -134,7 +138,9 @@ final class ConsoleController {
 	}
 
 	/**
-	 * Choose the desk for the rest of the day.
+	 * Choose the desk for the rest of the day. The sign-in lasts until the
+	 * end of the day too, unless the console runs in the installed app,
+	 * whose own rule keeps it (`app`, or a session the app opened).
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -143,7 +149,7 @@ final class ConsoleController {
 		$user   = get_current_user_id();
 		$now    = time();
 		$chosen = Shift::choose( $user, (int) $request['desk'], $now );
-		if ( ! is_wp_error( $chosen ) ) {
+		if ( ! is_wp_error( $chosen ) && ! $request['app'] ) {
 			Session::keep( $user, $now );
 		}
 		return self::answer( $chosen );

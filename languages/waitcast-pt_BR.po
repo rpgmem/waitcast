@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 23:09+0000\n"
+"POT-Creation-Date: 2026-12-06 23:21+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -99,7 +99,7 @@ msgid "Overview"
 msgstr "Visão geral"
 
 #: src/admin/documentation.php:57 src/admin/menu.php:116
-#: templates/admin/panel.php:132 templates/admin/tickets.php:45
+#: templates/admin/panel.php:148 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr "Senhas"
 
@@ -600,7 +600,7 @@ msgstr "Finalizada"
 msgid "Absent"
 msgstr "Ausente"
 
-#: src/admin/tickets-page.php:151 src/console/shortcode.php:138
+#: src/admin/tickets-page.php:151 src/console/shortcode.php:147
 #: src/devices/page.php:250 templates/console.php:137
 msgid "Priority"
 msgstr "Prioritário"
@@ -651,130 +651,130 @@ msgstr "Finalize a senha atual primeiro."
 msgid "Choose your desk first."
 msgstr "Escolha seu guichê primeiro."
 
-#: src/console/shortcode.php:62
+#: src/console/shortcode.php:63
 msgid "Sign in"
 msgstr "Entrar"
 
-#: src/console/shortcode.php:62
+#: src/console/shortcode.php:63
 msgid "Sign in to open the console."
 msgstr "Entre para abrir o controle."
 
-#: src/console/shortcode.php:65
+#: src/console/shortcode.php:66
 msgid "Your account cannot use the console. Ask a manager for the operator role."
 msgstr "Sua conta não pode usar o controle. Peça a um gestor o papel de operador."
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:113
+#: src/console/shortcode.php:122
 #, php-format
 msgid "Called at %s"
 msgstr "Chamada às %s"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:115
+#: src/console/shortcode.php:124
 #, php-format
 msgid "%s in service"
 msgstr "%s em atendimento"
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:117
+#: src/console/shortcode.php:126
 #, php-format
 msgid "issued at %1$s (waited %2$s)"
 msgstr "emitida às %1$s (esperou %2$s)"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:119
+#: src/console/shortcode.php:128
 #, php-format
 msgid "waiting %s"
 msgstr "esperando %s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:121
+#: src/console/shortcode.php:130
 #, php-format
 msgid "Last: %1$s finished at %2$s"
 msgstr "Última: %1$s finalizada às %2$s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:123
+#: src/console/shortcode.php:132
 #, php-format
 msgid "Last: %1$s absent at %2$s"
 msgstr "Última: %1$s ausente às %2$s"
 
 #. translators: 1: general tickets waiting, 2: priority tickets waiting.
-#: src/console/shortcode.php:125
+#: src/console/shortcode.php:134
 #, php-format
 msgid "%1$d general · %2$d priority"
 msgstr "%1$d gerais · %2$d prioritárias"
 
 #. translators: %d: how many desks are open.
-#: src/console/shortcode.php:127
+#: src/console/shortcode.php:136
 #, php-format
 msgid "Open desks: %d"
 msgstr "Guichês abertos: %d"
 
-#: src/console/shortcode.php:128
+#: src/console/shortcode.php:137
 msgid "Rule: priority first"
 msgstr "Regra: prioritária primeiro"
 
 #. translators: %d: how many general tickets are called between two priority ones.
-#: src/console/shortcode.php:130
+#: src/console/shortcode.php:139
 #, php-format
 msgid "Rule: one priority after every %d general"
 msgstr "Regra: uma prioritária a cada %d gerais"
 
-#: src/console/shortcode.php:131
+#: src/console/shortcode.php:140
 msgid "Rule: set per queue"
 msgstr "Regra: definida por fila"
 
 #. translators: %d: minutes.
-#: src/console/shortcode.php:133
+#: src/console/shortcode.php:142
 #, php-format
 msgid "%d min"
 msgstr "%d min"
 
 #. translators: 1: hours, 2: minutes.
-#: src/console/shortcode.php:135
+#: src/console/shortcode.php:144
 #, php-format
 msgid "%1$d h %2$02d"
 msgstr "%1$d h %2$02d"
 
-#: src/console/shortcode.php:136
+#: src/console/shortcode.php:145
 msgid "under 1 min"
 msgstr "menos de 1 min"
 
-#: src/console/shortcode.php:137
+#: src/console/shortcode.php:146
 msgid "—"
 msgstr "—"
 
-#: src/console/shortcode.php:139
+#: src/console/shortcode.php:148
 msgid "Forwarded"
 msgstr "Encaminhada"
 
-#: src/console/shortcode.php:140
+#: src/console/shortcode.php:149
 msgid "In use"
 msgstr "Em uso"
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:142
+#: src/console/shortcode.php:151
 #, php-format
 msgid "Session until %s"
 msgstr "Sessão até %s"
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:144
+#: src/console/shortcode.php:153
 #, php-format
 msgid "Ticket %s issued."
 msgstr "Senha %s emitida."
 
-#: src/console/shortcode.php:145
+#: src/console/shortcode.php:154
 msgid "The site did not answer. Check the connection and try again."
 msgstr "O site não respondeu. Verifique a conexão e tente de novo."
 
-#: src/console/shortcode.php:146
+#: src/console/shortcode.php:155
 msgid "Your session has ended. Sign in again to go on."
 msgstr "Sua sessão terminou. Entre de novo para continuar."
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:148
+#: src/console/shortcode.php:157
 #, php-format
 msgid "Ticket %s is waiting"
 msgstr "Senha %s aguardando"
@@ -1008,7 +1008,7 @@ msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
 #: src/issuer/issuer.php:125 src/issuer/issuer.php:197
-#: src/queue/ticket-service.php:439 src/rest/console-controller.php:241
+#: src/queue/ticket-service.php:439 src/rest/console-controller.php:247
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -2444,53 +2444,53 @@ msgstr "Paisagem"
 msgid "Portrait"
 msgstr "Retrato"
 
-#: templates/admin/panel.php:107
+#: templates/admin/panel.php:107 templates/admin/panel.php:110
+msgid "On the screen"
+msgstr "Na tela"
+
+#: templates/admin/panel.php:123
 msgid "Colours"
 msgstr "Cores"
 
 #. translators: %s: the lowest contrast ratio, such as 3.
-#: templates/admin/panel.php:112
+#: templates/admin/panel.php:128
 #, php-format
 msgid "The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better."
 msgstr "A chamada é desenhada na cor de destaque sobre o fundo, então as duas precisam de contraste de pelo menos %s:1. O texto sobre cada uma é preto ou branco, o que ficar mais legível."
 
-#: templates/admin/panel.php:117
+#: templates/admin/panel.php:133
 msgid "Accent"
 msgstr "Destaque"
 
-#: templates/admin/panel.php:121
+#: templates/admin/panel.php:137
 msgid "Background"
 msgstr "Fundo"
 
-#: templates/admin/panel.php:136
+#: templates/admin/panel.php:152
 msgid "Next tickets shown"
 msgstr "Próximas senhas exibidas"
 
-#: templates/admin/panel.php:141
+#: templates/admin/panel.php:157
 msgid "Times a call is repeated"
 msgstr "Vezes que uma chamada se repete"
 
-#: templates/admin/panel.php:146
+#: templates/admin/panel.php:162
 msgid "Names on the call"
 msgstr "Nomes na chamada"
 
-#: templates/admin/panel.php:156
+#: templates/admin/panel.php:172
 msgid "Queues shown"
 msgstr "Filas exibidas"
 
-#: templates/admin/panel.php:157
+#: templates/admin/panel.php:173
 msgid "With none ticked, the panel shows every queue of its location."
 msgstr "Sem nenhuma marcada, o painel mostra todas as filas do local."
 
-#: templates/admin/panel.php:159
+#: templates/admin/panel.php:175
 msgid "This location has no queue yet."
 msgstr "Este local ainda não tem fila."
 
-#: templates/admin/panel.php:176 templates/admin/panel.php:179
-msgid "On the screen"
-msgstr "Na tela"
-
-#: templates/admin/panel.php:190
+#: templates/admin/panel.php:192
 msgid "Save panel"
 msgstr "Salvar painel"
 
@@ -2955,12 +2955,12 @@ msgid "The console also issues a ticket for someone at the desk, with the QR to 
 msgstr "O controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la."
 
 #: templates/docs/console.php:32
-msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift."
-msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para que o logout forçado de um plugin de segurança não interrompa o turno."
+msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and End shift signs out."
+msgstr "Enquanto um guichê está ocupado, o login vale até o fim do dia, para que a saída forçada de um plugin de segurança não interrompa o turno, e Encerrar turno faz logout."
 
 #: templates/docs/console.php:33
-msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
-msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle WaitCast em Mais → Operador e mostrada só aos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
+msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and End shift only releases the desk and offers the desks again."
+msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle WaitCast em Mais → Operador, mostrada só aos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, ele pode travar com o bloqueio de tela do aparelho, e suas sessões resistem à saída forçada de um plugin de segurança. Dentro do aplicativo, o login segue a regra do próprio aplicativo, porque ele reúne mais coisas além do controle: escolher um guichê não muda quando o login termina, e Encerrar turno só libera o guichê e volta a oferecer os guichês."
 
 #: templates/docs/console.php:34
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
@@ -3446,6 +3446,12 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift."
+#~ msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para que o logout forçado de um plugin de segurança não interrompa o turno."
+
+#~ msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
+#~ msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle WaitCast em Mais → Operador e mostrada só aos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
 
 #~ msgid "The logo panels and issuers show. Choose one from the Media Library, or keep the site's logo: the theme's logo, or else the site icon."
 #~ msgstr "O logotipo que os painéis e emissores mostram. Escolha um da Biblioteca de Mídia ou mantenha o logotipo do site: o logotipo do tema ou, na falta dele, o ícone do site."
