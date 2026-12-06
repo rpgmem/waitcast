@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 16:47+0000\n"
+"POT-Creation-Date: 2026-12-06 16:53+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -942,50 +942,50 @@ msgstr "Senha {{ticket}}, {{counter}}"
 msgid "Ticket {{ticket}}"
 msgstr "Senha {{ticket}}"
 
-#: src/push/reinforcement.php:62
+#: src/push/reinforcement.php:68
 msgid "Your turn is near"
 msgstr "Sua vez está chegando"
 
-#: src/push/reinforcement.php:63
+#: src/push/reinforcement.php:69
 msgid "When two tickets or fewer are ahead of yours."
 msgstr "Quando faltarem duas senhas ou menos antes da sua."
 
-#: src/push/reinforcement.php:67
+#: src/push/reinforcement.php:73
 msgid "Your ticket was called"
 msgstr "Sua senha foi chamada"
 
-#: src/push/reinforcement.php:68
+#: src/push/reinforcement.php:74
 msgid "When a desk calls your ticket."
 msgstr "Quando um guichê chamar a sua senha."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:102
+#: src/push/reinforcement.php:108
 #, php-format
 msgid "Ticket %s was called"
 msgstr "A senha %s foi chamada"
 
-#: src/push/reinforcement.php:104
+#: src/push/reinforcement.php:110
 msgid "Go to the service desk."
 msgstr "Vá até o atendimento."
 
 #. translators: %s: the desk's name.
-#: src/push/reinforcement.php:106
+#: src/push/reinforcement.php:112
 #, php-format
 msgid "Go to %s."
 msgstr "Vá até %s."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:126
+#: src/push/reinforcement.php:133
 #, php-format
 msgid "Ticket %s: your turn is near"
 msgstr "Senha %s: sua vez está chegando"
 
-#: src/push/reinforcement.php:128
+#: src/push/reinforcement.php:135
 msgid "Yours is the next ticket. Stay close to the panel."
 msgstr "A sua é a próxima senha. Fique perto do painel."
 
 #. translators: %d: how many tickets are ahead.
-#: src/push/reinforcement.php:130
+#: src/push/reinforcement.php:137
 #, php-format
 msgid "%d ticket is ahead of yours. Stay close to the panel."
 msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
@@ -2364,6 +2364,10 @@ msgstr "Os aparelhos não têm conta no WordPress: cada um é pareado uma vez co
 #: templates/docs/how-it-works.php:20
 msgid "A panel can also run content only, with layout D, where there is no service desk."
 msgstr "Um painel também pode passar só conteúdo, com o layout D, onde não há atendimento."
+
+#: templates/docs/how-it-works.php:21
+msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
+msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma senha sem agendamento não recebe aviso."
 
 #: templates/docs/locations.php:16
 msgid "WaitCast → Locations lists every location with its opening hours, services, desks and the closed days ahead. A new location starts with one queue for every service, as most receptions need."
