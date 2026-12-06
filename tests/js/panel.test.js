@@ -12,7 +12,7 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
-	<span class="w" data-waitcast-unless="ticket">Waiting for the first call</span>
+	<span class="w" data-waitcast-unless="ticket"><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="we" data-waitcast-unless="queued">Take a ticket</span></span>
 </section>`;
 const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
@@ -225,9 +225,32 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="call"] .r' ).hidden ).toBe( true );
 
 		expect( q( '[data-waitcast-panel="call"] .w' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .we' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wq' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"]' ).classList.contains( 'is-idle' ) ).toBe( true );
 		expect( q( '[data-waitcast-panel="call"] .t' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="previous"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'asks people to wait while nobody is served, then announces the next call (#144)', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="call"]' ).classList.contains( 'is-idle' ) ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .w' ).hidden ).toBe( true );
+
+		const calls = [];
+		document.addEventListener( 'waitcast:call', ( event ) => calls.push( event.detail.code ) );
+		panel.draw( board( { current: null, previous: board().current } ) );
+		expect( q( '[data-waitcast-panel="call"]' ).classList.contains( 'is-idle' ) ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .wq' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .we' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="previous"]' ).hidden ).toBe( false );
+		expect( calls ).toEqual( [] );
+
+		panel.draw( board( { current: { ...board().current, key: '99-1', code: 'A099' } } ) );
+		expect( q( '[data-waitcast-panel="call"]' ).classList.contains( 'is-idle' ) ).toBe( false );
+		expect( calls ).toEqual( [ 'A099' ] );
 	} );
 
 	it( 'shows the more badge alone when no next ticket is listed', async () => {

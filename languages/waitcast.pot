@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 21:24+0000\n"
+"POT-Creation-Date: 2026-12-06 22:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1010,12 +1010,12 @@ msgstr ""
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr ""
 
-#: src/panel/board.php:156
+#: src/panel/board.php:164
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr ""
 
-#: src/panel/board.php:157
+#: src/panel/board.php:165
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
@@ -2917,6 +2917,10 @@ msgstr ""
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr ""
 
+#: templates/docs/devices.php:38
+msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgstr ""
+
 #: templates/docs/how-it-works.php:16
 msgid "A location is one reception, with its own opening hours, queues, services, desks and screens. People take a ticket on an issuer, a tablet or totem paired to the location. A panel, a screen paired to the same location, calls the ticket aloud, and an operator calls the next one from the console at a desk."
 msgstr ""
@@ -3119,7 +3123,7 @@ msgstr ""
 msgid "This ticket is closed. If you still need service, take a new ticket."
 msgstr ""
 
-#: templates/follow.php:82 templates/panel/part-call.php:19
+#: templates/follow.php:82 templates/panel/part-call.php:20
 msgid "Now calling"
 msgstr ""
 
@@ -3211,12 +3215,20 @@ msgstr ""
 msgid "Ticket issuing is closed"
 msgstr ""
 
-#: templates/panel/part-call.php:25
+#: templates/panel/part-call.php:26
 msgid "Back to the content in a moment"
 msgstr ""
 
-#: templates/panel/part-call.php:28
-msgid "Waiting for the first call"
+#: templates/panel/part-call.php:32
+msgid "Please wait to be called"
+msgstr ""
+
+#: templates/panel/part-call.php:36
+msgid "Take a ticket"
+msgstr ""
+
+#: templates/panel/part-call.php:37
+msgid "at the issuer nearby to be served"
 msgstr ""
 
 #: templates/panel/part-next.php:18
