@@ -259,6 +259,9 @@
 			var desk = state.desk;
 			setText( rootEl, 'desk', desk.label );
 			setText( rootEl, 'location', desk.location );
+			var session = field( rootEl, 'session' );
+			session.hidden = ! state.session_until;
+			session.textContent = state.session_until ? format( strings.sessionUntil, [ timeOf( state.session_until, config ) ] ) : '';
 			rootEl.querySelector( '[data-wc-action="active"]' ).checked = desk.open;
 
 			var serving = state.serving;

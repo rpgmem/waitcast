@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Access\Roles;
+use WaitCast\Console\Session;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
 use WaitCast\Model\Services;
@@ -138,7 +139,13 @@ final class ConsoleController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function choose( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		return self::answer( Shift::choose( get_current_user_id(), (int) $request['desk'], time() ) );
+		$user   = get_current_user_id();
+		$now    = time();
+		$chosen = Shift::choose( $user, (int) $request['desk'], $now );
+		if ( ! is_wp_error( $chosen ) ) {
+			Session::keep( $user, $now );
+		}
+		return self::answer( $chosen );
 	}
 
 	/**

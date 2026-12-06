@@ -73,6 +73,7 @@ final class Plugin {
 		Rest\IssuerController::register();
 		Rest\ConsoleController::register();
 		Console\Shortcode::register();
+		Console\Session::register();
 
 		// The page an issuer or a panel opens.
 		Devices\Page::register();
