@@ -12,6 +12,7 @@ use WaitCast\Admin\LocationsPage;
 use WaitCast\Admin\OverviewPage;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Admin\SettingsPage;
+use WaitCast\Admin\TicketsPage;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
@@ -61,6 +62,7 @@ final class DocumentationTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		ContentPage::menu();
 		ReportsPage::menu();
+		TicketsPage::menu();
 		OverviewPage::menu();
 		LocationsPage::menu();
 		DevicesPage::menu();

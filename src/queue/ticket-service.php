@@ -95,7 +95,7 @@ final class TicketService {
 			return new WP_Error( 'waitcast_name_required', __( 'Type your full name.', 'waitcast' ) );
 		}
 		$day  = (string) wp_date( 'Y-m-d', $now );
-		$hash = '' === $name ? '' : Encryption::hash( self::nameKey( $name ), 'name' );
+		$hash = self::nameHash( $name );
 		if ( '' !== $hash && Tickets::activeWithName( $service, $day, $hash ) ) {
 			return new WP_Error( 'waitcast_duplicate', __( 'There is already a ticket under this name for this service today.', 'waitcast' ) );
 		}
@@ -306,6 +306,18 @@ final class TicketService {
 	 */
 	private static function nameKey( string $name ): string {
 		return mb_strtolower( remove_accents( $name ) );
+	}
+
+	/**
+	 * The keyed hash a name is stored and looked up by: the name cleaned,
+	 * without accents and in lower case, so "José" finds "jose"; empty for
+	 * no name.
+	 *
+	 * @param string $name A name as typed.
+	 */
+	public static function nameHash( string $name ): string {
+		$name = self::cleanName( $name );
+		return '' === $name ? '' : Encryption::hash( self::nameKey( $name ), 'name' );
 	}
 
 	/**

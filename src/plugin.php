@@ -100,6 +100,7 @@ final class Plugin {
 			Admin\ContentPage::register();
 			Admin\PanelMessagesForm::register();
 			Admin\ReportsPage::register();
+			Admin\TicketsPage::register();
 			Admin\OverviewPage::register();
 			Admin\LocationsPage::register();
 			Admin\DevicesPage::register();
