@@ -14,7 +14,7 @@ Senhas de atendimento e sinalização digital: um totem emite a senha, um painel
 
 O WaitCast cuida da fila e das telas de uma recepção a partir do WordPress. Um totem pareado emite as senhas, um painel pareado as chama com a voz do próprio aparelho enquanto passa imagens, vídeos e páginas programados, e um operador conectado chama a próxima senha num console colocado por shortcode. Um painel também pode passar só conteúdo, onde não há atendimento.
 
-O plugin está em desenvolvimento e ainda não faz nada.
+O plugin está em desenvolvimento e ainda não tem versão publicada. WaitCast → Documentação, a última entrada do seu menu, começa pelos passos de configuração, cada um marcado como feito ou a fazer conforme o site está, e explica cada tela.
 
 == Installation ==
 

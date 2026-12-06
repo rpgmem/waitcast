@@ -764,3 +764,50 @@
 	height: 40px;
 	padding: 2px;
 }
+
+/* WaitCast → Documentation (#54): the Getting started steps, then a card per topic. */
+
+.wc-docs-steps {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-docs-steps li {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 0;
+	padding: 10px 0;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-docs-steps li:first-child {
+	border-top: 0;
+}
+
+.wc-docs-steps p {
+	margin: 2px 0 4px;
+	color: var(--wc-admin-muted);
+}
+
+.wc-docs-steps .is-done > .waitcast-icon {
+	color: var(--wc-admin-success);
+}
+
+.wc-docs-steps .is-todo > .waitcast-icon {
+	color: var(--wc-admin-warning);
+}
+
+.wc-docs-topic p:last-child,
+.wc-docs-hooks {
+	margin-bottom: 0;
+}
+
+.wc-docs-contents {
+	margin: 0;
+}
+
+.wc-docs-contents li {
+	margin-bottom: 6px;
+}
