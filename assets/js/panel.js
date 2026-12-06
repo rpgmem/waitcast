@@ -138,7 +138,7 @@
 		var messageId = '';
 		var drawn = false;
 		var clockFormat = null;
-		var stageSaid = { media: undefined, playlist: undefined };
+		var stageSaid = { media: undefined, playlist: undefined, dots: undefined };
 
 		function clear( name ) {
 			if ( timers[ name ] ) {
@@ -263,9 +263,10 @@
 		}
 
 		/**
-		 * Hand the stage to the content player (#34): the media layer, and
-		 * the playlist region when the configuration shows it, which the
-		 * player fills and shows. Said again only when either changes.
+		 * Hand the stage to the content player (#34): the media layer, the
+		 * playlist region when the configuration shows it, which the player
+		 * fills and shows, and where the position dots show (#119). Said
+		 * again only when any of them changes.
 		 *
 		 * @param {Object} options The configuration.
 		 */
@@ -276,10 +277,12 @@
 				list.hidden = true;
 				list = null;
 			}
-			if ( media === stageSaid.media && list === stageSaid.playlist ) {
+			var dots = { media: false !== options.dots_media, posts: false !== options.dots_posts };
+			var same = stageSaid.dots && dots.media === stageSaid.dots.media && dots.posts === stageSaid.dots.posts;
+			if ( media === stageSaid.media && list === stageSaid.playlist && same ) {
 				return;
 			}
-			stageSaid = { media: media, playlist: list };
+			stageSaid = { media: media, playlist: list, dots: dots };
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:stage', { detail: stageSaid } ) );
 		}
 

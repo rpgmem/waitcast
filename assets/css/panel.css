@@ -241,7 +241,8 @@
 	list-style: none;
 }
 
-.wc-post-dots li {
+.wc-post-dots li,
+.wc-content-dots li {
 	width: calc(var(--wc-p-unit) * 0.9);
 	height: calc(var(--wc-p-unit) * 0.9);
 	border-radius: 50%;
@@ -249,11 +250,27 @@
 	opacity: 0.3;
 }
 
-.wc-post-dots li.is-current {
+.wc-post-dots li.is-current,
+.wc-content-dots li.is-current {
 	width: calc(var(--wc-p-unit) * 2.4);
 	border-radius: 999px;
 	background: var(--wc-p-accent);
 	opacity: 1;
+}
+
+/* The position in the rotation over an image, a video or a page (#119). */
+.wc-content-dots {
+	position: absolute;
+	right: var(--wc-p-gap);
+	bottom: var(--wc-p-gap);
+	display: flex;
+	gap: calc(var(--wc-p-unit) * 0.6);
+	margin: 0;
+	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 0.9);
+	border-radius: 999px;
+	background: var(--wc-p-bg);
+	color: var(--wc-p-bg-ink);
+	list-style: none;
 }
 
 @container wc-stage (aspect-ratio < 1.25) {

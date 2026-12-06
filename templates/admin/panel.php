@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, playlist: bool, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, playlist: bool, dots_media: bool, dots_posts: bool, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var string $notice
@@ -46,9 +46,11 @@ $waitcast_names   = array(
 	'hide'    => __( 'Never', 'waitcast' ),
 );
 $waitcast_shows   = array(
-	'logo'     => __( 'The site\'s logo', 'waitcast' ),
-	'clock'    => __( 'The clock', 'waitcast' ),
-	'playlist' => __( 'The location\'s content', 'waitcast' ),
+	'logo'       => __( 'The site\'s logo', 'waitcast' ),
+	'clock'      => __( 'The clock', 'waitcast' ),
+	'playlist'   => __( 'The location\'s content', 'waitcast' ),
+	'dots_media' => __( 'Position dots on images, videos and web pages', 'waitcast' ),
+	'dots_posts' => __( 'Position dots on posts', 'waitcast' ),
 );
 ?>
 <div class="wrap waitcast-admin wc-devices wc-panel-settings">

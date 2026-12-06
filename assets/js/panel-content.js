@@ -35,6 +35,11 @@
  * A posts item (#100) is one entry per post, drawn as a card from the
  * page's post template, with its image downloaded like an image's.
  *
+ * Dots show where the entry on screen stands among every entry that plays
+ * now, media and posts counted together (#119). The panel's configuration
+ * turns them off for media (images, videos and pages) and for posts apart:
+ * off for one, they are missing only while one of those shows.
+ *
  * The device's health carries `cache_bytes` and `pending_items`, through
  * the device controller's `report()`.
  */
@@ -179,6 +184,8 @@
 		var playlist = null;
 		var shown = null;
 		var shownUrl = '';
+		var dots = { media: true, posts: true };
+		var rotation = { index: 0, count: 0 };
 		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
 		var audio = null;
 		var track = null;
@@ -427,7 +434,9 @@
 			var at = shown ? list.findIndex( function ( entry ) {
 				return entry.id === shown.id && ( entry.post || 0 ) === ( shown.post || 0 );
 			} ) : -1;
-			show( list[ ( at + 1 ) % list.length ] );
+			var next = ( at + 1 ) % list.length;
+			rotation = { index: next, count: list.length };
+			show( list[ next ] );
 		}
 
 		/**
@@ -549,17 +558,9 @@
 			} else if ( qr ) {
 				qr.remove();
 			}
-			var dots = part( 'dots' );
-			if ( dots && card.count > 1 ) {
-				for ( var i = 0; i < card.count; i++ ) {
-					var dot = doc.createElement( 'li' );
-					if ( i === card.index ) {
-						dot.className = 'is-current';
-					}
-					dots.appendChild( dot );
-				}
-			} else if ( dots ) {
-				dots.remove();
+			var marks = part( 'dots' );
+			if ( marks && ! ( dots.posts && fillDots( marks ) ) ) {
+				marks.remove();
 			}
 			var image = part( 'image' );
 			if ( url && image ) {
@@ -594,7 +595,35 @@
 			revoke( shownUrl );
 			shownUrl = url;
 			media.replaceChildren( el );
+			// A post's card carries its own dots.
+			var marks = doc.createElement( 'ol' );
+			marks.className = 'wc-content-dots';
+			marks.setAttribute( 'aria-hidden', 'true' );
+			if ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) ) {
+				media.appendChild( marks );
+			}
 			media.hidden = false;
+		}
+
+		/**
+		 * Fill a list with one dot per entry that plays now, the one on
+		 * screen marked; with fewer than two there is nothing to follow.
+		 *
+		 * @param {Element} list The list.
+		 * @return {boolean} Whether it holds dots.
+		 */
+		function fillDots( list ) {
+			if ( rotation.count < 2 ) {
+				return false;
+			}
+			for ( var i = 0; i < rotation.count; i++ ) {
+				var dot = doc.createElement( 'li' );
+				if ( i === rotation.index ) {
+					dot.className = 'is-current';
+				}
+				list.appendChild( dot );
+			}
+			return true;
 		}
 
 		/**
@@ -824,13 +853,15 @@
 		}
 
 		/**
-		 * The stage the panel mounted: the media layer and, when its
-		 * configuration shows it, the playlist region.
+		 * The stage the panel mounted: the media layer, the playlist region
+		 * when its configuration shows it, and where the dots show.
 		 *
-		 * @param {Object} stage `{ media, playlist }`.
+		 * @param {Object} stage `{ media, playlist, dots }`.
 		 */
 		function attach( stage ) {
 			var moved = media !== ( stage.media || null );
+			var marks = stage.dots || {};
+			dots = { media: false !== marks.media, posts: false !== marks.posts };
 			media = stage.media || null;
 			playlist = stage.playlist || null;
 			name( track ? track.title || '' : '' );

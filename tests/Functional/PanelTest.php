@@ -119,10 +119,14 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( Config::NEXT_MAX, $odd['next_count'] );
 		self::assertSame( Config::REPEAT_MAX, $odd['repeat'] );
 		self::assertTrue( $odd['logo'] );
+		self::assertTrue( $odd['dots_media'], 'The dots are on by default (#119).' );
+		self::assertTrue( $odd['dots_posts'] );
 		self::assertSame( array( 3 ), $odd['queues'] );
 
-		$saved = Config::save( $this->panel, array( 'layout' => 'c', 'orientation' => 'portrait', 'accent' => '#FFFFFF', 'background' => '#1D4F9C', 'next_count' => 0, 'repeat' => 2, 'names' => 'show', 'clock' => false, 'queues' => array( $this->queue ), 'unknown' => 1 ) );
+		$saved = Config::save( $this->panel, array( 'layout' => 'c', 'orientation' => 'portrait', 'accent' => '#FFFFFF', 'background' => '#1D4F9C', 'next_count' => 0, 'repeat' => 2, 'names' => 'show', 'clock' => false, 'dots_posts' => false, 'queues' => array( $this->queue ), 'unknown' => 1 ) );
 		self::assertIsArray( $saved );
+		self::assertFalse( $saved['dots_posts'] );
+		self::assertTrue( $saved['dots_media'] );
 		self::assertSame( '#ffffff', $saved['accent'] );
 		self::assertSame( 'portrait', $saved['orientation'] );
 		self::assertArrayNotHasKey( 'unknown', $saved );
@@ -143,6 +147,7 @@ final class PanelTest extends WP_UnitTestCase {
 			array( 'repeat' => 3 ),
 			array( 'repeat' => -1 ),
 			array( 'repeat' => 'twice' ),
+			array( 'dots_media' => 'no' ),
 			array( 'logo' => 'yes' ),
 			array( 'queues' => array( 999999 ) ),
 			array( 'queues' => 'all' ),

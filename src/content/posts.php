@@ -32,7 +32,7 @@ use WP_Query;
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Entry from Schedule
  * @phpstan-import-type Source from Media
- * @phpstan-type Card array{title: string, excerpt: string|null, date: string|null, category: string|null, link: string, address: string, index: int, count: int}
+ * @phpstan-type Card array{title: string, excerpt: string|null, date: string|null, category: string|null, link: string, address: string}
  */
 final class Posts {
 
@@ -57,10 +57,9 @@ final class Posts {
 	 */
 	public static function entries( array $item, array $window ): array {
 		$posts   = self::posts( $item );
-		$count   = count( $posts );
 		$entries = array();
-		foreach ( $posts as $index => $post ) {
-			$entries[] = self::entry( $item, $post, $index, $count, $window );
+		foreach ( $posts as $post ) {
+			$entries[] = self::entry( $item, $post, $window );
 		}
 		return $entries;
 	}
@@ -125,13 +124,11 @@ final class Posts {
 	 *
 	 * @param array<string, mixed>                      $item  The item.
 	 * @param WP_Post                                   $post  The post.
-	 * @param int                                       $index Its place among the item's posts.
-	 * @param int                                       $count How many posts the item plays.
 	 * @param array{from: string|null, to: string|null} $window The item's time window.
 	 * @phpstan-param Item $item
 	 * @return Entry
 	 */
-	private static function entry( array $item, WP_Post $post, int $index, int $count, array $window ): array {
+	private static function entry( array $item, WP_Post $post, array $window ): array {
 		$show    = $item['post_show'];
 		$image   = (int) get_post_thumbnail_id( $post );
 		$sources = $image > 0 ? Media::sources( $image ) : array();
@@ -147,8 +144,6 @@ final class Posts {
 			'category' => 0 !== ( $show & ContentItems::SHOW_CATEGORY ) ? self::category( $post ) : null,
 			'link'     => $link,
 			'address'  => self::address( $link ),
-			'index'    => $index,
-			'count'    => $count,
 		);
 		$entry   = array(
 			'id'      => $item['id'],

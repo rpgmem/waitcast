@@ -112,6 +112,7 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 				'names'           => 'show',
 				'logo'            => '1',
 				'playlist'        => '1',
+				'dots_media'      => '1',
 				'queues'          => array( (string) $this->queue ),
 			),
 			$fields
@@ -160,6 +161,8 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertSame( 'show', $stored['names'] );
 		self::assertTrue( $stored['logo'] );
 		self::assertFalse( $stored['clock'], 'an unticked box saves off' );
+		self::assertTrue( $stored['dots_media'] );
+		self::assertFalse( $stored['dots_posts'] );
 		self::assertSame( array( $this->queue ), $stored['queues'] );
 
 		$html = $this->render(
@@ -171,6 +174,8 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'configuration was saved', $html );
 		self::assertMatchesRegularExpression( '/name="layout" value="c"\s+checked/', $html );
 		self::assertStringContainsString( 'value="#ffffff"', $html );
+		self::assertMatchesRegularExpression( '/name="dots_media" value="1"\s+checked/', $html );
+		self::assertDoesNotMatchRegularExpression( '/name="dots_posts" value="1"\s+checked/', $html );
 		self::assertStringContainsString( 'Reception', $html );
 	}
 

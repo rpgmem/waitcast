@@ -185,6 +185,12 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { layout: 'b', playlist: false } ) } ) );
 		expect( heard ).toHaveBeenCalledTimes( 3 );
 		expect( heard.mock.calls[ 2 ][ 0 ].media ).toBe( q( '.layout-b [data-waitcast-media]' ) );
+
+		// The dots are on until the configuration turns one off, which is a new stage too (#119).
+		expect( heard.mock.calls[ 2 ][ 0 ].dots ).toEqual( { media: true, posts: true } );
+		panel.draw( board( { config: options( { layout: 'b', playlist: false, dots_posts: false } ) } ) );
+		expect( heard ).toHaveBeenCalledTimes( 4 );
+		expect( heard.mock.calls[ 3 ][ 0 ].dots ).toEqual( { media: true, posts: false } );
 	} );
 
 	it( 'puts a value in as text, never as markup', async () => {

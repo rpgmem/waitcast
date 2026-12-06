@@ -27,7 +27,7 @@ final class PanelSettings {
 	/**
 	 * The yes/no settings, each a checkbox.
 	 */
-	public const SWITCHES = array( 'logo', 'clock', 'playlist' );
+	public const SWITCHES = Config::SWITCHES;
 
 	/**
 	 * A device the screen may configure: an active panel.
@@ -101,7 +101,7 @@ final class PanelSettings {
 	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param array<string, mixed> $old    What a refused form posted.
-	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, playlist: bool, queues: list<int>}
+	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, playlist: bool, dots_media: bool, dots_posts: bool, queues: list<int>}
 	 */
 	public static function values( array $device, array $old ): array {
 		$values = Config::of( $device );
@@ -116,6 +116,8 @@ final class PanelSettings {
 			'logo'        => $values['logo'],
 			'clock'       => $values['clock'],
 			'playlist'    => $values['playlist'],
+			'dots_media'  => $values['dots_media'],
+			'dots_posts'  => $values['dots_posts'],
 			'queues'      => $values['queues'],
 		);
 		if ( 'save_panel' !== ( $old['waitcast_action'] ?? '' ) || LocationsPage::int( $old['device'] ?? 0 ) !== (int) $device['id'] ) {
@@ -181,7 +183,7 @@ final class PanelSettings {
 			/* translators: %d: the most times a call is repeated. */
 			'repeat'      => sprintf( __( 'Use a whole number from 0 to %d.', 'waitcast' ), Config::REPEAT_MAX ),
 			'queues'      => __( 'Tick only queues of this panel\'s location.', 'waitcast' ),
-			'layout', 'orientation', 'names', 'logo', 'clock', 'playlist' => __( 'Choose one of the options.', 'waitcast' ),
+			'layout', 'orientation', 'names', 'logo', 'clock', 'playlist', 'dots_media', 'dots_posts' => __( 'Choose one of the options.', 'waitcast' ),
 			default       => $error->get_error_message(),
 		};
 	}
