@@ -255,6 +255,12 @@
 	font-size: 0.75em;
 }
 
+.wc-panel-count {
+	flex-basis: 100%;
+	font-size: 0.85em;
+	opacity: 0.85;
+}
+
 .wc-panel-more {
 	padding: calc(var(--wc-p-unit) * 0.4) calc(var(--wc-p-unit) * 1);
 	border-radius: 999px;
@@ -331,20 +337,31 @@
 	min-height: 28vh;
 }
 
-/* Layout B: a bar of tickets; a new call takes the screen above it. */
+/*
+ * Layout B: the call and a bar of tickets below the content; a new call
+ * takes the content's area, the bar staying in view (#80).
+ */
 
 .wc-panel-b {
 	grid-template-rows: minmax(0, 1fr) auto;
+	grid-template-columns: auto minmax(0, 1fr);
+}
+
+.wc-panel-b > .wc-panel-stage {
+	grid-column: 1 / -1;
+}
+
+.wc-panel-b > .wc-panel-call {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-self: center;
+	margin: var(--wc-p-gap) 0 var(--wc-p-gap) var(--wc-p-gap);
+	gap: 0 var(--wc-p-gap);
 }
 
 .wc-panel-b .wc-panel-bar {
 	flex-wrap: wrap;
 	align-items: center;
-}
-
-.wc-panel-b .wc-panel-call {
-	flex-direction: row;
-	gap: var(--wc-p-gap);
 }
 
 .wc-panel-b .wc-panel-ticket {
@@ -359,18 +376,18 @@
 	margin-left: auto;
 }
 
-.wc-panel.is-calling .wc-panel-b .wc-panel-call {
-	position: fixed;
+.wc-panel.is-calling .wc-panel-b > .wc-panel-call {
 	z-index: 3;
-	inset: 0;
 	flex-direction: column;
-	border-radius: 0;
+	flex-wrap: nowrap;
+	grid-area: 1 / 1 / 2 / -1;
+	align-self: stretch;
+	margin: var(--wc-p-gap);
 	animation: none;
 }
 
-.wc-panel.is-portrait.is-calling .wc-panel-b .wc-panel-call {
-	bottom: auto;
-	height: 70vh;
+.wc-panel.is-calling .wc-panel-b > .wc-panel-bar {
+	grid-column: 1 / -1;
 }
 
 .wc-panel.is-calling .wc-panel-b .wc-panel-ticket {
@@ -379,6 +396,52 @@
 
 .wc-panel.is-calling .wc-panel-b .wc-panel-call .wc-panel-counter {
 	font-size: calc(var(--wc-p-unit) * 8);
+}
+
+/* The bar counting down to the content's return, B's calls only. */
+
+.wc-panel-return {
+	display: none;
+}
+
+.wc-panel.is-calling .wc-panel-b .wc-panel-return:not([hidden]) {
+	display: flex;
+	align-items: center;
+	gap: var(--wc-p-gap);
+	margin-top: var(--wc-p-gap);
+	font-size: calc(var(--wc-p-unit) * 1.8);
+}
+
+.wc-panel-return-track {
+	display: block;
+	overflow: hidden;
+	width: calc(var(--wc-p-unit) * 16);
+	height: calc(var(--wc-p-unit) * 0.8);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--wc-p-accent-ink) 20%, transparent);
+}
+
+.wc-panel-return-bar {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+	background: var(--wc-p-accent-ink);
+	transform-origin: left;
+}
+
+.wc-panel.is-calling .wc-panel-return-bar {
+	animation: wc-panel-return var(--wc-p-hold, 10s) linear forwards;
+}
+
+@keyframes wc-panel-return {
+
+	from {
+		transform: scaleX(1);
+	}
+
+	to {
+		transform: scaleX(0);
+	}
 }
 
 /* Layout C: the call in a band over the bottom of the content. */
