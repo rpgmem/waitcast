@@ -64,6 +64,7 @@ const MARKUP = `
 			<button type="button" data-wc-action="issue-close">Cancel</button>
 		</form>
 		<p data-wc-console="issued" hidden></p>
+		<figure data-wc-console="follow" hidden><div data-wc-console="follow-code"></div></figure>
 		<span data-wc-field="counts"></span><ol data-wc-console="queue"></ol><p data-wc-field="open-desks"></p>
 	</section>
 	<template data-wc-console="desk-template"><button type="button"><span data-wc-field="label"></span><span data-wc-field="where"></span></button></template>
@@ -308,6 +309,27 @@ describe( 'the console', () => {
 		release( { ok: true, status: 200, json: () => Promise.resolve( state() ) } );
 		await first;
 		expect( el( '[data-wc-action="call"]' ).disabled ).toBe( false );
+	} );
+
+	it( 'shows the follow QR of a ticket issued here, until the next issue', async () => {
+		start( [ reply( 200, state() ), reply( 201, { ...state(), issued: { code: 'P009', follow: 'https://example.org/waitcast/follow/#tok' } } ) ] );
+		const qr = vi.fn( ( text, doc ) => doc.createElementNS( 'http://www.w3.org/2000/svg', 'svg' ) );
+		window.WaitCast = { qr };
+		try {
+			await app.refresh();
+			el( '[data-wc-action="issue-open"]' ).click();
+			el( '[data-wc-console="issue-service"]' ).value = '2';
+			el( '[data-wc-console="issue"]' ).dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+			await vi.waitFor( () => expect( el( '[data-wc-console="follow"]' ).hidden ).toBe( false ) );
+			expect( qr ).toHaveBeenCalledWith( 'https://example.org/waitcast/follow/#tok', document );
+			expect( el( '[data-wc-console="follow-code"]' ).querySelectorAll( 'svg' ) ).toHaveLength( 1 );
+
+			el( '[data-wc-action="issue-open"]' ).click();
+			expect( el( '[data-wc-console="follow"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="follow-code"]' ).childNodes ).toHaveLength( 0 );
+		} finally {
+			delete window.WaitCast;
+		}
 	} );
 
 	it( 'issues a ticket from the form and says its code', async () => {

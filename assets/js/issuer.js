@@ -196,6 +196,26 @@
 			}
 		}
 
+		/**
+		 * Show the follow QR of a ticket, or clear it (#40). It needs
+		 * `WaitCast.qr`, from qr.js; without it the ticket shows alone.
+		 *
+		 * @param {string} [address] The ticket's follow address; none clears.
+		 */
+		function follow( address ) {
+			var figure = part( 'follow' );
+			var holder = part( 'follow-code' );
+			if ( ! figure || ! holder ) {
+				return;
+			}
+			holder.textContent = '';
+			var svg = address && win.WaitCast && 'function' === typeof win.WaitCast.qr ? win.WaitCast.qr( address, doc ) : null;
+			if ( svg ) {
+				holder.appendChild( svg );
+			}
+			figure.hidden = ! svg;
+		}
+
 		function clear( timer ) {
 			if ( timers[ timer ] ) {
 				win.clearInterval( timers[ timer ] );
@@ -257,6 +277,8 @@
 			}
 			if ( 'issued' !== next ) {
 				clear( 'countdown' );
+				// The follow address leaves the screen with the ticket.
+				follow( '' );
 			}
 			doc.querySelectorAll( '[data-wc-screen]' ).forEach( function ( screen ) {
 				screen.hidden = screen.getAttribute( 'data-wc-screen' ) !== next;
@@ -402,6 +424,7 @@
 				line += ' · ' + format( strings.estimate, Math.max( 1, ticket.minutes ) );
 			}
 			text( 'ahead', line );
+			follow( ticket.follow );
 			go( 'issued' );
 			var left = IDLE_ISSUED;
 			text( 'countdown', format( strings.returning, left ) );

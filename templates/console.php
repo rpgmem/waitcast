@@ -143,6 +143,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</div>
 				</form>
 				<p class="wc-console-issued" data-wc-console="issued" role="status" hidden></p>
+				<figure class="wc-console-follow" data-wc-console="follow" hidden>
+					<div class="wc-console-follow-code" data-wc-console="follow-code"></div>
+					<figcaption><?php esc_html_e( 'The person can scan this to follow the ticket on their phone.', 'waitcast' ); ?></figcaption>
+				</figure>
 
 				<div class="wc-console-card wc-console-queue">
 					<div class="wc-console-queue-head">

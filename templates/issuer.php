@@ -96,6 +96,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<span class="wc-issuer-ahead" data-wc-issuer="ahead"></span>
 			<span class="wc-issuer-ticket-note"><?php esc_html_e( 'The service may move faster or slower. Watch the panel.', 'waitcast' ); ?></span>
 		</div>
+		<figure class="wc-issuer-follow" data-wc-issuer="follow" hidden>
+			<div class="wc-issuer-follow-code" data-wc-issuer="follow-code"></div>
+			<figcaption><?php esc_html_e( 'Scan to follow your ticket on your phone', 'waitcast' ); ?></figcaption>
+		</figure>
 		<div class="wc-issuer-issued-foot">
 			<span class="wc-muted" data-wc-issuer="countdown"></span>
 			<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="done"><?php esc_html_e( 'Done', 'waitcast' ); ?></button>
