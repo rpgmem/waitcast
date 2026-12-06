@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 03:18+0000\n"
+"POT-Creation-Date: 2026-12-06 03:33+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -150,7 +150,7 @@ msgstr "menos de 1 min"
 msgid "—"
 msgstr "—"
 
-#: src/console/shortcode.php:115 src/devices/page.php:217
+#: src/console/shortcode.php:115 src/devices/page.php:228
 #: templates/console.php:136
 msgid "Priority"
 msgstr "Prioritário"
@@ -206,106 +206,106 @@ msgstr "Este aparelho não está pareado."
 msgid "This device was removed by a manager. Pair it again to use it."
 msgstr "Este aparelho foi removido por um gestor. Pareie-o novamente para usá-lo."
 
-#: src/devices/page.php:157
+#: src/devices/page.php:158
 msgid "Pairing…"
 msgstr "Pareando…"
 
-#: src/devices/page.php:158
+#: src/devices/page.php:159
 msgid "The site could not be reached. Check the connection and try again."
 msgstr "Não foi possível acessar o site. Verifique a conexão e tente de novo."
 
-#: src/devices/page.php:159
+#: src/devices/page.php:160
 msgid "Type the whole code."
 msgstr "Digite o código completo."
 
-#: src/devices/page.php:160
+#: src/devices/page.php:161
 msgid "This device is no longer paired. Ask a manager for a new code."
 msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor."
 
-#: src/devices/page.php:161
+#: src/devices/page.php:162
 msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
-#: src/devices/page.php:162
+#: src/devices/page.php:163
 msgid "Panel"
 msgstr "Painel"
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:215
+#: src/devices/page.php:226
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:216 templates/console.php:135
+#: src/devices/page.php:227 templates/console.php:135
 msgid "General"
 msgstr "Geral"
 
-#: src/devices/page.php:218
+#: src/devices/page.php:229
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:220
+#: src/devices/page.php:231
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:221
+#: src/devices/page.php:232
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:222
+#: src/devices/page.php:233
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:224
+#: src/devices/page.php:235
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:226
+#: src/devices/page.php:237
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:228
+#: src/devices/page.php:239
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:229 src/queue/ticket-service.php:88
+#: src/devices/page.php:240 src/queue/ticket-service.php:88
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:230
+#: src/devices/page.php:241
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:231
+#: src/devices/page.php:242
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:232 src/issuer/issuer.php:116
+#: src/devices/page.php:243 src/issuer/issuer.php:116
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:233
+#: src/devices/page.php:244
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:234 src/issuer/issuer.php:109
+#: src/devices/page.php:245 src/issuer/issuer.php:109
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:235
+#: src/devices/page.php:246
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:237
+#: src/devices/page.php:248
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
@@ -327,21 +327,31 @@ msgstr "Este serviço não está disponível."
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 
-#: src/panel/config.php:131 src/rest/panel-controller.php:82
+#: src/panel/config.php:142 src/rest/panel-controller.php:82
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
 #. translators: %s: the lowest contrast ratio, such as 3:1.
-#: src/panel/config.php:153
+#: src/panel/config.php:164
 #, php-format
 msgid "The accent and the background must contrast at least %s:1. Pick a lighter or darker accent."
 msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha um destaque mais claro ou mais escuro."
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:274
+#: src/panel/config.php:289
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
+
+#. translators: spoken by the panel. {{ticket}} is the ticket code, {{counter}} the desk; keep both tokens as they are.
+#: src/panel/voice.php:39
+msgid "Ticket {{ticket}}, {{counter}}"
+msgstr "Senha {{ticket}}, {{counter}}"
+
+#. translators: spoken by the panel when the call has no desk. {{ticket}} is the ticket code; keep the token as it is.
+#: src/panel/voice.php:41
+msgid "Ticket {{ticket}}"
+msgstr "Senha {{ticket}}"
 
 #: src/queue/ticket-service.php:79
 msgid "The ticket request is not valid."
@@ -624,6 +634,10 @@ msgstr "Limpar"
 #: templates/device.php:62
 msgid "Pair"
 msgstr "Parear"
+
+#: templates/device.php:79
+msgid "Tap to turn on the sound"
+msgstr "Toque para ligar o som"
 
 #: templates/issuer.php:24
 msgid "Back"

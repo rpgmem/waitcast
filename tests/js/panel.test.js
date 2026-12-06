@@ -219,6 +219,7 @@ describe( 'the panel', () => {
 		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
 		expect( heard ).toHaveBeenCalledTimes( 1 );
 		expect( heard.mock.calls[ 0 ][ 0 ].detail.code ).toBe( 'A024' );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail.repeat ).toBe( 0 );
 
 		// The same board again: no new call.
 		device.answers.push( ok( board( { current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v3"' ) );
@@ -264,6 +265,8 @@ describe( 'the panel', () => {
 	it( 'shows the offline notice after repeated failures, and hides it on the next answer', async () => {
 		device.answers.push( ok( board() ) );
 		await panel.start();
+		const said = [];
+		document.addEventListener( 'waitcast:offline', ( event ) => said.push( event.detail ) );
 
 		device.answers.push( new Error( 'network' ) );
 		device.answers.push( { ok: false, status: 503, data: null, headers: headers( null ) } );
@@ -286,6 +289,18 @@ describe( 'the panel', () => {
 		expect( device.calls ).toHaveLength( 5 );
 		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( true );
 		expect( root().classList.contains( 'is-offline' ) ).toBe( false );
+		// Each change is said once, for the voice (#30).
+		expect( said ).toEqual( [ true, false ] );
+	} );
+
+	it( 'hands the configuration\'s repeat to the voice with a new call', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:call', heard );
+		device.answers.push( ok( board( { config: options( { repeat: 2 } ), current: { key: '9-1', code: 'P003', counter: '', service: '', name: null } } ), '"v2"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail ).toMatchObject( { code: 'P003', repeat: 2 } );
 	} );
 
 	it( 'keeps the offline class across a redraw', async () => {

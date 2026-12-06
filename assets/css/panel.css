@@ -237,6 +237,17 @@
 	outline-offset: calc(var(--wc-p-unit) * -1.5);
 }
 
+/* Sound is blocked until someone taps the screen (#30). */
+
+.wc-panel-sound {
+	position: fixed;
+	z-index: 10;
+	bottom: 4vh;
+	left: 50%;
+	font-size: max(1.25rem, 2.4vmin);
+	transform: translateX(-50%);
+}
+
 /* A new call flashes; layout B gives it the screen instead. */
 
 .wc-panel.is-calling .wc-panel-call {

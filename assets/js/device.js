@@ -203,13 +203,38 @@
 			}
 		}
 
+		/**
+		 * Whether a panel can speak a call in the site's language (#30):
+		 * what Site PWA's `voice()` answers, false without the device library,
+		 * and undefined for any other kind, which says nothing aloud.
+		 *
+		 * @return {Promise<boolean|undefined>} The answer.
+		 */
+		function voice() {
+			if ( ! device || 'panel' !== device.kind ) {
+				return Promise.resolve( undefined );
+			}
+			var api = win.SitePwa;
+			if ( ! api || ! ( api.api >= 1 ) || 'function' !== typeof api.voice ) {
+				return Promise.resolve( false );
+			}
+			return Promise.resolve( api.voice() ).then( function ( result ) {
+				return !! ( result && result.ok );
+			}, function () {
+				return false;
+			} );
+		}
+
 		function health() {
-			return request( 'devices/health', {
-				method: 'POST',
-				body: {
+			return voice().then( function ( speaks ) {
+				var body = {
 					version: config.version,
 					fullscreen: !! doc.fullscreenElement || !! ( win.matchMedia && win.matchMedia( '(display-mode: fullscreen)' ).matches ),
-				},
+				};
+				if ( undefined !== speaks ) {
+					body.voice = speaks;
+				}
+				return request( 'devices/health', { method: 'POST', body: body } );
 			} ).catch( function () {} );
 		}
 

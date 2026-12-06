@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
 
@@ -183,6 +184,16 @@ final class Page {
 				'timezone' => wp_timezone_string(),
 				'logo'     => esc_url_raw( self::logo() ),
 				'site'     => get_bloginfo( 'name' ),
+			)
+		);
+		// The voice (#30) follows the panel, whose `waitcast:call` it hears.
+		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+		wp_localize_script(
+			'waitcast-panel-voice',
+			'waitcastVoice',
+			array(
+				'phrases' => Voice::phrases(),
+				'chime'   => Voice::chime(),
 			)
 		);
 	}

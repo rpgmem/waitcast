@@ -74,6 +74,10 @@ wp_styles()->do_items();
 	</div>
 	<?php require __DIR__ . '/issuer.php'; ?>
 	<section class="wc-panel" data-wc-panel="root" hidden></section>
+	<button type="button" class="wc-btn wc-btn-primary wc-panel-sound" data-wc-panel="sound" hidden>
+		<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php esc_html_e( 'Tap to turn on the sound', 'waitcast' ); ?></span>
+	</button>
 	<?php echo Layouts::templates(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the layout templates escape every value they print. ?>
 </main>
 <?php wp_print_footer_scripts(); ?>

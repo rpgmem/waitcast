@@ -13,8 +13,10 @@
  *
  * A new call (a new `key`, which a call again also gives) marks the panel
  * `is-calling` for CALL_HOLD; layout B uses it to give the call the whole
- * screen. After OFFLINE_AFTER failed polls in a row the `offline` region
- * shows, and the next answer hides it.
+ * screen, and `waitcast:call` carries it, with the configuration's `repeat`,
+ * to the voice. After OFFLINE_AFTER failed polls in a row the `offline`
+ * region shows, and the next answer hides it; `waitcast:offline` says each
+ * change.
  */
 ( function ( root ) {
 	'use strict';
@@ -296,8 +298,9 @@
 		 * a new call: it was announced before the reload.
 		 *
 		 * @param {?Object} current The call.
+		 * @param {number}  repeat  How many more times the voice says it.
 		 */
-		function announce( current ) {
+		function announce( current, repeat ) {
 			var key = current ? current.key : '';
 			var first = null === lastKey;
 			if ( key === lastKey ) {
@@ -313,7 +316,7 @@
 				timers.hold = null;
 				rootEl.classList.remove( 'is-calling' );
 			}, CALL_HOLD );
-			doc.dispatchEvent( new win.CustomEvent( 'waitcast:call', { detail: current } ) );
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:call', { detail: Object.assign( {}, current, { repeat: Number( repeat ) || 0 } ) } ) );
 		}
 
 		/**
@@ -332,11 +335,15 @@
 			fill( 'call', callValues( data.current ) );
 			fill( 'previous', callValues( data.previous ), !! data.previous );
 			fillNext( data );
-			announce( data.current );
+			announce( data.current, options.repeat );
 		}
 
 		function offline( shown ) {
 			toggle( 'offline', shown );
+			if ( rootEl.classList.contains( 'is-offline' ) !== shown ) {
+				// The voice stops while the site does not answer (#30).
+				doc.dispatchEvent( new win.CustomEvent( 'waitcast:offline', { detail: shown } ) );
+			}
 			rootEl.classList.toggle( 'is-offline', shown );
 		}
 
