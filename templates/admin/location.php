@@ -5,7 +5,9 @@
  * Printed by Admin\LocationsPage::render(), which hands it `$location`, the
  * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
  * weekday as the form shows it), `$closures` (from today on), `$now`
- * (issuing, next opening), `$notice`, `$errors` and `$old`.
+ * (issuing, next opening), `$queues` (each with its services), `$desks`,
+ * `$services` (id => name), `$notice`, `$errors` and `$old`. The queues and
+ * desks tabs are partials under `location/`.
  *
  * @package WaitCast
  */
@@ -29,6 +31,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<int, array{open: bool, opens: string, last_issue: string, closes: string}> $hours
  * @var list<array{id: int, day: string, label: string}> $closures
  * @var array{issuing: bool, next: int|null} $now
+ * @var list<array<string, mixed>> $queues
+ * @var list<array<string, mixed>> $desks
+ * @var array<int, string> $services
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
@@ -43,8 +48,10 @@ $waitcast_label  = 'add_closure' === $waitcast_action && is_string( $old['label'
 $waitcast_tabs   = array(
 	LocationsPage::TAB_GENERAL => array( 'settings', __( 'General', 'waitcast' ) ),
 	LocationsPage::TAB_HOURS   => array( 'clock', __( 'Hours and holidays', 'waitcast' ) ),
+	LocationsPage::TAB_QUEUES  => array( 'list', __( 'Queues and services', 'waitcast' ) ),
+	LocationsPage::TAB_DESKS   => array( 'user-call', __( 'Desks', 'waitcast' ) ),
 );
-$waitcast_form   = LocationsPage::TAB_HOURS === $tab ? 'waitcast-location-hours' : 'waitcast-location-general';
+$waitcast_form   = 'waitcast-location-' . $tab;
 $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
 		echo '<p id="' . esc_attr( $id ) . '" class="wc-field-error">' . esc_html( $errors[ $key ] ) . '</p>';
@@ -128,7 +135,7 @@ $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): 
 						</div>
 					</details>
 				</form>
-			<?php else : ?>
+			<?php elseif ( LocationsPage::TAB_HOURS === $tab ) : ?>
 				<form id="waitcast-location-hours" class="wc-admin-card" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_HOURS ) ); ?>">
 					<?php wp_nonce_field( LocationsPage::NONCE ); ?>
 					<input type="hidden" name="waitcast_action" value="save_hours">
@@ -224,6 +231,10 @@ $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): 
 					<?php $waitcast_error( 'day', 'waitcast-closure-day-error' ); ?>
 					<?php $waitcast_error( 'label', 'waitcast-closure-label-error' ); ?>
 				</section>
+			<?php elseif ( LocationsPage::TAB_QUEUES === $tab ) : ?>
+				<?php require __DIR__ . '/location/queues.php'; ?>
+			<?php elseif ( LocationsPage::TAB_DESKS === $tab ) : ?>
+				<?php require __DIR__ . '/location/desks.php'; ?>
 			<?php endif; ?>
 		</div>
 

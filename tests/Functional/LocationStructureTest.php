@@ -1,0 +1,458 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\LocationStructure;
+use WaitCast\Console\Shift;
+use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Queue\TicketService;
+use WP_UnitTestCase;
+
+/**
+ * A location's queues, services and desks on its edit page (#46), and the
+ * deletions the models refuse so today's tickets and desks stay whole.
+ *
+ * @covers \WaitCast\Admin\LocationStructure
+ * @covers \WaitCast\Admin\LocationsPage
+ * @covers \WaitCast\Model\Queues
+ * @covers \WaitCast\Model\Services
+ */
+final class LocationStructureTest extends WP_UnitTestCase {
+
+	private int $location;
+	private int $queue;
+	private int $service;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$this->queue    = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Main queue',
+			)
+		);
+		$this->service  = (int) Services::insert(
+			array(
+				'location_id' => $this->location,
+				'queue_id'    => $this->queue,
+				'name'        => 'Enrolment',
+			)
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
+		$this->resetState();
+	}
+
+	public function tear_down(): void {
+		$_GET     = array();
+		$_REQUEST = array();
+		$this->resetState();
+		parent::tear_down();
+	}
+
+	/**
+	 * No test sees another's refused form.
+	 */
+	private function resetState(): void {
+		foreach ( array( 'errors', 'old' ) as $name ) {
+			( new \ReflectionProperty( LocationsPage::class, $name ) )->setValue( null, array() );
+		}
+	}
+
+	/**
+	 * Post a form of this location.
+	 *
+	 * @param string               $action The action.
+	 * @param array<string, mixed> $fields More fields.
+	 */
+	private function post( string $action, array $fields = array() ): ?string {
+		return LocationsPage::process(
+			$fields + array(
+				'waitcast_action' => $action,
+				'location'        => (string) $this->location,
+			)
+		);
+	}
+
+	/**
+	 * Print a tab of the location.
+	 *
+	 * @param string $tab The tab.
+	 */
+	private function render( string $tab ): string {
+		$_GET = array(
+			'page'     => LocationsPage::SLUG,
+			'location' => (string) $this->location,
+			'tab'      => $tab,
+		);
+		ob_start();
+		LocationsPage::render();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The posted row of the service as stored, with changes.
+	 *
+	 * @param array<string, string> $changes Field => value.
+	 * @return array<string, string>
+	 */
+	private function serviceRow( array $changes = array() ): array {
+		return $changes + array(
+			'name'            => 'Enrolment',
+			'queue_id'        => (string) $this->queue,
+			'prefix_general'  => 'A',
+			'prefix_priority' => 'P',
+			'position'        => '0',
+			'active'          => '1',
+		);
+	}
+
+	public function test_only_a_manager_of_locations_runs_a_structure_form(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		$this->expectException( \WPDieException::class );
+		$this->post( 'add_desk', array( 'label' => 'Desk 1' ) );
+	}
+
+	public function test_queues_and_services_are_saved_and_a_service_moves_queue(): void {
+		$annex = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Annex',
+			)
+		);
+		$redirect = $this->post(
+			'save_queues',
+			array(
+				'queues'   => array(
+					$this->queue => array(
+						'name'           => 'Front',
+						'priority_order' => Queues::ORDER_RATIO,
+						'priority_ratio' => '3',
+						'position'       => '1',
+					),
+				),
+				'services' => array(
+					$this->service => $this->serviceRow(
+						array(
+							'queue_id'       => (string) $annex,
+							'prefix_general' => 'ma',
+							'active'         => '',
+						)
+					),
+				),
+			)
+		);
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_QUEUES, array( 'done' => 'queues' ) ), $redirect );
+		$queue = Queues::find( $this->queue );
+		self::assertNotNull( $queue );
+		self::assertSame( 'Front', $queue['name'] );
+		self::assertSame( Queues::ORDER_RATIO, $queue['priority_order'] );
+		self::assertSame( 3, $queue['priority_ratio'] );
+		$service = Services::find( $this->service );
+		self::assertNotNull( $service );
+		self::assertSame( $annex, $service['queue_id'] );
+		self::assertSame( 'MA', $service['prefix_general'], 'A prefix is upper-cased before it is checked.' );
+		self::assertFalse( (bool) $service['active'] );
+	}
+
+	public function test_a_refused_row_keeps_what_was_typed_and_the_valid_rows_save(): void {
+		$other = (int) Locations::insert( array( 'name' => 'Elsewhere' ) );
+		$alien = (int) Queues::insert(
+			array(
+				'location_id' => $other,
+				'name'        => 'Not here',
+			)
+		);
+		self::assertNull(
+			$this->post(
+				'save_queues',
+				array(
+					'queues'   => array(
+						$this->queue => array(
+							'name'           => 'Front',
+							'priority_order' => Queues::ORDER_ALWAYS,
+							'priority_ratio' => '99',
+							'position'       => '0',
+						),
+						$alien       => array(
+							'name'           => 'Taken over',
+							'priority_order' => Queues::ORDER_ALWAYS,
+							'priority_ratio' => '2',
+							'position'       => '0',
+						),
+					),
+					'services' => array(
+						$this->service => $this->serviceRow( array( 'prefix_priority' => 'P1' ) ),
+					),
+				)
+			)
+		);
+		$alien_row = Queues::find( $alien );
+		self::assertNotNull( $alien_row );
+		self::assertSame( 'Not here', $alien_row['name'], 'A row of another location is never written.' );
+		$service = Services::find( $this->service );
+		self::assertNotNull( $service );
+		self::assertSame( 'P', $service['prefix_priority'] );
+
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'Use a whole number from 1 to 20.', $html );
+		self::assertStringContainsString( 'Use one to three letters, A to Z.', $html );
+		self::assertStringContainsString( 'value="99"', $html );
+		self::assertStringContainsString( 'value="P1"', $html );
+		self::assertStringContainsString( 'value="Front"', $html );
+		self::assertStringNotContainsString( 'Taken over', $html );
+	}
+
+	public function test_queues_and_services_are_added_at_the_end(): void {
+		$redirect = $this->post( 'add_queue', array( 'name' => 'Annex' ) );
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_QUEUES, array( 'done' => 'queue-added' ) ), $redirect );
+		$annex = Queues::where( array( 'name' => 'Annex' ) );
+		self::assertCount( 1, $annex );
+		self::assertSame( 1, $annex[0]['position'] );
+
+		self::assertNotNull(
+			$this->post(
+				'add_service',
+				array(
+					'name'            => 'Records',
+					'queue_id'        => (string) $annex[0]['id'],
+					'prefix_general'  => 'b',
+					'prefix_priority' => 'q',
+				)
+			)
+		);
+		$records = Services::where( array( 'name' => 'Records' ) );
+		self::assertCount( 1, $records );
+		self::assertSame( 'B', $records[0]['prefix_general'] );
+		self::assertSame( 1, $records[0]['position'] );
+
+		self::assertNull( $this->post( 'add_queue', array( 'name' => '' ) ) );
+		self::assertNull(
+			$this->post(
+				'add_service',
+				array(
+					'name'            => 'Bad',
+					'queue_id'        => (string) $this->queue,
+					'prefix_general'  => '1',
+					'prefix_priority' => 'P',
+				)
+			)
+		);
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'Use one to three letters, A to Z.', $html );
+		self::assertStringContainsString( 'value="Bad"', $html, 'The add form keeps what was typed.' );
+	}
+
+	public function test_a_queue_with_services_or_waiting_tickets_is_not_deleted(): void {
+		self::assertNull( $this->post( 'delete_queue', array( 'queue' => (string) $this->queue ) ) );
+		self::assertStringContainsString( 'Move the services of this queue to another queue before deleting it.', $this->render( LocationsPage::TAB_QUEUES ) );
+
+		$annex = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Annex',
+			)
+		);
+		Services::update( $this->service, array( 'queue_id' => $annex ) );
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Silva', TicketService::SOURCE_ISSUER ) );
+		Services::update( $this->service, array( 'queue_id' => $this->queue ) );
+		$this->resetState();
+		self::assertNull( $this->post( 'delete_queue', array( 'queue' => (string) $annex ) ), 'Its ticket still waits there.' );
+		self::assertStringContainsString( 'Tickets still wait in this queue today.', $this->render( LocationsPage::TAB_QUEUES ) );
+		self::assertNotNull( Queues::find( $annex ) );
+
+		$empty = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Empty',
+			)
+		);
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_QUEUES, array( 'done' => 'queue-deleted' ) ), $this->post( 'delete_queue', array( 'queue' => (string) $empty ) ) );
+		self::assertNull( Queues::find( $empty ) );
+	}
+
+	public function test_a_service_a_desk_or_a_waiting_ticket_needs_is_not_deleted(): void {
+		$desk = (int) Desks::insert(
+			array(
+				'location_id' => $this->location,
+				'label'       => 'Desk 1',
+				'serves'      => Desks::SERVES_SERVICE,
+				'service_id'  => $this->service,
+			)
+		);
+		self::assertNull( $this->post( 'delete_service', array( 'service' => (string) $this->service ) ) );
+		self::assertStringContainsString( 'A desk serves only this service.', $this->render( LocationsPage::TAB_QUEUES ) );
+
+		Desks::update(
+			$desk,
+			array(
+				'serves'     => Desks::SERVES_ALL,
+				'service_id' => null,
+			)
+		);
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Silva', TicketService::SOURCE_ISSUER ) );
+		$this->resetState();
+		self::assertNull( $this->post( 'delete_service', array( 'service' => (string) $this->service ) ) );
+		self::assertStringContainsString( 'Tickets of this service still wait today.', $this->render( LocationsPage::TAB_QUEUES ) );
+		self::assertNotNull( Services::find( $this->service ) );
+
+		$spare = (int) Services::insert(
+			array(
+				'location_id' => $this->location,
+				'queue_id'    => $this->queue,
+				'name'        => 'Spare',
+			)
+		);
+		self::assertNotNull( $this->post( 'delete_service', array( 'service' => (string) $spare ) ) );
+		self::assertNull( Services::find( $spare ) );
+	}
+
+	public function test_another_locations_rows_are_never_deleted_from_here(): void {
+		$other = (int) Locations::insert( array( 'name' => 'Elsewhere' ) );
+		$queue = (int) Queues::insert(
+			array(
+				'location_id' => $other,
+				'name'        => 'Theirs',
+			)
+		);
+		$desk  = (int) Desks::insert(
+			array(
+				'location_id' => $other,
+				'label'       => 'Theirs',
+			)
+		);
+		$this->post( 'delete_queue', array( 'queue' => (string) $queue ) );
+		$this->post( 'delete_desk', array( 'desk' => (string) $desk ) );
+		self::assertNotNull( Queues::find( $queue ) );
+		self::assertNotNull( Desks::find( $desk ) );
+	}
+
+	public function test_desks_are_added_saved_with_their_queues_and_narrowing(): void {
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_DESKS, array( 'done' => 'desk-added' ) ), $this->post( 'add_desk', array( 'label' => 'Desk 1' ) ) );
+		$desk = Desks::where( array( 'location_id' => $this->location ) )[0];
+		self::assertSame( Desks::SERVES_ALL, $desk['serves'] );
+
+		$redirect = $this->post(
+			'save_desks',
+			array(
+				'desks' => array(
+					$desk['id'] => array(
+						'label'      => 'Desk 2',
+						'serves'     => Desks::SERVES_SERVICE,
+						'service_id' => (string) $this->service,
+						'position'   => '4',
+						'queues'     => array( (string) $this->queue, (string) $this->queue, 'x' ),
+					),
+				),
+			)
+		);
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_DESKS, array( 'done' => 'desks' ) ), $redirect );
+		$saved = Desks::find( (int) $desk['id'] );
+		self::assertNotNull( $saved );
+		self::assertSame( 'Desk 2', $saved['label'] );
+		self::assertSame( $this->service, $saved['service_id'] );
+		self::assertSame( array( $this->queue ), Desks::queues( (int) $desk['id'] ) );
+
+		$this->post(
+			'save_desks',
+			array(
+				'desks' => array(
+					$desk['id'] => array(
+						'label'      => 'Desk 2',
+						'serves'     => Desks::SERVES_PRIORITY,
+						'service_id' => (string) $this->service,
+						'position'   => '4',
+					),
+				),
+			)
+		);
+		$saved = Desks::find( (int) $desk['id'] );
+		self::assertNotNull( $saved );
+		self::assertNull( $saved['service_id'], 'Only a desk narrowed to one service keeps one.' );
+		self::assertSame( array(), Desks::queues( (int) $desk['id'] ), 'No queue ticked is every queue.' );
+	}
+
+	public function test_a_refused_desk_says_why_and_keeps_what_was_typed(): void {
+		$desk = (int) Desks::insert(
+			array(
+				'location_id' => $this->location,
+				'label'       => 'Desk 1',
+			)
+		);
+		self::assertNull(
+			$this->post(
+				'save_desks',
+				array(
+					'desks' => array(
+						$desk => array(
+							'label'    => 'Desk 9',
+							'serves'   => Desks::SERVES_SERVICE,
+							'position' => '0',
+						),
+					),
+				)
+			)
+		);
+		$html = $this->render( LocationsPage::TAB_DESKS );
+		self::assertStringContainsString( 'Choose one of this location&#039;s services.', $html );
+		self::assertStringContainsString( 'value="Desk 9"', $html );
+		self::assertNull( $this->post( 'add_desk', array( 'label' => str_repeat( 'x', 51 ) ) ) );
+	}
+
+	public function test_a_desk_held_today_is_not_deleted_and_shows_who_holds_it(): void {
+		$desk     = (int) Desks::insert(
+			array(
+				'location_id' => $this->location,
+				'label'       => 'Desk 1',
+			)
+		);
+		$operator = self::factory()->user->create(
+			array(
+				'role'         => Roles::OPERATOR,
+				'display_name' => 'Ana "Lima"',
+			)
+		);
+		self::assertTrue( Desks::take( $desk, $operator, time(), Shift::dayStart( time() ) ) );
+
+		$html = $this->render( LocationsPage::TAB_DESKS );
+		self::assertStringContainsString( 'Held by Ana &quot;Lima&quot;', $html );
+		self::assertNull( $this->post( 'delete_desk', array( 'desk' => (string) $desk ) ) );
+		self::assertStringContainsString( 'An operator holds this desk today.', $this->render( LocationsPage::TAB_DESKS ) );
+
+		global $wpdb;
+		// A shift of yesterday: the desk is free to delete today.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a fixture written past the model on purpose.
+		$wpdb->update( \WaitCast\Database\Schema::table( \WaitCast\Database\Schema::DESKS ), array( 'opened_at' => Shift::dayStart( time() ) - 60 ), array( 'id' => $desk ) );
+		wp_cache_flush();
+		$this->resetState();
+		self::assertNotNull( $this->post( 'delete_desk', array( 'desk' => (string) $desk ) ) );
+		self::assertNull( Desks::find( $desk ) );
+	}
+
+	public function test_the_tabs_print_their_forms_and_escape_names(): void {
+		Services::update( $this->service, array( 'name' => 'Enrol <i>now</i>' ) );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'id="waitcast-location-queues"', $html );
+		self::assertStringContainsString( 'form="waitcast-location-queues"', $html );
+		self::assertStringContainsString( 'form="waitcast-delete-service-' . $this->service . '"', $html );
+		self::assertStringContainsString( 'id="waitcast-delete-queue-' . $this->queue . '"', $html );
+		self::assertStringContainsString( 'name="waitcast_action" value="add_service"', $html );
+		self::assertStringNotContainsString( '<i>now</i>', $html );
+
+		$html = $this->render( LocationsPage::TAB_DESKS );
+		self::assertStringContainsString( 'id="waitcast-location-desks"', $html );
+		self::assertStringContainsString( 'No desk yet.', $html );
+		self::assertStringContainsString( 'name="waitcast_action" value="add_desk"', $html );
+		self::assertSame( array( $this->service => 'Enrol now' ), LocationStructure::serviceNames( $this->location ), 'The model strips tags on write.' );
+	}
+}
