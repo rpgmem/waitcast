@@ -34,6 +34,11 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_schema_revision' );
 	delete_option( 'waitcast_settings' );
 	delete_option( 'waitcast_rewrite_revision' );
+	// The roles live in each site's wp_user_roles; WaitCast never writes a
+	// capability onto WordPress's own roles (Roles::grant() is a filter).
+	remove_role( 'waitcast_operator' );
+	remove_role( 'waitcast_manager' );
+	delete_option( 'waitcast_roles_revision' );
 	// The pairing lockouts, one transient per address that sent a wrong code.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a hash cannot be listed any other way; they expire on their own where an object cache holds them.
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_pair_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_pair_' ) . '%' ) );
@@ -41,6 +46,9 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within a minute where an object cache holds them.
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_issue_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_issue_' ) . '%' ) );
 	wp_clear_scheduled_hook( 'waitcast_daily' );
+	// The desk each operator chose today; user meta is shared by every site of
+	// a network, so deleting it once per site deletes nothing twice.
+	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );
 	if ( is_multisite() ) {
 		restore_current_blog();
 	}

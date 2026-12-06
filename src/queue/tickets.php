@@ -16,7 +16,7 @@ use WaitCast\Database\Schema;
  * this class only reads and writes, and never from a cache, because a ticket
  * changes state every few seconds while its queue moves.
  *
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, forwarded_from: int|null, forwarded: bool}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool}
  */
 final class Tickets {
 
@@ -24,7 +24,7 @@ final class Tickets {
 	 * The columns read back as integers; `forwarded` reads as a bool and the
 	 * rest as strings.
 	 */
-	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'forwarded_from' );
+	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from' );
 
 	/**
 	 * Insert a ticket.
@@ -170,6 +170,39 @@ final class Tickets {
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+	}
+
+	/**
+	 * How many tickets a desk could call now from its queues' day, and how
+	 * many of them are priority.
+	 *
+	 * @param int[]                     $queues Queue ids.
+	 * @param string                    $day    The day, `Y-m-d`.
+	 * @param array<string, int|string> $filter `type` or `service_id` to match, the desk's narrowing.
+	 * @phpstan-param list<int> $queues
+	 * @return array{total: int, priority: int}
+	 */
+	public static function waitingFor( array $queues, string $day, array $filter ): array {
+		global $wpdb;
+		if ( ! $queues ) {
+			return array(
+				'total'    => 0,
+				'priority' => 0,
+			);
+		}
+		$sql  = "SELECT COUNT(*) AS total, COALESCE(SUM(type = 'priority'), 0) AS priority FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args = array_merge( array( self::table(), $day ), $queues );
+		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
+			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
+			$args[] = $column;
+			$args[] = $value;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		return array(
+			'total'    => is_array( $row ) ? (int) $row['total'] : 0,
+			'priority' => is_array( $row ) ? (int) $row['priority'] : 0,
+		);
 	}
 
 	/**

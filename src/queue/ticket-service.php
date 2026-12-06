@@ -57,6 +57,12 @@ final class TicketService {
 	private const CALL_ATTEMPTS = 10;
 
 	/**
+	 * The fewest seconds between two calls of one ticket, so a double tap
+	 * does not make the panel announce it twice.
+	 */
+	public const RECALL_GAP = 5;
+
+	/**
 	 * Issue a ticket.
 	 *
 	 * @param int                                            $service Service id.
@@ -148,11 +154,8 @@ final class TicketService {
 			return new WP_Error( 'waitcast_desk_busy', __( 'Finish the current ticket before calling the next one.', 'waitcast' ) );
 		}
 
-		$queues = Desks::queues( $desk );
-		if ( ! $queues ) {
-			$queues = array_map( 'intval', array_column( Queues::where( array( 'location_id' => (int) $row['location_id'] ) ), 'id' ) );
-		}
-		$day = (string) wp_date( 'Y-m-d', $now );
+		$queues = Desks::servedQueues( $row );
+		$day    = (string) wp_date( 'Y-m-d', $now );
 
 		for ( $attempt = 0; $attempt < self::CALL_ATTEMPTS; $attempt++ ) {
 			$best = null;
@@ -193,6 +196,28 @@ final class TicketService {
 	 */
 	public static function finish( int $ticket, int $desk, ?int $now = null ): array|WP_Error {
 		return self::close( $ticket, $desk, self::STATUS_FINISHED, $now ?? time() );
+	}
+
+	/**
+	 * Call again the ticket a desk is serving: record the moment, which the
+	 * panel reads to repeat the call. `called_at` stays the first call, so
+	 * the wait and the service time do not move.
+	 *
+	 * @param int      $ticket Ticket id.
+	 * @param int      $desk   Desk id.
+	 * @param int|null $now    The moment.
+	 * @return Ticket|WP_Error
+	 */
+	public static function recall( int $ticket, int $desk, ?int $now = null ): array|WP_Error {
+		$now = $now ?? time();
+		$row = self::servedBy( $ticket, $desk );
+		if ( $row instanceof WP_Error ) {
+			return $row;
+		}
+		if ( $now - (int) ( $row['recalled_at'] ?? $row['called_at'] ) < self::RECALL_GAP ) {
+			return new WP_Error( 'waitcast_recall_soon', __( 'The ticket was just called. Wait a few seconds before calling it again.', 'waitcast' ) );
+		}
+		return Tickets::claim( $ticket, self::STATUS_CALLED, array( 'recalled_at' => $now ) ) ? self::reread( $ticket ) : self::notServed();
 	}
 
 	/**
@@ -273,13 +298,7 @@ final class TicketService {
 	 * @return array{id: int, issued_at: int, forwarded: bool}|null
 	 */
 	private static function head( int $queue, array $desk, string $day ): ?array {
-		$filter = array();
-		if ( Desks::SERVES_PRIORITY === $desk['serves'] ) {
-			$filter['type'] = self::TYPE_PRIORITY;
-		} elseif ( Desks::SERVES_SERVICE === $desk['serves'] ) {
-			$filter['service_id'] = (int) $desk['service_id'];
-		}
-
+		$filter    = Desks::filter( $desk );
 		$forwarded = Tickets::firstWaiting( $queue, $day, $filter + array( 'forwarded' => 1 ) );
 		if ( null !== $forwarded ) {
 			return $forwarded;

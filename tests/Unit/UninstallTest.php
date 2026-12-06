@@ -27,6 +27,7 @@ final class UninstallTest extends TestCase {
 		'self::REVISION_OPTION' => \WaitCast\Database\Migrator::REVISION_OPTION,
 		'self::OPTION'          => \WaitCast\Settings::OPTION,
 		'self::REWRITE_OPTION'  => \WaitCast\Devices\Page::REWRITE_OPTION,
+		'self::ROLES_OPTION'    => \WaitCast\Access\Roles::ROLES_OPTION,
 	);
 
 	public function test_every_known_option_is_deleted(): void {
@@ -55,6 +56,14 @@ final class UninstallTest extends TestCase {
 			self::assertStringContainsString( "esc_like( '_transient_{$prefix}' )", $uninstall );
 			self::assertStringContainsString( "esc_like( '_transient_timeout_{$prefix}' )", $uninstall );
 		}
+	}
+
+	public function test_the_roles_and_the_desk_choice_are_removed(): void {
+		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
+		foreach ( array_keys( \WaitCast\Access\Roles::definitions() ) as $role ) {
+			self::assertStringContainsString( "remove_role( '{$role}' )", $uninstall );
+		}
+		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\Shift::META . "', '', true )", $uninstall );
 	}
 
 	public function test_every_table_is_dropped(): void {

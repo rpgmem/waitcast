@@ -93,6 +93,87 @@ final class Desks extends TableRepository {
 	}
 
 	/**
+	 * The queues a desk calls from: those it was given, or every queue of its
+	 * location when it was given none.
+	 *
+	 * @param array<string, mixed> $desk The desk.
+	 * @return list<int>
+	 */
+	public static function servedQueues( array $desk ): array {
+		$queues = self::queues( (int) $desk['id'] );
+		if ( $queues ) {
+			return $queues;
+		}
+		return array_values( array_map( 'intval', array_column( Queues::where( array( 'location_id' => (int) $desk['location_id'] ) ), 'id' ) ) );
+	}
+
+	/**
+	 * What a desk's narrowing matches, as a ticket filter: the priority type,
+	 * one service, or nothing for a desk that serves all.
+	 *
+	 * @param array<string, mixed> $desk The desk.
+	 * @return array<string, int|string>
+	 */
+	public static function filter( array $desk ): array {
+		if ( self::SERVES_PRIORITY === $desk['serves'] ) {
+			return array( 'type' => 'priority' );
+		}
+		if ( self::SERVES_SERVICE === $desk['serves'] ) {
+			return array( 'service_id' => (int) $desk['service_id'] );
+		}
+		return array();
+	}
+
+	/**
+	 * Open a desk for an operator, only if no one else holds it: it is
+	 * closed, already theirs, or was opened before `$since` (a desk left open
+	 * yesterday). One conditional update, so two operators choosing the same
+	 * desk at once cannot both get it.
+	 *
+	 * @param int $desk  Desk id.
+	 * @param int $user  The operator.
+	 * @param int $now   The moment.
+	 * @param int $since The start of the operator's day.
+	 * @return bool Whether the desk is now open for this operator.
+	 */
+	public static function take( int $desk, int $user, int $now, int $since ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET is_open = 1, opened_by = %d, opened_at = %d WHERE id = %d AND ( is_open = 0 OR opened_by = %d OR opened_by IS NULL OR opened_at IS NULL OR opened_at < %d )',
+				Schema::table( self::TABLE ),
+				$user,
+				$now,
+				$desk,
+				$user,
+				$since
+			)
+		);
+		self::changed();
+		if ( false === $done ) {
+			return false;
+		}
+		$row = self::find( $desk );
+		return null !== $row && $row['is_open'] && $user === $row['opened_by'];
+	}
+
+	/**
+	 * Close a desk, only if the operator holds it.
+	 *
+	 * @param int $desk Desk id.
+	 * @param int $user The operator.
+	 * @return bool Whether this call closed it.
+	 */
+	public static function release( int $desk, int $user ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE id = %d AND opened_by = %d AND is_open = 1', Schema::table( self::TABLE ), $desk, $user ) );
+		self::changed();
+		return 1 === $done;
+	}
+
+	/**
 	 * Replace the queues a desk serves. Each must be of the desk's location.
 	 *
 	 * @param int   $desk   Desk id.

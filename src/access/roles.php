@@ -1,0 +1,134 @@
+<?php
+/**
+ * The plugin's roles and capabilities.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Access;
+
+/**
+ * Two roles in Free Form Certificate's pattern, each holding the one below
+ * it: "WaitCast - Operator" calls tickets and nothing else, "WaitCast -
+ * Manager" also pairs devices and, as its screens arrive, configures. A
+ * `manage_options` holder has every WaitCast capability through
+ * `user_has_cap`, so no capability is ever written onto WordPress's own
+ * roles and uninstall has nothing to take back from them.
+ *
+ * A role only gains capabilities here: {@see sync()} adds what a definition
+ * grants and never removes, so taking one away from a shipped role needs a
+ * one-shot step of its own. The labels are stored in `wp_user_roles`, which
+ * WordPress keeps in English; they are not translated.
+ */
+final class Roles {
+
+	/**
+	 * Call, finish, mark absent, forward and issue tickets from the console.
+	 */
+	public const CALL = 'waitcast_call_tickets';
+
+	/**
+	 * Pair, list and revoke issuers and panels.
+	 */
+	public const MANAGE_DEVICES = 'waitcast_manage_devices';
+
+	public const OPERATOR = 'waitcast_operator';
+	public const MANAGER  = 'waitcast_manager';
+
+	/**
+	 * Revision of the definitions below. Bump it when a role gains a
+	 * capability: an update from GitHub runs no activation hook, so the roles
+	 * are synced when the stored revision is behind this one.
+	 */
+	public const REVISION = 1;
+
+	/**
+	 * The option holding the last {@see REVISION} applied.
+	 */
+	public const ROLES_OPTION = 'waitcast_roles_revision';
+
+	/**
+	 * Sync the roles on `plugins_loaded`, beside the schema, so they exist
+	 * before anything checks a capability; and grant every capability to a
+	 * `manage_options` holder on `user_has_cap`. Both at the default
+	 * priority: no other plugin's order matters to either.
+	 */
+	public static function register(): void {
+		add_action( 'plugins_loaded', array( self::class, 'maybeSync' ) );
+		add_filter( 'user_has_cap', array( self::class, 'grant' ) );
+	}
+
+	/**
+	 * Every WaitCast capability.
+	 *
+	 * @return list<string>
+	 */
+	public static function capabilities(): array {
+		return array( self::CALL, self::MANAGE_DEVICES );
+	}
+
+	/**
+	 * Each role: its label and its capabilities.
+	 *
+	 * @return array<string, array{label: string, caps: list<string>}>
+	 */
+	public static function definitions(): array {
+		return array(
+			self::OPERATOR => array(
+				'label' => 'WaitCast - Operator',
+				'caps'  => array( 'read', self::CALL ),
+			),
+			self::MANAGER  => array(
+				'label' => 'WaitCast - Manager',
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES ),
+			),
+		);
+	}
+
+	/**
+	 * Sync the roles when the stored revision is behind. One autoloaded
+	 * option read on every request, and nothing else when it is current.
+	 */
+	public static function maybeSync(): void {
+		if ( (int) get_option( self::ROLES_OPTION, 0 ) < self::REVISION ) {
+			self::sync();
+		}
+	}
+
+	/**
+	 * Add each role, or the capabilities a role lacks, and record the
+	 * revision. Runs on the first request after an activation or an update.
+	 */
+	public static function sync(): void {
+		foreach ( self::definitions() as $slug => $definition ) {
+			$role = get_role( $slug );
+			if ( null === $role ) {
+				add_role( $slug, $definition['label'], array_fill_keys( $definition['caps'], true ) );
+				continue;
+			}
+			foreach ( $definition['caps'] as $cap ) {
+				if ( ! $role->has_cap( $cap ) ) {
+					$role->add_cap( $cap );
+				}
+			}
+		}
+		update_option( self::ROLES_OPTION, self::REVISION, true );
+	}
+
+	/**
+	 * Every WaitCast capability for a user who may manage the site.
+	 *
+	 * @param array<string, bool> $allcaps The user's capabilities.
+	 * @return array<string, bool>
+	 */
+	public static function grant( array $allcaps ): array {
+		if ( ! empty( $allcaps['manage_options'] ) ) {
+			foreach ( self::capabilities() as $cap ) {
+				$allcaps[ $cap ] = true;
+			}
+		}
+		return $allcaps;
+	}
+}
