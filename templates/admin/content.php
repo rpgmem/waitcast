@@ -325,7 +325,8 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</button>
 					<button type="button" class="wc-btn wc-btn-neutral" data-wc-toggle aria-expanded="false">
 						<?php echo $waitcast_icon( 'advanced' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Rules', 'waitcast' ); ?></span>
+						<span data-wc-label="rules"><?php esc_html_e( 'Rules', 'waitcast' ); ?></span>
+						<span data-wc-label="music" hidden><?php esc_html_e( 'Details and rules', 'waitcast' ); ?></span>
 					</button>
 					<button type="button" class="wc-btn wc-btn-danger wc-btn-icon" data-wc-remove>
 						<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -334,6 +335,24 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</div>
 			</div>
 			<form class="wc-content-rules" data-wc-rules hidden>
+				<fieldset class="wc-content-choices" data-wc-for="music">
+					<legend><?php esc_html_e( 'The track', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<label>
+							<span><?php esc_html_e( 'Name', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="track_title" required maxlength="<?php echo esc_attr( (string) Media::TRACK_MAX ); ?>">
+						</label>
+						<label>
+							<span><?php esc_html_e( 'Artist', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="track_artist" maxlength="<?php echo esc_attr( (string) Media::TRACK_MAX ); ?>">
+						</label>
+						<label>
+							<span><?php esc_html_e( 'Album', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="track_album" maxlength="<?php echo esc_attr( (string) Media::TRACK_MAX ); ?>">
+						</label>
+					</div>
+					<p class="description"><?php esc_html_e( 'Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure.', 'waitcast' ); ?></p>
+				</fieldset>
 				<div class="wc-content-grid">
 					<label data-wc-for="image page post">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>

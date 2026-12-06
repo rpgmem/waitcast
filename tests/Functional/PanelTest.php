@@ -121,6 +121,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertTrue( $odd['logo'] );
 		self::assertTrue( $odd['dots_media'], 'The dots are on by default (#119).' );
 		self::assertTrue( $odd['dots_posts'] );
+		self::assertSame( array( true, true, false ), array( $odd['track_title'], $odd['track_artist'], $odd['track_album'] ), 'The track\'s name and artist show, the album does not (#121).' );
 		self::assertSame( array( 3 ), $odd['queues'] );
 
 		$saved = Config::save( $this->panel, array( 'layout' => 'c', 'orientation' => 'portrait', 'accent' => '#FFFFFF', 'background' => '#1D4F9C', 'next_count' => 0, 'repeat' => 2, 'names' => 'show', 'clock' => false, 'dots_posts' => false, 'queues' => array( $this->queue ), 'unknown' => 1 ) );
@@ -148,6 +149,7 @@ final class PanelTest extends WP_UnitTestCase {
 			array( 'repeat' => -1 ),
 			array( 'repeat' => 'twice' ),
 			array( 'dots_media' => 'no' ),
+			array( 'track_album' => 1 ),
 			array( 'logo' => 'yes' ),
 			array( 'queues' => array( 999999 ) ),
 			array( 'queues' => 'all' ),

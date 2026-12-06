@@ -679,6 +679,19 @@ describe( 'the sequence', () => {
 } );
 
 describe( 'the music', () => {
+	it( 'names a track by what the panel shows of its name, artist and album', async () => {
+		const music = [ entry( 4, 'music', { seconds: 180, title: 'Song', artist: 'Band', album: 'Tour' } ) ];
+		const { content, playlist } = setup( { request: () => answer( manifest( { items: [], music } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( playlist.textContent ).toBe( 'Song · Band' );
+		content.attach( { media: document.createElement( 'div' ), playlist, track: { title: false, artist: true, album: true } } );
+		expect( playlist.textContent ).toBe( 'Band · Tour' );
+		content.attach( { media: document.createElement( 'div' ), playlist, track: { title: true, artist: true, album: true } } );
+		expect( playlist.textContent ).toBe( 'Song · Band · Tour' );
+		content.stop();
+	} );
+
 	it( 'plays the tracks in turn and names the track', async () => {
 		const { content, playlist } = setup();
 		await content.start();

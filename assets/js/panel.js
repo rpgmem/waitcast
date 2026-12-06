@@ -138,7 +138,7 @@
 		var messageId = '';
 		var drawn = false;
 		var clockFormat = null;
-		var stageSaid = { media: undefined, playlist: undefined, dots: undefined };
+		var stageSaid = { media: undefined, playlist: undefined, dots: undefined, track: undefined };
 
 		function clear( name ) {
 			if ( timers[ name ] ) {
@@ -264,25 +264,28 @@
 
 		/**
 		 * Hand the stage to the content player (#34): the media layer, the
-		 * playlist region when the configuration shows it, which the player
-		 * fills and shows, and where the position dots show (#119). Said
-		 * again only when any of them changes.
+		 * playlist region when the configuration names any of the track's
+		 * name, artist or album (#121), which of them it names, which the
+		 * player fills and shows, and where the position dots show (#119).
+		 * Said again only when any of them changes.
 		 *
 		 * @param {Object} options The configuration.
 		 */
 		function stage( options ) {
 			var media = rootEl.querySelector( '[data-waitcast-media]' );
 			var list = region( 'playlist' );
-			if ( list && ! options.playlist ) {
+			var track = { title: false !== options.track_title, artist: false !== options.track_artist, album: !! options.track_album };
+			if ( list && ! ( track.title || track.artist || track.album ) ) {
 				list.hidden = true;
 				list = null;
 			}
 			var dots = { media: false !== options.dots_media, posts: false !== options.dots_posts };
-			var same = stageSaid.dots && dots.media === stageSaid.dots.media && dots.posts === stageSaid.dots.posts;
+			var same = stageSaid.dots && dots.media === stageSaid.dots.media && dots.posts === stageSaid.dots.posts &&
+				track.title === stageSaid.track.title && track.artist === stageSaid.track.artist && track.album === stageSaid.track.album;
 			if ( media === stageSaid.media && list === stageSaid.playlist && same ) {
 				return;
 			}
-			stageSaid = { media: media, playlist: list, dots: dots };
+			stageSaid = { media: media, playlist: list, dots: dots, track: track };
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:stage', { detail: stageSaid } ) );
 		}
 

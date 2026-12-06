@@ -111,7 +111,7 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 				'repeat'          => '2',
 				'names'           => 'show',
 				'logo'            => '1',
-				'playlist'        => '1',
+				'track_title'     => '1',
 				'dots_media'      => '1',
 				'queues'          => array( (string) $this->queue ),
 			),

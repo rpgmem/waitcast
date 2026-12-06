@@ -29,7 +29,7 @@ use WaitCast\Model\ContentItems;
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -178,6 +178,12 @@ final class Schedule {
 		) + $window;
 		if ( null !== $sources ) {
 			$entry['sources'] = $sources;
+		}
+		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
+			// What the playlist may add to the name, as the panel chooses (#121).
+			$track           = Media::track( $attachment );
+			$entry['artist'] = $track['artist'];
+			$entry['album']  = $track['album'];
 		}
 		return $entry;
 	}
