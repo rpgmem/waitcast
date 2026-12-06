@@ -83,7 +83,7 @@ final class ContentPage {
 
 	/**
 	 * What the script starts from: the routes, the REST nonce, the locations
-	 * with their panels, and the limits it explains.
+	 * with their panels still paired, and the limits it explains.
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -97,6 +97,10 @@ final class ContentPage {
 					'kind'        => Devices::KIND_PANEL,
 				)
 			) as $panel ) {
+				// A revoked panel never plays again: pairing anew makes a new device.
+				if ( null !== $panel['revoked_at'] ) {
+					continue;
+				}
 				$panels[] = array(
 					'id'    => $panel['id'],
 					'label' => (string) $panel['label'],
