@@ -17,7 +17,8 @@ use WP_Error;
 /**
  * How one panel shows the queue (#26): its layout and orientation, its two
  * colours, how many next tickets, whether a name shows, which of the logo,
- * the clock and the playlist show, and which queues of its location.
+ * the clock and the playlist show, which queues of its location, and how
+ * many more times a call is spoken (#30).
  *
  * Stored as JSON in the device's `settings` column. Reading is lenient (a
  * value that no longer fits falls back to its default, so a panel always
@@ -26,7 +27,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, names: string, logo: bool, clock: bool, playlist: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, playlist: bool, queues: list<int>}
  */
 final class Config {
 
@@ -50,6 +51,12 @@ final class Config {
 
 	public const NEXT_MAX = 10;
 
+	/**
+	 * How many more times a call may be spoken after the first: the epic's
+	 * decision 3 allows up to two, off by default.
+	 */
+	public const REPEAT_MAX = 2;
+
 	public const ACCENT_DEFAULT = '#f5b942';
 
 	public const BACKGROUND_DEFAULT = '#0f1720';
@@ -72,6 +79,7 @@ final class Config {
 			'accent'      => self::ACCENT_DEFAULT,
 			'background'  => self::BACKGROUND_DEFAULT,
 			'next_count'  => 3,
+			'repeat'      => 0,
 			'names'       => 'inherit',
 			'logo'        => true,
 			'clock'       => true,
@@ -107,6 +115,9 @@ final class Config {
 		}
 		if ( is_int( $stored['next_count'] ?? null ) ) {
 			$values['next_count'] = min( self::NEXT_MAX, max( 0, $stored['next_count'] ) );
+		}
+		if ( is_int( $stored['repeat'] ?? null ) ) {
+			$values['repeat'] = min( self::REPEAT_MAX, max( 0, $stored['repeat'] ) );
 		}
 		foreach ( array( 'logo', 'clock', 'playlist' ) as $key ) {
 			if ( is_bool( $stored[ $key ] ?? null ) ) {
@@ -157,6 +168,9 @@ final class Config {
 		if ( ! is_numeric( $values['next_count'] ) || (int) $values['next_count'] < 0 || (int) $values['next_count'] > self::NEXT_MAX ) {
 			return self::invalid( 'next_count' );
 		}
+		if ( ! is_numeric( $values['repeat'] ) || (int) $values['repeat'] < 0 || (int) $values['repeat'] > self::REPEAT_MAX ) {
+			return self::invalid( 'repeat' );
+		}
 		foreach ( array( 'logo', 'clock', 'playlist' ) as $key ) {
 			if ( ! is_bool( $values[ $key ] ) ) {
 				return self::invalid( $key );
@@ -179,6 +193,7 @@ final class Config {
 			'accent'      => $accent,
 			'background'  => $background,
 			'next_count'  => (int) $values['next_count'],
+			'repeat'      => (int) $values['repeat'],
 			'names'       => (string) $values['names'],
 			'logo'        => $values['logo'],
 			'clock'       => $values['clock'],

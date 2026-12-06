@@ -1,0 +1,97 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Devices\Page;
+use WaitCast\Panel\Voice;
+use WaitCast\Plugin;
+use WP_UnitTestCase;
+
+/**
+ * The panel's voice (#30): the phrases and the chime the script is given,
+ * their filters, and the device page that loads it with the sound button.
+ *
+ * @covers \WaitCast\Panel\Voice
+ * @covers \WaitCast\Devices\Page
+ */
+final class PanelVoiceTest extends WP_UnitTestCase {
+
+	public function set_up(): void {
+		parent::set_up();
+		wp_scripts()->registered = array();
+		wp_scripts()->queue      = array();
+		wp_scripts()->done       = array();
+		wp_styles()->registered  = array();
+		wp_styles()->queue       = array();
+		wp_styles()->done        = array();
+	}
+
+	public function tear_down(): void {
+		remove_all_filters( 'waitcast_call_phrases' );
+		remove_all_filters( 'waitcast_panel_chime' );
+		parent::tear_down();
+	}
+
+	public function test_the_default_phrases_carry_the_ticket_and_the_desk(): void {
+		self::assertSame(
+			array(
+				'desk'  => 'Ticket {{ticket}}, {{counter}}',
+				'alone' => 'Ticket {{ticket}}',
+			),
+			Voice::phrases()
+		);
+	}
+
+	public function test_a_filtered_phrase_is_kept_only_with_the_ticket_and_cleaned(): void {
+		add_filter(
+			'waitcast_call_phrases',
+			static fn(): array => array(
+				'desk'  => '  <b>Senha</b> {{ticket}}, dirija-se ao {{counter}}  ',
+				'alone' => 'No ticket token here',
+			)
+		);
+		$phrases = Voice::phrases();
+		self::assertSame( 'Senha {{ticket}}, dirija-se ao {{counter}}', $phrases['desk'] );
+		self::assertSame( 'Ticket {{ticket}}', $phrases['alone'], 'A phrase without the ticket falls back.' );
+
+		remove_all_filters( 'waitcast_call_phrases' );
+		add_filter( 'waitcast_call_phrases', static fn(): array => array( 'desk' => '{{ticket}} ' . str_repeat( 'a', 400 ) ) );
+		self::assertSame( Voice::PHRASE_MAX, mb_strlen( Voice::phrases()['desk'] ) );
+
+		remove_all_filters( 'waitcast_call_phrases' );
+		add_filter( 'waitcast_call_phrases', static fn(): string => 'broken' );
+		self::assertSame( 'Ticket {{ticket}}', Voice::phrases()['alone'] );
+	}
+
+	public function test_the_chime_is_drawn_unless_a_file_on_this_site_replaces_it(): void {
+		self::assertSame( '', Voice::chime() );
+
+		$own = home_url( '/wp-content/uploads/chime.mp3' );
+		add_filter( 'waitcast_panel_chime', static fn(): string => $own );
+		self::assertSame( $own, Voice::chime() );
+
+		foreach ( array( 'https://elsewhere.example/chime.mp3', 'javascript:alert(1)', '/relative.mp3', 42 ) as $refused ) {
+			remove_all_filters( 'waitcast_panel_chime' );
+			add_filter( 'waitcast_panel_chime', static fn() => $refused );
+			self::assertSame( '', Voice::chime(), (string) wp_json_encode( $refused ) );
+		}
+	}
+
+	public function test_the_device_page_loads_the_voice_after_the_panel(): void {
+		add_filter( 'waitcast_panel_chime', static fn(): string => home_url( '/chime.mp3' ) );
+		$html = Page::document();
+
+		self::assertStringContainsString( 'data-wc-panel="sound"', $html );
+		self::assertStringContainsString( 'Tap to turn on the sound', $html );
+		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-voice', $html );
+		self::assertSame( array( 'waitcast-panel' ), wp_scripts()->registered['waitcast-panel-voice']->deps );
+
+		$data = (string) wp_scripts()->get_data( 'waitcast-panel-voice', 'data' );
+		self::assertSame( 1, preg_match( '/var waitcastVoice = (\{.*\});/s', $data, $json ) );
+		$config = json_decode( $json[1], true );
+		self::assertSame( Voice::phrases(), $config['phrases'] );
+		self::assertSame( home_url( '/chime.mp3' ), $config['chime'] );
+	}
+}

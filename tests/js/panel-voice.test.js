@@ -1,0 +1,309 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
+
+const require = createRequire( import.meta.url );
+const path = require.resolve( '../../assets/js/panel-voice.js' );
+const { createVoice, phrase, repeats, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, RESUME_WAIT } = require( path );
+
+const PHRASES = { desk: 'Senha {{ticket}}, {{counter}}', alone: 'Senha {{ticket}}' };
+const CALL = { key: '7-100', code: 'A023', counter: 'Guichê 2', service: 'Matrícula', name: null, repeat: 0 };
+
+/** A Web Audio context that records the tones it is asked to play. */
+function audioContext( state ) {
+	const ctx = {
+		state: state || 'running',
+		currentTime: 0,
+		destination: {},
+		tones: [],
+		resume: vi.fn( () => {
+			ctx.state = ctx.unlockable ? 'running' : ctx.state;
+			return Promise.resolve();
+		} ),
+		createOscillator: () => {
+			const oscillator = {
+				frequency: {},
+				connect: () => {},
+				start: () => ctx.tones.push( oscillator.frequency.value ),
+				stop: () => {},
+			};
+			return oscillator;
+		},
+		createGain: () => ( {
+			gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+			connect: () => {},
+		} ),
+	};
+	return ctx;
+}
+
+/** Site PWA's speak(), answering as the test says. */
+function sitePwa( answer ) {
+	return {
+		api: 1,
+		speak: vi.fn( () => Promise.resolve( answer || { ok: true, value: { name: 'Luciana', lang: 'pt-BR' } } ) ),
+	};
+}
+
+function setup( options ) {
+	const opts = options || {};
+	const ctx = opts.ctx === null ? null : opts.ctx || audioContext();
+	window.AudioContext = ctx ? function () {
+		return ctx;
+	} : undefined;
+	window.webkitAudioContext = undefined;
+	window.SitePwa = 'site' in opts ? opts.site : sitePwa();
+	const voice = createVoice( { window, config: Object.assign( { phrases: PHRASES, chime: '' }, opts.config || {} ) } );
+	return { voice, ctx, site: window.SitePwa };
+}
+
+beforeEach( () => {
+	document.body.innerHTML = '<button type="button" data-wc-panel="sound" hidden>Tap</button>';
+	vi.useFakeTimers();
+} );
+
+afterEach( () => {
+	vi.useRealTimers();
+	delete window.SitePwa;
+	delete window.AudioContext;
+	delete window.Audio;
+} );
+
+const button = () => document.querySelector( '[data-wc-panel="sound"]' );
+
+describe( 'phrase and repeats', () => {
+	it( 'fills the phrase with a desk, or the one without', () => {
+		expect( phrase( PHRASES, CALL ) ).toBe( 'Senha A023, Guichê 2' );
+		expect( phrase( PHRASES, { code: 'P003', counter: '' } ) ).toBe( 'Senha P003' );
+		expect( phrase( { desk: '{{ticket}} {{service}} {{nope}}  ' }, CALL ) ).toBe( 'A023 Matrícula' );
+		expect( phrase( {}, { code: 'A1' } ) ).toBe( 'A1' );
+	} );
+
+	it( 'holds the repeats to 0…REPEAT_MAX', () => {
+		expect( repeats( undefined ) ).toBe( 0 );
+		expect( repeats( '1' ) ).toBe( 1 );
+		expect( repeats( 9 ) ).toBe( REPEAT_MAX );
+		expect( repeats( -3 ) ).toBe( 0 );
+		expect( repeats( 'x' ) ).toBe( 0 );
+	} );
+} );
+
+describe( 'the voice (#30)', () => {
+	it( 'plays the chime, then says the call', async () => {
+		const { voice, ctx, site } = setup();
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( ctx.tones ).toEqual( [ 880, 659.25 ] );
+		expect( site.speak ).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true } );
+		expect( button().hidden ).toBe( true );
+	} );
+
+	it( 'repeats as the call says, REPEAT_GAP apart', async () => {
+		const { voice, site } = setup();
+		const done = voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+		await vi.advanceTimersByTimeAsync( REPEAT_GAP + CHIME_LENGTH );
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( REPEAT_GAP + CHIME_LENGTH );
+		await done;
+		expect( site.speak ).toHaveBeenCalledTimes( 3 );
+	} );
+
+	it( 'drops what is left of a call when a newer one comes', async () => {
+		const { voice, site } = setup();
+		voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		voice.announce( { code: 'A024', counter: 'Guichê 1' } );
+		await vi.advanceTimersByTimeAsync( 5 * ( REPEAT_GAP + CHIME_LENGTH ) );
+		expect( site.speak.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'Senha A023, Guichê 2', 'Senha A024, Guichê 1' ] );
+	} );
+
+	it( 'stops while offline, and speaks again once back', async () => {
+		const { voice, site } = setup();
+		voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		voice.offline( true );
+		await vi.advanceTimersByTimeAsync( 5 * ( REPEAT_GAP + CHIME_LENGTH ) );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+
+		await voice.announce( CALL );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+
+		voice.offline( false );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'still chimes on a device with no voice or no device library', async () => {
+		const unsupported = setup( { site: sitePwa( { ok: false, error: 'unsupported' } ) } );
+		const first = unsupported.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await first;
+		expect( unsupported.ctx.tones ).toHaveLength( 2 );
+		expect( button().hidden ).toBe( true );
+
+		const bare = setup( { site: undefined } );
+		const second = bare.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await second;
+		expect( bare.ctx.tones ).toHaveLength( 2 );
+
+		const silent = setup( { ctx: null, site: sitePwa() } );
+		await silent.voice.announce( CALL );
+		expect( silent.site.speak ).toHaveBeenCalledTimes( 1 );
+
+		const failing = setup( { site: { api: 1, speak: () => Promise.reject( new Error( 'x' ) ) } } );
+		const third = failing.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await third;
+		expect( button().hidden ).toBe( true );
+	} );
+
+	it( 'ignores a call with no ticket', async () => {
+		const { voice, ctx } = setup();
+		await voice.announce( null );
+		await voice.announce( { code: '' } );
+		expect( ctx.tones ).toHaveLength( 0 );
+	} );
+
+	it( 'asks for a tap when the voice is denied, and the tap plays the call once', async () => {
+		const { voice, site } = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
+		const done = voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( button().hidden ).toBe( false );
+		expect( voice.state().waiting.code ).toBe( 'A023' );
+
+		site.speak.mockImplementation( () => Promise.resolve( { ok: true } ) );
+		const tapped = voice.unlock();
+		expect( button().hidden ).toBe( true );
+		await vi.advanceTimersByTimeAsync( 5 * ( REPEAT_GAP + CHIME_LENGTH ) );
+		await tapped;
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+		expect( voice.state().waiting ).toBeNull();
+
+		// A tap with nothing waiting says nothing.
+		await voice.unlock();
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'asks for a tap when the audio cannot resume, and resumes it inside the tap', async () => {
+		const ctx = audioContext( 'suspended' );
+		const { voice, site } = setup( { ctx } );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await done;
+		expect( ctx.tones ).toHaveLength( 0 );
+		expect( site.speak ).not.toHaveBeenCalled();
+		expect( button().hidden ).toBe( false );
+
+		ctx.unlockable = true;
+		const tapped = voice.unlock();
+		expect( ctx.resume ).toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await tapped;
+		expect( ctx.tones ).toHaveLength( 2 );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'treats a resume that fails as blocked', async () => {
+		const ctx = audioContext( 'suspended' );
+		ctx.resume = () => Promise.reject( new Error( 'no' ) );
+		const { voice } = setup( { ctx } );
+		await voice.announce( CALL );
+		expect( button().hidden ).toBe( false );
+	} );
+} );
+
+describe( 'a chime file', () => {
+	function audioFile( behaviour ) {
+		const made = [];
+		window.Audio = function ( url ) {
+			const listeners = {};
+			const sound = {
+				url,
+				addEventListener: ( type, fn ) => {
+					listeners[ type ] = fn;
+				},
+				play: () => behaviour( listeners ),
+			};
+			made.push( sound );
+			return sound;
+		};
+		return made;
+	}
+
+	it( 'plays the site file instead of the tones, and speaks when it ends', async () => {
+		const made = audioFile( ( listeners ) => {
+			setTimeout( () => listeners.ended(), 500 );
+			return Promise.resolve();
+		} );
+		const { voice, ctx, site } = setup( { config: { chime: 'https://example.org/chime.mp3' } } );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 500 );
+		await done;
+		expect( made[ 0 ].url ).toBe( 'https://example.org/chime.mp3' );
+		expect( ctx.tones ).toHaveLength( 0 );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'goes on when the file fails or never ends', async () => {
+		audioFile( ( listeners ) => {
+			listeners.error();
+			return Promise.reject( new Error( 'decode' ) );
+		} );
+		const broken = setup( { config: { chime: '/chime.mp3' } } );
+		await broken.voice.announce( CALL );
+		expect( broken.site.speak ).toHaveBeenCalledTimes( 1 );
+
+		audioFile( () => undefined );
+		const stuck = setup( { config: { chime: '/chime.mp3' } } );
+		const done = stuck.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_TIMEOUT );
+		await done;
+		expect( stuck.site.speak ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'asks for a tap when the browser blocks the file', async () => {
+		audioFile( () => Promise.reject( Object.assign( new Error( 'blocked' ), { name: 'NotAllowedError' } ) ) );
+		const { voice, site } = setup( { config: { chime: '/chime.mp3' } } );
+		await voice.announce( CALL );
+		expect( button().hidden ).toBe( false );
+		expect( site.speak ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'wiring', () => {
+	it( 'hears the panel events and the tap', async () => {
+		const { voice, site } = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
+		voice.start();
+		document.dispatchEvent( new CustomEvent( 'waitcast:call', { detail: CALL } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( button().hidden ).toBe( false );
+
+		document.dispatchEvent( new CustomEvent( 'waitcast:offline', { detail: true } ) );
+		expect( voice.state().offline ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:offline', { detail: false } ) );
+
+		site.speak.mockImplementation( () => Promise.resolve( { ok: true } ) );
+		button().click();
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'boots on the page from waitcastVoice, and starts without a button', () => {
+		document.body.innerHTML = '';
+		window.waitcastVoice = { phrases: PHRASES };
+		// Run under its real name, without module, as the browser loads it.
+		expect( () => runInThisContext( readFileSync( path, 'utf8' ), { filename: path } ) ).not.toThrow();
+		delete window.waitcastVoice;
+	} );
+} );

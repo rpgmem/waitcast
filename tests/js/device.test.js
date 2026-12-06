@@ -220,6 +220,25 @@ describe( 'the device page', () => {
 		expect( typeof answer.headers.get ).toBe( 'function' );
 	} );
 
+	it( 'reports whether a panel has a voice, and nothing about it for an issuer (#30)', async () => {
+		const panelDevice = Object.assign( {}, DEVICE, { kind: 'panel' } );
+		const body = ( fetch ) => JSON.parse( fetch.calls[ 1 ].init.body );
+		const boot = async ( found, site ) => {
+			localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+			window.SitePwa = site;
+			const fetch = fakeFetch( [ () => ( { status: 200, body: found } ), () => ( { status: 200, body: {} } ) ] );
+			await device( fetch ).boot();
+			await flush();
+			return fetch;
+		};
+
+		expect( body( await boot( panelDevice, { api: 1, voice: () => Promise.resolve( { ok: true, value: {} } ) } ) ).voice ).toBe( true );
+		expect( body( await boot( panelDevice, { api: 1, voice: () => Promise.resolve( { ok: false, error: 'unsupported' } ) } ) ).voice ).toBe( false );
+		expect( body( await boot( panelDevice, { api: 1, voice: () => Promise.reject( new Error( 'x' ) ) } ) ).voice ).toBe( false );
+		expect( body( await boot( panelDevice, undefined ) ).voice ).toBe( false );
+		expect( body( await boot( DEVICE, { api: 1, voice: vi.fn() } ) ) ).not.toHaveProperty( 'voice' );
+	} );
+
 	it( 'forgets a revoked token and returns to the pairing screen', async () => {
 		localStorage.setItem( TOKEN_KEY, 'fake-token-revoked' );
 		const fetch = fakeFetch( [ () => ( { status: 401, body: { code: 'waitcast_device_revoked' } } ) ] );

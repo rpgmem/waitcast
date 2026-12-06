@@ -113,14 +113,15 @@ final class PanelTest extends WP_UnitTestCase {
 	public function test_the_configuration_reads_leniently_and_saves_strictly(): void {
 		self::assertSame( Config::defaults(), Config::of( array( 'settings' => null ) ) );
 		self::assertSame( Config::defaults(), Config::of( array( 'settings' => '{not json' ) ) );
-		$odd = Config::of( array( 'settings' => (string) wp_json_encode( array( 'layout' => 'z', 'accent' => '#111111', 'background' => '#121212', 'next_count' => 99, 'logo' => 'yes', 'queues' => array( 3, '3', -1, 'x' ) ) ) ) );
+		$odd = Config::of( array( 'settings' => (string) wp_json_encode( array( 'layout' => 'z', 'accent' => '#111111', 'background' => '#121212', 'next_count' => 99, 'repeat' => 7, 'logo' => 'yes', 'queues' => array( 3, '3', -1, 'x' ) ) ) ) );
 		self::assertSame( 'a', $odd['layout'] );
 		self::assertSame( Config::ACCENT_DEFAULT, $odd['accent'], 'A stored pair that fails contrast falls back.' );
 		self::assertSame( Config::NEXT_MAX, $odd['next_count'] );
+		self::assertSame( Config::REPEAT_MAX, $odd['repeat'] );
 		self::assertTrue( $odd['logo'] );
 		self::assertSame( array( 3 ), $odd['queues'] );
 
-		$saved = Config::save( $this->panel, array( 'layout' => 'c', 'orientation' => 'portrait', 'accent' => '#FFFFFF', 'background' => '#1D4F9C', 'next_count' => 0, 'names' => 'show', 'clock' => false, 'queues' => array( $this->queue ), 'unknown' => 1 ) );
+		$saved = Config::save( $this->panel, array( 'layout' => 'c', 'orientation' => 'portrait', 'accent' => '#FFFFFF', 'background' => '#1D4F9C', 'next_count' => 0, 'repeat' => 2, 'names' => 'show', 'clock' => false, 'queues' => array( $this->queue ), 'unknown' => 1 ) );
 		self::assertIsArray( $saved );
 		self::assertSame( '#ffffff', $saved['accent'] );
 		self::assertSame( 'portrait', $saved['orientation'] );
@@ -139,6 +140,9 @@ final class PanelTest extends WP_UnitTestCase {
 			array( 'background' => '#12345' ),
 			array( 'next_count' => 11 ),
 			array( 'next_count' => -1 ),
+			array( 'repeat' => 3 ),
+			array( 'repeat' => -1 ),
+			array( 'repeat' => 'twice' ),
 			array( 'logo' => 'yes' ),
 			array( 'queues' => array( 999999 ) ),
 			array( 'queues' => 'all' ),
