@@ -1,0 +1,165 @@
+<?php
+/**
+ * WaitCast → Locations → a location → Desks (#46).
+ *
+ * Included by templates/admin/location.php, which defines `$desks`,
+ * `$queues`, `$services`, `$waitcast_id`, `$waitcast_icon`, `$errors` and
+ * `$old`. One form saves every desk; the delete buttons name forms of their
+ * own, printed after it.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+use WaitCast\Admin\LocationsPage;
+use WaitCast\Model\Desks;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Template variables.
+ *
+ * @var list<array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string}> $desks
+ * @var list<array{id: int, name: string}> $queues
+ * @var array<int, string> $services
+ * @var int $waitcast_id
+ * @var Closure(string): string $waitcast_icon
+ * @var array<string, string> $errors
+ * @var array<string, mixed> $old
+ */
+$waitcast_url     = LocationsPage::url( $waitcast_id, LocationsPage::TAB_DESKS );
+$waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true"' : '';
+$waitcast_reasons = static function ( string $prefix ) use ( $errors ): void {
+	foreach ( $errors as $key => $reason ) {
+		if ( str_starts_with( $key, $prefix ) ) {
+			echo '<p class="wc-field-error">' . esc_html( $reason ) . '</p>';
+		}
+	}
+};
+$waitcast_serves  = array(
+	Desks::SERVES_ALL      => __( 'Every ticket', 'waitcast' ),
+	Desks::SERVES_PRIORITY => __( 'Priority tickets only', 'waitcast' ),
+	Desks::SERVES_SERVICE  => __( 'One service only', 'waitcast' ),
+);
+$waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_string( $old['label'] ?? null ) ? $old['label'] : '';
+?>
+<form id="waitcast-location-desks" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
+	<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+	<input type="hidden" name="waitcast_action" value="save_desks">
+	<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+
+	<section class="wc-admin-card" aria-labelledby="waitcast-desks-title">
+		<h2 id="waitcast-desks-title">
+			<?php echo $waitcast_icon( 'user-call' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Desks', 'waitcast' ); ?></span>
+		</h2>
+		<p class="description"><?php esc_html_e( 'An operator chooses a desk on the console and holds it until the end of the day. With no queue ticked, a desk calls from every queue of the location.', 'waitcast' ); ?></p>
+		<?php if ( array() === $desks ) : ?>
+			<p class="wc-structure-empty"><?php esc_html_e( 'No desk yet. Add one below so an operator can call tickets.', 'waitcast' ); ?></p>
+		<?php else : ?>
+			<div class="wc-structure-scroll">
+				<table class="wc-structure-table">
+					<thead>
+						<tr>
+							<th scope="col"><?php esc_html_e( 'Desk', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Serves', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Calls from', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Order', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Today', 'waitcast' ); ?></th>
+							<td></td>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $desks as $waitcast_desk ) : ?>
+							<?php
+							$waitcast_did  = $waitcast_desk['id'];
+							$waitcast_base = 'desks[' . $waitcast_did . ']';
+							$waitcast_key  = 'desk.' . $waitcast_did . '.';
+							?>
+							<tr>
+								<td><input type="text" name="<?php echo esc_attr( $waitcast_base ); ?>[label]" required maxlength="50" value="<?php echo esc_attr( $waitcast_desk['label'] ); ?>" aria-label="<?php esc_attr_e( 'Desk', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'label' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+								<td class="wc-desk-serves">
+									<select name="<?php echo esc_attr( $waitcast_base ); ?>[serves]" aria-label="<?php esc_attr_e( 'Serves', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'serves' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+										<?php foreach ( $waitcast_serves as $waitcast_value => $waitcast_text ) : ?>
+											<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $waitcast_desk['serves'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
+										<?php endforeach; ?>
+									</select>
+									<select name="<?php echo esc_attr( $waitcast_base ); ?>[service_id]" aria-label="<?php esc_attr_e( 'The one service', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'service_id' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+										<option value=""><?php esc_html_e( '— the one service —', 'waitcast' ); ?></option>
+										<?php foreach ( $services as $waitcast_sid => $waitcast_sname ) : ?>
+											<option value="<?php echo esc_attr( (string) $waitcast_sid ); ?>" <?php selected( $waitcast_desk['service_id'], $waitcast_sid ); ?>><?php echo esc_html( $waitcast_sname ); ?></option>
+										<?php endforeach; ?>
+									</select>
+								</td>
+								<td>
+									<fieldset class="wc-desk-queues">
+										<legend class="screen-reader-text"><?php esc_html_e( 'Calls from', 'waitcast' ); ?></legend>
+										<?php foreach ( $queues as $waitcast_queue ) : ?>
+											<label>
+												<input type="checkbox" name="<?php echo esc_attr( $waitcast_base ); ?>[queues][]" value="<?php echo esc_attr( (string) $waitcast_queue['id'] ); ?>" <?php checked( in_array( $waitcast_queue['id'], $waitcast_desk['queues'], true ) ); ?>>
+												<?php echo esc_html( $waitcast_queue['name'] ); ?>
+											</label>
+										<?php endforeach; ?>
+									</fieldset>
+								</td>
+								<td><input class="wc-order" type="number" min="0" max="65535" required name="<?php echo esc_attr( $waitcast_base ); ?>[position]" value="<?php echo esc_attr( $waitcast_desk['position'] ); ?>" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'position' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+								<td>
+									<?php
+									echo esc_html(
+										'' === $waitcast_desk['held_by']
+											? __( 'Free', 'waitcast' )
+											/* translators: %s: the operator's display name. */
+											: sprintf( __( 'Held by %s', 'waitcast' ), $waitcast_desk['held_by'] )
+									);
+									?>
+								</td>
+								<td>
+									<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-delete-desk-<?php echo esc_attr( (string) $waitcast_did ); ?>">
+										<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+										<span><?php esc_html_e( 'Delete', 'waitcast' ); ?></span>
+									</button>
+								</td>
+							</tr>
+							<?php if ( array() !== array_filter( array_keys( $errors ), static fn( string $key ): bool => str_starts_with( $key, $waitcast_key ) ) ) : ?>
+								<tr class="wc-structure-error"><td colspan="6"><?php $waitcast_reasons( $waitcast_key ); ?></td></tr>
+							<?php endif; ?>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			</div>
+		<?php endif; ?>
+	</section>
+</form>
+
+<?php foreach ( $desks as $waitcast_desk ) : ?>
+	<form id="waitcast-delete-desk-<?php echo esc_attr( (string) $waitcast_desk['id'] ); ?>" class="wc-hidden-form" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
+		<?php wp_nonce_field( LocationsPage::NONCE, '_wpnonce', false ); ?>
+		<input type="hidden" name="waitcast_action" value="delete_desk">
+		<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+		<input type="hidden" name="desk" value="<?php echo esc_attr( (string) $waitcast_desk['id'] ); ?>">
+	</form>
+<?php endforeach; ?>
+
+<form class="wc-admin-card" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
+	<?php wp_nonce_field( LocationsPage::NONCE, '_wpnonce', false ); ?>
+	<input type="hidden" name="waitcast_action" value="add_desk">
+	<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+	<h2>
+		<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php esc_html_e( 'Add a desk', 'waitcast' ); ?></span>
+	</h2>
+	<div class="wc-structure-fields">
+		<label>
+			<span><?php esc_html_e( 'Name on the panel', 'waitcast' ); ?></span>
+			<input type="text" name="label" required maxlength="50" placeholder="<?php esc_attr_e( 'Desk 1', 'waitcast' ); ?>" value="<?php echo esc_attr( $waitcast_label ); ?>" <?php echo $waitcast_invalid( 'new_desk.label' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+		</label>
+		<button type="submit" class="wc-btn wc-btn-create">
+			<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Add desk', 'waitcast' ); ?></span>
+		</button>
+	</div>
+	<?php $waitcast_reasons( 'new_desk.' ); ?>
+</form>

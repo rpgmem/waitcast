@@ -11,6 +11,7 @@ namespace WaitCast\Model;
 
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
+use WaitCast\Queue\Tickets;
 use WP_Error;
 
 /**
@@ -53,7 +54,9 @@ final class Queues extends TableRepository {
 	);
 
 	/**
-	 * Delete a queue no service belongs to, and take it off every desk.
+	 * Delete a queue no service belongs to and no ticket waits in today, and
+	 * take it off every desk. A service moved away leaves its waiting tickets
+	 * in the queue they were issued to, which is why both are checked.
 	 *
 	 * @param int $id Queue id.
 	 * @return true|WP_Error
@@ -61,6 +64,9 @@ final class Queues extends TableRepository {
 	public static function delete( int $id ): true|WP_Error {
 		if ( Services::where( array( 'queue_id' => $id ) ) ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Move the services of this queue to another queue before deleting it.', 'waitcast' ) );
+		}
+		if ( Tickets::waitingFor( array( $id ), (string) wp_date( 'Y-m-d' ), array() )['total'] > 0 ) {
+			return new WP_Error( 'waitcast_in_use', __( 'Tickets still wait in this queue today. Delete it once they are called.', 'waitcast' ) );
 		}
 		self::deleteWhere( Schema::DESK_QUEUES, 'queue_id', $id );
 		return parent::delete( $id );

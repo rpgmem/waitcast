@@ -21,8 +21,9 @@ use WP_Error;
 
 /**
  * The locations and, per location, its general settings, opening hours and
- * closed days (#44), as #1's "Admin · Local" mockup lays them out: a list,
- * then an edit page with tabs.
+ * closed days (#44), queues, services and desks ({@see LocationStructure},
+ * #46), as #1's "Admin · Local" mockup lays them out: a list, then an edit
+ * page with tabs.
  *
  * Printed on the server with no script. Every form posts back to this screen
  * and is handled on its `load-` hook, before any output: a success redirects
@@ -45,7 +46,9 @@ final class LocationsPage {
 
 	public const TAB_GENERAL = 'general';
 	public const TAB_HOURS   = 'hours';
-	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS );
+	public const TAB_QUEUES  = 'queues';
+	public const TAB_DESKS   = 'desks';
+	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS );
 
 	/**
 	 * The time a weekday offers when it opens for the first time.
@@ -141,6 +144,9 @@ final class LocationsPage {
 			return null;
 		}
 
+		if ( in_array( $action, LocationStructure::ACTIONS, true ) ) {
+			return LocationStructure::process( $action, $location, $post, self::$errors );
+		}
 		return match ( $action ) {
 			'add_location'    => self::addLocation( $post ),
 			'save_general'    => self::saveGeneral( $location, $post ),
@@ -186,6 +192,9 @@ final class LocationsPage {
 		$hours    = self::hours( $id, $old );
 		$closures = self::upcomingClosures( $id );
 		$now      = self::now( $id, time() );
+		$queues   = LocationStructure::queues( $id, $old );
+		$desks    = LocationStructure::desks( $id, $old, time() );
+		$services = LocationStructure::serviceNames( $id );
 		require Plugin::dir() . 'templates/admin/location.php';
 	}
 
@@ -489,6 +498,14 @@ final class LocationsPage {
 			'hours'           => __( 'Opening hours saved.', 'waitcast' ),
 			'closure-added'   => __( 'Closed day added.', 'waitcast' ),
 			'closure-deleted' => __( 'Closed day removed.', 'waitcast' ),
+			'queues'          => __( 'Queues and services saved.', 'waitcast' ),
+			'queue-added'     => __( 'Queue added.', 'waitcast' ),
+			'queue-deleted'   => __( 'Queue deleted.', 'waitcast' ),
+			'service-added'   => __( 'Service added. The issuer offers it at once.', 'waitcast' ),
+			'service-deleted' => __( 'Service deleted. Its figures stay in the reports.', 'waitcast' ),
+			'desks'           => __( 'Desks saved.', 'waitcast' ),
+			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
+			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
 			default           => '',
 		};
 	}
@@ -498,7 +515,7 @@ final class LocationsPage {
 	 *
 	 * @param mixed $value The input.
 	 */
-	private static function text( mixed $value ): string {
+	public static function text( mixed $value ): string {
 		return is_scalar( $value ) ? trim( sanitize_text_field( (string) $value ) ) : '';
 	}
 
@@ -507,7 +524,7 @@ final class LocationsPage {
 	 *
 	 * @param mixed $value The input.
 	 */
-	private static function int( mixed $value ): int {
+	public static function int( mixed $value ): int {
 		return is_scalar( $value ) && 1 === preg_match( '/^\d{1,19}$/', (string) $value ) ? (int) $value : 0;
 	}
 }
