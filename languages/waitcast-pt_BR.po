@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 04:01+0000\n"
+"POT-Creation-Date: 2026-12-06 04:09+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -158,7 +158,7 @@ msgstr "menos de 1 min"
 msgid "—"
 msgstr "—"
 
-#: src/console/shortcode.php:115 src/devices/page.php:231
+#: src/console/shortcode.php:115 src/devices/page.php:233
 #: templates/console.php:136
 msgid "Priority"
 msgstr "Prioritário"
@@ -254,106 +254,106 @@ msgstr "Este aparelho não está pareado."
 msgid "This device was removed by a manager. Pair it again to use it."
 msgstr "Este aparelho foi removido por um gestor. Pareie-o novamente para usá-lo."
 
-#: src/devices/page.php:158
+#: src/devices/page.php:160
 msgid "Pairing…"
 msgstr "Pareando…"
 
-#: src/devices/page.php:159
+#: src/devices/page.php:161
 msgid "The site could not be reached. Check the connection and try again."
 msgstr "Não foi possível acessar o site. Verifique a conexão e tente de novo."
 
-#: src/devices/page.php:160
+#: src/devices/page.php:162
 msgid "Type the whole code."
 msgstr "Digite o código completo."
 
-#: src/devices/page.php:161
+#: src/devices/page.php:163
 msgid "This device is no longer paired. Ask a manager for a new code."
 msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor."
 
-#: src/devices/page.php:162
+#: src/devices/page.php:164
 msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
-#: src/devices/page.php:163
+#: src/devices/page.php:165
 msgid "Panel"
 msgstr "Painel"
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:229
+#: src/devices/page.php:231
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:230 templates/console.php:135
+#: src/devices/page.php:232 templates/console.php:135
 msgid "General"
 msgstr "Geral"
 
-#: src/devices/page.php:232
+#: src/devices/page.php:234
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:234
+#: src/devices/page.php:236 templates/follow.php:58
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:235
+#: src/devices/page.php:237 templates/follow.php:52
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:236
+#: src/devices/page.php:238 templates/follow.php:53
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:238
+#: src/devices/page.php:240 templates/follow.php:55
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:240
+#: src/devices/page.php:242
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:242
+#: src/devices/page.php:244
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:243 src/queue/ticket-service.php:88
+#: src/devices/page.php:245 src/queue/ticket-service.php:88
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:244
+#: src/devices/page.php:246
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:245
+#: src/devices/page.php:247
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:246 src/issuer/issuer.php:116
+#: src/devices/page.php:248 src/issuer/issuer.php:117
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:247
+#: src/devices/page.php:249
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:248 src/issuer/issuer.php:109
+#: src/devices/page.php:250 src/issuer/issuer.php:110
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:249
+#: src/devices/page.php:251
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:251
+#: src/devices/page.php:253
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
@@ -366,8 +366,8 @@ msgstr "Muitos códigos errados a partir desta rede. Tente novamente mais tarde.
 msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
-#: src/issuer/issuer.php:113 src/queue/ticket-service.php:414
-#: src/rest/console-controller.php:240
+#: src/issuer/issuer.php:114 src/queue/ticket-service.php:414
+#: src/rest/console-controller.php:241
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -433,6 +433,10 @@ msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de
 #: src/queue/ticket-service.php:407
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
+
+#: src/rest/follow-controller.php:68
+msgid "This ticket can no longer be followed. A ticket is followed on the day it was issued."
+msgstr "Esta senha não pode mais ser acompanhada. Uma senha é acompanhada no dia em que foi emitida."
 
 #: src/rest/issuer-controller.php:125
 msgid "This device is not an issuer."
@@ -861,6 +865,60 @@ msgstr "Parear"
 msgid "Tap to turn on the sound"
 msgstr "Toque para ligar o som"
 
+#: templates/follow.php:27 templates/follow.php:46 templates/issuer.php:93
+msgid "Your ticket"
+msgstr "Sua senha"
+
+#: templates/follow.php:36
+msgid "Loading your ticket…"
+msgstr "Carregando sua senha…"
+
+#: templates/follow.php:40
+msgid "This ticket can no longer be followed"
+msgstr "Esta senha não pode mais ser acompanhada"
+
+#: templates/follow.php:41
+msgid "A ticket is followed on the day it was issued, from the link or the code it came with."
+msgstr "Uma senha é acompanhada no dia em que foi emitida, pelo link ou pelo código que veio com ela."
+
+#: templates/follow.php:59
+msgid "There is no estimate yet."
+msgstr "Ainda não há estimativa."
+
+#: templates/follow.php:60
+msgid "Service may go faster or slower than this. Keep this page open: it updates by itself and tells you when you are called."
+msgstr "O atendimento pode ser mais rápido ou mais lento do que isso. Mantenha esta página aberta: ela se atualiza sozinha e avisa quando você for chamado."
+
+#: templates/follow.php:65
+msgid "It is your turn"
+msgstr "É a sua vez"
+
+#. translators: %s: the desk's name, such as "Desk 2".
+#: templates/follow.php:68
+#, php-format
+msgid "Go to %s"
+msgstr "Vá até %s"
+
+#: templates/follow.php:69
+msgid "Go to the service desk"
+msgstr "Dirija-se ao atendimento"
+
+#: templates/follow.php:73
+msgid "Your service is finished. Thank you."
+msgstr "Seu atendimento foi concluído. Obrigado."
+
+#: templates/follow.php:77
+msgid "This ticket is closed. If you still need service, take a new ticket."
+msgstr "Esta senha foi encerrada. Se ainda precisar de atendimento, retire uma nova senha."
+
+#: templates/follow.php:82 templates/panel/part-call.php:17
+msgid "Now calling"
+msgstr "Chamando agora"
+
+#: templates/follow.php:88
+msgid "No connection. The page keeps trying."
+msgstr "Sem conexão. A página continua tentando."
+
 #: templates/issuer.php:24
 msgid "Back"
 msgstr "Voltar"
@@ -909,10 +967,6 @@ msgstr "Espaço"
 msgid "Ticket issued"
 msgstr "Senha emitida"
 
-#: templates/issuer.php:93
-msgid "Your ticket"
-msgstr "Sua senha"
-
 #: templates/issuer.php:97
 msgid "The service may move faster or slower. Watch the panel."
 msgstr "O atendimento pode andar mais rápido ou mais devagar. Fique atento ao painel."
@@ -924,10 +978,6 @@ msgstr "Concluir"
 #: templates/issuer.php:107
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
-
-#: templates/panel/part-call.php:17
-msgid "Now calling"
-msgstr "Chamando agora"
 
 #: templates/panel/part-call.php:22
 msgid "Waiting for the first call"

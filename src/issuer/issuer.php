@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Issuer;
 
+use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
@@ -102,7 +103,7 @@ final class Issuer {
 	 * @param string               $type    `general` or `priority`.
 	 * @param string               $name    The full name typed.
 	 * @param int                  $now     The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null}|WP_Error
+	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issue( array $device, int $service, string $type, string $name, int $now ): array|WP_Error {
 		if ( ! self::withinRate( $device['id'], $now ) ) {
@@ -129,6 +130,7 @@ final class Issuer {
 			'service' => (string) $row['name'],
 			'ahead'   => $wait['ahead'],
 			'minutes' => $wait['minutes'],
+			'follow'  => FollowPage::url( $issued['token'] ),
 		);
 	}
 

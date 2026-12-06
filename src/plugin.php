@@ -74,11 +74,14 @@ final class Plugin {
 		Rest\ConsoleController::register();
 		Rest\PanelController::register();
 		Rest\ContentController::register();
+		Rest\FollowController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
 
-		// The page an issuer or a panel opens.
+		// The page an issuer or a panel opens, and the one a person follows a
+		// ticket on.
 		Devices\Page::register();
+		Follow\Page::register();
 
 		// Settings → WaitCast and the WaitCast menu; their hooks fire only in
 		// wp-admin, and options.php is an admin request, so the settings

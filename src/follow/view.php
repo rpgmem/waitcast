@@ -1,0 +1,167 @@
+<?php
+/**
+ * What a person following a ticket is told.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Follow;
+
+use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Queue\Estimate;
+use WaitCast\Queue\Tickets;
+use WaitCast\Queue\TicketService;
+
+/**
+ * The answer `GET waitcast/v1/follow` gives the holder of a ticket's token
+ * (#38): the ticket's code, service and state, the people ahead and the
+ * estimate while it waits, the desk once called, and the ticket being called
+ * in each queue of the location, which the panel shows to anyone anyway.
+ * Never a name, and never anything about another ticket but its code and
+ * desk.
+ *
+ * The token is the credential: 256 random bits, stored only as its SHA-256,
+ * valid on the ticket's day alone. A token that matches nothing and one of
+ * another day look the same to the caller.
+ *
+ * @phpstan-import-type Ticket from Tickets
+ * @phpstan-type Calling array{queue: string, code: string, counter: string}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>}
+ */
+final class View {
+
+	/**
+	 * The shape of a token: the URL-safe base64 of 32 bytes, unpadded.
+	 */
+	public const TOKEN_PATTERN = '/^[A-Za-z0-9_-]{43}$/';
+
+	/**
+	 * What the page shows for each ticket status: waiting, called (being
+	 * served), done, or closed (absent or unattended, which the page tells
+	 * apart from done because the person may need to issue again).
+	 */
+	public const STATE_WAITING = 'waiting';
+	public const STATE_CALLED  = 'called';
+	public const STATE_DONE    = 'done';
+	public const STATE_CLOSED  = 'closed';
+
+	/**
+	 * The ticket a token names today, or null.
+	 *
+	 * @param string $token The token as sent.
+	 * @param int    $now   The moment, Unix UTC seconds.
+	 * @return Ticket|null
+	 */
+	public static function ticket( string $token, int $now ): ?array {
+		if ( 1 !== preg_match( self::TOKEN_PATTERN, $token ) ) {
+			return null;
+		}
+		return Tickets::findByToken( hash( 'sha256', $token ), (string) wp_date( 'Y-m-d', $now ) );
+	}
+
+	/**
+	 * The answer for a ticket.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @param int                  $now    The moment, Unix UTC seconds.
+	 * @phpstan-param Ticket $ticket
+	 * @return FollowView
+	 */
+	public static function of( array $ticket, int $now ): array {
+		$service = Services::find( $ticket['service_id'] );
+		$state   = self::state( $ticket['status'] );
+		$wait    = array(
+			'ahead'   => null,
+			'minutes' => null,
+		);
+		if ( self::STATE_WAITING === $state ) {
+			$wait = Estimate::wait(
+				array(
+					'id'          => $ticket['service_id'],
+					'location_id' => $ticket['location_id'],
+					'queue_id'    => $ticket['queue_id'],
+				),
+				$ticket['type'],
+				$now,
+				$ticket['id']
+			);
+		}
+		$desk = self::STATE_CALLED === $state && null !== $ticket['desk_id'] ? Desks::find( $ticket['desk_id'] ) : null;
+		return array(
+			'code'     => $ticket['code'],
+			'service'  => null === $service ? '' : (string) $service['name'],
+			'type'     => $ticket['type'],
+			'status'   => $state,
+			'ahead'    => $wait['ahead'],
+			'minutes'  => $wait['minutes'],
+			'counter'  => null === $desk ? '' : (string) $desk['label'],
+			// Changes on every call and call again, so the page alerts once per call.
+			'key'      => self::STATE_CALLED === $state ? $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) : '',
+			'location' => (string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
+			'calling'  => self::calling( $ticket['location_id'], $ticket['day'] ),
+		);
+	}
+
+	/**
+	 * The tag of the answer: it changes when any ticket of the location
+	 * changes today, as the panel's does, and with the location's name.
+	 *
+	 * A desk opening or closing moves the estimate without touching a ticket;
+	 * the next call or issue refreshes it, as it does on the issuer.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function etag( array $ticket ): string {
+		$parts = array(
+			$ticket['id'],
+			$ticket['day'],
+			Tickets::boardVersion( $ticket['location_id'], $ticket['day'] ),
+			(string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
+		);
+		return '"' . md5( implode( '|', $parts ) ) . '"';
+	}
+
+	/**
+	 * The page's state for a ticket status.
+	 *
+	 * @param string $status The ticket's status.
+	 */
+	public static function state( string $status ): string {
+		return match ( $status ) {
+			TicketService::STATUS_ISSUED   => self::STATE_WAITING,
+			TicketService::STATUS_CALLED   => self::STATE_CALLED,
+			TicketService::STATUS_FINISHED => self::STATE_DONE,
+			default                        => self::STATE_CLOSED,
+		};
+	}
+
+	/**
+	 * The latest call of each queue of a location today.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return list<Calling>
+	 */
+	private static function calling( int $location, string $day ): array {
+		$calls = array();
+		foreach ( Queues::where( array( 'location_id' => $location ) ) as $queue ) {
+			$last = Tickets::latestCalls( array( (int) $queue['id'] ), $day, 1 )[0] ?? null;
+			if ( null === $last ) {
+				continue;
+			}
+			$desk    = null === $last['desk_id'] ? null : Desks::find( $last['desk_id'] );
+			$calls[] = array(
+				'queue'   => (string) $queue['name'],
+				'code'    => $last['code'],
+				'counter' => null === $desk ? '' : (string) $desk['label'],
+			);
+		}
+		return $calls;
+	}
+}

@@ -13,6 +13,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\Session;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
+use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
 use WP_Error;
@@ -244,7 +245,12 @@ final class ConsoleController {
 			return self::refused( $issued );
 		}
 		return new WP_REST_Response(
-			State::forUser( get_current_user_id(), $now ) + array( 'issued' => array( 'code' => $issued['ticket']['code'] ) ),
+			State::forUser( get_current_user_id(), $now ) + array(
+				'issued' => array(
+					'code'   => $issued['ticket']['code'],
+					'follow' => FollowPage::url( $issued['token'] ),
+				),
+			),
 			201,
 			array( 'Cache-Control' => 'no-store' )
 		);

@@ -40,11 +40,13 @@ final class Page {
 	public const PATH = 'waitcast/device';
 
 	/**
-	 * The revision of the rewrite rules. Bump it when they change: an update
-	 * from GitHub runs no activation hook, and the stored revision falling
-	 * behind is what flushes them.
+	 * The revision of every rewrite rule the plugin adds: this page's and the
+	 * follow page's ({@see \WaitCast\Follow\Page}, added just before the flush
+	 * below). Bump it when one changes: an update from GitHub runs no
+	 * activation hook, and the stored revision falling behind is what flushes
+	 * them.
 	 */
-	public const REWRITE_REVISION = 1;
+	public const REWRITE_REVISION = 2;
 
 	/**
 	 * The option holding the revision of the rules last flushed.
