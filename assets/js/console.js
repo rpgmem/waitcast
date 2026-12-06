@@ -94,6 +94,29 @@
 			return rootEl.querySelector( '[data-wc-console="' + name + '"]' );
 		}
 
+		/**
+		 * Show the follow QR of the ticket just issued, or clear it (#40).
+		 * It needs `WaitCast.qr`, from qr.js; without it the notice shows
+		 * the code alone.
+		 *
+		 * @param {string} [address] The ticket's follow address; none clears.
+		 */
+		function follow( address ) {
+			var figure = part( 'follow' );
+			var holder = part( 'follow-code' );
+			if ( ! figure || ! holder ) {
+				return;
+			}
+			var win = doc.defaultView;
+			var draw = env.qr || ( win && win.WaitCast && win.WaitCast.qr );
+			holder.textContent = '';
+			var svg = address && 'function' === typeof draw ? draw( address, doc ) : null;
+			if ( svg ) {
+				holder.appendChild( svg );
+			}
+			figure.hidden = ! svg;
+		}
+
 		function field( scope, name ) {
 			return scope.querySelector( '[data-wc-field="' + name + '"]' );
 		}
@@ -363,6 +386,7 @@
 					toggle( 'issue', 'issue-open', false );
 					issued.textContent = format( strings.issued, [ data.issued.code ] );
 					issued.hidden = false;
+					follow( data.issued.follow );
 				}
 				return data;
 			} );
@@ -411,6 +435,7 @@
 			},
 			'issue-open': function () {
 				part( 'issued' ).hidden = true;
+				follow( '' );
 				toggle( 'issue', 'issue-open', part( 'issue' ).hidden );
 				return Promise.resolve( null );
 			},

@@ -498,6 +498,29 @@
 	font-weight: 600;
 }
 
+.wc-console-follow {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	margin: 0;
+}
+
+.wc-console-follow-code {
+	flex: none;
+	width: 140px;
+	height: 140px;
+}
+
+.wc-console-follow-code svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.wc-console-follow figcaption {
+	color: var(--wc-c-muted);
+}
+
 .wc-console-queue-head {
 	display: flex;
 	flex-wrap: wrap;

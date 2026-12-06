@@ -61,6 +61,7 @@ const MARKUP = `
 		<span data-wc-issuer="code"></span>
 		<span data-wc-issuer="ticket-service"></span>
 		<span data-wc-issuer="ahead"></span>
+		<figure data-wc-issuer="follow" hidden><div data-wc-issuer="follow-code"></div></figure>
 		<span data-wc-issuer="countdown"></span>
 		<button type="button" data-wc-issuer="done">Done</button>
 	</div>
@@ -251,6 +252,56 @@ describe( 'the issuer', () => {
 		expect( el( 'countdown' ).textContent ).toBe( `Back in ${ IDLE_ISSUED - 1 } s.` );
 		vi.advanceTimersByTime( ( IDLE_ISSUED - 1 ) * 1000 );
 		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'shows the follow QR with the ticket and takes it away with it', async () => {
+		const qr = vi.fn( ( text, doc ) => {
+			const svg = doc.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+			svg.setAttribute( 'data-text', text );
+			return svg;
+		} );
+		window.WaitCast = { qr };
+		try {
+			const { issuer, device } = await started();
+			click( '[data-wc-type="general"] span' );
+			click( '[data-wc-service="5"]' );
+			typeWord( 'ana' );
+			press( 'space' );
+			typeWord( 'lima' );
+			device.request.mockImplementationOnce( () => Promise.resolve( { ok: true, status: 201, data: { code: 'A016', type: 'general', service: 'Matrícula', ahead: 0, minutes: 0, follow: 'https://example.org/waitcast/follow/#token' } } ) );
+			el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+			await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+			expect( qr ).toHaveBeenCalledWith( 'https://example.org/waitcast/follow/#token', document );
+			expect( el( 'follow' ).hidden ).toBe( false );
+			expect( el( 'follow-code' ).querySelector( 'svg' ).getAttribute( 'data-text' ) ).toBe( 'https://example.org/waitcast/follow/#token' );
+
+			click( '[data-wc-issuer="done"]' );
+			expect( el( 'follow' ).hidden ).toBe( true );
+			expect( el( 'follow-code' ).childNodes ).toHaveLength( 0 );
+
+			// An answer without the address, or a QR that does not fit, shows the ticket alone.
+			issuer.go( 'issued' );
+			expect( el( 'follow' ).hidden ).toBe( true );
+			qr.mockReturnValueOnce( null );
+			click( '[data-wc-issuer="done"]' );
+			expect( el( 'follow' ).hidden ).toBe( true );
+		} finally {
+			delete window.WaitCast;
+		}
+	} );
+
+	it( 'shows the ticket without a QR when the encoder is missing', async () => {
+		const { device } = await started();
+		click( '[data-wc-type="general"] span' );
+		click( '[data-wc-service="5"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'lima' );
+		device.request.mockImplementationOnce( () => Promise.resolve( { ok: true, status: 201, data: { code: 'A017', type: 'general', service: 'Matrícula', ahead: 0, minutes: 0, follow: 'https://example.org/waitcast/follow/#token' } } ) );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		expect( el( 'code' ).textContent ).toBe( 'A017' );
+		expect( el( 'follow' ).hidden ).toBe( true );
 	} );
 
 	it( 'returns at once on Done and goes back a step at a time', async () => {

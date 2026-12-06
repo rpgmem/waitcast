@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Devices;
 
+use WaitCast\Follow\Qr;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
@@ -219,7 +220,9 @@ final class Page {
 	 */
 	private static function enqueueIssuer(): void {
 		wp_enqueue_style( 'waitcast-issuer', Plugin::asset( 'css/issuer.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/issuer.css' ) );
-		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		// The follow QR (#40) on the ticket screen.
+		Qr::register();
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE ), Plugin::assetVersion( 'js/issuer.js' ), true );
 		wp_localize_script(
 			'waitcast-issuer',
 			'waitcastIssuer',

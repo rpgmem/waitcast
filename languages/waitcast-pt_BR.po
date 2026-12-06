@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 04:09+0000\n"
+"POT-Creation-Date: 2026-12-06 04:14+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -78,116 +78,116 @@ msgstr "Finalize a senha atual primeiro."
 msgid "Choose your desk first."
 msgstr "Escolha seu guichê primeiro."
 
-#: src/console/shortcode.php:52
+#: src/console/shortcode.php:53
 msgid "Sign in"
 msgstr "Entrar"
 
-#: src/console/shortcode.php:52
+#: src/console/shortcode.php:53
 msgid "Sign in to open the console."
 msgstr "Entre para abrir o console."
 
-#: src/console/shortcode.php:55
+#: src/console/shortcode.php:56
 msgid "Your account cannot use the console. Ask a manager for the operator role."
 msgstr "Sua conta não pode usar o console. Peça a um gestor o papel de operador."
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:94
+#: src/console/shortcode.php:97
 #, php-format
 msgid "Called at %s"
 msgstr "Chamada às %s"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:96
+#: src/console/shortcode.php:99
 #, php-format
 msgid "%s in service"
 msgstr "%s em atendimento"
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:98
+#: src/console/shortcode.php:101
 #, php-format
 msgid "issued at %1$s (waited %2$s)"
 msgstr "emitida às %1$s (esperou %2$s)"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:100
+#: src/console/shortcode.php:103
 #, php-format
 msgid "waiting %s"
 msgstr "esperando %s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:102
+#: src/console/shortcode.php:105
 #, php-format
 msgid "Last: %1$s finished at %2$s"
 msgstr "Última: %1$s finalizada às %2$s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:104
+#: src/console/shortcode.php:107
 #, php-format
 msgid "Last: %1$s absent at %2$s"
 msgstr "Última: %1$s ausente às %2$s"
 
 #. translators: 1: general tickets waiting, 2: priority tickets waiting.
-#: src/console/shortcode.php:106
+#: src/console/shortcode.php:109
 #, php-format
 msgid "%1$d general · %2$d priority"
 msgstr "%1$d gerais · %2$d prioritárias"
 
 #. translators: %d: how many desks are open.
-#: src/console/shortcode.php:108
+#: src/console/shortcode.php:111
 #, php-format
 msgid "Open desks: %d"
 msgstr "Guichês abertos: %d"
 
 #. translators: %d: minutes.
-#: src/console/shortcode.php:110
+#: src/console/shortcode.php:113
 #, php-format
 msgid "%d min"
 msgstr "%d min"
 
 #. translators: 1: hours, 2: minutes.
-#: src/console/shortcode.php:112
+#: src/console/shortcode.php:115
 #, php-format
 msgid "%1$d h %2$02d"
 msgstr "%1$d h %2$02d"
 
-#: src/console/shortcode.php:113
+#: src/console/shortcode.php:116
 msgid "under 1 min"
 msgstr "menos de 1 min"
 
-#: src/console/shortcode.php:114
+#: src/console/shortcode.php:117
 msgid "—"
 msgstr "—"
 
-#: src/console/shortcode.php:115 src/devices/page.php:233
+#: src/console/shortcode.php:118 src/devices/page.php:236
 #: templates/console.php:136
 msgid "Priority"
 msgstr "Prioritário"
 
-#: src/console/shortcode.php:116
+#: src/console/shortcode.php:119
 msgid "Forwarded"
 msgstr "Encaminhada"
 
-#: src/console/shortcode.php:117
+#: src/console/shortcode.php:120
 msgid "In use"
 msgstr "Em uso"
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:119
+#: src/console/shortcode.php:122
 #, php-format
 msgid "Session until %s"
 msgstr "Sessão até %s"
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:121
+#: src/console/shortcode.php:124
 #, php-format
 msgid "Ticket %s issued."
 msgstr "Senha %s emitida."
 
-#: src/console/shortcode.php:122
+#: src/console/shortcode.php:125
 msgid "The site did not answer. Check the connection and try again."
 msgstr "O site não respondeu. Verifique a conexão e tente de novo."
 
-#: src/console/shortcode.php:123
+#: src/console/shortcode.php:126
 msgid "Your session has ended. Sign in again to go on."
 msgstr "Sua sessão terminou. Entre de novo para continuar."
 
@@ -254,106 +254,106 @@ msgstr "Este aparelho não está pareado."
 msgid "This device was removed by a manager. Pair it again to use it."
 msgstr "Este aparelho foi removido por um gestor. Pareie-o novamente para usá-lo."
 
-#: src/devices/page.php:160
+#: src/devices/page.php:161
 msgid "Pairing…"
 msgstr "Pareando…"
 
-#: src/devices/page.php:161
+#: src/devices/page.php:162
 msgid "The site could not be reached. Check the connection and try again."
 msgstr "Não foi possível acessar o site. Verifique a conexão e tente de novo."
 
-#: src/devices/page.php:162
+#: src/devices/page.php:163
 msgid "Type the whole code."
 msgstr "Digite o código completo."
 
-#: src/devices/page.php:163
+#: src/devices/page.php:164
 msgid "This device is no longer paired. Ask a manager for a new code."
 msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor."
 
-#: src/devices/page.php:164
+#: src/devices/page.php:165
 msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
-#: src/devices/page.php:165
+#: src/devices/page.php:166
 msgid "Panel"
 msgstr "Painel"
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:231
+#: src/devices/page.php:234
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:232 templates/console.php:135
+#: src/devices/page.php:235 templates/console.php:135
 msgid "General"
 msgstr "Geral"
 
-#: src/devices/page.php:234
+#: src/devices/page.php:237
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:236 templates/follow.php:58
+#: src/devices/page.php:239 templates/follow.php:58
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:237 templates/follow.php:52
+#: src/devices/page.php:240 templates/follow.php:52
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:238 templates/follow.php:53
+#: src/devices/page.php:241 templates/follow.php:53
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:240 templates/follow.php:55
+#: src/devices/page.php:243 templates/follow.php:55
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:242
+#: src/devices/page.php:245
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:244
+#: src/devices/page.php:247
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:245 src/queue/ticket-service.php:88
+#: src/devices/page.php:248 src/queue/ticket-service.php:88
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:246
+#: src/devices/page.php:249
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:247
+#: src/devices/page.php:250
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:248 src/issuer/issuer.php:117
+#: src/devices/page.php:251 src/issuer/issuer.php:117
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:249
+#: src/devices/page.php:252
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:250 src/issuer/issuer.php:110
+#: src/devices/page.php:253 src/issuer/issuer.php:110
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:251
+#: src/devices/page.php:254
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:253
+#: src/devices/page.php:256
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
@@ -825,7 +825,11 @@ msgstr "Nome completo (opcional)"
 msgid "Issue"
 msgstr "Emitir"
 
-#: templates/console.php:149
+#: templates/console.php:148
+msgid "The person can scan this to follow the ticket on their phone."
+msgstr "A pessoa pode ler este código para acompanhar a senha no celular."
+
+#: templates/console.php:153
 msgid "Queue"
 msgstr "Fila"
 
@@ -972,10 +976,14 @@ msgid "The service may move faster or slower. Watch the panel."
 msgstr "O atendimento pode andar mais rápido ou mais devagar. Fique atento ao painel."
 
 #: templates/issuer.php:101
+msgid "Scan to follow your ticket on your phone"
+msgstr "Leia o código para acompanhar sua senha no celular"
+
+#: templates/issuer.php:105
 msgid "Done"
 msgstr "Concluir"
 
-#: templates/issuer.php:107
+#: templates/issuer.php:111
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 

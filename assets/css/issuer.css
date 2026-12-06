@@ -273,6 +273,35 @@
 	font-size: 0.85rem;
 }
 
+/* The follow QR (#40): large enough to read from a step back, on its own
+   white ground whatever the palette. */
+.wc-issuer-follow {
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	margin: 0;
+	padding: 16px 20px;
+	border-radius: 20px;
+	background: var(--wc-surface);
+}
+
+.wc-issuer-follow-code {
+	flex: none;
+	width: 200px;
+	height: 200px;
+}
+
+.wc-issuer-follow-code svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+.wc-issuer-follow figcaption {
+	font-size: 1.3rem;
+	font-weight: 600;
+}
+
 .wc-issuer-issued-foot {
 	display: flex;
 	align-items: center;

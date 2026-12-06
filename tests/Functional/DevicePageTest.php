@@ -116,7 +116,7 @@ final class DevicePageTest extends WP_UnitTestCase {
 		foreach ( array( 'general', 'priority', 'noWait', 'waitAbout', 'aheadNone', 'aheadOne', 'aheadMany', 'estimate', 'closedAt', 'closedUnknown', 'noLocation', 'noServices', 'nameShort', 'issuing', 'rate', 'failed', 'returning' ) as $key ) {
 			self::assertNotSame( '', $config['strings'][ $key ] ?? '', $key );
 		}
-		self::assertSame( array( 'waitcast-device' ), wp_scripts()->registered['waitcast-issuer']->deps );
+		self::assertSame( array( 'waitcast-device', 'waitcast-qr' ), wp_scripts()->registered['waitcast-issuer']->deps );
 	}
 
 	public function test_the_script_receives_the_routes_and_the_code_alphabet(): void {

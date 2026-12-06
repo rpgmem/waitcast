@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Console;
 
 use WaitCast\Access\Roles;
+use WaitCast\Follow\Qr;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
 
@@ -67,7 +68,9 @@ final class Shortcode {
 	 */
 	public static function enqueue( string $here ): void {
 		wp_enqueue_style( self::HANDLE, Plugin::asset( 'css/console.css' ), array(), Plugin::assetVersion( 'css/console.css' ) );
-		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array(), Plugin::assetVersion( 'js/console.js' ), true );
+		// The follow QR (#40) of a ticket issued here.
+		Qr::register();
+		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/console.js' ), true );
 		wp_localize_script(
 			self::HANDLE,
 			'waitcastConsole',
