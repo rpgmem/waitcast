@@ -52,13 +52,13 @@ final class Issuer {
 
 	/**
 	 * What the issuer shows: its location, whether it issues now and, when
-	 * not, when it next does, and each active service with the wait for each
-	 * type.
+	 * not, when it next does, each active service with the wait for each
+	 * type, and whether a booking's code can be read.
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: Wait, priority: Wait}}>}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: Wait, priority: Wait}}>, bookings: bool}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -68,6 +68,7 @@ final class Issuer {
 				'issuing'      => false,
 				'next_opening' => null,
 				'services'     => array(),
+				'bookings'     => false,
 			);
 		}
 		$id       = (int) $location['id'];
@@ -98,6 +99,9 @@ final class Issuer {
 			'issuing'      => $issuing,
 			'next_opening' => $issuing ? null : OpeningHours::nextOpening( $id, $now ),
 			'services'     => $services,
+			// Whether a booking's code can be read here (#60): a source is
+			// registered. Which service it gives is decided when it is read.
+			'bookings'     => array() !== Sources::all(),
 		);
 	}
 

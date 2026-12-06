@@ -254,6 +254,12 @@ final class Page {
 					'failed'        => __( 'The ticket could not be issued. Try again.', 'waitcast' ),
 					/* translators: %d: seconds. */
 					'returning'     => __( 'This screen returns to the start in %d s.', 'waitcast' ),
+					'reading'       => __( 'Reading the booking…', 'waitcast' ),
+					'readFailed'    => __( 'The booking could not be read. Try again.', 'waitcast' ),
+					'scanHint'      => __( 'Point the camera at the QR code on your booking.', 'waitcast' ),
+					'cameraFailed'  => __( 'The camera could not be opened. Hold the code to the reader.', 'waitcast' ),
+					/* translators: %s: the booked name, shortened. */
+					'bookingFor'    => __( 'Booking: %s', 'waitcast' ),
 				),
 			)
 		);

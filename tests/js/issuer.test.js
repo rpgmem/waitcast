@@ -25,6 +25,11 @@ const STRINGS = {
 	rate: 'Wait a moment.',
 	failed: 'Could not issue.',
 	returning: 'Back in %d s.',
+	reading: 'Reading…',
+	readFailed: 'Could not read.',
+	scanHint: 'Point the camera.',
+	cameraFailed: 'No camera.',
+	bookingFor: 'Booking: %s',
 };
 
 const CONFIG = { locale: 'pt-BR', timezone: 'America/Sao_Paulo', strings: STRINGS };
@@ -38,9 +43,16 @@ const MARKUP = `
 	<span data-wc-issuer="chip" hidden></span>
 	<span data-wc-issuer="step"></span>
 	<span data-wc-issuer="clock"></span>
+	<p data-wc-issuer="flow-error"></p>
 	<div data-wc-screen="type">
 		<button type="button" data-wc-type="general"><span>General</span></button>
 		<button type="button" data-wc-type="priority">Priority</button>
+		<button type="button" data-wc-issuer="booking-start" hidden>I have a booking</button>
+	</div>
+	<div data-wc-screen="booking" hidden>
+		<form data-wc-issuer="booking-form"><input data-wc-issuer="booking-code"></form>
+		<button type="button" data-wc-issuer="camera" hidden>Camera</button>
+		<p data-wc-issuer="booking-error"></p>
 	</div>
 	<div data-wc-screen="service" hidden>
 		<div data-wc-issuer="services"></div>
@@ -480,5 +492,198 @@ describe( 'the issuer', () => {
 		const issuer = createIssuer( { window, config: { locale: 'pt-BR', timezone: '+99:99', strings: STRINGS }, device, keyboard } );
 		await issuer.start();
 		expect( el( 'clock' ).textContent ).toMatch( /\d{2}:\d{2}/ );
+	} );
+} );
+
+describe( 'a booking at the issuer (#60)', () => {
+	const CODE = 'https://example.org/valid/#token=' + 'ab'.repeat( 32 );
+	const WITH_BOOKINGS = { ...OPEN, bookings: true };
+
+	function answer( status, data ) {
+		return () => ( { status, data } );
+	}
+
+	function reader( code ) {
+		el( 'booking-code' ).value = code;
+		el( 'booking-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+	}
+
+	async function atBooking( answers ) {
+		const run = await started( [ answer( 200, WITH_BOOKINGS ), ...( answers || [] ) ] );
+		click( '[data-wc-issuer="booking-start"]' );
+		return run;
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+		delete window.SitePwa;
+	} );
+
+	it( 'offers the booking only where a source is registered', async () => {
+		await started();
+		expect( el( 'booking-start' ).hidden ).toBe( true );
+		document.body.innerHTML = MARKUP;
+		await started( [ answer( 200, WITH_BOOKINGS ) ] );
+		expect( el( 'booking-start' ).hidden ).toBe( false );
+	} );
+
+	it( 'reads a linked booking from a handheld reader and issues after the kind, without a name', async () => {
+		const { device, issuer } = await atBooking( [
+			answer( 200, { name: 'Maria S.', service: 5, services: [] } ),
+			answer( 201, { code: 'A020', type: 'general', service: 'Declarações', ahead: 0, minutes: 0 } ),
+		] );
+		expect( screen() ).toBe( 'booking' );
+		expect( document.activeElement ).toBe( el( 'booking-code' ) );
+		expect( el( 'back' ).hidden ).toBe( false );
+		expect( el( 'camera' ).hidden ).toBe( true );
+
+		reader( '  ' + CODE + '  ' );
+		expect( el( 'booking-code' ).value ).toBe( '' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		expect( device.calls[ 1 ] ).toEqual( { path: 'issuer/booking', options: { method: 'POST', body: { code: CODE } } } );
+		expect( el( 'chip' ).textContent ).toBe( 'Booking: Maria S.' );
+		expect( el( 'chip' ).hidden ).toBe( false );
+		expect( el( 'step' ).textContent ).toBe( '' );
+		expect( el( 'back' ).hidden ).toBe( false );
+
+		click( '[data-wc-type="general"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		expect( device.calls[ 2 ] ).toEqual( { path: 'issuer/booking/ticket', options: { method: 'POST', body: { code: CODE, service: 5, type: 'general' } } } );
+		expect( el( 'code' ).textContent ).toBe( 'A020' );
+		expect( issuer.state().booking ).toBe( null );
+	} );
+
+	it( 'asks for the service when the booking is linked to none', async () => {
+		const { device } = await atBooking( [
+			answer( 200, { name: 'José S.', service: null, services: [] } ),
+			answer( 201, { code: 'P021', type: 'priority', service: 'Matrícula', ahead: 2, minutes: 9 } ),
+		] );
+		reader( CODE );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		click( '[data-wc-type="priority"]' );
+		expect( screen() ).toBe( 'service' );
+		expect( el( 'chip' ).textContent ).toBe( 'Priority · Booking: José S.' );
+
+		// Back to the kind keeps the booking; the kind is chosen again.
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'chip' ).textContent ).toBe( 'Booking: José S.' );
+		click( '[data-wc-type="priority"]' );
+		click( '[data-wc-service="3"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		expect( device.calls[ 2 ].options.body ).toEqual( { code: CODE, service: 3, type: 'priority' } );
+		expect( device.calls.some( ( c ) => 'issuer/tickets' === c.path ) ).toBe( false );
+	} );
+
+	it( 'shows why a booking is refused and stays to read another', async () => {
+		const { issuer } = await atBooking( [
+			answer( 400, { code: 'waitcast_booking_day', message: 'This booking is for another day.' } ),
+			answer( 429, { message: 'Too many.' } ),
+			answer( 500, { message: 'Internal detail.' } ),
+			() => new Error( 'offline' ),
+		] );
+		reader( CODE );
+		expect( el( 'booking-error' ).textContent ).toBe( 'Reading…' );
+		await vi.waitFor( () => expect( el( 'booking-error' ).textContent ).toBe( 'This booking is for another day.' ) );
+		reader( CODE );
+		await vi.waitFor( () => expect( el( 'booking-error' ).textContent ).toBe( 'Wait a moment.' ) );
+		reader( CODE );
+		await vi.waitFor( () => expect( el( 'booking-error' ).textContent ).toBe( 'Could not read.' ) );
+		el( 'booking-error' ).textContent = '';
+		reader( CODE );
+		await vi.waitFor( () => expect( el( 'booking-error' ).textContent ).toBe( 'Could not read.' ) );
+		expect( screen() ).toBe( 'booking' );
+		expect( issuer.state().booking ).toBe( null );
+
+		// An empty read asks nothing.
+		const before = issuer.state();
+		expect( await issuer.read( '   ' ) ).toBe( false );
+		expect( before.step ).toBe( 'booking' );
+	} );
+
+	it( 'reads again when the ticket is refused, and keeps the booking on a failure', async () => {
+		const { issuer } = await atBooking( [
+			answer( 200, { name: 'Maria S.', service: 5, services: [] } ),
+			answer( 500, {} ),
+			answer( 429, {} ),
+			answer( 400, { code: 'waitcast_booking_used', message: 'This booking already has a ticket today.' } ),
+		] );
+		reader( CODE );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		click( '[data-wc-type="general"]' );
+		await vi.waitFor( () => expect( el( 'flow-error' ).textContent ).toBe( 'Could not issue.' ) );
+		expect( screen() ).toBe( 'type' );
+		expect( issuer.state().booking.name ).toBe( 'Maria S.' );
+		click( '[data-wc-type="general"]' );
+		await vi.waitFor( () => expect( el( 'flow-error' ).textContent ).toBe( 'Wait a moment.' ) );
+		click( '[data-wc-type="general"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'booking' ) );
+		expect( el( 'booking-error' ).textContent ).toBe( 'This booking already has a ticket today.' );
+		expect( issuer.state().booking ).toBe( null );
+	} );
+
+	it( 'drops the booking on Back and when the person walks away', async () => {
+		const { issuer } = await atBooking( [
+			answer( 200, { name: 'Maria S.', service: 5, services: [] } ),
+			answer( 200, { name: 'Maria S.', service: 5, services: [] } ),
+		] );
+		reader( CODE );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( issuer.state().booking ).toBe( null );
+		expect( el( 'chip' ).hidden ).toBe( true );
+		expect( el( 'back' ).hidden ).toBe( true );
+
+		click( '[data-wc-issuer="booking-start"]' );
+		reader( CODE );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		vi.advanceTimersByTime( IDLE_STEPS );
+		expect( issuer.state().booking ).toBe( null );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 3' );
+
+		// The booking screen returns too.
+		click( '[data-wc-issuer="booking-start"]' );
+		vi.advanceTimersByTime( IDLE_STEPS );
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'reads with the camera where Site PWA can scan', async () => {
+		const scan = vi.fn()
+			.mockResolvedValueOnce( { ok: false, error: 'cancelled' } )
+			.mockResolvedValueOnce( { ok: false, error: 'denied' } )
+			.mockRejectedValueOnce( new Error( 'broken' ) )
+			.mockResolvedValueOnce( { ok: true, value: { text: CODE, format: 'qr_code' } } );
+		window.SitePwa = { api: 1, supports: ( name ) => 'scan' === name, scan };
+		const { device } = await atBooking( [ answer( 200, { name: 'Maria S.', service: 5, services: [] } ) ] );
+		expect( el( 'camera' ).hidden ).toBe( false );
+
+		click( '[data-wc-issuer="camera"]' );
+		await vi.waitFor( () => expect( scan ).toHaveBeenCalledTimes( 1 ) );
+		expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.' } );
+		await Promise.resolve();
+		expect( el( 'booking-error' ).textContent ).toBe( '' );
+
+		click( '[data-wc-issuer="camera"]' );
+		await vi.waitFor( () => expect( el( 'booking-error' ).textContent ).toBe( 'No camera.' ) );
+		el( 'booking-error' ).textContent = '';
+		click( '[data-wc-issuer="camera"]' );
+		await vi.waitFor( () => expect( el( 'booking-error' ).textContent ).toBe( 'No camera.' ) );
+
+		click( '[data-wc-issuer="camera"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		expect( device.calls[ 1 ].options.body ).toEqual( { code: CODE } );
+	} );
+
+	it( 'hides the camera where the device cannot scan', async () => {
+		window.SitePwa = { api: 1, supports: () => false, scan: vi.fn() };
+		await atBooking();
+		expect( el( 'camera' ).hidden ).toBe( true );
 	} );
 } );

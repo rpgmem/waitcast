@@ -1,6 +1,8 @@
 /**
  * The issuer app: how the person will be served, the service, the full name,
- * and the ticket.
+ * and the ticket; or a booking's code, read from a handheld reader or the
+ * camera (#60), which gives the name and, when the booking's calendar is
+ * linked to one, the service.
  *
  * It starts when the device page reports a paired device of the issuer kind
  * (`waitcast:device`), and reaches the routes through the device controller,
@@ -182,6 +184,10 @@
 		var name = '';
 		var dead = null;
 		var busy = false;
+		var reading = false;
+		// The booking read (#60): its code, the name it gives and the linked
+		// service, or null. Held in memory only, until the ticket or a reset.
+		var booking = null;
 		var bound = false;
 		var timers = { poll: null, clock: null, idle: null, countdown: null };
 
@@ -236,26 +242,40 @@
 
 		function header() {
 			var numbers = { type: 1, service: 2, name: 3 };
-			text( 'step', numbers[ step ] ? format( strings.step, numbers[ step ], 3 ) : '' );
+			// A booking skips the name, and maybe the service: no count.
+			text( 'step', ! booking && numbers[ step ] ? format( strings.step, numbers[ step ], 3 ) : '' );
 			var back = part( 'back' );
 			if ( back ) {
-				back.hidden = 'service' !== step && 'name' !== step;
+				back.hidden = ! midway();
 			}
 			var chip = part( 'chip' );
 			if ( chip ) {
-				var label = kind ? strings[ kind ] : '';
+				var label = kind && 'type' !== step ? strings[ kind ] : '';
 				if ( 'name' === step && service ) {
 					label += ' · ' + service.name;
 				}
+				if ( booking && ( 'type' === step || 'service' === step ) ) {
+					label = ( label ? label + ' · ' : '' ) + format( strings.bookingFor, booking.name );
+				}
 				chip.textContent = label;
-				chip.hidden = ! ( 'service' === step || 'name' === step );
-				chip.classList.toggle( 'is-priority', 'priority' === kind );
+				chip.hidden = '' === label;
+				chip.classList.toggle( 'is-priority', 'priority' === kind && 'type' !== step );
 			}
+		}
+
+		/**
+		 * Whether the person is halfway through a ticket: Back shows, and
+		 * walking away returns to the start.
+		 *
+		 * @return {boolean} Whether a step past the first is open.
+		 */
+		function midway() {
+			return 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
 		}
 
 		function armIdle() {
 			clear( 'idle' );
-			if ( 'service' === step || 'name' === step ) {
+			if ( midway() ) {
 				timers.idle = win.setTimeout( function () {
 					go( 'type' );
 				}, IDLE_STEPS );
@@ -265,15 +285,19 @@
 		/**
 		 * Show a step.
 		 *
-		 * @param {string} next type, service, name, issued or closed.
+		 * @param {string}  next          type, booking, service, name, issued or closed.
+		 * @param {boolean} [keepBooking] Keep the booking read (the kind step after it).
 		 */
-		function go( next ) {
+		function go( next, keepBooking ) {
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'type' === next || 'closed' === next || 'issued' === next ) {
+			if ( 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next ) {
 				kind = null;
 				service = null;
 				typeName( 'clear' );
+				if ( ! keepBooking ) {
+					booking = null;
+				}
 			}
 			if ( 'issued' !== next ) {
 				clear( 'countdown' );
@@ -289,9 +313,145 @@
 			if ( 'closed' === next ) {
 				renderClosed();
 			}
+			if ( 'booking' === next ) {
+				openBooking();
+			}
 			text( 'name-error', '' );
+			text( 'flow-error', '' );
 			header();
 			armIdle();
+		}
+
+		/**
+		 * Whether Site PWA's device library can read a code with the camera.
+		 *
+		 * @return {boolean} Whether the camera button shows.
+		 */
+		function canScan() {
+			var api = win.SitePwa;
+			if ( ! api || ! ( api.api >= 1 ) || 'function' !== typeof api.scan ) {
+				return false;
+			}
+			return 'function' !== typeof api.supports || !! api.supports( 'scan' );
+		}
+
+		function openBooking() {
+			var input = part( 'booking-code' );
+			if ( input ) {
+				input.value = '';
+				input.focus();
+			}
+			var camera = part( 'camera' );
+			if ( camera ) {
+				camera.hidden = ! canScan();
+			}
+			text( 'booking-error', '' );
+		}
+
+		/**
+		 * Read a booking's code: who it is for and the linked service, then
+		 * the kind step. A refusal stays on the booking screen.
+		 *
+		 * @param {string} code The text a reader or the camera read.
+		 * @return {Promise<boolean>} Whether the booking can give a ticket.
+		 */
+		function read( code ) {
+			var input = part( 'booking-code' );
+			if ( input ) {
+				// The code never stays on the screen.
+				input.value = '';
+			}
+			code = String( code || '' ).trim();
+			if ( reading || 'booking' !== step || '' === code ) {
+				return Promise.resolve( false );
+			}
+			reading = true;
+			text( 'booking-error', strings.reading );
+			function refused( message ) {
+				reading = false;
+				text( 'booking-error', message );
+				return false;
+			}
+			return env.device.request( 'issuer/booking', { method: 'POST', body: { code: code } } ).then( function ( answer ) {
+				if ( answer.ok && answer.data && answer.data.name ) {
+					reading = false;
+					if ( 'booking' !== step ) {
+						// The person walked away while it was read.
+						return false;
+					}
+					booking = { code: code, name: answer.data.name, service: answer.data.service || null };
+					go( 'type', true );
+					return true;
+				}
+				if ( 429 === answer.status ) {
+					return refused( strings.rate );
+				}
+				return refused( answer.status < 500 && answer.data && answer.data.message ? answer.data.message : strings.readFailed );
+			}, function () {
+				return refused( strings.readFailed );
+			} );
+		}
+
+		function camera() {
+			if ( ! canScan() || reading ) {
+				return Promise.resolve( false );
+			}
+			text( 'booking-error', '' );
+			return Promise.resolve( win.SitePwa.scan( { hint: strings.scanHint } ) ).then( function ( result ) {
+				if ( result && result.ok && result.value ) {
+					return read( result.value.text );
+				}
+				if ( ! result || 'cancelled' !== result.error ) {
+					text( 'booking-error', strings.cameraFailed );
+				}
+				return false;
+			}, function () {
+				text( 'booking-error', strings.cameraFailed );
+				return false;
+			} );
+		}
+
+		/**
+		 * Issue the ticket of the booking read, for the kind chosen and the
+		 * service linked or chosen. The site reads the code again, so the
+		 * name is the source's, never this page's.
+		 *
+		 * @param {number} id The service.
+		 * @return {Promise<boolean>} Whether a ticket was issued.
+		 */
+		function issueBooking( id ) {
+			if ( busy || ! booking || ! kind ) {
+				return Promise.resolve( false );
+			}
+			busy = true;
+			text( 'flow-error', strings.issuing );
+			return env.device.request( 'issuer/booking/ticket', {
+				method: 'POST',
+				body: { code: booking.code, service: id, type: kind },
+			} ).then( function ( answer ) {
+				busy = false;
+				if ( answer.ok && answer.data && answer.data.code ) {
+					showIssued( answer.data );
+					refresh();
+					return true;
+				}
+				if ( 429 === answer.status ) {
+					text( 'flow-error', strings.rate );
+					return false;
+				}
+				if ( answer.status < 500 && answer.data && answer.data.message ) {
+					// The booking was refused since it was read: read another.
+					go( 'booking' );
+					text( 'booking-error', answer.data.message );
+					return false;
+				}
+				text( 'flow-error', strings.failed );
+				return false;
+			}, function () {
+				busy = false;
+				text( 'flow-error', strings.failed );
+				return false;
+			} );
 		}
 
 		function renderServices() {
@@ -342,6 +502,10 @@
 		function apply( state ) {
 			data = state;
 			text( 'location', state.location ? state.location.name : '' );
+			var start = part( 'booking-start' );
+			if ( start ) {
+				start.hidden = ! state.bookings;
+			}
 			var open = !! ( state.location && state.issuing );
 			if ( ! open && ( 'type' === step || 'closed' === step ) ) {
 				go( 'closed' );
@@ -500,14 +664,30 @@
 				}
 				if ( target.hasAttribute( 'data-wc-type' ) ) {
 					kind = target.getAttribute( 'data-wc-type' );
-					go( 'service' );
+					if ( booking && booking.service ) {
+						issueBooking( booking.service );
+					} else {
+						go( 'service', true );
+					}
 				} else if ( target.hasAttribute( 'data-wc-service' ) ) {
 					service = serviceById( Number( target.getAttribute( 'data-wc-service' ) ) );
-					if ( service ) {
+					if ( service && booking ) {
+						issueBooking( service.id );
+					} else if ( service ) {
 						go( 'name' );
 					}
+				} else if ( 'booking-start' === target.getAttribute( 'data-wc-issuer' ) ) {
+					go( 'booking' );
+				} else if ( 'camera' === target.getAttribute( 'data-wc-issuer' ) ) {
+					camera();
 				} else if ( 'back' === target.getAttribute( 'data-wc-issuer' ) ) {
-					go( 'name' === step ? 'service' : 'type' );
+					if ( 'name' === step ) {
+						go( 'service' );
+					} else if ( 'service' === step && booking ) {
+						go( 'type', true );
+					} else {
+						go( 'type' );
+					}
 				} else if ( 'done' === target.getAttribute( 'data-wc-issuer' ) ) {
 					go( 'type' );
 				} else if ( target.hasAttribute( 'data-wc-key' ) && ! ( keys && keys.contains( target ) ) ) {
@@ -520,6 +700,24 @@
 				form.addEventListener( 'submit', function ( event ) {
 					event.preventDefault();
 					issue();
+				} );
+			}
+			var bookingForm = part( 'booking-form' );
+			var bookingCode = part( 'booking-code' );
+			if ( bookingForm && bookingCode ) {
+				// A handheld reader types the code and an Enter.
+				bookingForm.addEventListener( 'submit', function ( event ) {
+					event.preventDefault();
+					read( bookingCode.value );
+				} );
+				bookingCode.addEventListener( 'input', armIdle );
+				// The field keeps the focus, so the next read lands in it.
+				bookingCode.addEventListener( 'blur', function () {
+					win.setTimeout( function () {
+						if ( 'booking' === step && doc.activeElement !== bookingCode ) {
+							bookingCode.focus();
+						}
+					}, 0 );
 				} );
 			}
 			var input = part( 'name' );
@@ -569,8 +767,9 @@
 			go: go,
 			type: typeName,
 			issue: issue,
+			read: read,
 			state: function () {
-				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data };
+				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data, booking: booking };
 			},
 		};
 	}

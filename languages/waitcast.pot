@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 14:54+0000\n"
+"POT-Creation-Date: 2026-12-06 15:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -748,7 +748,7 @@ msgstr ""
 msgid "No service is taking tickets now."
 msgstr ""
 
-#: src/devices/page.php:251 src/issuer/issuer.php:124
+#: src/devices/page.php:251 src/issuer/issuer.php:128
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
 
@@ -756,7 +756,7 @@ msgstr ""
 msgid "Issuing…"
 msgstr ""
 
-#: src/devices/page.php:253 src/issuer/issuer.php:117 src/issuer/issuer.php:210
+#: src/devices/page.php:253 src/issuer/issuer.php:121 src/issuer/issuer.php:214
 msgid "Wait a moment before issuing another ticket."
 msgstr ""
 
@@ -770,6 +770,28 @@ msgstr ""
 msgid "This screen returns to the start in %d s."
 msgstr ""
 
+#: src/devices/page.php:257
+msgid "Reading the booking…"
+msgstr ""
+
+#: src/devices/page.php:258
+msgid "The booking could not be read. Try again."
+msgstr ""
+
+#: src/devices/page.php:259
+msgid "Point the camera at the QR code on your booking."
+msgstr ""
+
+#: src/devices/page.php:260
+msgid "The camera could not be opened. Hold the code to the reader."
+msgstr ""
+
+#. translators: %s: the booked name, shortened.
+#: src/devices/page.php:262
+#, php-format
+msgid "Booking: %s"
+msgstr ""
+
 #: src/devices/pairing.php:114
 msgid "Too many wrong codes from this network. Try again later."
 msgstr ""
@@ -778,16 +800,16 @@ msgstr ""
 msgid "The pairing code is not valid or has expired."
 msgstr ""
 
-#: src/issuer/issuer.php:121 src/issuer/issuer.php:193
+#: src/issuer/issuer.php:125 src/issuer/issuer.php:197
 #: src/queue/ticket-service.php:421 src/rest/console-controller.php:241
 msgid "This service is not available."
 msgstr ""
 
-#: src/issuer/issuer.php:218
+#: src/issuer/issuer.php:222
 msgid "This booking is for another day."
 msgstr ""
 
-#: src/issuer/issuer.php:221
+#: src/issuer/issuer.php:225
 msgid "This booking already has a ticket today."
 msgstr ""
 
@@ -1182,7 +1204,7 @@ msgid_plural "%d steps to go. Each is read from the site as it is now."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/documentation.php:59 templates/issuer.php:105
+#: templates/admin/documentation.php:59 templates/issuer.php:125
 msgid "Done"
 msgstr ""
 
@@ -1391,7 +1413,7 @@ msgstr ""
 
 #: templates/admin/location/desks.php:122
 #: templates/admin/location/queues.php:153 templates/device.php:55
-#: templates/issuer.php:77
+#: templates/issuer.php:97
 msgid "Delete"
 msgstr ""
 
@@ -1919,7 +1941,7 @@ msgstr ""
 msgid "Served today"
 msgstr ""
 
-#: templates/console.php:128 templates/issuer.php:63
+#: templates/console.php:128 templates/issuer.php:83
 msgid "Issue ticket"
 msgstr ""
 
@@ -1959,7 +1981,7 @@ msgstr ""
 msgid "Pairing code"
 msgstr ""
 
-#: templates/device.php:59 templates/issuer.php:81
+#: templates/device.php:59 templates/issuer.php:101
 msgid "Clear"
 msgstr ""
 
@@ -2090,7 +2112,7 @@ msgid "A deletion that would break the day is refused: a queue with services or 
 msgstr ""
 
 #: templates/docs/locations.php:21
-msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. A person who scans a booking's code at the issuer gets a ticket under the booked name for the linked service; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
+msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr ""
 
 #: templates/docs/privacy.php:16
@@ -2141,7 +2163,7 @@ msgstr ""
 msgid "Encryption key: where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr ""
 
-#: templates/follow.php:27 templates/follow.php:46 templates/issuer.php:93
+#: templates/follow.php:27 templates/follow.php:46 templates/issuer.php:113
 msgid "Your ticket"
 msgstr ""
 
@@ -2199,59 +2221,79 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: templates/issuer.php:33
+#: templates/issuer.php:34
 msgid "How will you be served?"
 msgstr ""
 
-#: templates/issuer.php:37
+#: templates/issuer.php:38
 msgid "General service"
 msgstr ""
 
-#: templates/issuer.php:38
+#: templates/issuer.php:39
 msgid "For everyone."
 msgstr ""
 
-#: templates/issuer.php:42
+#: templates/issuer.php:43
 msgid "Priority service"
 msgstr ""
 
-#: templates/issuer.php:43
+#: templates/issuer.php:44
 msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
 msgstr ""
 
 #: templates/issuer.php:49
+msgid "I have a booking"
+msgstr ""
+
+#: templates/issuer.php:55
+msgid "Show your booking"
+msgstr ""
+
+#: templates/issuer.php:56
+msgid "Hold the QR code on your booking to the reader."
+msgstr ""
+
+#: templates/issuer.php:58
+msgid "Booking code"
+msgstr ""
+
+#: templates/issuer.php:63
+msgid "Use the camera"
+msgstr ""
+
+#: templates/issuer.php:69
 msgid "Which service do you need?"
 msgstr ""
 
-#: templates/issuer.php:54
+#: templates/issuer.php:74
 msgid "Waits are estimates: the service may move faster or slower."
 msgstr ""
 
-#: templates/issuer.php:59
+#: templates/issuer.php:79
 msgid "Type your full name"
 msgstr ""
 
-#: templates/issuer.php:70
+#: templates/issuer.php:90
 msgid "Your name is used only for your service and is deleted after 30 days."
 msgstr ""
 
-#: templates/issuer.php:74
+#: templates/issuer.php:94
 msgid "Space"
 msgstr ""
 
-#: templates/issuer.php:90
+#: templates/issuer.php:110
 msgid "Ticket issued"
 msgstr ""
 
-#: templates/issuer.php:97
+#: templates/issuer.php:117
 msgid "The service may move faster or slower. Watch the panel."
 msgstr ""
 
-#: templates/issuer.php:101
+#: templates/issuer.php:121
 msgid "Scan to follow your ticket on your phone"
 msgstr ""
 
-#: templates/issuer.php:111
+#: templates/issuer.php:131
 msgid "Ticket issuing is closed"
 msgstr ""
 
