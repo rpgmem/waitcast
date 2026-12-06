@@ -56,7 +56,7 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span>
+		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
 		<button type="button" data-wc-remove>Remove</button>
@@ -464,6 +464,26 @@ describe( 'an item', () => {
 		// Every day shows as no day ticked.
 		expect( image.querySelectorAll( '[name="weekdays"]:checked' ) ).toHaveLength( 0 );
 		expect( Array.from( image.querySelectorAll( '[name="panels"]' ) ).map( ( b ) => b.parentElement.textContent.trim() ) ).toEqual( [ 'Hall', 'Door' ] );
+	} );
+
+	it( 'marks an item kept to some panels, and leaves an every-panel item unmarked', async () => {
+		const list = [
+			item( 1, 'image' ),
+			item( 2, 'image', { panels: '8,7' } ),
+			item( 3, 'video', { panels: '99' } ),
+		];
+		const { screen } = setup( { list } );
+		await screen.start();
+		const items = rows( 'screen' );
+		const only = ( li ) => li.querySelector( '[data-wc-only]' );
+
+		expect( only( items[ 0 ] ).hidden ).toBe( true );
+		expect( items[ 0 ].classList.contains( 'is-only' ) ).toBe( false );
+		expect( only( items[ 1 ] ).hidden ).toBe( false );
+		expect( only( items[ 1 ] ).textContent ).toBe( 'Only on: Door, Hall' );
+		expect( items[ 1 ].classList.contains( 'is-only' ) ).toBe( true );
+		// A panel no longer paired still marks the item, as removed.
+		expect( only( items[ 2 ] ).textContent ).toBe( 'Only on: a removed panel' );
 	} );
 
 	it( 'shows the rules it has, and hides the panels where the location has none', async () => {

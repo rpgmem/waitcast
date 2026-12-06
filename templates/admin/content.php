@@ -312,6 +312,12 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</span>
 						<span data-wc-size></span>
 						<span class="wc-content-ruled" data-wc-ruled hidden><?php esc_html_e( 'With rules', 'waitcast' ); ?></span>
+						<span class="wc-content-only" data-wc-only data-wc-removed="<?php esc_attr_e( 'a removed panel', 'waitcast' ); ?>" hidden>
+							<?php
+							/* translators: %s: the names of the panels an item plays on, separated by commas. */
+							echo esc_html( sprintf( __( 'Only on: %s', 'waitcast' ), '{{panels}}' ) );
+							?>
+						</span>
 					</span>
 				</div>
 				<div class="wc-content-tools">
