@@ -74,6 +74,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'post_image'    => 0,
 				'dark_mode'     => 'off',
 				'logo'          => 0,
+				'logo_source'   => Settings::LOGO_SITE,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -275,13 +276,34 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( $image, SettingsPage::sanitize( array( 'dark_mode' => 'on' ) )['logo'], 'A form without the field keeps the logo.' );
 	}
 
+	public function test_switching_to_the_site_s_logo_keeps_the_custom_image(): void {
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+
+		Settings::update( array( 'logo' => $image ) );
+		self::assertSame( 0, Settings::logo(), 'A custom image waits until the source is custom.' );
+		Settings::update( array( 'logo_source' => Settings::LOGO_CUSTOM ) );
+		self::assertSame( $image, Settings::logo() );
+
+		Settings::update( array( 'logo_source' => Settings::LOGO_SITE ) );
+		self::assertSame( 0, Settings::logo() );
+		self::assertSame( $image, Settings::all()['logo'], 'The custom image stays stored.' );
+		Settings::update( array( 'logo_source' => Settings::LOGO_CUSTOM ) );
+		self::assertSame( $image, Settings::logo(), 'Switching back needs no new choice.' );
+
+		foreach ( array( 'theme', '', null, 1 ) as $refused ) {
+			self::assertSame( Settings::LOGO_SITE, Settings::sanitize( array( 'logo_source' => $refused ) )['logo_source'], var_export( $refused, true ) );
+		}
+	}
+
 	public function test_the_general_tab_prints_the_logo_field(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
 		$none = $this->screen( SettingsPage::TAB_GENERAL );
 		self::assertStringContainsString( 'data-wc-image-field="logo"', $none );
 		self::assertStringContainsString( 'name="waitcast_settings[logo]" value="0"', $none );
-		self::assertMatchesRegularExpression( '/<img src="" alt="" data-wc-image-preview hidden>/', $none, 'A site with no logo shows no preview.' );
+		self::assertMatchesRegularExpression( '/name="waitcast_settings\[logo_source\]" value="site"\s+checked=\'checked\'/', $none );
+		self::assertMatchesRegularExpression( '/data-wc-pane="custom" data-wc-image-field="logo"\s+hidden>/', $none, 'The custom pane waits while the site\'s logo is chosen.' );
+		self::assertMatchesRegularExpression( '/<img src="" alt="" data-wc-image-preview hidden>/', $none, 'No custom image, no preview.' );
 		self::assertStringContainsString( 'The site has no logo or icon', $none );
 		self::assertStringNotContainsString( '[logo]', $this->screen( SettingsPage::TAB_PANELS ) );
 
@@ -289,11 +311,18 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		set_theme_mod( 'custom_logo', $site );
 		$own = $this->screen( SettingsPage::TAB_GENERAL );
 		self::assertStringContainsString( '<img src="' . esc_url( DevicePage::siteLogo() ) . '"', $own );
-		self::assertStringContainsString( 'The site&#039;s logo', $own );
+		self::assertStringContainsString( 'The theme&#039;s logo, or else the site icon.', $own );
 
 		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
-		Settings::update( array( 'logo' => $image ) );
+		Settings::update(
+			array(
+				'logo'        => $image,
+				'logo_source' => Settings::LOGO_CUSTOM,
+			)
+		);
 		$chosen = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertMatchesRegularExpression( '/value="custom"\s+checked=\'checked\'/', $chosen );
+		self::assertMatchesRegularExpression( '/data-wc-pane="site"\s+hidden>/', $chosen );
 		self::assertStringContainsString( 'name="waitcast_settings[logo]" value="' . $image . '"', $chosen );
 		self::assertStringContainsString( '<img src="' . esc_url( (string) wp_get_attachment_image_url( $image, 'medium' ) ) . '"', $chosen );
 	}

@@ -10,7 +10,6 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Content\Posts;
-use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
@@ -89,7 +88,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int}
+	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -150,7 +149,8 @@ final class SettingsPage {
 				self::IMAGE_FIELD,
 				'waitcastImageFields',
 				array(
-					'logo'       => DevicePage::siteLogo(),
+					// The logo's custom image has no fallback of its own: the
+					// site's logo shows in the other pane.
 					'post_image' => Posts::builtInUrl(),
 				)
 			);

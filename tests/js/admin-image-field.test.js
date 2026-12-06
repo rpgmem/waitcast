@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createFields } = require( '../../assets/js/admin-image-field.js' );
+const { createFields, createPanes } = require( '../../assets/js/admin-image-field.js' );
 
 const BUILTIN = 'https://example.test/wp-content/plugins/waitcast/assets/img/post-default-800.jpg';
 
@@ -169,5 +169,59 @@ describe( 'several image fields', () => {
 		fields[ 1 ].set( 0, '' );
 		expect( document.querySelectorAll( '[data-wc-image-preview]' )[ 1 ].hidden ).toBe( true );
 		expect( createFields( { doc: document, media: null } ) ).toHaveLength( 2 );
+	} );
+} );
+
+describe( 'a card with panes', () => {
+	beforeEach( () => {
+		document.body.innerHTML = `
+<section data-wc-panes>
+	<label><input type="radio" name="waitcast_settings[logo_source]" value="site" checked data-wc-pane-switch> Site</label>
+	<label><input type="radio" name="waitcast_settings[logo_source]" value="custom" data-wc-pane-switch> Custom</label>
+	<div data-wc-pane="site"></div>
+	<div data-wc-pane="custom" data-wc-image-field="logo" hidden>
+		<img src="https://example.test/chosen-logo.png" alt="" data-wc-image-preview>
+		<span data-wc-image-label="fallback" hidden>None yet</span>
+		<span data-wc-image-label="chosen">Chosen</span>
+		<input type="hidden" name="waitcast_settings[logo]" value="12" data-wc-image-input>
+		<button type="button" data-wc-image-choose>Choose</button>
+	</div>
+</section>`;
+	} );
+
+	it( 'shows the pane the ticked choice names, and keeps the custom image when it hides', () => {
+		expect( createPanes( document ) ).toBe( 1 );
+		const site = q( '[data-wc-pane="site"]' );
+		const custom = q( '[data-wc-pane="custom"]' );
+		expect( site.hidden ).toBe( false );
+		expect( custom.hidden ).toBe( true );
+
+		const radios = document.querySelectorAll( '[data-wc-pane-switch]' );
+		radios[ 1 ].checked = true;
+		radios[ 1 ].dispatchEvent( new Event( 'change' ) );
+		expect( site.hidden ).toBe( true );
+		expect( custom.hidden ).toBe( false );
+
+		radios[ 0 ].checked = true;
+		radios[ 0 ].dispatchEvent( new Event( 'change' ) );
+		expect( custom.hidden ).toBe( true );
+		expect( q( '[data-wc-image-input]' ).value ).toBe( '12', 'Switching to the site\'s logo keeps the custom image.' );
+	} );
+
+	it( 'wires a card without a reset button', () => {
+		const [ field ] = createFields( { doc: document, fallbacks: {}, media: null } );
+		field.set( 0, '' );
+		expect( q( '[data-wc-image-input]' ).value ).toBe( '0' );
+		expect( q( '[data-wc-image-preview]' ).hidden ).toBe( true );
+		expect( q( '[data-wc-image-label="fallback"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'hides every pane when nothing is ticked', () => {
+		document.querySelectorAll( '[data-wc-pane-switch]' ).forEach( ( radio ) => {
+			radio.checked = false;
+		} );
+		createPanes( document );
+		expect( q( '[data-wc-pane="site"]' ).hidden ).toBe( true );
+		expect( q( '[data-wc-pane="custom"]' ).hidden ).toBe( true );
 	} );
 } );

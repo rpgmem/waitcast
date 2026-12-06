@@ -70,7 +70,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A web page that refuses to be framed plays as a card** (#140). Saving a page, and the daily job, ask whether another site may frame it; one that refuses shows on panels as its title, picture, description and a QR code, like a post, and the list marks it.
 - **The admin in Free Form Certificate's look, with a dark mode** (#148). Cards, headings, the menu and buttons follow FFC Settings; Settings → General → Dark Mode (Off, On, Auto) turns the screens dark, and FFC's Dark Mode decides while FFC is active. Documentation opens with the plugin's author, repository and licence.
 - **A refusing page plays its embeddable version before the card** (#150). A page whose site refuses the frame is asked for its oEmbed version, such as a video's player; when that frame is allowed, panels play it in the page's place, a video muted, and the list marks it "Shown embedded".
-- **Choose the logo panels and issuers show** (#152). Settings → General → Logo picks an image from the Media Library; without one, panels and issuers keep the theme's logo, or else the site icon, as before.
+- **Choose the logo panels and issuers show** (#152). Settings → General → Logo switches between the site's logo (the theme's, or else the site icon) and a custom image from the Media Library, which stays stored while the site's is shown.
 
 ### Changed
 

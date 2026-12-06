@@ -8,7 +8,6 @@ use WaitCast\Access\Roles;
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Posts;
-use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Icons;
 use WP_UnitTestCase;
 
@@ -165,10 +164,7 @@ final class MenuTest extends WP_UnitTestCase {
 		// The floor WordPress escapes the slashes and the latest does not, so read the value.
 		self::assertSame( 1, preg_match( '/waitcastImageFields = (\{.*\});/', (string) wp_scripts()->get_data( SettingsPage::IMAGE_FIELD, 'data' ), $config ) );
 		self::assertSame(
-			array(
-				'logo'       => DevicePage::siteLogo(),
-				'post_image' => Posts::builtInUrl(),
-			),
+			array( 'post_image' => Posts::builtInUrl() ),
 			json_decode( $config[1], true )
 		);
 	}

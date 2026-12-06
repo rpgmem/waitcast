@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 22:55+0000\n"
+"POT-Creation-Date: 2026-12-06 23:00+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -372,16 +372,16 @@ msgstr "Aparelhos"
 msgid "General"
 msgstr "Geral"
 
-#: src/admin/menu.php:172 templates/admin/settings.php:131
+#: src/admin/menu.php:172 templates/admin/settings.php:153
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
 #: src/admin/menu.php:179 templates/admin/content.php:412
-#: templates/admin/panel-messages.php:62 templates/admin/settings.php:168
+#: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr "Painéis"
 
-#: src/admin/menu.php:186 templates/admin/settings.php:238
+#: src/admin/menu.php:186 templates/admin/settings.php:260
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
@@ -508,18 +508,18 @@ msgid "Deleted (#%d)"
 msgstr "Excluído (#%d)"
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:125
+#: src/admin/settings-page.php:124
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada com guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:131
+#: src/admin/settings-page.php:130
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada sem guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
-#: src/admin/settings-page.php:135
+#: src/admin/settings-page.php:134
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr "O sinal sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O sinal anterior foi mantido."
 
@@ -1257,7 +1257,7 @@ msgstr "A verificação de integridade do pacote de atualização (SHA-256) falh
 msgid "Copied"
 msgstr "Copiado"
 
-#: templates/admin/console.php:36 templates/admin/settings.php:258
+#: templates/admin/console.php:36 templates/admin/settings.php:280
 msgid "Copy"
 msgstr "Copiar"
 
@@ -2321,7 +2321,7 @@ msgstr "Sempre, abreviado"
 msgid "Never"
 msgstr "Nunca"
 
-#: templates/admin/panel.php:49 templates/admin/settings.php:110
+#: templates/admin/panel.php:49 templates/admin/settings.php:102
 msgid "The site's logo"
 msgstr "O logotipo do site"
 
@@ -2509,165 +2509,177 @@ msgstr "Controlado pelo Free Form Certificate: o WaitCast segue o Modo Escuro de
 msgid "The WaitCast screens of the WordPress admin. Auto follows the device's preference."
 msgstr "As telas do WaitCast na administração do WordPress. Automático segue a preferência do aparelho."
 
-#: templates/admin/settings.php:104 templates/admin/settings.php:116
+#: templates/admin/settings.php:103
+msgid "Custom"
+msgstr "Personalizado"
+
+#: templates/admin/settings.php:109 templates/admin/settings.php:141
 msgid "Logo"
 msgstr "Logotipo"
 
-#: templates/admin/settings.php:106
-msgid "The logo panels and issuers show. Choose one from the Media Library, or keep the site's logo: the theme's logo, or else the site icon."
-msgstr "O logotipo que os painéis e emissores mostram. Escolha um da Biblioteca de Mídia ou mantenha o logotipo do site: o logotipo do tema ou, na falta dele, o ícone do site."
+#: templates/admin/settings.php:112
+msgid "The logo panels and issuers show"
+msgstr "O logotipo que os painéis e emissores mostram"
 
-#: templates/admin/settings.php:110
+#: templates/admin/settings.php:121
+msgid "Switching keeps the custom image, so you can go back to it without choosing it again."
+msgstr "Trocar mantém a imagem personalizada, então dá para voltar a ela sem escolhê-la de novo."
+
+#: templates/admin/settings.php:128
 msgid "The site has no logo or icon: panels and issuers show none."
 msgstr "O site não tem logotipo nem ícone: painéis e emissores não mostram nenhum."
 
-#: templates/admin/settings.php:111 templates/admin/settings.php:218
+#: templates/admin/settings.php:128
+msgid "The theme's logo, or else the site icon."
+msgstr "O logotipo do tema ou, na falta dele, o ícone do site."
+
+#: templates/admin/settings.php:135
+msgid "No image chosen yet: panels and issuers keep the site's logo."
+msgstr "Nenhuma imagem escolhida ainda: painéis e emissores mantêm o logotipo do site."
+
+#: templates/admin/settings.php:136 templates/admin/settings.php:240
 msgid "An image from the Media Library"
 msgstr "Uma imagem da Biblioteca de Mídia"
 
-#: templates/admin/settings.php:116 templates/admin/settings.php:223
+#: templates/admin/settings.php:141 templates/admin/settings.php:245
 msgid "Use this image"
 msgstr "Usar esta imagem"
 
-#: templates/admin/settings.php:118 templates/admin/settings.php:225
+#: templates/admin/settings.php:143 templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
-#: templates/admin/settings.php:122
-msgid "Use the site's logo"
-msgstr "Usar o logotipo do site"
-
-#: templates/admin/settings.php:125
+#: templates/admin/settings.php:146
 msgid "A JPG, PNG or WebP. Panels and issuers read it when they load their page."
 msgstr "Um JPG, PNG ou WebP. Painéis e emissores o leem ao carregar sua página."
 
-#: templates/admin/settings.php:134
+#: templates/admin/settings.php:156
 msgid "Device health interval (seconds)"
 msgstr "Intervalo de saúde dos aparelhos (segundos)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:139
+#: templates/admin/settings.php:161
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr "De quanto em quanto tempo o \"visto por último\" de um aparelho é gravado. Um aparelho conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
-#: templates/admin/settings.php:144
+#: templates/admin/settings.php:166
 msgid "Tickets per minute per issuer"
 msgstr "Senhas por minuto por emissor"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:149
+#: templates/admin/settings.php:171
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:154
+#: templates/admin/settings.php:176
 msgid "Revoke a device not seen for (days)"
 msgstr "Revogar um aparelho sem contato há (dias)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:159
+#: templates/admin/settings.php:181
 #, php-format
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr "A rotina diária revoga um emissor ou painel que não se comunica com o site há esse número de dias, como se um gestor o tivesse revogado: um aparelho perdido ou furtado que foi desligado deixa de funcionar sem que ninguém precise lembrar. Pareá-lo de novo exige um novo código. Aumente o valor antes de um fechamento longo, como as férias escolares. De %1$d a %2$d."
 
-#: templates/admin/settings.php:174
+#: templates/admin/settings.php:196
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
-#: templates/admin/settings.php:176
+#: templates/admin/settings.php:198
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:182
+#: templates/admin/settings.php:204
 msgid "Panel voice"
 msgstr "Voz do painel"
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:187
+#: templates/admin/settings.php:209
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
 
-#: templates/admin/settings.php:191
+#: templates/admin/settings.php:213
 msgid "A call with a desk"
 msgstr "Chamada com guichê"
 
-#: templates/admin/settings.php:195
+#: templates/admin/settings.php:217
 msgid "A call without a desk"
 msgstr "Chamada sem guichê"
 
-#: templates/admin/settings.php:199
+#: templates/admin/settings.php:221
 msgid "Chime (address of an audio file)"
 msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
-#: templates/admin/settings.php:201
+#: templates/admin/settings.php:223
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
-#: templates/admin/settings.php:211 templates/admin/settings.php:223
+#: templates/admin/settings.php:233 templates/admin/settings.php:245
 msgid "Default post image"
 msgstr "Imagem padrão dos posts"
 
-#: templates/admin/settings.php:213
+#: templates/admin/settings.php:235
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr "Um post sem imagem destacada mostra esta imagem no painel. Escolha uma na Biblioteca de Mídia ou mantenha a imagem do plugin."
 
-#: templates/admin/settings.php:217
+#: templates/admin/settings.php:239
 msgid "The built-in image"
 msgstr "A imagem do plugin"
 
-#: templates/admin/settings.php:229
+#: templates/admin/settings.php:251
 msgid "Use the built-in image"
 msgstr "Usar a imagem do plugin"
 
-#: templates/admin/settings.php:232
+#: templates/admin/settings.php:254
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr "Um JPG, PNG ou WebP. A mudança chega aos painéis quando você salva."
 
-#: templates/admin/settings.php:251
+#: templates/admin/settings.php:273
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:252
+#: templates/admin/settings.php:274
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:253
+#: templates/admin/settings.php:275
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:262
+#: templates/admin/settings.php:284
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:267
+#: templates/admin/settings.php:289
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:272
+#: templates/admin/settings.php:294
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:278
+#: templates/admin/settings.php:300
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:284
+#: templates/admin/settings.php:306
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:288
+#: templates/admin/settings.php:310
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:301
+#: templates/admin/settings.php:323
 msgid "Save settings"
 msgstr "Salvar configurações"
 
@@ -3134,8 +3146,8 @@ msgid "General, Appearance: Dark Mode turns the WaitCast screens of the WordPres
 msgstr "Geral, Aparência: Modo Escuro deixa as telas do WaitCast na administração do WordPress escuras (Ligado), claras (Desligado) ou segue a preferência do aparelho (Automático). Com o Free Form Certificate ativo, o campo mostra Controlado pelo Free Form Certificate e o WaitCast segue o Modo Escuro definido em Configurações FFC → Geral, para os dois plugins ficarem iguais."
 
 #: templates/docs/settings.php:18
-msgid "General, Logo: the logo panels and issuers show. Choose an image picks a JPG, PNG or WebP from the Media Library; Use the site's logo goes back to the theme's logo, or else the site icon. With neither, panels and issuers show no logo. A panel or an issuer reads the logo when it loads its page."
-msgstr "Geral, Logotipo: o logotipo que os painéis e emissores mostram. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia; Usar o logotipo do site volta ao logotipo do tema ou, na falta dele, ao ícone do site. Sem nenhum dos dois, painéis e emissores não mostram logotipo. Um painel ou emissor lê o logotipo ao carregar sua página."
+msgid "General, Logo: the logo panels and issuers show. The site's logo is the theme's logo, or else the site icon; with neither, panels and issuers show no logo. Custom shows an image chosen with Choose an image, a JPG, PNG or WebP from the Media Library. Switching back to the site's logo keeps the custom image, so Custom brings it back without choosing it again. A panel or an issuer reads the logo when it loads its page."
+msgstr "Geral, Logotipo: o logotipo que os painéis e emissores mostram. O logotipo do site é o logotipo do tema ou, na falta dele, o ícone do site; sem nenhum dos dois, painéis e emissores não mostram logotipo. Personalizado mostra uma imagem escolhida em Escolher imagem, um JPG, PNG ou WebP da Biblioteca de Mídia. Voltar ao logotipo do site mantém a imagem personalizada, e Personalizado a traz de volta sem escolhê-la de novo. Um painel ou emissor lê o logotipo ao carregar sua página."
 
 #: templates/docs/settings.php:19
 msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device."
@@ -3369,6 +3381,15 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "The logo panels and issuers show. Choose one from the Media Library, or keep the site's logo: the theme's logo, or else the site icon."
+#~ msgstr "O logotipo que os painéis e emissores mostram. Escolha um da Biblioteca de Mídia ou mantenha o logotipo do site: o logotipo do tema ou, na falta dele, o ícone do site."
+
+#~ msgid "Use the site's logo"
+#~ msgstr "Usar o logotipo do site"
+
+#~ msgid "General, Logo: the logo panels and issuers show. Choose an image picks a JPG, PNG or WebP from the Media Library; Use the site's logo goes back to the theme's logo, or else the site icon. With neither, panels and issuers show no logo. A panel or an issuer reads the logo when it loads its page."
+#~ msgstr "Geral, Logotipo: o logotipo que os painéis e emissores mostram. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia; Usar o logotipo do site volta ao logotipo do tema ou, na falta dele, ao ícone do site. Sem nenhum dos dois, painéis e emissores não mostram logotipo. Um painel ou emissor lê o logotipo ao carregar sua página."
 
 #~ msgid "The issuer shows the site's logo (the theme's logo, or the site icon) beside the location. Where a booking source is set up, the first step also offers to read the booking's QR code, which fills in the person's details. The follow link is valid on the ticket's day only."
 #~ msgstr "O Emissor mostra o logotipo do site (o logotipo do tema ou o ícone do site) ao lado do local. Onde há uma origem de agendamentos, o primeiro passo também oferece ler o QR Code do agendamento, que preenche os dados da pessoa. O link de acompanhamento vale só no dia da senha."

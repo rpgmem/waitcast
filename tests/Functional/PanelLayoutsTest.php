@@ -184,6 +184,8 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		$chosen = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
 
 		Settings::update( array( 'logo' => $chosen ) );
+		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::logo(), 'A custom image waits for the custom source.' );
+		Settings::update( array( 'logo_source' => Settings::LOGO_CUSTOM ) );
 		self::assertSame( $chosen, Settings::logo() );
 		self::assertSame( wp_get_attachment_image_url( $chosen, 'medium' ), Page::logo() );
 		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::siteLogo(), 'The site\'s own logo stays what it was.' );

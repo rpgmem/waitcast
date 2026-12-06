@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 22:55+0000\n"
+"POT-Creation-Date: 2026-12-06 23:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -374,16 +374,16 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: src/admin/menu.php:172 templates/admin/settings.php:131
+#: src/admin/menu.php:172 templates/admin/settings.php:153
 msgid "Devices and issuing"
 msgstr ""
 
 #: src/admin/menu.php:179 templates/admin/content.php:412
-#: templates/admin/panel-messages.php:62 templates/admin/settings.php:168
+#: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr ""
 
-#: src/admin/menu.php:186 templates/admin/settings.php:238
+#: src/admin/menu.php:186 templates/admin/settings.php:260
 msgid "Encryption key"
 msgstr ""
 
@@ -510,18 +510,18 @@ msgid "Deleted (#%d)"
 msgstr ""
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:125
+#: src/admin/settings-page.php:124
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:131
+#: src/admin/settings-page.php:130
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:135
+#: src/admin/settings-page.php:134
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr ""
 
@@ -1259,7 +1259,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: templates/admin/console.php:36 templates/admin/settings.php:258
+#: templates/admin/console.php:36 templates/admin/settings.php:280
 msgid "Copy"
 msgstr ""
 
@@ -2323,7 +2323,7 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
-#: templates/admin/panel.php:49 templates/admin/settings.php:110
+#: templates/admin/panel.php:49 templates/admin/settings.php:102
 msgid "The site's logo"
 msgstr ""
 
@@ -2511,165 +2511,177 @@ msgstr ""
 msgid "The WaitCast screens of the WordPress admin. Auto follows the device's preference."
 msgstr ""
 
-#: templates/admin/settings.php:104 templates/admin/settings.php:116
+#: templates/admin/settings.php:103
+msgid "Custom"
+msgstr ""
+
+#: templates/admin/settings.php:109 templates/admin/settings.php:141
 msgid "Logo"
 msgstr ""
 
-#: templates/admin/settings.php:106
-msgid "The logo panels and issuers show. Choose one from the Media Library, or keep the site's logo: the theme's logo, or else the site icon."
+#: templates/admin/settings.php:112
+msgid "The logo panels and issuers show"
 msgstr ""
 
-#: templates/admin/settings.php:110
+#: templates/admin/settings.php:121
+msgid "Switching keeps the custom image, so you can go back to it without choosing it again."
+msgstr ""
+
+#: templates/admin/settings.php:128
 msgid "The site has no logo or icon: panels and issuers show none."
 msgstr ""
 
-#: templates/admin/settings.php:111 templates/admin/settings.php:218
+#: templates/admin/settings.php:128
+msgid "The theme's logo, or else the site icon."
+msgstr ""
+
+#: templates/admin/settings.php:135
+msgid "No image chosen yet: panels and issuers keep the site's logo."
+msgstr ""
+
+#: templates/admin/settings.php:136 templates/admin/settings.php:240
 msgid "An image from the Media Library"
 msgstr ""
 
-#: templates/admin/settings.php:116 templates/admin/settings.php:223
+#: templates/admin/settings.php:141 templates/admin/settings.php:245
 msgid "Use this image"
 msgstr ""
 
-#: templates/admin/settings.php:118 templates/admin/settings.php:225
+#: templates/admin/settings.php:143 templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr ""
 
-#: templates/admin/settings.php:122
-msgid "Use the site's logo"
-msgstr ""
-
-#: templates/admin/settings.php:125
+#: templates/admin/settings.php:146
 msgid "A JPG, PNG or WebP. Panels and issuers read it when they load their page."
 msgstr ""
 
-#: templates/admin/settings.php:134
+#: templates/admin/settings.php:156
 msgid "Device health interval (seconds)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:139
+#: templates/admin/settings.php:161
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:144
+#: templates/admin/settings.php:166
 msgid "Tickets per minute per issuer"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:149
+#: templates/admin/settings.php:171
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:154
+#: templates/admin/settings.php:176
 msgid "Revoke a device not seen for (days)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:159
+#: templates/admin/settings.php:181
 #, php-format
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:174
+#: templates/admin/settings.php:196
 msgid "Show names on panels"
 msgstr ""
 
-#: templates/admin/settings.php:176
+#: templates/admin/settings.php:198
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr ""
 
-#: templates/admin/settings.php:182
+#: templates/admin/settings.php:204
 msgid "Panel voice"
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:187
+#: templates/admin/settings.php:209
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr ""
 
-#: templates/admin/settings.php:191
+#: templates/admin/settings.php:213
 msgid "A call with a desk"
 msgstr ""
 
-#: templates/admin/settings.php:195
+#: templates/admin/settings.php:217
 msgid "A call without a desk"
 msgstr ""
 
-#: templates/admin/settings.php:199
+#: templates/admin/settings.php:221
 msgid "Chime (address of an audio file)"
 msgstr ""
 
-#: templates/admin/settings.php:201
+#: templates/admin/settings.php:223
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr ""
 
-#: templates/admin/settings.php:211 templates/admin/settings.php:223
+#: templates/admin/settings.php:233 templates/admin/settings.php:245
 msgid "Default post image"
 msgstr ""
 
-#: templates/admin/settings.php:213
+#: templates/admin/settings.php:235
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr ""
 
-#: templates/admin/settings.php:217
+#: templates/admin/settings.php:239
 msgid "The built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:229
+#: templates/admin/settings.php:251
 msgid "Use the built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:232
+#: templates/admin/settings.php:254
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr ""
 
-#: templates/admin/settings.php:251
+#: templates/admin/settings.php:273
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:252
+#: templates/admin/settings.php:274
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:253
+#: templates/admin/settings.php:275
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:262
+#: templates/admin/settings.php:284
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:267
+#: templates/admin/settings.php:289
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:272
+#: templates/admin/settings.php:294
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:278
+#: templates/admin/settings.php:300
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:284
+#: templates/admin/settings.php:306
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:288
+#: templates/admin/settings.php:310
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:301
+#: templates/admin/settings.php:323
 msgid "Save settings"
 msgstr ""
 
@@ -3136,7 +3148,7 @@ msgid "General, Appearance: Dark Mode turns the WaitCast screens of the WordPres
 msgstr ""
 
 #: templates/docs/settings.php:18
-msgid "General, Logo: the logo panels and issuers show. Choose an image picks a JPG, PNG or WebP from the Media Library; Use the site's logo goes back to the theme's logo, or else the site icon. With neither, panels and issuers show no logo. A panel or an issuer reads the logo when it loads its page."
+msgid "General, Logo: the logo panels and issuers show. The site's logo is the theme's logo, or else the site icon; with neither, panels and issuers show no logo. Custom shows an image chosen with Choose an image, a JPG, PNG or WebP from the Media Library. Switching back to the site's logo keeps the custom image, so Custom brings it back without choosing it again. A panel or an issuer reads the logo when it loads its page."
 msgstr ""
 
 #: templates/docs/settings.php:19

@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string}
  */
 final class Settings {
 
@@ -32,6 +32,21 @@ final class Settings {
 	 * Free Form Certificate's setting reads.
 	 */
 	public const DARK_MODES = array( 'off', 'on', 'auto' );
+
+	/**
+	 * Panels and issuers show the site's logo (#152).
+	 */
+	public const LOGO_SITE = 'site';
+
+	/**
+	 * Panels and issuers show the image chosen in WaitCast (#152).
+	 */
+	public const LOGO_CUSTOM = 'custom';
+
+	/**
+	 * Where the logo comes from, the site's first.
+	 */
+	public const LOGO_SOURCES = array( self::LOGO_SITE, self::LOGO_CUSTOM );
 
 	/**
 	 * Bounds of the device's "last seen" interval, in seconds.
@@ -71,6 +86,7 @@ final class Settings {
 			'post_image'    => 0,
 			'dark_mode'     => 'off',
 			'logo'          => 0,
+			'logo_source'   => self::LOGO_SITE,
 		);
 	}
 
@@ -113,6 +129,7 @@ final class Settings {
 			'post_image'    => self::image( $values['post_image'] ?? 0 ),
 			'dark_mode'     => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
 			'logo'          => self::image( $values['logo'] ?? 0 ),
+			'logo_source'   => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
 		);
 	}
 
@@ -184,11 +201,14 @@ final class Settings {
 	}
 
 	/**
-	 * The Media Library image panels and issuers show as the logo (#152), or 0
-	 * for the site's own: the theme's logo, then the site icon.
+	 * The Media Library image panels and issuers show as the logo (#152), or 0:
+	 * the custom image while the source is {@see self::LOGO_CUSTOM}. The site's
+	 * own (the theme's logo, then the site icon) shows otherwise, and the
+	 * custom image stays stored, so switching back needs no new choice.
 	 */
 	public static function logo(): int {
-		return self::all()['logo'];
+		$all = self::all();
+		return self::LOGO_CUSTOM === $all['logo_source'] ? $all['logo'] : 0;
 	}
 
 	/**

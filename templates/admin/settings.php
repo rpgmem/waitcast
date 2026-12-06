@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -95,34 +95,56 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 			</section>
 				<?php
 				$waitcast_site_logo = DevicePage::siteLogo();
+				$waitcast_custom    = Settings::LOGO_CUSTOM === $settings['logo_source'];
 				$waitcast_logo      = $settings['logo'] > 0 ? wp_get_attachment_image_url( $settings['logo'], 'medium' ) : false;
-				$waitcast_logo_src  = is_string( $waitcast_logo ) ? $waitcast_logo : $waitcast_site_logo;
+				$waitcast_logo_src  = is_string( $waitcast_logo ) ? $waitcast_logo : '';
+				$waitcast_sources   = array(
+					Settings::LOGO_SITE   => __( 'The site\'s logo', 'waitcast' ),
+					Settings::LOGO_CUSTOM => __( 'Custom', 'waitcast' ),
+				);
 				?>
-			<section class="wc-admin-card" data-wc-image-field="logo">
+			<section class="wc-admin-card" data-wc-panes>
 				<h2>
 					<?php echo Icons::svg( 'logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Logo', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'The logo panels and issuers show. Choose one from the Media Library, or keep the site\'s logo: the theme\'s logo, or else the site icon.', 'waitcast' ); ?></p>
-				<figure class="wc-admin-image is-logo">
-					<img src="<?php echo esc_url( $waitcast_logo_src ); ?>" alt="" data-wc-image-preview <?php echo '' === $waitcast_logo_src ? 'hidden' : ''; ?>>
-					<figcaption>
-						<span data-wc-image-label="fallback" <?php echo $settings['logo'] > 0 ? 'hidden' : ''; ?>><?php echo esc_html( '' === $waitcast_site_logo ? __( 'The site has no logo or icon: panels and issuers show none.', 'waitcast' ) : __( 'The site\'s logo', 'waitcast' ) ); ?></span>
-						<span data-wc-image-label="chosen" <?php echo $settings['logo'] > 0 ? '' : 'hidden'; ?>><?php esc_html_e( 'An image from the Media Library', 'waitcast' ); ?></span>
-					</figcaption>
-				</figure>
-				<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[logo]" value="<?php echo esc_attr( (string) $settings['logo'] ); ?>" data-wc-image-input>
-				<div class="wc-admin-actions">
-					<button type="button" class="wc-btn wc-btn-neutral" data-wc-image-choose data-wc-frame-title="<?php esc_attr_e( 'Logo', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Use this image', 'waitcast' ); ?>">
-						<?php echo Icons::svg( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Choose an image', 'waitcast' ); ?></span>
-					</button>
-					<button type="button" class="wc-btn wc-btn-caution" data-wc-image-reset <?php echo $settings['logo'] > 0 ? '' : 'hidden'; ?>>
-						<?php echo Icons::svg( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Use the site\'s logo', 'waitcast' ); ?></span>
-					</button>
+				<fieldset class="wc-admin-field">
+					<legend><?php esc_html_e( 'The logo panels and issuers show', 'waitcast' ); ?></legend>
+					<div class="wc-segmented">
+						<?php foreach ( $waitcast_sources as $waitcast_value => $waitcast_label ) : ?>
+						<label class="wc-segmented-option">
+							<input type="radio" name="<?php echo esc_attr( $waitcast_name ); ?>[logo_source]" value="<?php echo esc_attr( $waitcast_value ); ?>" <?php checked( $settings['logo_source'], $waitcast_value ); ?> data-wc-pane-switch>
+							<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
+						</label>
+						<?php endforeach; ?>
+					</div>
+					<p class="description"><?php esc_html_e( 'Switching keeps the custom image, so you can go back to it without choosing it again.', 'waitcast' ); ?></p>
+				</fieldset>
+				<div data-wc-pane="<?php echo esc_attr( Settings::LOGO_SITE ); ?>" <?php echo $waitcast_custom ? 'hidden' : ''; ?>>
+					<figure class="wc-admin-image is-logo">
+						<?php if ( '' !== $waitcast_site_logo ) : ?>
+						<img src="<?php echo esc_url( $waitcast_site_logo ); ?>" alt="">
+						<?php endif; ?>
+						<figcaption><?php echo esc_html( '' === $waitcast_site_logo ? __( 'The site has no logo or icon: panels and issuers show none.', 'waitcast' ) : __( 'The theme\'s logo, or else the site icon.', 'waitcast' ) ); ?></figcaption>
+					</figure>
 				</div>
-				<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. Panels and issuers read it when they load their page.', 'waitcast' ); ?></p>
+				<div data-wc-pane="<?php echo esc_attr( Settings::LOGO_CUSTOM ); ?>" data-wc-image-field="logo" <?php echo $waitcast_custom ? '' : 'hidden'; ?>>
+					<figure class="wc-admin-image is-logo">
+						<img src="<?php echo esc_url( $waitcast_logo_src ); ?>" alt="" data-wc-image-preview <?php echo '' === $waitcast_logo_src ? 'hidden' : ''; ?>>
+						<figcaption>
+							<span data-wc-image-label="fallback" <?php echo $settings['logo'] > 0 ? 'hidden' : ''; ?>><?php esc_html_e( 'No image chosen yet: panels and issuers keep the site\'s logo.', 'waitcast' ); ?></span>
+							<span data-wc-image-label="chosen" <?php echo $settings['logo'] > 0 ? '' : 'hidden'; ?>><?php esc_html_e( 'An image from the Media Library', 'waitcast' ); ?></span>
+						</figcaption>
+					</figure>
+					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[logo]" value="<?php echo esc_attr( (string) $settings['logo'] ); ?>" data-wc-image-input>
+					<div class="wc-admin-actions">
+						<button type="button" class="wc-btn wc-btn-neutral" data-wc-image-choose data-wc-frame-title="<?php esc_attr_e( 'Logo', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Use this image', 'waitcast' ); ?>">
+							<?php echo Icons::svg( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Choose an image', 'waitcast' ); ?></span>
+						</button>
+					</div>
+					<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. Panels and issuers read it when they load their page.', 'waitcast' ); ?></p>
+				</div>
 			</section>
 			<?php elseif ( SettingsPage::TAB_DEVICES === $tab ) : ?>
 			<section class="wc-admin-card">

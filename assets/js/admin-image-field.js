@@ -4,8 +4,11 @@
  * Media Library or goes back to its fallback. The choice is an attachment id
  * in a hidden field, saved with the form; the strings live in the template,
  * and each fallback's address comes from `waitcastImageFields`, by the card's
- * `data-wc-image-field`, never from the page's text. An empty fallback (a
- * site with no logo) hides the preview.
+ * `data-wc-image-field`, never from the page's text. An empty fallback hides
+ * the preview, and a card may have no reset button. A `[data-wc-panes]` card
+ * shows the `[data-wc-pane]` its ticked `[data-wc-pane-switch]` radio names,
+ * so the logo switches between the site's and the custom image, which stays
+ * stored.
  */
 ( function ( root ) {
 	'use strict';
@@ -39,7 +42,9 @@
 			input.value = String( id );
 			preview.src = src;
 			preview.hidden = '' === src;
-			reset.hidden = ! ( id > 0 );
+			if ( reset ) {
+				reset.hidden = ! ( id > 0 );
+			}
 			card.querySelector( '[data-wc-image-label="fallback"]' ).hidden = id > 0;
 			card.querySelector( '[data-wc-image-label="chosen"]' ).hidden = ! ( id > 0 );
 		}
@@ -77,9 +82,11 @@
 
 		choose.hidden = ! env.media;
 		choose.addEventListener( 'click', open );
-		reset.addEventListener( 'click', function () {
-			set( 0, '' );
-		} );
+		if ( reset ) {
+			reset.addEventListener( 'click', function () {
+				set( 0, '' );
+			} );
+		}
 
 		return { set: set, open: open, previewUrl: previewUrl };
 	}
@@ -103,10 +110,37 @@
 		} );
 	}
 
+	/**
+	 * Wire every card with panes: show the pane its ticked radio names.
+	 *
+	 * @param {Document} doc The document.
+	 * @return {number} How many cards were wired.
+	 */
+	function createPanes( doc ) {
+		var cards = doc.querySelectorAll( '[data-wc-panes]' );
+		Array.prototype.forEach.call( cards, function ( card ) {
+			var radios = card.querySelectorAll( '[data-wc-pane-switch]' );
+			var show = function () {
+				var ticked = card.querySelector( '[data-wc-pane-switch]:checked' );
+				var value = ticked ? ticked.value : '';
+				card.querySelectorAll( '[data-wc-pane]' ).forEach( function ( pane ) {
+					pane.hidden = pane.getAttribute( 'data-wc-pane' ) !== value;
+				} );
+			};
+			Array.prototype.forEach.call( radios, function ( radio ) {
+				radio.addEventListener( 'change', show );
+			} );
+			show();
+		} );
+		return cards.length;
+	}
+
 	if ( typeof module !== 'undefined' && module.exports ) {
-		module.exports = { createField: createField, createFields: createFields };
+		module.exports = { createField: createField, createFields: createFields, createPanes: createPanes };
 		return;
 	}
+
+	createPanes( root.document );
 
 	createFields( {
 		doc: root.document,
