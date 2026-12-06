@@ -17,6 +17,10 @@ use WP_Session_Tokens;
  * last until the end of that day in the site's timezone (#24), so a shift is
  * not cut short by the length of the sign-in, and End shift is what ends it.
  *
+ * A session the installed app opened (Site PWA marks it) is left to the
+ * app's own rule: the app holds more than the console, so choosing a desk
+ * neither marks it nor moves its end, and End shift does not sign it out.
+ *
  * The mark lives in the session's stored information, so every request made
  * with that cookie is known to be a console session of today. Security
  * plugins that sign every user out a fixed time after login are answered for
@@ -44,6 +48,13 @@ final class Session {
 	public const FORCED_LOGOUT = array( 'aios_get_last_login_time' );
 
 	/**
+	 * The key Site PWA puts in the stored information of a session the app
+	 * opened (`SitePwa\App\Sessions::MARK`), read by name so WaitCast never
+	 * needs the plugin.
+	 */
+	public const APP_MARK = 'site_pwa';
+
+	/**
 	 * Priority of the answers: last, so another filter cannot put the value
 	 * back.
 	 */
@@ -60,7 +71,8 @@ final class Session {
 
 	/**
 	 * Mark the current session as the console's for the moment's day, and
-	 * make it and its cookie last until the end of that day.
+	 * make it and its cookie last until the end of that day. A session the
+	 * app opened is left as it is.
 	 *
 	 * @param int $user The operator, who must be the current user.
 	 * @param int $now  The moment.
@@ -73,7 +85,7 @@ final class Session {
 		}
 		$manager = WP_Session_Tokens::get_instance( $user );
 		$session = $manager->get( $token );
-		if ( ! is_array( $session ) ) {
+		if ( ! is_array( $session ) || ! empty( $session[ self::APP_MARK ] ) ) {
 			return false;
 		}
 		$end                   = self::dayEnd( $now );
@@ -86,6 +98,14 @@ final class Session {
 		wp_set_auth_cookie( $user, true, is_ssl(), $token );
 		remove_filter( 'auth_cookie_expiration', $length, self::PRIORITY );
 		return true;
+	}
+
+	/**
+	 * Whether the current request carries a session the installed app opened.
+	 */
+	public static function fromApp(): bool {
+		$session = self::current();
+		return null !== $session && ! empty( $session[ self::APP_MARK ] );
 	}
 
 	/**

@@ -161,6 +161,37 @@ final class ConsoleSessionTest extends WP_UnitTestCase {
 		self::assertSame( Session::dayEnd( time() ), $this->stored()['expiration'] );
 	}
 
+	public function test_a_session_the_app_opened_is_left_to_the_app(): void {
+		$this->signIn( $this->operator );
+		$manager = WP_Session_Tokens::get_instance( $this->operator );
+		$session = $manager->get( $this->token );
+		self::assertIsArray( $session );
+		$expiration                  = $session['expiration'];
+		$session[ Session::APP_MARK ] = true;
+		$manager->update( $this->token, $session );
+
+		self::assertTrue( Session::fromApp() );
+		self::assertFalse( Session::keep( $this->operator, time() ) );
+		self::assertArrayNotHasKey( Session::MARK, $this->stored(), 'Not a console session.' );
+		self::assertSame( $expiration, $this->stored()['expiration'], 'The app\'s rule keeps its end.' );
+		self::assertSame( array(), $this->cookies );
+		self::assertNull( Session::until( time() ) );
+	}
+
+	public function test_a_desk_chosen_in_the_app_leaves_the_sign_in_alone(): void {
+		do_action( 'rest_api_init', rest_get_server() );
+		$this->signIn( $this->operator );
+		$expiration = $this->stored()['expiration'];
+		$request    = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/console/desk' );
+		$request->set_param( 'desk', $this->desk );
+		$request->set_param( 'app', true );
+		$response = rest_get_server()->dispatch( $request );
+		self::assertSame( 200, $response->get_status() );
+		self::assertNull( $response->get_data()['session_until'] );
+		self::assertSame( $expiration, $this->stored()['expiration'] );
+		self::assertSame( array(), $this->cookies );
+	}
+
 	public function test_a_refused_desk_leaves_the_session_alone(): void {
 		do_action( 'rest_api_init', rest_get_server() );
 		$other = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );

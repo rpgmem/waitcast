@@ -75,7 +75,18 @@ final class AppScreen {
 	 * The screen's markup; sign-in and End shift come back to the screen.
 	 */
 	public static function render(): string {
-		return Shortcode::markup( self::url() );
+		return Shortcode::markup( self::url(), true );
+	}
+
+	/**
+	 * Whether the request is a page of the installed app: the screen, or a
+	 * page the app shows in its frame, all under the app's path.
+	 */
+	public static function inApp(): bool {
+		$path = (string) wp_parse_url( self::url(), PHP_URL_PATH );
+		$base = substr( $path, 0, (int) strpos( $path, '/s/' ) + 1 );
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '';
+		return '' !== $uri && '' !== $base && str_starts_with( trailingslashit( $uri ), $base );
 	}
 
 	/**

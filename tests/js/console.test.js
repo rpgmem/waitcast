@@ -111,9 +111,9 @@ let location;
 let app;
 let clock;
 
-function start( answers ) {
+function start( answers, config ) {
 	fetch = vi.fn( () => answers.length > 1 ? answers.shift() : answers[ 0 ] );
-	app = createConsole( { root, config: CONFIG, fetch, now: () => clock, location } );
+	app = createConsole( { root, config: Object.assign( {}, CONFIG, config || {} ), fetch, now: () => clock, location } );
 	return app;
 }
 
@@ -237,7 +237,7 @@ describe( 'the console', () => {
 		buttons[ 0 ].querySelector( 'span' ).click();
 		await vi.waitFor( () => expect( el( '[data-wc-screen="work"]' ).hidden ).toBe( false ) );
 		expect( lastCall().url ).toBe( CONFIG.root + '/desk' );
-		expect( lastCall().body ).toEqual( { desk: 3 } );
+		expect( lastCall().body ).toEqual( { desk: 3, app: false } );
 	} );
 
 	it( 'says when no desk is set up', async () => {
@@ -435,6 +435,20 @@ describe( 'the console', () => {
 		await app.actions.end();
 		expect( lastCall().url ).toBe( CONFIG.root + '/release' );
 		expect( location.assign ).toHaveBeenCalledWith( CONFIG.logout );
+	} );
+
+	it( 'inside the app, releases the desk and keeps the sign-in', async () => {
+		const desks = [ { id: 3, label: 'Desk 3', location: 'Reception', taken: false } ];
+		start( [ reply( 200, state( { desk: null, desks } ) ), reply( 200, state() ), reply( 200, state( { desk: null, desks } ) ) ], { app: true, logout: '' } );
+		await app.refresh();
+		el( '[data-wc-desk]' ).click();
+		await vi.waitFor( () => expect( el( '[data-wc-screen="work"]' ).hidden ).toBe( false ) );
+		expect( lastCall().body.app ).toBe( true );
+
+		await app.actions.end();
+		expect( lastCall().url ).toBe( CONFIG.root + '/release' );
+		expect( location.assign ).not.toHaveBeenCalled();
+		expect( el( '[data-wc-screen="choose"]' ).hidden ).toBe( false );
 	} );
 
 	it( 'does not sign out when the release fails', async () => {

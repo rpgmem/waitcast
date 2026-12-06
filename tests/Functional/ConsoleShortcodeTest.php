@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
+use WaitCast\Console\AppScreen;
+use WaitCast\Console\Session;
 use WaitCast\Console\Shortcode;
 use WP_UnitTestCase;
 
@@ -13,6 +15,7 @@ use WP_UnitTestCase;
  * operator get, and that its assets load only for the operator.
  *
  * @covers \WaitCast\Console\Shortcode
+ * @covers \WaitCast\Console\AppScreen
  */
 final class ConsoleShortcodeTest extends WP_UnitTestCase {
 
@@ -60,6 +63,48 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 		self::assertSame( wp_create_nonce( 'wp_rest' ), $config['nonce'] );
 		self::assertStringContainsString( 'action=logout', $config['logout'] );
 		self::assertSame( Shortcode::strings(), $config['strings'] );
+	}
+
+	public function test_in_the_app_end_shift_keeps_the_sign_in(): void {
+		$user = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+		wp_set_current_user( $user );
+		// Each enqueue adds its configuration; the last one is what the page gets.
+		$config = static function (): array {
+			$data = (string) wp_scripts()->get_data( Shortcode::HANDLE, 'data' );
+			self::assertGreaterThan( 0, preg_match_all( '/var waitcastConsole = (\{.*?\});\n/s', $data . "\n", $match ) );
+			$values = json_decode( (string) end( $match[1] ), true );
+			self::assertIsArray( $values );
+			return $values;
+		};
+
+		Shortcode::enqueue( home_url( '/console/' ) );
+		self::assertSame( '', $config()['app'], 'and a false as empty.' );
+
+		$uri                    = $_SERVER['REQUEST_URI'] ?? null;
+		$_SERVER['REQUEST_URI'] = '/app/?p=12';
+		try {
+			self::assertTrue( AppScreen::inApp() );
+			Shortcode::enqueue( home_url( '/console/' ) );
+			self::assertSame( '', $config()['logout'], 'A page the app shows.' );
+			self::assertSame( '1', $config()['app'] );
+			$_SERVER['REQUEST_URI'] = '/application/';
+			self::assertFalse( AppScreen::inApp() );
+		} finally {
+			$_SERVER['REQUEST_URI'] = $uri;
+		}
+
+		$token                       = \WP_Session_Tokens::get_instance( $user )->create( time() + HOUR_IN_SECONDS );
+		$_COOKIE[ LOGGED_IN_COOKIE ] = wp_generate_auth_cookie( $user, time() + HOUR_IN_SECONDS, 'logged_in', $token );
+		$manager                     = \WP_Session_Tokens::get_instance( $user );
+		$session                     = (array) $manager->get( $token );
+		$session[ Session::APP_MARK ] = true;
+		$manager->update( $token, $session );
+		try {
+			Shortcode::enqueue( home_url( '/console/' ) );
+			self::assertSame( '', $config()['logout'], 'A session the app opened.' );
+		} finally {
+			unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
+		}
 	}
 
 	public function test_a_manage_options_holder_gets_the_console(): void {

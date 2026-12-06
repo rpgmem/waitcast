@@ -109,7 +109,7 @@ final class ConsoleAppScreenTest extends WP_UnitTestCase {
 		self::assertSame( array(), $registry ? $screens->added : array(), 'nothing registered' );
 	}
 
-	public function test_the_screen_draws_the_console_with_end_shift_back_to_it(): void {
+	public function test_the_screen_draws_the_console_and_end_shift_keeps_the_sign_in(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
 		$html = AppScreen::render();
 		self::assertStringContainsString( 'data-wc-console="root"', $html );
@@ -119,7 +119,8 @@ final class ConsoleAppScreenTest extends WP_UnitTestCase {
 		self::assertSame( 1, preg_match( '/var waitcastConsole = (\{.*\});/s', $data, $match ) );
 		$config = json_decode( $match[1], true );
 		self::assertIsArray( $config );
-		self::assertStringContainsString( 'redirect_to=' . rawurlencode( home_url( '/app/s/waitcast-console/' ) ), (string) $config['logout'] );
+		self::assertSame( '', $config['logout'], 'End shift keeps the app\'s sign-in.' );
+		self::assertSame( '1', $config['app'], 'wp_localize_script() writes a true as "1".' );
 	}
 
 	public function test_a_user_without_the_role_is_told_inside_the_screen(): void {
