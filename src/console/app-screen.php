@@ -45,6 +45,10 @@ final class AppScreen {
 	/**
 	 * Register the screen on a registry that speaks contract version 1.
 	 *
+	 * It sits in More's Operator group (#136), beside the other screens for
+	 * work done for others, because the bottom bar's few slots belong to what
+	 * every user of the app uses.
+	 *
 	 * @param mixed $screens The app's registry, with `add( string $id, array $args )`.
 	 * @param mixed $api     The contract version.
 	 */
@@ -55,9 +59,11 @@ final class AppScreen {
 		$screens->add(
 			self::ID,
 			array(
-				'label'      => __( 'Console', 'waitcast' ),
+				'label'      => __( 'WaitCast console', 'waitcast' ),
 				'icon'       => 'megaphone',
-				'place'      => 'nav',
+				'place'      => 'more',
+				'section'    => 'operator',
+				'subtitle'   => __( 'Call tickets at your desk', 'waitcast' ),
 				'capability' => Roles::CALL,
 				'position'   => 20,
 				'render'     => array( self::class, 'render' ),
