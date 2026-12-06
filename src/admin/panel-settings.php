@@ -140,7 +140,7 @@ final class PanelSettings {
 	public static function layouts(): array {
 		$named   = array(
 			'a' => __( 'A: the tickets in a strip beside the content', 'waitcast' ),
-			'b' => __( 'B: a call takes the whole screen for a moment', 'waitcast' ),
+			'b' => __( 'B: a call takes the content\'s place for a moment', 'waitcast' ),
 			'c' => __( 'C: a call shows over the content', 'waitcast' ),
 			'd' => __( 'D: content only, no tickets', 'waitcast' ),
 		);

@@ -10,7 +10,8 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="t" data-waitcast-if="ticket">{{ticket}}</span>
 	<span class="n" data-waitcast-if="name">{{name}}</span>
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
-	<span class="s" data-waitcast-if="service">{{service}}</span>
+	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
+	<span class="r" data-waitcast-if="ticket">Back</span>
 	<span class="w" data-waitcast-unless="ticket">Waiting for the first call</span>
 </section>`;
 const QUEUE = `${ CALL }
@@ -19,6 +20,7 @@ const QUEUE = `${ CALL }
 	<span>Next</span>
 	<ol data-waitcast-list><li data-waitcast-item><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
 	<span data-waitcast-panel="more">+{{more}} waiting</span>
+	<span class="count" data-waitcast-if="waiting">Waiting: {{general}} general · {{priority}} priority</span>
 </section>
 <div data-waitcast-panel="offline" hidden>No connection</div>`;
 const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-media hidden></div><div data-waitcast-panel="playlist" hidden></div>';
@@ -55,10 +57,11 @@ function board( extra ) {
 		day: '2026-12-06',
 		location: 'Centro',
 		config: options(),
-		current: { key: '7-100', code: 'A023', counter: 'Guichê 2', service: 'Matrícula', name: null },
+		current: { key: '7-100', code: 'A023', counter: 'Guichê 2', kind: 'Priority', service: 'Matrícula', name: null },
 		previous: { key: '6-90', code: 'A022', counter: 'Guichê 1', service: 'Matrícula', name: null },
 		next: [ { code: 'A024', service: 'Matrícula' }, { code: 'P003', service: 'Declarações' } ],
 		more: 4,
+		waiting: { total: 6, general: 4, priority: 2 },
 	}, extra || {} );
 }
 
@@ -138,6 +141,9 @@ describe( 'the panel', () => {
 		expect( call.querySelector( '.c' ).textContent ).toBe( 'Guichê 2' );
 		expect( call.querySelector( '.n' ).hidden ).toBe( true );
 		expect( call.querySelector( '.w' ).hidden ).toBe( true );
+		expect( call.querySelector( '.s' ).textContent ).toBe( 'Priority · Matrícula' );
+		expect( call.querySelector( '.r' ).hidden ).toBe( false );
+		expect( root().style.getPropertyValue( '--wc-p-hold' ) ).toBe( ( CALL_HOLD / 1000 ) + 's' );
 
 		expect( q( '[data-waitcast-panel="previous"] .t' ).textContent ).toBe( 'A022' );
 		const items = document.querySelectorAll( '[data-waitcast-item]' );
@@ -145,6 +151,8 @@ describe( 'the panel', () => {
 		expect( items[ 1 ].querySelector( '.s' ).textContent ).toBe( 'Declarações' );
 		expect( q( '[data-waitcast-panel="more"]' ).textContent ).toBe( '+4 waiting' );
 		expect( q( '[data-waitcast-panel="more"]' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="next"] .count' ).textContent ).toBe( 'Waiting: 4 general · 2 priority' );
+		expect( q( '[data-waitcast-panel="next"] .count' ).hidden ).toBe( false );
 		expect( q( '[data-waitcast-panel="content"] .p' ).textContent ).toBe( 'Centro' );
 		expect( q( '[data-waitcast-panel="playlist"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="logo"] span' ).textContent ).toBe( 'Escola' );
@@ -189,8 +197,11 @@ describe( 'the panel', () => {
 	} );
 
 	it( 'says it waits for the first call, and hides what is empty', async () => {
-		device.answers.push( ok( board( { current: null, previous: null, next: [], more: 0 } ) ) );
+		device.answers.push( ok( board( { current: null, previous: null, next: [], more: 0, waiting: { total: 0, general: 0, priority: 0 } } ) ) );
 		await panel.start();
+
+		expect( q( '[data-waitcast-panel="next"] .count' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .r' ).hidden ).toBe( true );
 
 		expect( q( '[data-waitcast-panel="call"] .w' ).hidden ).toBe( false );
 		expect( q( '[data-waitcast-panel="call"] .t' ).hidden ).toBe( true );
@@ -205,6 +216,10 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( false );
 		expect( document.querySelectorAll( '[data-waitcast-item]' ) ).toHaveLength( 0 );
 		expect( q( '[data-waitcast-panel="more"]' ).textContent ).toBe( '+2 waiting' );
+
+		// A board without counts (a cached answer from before them): the line hides.
+		panel.draw( board( { next: [], more: 2, waiting: undefined } ) );
+		expect( q( '[data-waitcast-panel="next"] .count' ).hidden ).toBe( true );
 	} );
 
 	it( 'shows the logo picture, and hides the logo and the clock when the panel says so', async () => {
@@ -258,6 +273,16 @@ describe( 'the panel', () => {
 		device.answers.push( ok( board( { current: { key: '8-150', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v4"' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY * 6 );
 		expect( heard ).toHaveBeenCalledTimes( 2 );
+
+		// A new call while one holds restarts the hold.
+		await vi.advanceTimersByTimeAsync( CALL_HOLD - POLL_EVERY );
+		device.answers.push( ok( board( { current: { key: '9-200', code: 'P004', counter: 'Guichê 2', kind: 'Priority', service: 'Matrícula', name: null } } ), '"v5"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( heard ).toHaveBeenCalledTimes( 3 );
+		await vi.advanceTimersByTimeAsync( CALL_HOLD - POLL_EVERY );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
 		document.removeEventListener( 'waitcast:call', heard );
 	} );
 
