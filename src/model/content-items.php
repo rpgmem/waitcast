@@ -37,7 +37,10 @@ use WP_Error;
  * what the card shows besides the title and the QR: SHOW_EXCERPT (on by
  * default), SHOW_DATE and SHOW_CATEGORY. `duration` is each post's time.
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_categories: string, post_show: int}
+ * A page's `card_image` is the Media Library image its card shows in place of
+ * the page's own picture (#154), NULL for the page's; only a page takes one.
+ *
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_categories: string, post_show: int, card_image: int|null}
  */
 final class ContentItems extends TableRepository {
 
@@ -149,6 +152,11 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::SHOW_EXCERPT | self::SHOW_DATE | self::SHOW_CATEGORY ),
 			'default' => self::SHOW_EXCERPT,
 		),
+		'card_image'      => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
 	);
 
 	/**
@@ -243,6 +251,9 @@ final class ContentItems extends TableRepository {
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
 		$posts = self::KIND_POST === $row['kind'];
+		if ( null !== $row['card_image'] && ( self::KIND_PAGE !== $row['kind'] || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
+			return self::invalid( 'card_image' );
+		}
 		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );
 		}

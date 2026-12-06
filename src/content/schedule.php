@@ -226,14 +226,7 @@ final class Schedule {
 	private static function card( array $item, array $preview, array $window ): array {
 		$address = Posts::address( $item['url'] );
 		$host    = (string) wp_parse_url( $item['url'], PHP_URL_HOST );
-		$sources = null === $preview['image'] ? Posts::defaultSources() : array(
-			array(
-				'url'    => PagePreview::imageUrl( $preview['image']['file'] ),
-				'width'  => $preview['image']['width'],
-				'height' => $preview['image']['height'],
-				'bytes'  => $preview['image']['bytes'],
-			),
-		);
+		$sources = self::cardSources( $item, $preview );
 		$largest = end( $sources );
 		$card    = array(
 			'title'    => '' === $preview['title'] ? $address : $preview['title'],
@@ -262,5 +255,37 @@ final class Schedule {
 			$entry['sources'] = $sources;
 		}
 		return $entry;
+	}
+
+	/**
+	 * The versions of a card's picture: the image the manager chose or
+	 * captured for it (#154) while it still passes as an image, else the
+	 * page's own picture copied to this site, else the default post image.
+	 *
+	 * @param array<string, mixed> $item    The item.
+	 * @param array<string, mixed> $preview The page's preview.
+	 * @phpstan-param Item $item
+	 * @phpstan-param Preview $preview
+	 * @return list<array{url: string, width: int, height: int, bytes: int}>
+	 */
+	private static function cardSources( array $item, array $preview ): array {
+		$chosen = (int) $item['card_image'];
+		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
+			$sources = Media::sources( $chosen );
+			if ( array() !== $sources ) {
+				return $sources;
+			}
+		}
+		if ( null === $preview['image'] ) {
+			return Posts::defaultSources();
+		}
+		return array(
+			array(
+				'url'    => PagePreview::imageUrl( $preview['image']['file'] ),
+				'width'  => $preview['image']['width'],
+				'height' => $preview['image']['height'],
+				'bytes'  => $preview['image']['bytes'],
+			),
+		);
 	}
 }
