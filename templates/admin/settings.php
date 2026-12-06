@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings → WaitCast.
+ * WaitCast → Settings.
  *
  * Printed by Admin\SettingsPage::render(), which hands it `$settings` (the
  * stored settings) and `$status` (where the encryption secret comes from).
@@ -35,6 +35,12 @@ $waitcast_voice = Voice::phrases();
 		<?php echo Icons::svg( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'WaitCast settings', 'waitcast' ); ?></span>
 	</h1>
+	<?php
+	// Outside WordPress's Settings menu, the Settings API's notices ("Settings
+	// saved." and the refusals of SettingsPage::sanitize()) are the screen's
+	// to print (#64).
+	settings_errors();
+	?>
 
 	<div class="wc-admin-layout">
 		<div class="wc-admin-main">

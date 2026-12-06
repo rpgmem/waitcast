@@ -62,14 +62,13 @@ final class DocumentationTest extends WP_UnitTestCase {
 		ReportsPage::menu();
 		LocationsPage::menu();
 		DevicesPage::menu();
+		SettingsPage::menu(); // Priority 12, before Documentation's 13.
 		Documentation::menu();
-		SettingsPage::menu();
 
 		$screens = array_column( $submenu[ ContentPage::SLUG ] ?? array(), 2 );
 		self::assertGreaterThanOrEqual( 5, count( $screens ), 'the scan read the WaitCast menu' );
 		self::assertSame( Documentation::SLUG, end( $screens ), 'Documentation is the menu\'s last entry' );
-		self::assertContains( SettingsPage::SLUG, array_column( $submenu['options-general.php'] ?? array(), 2 ) );
-		$screens[] = SettingsPage::SLUG;
+		self::assertContains( SettingsPage::SLUG, $screens, 'Settings is in the WaitCast menu' );
 
 		$documented = array_filter( array_column( Documentation::topics(), 'screen' ) );
 		foreach ( $screens as $screen ) {
@@ -155,10 +154,10 @@ final class DocumentationTest extends WP_UnitTestCase {
 		self::assertSame( '', Documentation::link( SettingsPage::SLUG ), 'a manager cannot open Settings' );
 		self::assertSame( '', Documentation::link( 'unknown' ) );
 		self::assertStringContainsString( 'page=' . DevicesPage::SLUG, Documentation::link( DevicesPage::SLUG ) );
-		self::assertStringNotContainsString( 'options-general.php', $this->render() );
+		self::assertStringNotContainsString( 'page=' . SettingsPage::SLUG . '"', $this->render() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		self::assertStringContainsString( 'options-general.php?page=' . SettingsPage::SLUG, $this->render() );
+		self::assertStringContainsString( 'admin.php?page=' . SettingsPage::SLUG . '"', $this->render() );
 	}
 
 	public function test_an_operator_is_refused(): void {
