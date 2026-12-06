@@ -12,8 +12,11 @@
         </testsuite>
     </testsuites>
     <coverage processUncoveredFiles="false">
+        <!-- waitcast.php is left out: both suites load it before the driver
+             starts, so its lines could never count. BootTest proves the
+             plugin boots from it, and AutoloaderTest that its autoloader
+             finds every class. -->
         <include>
-            <file>waitcast.php</file>
             <directory suffix=".php">src</directory>
         </include>
     </coverage>
