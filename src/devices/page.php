@@ -190,8 +190,10 @@ final class Page {
 			)
 		);
 		// The content player (#34) takes the stage the panel hands over and
-		// reads the site's timezone from `waitcastPanel`.
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// reads the site's timezone from `waitcastPanel`; a post's card (#100)
+		// draws its code through the QR script.
+		Qr::register();
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears.
 		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
 		wp_localize_script(

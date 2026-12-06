@@ -1,0 +1,291 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Content\Media;
+use WaitCast\Content\Posts;
+use WaitCast\Content\Schedule;
+use WaitCast\Devices\Pairing;
+use WaitCast\Model\ContentItems;
+use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Panel\Layouts;
+use WaitCast\Rest\DevicesController;
+use WP_Error;
+use WP_REST_Request;
+use WP_UnitTestCase;
+
+/**
+ * The site's posts on a panel (#100): the posts item's rules, the entries
+ * the manifest expands it into, and the card's template.
+ *
+ * @covers \WaitCast\Content\Posts
+ * @covers \WaitCast\Content\Schedule
+ * @covers \WaitCast\Model\ContentItems
+ * @covers \WaitCast\Rest\ContentController
+ * @covers \WaitCast\Panel\Layouts
+ */
+final class PostsTest extends WP_UnitTestCase {
+
+	private const MONDAY = '2026-12-07';
+
+	private int $location;
+	private int $panel;
+	private int $news;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		remove_all_filters( 'pre_get_shortlink' );
+		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$pairing        = Pairing::create( Devices::KIND_PANEL, $this->location, 'Screen', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		$this->panel = (int) $claim['device']['id'];
+		$this->news  = self::factory()->category->create( array( 'name' => 'News &amp; events' ) );
+	}
+
+	/**
+	 * A published post, a day older per step back.
+	 *
+	 * @param array<string, mixed> $data Post fields.
+	 */
+	private function post( int $days_ago, array $data = array() ): int {
+		return self::factory()->post->create(
+			array_merge(
+				array(
+					'post_title'   => 'Post ' . $days_ago,
+					'post_excerpt' => 'Short <b>summary</b> &amp; more.',
+					'post_date'    => gmdate( 'Y-m-d H:i:s', time() - $days_ago * DAY_IN_SECONDS ),
+				),
+				$data
+			)
+		);
+	}
+
+	/**
+	 * Add a posts item.
+	 *
+	 * @param array<string, mixed> $data Columns.
+	 * @return int|WP_Error
+	 */
+	private function item( array $data ): int|WP_Error {
+		return ContentItems::insert( array_merge( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_POST ), $data ) );
+	}
+
+	/**
+	 * Today's visual entries for the panel.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function entries(): array {
+		return Schedule::manifest( (array) Devices::find( $this->panel ), self::MONDAY )['items'];
+	}
+
+	public function test_a_posts_item_names_one_post_or_a_count(): void {
+		$post = $this->post( 1 );
+		self::assertIsInt( $this->item( array( 'post_id' => $post ) ) );
+		self::assertIsInt( $this->item( array( 'post_count' => 10, 'post_categories' => (string) $this->news ) ) );
+		self::assertIsInt( $this->item( array( 'post_id' => self::factory()->post->create( array( 'post_type' => 'page' ) ) ) ), 'A page can be chosen too.' );
+
+		$draft    = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		$secret   = $this->post( 1, array( 'post_password' => 'fake-secret' ) );
+		$refusals = array(
+			'post_id'         => array(
+				array( 'post_id' => $draft ),
+				array( 'post_id' => $secret ),
+				array( 'post_id' => 999999 ),
+				array( 'post_id' => self::factory()->attachment->create() ),
+				array( 'post_id' => $post, 'post_count' => 2 ),
+			),
+			'post_count'      => array(
+				array(),
+				array( 'post_count' => 11 ),
+			),
+			'post_categories' => array(
+				array( 'post_count' => 2, 'post_categories' => '999999' ),
+				array( 'post_count' => 2, 'post_categories' => 'news' ),
+			),
+			'attachment_id'   => array(
+				array( 'post_count' => 2, 'url' => 'https://example.org/' ),
+			),
+			'post_show'       => array(
+				array( 'post_count' => 2, 'post_show' => 8 ),
+			),
+		);
+		foreach ( $refusals as $field => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = $this->item( $case );
+				self::assertWPError( $error, $field . ' ' . wp_json_encode( $case ) );
+				self::assertSame( $field, $error->get_error_data()['column'] ?? '', wp_json_encode( $case ) );
+			}
+		}
+
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$wrong = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $image, 'post_count' => 2 ) );
+		self::assertWPError( $wrong, 'Another kind carries no post fields.' );
+	}
+
+	public function test_the_latest_posts_of_a_category_play_newest_first(): void {
+		$old    = $this->post( 3, array( 'post_category' => array( $this->news ) ) );
+		$new    = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
+		$middle = $this->post( 2, array( 'post_category' => array( $this->news ) ) );
+		$this->post( 0 );
+		$this->post( 0, array( 'post_category' => array( $this->news ), 'post_status' => 'draft' ) );
+		$this->post( 0, array( 'post_category' => array( $this->news ), 'post_password' => 'fake-secret' ) );
+		$item = $this->item( array( 'post_count' => 2, 'post_categories' => (string) $this->news, 'duration' => 20, 'time_from' => '08:00:00', 'time_to' => '12:00:00' ) );
+		self::assertIsInt( $item );
+
+		$entries = $this->entries();
+		self::assertSame( array( $new, $middle ), array_column( $entries, 'post' ) );
+		self::assertSame( array( $item, $item ), array_column( $entries, 'id' ) );
+		self::assertSame( array( 0, 1 ), array_column( array_column( $entries, 'card' ), 'index' ) );
+		self::assertSame( array( 2, 2 ), array_column( array_column( $entries, 'card' ), 'count' ) );
+		self::assertSame( 20, $entries[0]['seconds'] );
+		self::assertSame( '08:00', $entries[0]['from'] );
+		self::assertSame( '12:00', $entries[0]['to'] );
+		self::assertNotContains( $old, array_column( $entries, 'post' ) );
+
+		$all = $this->item( array( 'post_count' => 10 ) );
+		self::assertIsInt( $all );
+		self::assertCount( 6, $this->entries(), 'Without categories, every published post without a password: 4 more.' );
+	}
+
+	public function test_the_card_shows_what_the_item_asks_for(): void {
+		$post = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
+		$this->item( array( 'post_id' => $post ) );
+		$card = $this->entries()[0]['card'];
+		self::assertSame( 'Post 1', $card['title'] );
+		self::assertSame( 'Short summary & more.', $card['excerpt'], 'Plain text, entities read.' );
+		self::assertNull( $card['date'], 'Off by default.' );
+		self::assertNull( $card['category'], 'Off by default.' );
+		self::assertSame( Media::POST_SECONDS, $this->entries()[0]['seconds'] );
+
+		ContentItems::update( (int) $this->entries()[0]['id'], array( 'post_show' => ContentItems::SHOW_DATE | ContentItems::SHOW_CATEGORY ) );
+		$card = $this->entries()[0]['card'];
+		self::assertNull( $card['excerpt'] );
+		self::assertSame( 'News & events', $card['category'] );
+		self::assertSame( wp_date( (string) get_option( 'date_format' ), (int) get_post_timestamp( $post ) ), $card['date'] );
+
+		$bare = $this->post( 1, array( 'post_excerpt' => '', 'post_content' => '' ) );
+		self::assertNull( Posts::entries( array( 'id' => 1, 'post_id' => $bare, 'post_count' => 0, 'post_categories' => '', 'post_show' => ContentItems::SHOW_EXCERPT, 'kind' => 'post', 'duration' => null ) + $this->blank(), array( 'from' => null, 'to' => null ) )[0]['card']['excerpt'], 'No excerpt, nothing to show.' );
+	}
+
+	/**
+	 * The other columns of an item, empty.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function blank(): array {
+		return array(
+			'location_id'   => $this->location,
+			'attachment_id' => null,
+			'url'           => '',
+			'position'      => 0,
+			'reload'        => 0,
+			'starts_on'     => null,
+			'ends_on'       => null,
+			'weekdays'      => 127,
+			'time_from'     => null,
+			'time_to'       => null,
+			'panels'        => '',
+		);
+	}
+
+	public function test_the_address_is_the_short_link(): void {
+		$post = $this->post( 1 );
+		$this->item( array( 'post_id' => $post ) );
+		$card = $this->entries()[0]['card'];
+		self::assertSame( wp_get_shortlink( $post ), $card['link'], "WordPress's own ?p= address." );
+		self::assertSame( Posts::address( wp_get_shortlink( $post ) ), $card['address'] );
+
+		add_filter( 'pre_get_shortlink', static fn(): string => 'https://www.esc.test/f7Kq2/' );
+		$card = $this->entries()[0]['card'];
+		self::assertSame( 'https://www.esc.test/f7Kq2/', $card['link'], "A shortener's address wins." );
+		self::assertSame( 'esc.test/f7Kq2', $card['address'] );
+
+		remove_all_filters( 'pre_get_shortlink' );
+		add_filter( 'pre_get_shortlink', static fn(): string => '' );
+		add_filter( 'get_shortlink', '__return_empty_string' );
+		self::assertSame( get_permalink( $post ), $this->entries()[0]['card']['link'], 'Without a short link, the permalink.' );
+		remove_all_filters( 'get_shortlink' );
+	}
+
+	public function test_the_image_is_the_featured_image_and_a_post_without_one_shows_text(): void {
+		$with  = $this->post( 1 );
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg', $with );
+		set_post_thumbnail( $with, $image );
+		$without = $this->post( 2 );
+		$this->item( array( 'post_count' => 2 ) );
+
+		[ $first, $second ] = $this->entries();
+		self::assertSame( Media::sources( $image ), $first['sources'] );
+		self::assertSame( end( $first['sources'] )['url'], $first['url'] );
+		self::assertGreaterThan( 0, $first['bytes'] );
+		self::assertSame( $without, $second['post'] );
+		self::assertSame( '', $second['url'] );
+		self::assertSame( 0, $second['bytes'] );
+		self::assertArrayNotHasKey( 'sources', $second );
+
+		$before = $first['version'];
+		wp_update_post( array( 'ID' => $with, 'post_title' => 'Edited', 'post_modified_gmt' => '2030-01-01 00:00:00' ) );
+		global $wpdb;
+		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2030-01-01 00:00:00' ), array( 'ID' => $with ) );
+		clean_post_cache( $with );
+		self::assertNotSame( $before, $this->entries()[0]['version'], 'An edited post is a new version.' );
+	}
+
+	public function test_a_post_that_can_no_longer_show_leaves_the_manifest(): void {
+		$post = $this->post( 1 );
+		$this->item( array( 'post_id' => $post ) );
+		self::assertCount( 1, $this->entries() );
+		wp_update_post( array( 'ID' => $post, 'post_status' => 'draft' ) );
+		self::assertSame( array(), $this->entries() );
+		self::assertSame( array(), Schedule::manifest( (array) Devices::find( $this->panel ), self::MONDAY )['music'] );
+	}
+
+	public function test_a_manager_adds_a_posts_item_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		do_action( 'rest_api_init', rest_get_server() );
+		$request = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/content' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			(string) wp_json_encode(
+				array(
+					'location_id'     => $this->location,
+					'kind'            => 'post',
+					'post_id'         => '',
+					'post_count'      => 3,
+					'post_categories' => array( $this->news ),
+					'post_show'       => 7,
+				)
+			)
+		);
+		$answer = rest_do_request( $request );
+		self::assertSame( 201, $answer->get_status(), wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( (string) $this->news, $data['post_categories'] );
+		self::assertNull( $data['post_id'] );
+		self::assertSame( 'The latest 3 posts', $data['title'] );
+
+		$post = $this->post( 1, array( 'post_title' => 'Open &amp; day' ) );
+		$this->item( array( 'post_id' => $post ) );
+		$list = new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/content' );
+		$list->set_query_params( array( 'location_id' => $this->location ) );
+		$data = rest_do_request( $list )->get_data();
+		self::assertContains( 'Open & day', array_column( $data['items'] ?? $data, 'title' ), (string) wp_json_encode( $data ) );
+	}
+
+	public function test_the_card_template_holds_its_strings(): void {
+		$html = Layouts::templates();
+		self::assertStringContainsString( '<template data-waitcast-post>', $html );
+		foreach ( array( 'image', 'meta', 'category', 'date', 'title', 'excerpt', 'qr', 'address', 'dots' ) as $part ) {
+			self::assertStringContainsString( 'data-wc-post="' . $part . '"', $html );
+		}
+		self::assertStringContainsString( 'Read on your phone', $html );
+	}
+}

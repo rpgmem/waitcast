@@ -131,7 +131,7 @@ function setup( options ) {
 	const env = win( caches );
 	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ) };
 	const fetch = vi.fn( opts.fetch || ( async () => ( { ok: true } ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -262,6 +262,136 @@ describe( 'the version of an image', () => {
 		await content.start();
 		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( SOURCES[ 0 ].url );
 		content.stop();
+	} );
+} );
+
+const POST_TEMPLATE = '<template data-waitcast-post><article class="wc-post">'
+	+ '<div class="wc-post-image" data-wc-post="image"></div><div class="wc-post-body">'
+	+ '<p class="wc-post-meta" data-wc-post="meta"><span data-wc-post="category"></span><span data-wc-post="date"></span></p>'
+	+ '<h2 data-wc-post="title"></h2><p data-wc-post="excerpt"></p>'
+	+ '<div><div data-wc-post="qr"></div><div><strong>Read on your phone</strong><span data-wc-post="address"></span></div>'
+	+ '<ol data-wc-post="dots"></ol></div></div></article></template>';
+
+function postEntry( id, post, card, extra ) {
+	return entry( id, 'post', Object.assign( {
+		post,
+		url: '',
+		bytes: 0,
+		seconds: 15,
+		version: 'p' + post,
+		title: 'Post ' + post,
+		card: Object.assign( { title: 'Post ' + post, excerpt: 'A summary', date: null, category: null, link: 'https://esc.test/' + post, address: 'esc.test/' + post, index: 0, count: 1 }, card || {} ),
+	}, extra || {} ) );
+}
+
+describe( 'a post\'s card', () => {
+	beforeEach( () => {
+		document.body.innerHTML = POST_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	function qr( text ) {
+		const svg = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+		svg.setAttribute( 'data-text', text );
+		return svg;
+	}
+
+	it( 'draws the text, the code and a dot per post, and leaves out what the item does not show', async () => {
+		const items = [
+			postEntry( 7, 70, { index: 0, count: 2, date: '5 Dec 2026' } ),
+			postEntry( 7, 71, { index: 1, count: 2, excerpt: null, category: 'News' } ),
+		];
+		const { content, media, fetch } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		const card = media.querySelector( '.wc-post' );
+		expect( card.classList.contains( 'is-text' ) ).toBe( true );
+		expect( media.querySelector( '[data-wc-post="image"]' ) ).toBe( null );
+		expect( card.querySelector( '[data-wc-post="title"]' ).textContent ).toBe( 'Post 70' );
+		expect( card.querySelector( '[data-wc-post="excerpt"]' ).textContent ).toBe( 'A summary' );
+		expect( card.querySelector( '[data-wc-post="date"]' ).textContent ).toBe( '5 Dec 2026' );
+		expect( card.querySelector( '[data-wc-post="category"]' ) ).toBe( null );
+		expect( card.querySelector( '[data-wc-post="address"]' ).textContent ).toBe( 'esc.test/70' );
+		expect( card.querySelector( 'svg' ).getAttribute( 'data-text' ) ).toBe( 'https://esc.test/70' );
+		expect( Array.from( card.querySelectorAll( 'li' ) ).map( ( li ) => li.className ) ).toEqual( [ 'is-current', '' ] );
+		expect( document.querySelector( 'template[data-waitcast-post]' ).content.querySelectorAll( 'li' ) ).toHaveLength( 0 );
+
+		// The second post of the same item follows, not the first again.
+		await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		const next = media.querySelector( '.wc-post' );
+		expect( next.querySelector( '[data-wc-post="title"]' ).textContent ).toBe( 'Post 71' );
+		expect( next.querySelector( '[data-wc-post="excerpt"]' ) ).toBe( null );
+		expect( next.querySelector( '[data-wc-post="category"]' ).textContent ).toBe( 'News' );
+		expect( Array.from( next.querySelectorAll( 'li' ) ).map( ( li ) => li.className ) ).toEqual( [ '', 'is-current' ] );
+		await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		expect( media.querySelector( '[data-wc-post="title"]' ).textContent ).toBe( 'Post 70' );
+		content.stop();
+	} );
+
+	it( 'drops the meta line, the dots and the code when there is nothing for them', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ postEntry( 7, 70, { card: undefined } ) ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '[data-wc-post="meta"]' ) ).toBe( null );
+		expect( media.querySelector( '[data-wc-post="dots"]' ) ).toBe( null );
+		expect( media.querySelector( '[data-wc-post="qr"]' ) ).toBe( null );
+		content.stop();
+	} );
+
+	it( 'shows the featured image from the cache, in the version that fits', async () => {
+		const items = [ postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } ) ];
+		const { content, media, env, fetch } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		env.devicePixelRatio = 1;
+		content.attach( { media: sized( media, 700, 400 ), playlist: null } );
+		await content.start();
+		await flush();
+		expect( fetch.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ SOURCES[ 0 ].url ] );
+		const card = media.querySelector( '.wc-post' );
+		expect( card.classList.contains( 'is-text' ) ).toBe( false );
+		expect( card.querySelector( '[data-wc-post="image"] img' ).src ).toMatch( /^blob:wc-/ );
+		content.stop();
+	} );
+
+	it( 'keeps clear of the head and the band in layout C, and of nothing elsewhere', async () => {
+		document.body.innerHTML = POST_TEMPLATE + '<div class="wc-panel-c"><div class="wc-panel-stage"><div data-m></div></div><header class="wc-panel-head"></header><div class="wc-panel-band"></div></div>';
+		const layout = document.querySelector( '.wc-panel-c' );
+		Object.defineProperty( layout.querySelector( '.wc-panel-head' ), 'offsetHeight', { value: 60 } );
+		Object.defineProperty( layout.querySelector( '.wc-panel-band' ), 'offsetHeight', { value: 120 } );
+		const media = layout.querySelector( '[data-m]' );
+		const { content } = setup( { request: () => answer( manifest( { items: [ postEntry( 7, 70 ) ], music: [] } ), 200, '"e1"' ) } );
+		content.attach( { media, playlist: null } );
+		await content.start();
+		await flush();
+		expect( media.style.getPropertyValue( '--wc-post-top' ) ).toBe( '60px' );
+		expect( media.style.getPropertyValue( '--wc-post-bottom' ) ).toBe( '120px' );
+		content.stop();
+
+		const plain = document.createElement( 'div' );
+		const other = setup( { request: () => answer( manifest( { items: [ postEntry( 7, 70 ) ], music: [] } ), 200, '"e1"' ) } );
+		other.content.attach( { media: plain, playlist: null } );
+		await other.content.start();
+		await flush();
+		expect( plain.style.getPropertyValue( '--wc-post-top' ) ).toBe( '0px' );
+		other.content.stop();
+	} );
+
+	it( 'moves on when the page has no card template', async () => {
+		document.body.innerHTML = '';
+		const items = [ postEntry( 7, 70 ), entry( 1, 'image' ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		await flush();
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'leaves a post without an image out of the files', () => {
+		expect( files( manifest( { items: [ postEntry( 7, 70 ) ], music: [] } ) ) ).toEqual( [] );
 	} );
 } );
 

@@ -16,7 +16,8 @@ use WP_Error;
 
 /**
  * One item of a location's content (#32): an image, a video or a piece of
- * music from the Media Library, or a web page by its address.
+ * music from the Media Library, a web page by its address, or the site's
+ * posts (#100).
  *
  * With nothing but a kind and a file, an item plays every day, all day, on
  * every panel of its location, in `position` order; that is the simple case
@@ -30,7 +31,13 @@ use WP_Error;
  * default; a video and a piece of music last as long as their file. `reload`
  * reloads a page every so many seconds, 0 for never.
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string}
+ * A posts item names one published post (`post_id`), or asks for the latest
+ * `post_count` posts, 1 to POST_COUNT_MAX, of the categories in
+ * `post_categories` (empty for every category); `post_show` is a bitmask of
+ * what the card shows besides the title and the QR: SHOW_EXCERPT (on by
+ * default), SHOW_DATE and SHOW_CATEGORY. `duration` is each post's time.
+ *
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_categories: string, post_show: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -40,7 +47,14 @@ final class ContentItems extends TableRepository {
 	public const KIND_VIDEO = 'video';
 	public const KIND_PAGE  = 'page';
 	public const KIND_MUSIC = 'music';
-	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC );
+	public const KIND_POST  = 'post';
+	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST );
+
+	public const POST_COUNT_MAX = 10;
+
+	public const SHOW_EXCERPT  = 1;
+	public const SHOW_DATE     = 2;
+	public const SHOW_CATEGORY = 4;
 
 	public const EVERY_DAY = 127;
 
@@ -49,70 +63,91 @@ final class ContentItems extends TableRepository {
 	public const RELOAD_MAX = 86400;
 
 	protected const COLUMNS = array(
-		'location_id'   => array(
+		'location_id'     => array(
 			'type' => 'int',
 			'ref'  => Locations::class,
 		),
-		'kind'          => array(
+		'kind'            => array(
 			'type'   => 'enum',
 			'values' => self::KINDS,
 		),
-		'attachment_id' => array(
+		'attachment_id'   => array(
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
 		),
-		'url'           => array(
+		'url'             => array(
 			'type'    => 'string',
 			'max'     => 500,
 			'default' => '',
 		),
-		'position'      => array(
+		'position'        => array(
 			'type'    => 'int',
 			'range'   => array( 0, 65535 ),
 			'default' => 0,
 		),
-		'duration'      => array(
+		'duration'        => array(
 			'type'    => 'int',
 			'range'   => array( 1, self::DURATION_MAX ),
 			'null'    => true,
 			'default' => null,
 		),
-		'reload'        => array(
+		'reload'          => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::RELOAD_MAX ),
 			'default' => 0,
 		),
-		'starts_on'     => array(
+		'starts_on'       => array(
 			'type'    => 'date',
 			'null'    => true,
 			'default' => null,
 		),
-		'ends_on'       => array(
+		'ends_on'         => array(
 			'type'    => 'date',
 			'null'    => true,
 			'default' => null,
 		),
-		'weekdays'      => array(
+		'weekdays'        => array(
 			'type'    => 'int',
 			'range'   => array( 1, self::EVERY_DAY ),
 			'default' => self::EVERY_DAY,
 		),
-		'time_from'     => array(
+		'time_from'       => array(
 			'type'    => 'time',
 			'null'    => true,
 			'default' => null,
 		),
-		'time_to'       => array(
+		'time_to'         => array(
 			'type'    => 'time',
 			'null'    => true,
 			'default' => null,
 		),
-		'panels'        => array(
+		'panels'          => array(
 			'type'    => 'string',
 			'max'     => 255,
 			'pattern' => '/^(\d+(,\d+)*)?$/',
 			'default' => '',
+		),
+		'post_id'         => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'post_count'      => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::POST_COUNT_MAX ),
+			'default' => 0,
+		),
+		'post_categories' => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^(\d+(,\d+)*)?$/',
+			'default' => '',
+		),
+		'post_show'       => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::SHOW_EXCERPT | self::SHOW_DATE | self::SHOW_CATEGORY ),
+			'default' => self::SHOW_EXCERPT,
 		),
 	);
 
@@ -145,6 +180,29 @@ final class ContentItems extends TableRepository {
 	public static function panelIds( array $item ): array {
 		$panels = (string) ( $item['panels'] ?? '' );
 		return '' === $panels ? array() : array_map( 'intval', explode( ',', $panels ) );
+	}
+
+	/**
+	 * The category ids a posts item is limited to; empty for every category.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @return list<int>
+	 */
+	public static function categoryIds( array $item ): array {
+		$ids = (string) ( $item['post_categories'] ?? '' );
+		return '' === $ids ? array() : array_map( 'intval', explode( ',', $ids ) );
+	}
+
+	/**
+	 * Whether a post can show on a panel: published, public and without a
+	 * password, since a panel is a public screen.
+	 *
+	 * @param int $post Post id.
+	 */
+	public static function showable( int $post ): bool {
+		$row = get_post( $post );
+		return $row instanceof \WP_Post && 'publish' === $row->post_status && '' === $row->post_password
+			&& 'attachment' !== $row->post_type && is_post_type_viewable( $row->post_type );
 	}
 
 	/**
@@ -184,7 +242,16 @@ final class ContentItems extends TableRepository {
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
-		if ( self::KIND_PAGE === $row['kind'] ) {
+		$posts = self::KIND_POST === $row['kind'];
+		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || '' !== $row['post_categories'] ) ) {
+			return self::invalid( 'post_id' );
+		}
+		if ( $posts ) {
+			$error = self::checkPosts( $row );
+			if ( null !== $error ) {
+				return $error;
+			}
+		} elseif ( self::KIND_PAGE === $row['kind'] ) {
 			$url = (string) $row['url'];
 			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
 				return self::invalid( 'url' );
@@ -208,6 +275,33 @@ final class ContentItems extends TableRepository {
 			$device = Devices::find( $panel );
 			if ( null === $device || Devices::KIND_PANEL !== $device['kind'] || $device['location_id'] !== (int) $row['location_id'] ) {
 				return self::invalid( 'panels' );
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * The rules of a posts item: no file and no address; one showable post,
+	 * or a count with categories that exist.
+	 *
+	 * @param array<string, mixed> $row The row as it would be stored.
+	 */
+	private static function checkPosts( array $row ): ?WP_Error {
+		if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
+			return self::invalid( 'attachment_id' );
+		}
+		if ( null !== $row['post_id'] ) {
+			if ( 0 !== $row['post_count'] || '' !== $row['post_categories'] || ! self::showable( (int) $row['post_id'] ) ) {
+				return self::invalid( 'post_id' );
+			}
+			return null;
+		}
+		if ( $row['post_count'] < 1 ) {
+			return self::invalid( 'post_count' );
+		}
+		foreach ( self::categoryIds( $row ) as $category ) {
+			if ( ! term_exists( $category, 'category' ) ) {
+				return self::invalid( 'post_categories' );
 			}
 		}
 		return null;

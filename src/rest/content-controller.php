@@ -36,7 +36,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_categories', 'post_show' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -266,11 +266,26 @@ final class ContentController {
 	private static function describe( array $item ): array {
 		$attachment = null === $item['attachment_id'] ? 0 : (int) $item['attachment_id'];
 		return $item + array(
-			'title'   => $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'],
+			'title'   => ContentItems::KIND_POST === $item['kind'] ? self::postsTitle( $item ) : ( $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'] ),
 			'mime'    => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
 			'bytes'   => $attachment > 0 ? Media::bytes( $attachment ) : 0,
 			'seconds' => Media::seconds( $item ),
 		);
+	}
+
+	/**
+	 * What the manager's list calls a posts item: its post's title, or the
+	 * latest posts it plays (#100).
+	 *
+	 * @param array<string, mixed> $item The item.
+	 */
+	private static function postsTitle( array $item ): string {
+		if ( null !== $item['post_id'] ) {
+			return html_entity_decode( get_the_title( (int) $item['post_id'] ), ENT_QUOTES, 'UTF-8' );
+		}
+		$count = (int) $item['post_count'];
+		/* translators: %d: how many of the latest posts play. */
+		return sprintf( _n( 'The latest %d post', 'The latest %d posts', $count, 'waitcast' ), $count );
 	}
 
 	/**
@@ -289,10 +304,10 @@ final class ContentController {
 				continue;
 			}
 			$value = $params[ $field ];
-			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to' ), true ) ) {
+			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to', 'post_id' ), true ) ) {
 				$value = null;
 			}
-			if ( 'panels' === $field && is_array( $value ) ) {
+			if ( in_array( $field, array( 'panels', 'post_categories' ), true ) && is_array( $value ) ) {
 				$value = implode( ',', array_map( 'strval', $value ) );
 			}
 			$data[ $field ] = $value;
