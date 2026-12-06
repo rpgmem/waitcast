@@ -206,6 +206,89 @@ final class Tickets {
 	}
 
 	/**
+	 * The tickets waiting in a desk's queues, forwarded ones first, then the
+	 * oldest: the console's list. It is the order of arrival, not a promise of
+	 * the order of call, which also weighs priority.
+	 *
+	 * @param int[]                     $queues Queue ids.
+	 * @param string                    $day    The day, `Y-m-d`.
+	 * @param array<string, int|string> $filter `type` or `service_id` to match.
+	 * @param int                       $limit  How many.
+	 * @phpstan-param list<int> $queues
+	 * @return list<Ticket>
+	 */
+	public static function waitingList( array $queues, string $day, array $filter, int $limit ): array {
+		global $wpdb;
+		if ( ! $queues ) {
+			return array();
+		}
+		$sql  = "SELECT * FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args = array_merge( array( self::table(), $day ), $queues );
+		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
+			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
+			$args[] = $column;
+			$args[] = $value;
+		}
+		$sql   .= ' ORDER BY forwarded DESC, issued_at, id LIMIT %d';
+		$args[] = $limit;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
+	}
+
+	/**
+	 * The ticket a desk closed last on a day, finished or absent.
+	 *
+	 * @param int    $desk Desk id.
+	 * @param string $day  The day, `Y-m-d`.
+	 * @return Ticket|null
+	 */
+	public static function lastClosedAt( int $desk, string $day ): ?array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM %i WHERE desk_id = %d AND day = %s AND status IN ('finished', 'absent') ORDER BY called_at DESC, id DESC LIMIT 1", self::table(), $desk, $day ), ARRAY_A );
+		return is_array( $row ) ? self::typed( $row ) : null;
+	}
+
+	/**
+	 * A location's figures of a day so far: tickets finished and absent, and
+	 * the total and count of waits (issue to call) and of services (call to
+	 * finish).
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return array{finished: int, absent: int, wait_seconds: int, wait_count: int, service_seconds: int, service_count: int}
+	 */
+	public static function dayFigures( int $location, string $day ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT COALESCE(SUM(status = 'finished'), 0) AS finished, COALESCE(SUM(status = 'absent'), 0) AS absent,
+				COALESCE(SUM(CASE WHEN called_at IS NOT NULL THEN GREATEST(called_at, issued_at) - issued_at END), 0) AS wait_seconds,
+				COALESCE(SUM(called_at IS NOT NULL), 0) AS wait_count,
+				COALESCE(SUM(CASE WHEN status = 'finished' AND finished_at IS NOT NULL THEN GREATEST(finished_at, called_at) - called_at END), 0) AS service_seconds,
+				COALESCE(SUM(status = 'finished' AND finished_at IS NOT NULL), 0) AS service_count
+				FROM %i WHERE location_id = %d AND day = %s",
+				self::table(),
+				$location,
+				$day
+			),
+			ARRAY_A
+		);
+		$out = array();
+		foreach ( array( 'finished', 'absent', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count' ) as $key ) {
+			$out[ $key ] = is_array( $row ) ? (int) $row[ $key ] : 0;
+		}
+		/**
+		 * The figures, each read as an integer above.
+		 *
+		 * @var array{finished: int, absent: int, wait_seconds: int, wait_count: int, service_seconds: int, service_count: int} $out
+		 */
+		return $out;
+	}
+
+	/**
 	 * The service time of a location's finished tickets on a day, of one
 	 * service when given: total seconds from call to finish, and how many.
 	 *

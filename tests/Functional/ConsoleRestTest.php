@@ -193,6 +193,54 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_duplicate', $this->errorCode( $this->call( 'POST', '/tickets', $named ) ), 'The issuer\'s rule on names holds at the console too.' );
 	}
 
+	public function test_the_state_shows_the_next_ticket_the_queue_the_last_one_and_the_day(): void {
+		global $wpdb;
+		wp_set_current_user( $this->operator );
+		$general = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Silva Oliveira', TicketService::SOURCE_ISSUER );
+		$this->waiting( 'João Pedro dos Santos' );
+		$priority = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, '', TicketService::SOURCE_CONSOLE );
+		self::assertIsArray( $general );
+		self::assertIsArray( $priority );
+		$first_general = $general['ticket']['code'];
+
+		$chosen = $this->call( 'POST', '/desk', array( 'desk' => $this->desk ) )->get_data();
+		self::assertSame( $priority['ticket']['code'], $chosen['next']['code'], 'The desk serves priority first by default.' );
+		self::assertTrue( $chosen['next']['priority'] );
+		self::assertCount( 3, $chosen['queue'] );
+		self::assertSame( array( 'total' => 3, 'priority' => 1 ), $chosen['waiting'] );
+		self::assertNull( $chosen['last'] );
+		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
+		self::assertSame( 1, $chosen['open_desks'] );
+		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $chosen['services'] );
+		foreach ( $chosen['queue'] as $ticket ) {
+			self::assertStringNotContainsString( 'Silva', $ticket['name'], 'The queue carries abbreviated names only.' );
+		}
+
+		$first = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		$wpdb->update(
+			Schema::table( Schema::TICKETS ),
+			array(
+				'issued_at' => time() - 600,
+				'called_at' => time() - 300,
+			),
+			array( 'id' => $first )
+		);
+		$after = $this->call( 'POST', '/finish', array( 'ticket' => $first ) )->get_data();
+		self::assertSame( $priority['ticket']['code'], $after['last']['code'] );
+		self::assertFalse( $after['last']['absent'] );
+		self::assertSame( 1, $after['figures']['finished'] );
+		self::assertGreaterThanOrEqual( 300, $after['figures']['wait_mean'] );
+		self::assertNotNull( $after['figures']['service_mean'] );
+		self::assertCount( 2, $after['queue'] );
+		self::assertSame( $first_general, $after['next']['code'] );
+
+		$second = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		$absent = $this->call( 'POST', '/absent', array( 'ticket' => $second ) )->get_data();
+		self::assertSame( $first_general, $absent['last']['code'] );
+		self::assertTrue( $absent['last']['absent'] );
+		self::assertSame( 1, $absent['figures']['absent'] );
+	}
+
 	public function test_the_hooks_are_registered(): void {
 		ConsoleController::register();
 		self::assertSame( 10, has_action( 'rest_api_init', array( ConsoleController::class, 'routes' ) ) );
