@@ -205,8 +205,8 @@ final class Page {
 	}
 
 	/**
-	 * The address of the logo a panel shows: the theme's custom logo, or the
-	 * site icon, or empty.
+	 * The address of the logo a panel and an issuer show: the theme's custom
+	 * logo, or the site icon, or empty.
 	 */
 	public static function logo(): string {
 		$custom = (int) get_theme_mod( 'custom_logo' );
@@ -229,6 +229,8 @@ final class Page {
 			array(
 				'locale'   => str_replace( '_', '-', get_locale() ),
 				'timezone' => wp_timezone_string(),
+				'logo'     => esc_url_raw( self::logo() ),
+				'site'     => get_bloginfo( 'name' ),
 				'strings'  => array(
 					/* translators: 1: the step's number, 2: the number of steps. */
 					'step'          => __( 'Step %1$d of %2$d', 'waitcast' ),

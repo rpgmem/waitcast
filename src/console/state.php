@@ -11,6 +11,7 @@ namespace WaitCast\Console;
 
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
@@ -23,14 +24,16 @@ use WaitCast\Queue\TicketService;
  *
  * The ticket being served carries its abbreviated name, never the full one
  * (the operator role only calls tickets), and whether it is priority, which
- * the screen draws as the issuer's icon beside the code.
+ * the screen draws as the issuer's icon beside the code. `rule` is how the
+ * desk's queues order priority tickets against general ones (#82): all
+ * `always`, all one ratio, or `mixed` when they differ.
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool}
  * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, services: list<array{id: int, name: string}>, session_until: int|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null}
  */
 final class State {
 
@@ -75,6 +78,7 @@ final class State {
 				'waiting'       => null,
 				'figures'       => null,
 				'open_desks'    => 0,
+				'rule'          => null,
 				'services'      => array(),
 				'session_until' => null,
 			);
@@ -125,9 +129,45 @@ final class State {
 				'service_mean' => $figures['service_count'] > 0 ? intdiv( $figures['service_seconds'], $figures['service_count'] ) : null,
 			),
 			'open_desks'    => count( $open ),
+			'rule'          => self::rule( $queues ),
 			'services'      => $services,
 			'session_until' => Session::until( $now ),
 		);
+	}
+
+	/**
+	 * How the queues a desk serves order priority tickets: `always` (priority
+	 * first), `ratio` with the number of general tickets between two priority
+	 * ones, or `mixed` when the queues disagree. No queue reads as `always`,
+	 * the model's default.
+	 *
+	 * @param int[] $queues Queue ids.
+	 * @phpstan-param list<int> $queues
+	 * @return array{order: string, ratio: int}
+	 */
+	public static function rule( array $queues ): array {
+		$rules = array();
+		foreach ( $queues as $id ) {
+			$queue = Queues::find( $id );
+			if ( null === $queue ) {
+				continue;
+			}
+			$ratio = Queues::ORDER_RATIO === $queue['priority_order'] ? (int) $queue['priority_ratio'] : 0;
+			$rules[ (string) $queue['priority_order'] . ':' . $ratio ] = array(
+				'order' => (string) $queue['priority_order'],
+				'ratio' => $ratio,
+			);
+		}
+		if ( count( $rules ) > 1 ) {
+			return array(
+				'order' => 'mixed',
+				'ratio' => 0,
+			);
+		}
+		return array() === $rules ? array(
+			'order' => Queues::ORDER_ALWAYS,
+			'ratio' => 0,
+		) : array_values( $rules )[0];
 	}
 
 	/**

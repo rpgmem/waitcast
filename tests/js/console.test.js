@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createConsole, format, duration, timeOf, boot } = require( '../../assets/js/console.js' );
+const { createConsole, format, rule, duration, timeOf, boot } = require( '../../assets/js/console.js' );
 
 const STRINGS = {
 	calledAt: 'Called at %s',
@@ -13,6 +13,9 @@ const STRINGS = {
 	lastAbsent: 'Last: %1$s absent at %2$s',
 	counts: '%1$d general · %2$d priority',
 	openDesks: 'Open desks: %d',
+	ruleAlways: 'Rule: priority first',
+	ruleRatio: 'Rule: one priority after every %d general',
+	ruleMixed: 'Rule: set per queue',
 	minutes: '%d min',
 	hours: '%1$d h %2$02d',
 	lessMinute: 'under 1 min',
@@ -92,6 +95,7 @@ function state( extra = {} ) {
 		waiting: { total: 7, priority: 2 },
 		figures: { finished: 12, absent: 1, wait_mean: 420, service_mean: null },
 		open_desks: 2,
+		rule: { order: 'always', ratio: 0 },
 		services: [ { id: 1, name: 'Enrolment' }, { id: 2, name: 'Documents' } ],
 		...extra,
 	};
@@ -173,7 +177,7 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="wait-mean"]' ).textContent ).toBe( '7 min' );
 		expect( el( '[data-wc-field="service-mean"]' ).textContent ).toBe( '—' );
 		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '5 general · 2 priority' );
-		expect( el( '[data-wc-field="open-desks"]' ).textContent ).toBe( 'Open desks: 2' );
+		expect( el( '[data-wc-field="open-desks"]' ).textContent ).toBe( 'Rule: priority first · Open desks: 2' );
 
 		const items = root.querySelectorAll( '[data-wc-console="queue"] li' );
 		expect( items ).toHaveLength( 2 );
@@ -512,5 +516,14 @@ describe( 'notification out of sight (#74)', () => {
 		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
 		delete document.hidden;
 		vi.useRealTimers();
+	} );
+} );
+
+describe( 'the calling rule', () => {
+	it( 'says priority first, a ratio, a mix, or nothing', () => {
+		expect( rule( { order: 'always', ratio: 0 }, STRINGS ) ).toBe( 'Rule: priority first' );
+		expect( rule( { order: 'ratio', ratio: 3 }, STRINGS ) ).toBe( 'Rule: one priority after every 3 general' );
+		expect( rule( { order: 'mixed', ratio: 0 }, STRINGS ) ).toBe( 'Rule: set per queue' );
+		expect( rule( null, STRINGS ) ).toBe( '' );
 	} );
 } );

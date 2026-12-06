@@ -95,7 +95,7 @@ final class DevicePageTest extends WP_UnitTestCase {
 		foreach ( array( 'type', 'booking', 'service', 'name', 'issued', 'closed' ) as $screen ) {
 			self::assertStringContainsString( 'data-wc-screen="' . $screen . '"', $html, $screen );
 		}
-		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'closed-text', 'booking-start', 'booking-form', 'booking-code', 'camera', 'booking-error', 'flow-error' ) as $part ) {
+		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'logo', 'closed-text', 'booking-card', 'booking-start', 'booking-form', 'booking-code', 'camera', 'booking-error', 'flow-error' ) as $part ) {
 			self::assertStringContainsString( 'data-wc-issuer="' . $part . '"', $html, $part );
 		}
 		self::assertSame( 3, substr_count( $html, 'inputmode="none"' ), 'Neither the pairing code, the name nor a booking\'s code opens the device\'s keyboard.' );
@@ -112,6 +112,8 @@ final class DevicePageTest extends WP_UnitTestCase {
 		$config = json_decode( $json[1], true );
 		self::assertSame( 'America/Sao_Paulo', $config['timezone'] );
 		self::assertSame( 'en-US', $config['locale'] );
+		self::assertSame( '', $config['logo'], 'No custom logo and no site icon.' );
+		self::assertSame( get_bloginfo( 'name' ), $config['site'] );
 		self::assertSame( 'Step %1$d of %2$d', $config['strings']['step'] );
 		foreach ( array( 'general', 'priority', 'noWait', 'waitAbout', 'aheadNone', 'aheadOne', 'aheadMany', 'estimate', 'closedAt', 'closedUnknown', 'noLocation', 'noServices', 'nameShort', 'issuing', 'rate', 'failed', 'returning' ) as $key ) {
 			self::assertNotSame( '', $config['strings'][ $key ] ?? '', $key );

@@ -222,6 +222,22 @@
 			figure.hidden = ! svg;
 		}
 
+		/**
+		 * Draw the site's logo in the header, once: the page names it in
+		 * `config.logo`, and without one the header shows the location alone.
+		 */
+		function drawLogo() {
+			var holder = part( 'logo' );
+			if ( ! holder || ! config.logo || holder.firstChild ) {
+				return;
+			}
+			var img = doc.createElement( 'img' );
+			img.src = config.logo;
+			img.alt = config.site || '';
+			holder.appendChild( img );
+			holder.hidden = false;
+		}
+
 		function clear( timer ) {
 			if ( timers[ timer ] ) {
 				win.clearInterval( timers[ timer ] );
@@ -502,9 +518,9 @@
 		function apply( state ) {
 			data = state;
 			text( 'location', state.location ? state.location.name : '' );
-			var start = part( 'booking-start' );
-			if ( start ) {
-				start.hidden = ! state.bookings;
+			var card = part( 'booking-card' );
+			if ( card ) {
+				card.hidden = ! state.bookings;
 			}
 			var open = !! ( state.location && state.issuing );
 			if ( ! open && ( 'type' === step || 'closed' === step ) ) {
@@ -746,6 +762,7 @@
 				paired.hidden = true;
 			}
 			part( 'root' ).hidden = false;
+			drawLogo();
 			go( 'type' );
 			tick();
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );

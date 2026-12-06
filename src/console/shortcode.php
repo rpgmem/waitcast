@@ -125,6 +125,10 @@ final class Shortcode {
 			'counts'       => __( '%1$d general · %2$d priority', 'waitcast' ),
 			/* translators: %d: how many desks are open. */
 			'openDesks'    => __( 'Open desks: %d', 'waitcast' ),
+			'ruleAlways'   => __( 'Rule: priority first', 'waitcast' ),
+			/* translators: %d: how many general tickets are called between two priority ones. */
+			'ruleRatio'    => __( 'Rule: one priority after every %d general', 'waitcast' ),
+			'ruleMixed'    => __( 'Rule: set per queue', 'waitcast' ),
 			/* translators: %d: minutes. */
 			'minutes'      => __( '%d min', 'waitcast' ),
 			/* translators: 1: hours, 2: minutes. */

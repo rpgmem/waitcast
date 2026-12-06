@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php echo Icons::svg( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Back', 'waitcast' ); ?></span>
 		</button>
+		<span class="wc-issuer-logo" data-wc-issuer="logo" hidden></span>
 		<span class="wc-issuer-location" data-wc-issuer="location"></span>
 		<span class="wc-issuer-chip" data-wc-issuer="chip" hidden></span>
 		<span class="wc-issuer-step wc-muted" data-wc-issuer="step"></span>
@@ -44,10 +45,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity.', 'waitcast' ); ?></span>
 			</button>
 		</div>
-		<button type="button" class="wc-btn wc-btn-neutral wc-issuer-booking-start" data-wc-issuer="booking-start" hidden>
-			<?php echo Icons::svg( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<span><?php esc_html_e( 'I have a booking', 'waitcast' ); ?></span>
-		</button>
+		<div class="wc-issuer-booking-card" data-wc-issuer="booking-card" hidden>
+			<?php echo Icons::svg( 'qr', 'wc-issuer-booking-card-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<div class="wc-issuer-booking-card-text">
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'Have a booking?', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Show the QR code of your booking. Your details come filled in.', 'waitcast' ); ?></span>
+			</div>
+			<button type="button" class="wc-btn wc-btn-neutral wc-issuer-booking-start" data-wc-issuer="booking-start">
+				<?php echo Icons::svg( 'scan' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Read the QR code', 'waitcast' ); ?></span>
+			</button>
+		</div>
 	</div>
 
 	<div class="wc-issuer-screen wc-issuer-booking" data-wc-screen="booking" hidden>
@@ -87,7 +95,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p class="wc-issuer-error" data-wc-issuer="name-error" role="alert"></p>
 			<p class="wc-muted wc-issuer-privacy">
 				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Your name is used only for your service and is deleted after 30 days.', 'waitcast' ); ?></span>
+				<span><?php esc_html_e( 'Your name is used only for your service and is deleted after 30 days. On the panel it appears abbreviated (e.g. Maria S. O.), and only if the panels here show names.', 'waitcast' ); ?></span>
 			</p>
 			<div class="wc-keyboard" data-wc-issuer="name-keys"></div>
 			<div class="wc-keyboard-row">
@@ -114,11 +122,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<span class="wc-issuer-code" data-wc-issuer="code"></span>
 			<span class="wc-issuer-ticket-service" data-wc-issuer="ticket-service"></span>
 			<span class="wc-issuer-ahead" data-wc-issuer="ahead"></span>
-			<span class="wc-issuer-ticket-note"><?php esc_html_e( 'The service may move faster or slower. Watch the panel.', 'waitcast' ); ?></span>
+			<span class="wc-issuer-ticket-note"><?php esc_html_e( 'The service may move faster or slower. Watch the panel and listen for the call.', 'waitcast' ); ?></span>
 		</div>
 		<figure class="wc-issuer-follow" data-wc-issuer="follow" hidden>
 			<div class="wc-issuer-follow-code" data-wc-issuer="follow-code"></div>
-			<figcaption><?php esc_html_e( 'Scan to follow your ticket on your phone', 'waitcast' ); ?></figcaption>
+			<figcaption>
+				<strong><?php esc_html_e( 'Follow on your phone', 'waitcast' ); ?></strong>
+				<span><?php esc_html_e( 'Point the camera. The link shows your place and the estimated wait, and is valid today only.', 'waitcast' ); ?></span>
+			</figcaption>
 		</figure>
 		<div class="wc-issuer-issued-foot">
 			<span class="wc-muted" data-wc-issuer="countdown"></span>

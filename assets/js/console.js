@@ -77,6 +77,23 @@
 	}
 
 	/**
+	 * The calling rule of the desk's queues, as the console says it (#82).
+	 *
+	 * @param {?Object} value   The state's `rule`: `order` and `ratio`.
+	 * @param {Object}  strings The page's strings.
+	 * @return {string} The text, empty without a rule.
+	 */
+	function rule( value, strings ) {
+		if ( ! value ) {
+			return '';
+		}
+		if ( 'ratio' === value.order ) {
+			return format( strings.ruleRatio, [ value.ratio ] );
+		}
+		return 'mixed' === value.order ? strings.ruleMixed : strings.ruleAlways;
+	}
+
+	/**
 	 * Wire a console.
 	 *
 	 * @param {Object}   env          What the console runs against.
@@ -352,7 +369,7 @@
 
 			var waiting = state.waiting;
 			setText( rootEl, 'counts', format( strings.counts, [ waiting.total - waiting.priority, waiting.priority ] ) );
-			setText( rootEl, 'open-desks', format( strings.openDesks, [ state.open_desks ] ) );
+			setText( rootEl, 'open-desks', [ rule( state.rule, strings ), format( strings.openDesks, [ state.open_desks ] ) ].filter( Boolean ).join( ' · ' ) );
 
 			var list = part( 'queue' );
 			var template = part( 'queue-template' );
@@ -573,7 +590,7 @@
 		return app;
 	}
 
-	var api = { format: format, duration: duration, timeOf: timeOf, createConsole: createConsole, boot: boot };
+	var api = { format: format, rule: rule, duration: duration, timeOf: timeOf, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;

@@ -73,6 +73,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<span class="wc-console-muted wc-console-end-text" data-wc-field="next-wait"></span>
 					</div>
 					<p class="wc-console-muted" data-wc-console="empty" hidden><?php esc_html_e( 'No ticket waiting.', 'waitcast' ); ?></p>
+					<p class="wc-console-muted"><?php esc_html_e( 'Once you call, the button turns into Finish. The next ticket follows the queue\'s rule and the desk\'s role.', 'waitcast' ); ?></p>
 				</div>
 
 				<div class="wc-console-card" data-wc-state="serving" hidden>
