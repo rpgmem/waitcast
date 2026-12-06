@@ -13,6 +13,7 @@ use WaitCast\Follow\Qr;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
+use WaitCast\Settings;
 
 /**
  * `/waitcast/device/`: the one address an issuer or a panel opens.
@@ -207,10 +208,19 @@ final class Page {
 	}
 
 	/**
-	 * The address of the logo a panel and an issuer show: the theme's custom
-	 * logo, or the site icon, or empty.
+	 * The address of the logo a panel and an issuer show: the one chosen on
+	 * WaitCast → Settings → General (#152), or the site's own.
 	 */
 	public static function logo(): string {
+		$chosen = Settings::logo();
+		$url    = $chosen > 0 ? wp_get_attachment_image_url( $chosen, 'medium' ) : false;
+		return is_string( $url ) && '' !== $url ? $url : self::siteLogo();
+	}
+
+	/**
+	 * The site's own logo: the theme's custom logo, or the site icon, or empty.
+	 */
+	public static function siteLogo(): string {
 		$custom = (int) get_theme_mod( 'custom_logo' );
 		$url    = $custom > 0 ? wp_get_attachment_image_url( $custom, 'medium' ) : false;
 		return is_string( $url ) && '' !== $url ? $url : get_site_icon_url( 256 );

@@ -12,6 +12,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Layouts;
 use WaitCast\Plugin;
+use WaitCast\Settings;
 use WP_Error;
 use WP_UnitTestCase;
 
@@ -175,5 +176,21 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		$logo = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/test-image.jpg' );
 		set_theme_mod( 'custom_logo', $logo );
 		self::assertSame( wp_get_attachment_image_url( $logo, 'medium' ), Page::logo() );
+	}
+
+	public function test_the_logo_chosen_in_waitcast_comes_before_the_site_s_own(): void {
+		$site = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/test-image.jpg' );
+		set_theme_mod( 'custom_logo', $site );
+		$chosen = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+
+		Settings::update( array( 'logo' => $chosen ) );
+		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::logo(), 'A custom image waits for the custom source.' );
+		Settings::update( array( 'logo_source' => Settings::LOGO_CUSTOM ) );
+		self::assertSame( $chosen, Settings::logo() );
+		self::assertSame( wp_get_attachment_image_url( $chosen, 'medium' ), Page::logo() );
+		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::siteLogo(), 'The site\'s own logo stays what it was.' );
+
+		wp_delete_attachment( $chosen, true );
+		self::assertSame( wp_get_attachment_image_url( $site, 'medium' ), Page::logo(), 'A deleted logo falls back to the site\'s.' );
 	}
 }
