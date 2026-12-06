@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 20:17+0000\n"
+"POT-Creation-Date: 2026-12-06 20:23+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -491,7 +491,7 @@ msgstr "Selecione a linha e copie com Ctrl+C."
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/settings-page.php:197 templates/admin/content.php:404
+#: src/admin/settings-page.php:197 templates/admin/content.php:410
 #: templates/admin/panel-messages.php:57 templates/admin/settings.php:107
 msgid "Panels"
 msgstr "Painéis"
@@ -1055,7 +1055,7 @@ msgstr "Tipo"
 msgid "Priority service"
 msgstr "Atendimento prioritário"
 
-#: src/privacy/personal-data.php:107 templates/admin/content.php:342
+#: src/privacy/personal-data.php:107 templates/admin/content.php:348
 #: templates/admin/devices.php:268 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
@@ -1391,15 +1391,15 @@ msgstr "Novo: os posts mais recentes"
 msgid "New: one post or page"
 msgstr "Novo: um post ou página"
 
-#: templates/admin/content.php:255 templates/admin/content.php:366
+#: templates/admin/content.php:255 templates/admin/content.php:372
 msgid "How many"
 msgstr "Quantos"
 
-#: templates/admin/content.php:261 templates/admin/content.php:388
+#: templates/admin/content.php:261 templates/admin/content.php:394
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:263 templates/admin/content.php:390
+#: templates/admin/content.php:263 templates/admin/content.php:396
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
@@ -1415,7 +1415,7 @@ msgstr "Post ou página"
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:278 templates/admin/content.php:394
+#: templates/admin/content.php:278 templates/admin/content.php:400
 msgid "The card shows"
 msgstr "O cartão mostra"
 
@@ -1429,79 +1429,89 @@ msgstr "%s s"
 msgid "With rules"
 msgstr "Com regras"
 
-#: templates/admin/content.php:320
+#: templates/admin/content.php:315
+msgid "a removed panel"
+msgstr "um painel removido"
+
+#. translators: %s: the names of the panels an item plays on, separated by commas.
+#: templates/admin/content.php:318
+#, php-format
+msgid "Only on: %s"
+msgstr "Só em: %s"
+
+#: templates/admin/content.php:326
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/admin/content.php:324
+#: templates/admin/content.php:330
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/admin/content.php:328
+#: templates/admin/content.php:334
 msgid "Rules"
 msgstr "Regras"
 
-#: templates/admin/content.php:329
+#: templates/admin/content.php:335
 msgid "Details and rules"
 msgstr "Dados e regras"
 
-#: templates/admin/content.php:333 templates/admin/location.php:208
+#: templates/admin/content.php:339 templates/admin/location.php:208
 msgid "Remove"
 msgstr "Remover"
 
-#: templates/admin/content.php:339
+#: templates/admin/content.php:345
 msgid "The track"
 msgstr "A faixa"
 
-#: templates/admin/content.php:346
+#: templates/admin/content.php:352
 msgid "Artist"
 msgstr "Artista"
 
-#: templates/admin/content.php:350
+#: templates/admin/content.php:356
 msgid "Album"
 msgstr "Álbum"
 
-#: templates/admin/content.php:354
+#: templates/admin/content.php:360
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr "Salvos na Biblioteca de Mídia, então o arquivo mostra os dados corrigidos onde quer que seja usado. Cada painel escolhe quais deles mostra, em Aparelhos → Configurar."
 
-#: templates/admin/content.php:358
+#: templates/admin/content.php:364
 msgid "Seconds on screen"
 msgstr "Segundos na tela"
 
-#: templates/admin/content.php:362
+#: templates/admin/content.php:368
 msgid "Reload every (seconds, 0 for never)"
 msgstr "Recarregar a cada (segundos, 0 para nunca)"
 
-#: templates/admin/content.php:370
+#: templates/admin/content.php:376
 msgid "From the date"
 msgstr "A partir da data"
 
-#: templates/admin/content.php:374
+#: templates/admin/content.php:380
 msgid "Until the date"
 msgstr "Até a data"
 
-#: templates/admin/content.php:378
+#: templates/admin/content.php:384
 msgid "From the time"
 msgstr "A partir do horário"
 
-#: templates/admin/content.php:382
+#: templates/admin/content.php:388
 msgid "Until the time"
 msgstr "Até o horário"
 
-#: templates/admin/content.php:398
+#: templates/admin/content.php:404
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:406
+#: templates/admin/content.php:412
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:408
+#: templates/admin/content.php:414
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:412
+#: templates/admin/content.php:418
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -2708,8 +2718,8 @@ msgid "Details and rules, on a piece of music, corrects its name, artist and alb
 msgstr "Dados e regras, numa música, corrige o nome, o artista e o álbum. Eles são salvos na Biblioteca de Mídia, então o arquivo os mostra onde quer que seja usado, e salvá-los exige permissão para editar aquele arquivo lá. Cada painel escolhe quais dos três mostra, em Aparelhos → Configurar."
 
 #: templates/docs/content.php:37
-msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels."
-msgstr "Sem regra, um item passa todos os dias em todos os painéis do seu local. As regras avançadas o restringem a um intervalo de datas, um horário, alguns dias da semana ou alguns painéis."
+msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
+msgstr "Sem regra, um item toca todos os dias em todos os painéis do seu local. As regras avançadas o limitam a um intervalo de datas, um horário, alguns dias da semana ou alguns painéis. Um item limitado a alguns painéis é marcado na lista com uma barra ao lado e Só em, seguido dos nomes deles; um item sem painel marcado não leva marca, porque toca em todos."
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
 #: templates/docs/content.php:43
@@ -3125,3 +3135,4 @@ msgstr "Aponte a câmera para o código"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+

@@ -325,6 +325,11 @@
 			bytes.textContent = item.bytes > 0 ? size( item.bytes, locale ) : '';
 			bytes.hidden = ! ( item.bytes > 0 );
 			li.querySelector( '[data-wc-ruled]' ).hidden = ! ruled( item );
+			var only = li.querySelector( '[data-wc-only]' );
+			var names = scope( item, only.getAttribute( 'data-wc-removed' ) );
+			only.textContent = names.length ? only.textContent.trim().replace( '{{panels}}', names.join( ', ' ) ) : '';
+			only.hidden = 0 === names.length;
+			li.classList.toggle( 'is-only', names.length > 0 );
 			li.querySelector( '[data-wc-move="-1"]' ).disabled = 0 === index;
 			li.querySelector( '[data-wc-move="1"]' ).disabled = index === count - 1;
 
@@ -349,6 +354,30 @@
 				save( item, form );
 			} );
 			return li;
+		}
+
+		/**
+		 * The names of the panels an item is kept to, none when it plays on
+		 * every panel (#123). A panel no longer paired keeps a place, named
+		 * as removed, so an item left playing nowhere says so.
+		 *
+		 * @param {Object} item    The item.
+		 * @param {string} removed The name of a panel no longer paired.
+		 * @return {string[]} The names.
+		 */
+		function scope( item, removed ) {
+			var panels = ( current() || {} ).panels || [];
+			var names = [];
+			String( item.panels || '' ).split( ',' ).filter( Boolean ).map( Number ).forEach( function ( id ) {
+				var panel = panels.find( function ( entry ) {
+					return entry.id === id;
+				} );
+				var name = panel ? panel.label : removed;
+				if ( names.indexOf( name ) === -1 ) {
+					names.push( name );
+				}
+			} );
+			return names;
 		}
 
 		function fillRules( form, item ) {

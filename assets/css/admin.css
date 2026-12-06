@@ -325,6 +325,22 @@
 	font-weight: 600;
 }
 
+.wc-content-only {
+	padding: 0 8px;
+	border-radius: 999px;
+	background: var(--wc-admin-accent);
+	color: var(--wc-admin-accent-ink);
+	font-weight: 600;
+}
+
+.wc-content-only[hidden] {
+	display: none;
+}
+
+.wc-content-item.is-only {
+	border-left: 4px solid var(--wc-admin-accent);
+}
+
 .wc-content-tools {
 	display: flex;
 	flex: none;
