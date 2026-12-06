@@ -17,8 +17,9 @@ use WP_Error;
 /**
  * How one panel shows the queue (#26): its layout and orientation, its two
  * colours, how many next tickets, whether a name shows, which of the logo,
- * the clock and the playlist show, which queues of its location, and how
- * many more times a call is spoken (#30).
+ * the clock and the playlist show, whether the position dots show on media
+ * and on posts (#119), which queues of its location, and how many more times
+ * a call is spoken (#30).
  *
  * Stored as JSON in the device's `settings` column. Reading is lenient (a
  * value that no longer fits falls back to its default, so a panel always
@@ -27,7 +28,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, playlist: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, playlist: bool, dots_media: bool, dots_posts: bool, queues: list<int>}
  */
 final class Config {
 
@@ -48,6 +49,11 @@ final class Config {
 	 * never.
 	 */
 	public const NAMES = array( 'inherit', 'show', 'hide' );
+
+	/**
+	 * The yes/no settings.
+	 */
+	public const SWITCHES = array( 'logo', 'clock', 'playlist', 'dots_media', 'dots_posts' );
 
 	public const NEXT_MAX = 10;
 
@@ -84,6 +90,8 @@ final class Config {
 			'logo'        => true,
 			'clock'       => true,
 			'playlist'    => true,
+			'dots_media'  => true,
+			'dots_posts'  => true,
 			'queues'      => array(),
 		);
 	}
@@ -119,7 +127,7 @@ final class Config {
 		if ( is_int( $stored['repeat'] ?? null ) ) {
 			$values['repeat'] = min( self::REPEAT_MAX, max( 0, $stored['repeat'] ) );
 		}
-		foreach ( array( 'logo', 'clock', 'playlist' ) as $key ) {
+		foreach ( self::SWITCHES as $key ) {
 			if ( is_bool( $stored[ $key ] ?? null ) ) {
 				$values[ $key ] = $stored[ $key ];
 			}
@@ -174,7 +182,7 @@ final class Config {
 		if ( ! is_numeric( $values['repeat'] ) || (int) $values['repeat'] < 0 || (int) $values['repeat'] > self::REPEAT_MAX ) {
 			return self::invalid( 'repeat' );
 		}
-		foreach ( array( 'logo', 'clock', 'playlist' ) as $key ) {
+		foreach ( self::SWITCHES as $key ) {
 			if ( ! is_bool( $values[ $key ] ) ) {
 				return self::invalid( $key );
 			}
@@ -201,6 +209,8 @@ final class Config {
 			'logo'        => $values['logo'],
 			'clock'       => $values['clock'],
 			'playlist'    => $values['playlist'],
+			'dots_media'  => $values['dots_media'],
+			'dots_posts'  => $values['dots_posts'],
 			'queues'      => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );

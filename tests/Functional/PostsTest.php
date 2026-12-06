@@ -145,8 +145,7 @@ final class PostsTest extends WP_UnitTestCase {
 		$entries = $this->entries();
 		self::assertSame( array( $new, $middle ), array_column( $entries, 'post' ) );
 		self::assertSame( array( $item, $item ), array_column( $entries, 'id' ) );
-		self::assertSame( array( 0, 1 ), array_column( array_column( $entries, 'card' ), 'index' ) );
-		self::assertSame( array( 2, 2 ), array_column( array_column( $entries, 'card' ), 'count' ) );
+		self::assertArrayNotHasKey( 'count', $entries[0]['card'], 'The panel counts the position across its whole rotation (#119).' );
 		self::assertSame( 20, $entries[0]['seconds'] );
 		self::assertSame( '08:00', $entries[0]['from'] );
 		self::assertSame( '12:00', $entries[0]['to'] );

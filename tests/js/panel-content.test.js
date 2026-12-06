@@ -136,7 +136,7 @@ function setup( options ) {
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
 	playlist.hidden = true;
-	content.attach( { media, playlist } );
+	content.attach( { media, playlist, dots: opts.dots } );
 	return { content, caches, env, device, fetch, media, playlist };
 }
 
@@ -280,7 +280,7 @@ function postEntry( id, post, card, extra ) {
 		seconds: 15,
 		version: 'p' + post,
 		title: 'Post ' + post,
-		card: Object.assign( { title: 'Post ' + post, excerpt: 'A summary', date: null, category: null, link: 'https://esc.test/' + post, address: 'esc.test/' + post, index: 0, count: 1 }, card || {} ),
+		card: Object.assign( { title: 'Post ' + post, excerpt: 'A summary', date: null, category: null, link: 'https://esc.test/' + post, address: 'esc.test/' + post }, card || {} ),
 	}, extra || {} ) );
 }
 
@@ -301,8 +301,8 @@ describe( 'a post\'s card', () => {
 
 	it( 'draws the text, the code and a dot per post, and leaves out what the item does not show', async () => {
 		const items = [
-			postEntry( 7, 70, { index: 0, count: 2, date: '5 Dec 2026' } ),
-			postEntry( 7, 71, { index: 1, count: 2, excerpt: null, category: 'News' } ),
+			postEntry( 7, 70, { date: '5 Dec 2026' } ),
+			postEntry( 7, 71, { excerpt: null, category: 'News' } ),
 		];
 		const { content, media, fetch } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
 		await content.start();
@@ -329,6 +329,47 @@ describe( 'a post\'s card', () => {
 		expect( Array.from( next.querySelectorAll( 'li' ) ).map( ( li ) => li.className ) ).toEqual( [ '', 'is-current' ] );
 		await vi.advanceTimersByTimeAsync( 15 * 1000 );
 		expect( media.querySelector( '[data-wc-post="title"]' ).textContent ).toBe( 'Post 70' );
+		content.stop();
+	} );
+
+	it( 'counts media and posts together, and each switch hides the dots only on its own kind', async () => {
+		const items = [ entry( 1, 'image' ), postEntry( 7, 70 ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0 } ) ];
+		const marks = ( root ) => Array.from( root.querySelectorAll( 'li' ) ).map( ( li ) => li.className );
+		const both = setup( { caches: false, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await both.content.start();
+		await flush();
+		expect( marks( both.media.querySelector( '.wc-content-dots' ) ) ).toEqual( [ 'is-current', '', '' ] );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( both.media.querySelector( '.wc-content-dots' ) ).toBe( null );
+		expect( marks( both.media.querySelector( '[data-wc-post="dots"]' ) ) ).toEqual( [ '', 'is-current', '' ] );
+		await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		expect( marks( both.media.querySelector( '.wc-content-dots' ) ) ).toEqual( [ '', '', 'is-current' ] );
+		both.content.stop();
+
+		const noPosts = setup( { caches: false, dots: { media: true, posts: false }, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await noPosts.content.start();
+		await flush();
+		expect( noPosts.media.querySelector( '.wc-content-dots' ) ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( noPosts.media.querySelector( '[data-wc-post="dots"]' ) ).toBe( null );
+		noPosts.content.stop();
+
+		const noMedia = setup( { caches: false, dots: { media: false, posts: true }, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await noMedia.content.start();
+		await flush();
+		expect( noMedia.media.querySelector( '.wc-content-dots' ) ).toBe( null );
+		expect( noMedia.media.querySelector( 'img' ) ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( marks( noMedia.media.querySelector( '[data-wc-post="dots"]' ) ) ).toEqual( [ '', 'is-current', '' ] );
+		noMedia.content.stop();
+	} );
+
+	it( 'shows no dots on media when only one item plays', async () => {
+		const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		expect( media.querySelector( '.wc-content-dots' ) ).toBe( null );
 		content.stop();
 	} );
 
