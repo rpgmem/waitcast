@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 02:32+0000\n"
+"POT-Creation-Date: 2026-12-06 02:48+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -54,8 +54,24 @@ msgstr "Uma chave anterior, %s, ainda é lida. Remova-a 30 dias após a troca, q
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr "%1$s está definida, mas é ignorada: uma chave precisa ter pelo menos %2$d caracteres."
 
+#: src/console/shift.php:77
+msgid "This desk is not available."
+msgstr "Esta mesa não está disponível."
+
+#: src/console/shift.php:80
+msgid "Another operator is at this desk today. Choose another one."
+msgstr "Outro operador está nesta mesa hoje. Escolha outra."
+
+#: src/console/shift.php:182
+msgid "Finish the current ticket first."
+msgstr "Finalize a senha atual primeiro."
+
+#: src/console/shift.php:189
+msgid "Choose your desk first."
+msgstr "Escolha sua mesa primeiro."
+
 #: src/database/table-repository.php:157 src/devices/pairing.php:165
-#: src/model/desks.php:106
+#: src/model/desks.php:187
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -65,7 +81,7 @@ msgstr "O registro não existe mais."
 msgid "The value of %s is not valid."
 msgstr "O valor de %s não é válido."
 
-#: src/database/table-repository.php:344 src/queue/ticket-service.php:119
+#: src/database/table-repository.php:344 src/queue/ticket-service.php:125
 msgid "The record could not be saved."
 msgstr "Não foi possível salvar o registro."
 
@@ -151,7 +167,7 @@ msgstr "espera estimada de cerca de %d min"
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:198 src/queue/ticket-service.php:82
+#: src/devices/page.php:198 src/queue/ticket-service.php:88
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
@@ -193,7 +209,8 @@ msgstr "Muitos códigos errados a partir desta rede. Tente novamente mais tarde.
 msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
-#: src/issuer/issuer.php:113 src/queue/ticket-service.php:369
+#: src/issuer/issuer.php:113 src/queue/ticket-service.php:388
+#: src/rest/console-controller.php:233
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -201,31 +218,35 @@ msgstr "Este serviço não está disponível."
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 
-#: src/queue/ticket-service.php:73
+#: src/queue/ticket-service.php:79
 msgid "The ticket request is not valid."
 msgstr "O pedido de senha não é válido."
 
-#: src/queue/ticket-service.php:87
+#: src/queue/ticket-service.php:93
 msgid "Type your full name."
 msgstr "Digite seu nome completo."
 
-#: src/queue/ticket-service.php:92
+#: src/queue/ticket-service.php:98
 msgid "There is already a ticket under this name for this service today."
 msgstr "Já existe uma senha com este nome para este serviço hoje."
 
-#: src/queue/ticket-service.php:145
+#: src/queue/ticket-service.php:151
 msgid "Open the desk before calling a ticket."
 msgstr "Abra o guichê antes de chamar uma senha."
 
-#: src/queue/ticket-service.php:148
+#: src/queue/ticket-service.php:154
 msgid "Finish the current ticket before calling the next one."
 msgstr "Finalize a senha atual antes de chamar a próxima."
 
-#: src/queue/ticket-service.php:183
+#: src/queue/ticket-service.php:186
 msgid "Other desks took the waiting tickets first. Try again."
 msgstr "Outros guichês chamaram as senhas em espera antes. Tente de novo."
 
-#: src/queue/ticket-service.php:362
+#: src/queue/ticket-service.php:218
+msgid "The ticket was just called. Wait a few seconds before calling it again."
+msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de novo."
+
+#: src/queue/ticket-service.php:381
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
 

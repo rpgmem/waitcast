@@ -64,9 +64,14 @@ final class Plugin {
 		Queue\DailyJob::register();
 		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
 
-		// The REST routes devices and managers pair through.
+		// The roles, synced beside the schema, and every capability for a
+		// manage_options holder.
+		Access\Roles::register();
+
+		// The REST routes devices and managers pair through, and the console's.
 		Rest\DevicesController::register();
 		Rest\IssuerController::register();
+		Rest\ConsoleController::register();
 
 		// The page an issuer or a panel opens.
 		Devices\Page::register();

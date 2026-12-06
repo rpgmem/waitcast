@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Rest;
 
+use WaitCast\Access\Roles;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\DeviceHealth;
 use WaitCast\Devices\Pairing;
@@ -37,10 +38,10 @@ final class DevicesController {
 	public const NAMESPACE = 'waitcast/v1';
 
 	/**
-	 * The capability that pairs, lists and revokes devices; `manage_options`
-	 * grants it too until the plugin's roles exist.
+	 * The capability that pairs, lists and revokes devices: the Manager's,
+	 * and every `manage_options` holder's through {@see Roles::grant()}.
 	 */
-	public const CAP = 'waitcast_manage_devices';
+	public const CAP = Roles::MANAGE_DEVICES;
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -150,7 +151,7 @@ final class DevicesController {
 	 * Whether the current user may manage devices.
 	 */
 	public static function canManage(): bool {
-		return current_user_can( self::CAP ) || current_user_can( 'manage_options' );
+		return current_user_can( self::CAP );
 	}
 
 	/**

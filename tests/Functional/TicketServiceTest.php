@@ -297,6 +297,24 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		return (string) $result->get_error_code();
 	}
 
+	public function test_a_recall_marks_the_moment_and_only_at_the_calling_desk(): void {
+		$this->issued( 'Maria Silva' );
+		$ticket = TicketService::callNext( $this->desk, 1, self::NOW + 60 );
+		self::assertIsArray( $ticket );
+		$other = $this->openDesk( array( 'label' => 'Other' ) );
+
+		self::assertSame( 'waitcast_recall_soon', $this->code( TicketService::recall( $ticket['id'], $this->desk, self::NOW + 60 + TicketService::RECALL_GAP - 1 ) ) );
+		self::assertSame( 'waitcast_not_served', $this->code( TicketService::recall( $ticket['id'], $other, self::NOW + 120 ) ) );
+		$recalled = TicketService::recall( $ticket['id'], $this->desk, self::NOW + 120 );
+		self::assertIsArray( $recalled );
+		self::assertSame( self::NOW + 120, $recalled['recalled_at'] );
+		self::assertSame( self::NOW + 60, $recalled['called_at'], 'The first call stays, so the times do not move.' );
+		self::assertSame( 'waitcast_recall_soon', $this->code( TicketService::recall( $ticket['id'], $this->desk, self::NOW + 121 ) ), 'The gap counts from the last call.' );
+
+		TicketService::finish( $ticket['id'], $this->desk, self::NOW + 200 );
+		self::assertSame( 'waitcast_not_served', $this->code( TicketService::recall( $ticket['id'], $this->desk, self::NOW + 300 ) ) );
+	}
+
 	public function test_a_forwarded_ticket_is_the_next_one_called_in_its_new_service(): void {
 		$second = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'B' ) );
 		$first  = $this->issued( 'G1' );
