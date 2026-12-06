@@ -22,6 +22,37 @@ Every versioned artifact is in **English**:
 
 The conversation with the maintainer is in Brazilian Portuguese, and that does not decide the language of anything committed. A PR body is composed in the flow of the conversation, so the discipline belongs at the moment of writing it.
 
+## Glossary
+
+One name per thing, in the code and in each language (validated with the maintainer). The English term is the code's and the source strings'; the pt_BR term is what every translated string uses. A stored value (`issuer`, `panel`, `console`, a role slug) never renames; only what people read follows this table.
+
+| English (code, strings) | pt_BR | What it is |
+| --- | --- | --- |
+| panel | Painel | The screen that shows and speaks the called tickets and plays the content |
+| issuer | Emissor | The tablet or totem where a person takes a ticket |
+| console | Controle | The operator's screen that calls tickets (shortcode or Site PWA screen) |
+| admin, the WaitCast menu | Administração | The WordPress screens a manager uses; never "Painel Administrativo", which collides with Painel |
+| device | Aparelho | A paired panel or issuer, which has no account |
+| pair, pairing code | Parear, código de pareamento | Tying a device to a location with an 8-character code |
+| location | Local | A reception, with its hours and closed days |
+| queue | Fila | The calling order inside a location |
+| service | Serviço | What a person picks on the issuer; it belongs to a queue |
+| desk | Guichê | Where an operator serves |
+| shift | Turno | A desk stays with its operator until the end of the day |
+| ticket | Senha | The issued code (A012) |
+| general / priority service | Atendimento geral / prioritário | The two kinds picked on the issuer |
+| call, call again, finish, absent, forward | Chamar, Chamar de novo, Finalizar, Ausente, Encaminhar | The console's ticket actions |
+| unattended | Não atendida | A ticket left over at the end of the day |
+| follow | Acompanhar | The phone page a ticket's QR opens |
+| estimate | Estimativa | The expected wait, always shown as approximate |
+| booking | Agendamento | A ticket issued from a booking's QR code |
+| content, music | Conteúdo, Música | What a panel plays between calls |
+| voice, chime | Voz, Sinal sonoro | What a panel says and plays on a call; "Aviso" is taken by notices |
+| notice | Aviso | A push notification on a phone |
+| Operator, Manager | Operador, Gestor | The roles; never "atendente" |
+| reports | Relatórios | Daily totals, never a name |
+| encryption key | Chave de criptografia | What protects the names, deleted after 30 days |
+
 ## Branches and pull requests
 
 - **`main`** is production. It changes only through the release PR (`develop → main`) and through `hotfix/*` PRs.

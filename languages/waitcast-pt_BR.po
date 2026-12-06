@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:48+0000\n"
+"POT-Creation-Date: 2026-12-06 16:03+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -31,11 +31,11 @@ msgstr "Você não tem permissão para gerenciar o conteúdo."
 
 #: src/admin/devices-page.php:84 templates/admin/devices.php:49
 msgid "Devices"
-msgstr "Dispositivos"
+msgstr "Aparelhos"
 
 #: src/admin/devices-page.php:128 src/admin/devices-page.php:153
 msgid "You do not have permission to manage devices."
-msgstr "Você não tem permissão para gerenciar dispositivos."
+msgstr "Você não tem permissão para gerenciar aparelhos."
 
 #: src/admin/devices-page.php:167
 msgid "The panel's configuration was saved. The panel draws it at its next request."
@@ -43,11 +43,11 @@ msgstr "A configuração do painel foi salva. O painel a aplica no próximo pedi
 
 #: src/admin/devices-page.php:175 src/admin/panel-settings.php:56
 msgid "This device is not an active panel."
-msgstr "Este dispositivo não é um painel ativo."
+msgstr "Este aparelho não é um painel ativo."
 
 #: src/admin/devices-page.php:181
 msgid "The device was revoked. Its next request is refused."
-msgstr "O dispositivo foi revogado. O próximo pedido dele será recusado."
+msgstr "O aparelho foi revogado. O próximo pedido dele será recusado."
 
 #: src/admin/devices-page.php:248 templates/admin/devices.php:136
 msgid "Offline"
@@ -91,7 +91,7 @@ msgstr "Dê um nome, com até 50 caracteres."
 
 #: src/admin/devices-page.php:312
 msgid "This device no longer exists."
-msgstr "Este dispositivo não existe mais."
+msgstr "Este aparelho não existe mais."
 
 #: src/admin/documentation.php:53 templates/admin/documentation.php:32
 msgid "Documentation"
@@ -107,11 +107,11 @@ msgstr "Locais, filas e guichês"
 
 #: src/admin/documentation.php:118
 msgid "Devices and panels"
-msgstr "Dispositivos e painéis"
+msgstr "Aparelhos e painéis"
 
 #: src/admin/documentation.php:128
 msgid "The operator's console"
-msgstr "O console do operador"
+msgstr "O controle do operador"
 
 #: src/admin/documentation.php:133 src/admin/reports-page.php:63
 #: templates/admin/reports.php:50
@@ -152,7 +152,7 @@ msgstr "Um guichê"
 
 #: src/admin/documentation.php:186
 msgid "Operators choose one on the console before they call."
-msgstr "Os operadores escolhem um no console antes de chamar."
+msgstr "Os operadores escolhem um no controle antes de chamar."
 
 #: src/admin/documentation.php:191
 msgid "A paired issuer"
@@ -222,7 +222,7 @@ msgstr "Escolha uma das opções."
 
 #: src/admin/location-structure.php:385
 msgid "An operator holds this desk today. Delete it once the shift ends."
-msgstr "Um atendente está com este guichê hoje. Exclua-o quando o turno terminar."
+msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
 #: src/admin/locations-page.php:92 templates/admin/locations.php:35
 msgid "Locations"
@@ -314,7 +314,7 @@ msgstr "Guichês salvos."
 
 #: src/admin/locations-page.php:508
 msgid "Desk added. An operator can choose it on the console."
-msgstr "Guichê adicionado. Um atendente já pode escolhê-lo no console."
+msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
 
 #: src/admin/locations-page.php:509
 msgid "Desk deleted."
@@ -429,7 +429,7 @@ msgstr "A chamada sem guichê precisa conter %1$s e ter no máximo %2$d caracter
 
 #: src/admin/settings-page.php:137
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
-msgstr "O aviso sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O aviso anterior foi mantido."
+msgstr "O sinal sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O sinal anterior foi mantido."
 
 #: src/admin/settings-page.php:158
 msgid "Copied. Paste it into wp-config.php."
@@ -501,7 +501,7 @@ msgstr "Este código não é um agendamento. Retire uma senha sem ele."
 
 #: src/console/app-screen.php:58
 msgid "Console"
-msgstr "Console"
+msgstr "Controle"
 
 #: src/console/shift.php:77
 msgid "This desk is not available."
@@ -525,11 +525,11 @@ msgstr "Entrar"
 
 #: src/console/shortcode.php:62
 msgid "Sign in to open the console."
-msgstr "Entre para abrir o console."
+msgstr "Entre para abrir o controle."
 
 #: src/console/shortcode.php:65
 msgid "Your account cannot use the console. Ask a manager for the operator role."
-msgstr "Sua conta não pode usar o console. Peça a um gestor o papel de operador."
+msgstr "Sua conta não pode usar o controle. Peça a um gestor o papel de operador."
 
 #. translators: %s: a time of day.
 #: src/console/shortcode.php:106
@@ -899,33 +899,33 @@ msgid "When a desk calls your ticket."
 msgstr "Quando um guichê chamar a sua senha."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:100
+#: src/push/reinforcement.php:102
 #, php-format
 msgid "Ticket %s was called"
 msgstr "A senha %s foi chamada"
 
-#: src/push/reinforcement.php:102
+#: src/push/reinforcement.php:104
 msgid "Go to the service desk."
 msgstr "Vá até o atendimento."
 
 #. translators: %s: the desk's name.
-#: src/push/reinforcement.php:104
+#: src/push/reinforcement.php:106
 #, php-format
 msgid "Go to %s."
 msgstr "Vá até %s."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:124
+#: src/push/reinforcement.php:126
 #, php-format
 msgid "Ticket %s: your turn is near"
 msgstr "Senha %s: sua vez está chegando"
 
-#: src/push/reinforcement.php:126
+#: src/push/reinforcement.php:128
 msgid "Yours is the next ticket. Stay close to the panel."
 msgstr "A sua é a próxima senha. Fique perto do painel."
 
 #. translators: %d: how many tickets are ahead.
-#: src/push/reinforcement.php:128
+#: src/push/reinforcement.php:130
 #, php-format
 msgid "%d ticket is ahead of yours. Stay close to the panel."
 msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
@@ -1155,11 +1155,11 @@ msgstr "Código de pareamento de %s"
 #: templates/admin/devices.php:75
 #, php-format
 msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
-msgstr "Vale uma vez, até %s. Ele só aparece agora: anote-o ou abra o endereço no dispositivo."
+msgstr "Vale uma vez, até %s. Ele só aparece agora: anote-o ou abra o endereço no aparelho."
 
 #: templates/admin/devices.php:81
 msgid "On the device, open:"
-msgstr "No dispositivo, abra:"
+msgstr "No aparelho, abra:"
 
 #: templates/admin/devices.php:84
 msgid "QR code of the address"
@@ -1167,7 +1167,7 @@ msgstr "QR code do endereço"
 
 #: templates/admin/devices.php:92
 msgid "Paired devices"
-msgstr "Dispositivos pareados"
+msgstr "Aparelhos pareados"
 
 #: templates/admin/devices.php:99
 msgid "Every location"
@@ -1179,11 +1179,11 @@ msgstr "Filtro"
 
 #: templates/admin/devices.php:111
 msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
-msgstr "Nenhum dispositivo pareado ainda. Gere um código de pareamento ao lado desta lista e abra-o no tablet ou na tela."
+msgstr "Nenhum aparelho pareado ainda. Gere um código de pareamento ao lado desta lista e abra-o no tablet ou na tela."
 
 #: templates/admin/devices.php:117
 msgid "Device"
-msgstr "Dispositivo"
+msgstr "Aparelho"
 
 #: templates/admin/devices.php:118 templates/admin/devices.php:203
 msgid "Kind"
@@ -1229,11 +1229,11 @@ msgstr "Revogar"
 
 #: templates/admin/devices.php:197
 msgid "Pair a device"
-msgstr "Parear um dispositivo"
+msgstr "Parear um aparelho"
 
 #: templates/admin/devices.php:200
 msgid "Add a location first: a device belongs to one."
-msgstr "Adicione um local primeiro: todo dispositivo pertence a um."
+msgstr "Adicione um local primeiro: todo aparelho pertence a um."
 
 #: templates/admin/devices.php:205
 msgid "Issuer (tablet or totem)"
@@ -1258,7 +1258,7 @@ msgstr "Totem da recepção"
 #: templates/admin/devices.php:227
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
-msgstr "O código vale uma vez, por %d minutos. Depois o dispositivo guarda a própria chave; revogue-o aqui quando for perdido ou trocado."
+msgstr "O código vale uma vez, por %d minutos. Depois o aparelho guarda a própria chave; revogue-o aqui quando for perdido ou trocado."
 
 #: templates/admin/devices.php:233
 msgid "Make a pairing code"
@@ -1440,11 +1440,11 @@ msgstr "Só um serviço"
 
 #: templates/admin/location/desks.php:59
 msgid "An operator chooses a desk on the console and holds it until the end of the day. With no queue ticked, a desk calls from every queue of the location."
-msgstr "O atendente escolhe um guichê no console e fica com ele até o fim do dia. Sem nenhuma fila marcada, o guichê chama de todas as filas do local."
+msgstr "O operador escolhe um guichê no controle e fica com ele até o fim do dia. Sem nenhuma fila marcada, o guichê chama de todas as filas do local."
 
 #: templates/admin/location/desks.php:61
 msgid "No desk yet. Add one below so an operator can call tickets."
-msgstr "Ainda não há guichê. Adicione um abaixo para que um atendente possa chamar senhas."
+msgstr "Ainda não há guichê. Adicione um abaixo para que um operador possa chamar senhas."
 
 #: templates/admin/location/desks.php:67 templates/admin/location/desks.php:83
 msgid "Desk"
@@ -1671,7 +1671,7 @@ msgstr "%1$s · %2$s"
 
 #: templates/admin/panel.php:64
 msgid "← All devices"
-msgstr "← Todos os dispositivos"
+msgstr "← Todos os aparelhos"
 
 #: templates/admin/panel.php:77 templates/admin/panel.php:80
 msgid "Layout"
@@ -1815,17 +1815,17 @@ msgstr "A espera vai da emissão à chamada; o atendimento, da chamada à finali
 
 #: templates/admin/settings.php:51
 msgid "Devices and issuing"
-msgstr "Dispositivos e emissão"
+msgstr "Aparelhos e emissão"
 
 #: templates/admin/settings.php:54
 msgid "Device health interval (seconds)"
-msgstr "Intervalo de saúde dos dispositivos (segundos)"
+msgstr "Intervalo de saúde dos aparelhos (segundos)"
 
 #. translators: 1: lowest value, 2: highest value.
 #: templates/admin/settings.php:59
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
-msgstr "De quanto em quanto tempo o \"visto por último\" de um dispositivo é gravado. Um dispositivo conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
+msgstr "De quanto em quanto tempo o \"visto por último\" de um aparelho é gravado. Um aparelho conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
 #: templates/admin/settings.php:64
 msgid "Tickets per minute per issuer"
@@ -1865,11 +1865,11 @@ msgstr "Chamada sem guichê"
 
 #: templates/admin/settings.php:101
 msgid "Chime (address of an audio file)"
-msgstr "Aviso sonoro (endereço de um arquivo de áudio)"
+msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
 #: templates/admin/settings.php:103
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
-msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o aviso embutido."
+msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
 #: templates/admin/settings.php:110
 msgid "Encryption key"
@@ -1931,7 +1931,7 @@ msgstr "Entrar de novo"
 
 #: templates/console.php:29
 msgid "Loading the console…"
-msgstr "Carregando o console…"
+msgstr "Carregando o controle…"
 
 #: templates/console.php:34
 msgid "Choose your desk"
@@ -2069,7 +2069,7 @@ msgstr "Toque para ligar o som"
 #: templates/docs/console.php:23
 #, php-format
 msgid "Place the console on a page with the shortcode %s. Someone signed out is asked to sign in, and an account without the operator role is told so, so the page can be public."
-msgstr "Coloque o console numa página com o shortcode %s. Quem não está conectado é convidado a entrar, e uma conta sem o papel de operador é avisada disso; por isso a página pode ser pública."
+msgstr "Coloque o controle numa página com o shortcode %s. Quem não está conectado é convidado a entrar, e uma conta sem o papel de operador é avisada disso; por isso a página pode ser pública."
 
 #: templates/docs/console.php:28
 msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent closes it so the person issues a new one, and Forward makes it the next ticket of another service."
@@ -2077,7 +2077,7 @@ msgstr "O operador escolhe um guichê, que fica com ele até o fim do dia ou at�
 
 #: templates/docs/console.php:29
 msgid "The console also issues a ticket for someone at the desk, with the QR to follow it."
-msgstr "O console também emite uma senha para quem está no guichê, com o QR para acompanhá-la."
+msgstr "O controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la."
 
 #: templates/docs/console.php:30
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift."
@@ -2085,7 +2085,7 @@ msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para 
 
 #: templates/docs/console.php:31
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
-msgstr "Com o plugin Site PWA, o console também é uma tela do aplicativo instalado, chamada Console na navegação dos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
+msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle na navegação dos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
 
 #: templates/docs/content.php:19
 msgid "WaitCast → Content sets what a location's panels play: a screen list of images, videos and web pages, and a music list, each in order. A file comes from the Media Library, and a page by its address."
@@ -2119,7 +2119,7 @@ msgstr "altera as frases que um painel fala."
 
 #: templates/docs/developers.php:20
 msgid "changes the chime's address, which must be on this site."
-msgstr "altera o endereço do aviso sonoro, que precisa estar neste site."
+msgstr "altera o endereço do sinal sonoro, que precisa estar neste site."
 
 #: templates/docs/developers.php:21
 msgid "switch off or redirect the updates from GitHub."
@@ -2135,21 +2135,21 @@ msgstr "registra os agendamentos de um plugin como origem de senhas: seus calend
 
 #: templates/docs/developers.php:27
 msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
-msgstr "As rotas REST ficam em waitcast/v1. Um dispositivo se autentica com o seu token; o console e a tela de conteúdo, com o login do WordPress e o nonce REST."
+msgstr "As rotas REST ficam em waitcast/v1. Um aparelho se autentica com o seu token; o controle e a tela de conteúdo, com o login do WordPress e o nonce REST."
 
 #. translators: %d: how many minutes a pairing code lasts.
 #: templates/docs/devices.php:24
 #, php-format
 msgid "To pair a device, choose its kind (an issuer, which is a tablet or totem, or a panel, which is a screen), its location and a label, and make a pairing code. On the device, open the address the screen shows, or scan its QR, and type the code. A code lasts %d minutes and works once."
-msgstr "Para parear um dispositivo, escolha o tipo (um emissor, que é um tablet ou totem, ou um painel, que é uma tela), o local e um rótulo, e gere um código de pareamento. No dispositivo, abra o endereço que a tela mostra, ou leia o QR, e digite o código. Um código vale %d minutos e funciona uma vez."
+msgstr "Para parear um aparelho, escolha o tipo (um emissor, que é um tablet ou totem, ou um painel, que é uma tela), o local e um rótulo, e gere um código de pareamento. No aparelho, abra o endereço que a tela mostra, ou leia o QR, e digite o código. Um código vale %d minutos e funciona uma vez."
 
 #: templates/docs/devices.php:30
 msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Settings."
-msgstr "A lista mostra o estado de cada dispositivo e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um dispositivo fica offline quando não é visto pelo dobro do intervalo de saúde definido nas Configurações."
+msgstr "A lista mostra o estado de cada aparelho e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido nas Configurações."
 
 #: templates/docs/devices.php:31
 msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
-msgstr "Revogue um dispositivo perdido ou substituído: o token dele para de funcionar na hora, e pareá-lo de novo exige um novo código."
+msgstr "Revogue um aparelho perdido ou substituído: o token dele para de funcionar na hora, e pareá-lo de novo exige um novo código."
 
 #: templates/docs/devices.php:32
 msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the whole screen for a moment; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
@@ -2157,7 +2157,7 @@ msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa a
 
 #: templates/docs/how-it-works.php:16
 msgid "A location is one reception, with its own opening hours, queues, services, desks and screens. People take a ticket on an issuer, a tablet or totem paired to the location. A panel, a screen paired to the same location, calls the ticket aloud, and an operator calls the next one from the console at a desk."
-msgstr "Um local é uma recepção, com o seu próprio horário de funcionamento, filas, serviços, guichês e telas. As pessoas retiram a senha num emissor, um tablet ou totem pareado ao local. Um painel, uma tela pareada ao mesmo local, chama a senha em voz alta, e um operador chama a próxima no console, num guichê."
+msgstr "Um local é uma recepção, com o seu próprio horário de funcionamento, filas, serviços, guichês e telas. As pessoas retiram a senha num emissor, um tablet ou totem pareado ao local. Um painel, uma tela pareada ao mesmo local, chama a senha em voz alta, e um operador chama a próxima no controle, num guichê."
 
 #: templates/docs/how-it-works.php:17
 msgid "The issuer asks for the service, general or priority, and the person's full name, then shows the ticket with a QR code. Scanning it opens a page on the person's phone that follows the ticket: where it stands in the queue, and the desk once it is called."
@@ -2165,7 +2165,7 @@ msgstr "O emissor pergunta o serviço, geral ou prioritário, e o nome completo 
 
 #: templates/docs/how-it-works.php:18
 msgid "Devices have no WordPress account: each is paired once with a code and keeps a token of its own. People sign in to WordPress with the WaitCast - Operator role, which calls tickets, or WaitCast - Manager, which also manages the screens below. An administrator can do everything."
-msgstr "Os dispositivos não têm conta no WordPress: cada um é pareado uma vez com um código e guarda um token próprio. As pessoas entram no WordPress com o papel WaitCast - Operator, que chama senhas, ou WaitCast - Manager, que também gerencia as telas abaixo. Um administrador pode fazer tudo."
+msgstr "Os aparelhos não têm conta no WordPress: cada um é pareado uma vez com um código e guarda um token próprio. As pessoas entram no WordPress com o papel WaitCast - Operator, que chama senhas, ou WaitCast - Manager, que também gerencia as telas abaixo. Um administrador pode fazer tudo."
 
 #: templates/docs/how-it-works.php:19
 msgid "A panel can also run content only, with layout D, where there is no service desk."
@@ -2201,7 +2201,7 @@ msgstr "O único dado pessoal que o WaitCast guarda é o nome na senha, criptogr
 
 #: templates/docs/privacy.php:17
 msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows it abbreviated too."
-msgstr "Os painéis e a página de acompanhamento mostram a senha e o guichê. Um nome só aparece onde um painel o liga, e então como primeiro nome e iniciais; o console também o mostra abreviado."
+msgstr "Os painéis e a página de acompanhamento mostram a senha e o guichê. Um nome só aparece onde um painel o liga, e então como primeiro nome e iniciais; o controle também o mostra abreviado."
 
 #: templates/docs/privacy.php:18
 msgid "The follow page's address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else."
@@ -2209,7 +2209,7 @@ msgstr "O endereço da página de acompanhamento leva um token aleatório depois
 
 #: templates/docs/privacy.php:19
 msgid "A device keeps a token, not an account. The plugin records when it was last seen and its health report (the app's version, voice, fullscreen and media), with nothing about people."
-msgstr "Um dispositivo guarda um token, não uma conta. O plugin registra quando ele foi visto pela última vez e o seu relatório de saúde (versão do aplicativo, voz, tela cheia e mídia), sem nada sobre pessoas."
+msgstr "Um aparelho guarda um token, não uma conta. O plugin registra quando ele foi visto pela última vez e o seu relatório de saúde (versão do aplicativo, voz, tela cheia e mídia), sem nada sobre pessoas."
 
 #: templates/docs/privacy.php:20
 msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets two notices on that person's app: that their turn is near (two tickets or fewer ahead) and that the ticket was called, with the desk. A notice shows on a locked screen, so it carries the ticket's code and the desk, never a name. Each person can turn either kind off in the app's Preferences; a walk-in ticket gets none."
@@ -2235,13 +2235,13 @@ msgstr "WaitCast → Configurações guarda o que vale para todos os locais, e s
 
 #: templates/docs/settings.php:17
 msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
-msgstr "Dispositivos e emissão: com que frequência a visita de um dispositivo é registrada (um dispositivo fica offline depois do dobro disso), quantas senhas um emissor pode emitir por minuto, e se os painéis mostram nomes. Um nome aparece como o primeiro nome e as iniciais dos sobrenomes, e cada painel pode decidir diferente."
+msgstr "Aparelhos e emissão: com que frequência a visita de um aparelho é registrada (um aparelho fica offline depois do dobro disso), quantas senhas um emissor pode emitir por minuto, e se os painéis mostram nomes. Um nome aparece como o primeiro nome e as iniciais dos sobrenomes, e cada painel pode decidir diferente."
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
 #: templates/docs/settings.php:22
 #, php-format
 msgid "Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
-msgstr "Voz do painel: a frase que um painel fala numa chamada com guichê e numa sem, onde %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O aviso sonoro é um arquivo de áudio neste site; vazio toca o aviso padrão. Um painel lê os dois ao carregar, por isso recarregue-o depois de uma mudança."
+msgstr "Voz do painel: a frase que um painel fala numa chamada com guichê e numa sem, onde %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O sinal sonoro é um arquivo de áudio neste site; vazio toca o sinal padrão. Um painel lê os dois ao carregar, por isso recarregue-o depois de uma mudança."
 
 #: templates/docs/settings.php:29
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
@@ -2406,4 +2406,4 @@ msgstr "Anterior"
 
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
-msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um console do operador chama a próxima."
+msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
