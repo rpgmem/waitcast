@@ -196,7 +196,21 @@ final class Issuer {
 		if ( null === $row || (int) $row['location_id'] !== $device['location_id'] ) {
 			return new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ), array( 'status' => 400 ) );
 		}
-		return self::answer( TicketService::issue( $service, $type, $booking['name'], TicketService::SOURCE_BOOKING, array( 'source_ref' => $booking['source'] . ':' . $booking['ref'] ), $now ), $row, $now );
+		return self::answer(
+			TicketService::issue(
+				$service,
+				$type,
+				$booking['name'],
+				TicketService::SOURCE_BOOKING,
+				array(
+					'source_ref' => $booking['source'] . ':' . $booking['ref'],
+					'user_id'    => $booking['user'],
+				),
+				$now
+			),
+			$row,
+			$now
+		);
 	}
 
 	/**

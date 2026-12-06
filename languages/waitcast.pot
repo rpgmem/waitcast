@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 19:16+0000\n"
+"POT-Creation-Date: 2026-12-06 19:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -591,16 +591,16 @@ msgid "Booking"
 msgstr ""
 
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
-#: src/bookings/sources.php:161
+#: src/bookings/sources.php:162
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: src/bookings/sources.php:183 src/bookings/sources.php:193
+#: src/bookings/sources.php:184 src/bookings/sources.php:194
 msgid "This booking could not be read now. Take a ticket without it."
 msgstr ""
 
-#: src/bookings/sources.php:198
+#: src/bookings/sources.php:199
 msgid "This code is not a booking. Take a ticket without it."
 msgstr ""
 
@@ -900,7 +900,7 @@ msgstr ""
 msgid "Issuing…"
 msgstr ""
 
-#: src/devices/page.php:257 src/issuer/issuer.php:121 src/issuer/issuer.php:214
+#: src/devices/page.php:257 src/issuer/issuer.php:121 src/issuer/issuer.php:217
 msgid "Wait a moment before issuing another ticket."
 msgstr ""
 
@@ -949,11 +949,11 @@ msgstr ""
 msgid "This service is not available."
 msgstr ""
 
-#: src/issuer/issuer.php:222
+#: src/issuer/issuer.php:225
 msgid "This booking is for another day."
 msgstr ""
 
-#: src/issuer/issuer.php:225
+#: src/issuer/issuer.php:228
 msgid "This booking already has a ticket today."
 msgstr ""
 
@@ -2675,7 +2675,7 @@ msgid "Actions:"
 msgstr ""
 
 #: templates/docs/developers.php:26
-msgid "registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. The contract is documented in docs/bookings.md, in the plugin's repository."
+msgid "registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is documented in docs/bookings.md, in the plugin's repository."
 msgstr ""
 
 #: templates/docs/developers.php:28
