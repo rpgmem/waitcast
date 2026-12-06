@@ -6,11 +6,17 @@
  * each answer and holds nothing of its own. The state is asked again every
  * few seconds while the page is visible; the clock in the state keeps the
  * elapsed times right on a computer whose clock is off.
+ *
+ * With Site PWA's device library (#74), a console out of sight keeps asking,
+ * more slowly, and shows a notification through `SitePwa.notify()` when a
+ * ticket arrives at a desk whose queue was empty. The notice carries the
+ * code and the service, never a name, because it shows on a locked screen.
  */
 ( function ( root ) {
 	'use strict';
 
 	var TICK_EVERY = 1000;
+	var HIDDEN_POLL = 30000;
 
 	/**
 	 * A translated string with its placeholders filled: `%s`, `%d`, the
@@ -186,7 +192,33 @@
 			} );
 		}
 
+		/**
+		 * Tell an operator out of sight that a ticket waits (#74): only when
+		 * the desk serves nothing and its queue was empty before this answer,
+		 * so a queue that keeps growing makes no noise. A refused or missing
+		 * notification changes nothing.
+		 *
+		 * @param {Object|null} before The state before this answer.
+		 * @param {Object}      after  The state of this answer.
+		 */
+		function announce( before, after ) {
+			var device = env.device;
+			if ( ! device || 'function' !== typeof device.notify || ! env.hidden || ! env.hidden() ) {
+				return;
+			}
+			if ( ! before || ! before.desk || before.next || ! after.desk || after.serving || ! after.next ) {
+				return;
+			}
+			device.notify( {
+				title: format( strings.notifyTitle, [ after.next.code ] ),
+				body: after.next.service,
+				tag: 'waitcast-console',
+				url: env.location.href,
+			} );
+		}
+
 		function apply( data ) {
+			announce( state, data );
 			state = data;
 			offset = data.now * 1000 - env.now();
 			notice( '' );
@@ -487,6 +519,9 @@
 			state: function () {
 				return state;
 			},
+			notifies: function () {
+				return !! ( env.device && 'function' === typeof env.device.supports && env.device.supports( 'notify' ) && state && state.desk );
+			},
 		};
 	}
 
@@ -510,6 +545,13 @@
 				return Date.now();
 			},
 			location: win.location,
+			// Site PWA's device library, read when used: the page may load it after this script.
+			get device() {
+				return win.SitePwa || null;
+			},
+			hidden: function () {
+				return !! win.document.hidden;
+			},
 		} );
 		app.refresh();
 		win.setInterval( function () {
@@ -517,6 +559,11 @@
 				app.refresh();
 			}
 		}, Math.max( 5, Number( config.poll ) || 10 ) * 1000 );
+		win.setInterval( function () {
+			if ( win.document.hidden && app.notifies() ) {
+				app.refresh();
+			}
+		}, HIDDEN_POLL );
 		win.setInterval( app.tick, TICK_EVERY );
 		win.document.addEventListener( 'visibilitychange', function () {
 			if ( ! win.document.hidden ) {

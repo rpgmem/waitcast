@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:48+0000\n"
+"POT-Creation-Date: 2026-12-06 16:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -534,104 +534,110 @@ msgid "Your account cannot use the console. Ask a manager for the operator role.
 msgstr ""
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:106
+#: src/console/shortcode.php:112
 #, php-format
 msgid "Called at %s"
 msgstr ""
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:108
+#: src/console/shortcode.php:114
 #, php-format
 msgid "%s in service"
 msgstr ""
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:110
+#: src/console/shortcode.php:116
 #, php-format
 msgid "issued at %1$s (waited %2$s)"
 msgstr ""
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:112
+#: src/console/shortcode.php:118
 #, php-format
 msgid "waiting %s"
 msgstr ""
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:114
+#: src/console/shortcode.php:120
 #, php-format
 msgid "Last: %1$s finished at %2$s"
 msgstr ""
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:116
+#: src/console/shortcode.php:122
 #, php-format
 msgid "Last: %1$s absent at %2$s"
 msgstr ""
 
 #. translators: 1: general tickets waiting, 2: priority tickets waiting.
-#: src/console/shortcode.php:118
+#: src/console/shortcode.php:124
 #, php-format
 msgid "%1$d general · %2$d priority"
 msgstr ""
 
 #. translators: %d: how many desks are open.
-#: src/console/shortcode.php:120
+#: src/console/shortcode.php:126
 #, php-format
 msgid "Open desks: %d"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/console/shortcode.php:122
+#: src/console/shortcode.php:128
 #, php-format
 msgid "%d min"
 msgstr ""
 
 #. translators: 1: hours, 2: minutes.
-#: src/console/shortcode.php:124
+#: src/console/shortcode.php:130
 #, php-format
 msgid "%1$d h %2$02d"
 msgstr ""
 
-#: src/console/shortcode.php:125
+#: src/console/shortcode.php:131
 msgid "under 1 min"
 msgstr ""
 
-#: src/console/shortcode.php:126
+#: src/console/shortcode.php:132
 msgid "—"
 msgstr ""
 
-#: src/console/shortcode.php:127 src/devices/page.php:236
+#: src/console/shortcode.php:133 src/devices/page.php:236
 #: templates/console.php:136
 msgid "Priority"
 msgstr ""
 
-#: src/console/shortcode.php:128
+#: src/console/shortcode.php:134
 msgid "Forwarded"
 msgstr ""
 
-#: src/console/shortcode.php:129
+#: src/console/shortcode.php:135
 msgid "In use"
 msgstr ""
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:131
+#: src/console/shortcode.php:137
 #, php-format
 msgid "Session until %s"
 msgstr ""
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:133
+#: src/console/shortcode.php:139
 #, php-format
 msgid "Ticket %s issued."
 msgstr ""
 
-#: src/console/shortcode.php:134
+#: src/console/shortcode.php:140
 msgid "The site did not answer. Check the connection and try again."
 msgstr ""
 
-#: src/console/shortcode.php:135
+#: src/console/shortcode.php:141
 msgid "Your session has ended. Sign in again to go on."
+msgstr ""
+
+#. translators: %s: a ticket's code.
+#: src/console/shortcode.php:143
+#, php-format
+msgid "Ticket %s is waiting"
 msgstr ""
 
 #: src/content/media.php:76
@@ -901,33 +907,33 @@ msgid "When a desk calls your ticket."
 msgstr ""
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:100
+#: src/push/reinforcement.php:102
 #, php-format
 msgid "Ticket %s was called"
 msgstr ""
 
-#: src/push/reinforcement.php:102
+#: src/push/reinforcement.php:104
 msgid "Go to the service desk."
 msgstr ""
 
 #. translators: %s: the desk's name.
-#: src/push/reinforcement.php:104
+#: src/push/reinforcement.php:106
 #, php-format
 msgid "Go to %s."
 msgstr ""
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:124
+#: src/push/reinforcement.php:126
 #, php-format
 msgid "Ticket %s: your turn is near"
 msgstr ""
 
-#: src/push/reinforcement.php:126
+#: src/push/reinforcement.php:128
 msgid "Yours is the next ticket. Stay close to the panel."
 msgstr ""
 
 #. translators: %d: how many tickets are ahead.
-#: src/push/reinforcement.php:128
+#: src/push/reinforcement.php:130
 #, php-format
 msgid "%d ticket is ahead of yours. Stay close to the panel."
 msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
@@ -2087,6 +2093,10 @@ msgstr ""
 
 #: templates/docs/console.php:31
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
+msgstr ""
+
+#: templates/docs/console.php:32
+msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr ""
 
 #: templates/docs/content.php:19

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:48+0000\n"
+"POT-Creation-Date: 2026-12-06 16:05+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -532,105 +532,111 @@ msgid "Your account cannot use the console. Ask a manager for the operator role.
 msgstr "Sua conta não pode usar o console. Peça a um gestor o papel de operador."
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:106
+#: src/console/shortcode.php:112
 #, php-format
 msgid "Called at %s"
 msgstr "Chamada às %s"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:108
+#: src/console/shortcode.php:114
 #, php-format
 msgid "%s in service"
 msgstr "%s em atendimento"
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:110
+#: src/console/shortcode.php:116
 #, php-format
 msgid "issued at %1$s (waited %2$s)"
 msgstr "emitida às %1$s (esperou %2$s)"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:112
+#: src/console/shortcode.php:118
 #, php-format
 msgid "waiting %s"
 msgstr "esperando %s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:114
+#: src/console/shortcode.php:120
 #, php-format
 msgid "Last: %1$s finished at %2$s"
 msgstr "Última: %1$s finalizada às %2$s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:116
+#: src/console/shortcode.php:122
 #, php-format
 msgid "Last: %1$s absent at %2$s"
 msgstr "Última: %1$s ausente às %2$s"
 
 #. translators: 1: general tickets waiting, 2: priority tickets waiting.
-#: src/console/shortcode.php:118
+#: src/console/shortcode.php:124
 #, php-format
 msgid "%1$d general · %2$d priority"
 msgstr "%1$d gerais · %2$d prioritárias"
 
 #. translators: %d: how many desks are open.
-#: src/console/shortcode.php:120
+#: src/console/shortcode.php:126
 #, php-format
 msgid "Open desks: %d"
 msgstr "Guichês abertos: %d"
 
 #. translators: %d: minutes.
-#: src/console/shortcode.php:122
+#: src/console/shortcode.php:128
 #, php-format
 msgid "%d min"
 msgstr "%d min"
 
 #. translators: 1: hours, 2: minutes.
-#: src/console/shortcode.php:124
+#: src/console/shortcode.php:130
 #, php-format
 msgid "%1$d h %2$02d"
 msgstr "%1$d h %2$02d"
 
-#: src/console/shortcode.php:125
+#: src/console/shortcode.php:131
 msgid "under 1 min"
 msgstr "menos de 1 min"
 
-#: src/console/shortcode.php:126
+#: src/console/shortcode.php:132
 msgid "—"
 msgstr "—"
 
-#: src/console/shortcode.php:127 src/devices/page.php:236
+#: src/console/shortcode.php:133 src/devices/page.php:236
 #: templates/console.php:136
 msgid "Priority"
 msgstr "Prioritário"
 
-#: src/console/shortcode.php:128
+#: src/console/shortcode.php:134
 msgid "Forwarded"
 msgstr "Encaminhada"
 
-#: src/console/shortcode.php:129
+#: src/console/shortcode.php:135
 msgid "In use"
 msgstr "Em uso"
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:131
+#: src/console/shortcode.php:137
 #, php-format
 msgid "Session until %s"
 msgstr "Sessão até %s"
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:133
+#: src/console/shortcode.php:139
 #, php-format
 msgid "Ticket %s issued."
 msgstr "Senha %s emitida."
 
-#: src/console/shortcode.php:134
+#: src/console/shortcode.php:140
 msgid "The site did not answer. Check the connection and try again."
 msgstr "O site não respondeu. Verifique a conexão e tente de novo."
 
-#: src/console/shortcode.php:135
+#: src/console/shortcode.php:141
 msgid "Your session has ended. Sign in again to go on."
 msgstr "Sua sessão terminou. Entre de novo para continuar."
+
+#. translators: %s: a ticket's code.
+#: src/console/shortcode.php:143
+#, php-format
+msgid "Ticket %s is waiting"
+msgstr "Senha %s aguardando"
 
 #: src/content/media.php:76
 msgid "The file is not in the Media Library."
@@ -899,33 +905,33 @@ msgid "When a desk calls your ticket."
 msgstr "Quando um guichê chamar a sua senha."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:100
+#: src/push/reinforcement.php:102
 #, php-format
 msgid "Ticket %s was called"
 msgstr "A senha %s foi chamada"
 
-#: src/push/reinforcement.php:102
+#: src/push/reinforcement.php:104
 msgid "Go to the service desk."
 msgstr "Vá até o atendimento."
 
 #. translators: %s: the desk's name.
-#: src/push/reinforcement.php:104
+#: src/push/reinforcement.php:106
 #, php-format
 msgid "Go to %s."
 msgstr "Vá até %s."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:124
+#: src/push/reinforcement.php:126
 #, php-format
 msgid "Ticket %s: your turn is near"
 msgstr "Senha %s: sua vez está chegando"
 
-#: src/push/reinforcement.php:126
+#: src/push/reinforcement.php:128
 msgid "Yours is the next ticket. Stay close to the panel."
 msgstr "A sua é a próxima senha. Fique perto do painel."
 
 #. translators: %d: how many tickets are ahead.
-#: src/push/reinforcement.php:128
+#: src/push/reinforcement.php:130
 #, php-format
 msgid "%d ticket is ahead of yours. Stay close to the panel."
 msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
@@ -2086,6 +2092,10 @@ msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para 
 #: templates/docs/console.php:31
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
 msgstr "Com o plugin Site PWA, o console também é uma tela do aplicativo instalado, chamada Console na navegação dos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
+
+#: templates/docs/console.php:32
+msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
+msgstr "Com o Site PWA, um controle fora de vista, com guichê escolhido, continua verificando a cada 30 segundos e mostra uma notificação quando chega uma senha e a fila do guichê estava vazia. Ela traz a senha e o serviço, nunca um nome. O navegador pede permissão na primeira vez, e o operador pode desligá-las em Mais → Preferências → Notificações das telas."
 
 #: templates/docs/content.php:19
 msgid "WaitCast → Content sets what a location's panels play: a screen list of images, videos and web pages, and a music list, each in order. A file comes from the Media Library, and a page by its address."

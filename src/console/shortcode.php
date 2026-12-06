@@ -93,6 +93,13 @@ final class Shortcode {
 				'strings'  => self::strings(),
 			)
 		);
+
+		/*
+		 * Site PWA's device library (#74), for the notification a console out
+		 * of sight shows. Inside the app's frame the library is already there
+		 * and the action does nothing; without Site PWA nobody listens.
+		 */
+		do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library on this page.
 	}
 
 	/**
@@ -133,6 +140,8 @@ final class Shortcode {
 			'issued'       => __( 'Ticket %s issued.', 'waitcast' ),
 			'failed'       => __( 'The site did not answer. Check the connection and try again.', 'waitcast' ),
 			'signedOut'    => __( 'Your session has ended. Sign in again to go on.', 'waitcast' ),
+			/* translators: %s: a ticket's code. */
+			'notifyTitle'  => __( 'Ticket %s is waiting', 'waitcast' ),
 		);
 	}
 
