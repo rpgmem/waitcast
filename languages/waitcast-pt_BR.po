@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 04:53+0000\n"
+"POT-Creation-Date: 2026-12-06 04:59+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -28,59 +28,67 @@ msgstr "Conteúdo"
 msgid "You do not have permission to manage content."
 msgstr "Você não tem permissão para gerenciar o conteúdo."
 
-#: src/admin/devices-page.php:83 templates/admin/devices.php:49
+#: src/admin/devices-page.php:84 templates/admin/devices.php:49
 msgid "Devices"
 msgstr "Dispositivos"
 
-#: src/admin/devices-page.php:127 src/admin/devices-page.php:147
+#: src/admin/devices-page.php:128 src/admin/devices-page.php:153
 msgid "You do not have permission to manage devices."
 msgstr "Você não tem permissão para gerenciar dispositivos."
 
-#: src/admin/devices-page.php:159
+#: src/admin/devices-page.php:167
+msgid "The panel's configuration was saved. The panel draws it at its next request."
+msgstr "A configuração do painel foi salva. O painel a aplica no próximo pedido."
+
+#: src/admin/devices-page.php:175 src/admin/panel-settings.php:56
+msgid "This device is not an active panel."
+msgstr "Este dispositivo não é um painel ativo."
+
+#: src/admin/devices-page.php:181
 msgid "The device was revoked. Its next request is refused."
 msgstr "O dispositivo foi revogado. O próximo pedido dele será recusado."
 
-#: src/admin/devices-page.php:226 templates/admin/devices.php:136
+#: src/admin/devices-page.php:248 templates/admin/devices.php:136
 msgid "Offline"
 msgstr "Desconectado"
 
-#: src/admin/devices-page.php:227
+#: src/admin/devices-page.php:249
 msgid "Runs an older version: reload it"
 msgstr "Roda uma versão anterior: recarregue-o"
 
-#: src/admin/devices-page.php:228
+#: src/admin/devices-page.php:250
 msgid "Not in fullscreen"
 msgstr "Fora da tela cheia"
 
-#: src/admin/devices-page.php:229
+#: src/admin/devices-page.php:251
 msgid "No voice to call tickets"
 msgstr "Sem voz para chamar senhas"
 
-#: src/admin/devices-page.php:230
+#: src/admin/devices-page.php:252
 msgid "Media still downloading"
 msgstr "Mídia ainda baixando"
 
-#: src/admin/devices-page.php:241
+#: src/admin/devices-page.php:263
 msgid "Issuer"
 msgstr "Emissor"
 
-#: src/admin/devices-page.php:241 src/devices/page.php:166
+#: src/admin/devices-page.php:263 src/devices/page.php:166
 msgid "Panel"
 msgstr "Painel"
 
-#: src/admin/devices-page.php:254
+#: src/admin/devices-page.php:277
 msgid "Choose an issuer or a panel."
 msgstr "Escolha um emissor ou um painel."
 
-#: src/admin/devices-page.php:257
+#: src/admin/devices-page.php:280
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:260 src/admin/location-structure.php:174
+#: src/admin/devices-page.php:283 src/admin/location-structure.php:174
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
-#: src/admin/devices-page.php:289
+#: src/admin/devices-page.php:312
 msgid "This device no longer exists."
 msgstr "Este dispositivo não existe mais."
 
@@ -108,7 +116,7 @@ msgstr "Escolha uma das filas deste local."
 msgid "Choose one of this location's services."
 msgstr "Escolha um dos serviços deste local."
 
-#: src/admin/location-structure.php:180
+#: src/admin/location-structure.php:180 src/admin/panel-settings.php:184
 msgid "Choose one of the options."
 msgstr "Escolha uma das opções."
 
@@ -212,6 +220,43 @@ msgstr "Guichê adicionado. Um atendente já pode escolhê-lo no console."
 msgid "Desk deleted."
 msgstr "Guichê excluído."
 
+#: src/admin/panel-settings.php:142
+msgid "A: the tickets in a strip beside the content"
+msgstr "A: as senhas numa faixa ao lado do conteúdo"
+
+#: src/admin/panel-settings.php:143
+msgid "B: a call takes the whole screen for a moment"
+msgstr "B: a chamada ocupa a tela inteira por um momento"
+
+#: src/admin/panel-settings.php:144
+msgid "C: a call shows over the content"
+msgstr "C: a chamada aparece sobre o conteúdo"
+
+#: src/admin/panel-settings.php:145
+msgid "D: content only, no tickets"
+msgstr "D: só conteúdo, sem senhas"
+
+#. translators: %s: a layout's id, added by another plugin.
+#: src/admin/panel-settings.php:150
+#, php-format
+msgid "Layout \"%s\""
+msgstr "Layout \"%s\""
+
+#: src/admin/panel-settings.php:177 src/admin/panel-settings.php:178
+msgid "Use a colour in the #rrggbb form."
+msgstr "Use uma cor no formato #rrggbb."
+
+#. translators: %d: the most next tickets a panel shows.
+#. translators: %d: the most times a call is repeated.
+#: src/admin/panel-settings.php:180 src/admin/panel-settings.php:182
+#, php-format
+msgid "Use a whole number from 0 to %d."
+msgstr "Use um número inteiro de 0 a %d."
+
+#: src/admin/panel-settings.php:183
+msgid "Tick only queues of this panel's location."
+msgstr "Marque só filas do local deste painel."
+
 #: src/admin/reports-page.php:63 templates/admin/reports.php:50
 msgid "Reports"
 msgstr "Relatórios"
@@ -227,7 +272,7 @@ msgstr "Dia"
 
 #: src/admin/reports-page.php:129 templates/admin/content.php:99
 #: templates/admin/devices.php:97 templates/admin/devices.php:119
-#: templates/admin/devices.php:205 templates/admin/locations.php:53
+#: templates/admin/devices.php:211 templates/admin/locations.php:53
 #: templates/admin/reports.php:69 templates/admin/reports.php:139
 msgid "Location"
 msgstr "Local"
@@ -638,7 +683,7 @@ msgid "The accent and the background must contrast at least %s:1. Pick a lighter
 msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha um destaque mais claro ou mais escuro."
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:289
+#: src/panel/config.php:295
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
@@ -906,7 +951,7 @@ msgstr "Nenhum dispositivo pareado ainda. Gere um código de pareamento ao lado 
 msgid "Device"
 msgstr "Dispositivo"
 
-#: templates/admin/devices.php:118 templates/admin/devices.php:197
+#: templates/admin/devices.php:118 templates/admin/devices.php:203
 msgid "Kind"
 msgstr "Tipo"
 
@@ -940,44 +985,48 @@ msgstr "Nunca visto"
 msgid "Seen %s ago"
 msgstr "Visto há %s"
 
-#: templates/admin/devices.php:171
+#: templates/admin/devices.php:166
+msgid "Configure"
+msgstr "Configurar"
+
+#: templates/admin/devices.php:177
 msgid "Revoke"
 msgstr "Revogar"
 
-#: templates/admin/devices.php:191
+#: templates/admin/devices.php:197
 msgid "Pair a device"
 msgstr "Parear um dispositivo"
 
-#: templates/admin/devices.php:194
+#: templates/admin/devices.php:200
 msgid "Add a location first: a device belongs to one."
 msgstr "Adicione um local primeiro: todo dispositivo pertence a um."
 
-#: templates/admin/devices.php:199
+#: templates/admin/devices.php:205
 msgid "Issuer (tablet or totem)"
 msgstr "Emissor (tablet ou totem)"
 
-#: templates/admin/devices.php:200
+#: templates/admin/devices.php:206
 msgid "Panel (screen)"
 msgstr "Painel (tela)"
 
-#: templates/admin/devices.php:214 templates/admin/location.php:101
+#: templates/admin/devices.php:220 templates/admin/location.php:101
 #: templates/admin/location/queues.php:74
 #: templates/admin/location/queues.php:184
 #: templates/admin/location/queues.php:207 templates/admin/locations.php:96
 msgid "Name"
 msgstr "Nome"
 
-#: templates/admin/devices.php:215
+#: templates/admin/devices.php:221
 msgid "Reception totem"
 msgstr "Totem da recepção"
 
 #. translators: %d: how many minutes a pairing code lasts.
-#: templates/admin/devices.php:221
+#: templates/admin/devices.php:227
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
 msgstr "O código vale uma vez, por %d minutos. Depois o dispositivo guarda a própria chave; revogue-o aqui quando for perdido ou trocado."
 
-#: templates/admin/devices.php:227
+#: templates/admin/devices.php:233
 msgid "Make a pairing code"
 msgstr "Gerar código de pareamento"
 
@@ -1314,6 +1363,110 @@ msgstr "Começa com uma fila para todos os serviços, como a maioria dos atendim
 #: templates/admin/locations.php:106
 msgid "Add location"
 msgstr "Adicionar local"
+
+#: templates/admin/panel.php:44
+msgid "As the WaitCast settings say"
+msgstr "Conforme as configurações do WaitCast"
+
+#: templates/admin/panel.php:45
+msgid "Always, abbreviated"
+msgstr "Sempre, abreviado"
+
+#: templates/admin/panel.php:46
+msgid "Never"
+msgstr "Nunca"
+
+#: templates/admin/panel.php:49
+msgid "The site's logo"
+msgstr "O logotipo do site"
+
+#: templates/admin/panel.php:50
+msgid "The clock"
+msgstr "O relógio"
+
+#: templates/admin/panel.php:51
+msgid "The location's content"
+msgstr "O conteúdo do local"
+
+#. translators: 1: the panel's name, 2: its location.
+#: templates/admin/panel.php:60
+#, php-format
+msgid "%1$s · %2$s"
+msgstr "%1$s · %2$s"
+
+#: templates/admin/panel.php:64
+msgid "← All devices"
+msgstr "← Todos os dispositivos"
+
+#: templates/admin/panel.php:77 templates/admin/panel.php:80
+msgid "Layout"
+msgstr "Layout"
+
+#: templates/admin/panel.php:90
+msgid "Orientation"
+msgstr "Orientação"
+
+#: templates/admin/panel.php:92
+msgid "Landscape"
+msgstr "Paisagem"
+
+#: templates/admin/panel.php:93
+msgid "Portrait"
+msgstr "Retrato"
+
+#: templates/admin/panel.php:102
+msgid "Colours"
+msgstr "Cores"
+
+#. translators: %s: the lowest contrast ratio, such as 3.
+#: templates/admin/panel.php:107
+#, php-format
+msgid "The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better."
+msgstr "A chamada é desenhada na cor de destaque sobre o fundo, então as duas precisam de contraste de pelo menos %s:1. O texto sobre cada uma é preto ou branco, o que ficar mais legível."
+
+#: templates/admin/panel.php:112
+msgid "Accent"
+msgstr "Destaque"
+
+#: templates/admin/panel.php:116
+msgid "Background"
+msgstr "Fundo"
+
+#: templates/admin/panel.php:127
+msgid "Tickets"
+msgstr "Senhas"
+
+#: templates/admin/panel.php:131
+msgid "Next tickets shown"
+msgstr "Próximas senhas exibidas"
+
+#: templates/admin/panel.php:136
+msgid "Times a call is repeated"
+msgstr "Vezes que uma chamada se repete"
+
+#: templates/admin/panel.php:141
+msgid "Names on the call"
+msgstr "Nomes na chamada"
+
+#: templates/admin/panel.php:151
+msgid "Queues shown"
+msgstr "Filas exibidas"
+
+#: templates/admin/panel.php:152
+msgid "With none ticked, the panel shows every queue of its location."
+msgstr "Sem nenhuma marcada, o painel mostra todas as filas do local."
+
+#: templates/admin/panel.php:154
+msgid "This location has no queue yet."
+msgstr "Este local ainda não tem fila."
+
+#: templates/admin/panel.php:171 templates/admin/panel.php:174
+msgid "On the screen"
+msgstr "Na tela"
+
+#: templates/admin/panel.php:185
+msgid "Save panel"
+msgstr "Salvar painel"
 
 #: templates/admin/partials/notices.php:34
 msgid "Nothing was saved where a field is marked below. Check it and save again."

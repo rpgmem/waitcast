@@ -159,7 +159,13 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 												</ul>
 											<?php endif; ?>
 										</td>
-										<td>
+										<td><div class="wc-device-actions">
+											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_PANEL === $waitcast_device['kind'] ) : ?>
+												<a class="wc-btn wc-btn-neutral" href="<?php echo esc_url( DevicesPage::url( array( 'panel' => $waitcast_device['id'] ) ) ); ?>">
+													<?php echo $waitcast_icon( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+													<span><?php esc_html_e( 'Configure', 'waitcast' ); ?></span>
+												</a>
+											<?php endif; ?>
 											<?php if ( ! $waitcast_device['revoked'] ) : ?>
 												<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
 													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
@@ -172,7 +178,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													</button>
 												</form>
 											<?php endif; ?>
-										</td>
+										</div></td>
 									</tr>
 								<?php endforeach; ?>
 							</tbody>

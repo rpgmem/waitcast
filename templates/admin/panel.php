@@ -1,0 +1,191 @@
+<?php
+/**
+ * WaitCast → Devices → a panel's configuration (#50).
+ *
+ * Printed by Admin\DevicesPage::render(), which hands it `$device` (the
+ * panel's row), `$location` (its location's name), `$values` (what the form
+ * shows), `$layouts` (id => description), `$queues` (the location's queues,
+ * id => name), `$notice`, `$errors` and `$old`.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+use WaitCast\Admin\DevicesPage;
+use WaitCast\Panel\Config;
+use WaitCast\Icons;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Template variables.
+ *
+ * @var array<string, mixed> $device
+ * @var string $location
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, playlist: bool, queues: list<int>} $values
+ * @var array<string, string> $layouts
+ * @var array<int, string> $queues
+ * @var string $notice
+ * @var array<string, string> $errors
+ * @var array<string, mixed> $old
+ */
+$waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id      = (int) $device['id'];
+$waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-' . $key . '-error"' : '';
+$waitcast_reason  = static function ( string $key ) use ( $errors ): void {
+	if ( isset( $errors[ $key ] ) ) {
+		echo '<p id="waitcast-panel-' . esc_attr( $key ) . '-error" class="wc-field-error">' . esc_html( $errors[ $key ] ) . '</p>';
+	}
+};
+$waitcast_names   = array(
+	'inherit' => __( 'As the WaitCast settings say', 'waitcast' ),
+	'show'    => __( 'Always, abbreviated', 'waitcast' ),
+	'hide'    => __( 'Never', 'waitcast' ),
+);
+$waitcast_shows   = array(
+	'logo'     => __( 'The site\'s logo', 'waitcast' ),
+	'clock'    => __( 'The clock', 'waitcast' ),
+	'playlist' => __( 'The location\'s content', 'waitcast' ),
+);
+?>
+<div class="wrap waitcast-admin wc-devices wc-panel-settings">
+	<h1 class="wc-admin-title">
+		<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span>
+			<?php
+			/* translators: 1: the panel's name, 2: its location. */
+			echo esc_html( sprintf( __( '%1$s · %2$s', 'waitcast' ), (string) $device['label'], $location ) );
+			?>
+		</span>
+	</h1>
+	<p><a href="<?php echo esc_url( DevicesPage::url() ); ?>"><?php esc_html_e( '← All devices', 'waitcast' ); ?></a></p>
+
+	<?php require __DIR__ . '/partials/notices.php'; ?>
+
+	<form id="waitcast-panel" class="wc-admin-layout" method="post" action="<?php echo esc_url( DevicesPage::url( array( 'panel' => $waitcast_id ) ) ); ?>">
+		<?php wp_nonce_field( DevicesPage::NONCE ); ?>
+		<input type="hidden" name="waitcast_action" value="save_panel">
+		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+
+		<div class="wc-admin-main">
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-layout-title">
+				<h2 id="waitcast-panel-layout-title">
+					<?php echo $waitcast_icon( 'layout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Layout', 'waitcast' ); ?></span>
+				</h2>
+				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'layout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<legend class="screen-reader-text"><?php esc_html_e( 'Layout', 'waitcast' ); ?></legend>
+					<?php foreach ( $layouts as $waitcast_layout => $waitcast_text ) : ?>
+						<label>
+							<input type="radio" name="layout" value="<?php echo esc_attr( $waitcast_layout ); ?>" <?php checked( $values['layout'], $waitcast_layout ); ?>>
+							<?php echo esc_html( $waitcast_text ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+				<?php $waitcast_reason( 'layout' ); ?>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-orientation"><?php esc_html_e( 'Orientation', 'waitcast' ); ?></label>
+					<select id="waitcast-panel-orientation" name="orientation" <?php echo $waitcast_invalid( 'orientation' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<option value="landscape" <?php selected( $values['orientation'], 'landscape' ); ?>><?php esc_html_e( 'Landscape', 'waitcast' ); ?></option>
+						<option value="portrait" <?php selected( $values['orientation'], 'portrait' ); ?>><?php esc_html_e( 'Portrait', 'waitcast' ); ?></option>
+					</select>
+					<?php $waitcast_reason( 'orientation' ); ?>
+				</div>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-colors-title">
+				<h2 id="waitcast-panel-colors-title">
+					<?php echo $waitcast_icon( 'palette' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Colours', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description">
+					<?php
+					/* translators: %s: the lowest contrast ratio, such as 3. */
+					echo esc_html( sprintf( __( 'The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better.', 'waitcast' ), number_format_i18n( Config::GRAPHIC_RATIO ) ) );
+					?>
+				</p>
+				<div class="wc-panel-colors">
+					<div class="wc-admin-field">
+						<label for="waitcast-panel-accent"><?php esc_html_e( 'Accent', 'waitcast' ); ?></label>
+						<input id="waitcast-panel-accent" type="color" name="accent" value="<?php echo esc_attr( $values['accent'] ); ?>" <?php echo $waitcast_invalid( 'accent' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-panel-background"><?php esc_html_e( 'Background', 'waitcast' ); ?></label>
+						<input id="waitcast-panel-background" type="color" name="background" value="<?php echo esc_attr( $values['background'] ); ?>" <?php echo $waitcast_invalid( 'background' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					</div>
+				</div>
+				<?php $waitcast_reason( 'accent' ); ?>
+				<?php $waitcast_reason( 'background' ); ?>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-tickets-title">
+				<h2 id="waitcast-panel-tickets-title">
+					<?php echo $waitcast_icon( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Tickets', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-panel-numbers">
+					<div class="wc-admin-field">
+						<label for="waitcast-panel-next"><?php esc_html_e( 'Next tickets shown', 'waitcast' ); ?></label>
+						<input id="waitcast-panel-next" class="small-text" type="number" name="next_count" min="0" max="<?php echo esc_attr( (string) Config::NEXT_MAX ); ?>" required value="<?php echo esc_attr( $values['next_count'] ); ?>" <?php echo $waitcast_invalid( 'next_count' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<?php $waitcast_reason( 'next_count' ); ?>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-panel-repeat"><?php esc_html_e( 'Times a call is repeated', 'waitcast' ); ?></label>
+						<input id="waitcast-panel-repeat" class="small-text" type="number" name="repeat" min="0" max="<?php echo esc_attr( (string) Config::REPEAT_MAX ); ?>" required value="<?php echo esc_attr( $values['repeat'] ); ?>" <?php echo $waitcast_invalid( 'repeat' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<?php $waitcast_reason( 'repeat' ); ?>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-panel-names"><?php esc_html_e( 'Names on the call', 'waitcast' ); ?></label>
+						<select id="waitcast-panel-names" name="names" <?php echo $waitcast_invalid( 'names' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+							<?php foreach ( $waitcast_names as $waitcast_value => $waitcast_text ) : ?>
+								<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $values['names'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<?php $waitcast_reason( 'names' ); ?>
+					</div>
+				</div>
+				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<legend><?php esc_html_e( 'Queues shown', 'waitcast' ); ?></legend>
+					<p class="description"><?php esc_html_e( 'With none ticked, the panel shows every queue of its location.', 'waitcast' ); ?></p>
+					<?php if ( array() === $queues ) : ?>
+						<p><?php esc_html_e( 'This location has no queue yet.', 'waitcast' ); ?></p>
+					<?php endif; ?>
+					<?php foreach ( $queues as $waitcast_queue => $waitcast_name ) : ?>
+						<label>
+							<input type="checkbox" name="queues[]" value="<?php echo esc_attr( (string) $waitcast_queue ); ?>" <?php checked( in_array( $waitcast_queue, $values['queues'], true ) ); ?>>
+							<?php echo esc_html( $waitcast_name ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+				<?php $waitcast_reason( 'queues' ); ?>
+			</section>
+		</div>
+
+		<aside class="wc-admin-side">
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-shows-title">
+				<h2 id="waitcast-panel-shows-title">
+					<?php echo $waitcast_icon( 'eye' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'On the screen', 'waitcast' ); ?></span>
+				</h2>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'On the screen', 'waitcast' ); ?></legend>
+					<?php foreach ( $waitcast_shows as $waitcast_key => $waitcast_text ) : ?>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values[ $waitcast_key ] ); ?>>
+							<?php echo esc_html( $waitcast_text ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-primary">
+						<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Save panel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</section>
+		</aside>
+	</form>
+</div>

@@ -21,7 +21,8 @@ use WP_Error;
 
 /**
  * The paired issuers and panels, their health, a pairing code and revoke
- * (#48), as #1's "Admin · Dispositivos" mockup lays them out.
+ * (#48), as #1's "Admin · Dispositivos" mockup lays them out, and a
+ * panel's configuration ({@see PanelSettings}, #50).
  *
  * Server-rendered and posting back to itself like {@see LocationsPage}, with
  * one difference: a pairing code is shown on the answer to the post that
@@ -131,12 +132,17 @@ final class DevicesPage {
 		self::$old    = $post;
 		self::$code   = null;
 
-		$action = is_string( $post['waitcast_action'] ?? null ) ? $post['waitcast_action'] : '';
-		return match ( $action ) {
-			'pair'   => self::pair( $post ),
-			'revoke' => self::revoke( $post ),
-			default  => null,
+		$action   = is_string( $post['waitcast_action'] ?? null ) ? $post['waitcast_action'] : '';
+		$redirect = match ( $action ) {
+			'pair'       => self::pair( $post ),
+			'revoke'     => self::revoke( $post ),
+			'save_panel' => PanelSettings::process( $post, self::$errors ),
+			default      => null,
 		};
+		if ( null !== $redirect ) {
+			self::$old = array();
+		}
+		return $redirect;
 	}
 
 	/**
@@ -148,15 +154,31 @@ final class DevicesPage {
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading the filter and the message of a redirect; nothing is written.
 		$filter = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) );
+		$panel  = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['panel'] ?? '' ) ) );
 		$done   = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$locations = self::locationNames();
-		$filter    = isset( $locations[ $filter ] ) ? $filter : 0;
-		$devices   = self::devices( $filter, $locations, time() );
-		$code      = self::$code;
 		$errors    = self::$errors;
 		$old       = self::$old;
-		$notice    = 'revoked' === $done ? __( 'The device was revoked. Its next request is refused.', 'waitcast' ) : '';
+
+		if ( $panel > 0 ) {
+			$device = PanelSettings::panel( $panel );
+			if ( null !== $device ) {
+				$notice   = 'panel' === $done ? __( 'The panel\'s configuration was saved. The panel draws it at its next request.', 'waitcast' ) : '';
+				$location = $locations[ (int) $device['location_id'] ] ?? '';
+				$values   = PanelSettings::values( $device, $old );
+				$layouts  = PanelSettings::layouts();
+				$queues   = PanelSettings::queues( (int) $device['location_id'] );
+				require Plugin::dir() . 'templates/admin/panel.php';
+				return;
+			}
+			$errors = array( 'form' => __( 'This device is not an active panel.', 'waitcast' ) );
+		}
+
+		$filter  = isset( $locations[ $filter ] ) ? $filter : 0;
+		$devices = self::devices( $filter, $locations, time() );
+		$code    = self::$code;
+		$notice  = 'revoked' === $done ? __( 'The device was revoked. Its next request is refused.', 'waitcast' ) : '';
 		require Plugin::dir() . 'templates/admin/devices.php';
 	}
 
