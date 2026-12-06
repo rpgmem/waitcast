@@ -53,6 +53,9 @@ final class Plugin {
 		// `init` is the earliest hook where translations may load without a
 		// "loaded too early" notice since WordPress 6.7; default priority.
 		add_action( 'init', array( self::class, 'loadTextdomain' ) );
+
+		// Not behind is_admin(): WordPress also scans for updates from cron.
+		Update\GithubUpdater::register();
 	}
 
 	/**

@@ -19,13 +19,15 @@ final class BootTest extends WP_UnitTestCase {
 		self::assertStringEndsWith( '/', Plugin::dir() );
 	}
 
-	public function test_booting_wires_the_translations_on_init(): void {
+	public function test_booting_wires_the_translations_and_the_updater(): void {
 		remove_all_actions( 'init' );
+		remove_all_filters( 'upgrader_pre_download' );
 
 		Plugin::boot( Plugin::file() );
 
 		// Default priority: nothing else of the plugin depends on the order.
 		self::assertSame( 10, has_action( 'init', array( Plugin::class, 'loadTextdomain' ) ) );
+		self::assertSame( 10, has_filter( 'upgrader_pre_download', array( \WaitCast\Update\GithubUpdater::class, 'verifyDownload' ) ) );
 	}
 
 	public function test_loading_translations_registers_the_languages_directory(): void {

@@ -24,3 +24,8 @@ The plugin is in development and does nothing yet.
 == Changelog ==
 
 See `CHANGELOG.md` in the plugin's repository.
+
+== Upgrade Notice ==
+
+= 0.1.0 =
+In development: the plugin installs and updates itself from GitHub, and does nothing else yet. See CHANGELOG.md.

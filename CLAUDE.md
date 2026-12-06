@@ -86,7 +86,32 @@ The same standard as Free Form Certificate (its `CLAUDE.md` → "Issues, pull re
 
   A released heading reads `` ## [X.Y.Z] (YYYY-MM-DD) — `<short-sha>` ``, the sha being the release commit on `main`.
 
-Nothing is released yet. The release workflow, the zip build and the GitHub updater arrive in their own PR (#1's roadmap); until then there is no tag, and **an agent never pushes one**: the tag publishes a production release, so the command goes to the maintainer.
+## Releases
+
+1. **On `develop`,** through a dedicated `release: X.Y.Z` PR:
+   - bump the three version sites;
+   - rename `[Unreleased]` to `## [X.Y.Z] (YYYY-MM-DD)` and add a fresh `[Unreleased]` above it;
+   - rewrite the `== Upgrade Notice ==` entry of both readmes for the new version (`ReadmeUpgradeNoticeTest`);
+   - read `git diff origin/main...origin/develop -- readme.txt languages/readme-pt_BR.txt`: a change on one side only is a translation left behind.
+2. **Open the `develop → main` PR.** Keep it draft until the maintainer confirms the production release.
+3. **After it lands on `main`,** tag that commit (`vX.Y.Z`) and push the tag. `.github/workflows/release.yml` checks the tag against the header version, builds the zip through `bin/build-release-zip.sh` and `.distignore`, and publishes a GitHub Release whose notes are that CHANGELOG section, marked as the latest. The Lint workflow runs the same build against the newest tag on every PR, so a broken `.distignore` or CHANGELOG section fails there first.
+
+   **Pushing the tag publishes a production release, so an agent hands that command to the maintainer and does not run it.** Verify `HEAD` equals `origin/main` before tagging.
+4. **Sync `develop` with `main`:** after a squash merge, reset it (`git reset --hard origin/main`, then a force-with-lease push).
+5. **Backfill the sha** through a normal PR to `develop`: append `` — `<short-sha>` `` to the new heading. This must come after step 4, which would discard it.
+
+The zip ships no Composer or npm dependency. Anything new at the repository root that should not ship goes into `.distignore`.
+
+## Updates
+
+`Update\GithubUpdater` (ported from Site PWA) feeds WordPress's own update check from `releases/latest`:
+
+- **The asset.** It picks the `waitcast-*.zip` asset and verifies its SHA-256 digest, which GitHub records, before WordPress installs it.
+- **"View details".** The tabs come from the offered release's `readme.txt` (or `languages/readme-pt_BR.txt` for a pt_BR administrator), with the banner and icon under `assets/img/brand/` (`PluginDetailsAssetsTest`, `PluginIconAssetsTest`). The icon's PNGs are drawn from `icon.svg`. A screenshot joins `docs/screenshots/`, `GithubUpdater::SCREENSHOTS` and a caption in both readmes together; there is none until a screen ships.
+- **The release's own metadata.** `Requires at least`, `Tested up to`, `Requires PHP` and the Upgrade Notice come from the offered release's own `readme.txt`.
+- **Caching.** It caches for 12 hours in the `waitcast_github_update` site transient, with ETag requests. `uninstall.php` deletes it.
+- **Registration.** It is registered outside `is_admin()`, because WordPress also scans from cron.
+- **The `releases/latest` consequence.** A release published by hand for an old tag must never be marked latest, which is why `release.yml` sets `make_latest: false` for `workflow_dispatch`.
 
 ## Quality gates
 
