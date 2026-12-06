@@ -72,6 +72,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A refusing page plays its embeddable version before the card** (#150). A page whose site refuses the frame is asked for its oEmbed version, such as a video's player; when that frame is allowed, panels play it in the page's place, a video muted, and the list marks it "Shown embedded".
 - **Choose the logo panels and issuers show** (#152). Settings → General → Logo switches between the site's logo (the theme's, or else the site icon) and a custom image from the Media Library, which stays stored while the site's is shown.
 - **A page's card can carry a picture of your own** (#154, #160). Its rules choose one from the Media Library or capture the page in the manager's own browser (`getDisplayMedia()`), kept in the Media Library; nothing outside the site draws it. Empty goes back to the page's picture. A capture nothing shows any more is deleted.
+- **A manager is told when a panel or an issuer stops answering** (#162). With Site PWA, a check every five minutes sends one notice when a device goes silent for three times the health interval during opening hours, and one when it answers again; each manager can turn it off.
 
 ### Changed
 
