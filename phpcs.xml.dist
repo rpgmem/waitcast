@@ -6,6 +6,7 @@
     <file>uninstall.php</file>
     <file>src/</file>
     <file>bin/po-catalogue.php</file>
+    <file>templates/</file>
 
     <exclude-pattern>*/vendor/*</exclude-pattern>
     <exclude-pattern>*/node_modules/*</exclude-pattern>

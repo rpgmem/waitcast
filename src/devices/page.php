@@ -1,0 +1,167 @@
+<?php
+/**
+ * The device page.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Devices;
+
+use WaitCast\Plugin;
+use WaitCast\Rest\DevicesController;
+
+/**
+ * `/waitcast/device/`: the one address an issuer or a panel opens.
+ *
+ * It is a document of its own, without the theme: the page prints only its
+ * own stylesheet and scripts, so a theme or another plugin cannot restyle a
+ * kiosk nobody watches. Unpaired, it shows the pairing screen; paired, the
+ * script opens the app of the device's kind. The token lives in the browser,
+ * so the page itself is the same for every visitor, holds no data and is
+ * never cached, which keeps the script and the markup of one release.
+ *
+ * Site PWA is optional. When it lends its device library, the page asks for
+ * it, and the script keeps the screen on and enters fullscreen on the first
+ * tap; without it, the page works in a browser window.
+ */
+final class Page {
+
+	/**
+	 * The query variable the rewrite rule sets.
+	 */
+	public const QUERY_VAR = 'waitcast_device';
+
+	/**
+	 * The page's path under the site.
+	 */
+	public const PATH = 'waitcast/device';
+
+	/**
+	 * The revision of the rewrite rules. Bump it when they change: an update
+	 * from GitHub runs no activation hook, and the stored revision falling
+	 * behind is what flushes them.
+	 */
+	public const REWRITE_REVISION = 1;
+
+	/**
+	 * The option holding the revision of the rules last flushed.
+	 */
+	public const REWRITE_OPTION = 'waitcast_rewrite_revision';
+
+	/**
+	 * Site PWA's device library contract version this page speaks.
+	 */
+	public const SITE_PWA_API = 1;
+
+	/**
+	 * Hook the rule on `init` (rules are added there, before WordPress parses
+	 * the request), the query variable, and the render on `template_redirect`
+	 * at priority 1, ahead of `redirect_canonical()` at 10, so the page is
+	 * never redirected to a theme URL.
+	 */
+	public static function register(): void {
+		add_action( 'init', array( self::class, 'rules' ) );
+		add_filter( 'query_vars', array( self::class, 'queryVars' ) );
+		add_action( 'template_redirect', array( self::class, 'render' ), 1 );
+	}
+
+	/**
+	 * Add the rewrite rule, and flush the rules once per revision.
+	 */
+	public static function rules(): void {
+		add_rewrite_rule( '^' . self::PATH . '/?$', 'index.php?' . self::QUERY_VAR . '=1', 'top' );
+		if ( (int) get_option( self::REWRITE_OPTION, 0 ) !== self::REWRITE_REVISION ) {
+			flush_rewrite_rules( false );
+			update_option( self::REWRITE_OPTION, self::REWRITE_REVISION, true );
+		}
+	}
+
+	/**
+	 * Declare the query variable.
+	 *
+	 * @param array<int, string> $vars Public query variables.
+	 * @return array<int, string>
+	 */
+	public static function queryVars( array $vars ): array {
+		$vars[] = self::QUERY_VAR;
+		return $vars;
+	}
+
+	/**
+	 * The page's address.
+	 */
+	public static function url(): string {
+		return home_url( '/' . self::PATH . '/' );
+	}
+
+	/**
+	 * Print the page and stop, when the request is for it.
+	 */
+	public static function render(): void {
+		if ( ! self::requested() ) {
+			return;
+		}
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
+		header( 'X-Robots-Tag: noindex, nofollow' );
+		header( 'Referrer-Policy: no-referrer' );
+		echo self::document(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the template escapes every value it prints.
+		exit;
+	}
+
+	/**
+	 * Whether the current request is for the page.
+	 */
+	public static function requested(): bool {
+		return '1' === (string) get_query_var( self::QUERY_VAR );
+	}
+
+	/**
+	 * The page's markup: the template with this page's assets.
+	 */
+	public static function document(): string {
+		self::enqueue();
+		ob_start();
+		require Plugin::dir() . 'templates/device.php';
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Whether Site PWA lends a version of its device library this page speaks.
+	 */
+	public static function sitePwa(): bool {
+		return (int) apply_filters( 'site_pwa_device_api', 0 ) >= self::SITE_PWA_API; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's filter, which answers its contract version.
+	}
+
+	/**
+	 * Register and enqueue the page's stylesheet and script, and Site PWA's
+	 * library first when it is there.
+	 */
+	private static function enqueue(): void {
+		if ( self::sitePwa() ) {
+			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
+		}
+		wp_enqueue_style( 'waitcast-device', Plugin::asset( 'css/device.css' ), array(), Plugin::assetVersion( 'css/device.css' ) );
+		wp_enqueue_script( 'waitcast-device', Plugin::asset( 'js/device.js' ), array(), Plugin::assetVersion( 'js/device.js' ), true );
+		wp_localize_script(
+			'waitcast-device',
+			'waitcastDevice',
+			array(
+				'rest'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/' ) ),
+				'version'  => Plugin::VERSION,
+				'alphabet' => Pairing::ALPHABET,
+				'length'   => Pairing::CODE_LENGTH,
+				'strings'  => array(
+					'pairing'  => __( 'Pairing…', 'waitcast' ),
+					'failed'   => __( 'The site could not be reached. Check the connection and try again.', 'waitcast' ),
+					'short'    => __( 'Type the whole code.', 'waitcast' ),
+					'unpaired' => __( 'This device is no longer paired. Ask a manager for a new code.', 'waitcast' ),
+					'issuer'   => __( 'Ticket issuer', 'waitcast' ),
+					'panel'    => __( 'Panel', 'waitcast' ),
+				),
+			)
+		);
+	}
+}

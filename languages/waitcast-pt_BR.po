@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 02:03+0000\n"
+"POT-Creation-Date: 2026-12-06 02:10+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -38,6 +38,30 @@ msgstr "Este aparelho não está pareado."
 #: src/devices/device-auth.php:146
 msgid "This device was removed by a manager. Pair it again to use it."
 msgstr "Este aparelho foi removido por um gestor. Pareie-o novamente para usá-lo."
+
+#: src/devices/page.php:157
+msgid "Pairing…"
+msgstr "Pareando…"
+
+#: src/devices/page.php:158
+msgid "The site could not be reached. Check the connection and try again."
+msgstr "Não foi possível acessar o site. Verifique a conexão e tente de novo."
+
+#: src/devices/page.php:159
+msgid "Type the whole code."
+msgstr "Digite o código completo."
+
+#: src/devices/page.php:160
+msgid "This device is no longer paired. Ask a manager for a new code."
+msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor."
+
+#: src/devices/page.php:161
+msgid "Ticket issuer"
+msgstr "Emissor de senhas"
+
+#: src/devices/page.php:162
+msgid "Panel"
+msgstr "Painel"
 
 #: src/devices/pairing.php:114
 msgid "Too many wrong codes from this network. Try again later."
@@ -102,6 +126,38 @@ msgstr "Este aparelho não é um emissor."
 #: src/update/github-updater.php:326
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr "A verificação de integridade do pacote de atualização (SHA-256) falhou. Instalação cancelada."
+
+#: templates/device.php:26
+msgid "WaitCast device"
+msgstr "Aparelho WaitCast"
+
+#: templates/device.php:37
+msgid "Starting…"
+msgstr "Iniciando…"
+
+#: templates/device.php:43
+msgid "Pair this device"
+msgstr "Parear este aparelho"
+
+#: templates/device.php:44
+msgid "Type the pairing code a manager created for this device."
+msgstr "Digite o código de pareamento que um gestor criou para este aparelho."
+
+#: templates/device.php:47
+msgid "Pairing code"
+msgstr "Código de pareamento"
+
+#: templates/device.php:54
+msgid "Delete"
+msgstr "Apagar"
+
+#: templates/device.php:58
+msgid "Clear"
+msgstr "Limpar"
+
+#: templates/device.php:61
+msgid "Pair"
+msgstr "Parear"
 
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."

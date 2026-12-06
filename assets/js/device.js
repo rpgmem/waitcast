@@ -1,0 +1,394 @@
+/**
+ * The device page: pairing, the device's token, its health, and the hand-off
+ * to the app of its kind.
+ *
+ * The token is the device's only identity. It lives in localStorage, goes in
+ * the X-WaitCast-Device header of every request, and is replaced when an
+ * answer offers the next one in X-WaitCast-Device-Next. A 401 means the
+ * device was revoked or forgotten: the token is dropped and the pairing
+ * screen returns.
+ *
+ * The app of each kind listens for `waitcast:device` on `document`, and
+ * reaches the routes through `window.WaitCast.device.request()`.
+ */
+( function ( root ) {
+	'use strict';
+
+	var TOKEN_KEY = 'waitcast-device-token';
+	var HEADER = 'X-WaitCast-Device';
+	var NEXT_HEADER = 'X-WaitCast-Device-Next';
+	var HEALTH_EVERY = 5 * 60 * 1000;
+	var RETRY_AFTER = 10 * 1000;
+
+	/**
+	 * A code as the site reads it: upper case, only the alphabet's letters,
+	 * at most `length` of them.
+	 *
+	 * @param {string} text     What was typed.
+	 * @param {string} alphabet The code's alphabet.
+	 * @param {number} length   The code's length.
+	 * @return {string} The code.
+	 */
+	function normalizeCode( text, alphabet, length ) {
+		var out = '';
+		String( text || '' ).toUpperCase().split( '' ).forEach( function ( c ) {
+			if ( alphabet.indexOf( c ) !== -1 && out.length < length ) {
+				out += c;
+			}
+		} );
+		return out;
+	}
+
+	/**
+	 * Build an on-screen keyboard: one button per key, a row per array.
+	 *
+	 * @param {Element}                 container Where the keys go.
+	 * @param {Array<Array<string>>}    rows      The keys, row by row.
+	 * @param {function(string): void}  onKey     Called with the key pressed.
+	 */
+	function keyboard( container, rows, onKey ) {
+		var doc = container.ownerDocument;
+		container.textContent = '';
+		rows.forEach( function ( keys ) {
+			var row = doc.createElement( 'div' );
+			row.className = 'wc-keyboard-row';
+			keys.forEach( function ( key ) {
+				var button = doc.createElement( 'button' );
+				button.type = 'button';
+				button.className = 'wc-key';
+				button.setAttribute( 'data-wc-key', key );
+				button.textContent = key;
+				row.appendChild( button );
+			} );
+			container.appendChild( row );
+		} );
+		container.addEventListener( 'click', function ( event ) {
+			var button = event.target.closest( '[data-wc-key]' );
+			if ( button && container.contains( button ) ) {
+				onKey( button.getAttribute( 'data-wc-key' ) );
+			}
+		} );
+	}
+
+	/**
+	 * Split a string into rows of a given width.
+	 *
+	 * @param {string} chars Characters.
+	 * @param {number} width Keys per row.
+	 * @return {Array<Array<string>>} Rows.
+	 */
+	function rowsOf( chars, width ) {
+		var rows = [];
+		for ( var i = 0; i < chars.length; i += width ) {
+			rows.push( chars.slice( i, i + width ).split( '' ) );
+		}
+		return rows;
+	}
+
+	/**
+	 * The device page's controller.
+	 *
+	 * @param {Object} env            What it runs against.
+	 * @param {Window} env.window     The window.
+	 * @param {Object} env.config     The page's data (rest, version, alphabet, length, strings).
+	 * @param {Function} env.fetch    fetch().
+	 * @return {Object} The controller.
+	 */
+	function createDevice( env ) {
+		var win = env.window;
+		var doc = win.document;
+		var config = env.config;
+		var strings = config.strings || {};
+		// wp_localize_script() hands every number over as a string.
+		var length = Number( config.length );
+		var device = null;
+		var healthTimer = null;
+		var bound = false;
+
+		function part( name ) {
+			return doc.querySelector( '[data-wc-part="' + name + '"]' );
+		}
+
+		function show( name ) {
+			[ 'boot', 'pair', 'app' ].forEach( function ( n ) {
+				var el = part( n );
+				if ( el ) {
+					el.hidden = n !== name;
+				}
+			} );
+		}
+
+		function token() {
+			try {
+				return win.localStorage.getItem( TOKEN_KEY ) || '';
+			} catch {
+				return '';
+			}
+		}
+
+		function keep( value ) {
+			try {
+				if ( value ) {
+					win.localStorage.setItem( TOKEN_KEY, value );
+				} else {
+					win.localStorage.removeItem( TOKEN_KEY );
+				}
+			} catch {
+				// A browser that keeps nothing pairs again on each load.
+			}
+		}
+
+		function error( message ) {
+			var el = part( 'error' );
+			if ( el ) {
+				el.textContent = message || '';
+			}
+		}
+
+		/**
+		 * Call a route as the device.
+		 *
+		 * @param {string} path            Route under the namespace.
+		 * @param {Object} [options]       method and body.
+		 * @return {Promise<{ok: boolean, status: number, data: *}>} The answer.
+		 */
+		function request( path, options ) {
+			var opts = options || {};
+			var headers = { Accept: 'application/json' };
+			var current = token();
+			if ( current ) {
+				headers[ HEADER ] = current;
+			}
+			if ( opts.body !== undefined ) {
+				headers[ 'Content-Type' ] = 'application/json';
+			}
+			return env.fetch( config.rest + path, {
+				method: opts.method || 'GET',
+				headers: headers,
+				body: opts.body === undefined ? undefined : JSON.stringify( opts.body ),
+				credentials: 'omit',
+				cache: 'no-store',
+			} ).then( function ( response ) {
+				var next = response.headers.get( NEXT_HEADER );
+				if ( next && current ) {
+					keep( next );
+				}
+				return response.json().catch( function () {
+					return null;
+				} ).then( function ( data ) {
+					if ( 401 === response.status && current ) {
+						forget( strings.unpaired );
+					}
+					return { ok: response.ok, status: response.status, data: data };
+				} );
+			} );
+		}
+
+		function forget( message ) {
+			keep( '' );
+			device = null;
+			if ( healthTimer ) {
+				win.clearInterval( healthTimer );
+				healthTimer = null;
+			}
+			showPairing( message );
+		}
+
+		function showPairing( message ) {
+			show( 'pair' );
+			error( message );
+			var input = part( 'code' );
+			if ( input ) {
+				input.value = '';
+			}
+		}
+
+		function health() {
+			return request( 'devices/health', {
+				method: 'POST',
+				body: {
+					version: config.version,
+					fullscreen: !! doc.fullscreenElement || !! ( win.matchMedia && win.matchMedia( '(display-mode: fullscreen)' ).matches ),
+				},
+			} ).catch( function () {} );
+		}
+
+		function sitePwa() {
+			var api = win.SitePwa;
+			if ( ! api || ! ( api.api >= 1 ) ) {
+				return;
+			}
+			if ( api.keepAwake ) {
+				api.keepAwake( 'waitcast-device', true );
+			}
+			if ( api.kiosk ) {
+				// Fullscreen needs a tap: the first one anywhere asks for it.
+				doc.addEventListener( 'pointerdown', function first() {
+					doc.removeEventListener( 'pointerdown', first );
+					api.kiosk( { orientation: 'any' } );
+				} );
+			}
+		}
+
+		function start( found ) {
+			device = found;
+			show( 'app' );
+			var label = part( 'label' );
+			var kind = part( 'kind' );
+			if ( label ) {
+				label.textContent = found.label || '';
+			}
+			if ( kind ) {
+				kind.textContent = strings[ found.kind ] || found.kind || '';
+			}
+			doc.documentElement.setAttribute( 'data-wc-kind', found.kind || '' );
+			health();
+			healthTimer = win.setInterval( health, HEALTH_EVERY );
+			sitePwa();
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:device', { detail: found } ) );
+		}
+
+		/**
+		 * Claim a pairing code.
+		 *
+		 * @param {string} code The code.
+		 * @return {Promise<boolean>} Whether the device is now paired.
+		 */
+		function pair( code ) {
+			var clean = normalizeCode( code, config.alphabet, length );
+			if ( clean.length !== length ) {
+				error( strings.short );
+				return Promise.resolve( false );
+			}
+			error( strings.pairing );
+			keep( '' );
+			return request( 'devices/pair', { method: 'POST', body: { code: clean } } ).then( function ( answer ) {
+				if ( answer.ok && answer.data && answer.data.token ) {
+					keep( answer.data.token );
+					error( '' );
+					start( answer.data.device );
+					return true;
+				}
+				error( answer.data && answer.data.message ? answer.data.message : strings.failed );
+				return false;
+			}, function () {
+				error( strings.failed );
+				return false;
+			} );
+		}
+
+		function bindPairing() {
+			if ( bound ) {
+				return;
+			}
+			bound = true;
+			var input = part( 'code' );
+			var form = part( 'pair-form' );
+			var keys = part( 'keys' );
+			if ( ! input || ! form || ! keys ) {
+				return;
+			}
+			function type( key ) {
+				if ( 'backspace' === key ) {
+					input.value = input.value.slice( 0, -1 );
+				} else if ( 'clear' === key ) {
+					input.value = '';
+				} else {
+					input.value = normalizeCode( input.value + key, config.alphabet, length );
+				}
+				error( '' );
+			}
+			keyboard( keys, rowsOf( config.alphabet, 8 ), type );
+			form.addEventListener( 'click', function ( event ) {
+				var button = event.target.closest( '[data-wc-key]' );
+				if ( button && ! keys.contains( button ) ) {
+					type( button.getAttribute( 'data-wc-key' ) );
+				}
+			} );
+			input.addEventListener( 'input', function () {
+				input.value = normalizeCode( input.value, config.alphabet, length );
+			} );
+			form.addEventListener( 'submit', function ( event ) {
+				event.preventDefault();
+				pair( input.value );
+			} );
+		}
+
+		/**
+		 * Start the page: claim a code from the address, or ask who the
+		 * device is, or show the pairing screen.
+		 *
+		 * @return {Promise<void>} Settles once a screen is shown.
+		 */
+		function boot() {
+			bindPairing();
+			var params = new win.URLSearchParams( win.location.search );
+			var code = params.get( 'code' );
+			if ( code !== null ) {
+				// The code must not stay in the address bar or the history.
+				params.delete( 'code' );
+				var query = params.toString();
+				win.history.replaceState( null, '', win.location.pathname + ( query ? '?' + query : '' ) );
+				show( 'pair' );
+				return pair( code ).then( function () {} );
+			}
+			if ( ! token() ) {
+				showPairing( '' );
+				return Promise.resolve();
+			}
+			return request( 'devices/me' ).then( function ( answer ) {
+				if ( answer.ok && answer.data ) {
+					start( answer.data );
+				} else if ( 401 !== answer.status ) {
+					retry();
+				}
+			}, retry );
+		}
+
+		/**
+		 * The site did not answer: say so on the start screen and ask again.
+		 */
+		function retry() {
+			var note = part( 'boot' );
+			if ( note ) {
+				note.querySelector( 'p' ).textContent = strings.failed;
+			}
+			win.setTimeout( boot, RETRY_AFTER );
+		}
+
+		return {
+			boot: boot,
+			pair: pair,
+			request: request,
+			health: health,
+			device: function () {
+				return device;
+			},
+			token: token,
+		};
+	}
+
+	var api = {
+		createDevice: createDevice,
+		normalizeCode: normalizeCode,
+		keyboard: keyboard,
+		rowsOf: rowsOf,
+		TOKEN_KEY: TOKEN_KEY,
+		HEALTH_EVERY: HEALTH_EVERY,
+	};
+
+	if ( typeof module === 'object' && module.exports ) {
+		module.exports = api;
+		return;
+	}
+
+	root.WaitCast = root.WaitCast || {};
+	root.WaitCast.keyboard = keyboard;
+	var controller = createDevice( {
+		window: root,
+		config: root.waitcastDevice || {},
+		fetch: root.fetch.bind( root ),
+	} );
+	root.WaitCast.device = controller;
+	controller.boot();
+}( typeof window !== 'undefined' ? window : this ) );

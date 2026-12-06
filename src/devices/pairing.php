@@ -56,7 +56,7 @@ final class Pairing {
 	 * The code's alphabet: no 0/O, 1/I/L, so a code read aloud or typed from
 	 * a screen is not mistaken.
 	 */
-	private const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+	public const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 	/**
 	 * The prefix of a lockout transient; uninstall.php deletes them by it.
