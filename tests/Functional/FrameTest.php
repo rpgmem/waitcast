@@ -103,6 +103,20 @@ final class FrameTest extends WP_UnitTestCase {
 		self::assertFalse( Frame::refuses( array() ) );
 	}
 
+	public function test_what_refuses_the_frame_of_another_site_s_page(): void {
+		$home = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+		self::assertTrue( Frame::refuses( array( 'x-frame-options' => 'SAMEORIGIN' ), false ), 'SAMEORIGIN names the other site.' );
+		self::assertTrue( Frame::refuses( array( 'content-security-policy' => "frame-ancestors 'self'" ), false ), "'self' is the other site too." );
+		self::assertTrue( Frame::refuses( array( 'content-security-policy' => 'frame-ancestors https://elsewhere.test' ), false ) );
+		self::assertTrue( Frame::refuses( array( 'content-security-policy' => 'frame-ancestors *.elsewhere.test' ), false ), 'A wildcard for another domain is not ours.' );
+		self::assertFalse( Frame::refuses( array( 'content-security-policy' => 'frame-ancestors *' ), false ) );
+		self::assertFalse( Frame::refuses( array( 'content-security-policy' => 'frame-ancestors https:' ), false ) );
+		self::assertFalse( Frame::refuses( array( 'content-security-policy' => "frame-ancestors 'self' https://{$home}" ), false ), 'This site named as a source.' );
+		self::assertFalse( Frame::refuses( array( 'content-security-policy' => "frame-ancestors http://{$home}:8080/path" ), false ) );
+		self::assertFalse( Frame::refuses( array( 'content-security-policy' => "default-src 'self'" ), false ) );
+		self::assertFalse( Frame::refuses( array(), false ) );
+	}
+
 	public function test_a_signed_request_rewrites_its_headers_and_another_does_not(): void {
 		$path                    = '/news/';
 		$_SERVER['REQUEST_URI']  = $path;
@@ -189,9 +203,10 @@ final class FrameTest extends WP_UnitTestCase {
 		$request->set_param( 'url', home_url( '/about/' ) );
 		$saved = rest_do_request( $request );
 		self::assertSame( 201, $saved->get_status() );
-		self::assertSame( 'refused', $saved->get_data()['framing'] );
+		self::assertSame( 'refused_here', $saved->get_data()['framing'], 'This site still refuses: the refusal is out of reach.' );
+		self::assertTrue( $saved->get_data()['card'] );
 
 		$request->set_param( 'url', 'https://news.test/other/' );
-		self::assertSame( '', rest_do_request( $request )->get_data()['framing'], 'Another site is not asked.' );
+		self::assertSame( 'refused', rest_do_request( $request )->get_data()['framing'], 'Another site refusing is said apart (#52).' );
 	}
 }
