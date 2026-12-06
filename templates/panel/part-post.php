@@ -27,7 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-post-hint"><?php esc_html_e( 'Point the camera at the code', 'waitcast' ); ?></span>
 				<span class="wc-post-url" data-wc-post="address"></span>
 			</div>
-			<ol class="wc-post-dots" data-wc-post="dots" aria-hidden="true"></ol>
 		</div>
+		<ol class="wc-post-dots" data-wc-post="dots" aria-hidden="true"></ol>
 	</div>
 </article>
