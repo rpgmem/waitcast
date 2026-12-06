@@ -24,6 +24,10 @@
  * (`waitcast:speaking` false), or MUSIC_HOLD at most, resumes it. Sound a
  * browser blocks until someone touches the screen starts at the first touch.
  *
+ * A panel message (`waitcast:message`, #88) pauses both while it shows: the
+ * video and the music stop where they are, no item advances, and when it
+ * leaves the next item plays and the music goes on, unless a call holds it.
+ *
  * The device's health carries `cache_bytes` and `pending_items`, through
  * the device controller's `report()`.
  */
@@ -115,6 +119,7 @@
 		var track = null;
 		var trackUrl = '';
 		var held = false;
+		var quiet = false;
 		var waitingTouch = false;
 		var clockFormat = null;
 
@@ -338,7 +343,7 @@
 		function advance() {
 			clear( 'item' );
 			clear( 'reload' );
-			if ( ! running || ! media || ! manifest ) {
+			if ( ! running || ! media || ! manifest || quiet ) {
 				return;
 			}
 			var time = now().time;
@@ -469,7 +474,7 @@
 				trackUrl = url;
 				audio.src = url;
 				name( entry.title || '' );
-				if ( ! held ) {
+				if ( ! held && ! quiet ) {
 					play();
 				}
 			} );
@@ -514,7 +519,7 @@
 						doc.removeEventListener( 'pointerdown', touched );
 						waitingTouch = false;
 						soundButton( false );
-						if ( ! held ) {
+						if ( ! held && ! quiet ) {
 							play();
 						}
 					} );
@@ -549,7 +554,38 @@
 				return;
 			}
 			held = false;
-			play();
+			if ( ! quiet ) {
+				play();
+			}
+		}
+
+		/**
+		 * Pause everything for a panel message, or go on after it.
+		 *
+		 * @param {boolean} on Whether a message shows.
+		 */
+		function setQuiet( on ) {
+			on = !! on;
+			if ( on === quiet ) {
+				return;
+			}
+			quiet = on;
+			if ( quiet ) {
+				clear( 'item' );
+				clear( 'reload' );
+				if ( audio ) {
+					audio.pause();
+				}
+				var video = media ? media.querySelector( 'video' ) : null;
+				if ( video ) {
+					video.pause();
+				}
+				return;
+			}
+			if ( ! held ) {
+				play();
+			}
+			advance();
 		}
 
 		/**
@@ -660,6 +696,7 @@
 			offline: setOffline,
 			hold: hold,
 			release: release,
+			quiet: setQuiet,
 			state: function () {
 				return {
 					manifest: manifest,
@@ -668,6 +705,7 @@
 					shown: shown,
 					track: track,
 					held: held,
+					quiet: quiet,
 					offline: offline,
 					running: running,
 				};
@@ -717,6 +755,7 @@
 		if ( stage ) {
 			content.attach( stage );
 		}
+		content.quiet( messaging );
 		content.start();
 	}
 	var doc = root.document;
@@ -739,6 +778,14 @@
 	doc.addEventListener( 'waitcast:speaking', function ( event ) {
 		if ( content && ! event.detail ) {
 			content.release();
+		}
+	} );
+	// Kept, so a player made after the message arrived starts paused.
+	var messaging = false;
+	doc.addEventListener( 'waitcast:message', function ( event ) {
+		messaging = !! event.detail;
+		if ( content ) {
+			content.quiet( messaging );
 		}
 	} );
 	doc.addEventListener( 'waitcast:device', function ( event ) {

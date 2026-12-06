@@ -73,6 +73,8 @@ final class Plugin {
 		Rest\IssuerController::register();
 		Rest\ConsoleController::register();
 		Rest\PanelController::register();
+		// The contract another plugin sends a panel message through (#88).
+		Panel\Messages::register();
 		Rest\ContentController::register();
 		Rest\FollowController::register();
 		Console\Shortcode::register();
@@ -93,6 +95,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			Admin\SettingsPage::register();
 			Admin\ContentPage::register();
+			Admin\PanelMessagesForm::register();
 			Admin\ReportsPage::register();
 			Admin\OverviewPage::register();
 			Admin\LocationsPage::register();

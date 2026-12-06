@@ -108,6 +108,45 @@
 	white-space: nowrap;
 }
 
+/* A panel message (#88): over the media and the playlist while it lasts. */
+
+.wc-panel-message {
+	position: absolute;
+	display: flex;
+	box-sizing: border-box;
+	flex-direction: column;
+	inset: 0;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 1.2);
+	padding: calc(var(--wc-p-gap) * 2);
+	background: var(--wc-p-accent);
+	color: var(--wc-p-accent-ink);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.wc-panel-message[hidden] {
+	display: none;
+}
+
+.wc-panel-message p {
+	max-width: 40ch;
+	margin: 0;
+}
+
+.wc-panel-message-title {
+	font-family: var(--wc-font-display);
+	font-size: calc(var(--wc-p-unit) * 3);
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.wc-panel-message-body {
+	font-size: calc(var(--wc-p-unit) * 1.6);
+	line-height: 1.35;
+}
+
 .wc-panel-queue {
 	position: relative;
 	display: flex;

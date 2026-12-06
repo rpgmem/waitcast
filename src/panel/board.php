@@ -29,12 +29,14 @@ use WaitCast\Queue\Tickets;
  * arrival, forwarded ones first, as the console lists them: the order of
  * call also weighs priority and which desk asks. `waiting` counts every
  * ticket still waiting, general and priority apart, and a call names its
- * kind, as the panel prints them (#81).
+ * kind, as the panel prints them (#81). `message` is the announcement the
+ * panel shows now (#88), with the seconds it has left, on every layout.
  *
  * @phpstan-import-type Values from Config
  * @phpstan-import-type Ticket from Tickets
+ * @phpstan-import-type MessageView from Messages
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null}
  */
 final class Board {
 
@@ -68,6 +70,7 @@ final class Board {
 				'general'  => 0,
 				'priority' => 0,
 			),
+			'message'  => Messages::current( (int) $device['id'], time() ),
 		);
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
 			return $view;

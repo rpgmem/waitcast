@@ -3,7 +3,8 @@
  * WaitCast → Content.
  *
  * Printed by Admin\ContentPage::render(), which hands it `$weekdays` (bit =>
- * the site's abbreviation, in the site's week order). It holds no item and
+ * the site's abbreviation, in the site's week order) and the Message on
+ * panels card's `$panel_messages` and `$panel_feedback`. It holds no item and
  * every string: `assets/js/admin-content.js` fills the lists from the REST
  * routes and clones the `<template>` below for each item.
  *
@@ -23,6 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var array<int, string> $weekdays
+ * @var list<array{id: int, label: string, location: string, message: array{title: string, until: int}|null}> $panel_messages
+ * @var array{notice: string, error: string} $panel_feedback
  */
 $waitcast_icon  = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_kinds = array(
@@ -118,6 +121,8 @@ $waitcast_kinds = array(
 			</div>
 		</aside>
 	</div>
+
+	<?php require __DIR__ . '/panel-messages.php'; ?>
 
 	<span class="screen-reader-text" data-wc-status role="status"></span>
 	<span hidden data-wc-string="saved"><?php esc_html_e( 'Saved.', 'waitcast' ); ?></span>

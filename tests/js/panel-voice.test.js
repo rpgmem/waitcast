@@ -307,6 +307,26 @@ describe( 'a chime file', () => {
 	} );
 } );
 
+describe( 'panel messages (#88)', () => {
+	it( 'chimes once for a fresh message and says nothing', async () => {
+		const { voice, ctx, site } = setup();
+		const done = voice.notice( { id: 'm1', title: 'T', fresh: true } );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( ctx.tones ).toEqual( [ 880, 659.25 ] );
+		expect( site.speak ).not.toHaveBeenCalled();
+	} );
+
+	it( 'stays quiet for a message shown before a reload, one that leaves, or while offline', async () => {
+		const { voice, ctx } = setup();
+		await voice.notice( { id: 'm1', fresh: false } );
+		await voice.notice( null );
+		voice.offline( true );
+		await voice.notice( { id: 'm2', fresh: true } );
+		expect( ctx.tones ).toEqual( [] );
+	} );
+} );
+
 describe( 'wiring', () => {
 	it( 'hears the panel events and the tap', async () => {
 		const { voice, site } = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
@@ -321,6 +341,10 @@ describe( 'wiring', () => {
 
 		site.speak.mockImplementation( () => Promise.resolve( { ok: true } ) );
 		button().click();
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+
+		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: { id: 'm1', fresh: true } } ) );
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		expect( site.speak ).toHaveBeenCalledTimes( 2 );
 	} );
