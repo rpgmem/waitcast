@@ -346,6 +346,17 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 		self::assertSame( 'This booking was cancelled.', $refused->get_error_message(), 'the source says why' );
 	}
 
+	public function test_the_issuer_offers_a_booking_only_while_a_source_is_registered(): void {
+		$token   = $this->token();
+		$request = new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/issuer' );
+		$request->set_header( DeviceAuth::HEADER, $token );
+		self::assertTrue( rest_get_server()->dispatch( $request )->get_data()['bookings'] );
+
+		remove_all_actions( Sources::ACTION );
+		Sources::reset();
+		self::assertFalse( rest_get_server()->dispatch( $request )->get_data()['bookings'], 'with no source, the issuer offers no booking' );
+	}
+
 	public function test_reading_a_booking_suggests_the_linked_service_and_lists_every_one(): void {
 		$token  = $this->token();
 		$linked = $this->read( $token, 'fake:ok' );

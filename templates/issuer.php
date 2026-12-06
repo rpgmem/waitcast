@@ -28,6 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<span class="wc-issuer-step wc-muted" data-wc-issuer="step"></span>
 		<span class="wc-issuer-clock" data-wc-issuer="clock"></span>
 	</header>
+	<p class="wc-issuer-error wc-issuer-flow-error" data-wc-issuer="flow-error" role="alert"></p>
 
 	<div class="wc-issuer-screen" data-wc-screen="type">
 		<h1><?php esc_html_e( 'How will you be served?', 'waitcast' ); ?></h1>
@@ -43,6 +44,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity.', 'waitcast' ); ?></span>
 			</button>
 		</div>
+		<button type="button" class="wc-btn wc-btn-neutral wc-issuer-booking-start" data-wc-issuer="booking-start" hidden>
+			<?php echo Icons::svg( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'I have a booking', 'waitcast' ); ?></span>
+		</button>
+	</div>
+
+	<div class="wc-issuer-screen wc-issuer-booking" data-wc-screen="booking" hidden>
+		<?php echo Icons::svg( 'qr', 'wc-issuer-booking-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<h1><?php esc_html_e( 'Show your booking', 'waitcast' ); ?></h1>
+		<p class="wc-muted"><?php esc_html_e( 'Hold the QR code on your booking to the reader.', 'waitcast' ); ?></p>
+		<form class="wc-issuer-booking-form" data-wc-issuer="booking-form" novalidate>
+			<label class="screen-reader-text" for="wc-issuer-booking-code"><?php esc_html_e( 'Booking code', 'waitcast' ); ?></label>
+			<input id="wc-issuer-booking-code" class="wc-issuer-booking-code" data-wc-issuer="booking-code" type="text" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="500">
+		</form>
+		<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="camera" hidden>
+			<?php echo Icons::svg( 'scan' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Use the camera', 'waitcast' ); ?></span>
+		</button>
+		<p class="wc-issuer-error" data-wc-issuer="booking-error" role="alert"></p>
 	</div>
 
 	<div class="wc-issuer-screen" data-wc-screen="service" hidden>

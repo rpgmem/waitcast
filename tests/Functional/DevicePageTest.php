@@ -92,13 +92,13 @@ final class DevicePageTest extends WP_UnitTestCase {
 	public function test_the_document_carries_the_issuer_app(): void {
 		$html = Page::document();
 
-		foreach ( array( 'type', 'service', 'name', 'issued', 'closed' ) as $screen ) {
+		foreach ( array( 'type', 'booking', 'service', 'name', 'issued', 'closed' ) as $screen ) {
 			self::assertStringContainsString( 'data-wc-screen="' . $screen . '"', $html, $screen );
 		}
-		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'closed-text' ) as $part ) {
+		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'closed-text', 'booking-start', 'booking-form', 'booking-code', 'camera', 'booking-error', 'flow-error' ) as $part ) {
 			self::assertStringContainsString( 'data-wc-issuer="' . $part . '"', $html, $part );
 		}
-		self::assertSame( 2, substr_count( $html, 'inputmode="none"' ), 'Neither the code nor the name opens the device\'s keyboard.' );
+		self::assertSame( 3, substr_count( $html, 'inputmode="none"' ), 'Neither the pairing code, the name nor a booking\'s code opens the device\'s keyboard.' );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/issuer', $html );
 		self::assertStringContainsString( Plugin::url() . 'assets/css/issuer', $html );
 		self::assertLessThan( strpos( $html, 'assets/js/issuer' ), strpos( $html, 'assets/js/device' ), 'The issuer loads after the device script it uses.' );
