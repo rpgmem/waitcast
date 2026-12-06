@@ -182,6 +182,12 @@ final class Documentation {
 				'done'   => array() !== Desks::where(),
 				'screen' => Menu::LOCATIONS,
 			),
+			'people'   => array(
+				'title'  => __( 'Operators and managers', 'waitcast' ),
+				'help'   => __( 'Give an account the role "WaitCast - Operator" to call tickets, or "WaitCast - Manager" to also run the screens. Administrators already hold every WaitCast permission.', 'waitcast' ),
+				'done'   => self::staffed(),
+				'screen' => Menu::CONSOLE,
+			),
 			'issuer'   => array(
 				'title'  => __( 'A paired issuer', 'waitcast' ),
 				'help'   => __( 'The tablet or totem where people take a ticket.', 'waitcast' ),
@@ -200,6 +206,20 @@ final class Documentation {
 				'done'   => array() !== ContentItems::where(),
 				'screen' => Menu::CONTENT,
 			),
+		);
+	}
+
+	/**
+	 * Whether any account holds a WaitCast role; an administrator alone does
+	 * not count, because nobody is meant to call tickets from that account.
+	 */
+	private static function staffed(): bool {
+		return array() !== get_users(
+			array(
+				'role__in' => array( Roles::OPERATOR, Roles::MANAGER ),
+				'number'   => 1,
+				'fields'   => 'ID',
+			)
 		);
 	}
 

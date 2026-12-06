@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 20:51+0000\n"
+"POT-Creation-Date: 2026-12-06 21:03+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -142,55 +142,63 @@ msgstr "Privacidade"
 msgid "For developers"
 msgstr "Para desenvolvedores"
 
-#: src/admin/documentation.php:162
+#: src/admin/documentation.php:168
 msgid "An encryption key of the site's own"
 msgstr "Uma chave de criptografia própria do site"
 
-#: src/admin/documentation.php:163
+#: src/admin/documentation.php:169
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr "Os nomes são criptografados com o salt do WordPress até que uma chave seja definida no wp-config.php."
 
-#: src/admin/documentation.php:168
+#: src/admin/documentation.php:174
 msgid "A location"
 msgstr "Um local"
 
-#: src/admin/documentation.php:169
+#: src/admin/documentation.php:175
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr "Ele começa com uma fila para todos os serviços. O horário de funcionamento é opcional: sem ele, o local fica sempre aberto."
 
-#: src/admin/documentation.php:174
+#: src/admin/documentation.php:180
 msgid "A desk"
 msgstr "Um guichê"
 
-#: src/admin/documentation.php:175
+#: src/admin/documentation.php:181
 msgid "Operators choose one on the console before they call."
 msgstr "Os operadores escolhem um no controle antes de chamar."
 
-#: src/admin/documentation.php:180
+#: src/admin/documentation.php:186
+msgid "Operators and managers"
+msgstr "Operadores e gestores"
+
+#: src/admin/documentation.php:187
+msgid "Give an account the role \"WaitCast - Operator\" to call tickets, or \"WaitCast - Manager\" to also run the screens. Administrators already hold every WaitCast permission."
+msgstr "Dê a uma conta o papel \"WaitCast - Operator\" para chamar senhas, ou \"WaitCast - Manager\" para também cuidar das telas. Administradores já têm todas as permissões do WaitCast."
+
+#: src/admin/documentation.php:192
 msgid "A paired issuer"
 msgstr "Um emissor pareado"
 
-#: src/admin/documentation.php:181
+#: src/admin/documentation.php:193
 msgid "The tablet or totem where people take a ticket."
 msgstr "O tablet ou totem onde as pessoas retiram a senha."
 
-#: src/admin/documentation.php:186
+#: src/admin/documentation.php:198
 msgid "A paired panel"
 msgstr "Um painel pareado"
 
-#: src/admin/documentation.php:187
+#: src/admin/documentation.php:199
 msgid "The screen that calls the tickets and plays the content."
 msgstr "A tela que chama as senhas e passa o conteúdo."
 
-#: src/admin/documentation.php:192
+#: src/admin/documentation.php:204
 msgid "Content for the panels"
 msgstr "Conteúdo para os painéis"
 
-#: src/admin/documentation.php:193
+#: src/admin/documentation.php:205
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr "Imagens, vídeos, páginas e músicas. Um painel sem conteúdo mostra o nome do local."
 
-#: src/admin/documentation.php:228
+#: src/admin/documentation.php:254
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr "Você não tem permissão para ler a documentação do WaitCast."
 

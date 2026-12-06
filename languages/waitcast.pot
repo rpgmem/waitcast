@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 20:51+0000\n"
+"POT-Creation-Date: 2026-12-06 21:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -144,55 +144,63 @@ msgstr ""
 msgid "For developers"
 msgstr ""
 
-#: src/admin/documentation.php:162
+#: src/admin/documentation.php:168
 msgid "An encryption key of the site's own"
 msgstr ""
 
-#: src/admin/documentation.php:163
+#: src/admin/documentation.php:169
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr ""
 
-#: src/admin/documentation.php:168
+#: src/admin/documentation.php:174
 msgid "A location"
 msgstr ""
 
-#: src/admin/documentation.php:169
+#: src/admin/documentation.php:175
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr ""
 
-#: src/admin/documentation.php:174
+#: src/admin/documentation.php:180
 msgid "A desk"
 msgstr ""
 
-#: src/admin/documentation.php:175
+#: src/admin/documentation.php:181
 msgid "Operators choose one on the console before they call."
 msgstr ""
 
-#: src/admin/documentation.php:180
-msgid "A paired issuer"
-msgstr ""
-
-#: src/admin/documentation.php:181
-msgid "The tablet or totem where people take a ticket."
-msgstr ""
-
 #: src/admin/documentation.php:186
-msgid "A paired panel"
+msgid "Operators and managers"
 msgstr ""
 
 #: src/admin/documentation.php:187
-msgid "The screen that calls the tickets and plays the content."
+msgid "Give an account the role \"WaitCast - Operator\" to call tickets, or \"WaitCast - Manager\" to also run the screens. Administrators already hold every WaitCast permission."
 msgstr ""
 
 #: src/admin/documentation.php:192
-msgid "Content for the panels"
+msgid "A paired issuer"
 msgstr ""
 
 #: src/admin/documentation.php:193
+msgid "The tablet or totem where people take a ticket."
+msgstr ""
+
+#: src/admin/documentation.php:198
+msgid "A paired panel"
+msgstr ""
+
+#: src/admin/documentation.php:199
+msgid "The screen that calls the tickets and plays the content."
+msgstr ""
+
+#: src/admin/documentation.php:204
+msgid "Content for the panels"
+msgstr ""
+
+#: src/admin/documentation.php:205
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr ""
 
-#: src/admin/documentation.php:228
+#: src/admin/documentation.php:254
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr ""
 
