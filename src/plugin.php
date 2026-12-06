@@ -83,7 +83,7 @@ final class Plugin {
 		Devices\Page::register();
 		Follow\Page::register();
 
-		// Settings → WaitCast and the WaitCast menu; their hooks fire only in
+		// The WaitCast menu, Settings included; their hooks fire only in
 		// wp-admin, and options.php is an admin request, so the settings
 		// form's save is covered too.
 		if ( is_admin() ) {

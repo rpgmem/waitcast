@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Admin\ContentPage;
+use WaitCast\Admin\Documentation;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Panel\Voice;
@@ -11,7 +13,7 @@ use WaitCast\Settings;
 use WP_UnitTestCase;
 
 /**
- * Settings → WaitCast: who reaches it, what it saves, and what the key card
+ * WaitCast → Settings: who reaches it, what it saves, and what the key card
  * says without ever printing a secret.
  *
  * @covers \WaitCast\Admin\SettingsPage
@@ -26,12 +28,14 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		wp_scripts()->queue = array();
 	}
 
-	public function test_the_screen_is_under_settings_for_administrators_only(): void {
+	public function test_the_screen_is_in_the_waitcast_menu_for_administrators_only(): void {
 		global $submenu;
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ContentPage::menu();
 		SettingsPage::menu();
-		$entries = array_column( $submenu['options-general.php'] ?? array(), 2 );
+		$entries = array_column( $submenu[ ContentPage::SLUG ] ?? array(), 2 );
 		self::assertContains( SettingsPage::SLUG, $entries );
+		self::assertNotContains( SettingsPage::SLUG, array_column( $submenu['options-general.php'] ?? array(), 2 ), 'not under WordPress\'s Settings menu' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->expectException( \WPDieException::class );
@@ -83,10 +87,16 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_assets_load_on_this_screen_only(): void {
-		SettingsPage::enqueue( 'options-general.php' );
-		self::assertFalse( wp_script_is( 'waitcast-admin-key' ) );
-
 		SettingsPage::enqueue( 'settings_page_waitcast' );
+		self::assertFalse( wp_script_is( 'waitcast-admin-key' ), 'before the menu is added, no hook matches' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ContentPage::menu();
+		SettingsPage::menu();
+		SettingsPage::enqueue( 'settings_page_waitcast' );
+		self::assertFalse( wp_script_is( 'waitcast-admin-key' ), 'the old hook under Settings' );
+
+		SettingsPage::enqueue( 'waitcast_page_waitcast' );
 		self::assertTrue( wp_script_is( 'waitcast-admin-key' ) );
 		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
 		$data = (string) wp_scripts()->get_data( 'waitcast-admin-key', 'data' );
@@ -116,6 +126,17 @@ final class SettingsPageTest extends WP_UnitTestCase {
 			self::assertStringNotContainsString( (string) constant( Encryption::KEY_CONSTANT ), $html );
 		}
 		self::assertStringContainsString( Encryption::PREVIOUS_CONSTANT, $html, 'The rotation steps name both constants.' );
+	}
+
+	public function test_the_screen_prints_the_settings_notices_itself(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		add_settings_error( Settings::OPTION, 'waitcast_test', 'A refused value.' );
+		ob_start();
+		SettingsPage::render();
+		$html = (string) ob_get_clean();
+		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the next test reads its own notices.
+		self::assertStringContainsString( 'A refused value.', $html, 'outside Settings, WordPress does not print them' );
+		self::assertLessThan( strpos( $html, 'wc-admin-layout' ), strpos( $html, 'A refused value.' ), 'above the cards' );
 	}
 
 	public function test_the_card_says_where_the_key_comes_from(): void {
@@ -152,7 +173,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 
 	public function test_the_hooks_are_registered(): void {
 		SettingsPage::register();
-		self::assertSame( 10, has_action( 'admin_menu', array( SettingsPage::class, 'menu' ) ) );
+		self::assertSame( 12, has_action( 'admin_menu', array( SettingsPage::class, 'menu' ) ), 'after the screens at 11, before Documentation at 13' );
+		Documentation::register();
+		self::assertSame( 13, has_action( 'admin_menu', array( Documentation::class, 'menu' ) ), 'Documentation stays the menu\'s last entry' );
 		self::assertSame( 10, has_action( 'admin_init', array( SettingsPage::class, 'registerSetting' ) ) );
 		self::assertSame( 10, has_action( 'admin_enqueue_scripts', array( SettingsPage::class, 'enqueue' ) ) );
 	}

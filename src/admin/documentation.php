@@ -37,12 +37,12 @@ final class Documentation {
 	public const CAPABILITY = Roles::MANAGE_CONTENT;
 
 	/**
-	 * Hook the entry on `admin_menu` at 12, after the screens that join the
-	 * menu at 11, so it is the menu's last entry; the stylesheet on
-	 * `admin_enqueue_scripts`.
+	 * Hook the entry on `admin_menu` at 13, after the screens that join the
+	 * menu at 11 and Settings at 12, so it is the menu's last entry; the
+	 * stylesheet on `admin_enqueue_scripts`.
 	 */
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 12 );
+		add_action( 'admin_menu', array( self::class, 'menu' ), 13 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 	}
 
@@ -90,7 +90,7 @@ final class Documentation {
 				'capability' => ReportsPage::CAPABILITY,
 			),
 			SettingsPage::SLUG  => array(
-				'url'        => admin_url( 'options-general.php?page=' . SettingsPage::SLUG ),
+				'url'        => admin_url( 'admin.php?page=' . SettingsPage::SLUG ),
 				'capability' => SettingsPage::CAPABILITY,
 			),
 		);

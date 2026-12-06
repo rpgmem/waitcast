@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:33+0000\n"
+"POT-Creation-Date: 2026-12-06 15:37+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/admin/content-page.php:56 src/admin/settings-page.php:58
+#: src/admin/content-page.php:56
 msgid "WaitCast"
 msgstr ""
 
@@ -120,7 +120,7 @@ msgstr ""
 msgid "Reports"
 msgstr ""
 
-#: src/admin/documentation.php:138
+#: src/admin/documentation.php:138 src/admin/settings-page.php:69
 msgid "Settings"
 msgstr ""
 
@@ -413,73 +413,77 @@ msgstr ""
 msgid "Deleted (#%d)"
 msgstr ""
 
+#: src/admin/settings-page.php:69 templates/admin/settings.php:36
+msgid "WaitCast settings"
+msgstr ""
+
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:115
+#: src/admin/settings-page.php:127
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:121
+#: src/admin/settings-page.php:133
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:125
+#: src/admin/settings-page.php:137
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:146
+#: src/admin/settings-page.php:158
 msgid "Copied. Paste it into wp-config.php."
 msgstr ""
 
-#: src/admin/settings-page.php:147
+#: src/admin/settings-page.php:159
 msgid "Select the line and copy it with Ctrl+C."
 msgstr ""
 
-#: src/admin/settings-page.php:158
+#: src/admin/settings-page.php:170
 msgid "You do not have permission to change these settings."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:180
+#: src/admin/settings-page.php:192
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr ""
 
-#: src/admin/settings-page.php:183
+#: src/admin/settings-page.php:195
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:187
+#: src/admin/settings-page.php:199
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr ""
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:192
+#: src/admin/settings-page.php:204
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr ""
 
-#: src/admin/settings-page.php:195
+#: src/admin/settings-page.php:207
 msgid "The plugin's own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:197
+#: src/admin/settings-page.php:209
 msgid "The key in wp-config.php is too short to be used."
 msgstr ""
 
-#: src/admin/settings-page.php:199
+#: src/admin/settings-page.php:211
 msgid "No own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:203
+#: src/admin/settings-page.php:215
 msgid "Configured"
 msgstr ""
 
-#: src/admin/settings-page.php:203
+#: src/admin/settings-page.php:215
 msgid "Not configured"
 msgstr ""
 
@@ -1757,119 +1761,115 @@ msgstr ""
 msgid "The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike."
 msgstr ""
 
-#: templates/admin/settings.php:36
-msgid "WaitCast settings"
-msgstr ""
-
-#: templates/admin/settings.php:45
+#: templates/admin/settings.php:51
 msgid "Devices and issuing"
 msgstr ""
 
-#: templates/admin/settings.php:48
+#: templates/admin/settings.php:54
 msgid "Device health interval (seconds)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:53
+#: templates/admin/settings.php:59
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:58
+#: templates/admin/settings.php:64
 msgid "Tickets per minute per issuer"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:63
+#: templates/admin/settings.php:69
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:71
+#: templates/admin/settings.php:77
 msgid "Show names on panels"
 msgstr ""
 
-#: templates/admin/settings.php:73
+#: templates/admin/settings.php:79
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr ""
 
-#: templates/admin/settings.php:78
+#: templates/admin/settings.php:84
 msgid "Panel voice"
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:83
+#: templates/admin/settings.php:89
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr ""
 
-#: templates/admin/settings.php:87
+#: templates/admin/settings.php:93
 msgid "A call with a desk"
 msgstr ""
 
-#: templates/admin/settings.php:91
+#: templates/admin/settings.php:97
 msgid "A call without a desk"
 msgstr ""
 
-#: templates/admin/settings.php:95
+#: templates/admin/settings.php:101
 msgid "Chime (address of an audio file)"
 msgstr ""
 
-#: templates/admin/settings.php:97
+#: templates/admin/settings.php:103
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr ""
 
-#: templates/admin/settings.php:104
+#: templates/admin/settings.php:110
 msgid "Encryption key"
 msgstr ""
 
-#: templates/admin/settings.php:117
+#: templates/admin/settings.php:123
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:118
+#: templates/admin/settings.php:124
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:119
+#: templates/admin/settings.php:125
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:124
+#: templates/admin/settings.php:130
 msgid "Copy"
 msgstr ""
 
-#: templates/admin/settings.php:128
+#: templates/admin/settings.php:134
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:133
+#: templates/admin/settings.php:139
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:138
+#: templates/admin/settings.php:144
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:144
+#: templates/admin/settings.php:150
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:150
+#: templates/admin/settings.php:156
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:154
+#: templates/admin/settings.php:160
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:162
+#: templates/admin/settings.php:168
 msgid "Save settings"
 msgstr ""
 
@@ -2166,7 +2166,7 @@ msgid "The CSV holds the same table, separated by semicolons, which a spreadshee
 msgstr ""
 
 #: templates/docs/settings.php:16
-msgid "Settings → WaitCast holds what applies to every location, and only an administrator opens it."
+msgid "WaitCast → Settings holds what applies to every location, and only an administrator opens it."
 msgstr ""
 
 #: templates/docs/settings.php:17

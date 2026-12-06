@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings → WaitCast.
+ * WaitCast → Settings.
  *
  * @package WaitCast
  */
@@ -40,22 +40,34 @@ final class SettingsPage {
 	public const CAPABILITY = 'manage_options';
 
 	/**
-	 * Hook the menu entry on `admin_menu`, the setting on `admin_init` (where
-	 * `options.php` looks for it when the form posts) and the assets on
-	 * `admin_enqueue_scripts`, each at the default priority: nothing here
-	 * depends on running before or after another plugin.
+	 * The screen's hook suffix, as `add_submenu_page()` answered it: the
+	 * assets load on it alone.
+	 *
+	 * @var string
+	 */
+	private static string $hook = '';
+
+	/**
+	 * Hook the menu entry on `admin_menu` at 12, after {@see ContentPage}
+	 * adds the WaitCast menu (10) and the screens that join it (11), and
+	 * before Documentation (13), so the menu ends with Settings, then
+	 * Documentation (#64). The setting goes on
+	 * `admin_init`, where `options.php` looks for it when the form posts, and
+	 * the assets on `admin_enqueue_scripts`, both at the default priority:
+	 * nothing there depends on another plugin's order.
 	 */
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ) );
+		add_action( 'admin_menu', array( self::class, 'menu' ), 12 );
 		add_action( 'admin_init', array( self::class, 'registerSetting' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
 	}
 
 	/**
-	 * Add Settings → WaitCast.
+	 * Add WaitCast → Settings (#64), beside the plugin's other screens.
 	 */
 	public static function menu(): void {
-		add_options_page( __( 'WaitCast', 'waitcast' ), __( 'WaitCast', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
+		$hook       = add_submenu_page( ContentPage::SLUG, __( 'WaitCast settings', 'waitcast' ), __( 'Settings', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
+		self::$hook = is_string( $hook ) ? $hook : '';
 	}
 
 	/**
@@ -132,7 +144,7 @@ final class SettingsPage {
 	 * @param string $hook The screen's hook suffix.
 	 */
 	public static function enqueue( string $hook ): void {
-		if ( 'settings_page_' . self::SLUG !== $hook ) {
+		if ( '' === self::$hook || self::$hook !== $hook ) {
 			return;
 		}
 		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
