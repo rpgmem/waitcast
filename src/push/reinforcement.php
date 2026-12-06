@@ -18,10 +18,16 @@ use WaitCast\Queue\Tickets;
  * reinforcement, never the call: the panel and its voice stay the official
  * call, and a walk-in ticket with no account gets none.
  *
- * Both go through `site_pwa_push`, which queues them on WP-Cron and drops
- * them where the app is absent, push is off or the person turned the kind
- * off; without Site PWA the action does nothing. A notice shows on a locked
- * screen, so it carries the ticket's code and the desk, never a name.
+ * Both go through `site_pwa_push`, which drops them where the app is absent,
+ * push is off or the person turned the kind off; without Site PWA the action
+ * does nothing. The "near" notice is queued on WP-Cron. The call is marked
+ * `urgent` (Site PWA #263): it is sent at the end of the operator's request
+ * with the high urgency, because a call that arrives after the cron's next
+ * run may arrive after the person was marked absent. Only the call is: it
+ * goes to one account, so it never holds the operator's answer for long
+ * where the server cannot finish the response first. A Site PWA that
+ * predates the key queues it as before. A notice shows on a locked screen,
+ * so it carries the ticket's code and the desk, never a name.
  *
  * @phpstan-import-type Ticket from Tickets
  */
@@ -103,7 +109,8 @@ final class Reinforcement {
 			'' === $label
 				? __( 'Go to the service desk.', 'waitcast' )
 				/* translators: %s: the desk's name. */
-				: sprintf( __( 'Go to %s.', 'waitcast' ), $label )
+				: sprintf( __( 'Go to %s.', 'waitcast' ), $label ),
+			true
 		);
 	}
 
@@ -140,20 +147,25 @@ final class Reinforcement {
 	 * @param string               $kind   The kind.
 	 * @param string               $title  The title.
 	 * @param string               $body   The body.
+	 * @param bool                 $urgent Whether it skips Site PWA's cron queue.
 	 * @phpstan-param Ticket $ticket
 	 */
-	private static function send( array $ticket, string $kind, string $title, string $body ): void {
+	private static function send( array $ticket, string $kind, string $title, string $body, bool $urgent = false ): void {
 		if ( null === $ticket['user_id'] ) {
 			return;
 		}
+		$message = array(
+			'title' => $title,
+			'body'  => $body,
+			'tag'   => 'waitcast-ticket-' . $ticket['id'],
+		);
+		if ( $urgent ) {
+			$message['urgent'] = true;
+		}
 		do_action(
-			'site_pwa_push', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which queues a push notice.
+			'site_pwa_push', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which sends a push notice.
 			$ticket['user_id'],
-			array(
-				'title' => $title,
-				'body'  => $body,
-				'tag'   => 'waitcast-ticket-' . $ticket['id'],
-			),
+			$message,
 			$kind
 		);
 	}
