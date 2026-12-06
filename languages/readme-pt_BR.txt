@@ -1,0 +1,31 @@
+=== WaitCast ===
+Contributors: rpgmem
+Tags: fila, senhas, sinalização digital, totem, recepção
+Requires at least: 6.8
+Tested up to: 7.1.5
+Stable tag: 0.1.0
+Requires PHP: 8.3
+License: AGPLv3 or later
+License URI: https://www.gnu.org/licenses/agpl-3.0.html
+
+Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um console do operador chama a próxima.
+
+== Description ==
+
+O WaitCast cuida da fila e das telas de uma recepção a partir do WordPress. Um totem pareado emite as senhas, um painel pareado as chama com a voz do próprio aparelho enquanto passa imagens, vídeos e páginas programados, e um operador conectado chama a próxima senha num console colocado por shortcode. Um painel também pode passar só conteúdo, onde não há atendimento.
+
+O plugin está em desenvolvimento e ainda não faz nada.
+
+== Installation ==
+
+1. Baixe o `waitcast-X.Y.Z.zip` da última release no GitHub.
+2. No WordPress, vá em Plugins → Adicionar novo → Enviar plugin, escolha o zip e ative.
+
+== Changelog ==
+
+Veja o `CHANGELOG.md` no repositório do plugin.
+
+== Upgrade Notice ==
+
+= 0.1.0 =
+Em desenvolvimento: o plugin se instala e se atualiza pelo GitHub, e ainda não faz mais nada. Veja o CHANGELOG.md.

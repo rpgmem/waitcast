@@ -1,0 +1,32 @@
+{
+  "name": "waitcast",
+  "private": true,
+  "description": "Dev tooling for WaitCast (linting, tests and builds; nothing here ships in the plugin).",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "build:css": "for f in assets/css/*.css; do [ -e \"$f\" ] || continue; case \"$f\" in *.min.css) continue;; esac; npx cleancss -o \"${f%.css}.min.css\" --source-map \"$f\"; done && echo 'CSS minified.'",
+    "build:js": "for f in assets/js/*.js; do [ -e \"$f\" ] || continue; case \"$f\" in *.min.js) continue;; esac; npx terser \"$f\" -o \"${f%.js}.min.js\" --compress --mangle --source-map \"url='$(basename ${f%.js}.min.js.map)'\"; done && echo 'JS minified.'",
+    "build": "npm run build:css && npm run build:js",
+    "lint:js": "eslint --no-error-on-unmatched-pattern \"assets/js/**/*.js\"",
+    "lint:js:fix": "eslint --no-error-on-unmatched-pattern \"assets/js/**/*.js\" --fix",
+    "lint:css": "stylelint --allow-empty-input \"assets/css/*.css\"",
+    "lint:css:fix": "stylelint --allow-empty-input \"assets/css/*.css\" --fix",
+    "lint": "npm run lint:js && npm run lint:css",
+    "test": "vitest run --passWithNoTests",
+    "test:coverage": "vitest run --coverage --passWithNoTests"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.2",
+    "clean-css-cli": "^5.6.3",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "jsdom": "^31.0.1",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended": "^19.1.0",
+    "terser": "^5.51.2",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "minimatch": "^11.0.1"
+  }
+}
