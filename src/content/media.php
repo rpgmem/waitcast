@@ -84,7 +84,7 @@ final class Media {
 			ContentItems::KIND_IMAGE => self::IMAGE_BYTES,
 			ContentItems::KIND_VIDEO => self::VIDEO_BYTES,
 			ContentItems::KIND_MUSIC => self::MUSIC_BYTES,
-		)[ $kind ] ?? 0;
+		)[ $kind ];
 		if ( self::bytes( $attachment ) > $limit ) {
 			/* translators: %s: the largest size allowed, such as "2 MB". */
 			return self::refuse( 'waitcast_media_size', sprintf( __( 'The file is larger than %s.', 'waitcast' ), size_format( $limit ) ) );
