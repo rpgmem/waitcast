@@ -39,6 +39,7 @@ const MARKUP = `
 <div data-wc-part="paired"></div>
 <section data-wc-issuer="root" hidden>
 	<button type="button" data-wc-issuer="back" hidden>Back</button>
+	<span data-wc-issuer="logo" hidden></span>
 	<span data-wc-issuer="location"></span>
 	<span data-wc-issuer="chip" hidden></span>
 	<span data-wc-issuer="step"></span>
@@ -47,7 +48,7 @@ const MARKUP = `
 	<div data-wc-screen="type">
 		<button type="button" data-wc-type="general"><span>General</span></button>
 		<button type="button" data-wc-type="priority">Priority</button>
-		<button type="button" data-wc-issuer="booking-start" hidden>I have a booking</button>
+		<div data-wc-issuer="booking-card" hidden><button type="button" data-wc-issuer="booking-start">Read the QR code</button></div>
 	</div>
 	<div data-wc-screen="booking" hidden>
 		<form data-wc-issuer="booking-form"><input data-wc-issuer="booking-code"></form>
@@ -527,10 +528,27 @@ describe( 'a booking at the issuer (#60)', () => {
 
 	it( 'offers the booking only where a source is registered', async () => {
 		await started();
-		expect( el( 'booking-start' ).hidden ).toBe( true );
+		expect( el( 'booking-card' ).hidden ).toBe( true );
 		document.body.innerHTML = MARKUP;
 		await started( [ answer( 200, WITH_BOOKINGS ) ] );
-		expect( el( 'booking-start' ).hidden ).toBe( false );
+		expect( el( 'booking-card' ).hidden ).toBe( false );
+	} );
+
+	it( 'draws the site logo once, and nothing without one', async () => {
+		await started();
+		expect( el( 'logo' ).hidden ).toBe( true );
+		expect( el( 'logo' ).querySelector( 'img' ) ).toBeNull();
+
+		document.body.innerHTML = MARKUP;
+		const device = fakeDevice( [ answer( 200, OPEN ), answer( 200, OPEN ) ] );
+		const issuer = createIssuer( { window, config: Object.assign( {}, CONFIG, { logo: 'https://example.test/logo.png', site: 'Escola' } ), device, keyboard } );
+		await issuer.start();
+		await issuer.start();
+		expect( el( 'logo' ).hidden ).toBe( false );
+		expect( el( 'logo' ).querySelectorAll( 'img' ) ).toHaveLength( 1 );
+		expect( el( 'logo' ).querySelector( 'img' ).getAttribute( 'src' ) ).toBe( 'https://example.test/logo.png' );
+		expect( el( 'logo' ).querySelector( 'img' ).alt ).toBe( 'Escola' );
+		issuer.stop();
 	} );
 
 	it( 'reads a linked booking from a handheld reader and issues after the kind, without a name', async () => {

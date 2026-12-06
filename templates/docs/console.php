@@ -26,6 +26,7 @@ use WaitCast\Console\Shortcode;
 	?>
 </p>
 <p><?php esc_html_e( 'The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent closes it so the person issues a new one, and Forward makes it the next ticket of another service.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Under the queue, the console says the calling rule of the desk\'s queues (priority first, or one priority after every so many general tickets, or set per queue when they differ) and how many desks are open.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'The console also issues a ticket for someone at the desk, with the QR to follow it.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'While a desk is held, the sign-in lasts until the end of the day, so a security plugin\'s forced sign-out does not interrupt the shift.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device\'s screen lock, and its sessions are kept past a security plugin\'s forced sign-out. End shift returns to the screen.', 'waitcast' ); ?></p>

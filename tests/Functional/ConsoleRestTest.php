@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
+use WaitCast\Console\State;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -193,6 +194,18 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_duplicate', $this->errorCode( $this->call( 'POST', '/tickets', $named ) ), 'The issuer\'s rule on names holds at the console too.' );
 	}
 
+	public function test_the_rule_says_how_the_desks_queues_order_priority(): void {
+		$first  = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'A', 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 3 ) );
+		$second = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'B', 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 3 ) );
+		$third  = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'C' ) );
+
+		self::assertSame( array( 'order' => Queues::ORDER_RATIO, 'ratio' => 3 ), State::rule( array( $first, $second ) ), 'Queues that agree give their rule.' );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array( $third ) ) );
+		self::assertSame( array( 'order' => 'mixed', 'ratio' => 0 ), State::rule( array( $first, $third ) ) );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array() ), 'No queue reads as the default.' );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array( 999999 ) ), 'A queue gone reads as no queue.' );
+	}
+
 	public function test_the_state_shows_the_next_ticket_the_queue_the_last_one_and_the_day(): void {
 		global $wpdb;
 		wp_set_current_user( $this->operator );
@@ -211,6 +224,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertNull( $chosen['last'] );
 		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
 		self::assertSame( 1, $chosen['open_desks'] );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), $chosen['rule'] );
 		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $chosen['services'] );
 		foreach ( $chosen['queue'] as $ticket ) {
 			self::assertStringNotContainsString( 'Silva', $ticket['name'], 'The queue carries abbreviated names only.' );

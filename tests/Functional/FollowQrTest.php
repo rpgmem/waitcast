@@ -47,7 +47,7 @@ final class FollowQrTest extends WP_UnitTestCase {
 		self::assertLessThan( strpos( $html, 'assets/js/issuer.min.js' ), strpos( $html, 'assets/js/qr.min.js' ), 'The helper loads before the issuer.' );
 		self::assertStringContainsString( 'data-wc-issuer="follow" hidden', $html );
 		self::assertStringContainsString( 'data-wc-issuer="follow-code"', $html );
-		self::assertStringContainsString( 'Scan to follow your ticket on your phone', $html );
+		self::assertStringContainsString( 'valid today only', $html );
 	}
 
 	public function test_the_console_draws_it_beside_the_issue_notice(): void {
