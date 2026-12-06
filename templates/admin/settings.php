@@ -15,6 +15,7 @@ declare(strict_types=1);
 
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\SettingsPage;
+use WaitCast\Admin\Theme;
 use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WaitCast\Panel\Voice;
@@ -29,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -55,7 +56,43 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 			<form id="waitcast-settings" class="wc-admin-stack" method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
 				<?php settings_fields( SettingsPage::GROUP ); ?>
 			<?php endif; ?>
-			<?php if ( SettingsPage::TAB_DEVICES === $tab ) : ?>
+			<?php if ( SettingsPage::TAB_GENERAL === $tab ) : ?>
+				<?php
+				$waitcast_ffc   = Theme::ffcControls();
+				$waitcast_mode  = Theme::mode();
+				$waitcast_modes = array(
+					'off'  => __( 'Off', 'waitcast' ),
+					'on'   => __( 'On', 'waitcast' ),
+					'auto' => __( 'Auto', 'waitcast' ),
+				);
+				?>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Appearance', 'waitcast' ); ?></span>
+				</h2>
+				<fieldset class="wc-admin-field">
+					<legend><?php esc_html_e( 'Dark Mode', 'waitcast' ); ?></legend>
+					<div class="wc-segmented">
+						<?php foreach ( $waitcast_modes as $waitcast_value => $waitcast_label ) : ?>
+						<label class="wc-segmented-option">
+							<input type="radio" name="<?php echo esc_attr( $waitcast_name ); ?>[dark_mode]" value="<?php echo esc_attr( $waitcast_value ); ?>" <?php checked( $waitcast_mode, $waitcast_value ); ?> <?php disabled( $waitcast_ffc ); ?>>
+							<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
+						</label>
+						<?php endforeach; ?>
+					</div>
+					<p class="description">
+						<?php
+						echo esc_html(
+							$waitcast_ffc
+								? __( 'Controlled by Free Form Certificate: WaitCast follows its Dark Mode, in FFC Settings → General.', 'waitcast' )
+								: __( 'The WaitCast screens of the WordPress admin. Auto follows the device\'s preference.', 'waitcast' )
+						);
+						?>
+					</p>
+				</fieldset>
+			</section>
+			<?php elseif ( SettingsPage::TAB_DEVICES === $tab ) : ?>
 			<section class="wc-admin-card">
 				<h2>
 					<?php echo Icons::svg( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
