@@ -22,7 +22,10 @@ use WaitCast\Database\Schema;
  *    `waitcast_daily_stats`, recomputed whole, so a run that repeats or a day
  *    that was missed changes nothing but what it should;
  * 3. tickets older than {@see RETENTION_DAYS} are deleted, with them the
- *    names, and the counters of past days.
+ *    names, and the counters of past days;
+ * 4. a device revoked more than {@see REVOKED_DAYS} ago is deleted, with its
+ *    health report (#76). WaitCast → Devices shows each revoked device the
+ *    date it leaves.
  *
  * Step 2 always runs before step 3, so a day is consolidated before its
  * tickets go even when the job did not run for weeks. The figures hold no
@@ -39,6 +42,13 @@ final class DailyJob {
 	 * How long a ticket, and the name in it, is kept.
 	 */
 	public const RETENTION_DAYS = 30;
+
+	/**
+	 * How long a revoked device stays listed, in days. Nothing reads a
+	 * revoked device's row: its token is refused from the moment it is
+	 * revoked, so the wait only lets a manager see what was revoked.
+	 */
+	public const REVOKED_DAYS = 30;
 
 	/**
 	 * How many rows one DELETE removes, so a long backlog never holds a lock
@@ -85,10 +95,10 @@ final class DailyJob {
 	}
 
 	/**
-	 * Run the three steps for a moment.
+	 * Run the four steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{unattended: int, consolidated: int, deleted: int} What changed.
+	 * @return array{unattended: int, consolidated: int, deleted: int, devices: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -135,12 +145,40 @@ final class DailyJob {
 		} while ( self::DELETE_BATCH === $batch );
 
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s', Schema::table( Schema::SEQUENCES ), $today ) );
+
+		$devices = (int) $wpdb->query(
+			$wpdb->prepare(
+				'DELETE FROM %i WHERE revoked_at IS NOT NULL AND revoked_at <= %d',
+				Schema::table( Schema::DEVICES ),
+				self::revokedCutoff( $now )
+			)
+		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return array(
 			'unattended'   => $unattended,
 			'consolidated' => $consolidated,
 			'deleted'      => $deleted,
+			'devices'      => $devices,
 		);
+	}
+
+	/**
+	 * The moment a device revoked at a given moment leaves the list.
+	 *
+	 * @param int $revoked_at When it was revoked, Unix UTC seconds.
+	 * @return int Unix UTC seconds.
+	 */
+	public static function revokedUntil( int $revoked_at ): int {
+		return $revoked_at + self::REVOKED_DAYS * DAY_IN_SECONDS;
+	}
+
+	/**
+	 * A device revoked at or before this moment is deleted.
+	 *
+	 * @param int $now Unix UTC seconds.
+	 */
+	private static function revokedCutoff( int $now ): int {
+		return $now - self::REVOKED_DAYS * DAY_IN_SECONDS;
 	}
 }

@@ -17,6 +17,7 @@ use WaitCast\Follow\Qr;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Plugin;
+use WaitCast\Queue\DailyJob;
 use WP_Error;
 
 /**
@@ -31,7 +32,7 @@ use WP_Error;
  * that answer is the browser's "send again?", and a second code costs
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
- * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}
+ * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}
  * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string}
  */
 final class DevicesPage {
@@ -220,15 +221,16 @@ final class DevicesPage {
 			$revoked   = null !== $described['revoked_at'];
 			$health    = is_array( $described['health'] ) ? $described['health'] : array();
 			$rows[]    = array(
-				'id'           => (int) $described['id'],
-				'label'        => (string) $described['label'],
-				'kind'         => (string) $described['kind'],
-				'location'     => $locations[ (int) $described['location_id'] ] ?? '',
-				'revoked'      => $revoked,
-				'online'       => ! $revoked && true === $described['online'],
-				'last_seen_at' => is_int( $described['last_seen_at'] ) ? $described['last_seen_at'] : null,
-				'version'      => is_string( $health['version'] ?? null ) ? $health['version'] : '',
-				'warnings'     => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
+				'id'            => (int) $described['id'],
+				'label'         => (string) $described['label'],
+				'kind'          => (string) $described['kind'],
+				'location'      => $locations[ (int) $described['location_id'] ] ?? '',
+				'revoked'       => $revoked,
+				'revoked_until' => $revoked ? DailyJob::revokedUntil( (int) $described['revoked_at'] ) : null,
+				'online'        => ! $revoked && true === $described['online'],
+				'last_seen_at'  => is_int( $described['last_seen_at'] ) ? $described['last_seen_at'] : null,
+				'version'       => is_string( $health['version'] ?? null ) ? $health['version'] : '',
+				'warnings'      => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
 			);
 		}
 		usort(
