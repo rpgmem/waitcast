@@ -283,7 +283,6 @@ final class SettingsPageTest extends WP_UnitTestCase {
 
 		$builtin = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( 'name="waitcast_settings[post_image]" value="0"', $builtin );
-		self::assertStringContainsString( 'data-wc-builtin="' . esc_url( Posts::builtInUrl() ) . '"', $builtin );
 		self::assertStringContainsString( '<img src="' . esc_url( Posts::builtInUrl() ) . '"', $builtin );
 		self::assertMatchesRegularExpression( '/data-wc-post-image-reset\s+hidden>/', $builtin );
 		self::assertStringNotContainsString( '[post_image]', $this->screen( SettingsPage::TAB_DEVICES ) );
@@ -309,6 +308,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		SettingsPage::enqueue( 'waitcast_page_waitcast' );
 		self::assertTrue( wp_script_is( 'waitcast-admin-post-image' ) );
 		self::assertTrue( wp_script_is( 'media-editor' ) );
+		self::assertStringContainsString( '"builtin":"' . Posts::builtInUrl() . '"', (string) wp_scripts()->get_data( 'waitcast-admin-post-image', 'data' ) );
 	}
 
 	public function test_the_menu_lists_every_tab_and_marks_the_open_one(): void {
