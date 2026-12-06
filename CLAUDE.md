@@ -102,6 +102,16 @@ The same standard as Free Form Certificate (its `CLAUDE.md` → "Issues, pull re
 
 The zip ships no Composer or npm dependency. Anything new at the repository root that should not ship goes into `.distignore`.
 
+## Deploy to testes
+
+Every push to `develop` goes to the testes site: `.github/workflows/deploy-develop.yml` (#58, ported from Site PWA) rsyncs the working tree over SSH with `--delete`, leaving out what `.distignore` leaves out of the release zip, so testes runs what a release ships. It can also be run by hand (Actions → Deploy develop to testes → Run workflow).
+
+- **Secrets, set in this repository** (GitHub secrets are per repository): `TESTES_SSH_HOST` (host name only), `TESTES_SSH_USER`, `TESTES_SSH_KEY` (a private key with no passphrase, its public half in the host's `authorized_keys`), `TESTES_SSH_PORT` (optional, default 22) and `TESTES_REMOTE_PATH`. The key is read before connecting, and a bad one is named (a public key, a passphrase, missing BEGIN/END lines) without printing any of it.
+- **The path is checked before anything is sent.** It must be absolute and end in `/wp-content/plugins/waitcast`, because `--delete` empties whatever directory it is pointed at. Telling testes from production on one hosting account stays the secret's job.
+- **After the rsync, `.github/scripts/testes-smoke.php` runs on the host** from a scratch directory and is removed. It boots WordPress and fails when the plugin is not active, when its live `WAITCAST_VERSION` differs from the commit's, when the device page's rewrite rule is missing, or when the stored schema revision is behind `Schema::REVISION` or a table is missing. It also fails when the boot ends before the verdict, because `wp_die()` on an unreachable database exits 0. A timeout (no answer in 120 s) is a warning, the rsync having succeeded; a host whose PHP CLI is below the floor skips with an explanation.
+- **The first deploy fails the smoke on purpose until the plugin is activated once** on the testes site; that is the check doing its job, not a broken deploy.
+- **It is an alarm, not a gate:** it runs after the merge, and is not a required check. Anything that must block a merge belongs in CI. A merge made with the workflow token (Dependabot's auto-merge) triggers no other workflow, so it reaches testes with the next merge.
+
 ## Updates
 
 `Update\GithubUpdater` (ported from Site PWA) feeds WordPress's own update check from `releases/latest`:
