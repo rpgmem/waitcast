@@ -34,7 +34,8 @@ final class TranslationCoverageTest extends TestCase {
 	}
 
 	/**
-	 * Literal strings passed to the translation functions in the sources.
+	 * Literal strings passed to the translation functions in the sources:
+	 * plain, with a context, and plural.
 	 *
 	 * @return list<string>
 	 */
@@ -55,6 +56,16 @@ final class TranslationCoverageTest extends TestCase {
 		$strings = array( trim( $description[1] ?? '' ) );
 		foreach ( $files as $file ) {
 			preg_match_all( "/\\b(?:__|_e|esc_html__|esc_html_e|esc_attr__|esc_attr_e)\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'waitcast'/", (string) file_get_contents( $file ), $m );
+			foreach ( $m[1] as $s ) {
+				$strings[] = stripslashes( $s );
+			}
+			// A string with a context is keyed "context\4string" in a catalogue.
+			preg_match_all( "/\\b(?:_x|_ex|esc_html_x|esc_attr_x)\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'waitcast'/", (string) file_get_contents( $file ), $m );
+			foreach ( $m[1] as $i => $s ) {
+				$strings[] = stripslashes( $m[2][ $i ] ) . "\4" . stripslashes( $s );
+			}
+			// A plural is keyed by its singular.
+			preg_match_all( "/\\b_n\\(\\s*'((?:[^'\\\\]|\\\\.)*)'\\s*,\\s*'(?:[^'\\\\]|\\\\.)*'\\s*,[^;]*?'waitcast'/", (string) file_get_contents( $file ), $m );
 			foreach ( $m[1] as $s ) {
 				$strings[] = stripslashes( $s );
 			}

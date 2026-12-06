@@ -90,6 +90,7 @@ final class Plugin {
 			Admin\SettingsPage::register();
 			Admin\ContentPage::register();
 			Admin\ReportsPage::register();
+			Admin\LocationsPage::register();
 		}
 
 		// Not behind is_admin(): WordPress also scans for updates from cron.
