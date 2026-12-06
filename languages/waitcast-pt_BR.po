@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 18:52+0000\n"
+"POT-Creation-Date: 2026-12-06 19:06+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -452,7 +452,7 @@ msgstr "Atendimento médio (segundos)"
 msgid "Deleted (#%d)"
 msgstr "Excluído (#%d)"
 
-#: src/admin/settings-page.php:80 templates/admin/settings.php:41
+#: src/admin/settings-page.php:80 templates/admin/settings.php:42
 msgid "WaitCast settings"
 msgstr "Configurações do WaitCast"
 
@@ -472,70 +472,70 @@ msgstr "A chamada sem guichê precisa conter %1$s e ter no máximo %2$d caracter
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr "O sinal sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O sinal anterior foi mantido."
 
-#: src/admin/settings-page.php:169
+#: src/admin/settings-page.php:174
 msgid "Copied. Paste it into wp-config.php."
 msgstr "Copiado. Cole no wp-config.php."
 
-#: src/admin/settings-page.php:170
+#: src/admin/settings-page.php:175
 msgid "Select the line and copy it with Ctrl+C."
 msgstr "Selecione a linha e copie com Ctrl+C."
 
-#: src/admin/settings-page.php:185 templates/admin/settings.php:69
+#: src/admin/settings-page.php:190 templates/admin/settings.php:70
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/settings-page.php:190 templates/admin/content.php:334
-#: templates/admin/panel-messages.php:57 templates/admin/settings.php:106
+#: src/admin/settings-page.php:195 templates/admin/content.php:334
+#: templates/admin/panel-messages.php:57 templates/admin/settings.php:107
 msgid "Panels"
 msgstr "Painéis"
 
-#: src/admin/settings-page.php:195 templates/admin/settings.php:146
+#: src/admin/settings-page.php:200 templates/admin/settings.php:177
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
-#: src/admin/settings-page.php:233
+#: src/admin/settings-page.php:238
 msgid "You do not have permission to change these settings."
 msgstr "Você não tem permissão para alterar estas configurações."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:256
+#: src/admin/settings-page.php:261
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr "Os nomes são criptografados com a chave própria do plugin, %s."
 
-#: src/admin/settings-page.php:259
+#: src/admin/settings-page.php:264
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr "Os nomes são criptografados com o salt secure_auth do WordPress. Funciona, mas trocar os salts torna ilegíveis os nomes dos últimos 30 dias. Defina abaixo a chave própria do plugin."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:263
+#: src/admin/settings-page.php:268
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr "Uma chave anterior, %s, ainda é lida. Remova-a 30 dias após a troca, quando a última senha gravada com ela já tiver sido apagada."
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:268
+#: src/admin/settings-page.php:273
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr "%1$s está definida, mas é ignorada: uma chave precisa ter pelo menos %2$d caracteres."
 
-#: src/admin/settings-page.php:271
+#: src/admin/settings-page.php:276
 msgid "The plugin's own key is configured."
 msgstr "A chave própria do plugin está configurada."
 
-#: src/admin/settings-page.php:273
+#: src/admin/settings-page.php:278
 msgid "The key in wp-config.php is too short to be used."
 msgstr "A chave no wp-config.php é curta demais para ser usada."
 
-#: src/admin/settings-page.php:275
+#: src/admin/settings-page.php:280
 msgid "No own key is configured."
 msgstr "Nenhuma chave própria está configurada."
 
-#: src/admin/settings-page.php:279
+#: src/admin/settings-page.php:284
 msgid "Configured"
 msgstr "Configurada"
 
-#: src/admin/settings-page.php:279
+#: src/admin/settings-page.php:284
 msgid "Not configured"
 msgstr "Não configurada"
 
@@ -2212,121 +2212,153 @@ msgstr "Total"
 msgid "The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike."
 msgstr "A espera vai da emissão à chamada; o atendimento, da chamada à finalização, incluindo o trajeto até o guichê. Cada média dá o mesmo peso a todas as senhas."
 
-#: templates/admin/settings.php:51
+#: templates/admin/settings.php:52
 msgid "Settings sections"
 msgstr "Seções das configurações"
 
-#: templates/admin/settings.php:72
+#: templates/admin/settings.php:73
 msgid "Device health interval (seconds)"
 msgstr "Intervalo de saúde dos aparelhos (segundos)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:77
+#: templates/admin/settings.php:78
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr "De quanto em quanto tempo o \"visto por último\" de um aparelho é gravado. Um aparelho conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
-#: templates/admin/settings.php:82
+#: templates/admin/settings.php:83
 msgid "Tickets per minute per issuer"
 msgstr "Senhas por minuto por emissor"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:87
+#: templates/admin/settings.php:88
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:92
+#: templates/admin/settings.php:93
 msgid "Revoke a device not seen for (days)"
 msgstr "Revogar um aparelho sem contato há (dias)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:97
+#: templates/admin/settings.php:98
 #, php-format
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr "A rotina diária revoga um emissor ou painel que não se comunica com o site há esse número de dias, como se um gestor o tivesse revogado: um aparelho perdido ou furtado que foi desligado deixa de funcionar sem que ninguém precise lembrar. Pareá-lo de novo exige um novo código. Aumente o valor antes de um fechamento longo, como as férias escolares. De %1$d a %2$d."
 
-#: templates/admin/settings.php:112
+#: templates/admin/settings.php:113
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
-#: templates/admin/settings.php:114
+#: templates/admin/settings.php:115
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:120
+#: templates/admin/settings.php:121
 msgid "Panel voice"
 msgstr "Voz do painel"
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:125
+#: templates/admin/settings.php:126
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
 
-#: templates/admin/settings.php:129
+#: templates/admin/settings.php:130
 msgid "A call with a desk"
 msgstr "Chamada com guichê"
 
-#: templates/admin/settings.php:133
+#: templates/admin/settings.php:134
 msgid "A call without a desk"
 msgstr "Chamada sem guichê"
 
-#: templates/admin/settings.php:137
+#: templates/admin/settings.php:138
 msgid "Chime (address of an audio file)"
 msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
-#: templates/admin/settings.php:139
+#: templates/admin/settings.php:140
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
-#: templates/admin/settings.php:159
+#: templates/admin/settings.php:150 templates/admin/settings.php:162
+msgid "Default post image"
+msgstr "Imagem padrão dos posts"
+
+#: templates/admin/settings.php:152
+msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
+msgstr "Um post sem imagem destacada mostra esta imagem no painel. Escolha uma na Biblioteca de Mídia ou mantenha a imagem do plugin."
+
+#: templates/admin/settings.php:156
+msgid "The built-in image"
+msgstr "A imagem do plugin"
+
+#: templates/admin/settings.php:157
+msgid "An image from the Media Library"
+msgstr "Uma imagem da Biblioteca de Mídia"
+
+#: templates/admin/settings.php:162
+msgid "Use this image"
+msgstr "Usar esta imagem"
+
+#: templates/admin/settings.php:164
+msgid "Choose an image"
+msgstr "Escolher imagem"
+
+#: templates/admin/settings.php:168
+msgid "Use the built-in image"
+msgstr "Usar a imagem do plugin"
+
+#: templates/admin/settings.php:171
+msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
+msgstr "Um JPG, PNG ou WebP. A mudança chega aos painéis quando você salva."
+
+#: templates/admin/settings.php:190
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:160
+#: templates/admin/settings.php:191
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:161
+#: templates/admin/settings.php:192
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:166
+#: templates/admin/settings.php:197
 msgid "Copy"
 msgstr "Copiar"
 
-#: templates/admin/settings.php:170
+#: templates/admin/settings.php:201
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:175
+#: templates/admin/settings.php:206
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:180
+#: templates/admin/settings.php:211
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:186
+#: templates/admin/settings.php:217
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:192
+#: templates/admin/settings.php:223
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:196
+#: templates/admin/settings.php:227
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:209
+#: templates/admin/settings.php:240
 msgid "Save settings"
 msgstr "Salvar configurações"
 
@@ -2515,8 +2547,8 @@ msgid "A page of this site shows on the panel even when a security setting refus
 msgstr "Uma página deste site aparece no painel mesmo quando uma configuração de segurança recusa o enquadramento, porque o painel a pede com uma assinatura do dia e o plugin então permite o enquadramento apenas por este site; outros sites continuam recusados. Uma recusa enviada pelo servidor web ou por uma CDN está fora do alcance do plugin: ao salvar, um aviso aparece, e a página fica em branco até que o enquadramento por este site (SAMEORIGIN) seja permitido lá. Uma página deste site roda separada do painel, então não consegue ler o que o painel guarda."
 
 #: templates/docs/content.php:34
-msgid "Posts of this site, under the web page address, play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. Choose the latest posts (how many, up to 10, and the categories; none ticked is every category) or one post or page found by Search posts and pages, and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows as text. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
-msgstr "Posts deste site, abaixo do endereço de página web, aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Escolha os posts mais recentes (quantos, até 10, e as categorias; nenhuma marcada é todas) ou um post ou página encontrado em Buscar posts e páginas, e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada aparece só em texto. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos e quais categorias."
+msgid "Posts of this site, under the web page address, play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. Choose the latest posts (how many, up to 10, and the categories; none ticked is every category) or one post or page found by Search posts and pages, and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Settings → Panels. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
+msgstr "Posts deste site, abaixo do endereço de página web, aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Escolha os posts mais recentes (quantos, até 10, e as categorias; nenhuma marcada é todas) ou um post ou página encontrado em Buscar posts e páginas, e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Configurações → Painéis. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos e quais categorias."
 
 #: templates/docs/content.php:35
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
@@ -2727,6 +2759,10 @@ msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and
 msgstr "Painéis, Voz do painel: a frase que um painel fala numa chamada com guichê e numa sem, em que %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O sinal sonoro é um arquivo de áudio deste site; vazio toca o sinal padrão. O painel lê os dois ao carregar, então recarregue-o depois de uma mudança."
 
 #: templates/docs/settings.php:30
+msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
+msgstr "Painéis, Imagem padrão dos posts: a imagem que um post sem imagem destacada mostra no painel. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia, e Usar a imagem do plugin volta à imagem do próprio plugin; a mudança chega aos painéis quando você salva. Uma imagem excluída da Biblioteca de Mídia é substituída pela do plugin."
+
+#: templates/docs/settings.php:31
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr "Chave de criptografia: se a chave própria do plugin está configurada, o que o selo ao lado do título diz (Configurada ou Não configurada), de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
 
@@ -2912,6 +2948,9 @@ msgstr "Anterior"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Posts of this site, under the web page address, play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. Choose the latest posts (how many, up to 10, and the categories; none ticked is every category) or one post or page found by Search posts and pages, and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows as text. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
+#~ msgstr "Posts deste site, abaixo do endereço de página web, aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Escolha os posts mais recentes (quantos, até 10, e as categorias; nenhuma marcada é todas) ou um post ou página encontrado em Buscar posts e páginas, e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada aparece só em texto. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos e quais categorias."
 
 #~ msgid "WaitCast → Settings holds what applies to every location, and only an administrator opens it."
 #~ msgstr "WaitCast → Configurações guarda o que vale para todos os locais, e só um administrador o abre."

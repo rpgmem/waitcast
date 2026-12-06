@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace WaitCast\Content;
 
 use WaitCast\Model\ContentItems;
+use WaitCast\Plugin;
+use WaitCast\Settings;
 use WP_Post;
 use WP_Query;
 
@@ -23,10 +25,13 @@ use WP_Query;
  * (Free Form Certificate's short URLs do, through `pre_get_shortlink`) is
  * used without WaitCast naming it; WordPress's own `?p=` address, then the
  * permalink, are the fallbacks. A post that is no longer published, or has a
- * password, is left out: a panel is a public screen.
+ * password, is left out: a panel is a public screen. A post without a
+ * featured image plays the default image (#106): the one a manager chose in
+ * WaitCast → Settings → Panels, else the plugin's own.
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Entry from Schedule
+ * @phpstan-import-type Source from Media
  * @phpstan-type Card array{title: string, excerpt: string|null, date: string|null, category: string|null, link: string, address: string, index: int, count: int}
  */
 final class Posts {
@@ -35,6 +40,12 @@ final class Posts {
 	 * The words an excerpt keeps; the card clamps what is left to its lines.
 	 */
 	public const EXCERPT_WORDS = 40;
+
+	/**
+	 * The plugin's default image, by width; each file is `assets/img/
+	 * post-default-<width>.jpg`, in the 4:3 the card's image box is near.
+	 */
+	public const DEFAULT_WIDTHS = array( 800, 1600 );
 
 	/**
 	 * A posts item's entries, in order: its post, or its latest posts.
@@ -124,6 +135,9 @@ final class Posts {
 		$show    = $item['post_show'];
 		$image   = (int) get_post_thumbnail_id( $post );
 		$sources = $image > 0 ? Media::sources( $image ) : array();
+		if ( array() === $sources ) {
+			$sources = self::defaultSources();
+		}
 		$largest = end( $sources );
 		$link    = self::link( $post );
 		$card    = array(
@@ -157,6 +171,54 @@ final class Posts {
 			$entry['sources'] = $sources;
 		}
 		return $entry;
+	}
+
+	/**
+	 * The versions of the image a post without a featured image plays: the
+	 * manager's choice while it still has a version a panel can play, else
+	 * the plugin's own, narrowest first.
+	 *
+	 * @return list<Source>
+	 */
+	public static function defaultSources(): array {
+		$chosen = Settings::postImage();
+		if ( $chosen > 0 ) {
+			$sources = Media::sources( $chosen );
+			if ( array() !== $sources ) {
+				return $sources;
+			}
+		}
+		$sources = array();
+		foreach ( self::DEFAULT_WIDTHS as $width ) {
+			$path = self::builtInPath( $width );
+			$file = Plugin::dir() . $path;
+			if ( is_readable( $file ) ) {
+				$sources[] = array(
+					'url'    => Plugin::url() . $path,
+					'width'  => $width,
+					'height' => intdiv( $width * 3, 4 ),
+					'bytes'  => (int) filesize( $file ),
+				);
+			}
+		}
+		return $sources;
+	}
+
+	/**
+	 * The address of the plugin's default image at its narrowest, which the
+	 * settings screen previews.
+	 */
+	public static function builtInUrl(): string {
+		return Plugin::url() . self::builtInPath( self::DEFAULT_WIDTHS[0] );
+	}
+
+	/**
+	 * The path of one width of the plugin's default image.
+	 *
+	 * @param int $width The width.
+	 */
+	private static function builtInPath( int $width ): string {
+		return 'assets/img/post-default-' . $width . '.jpg';
 	}
 
 	/**

@@ -27,4 +27,5 @@ if ( ! defined( 'ABSPATH' ) ) {
 	);
 	?>
 </p>
+<p><?php esc_html_e( 'Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin\'s own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Encryption key: whether the plugin\'s own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days.', 'waitcast' ); ?></p>

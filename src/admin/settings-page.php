@@ -102,7 +102,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string}
+	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -159,6 +159,11 @@ final class SettingsPage {
 			return;
 		}
 		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
+		if ( self::TAB_PANELS === self::tab( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which tab is shown; nothing is written.
+			// The default post image's picker (#106) needs the Media Library.
+			wp_enqueue_media();
+			wp_enqueue_script( 'waitcast-admin-post-image', Plugin::asset( 'js/admin-post-image.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-post-image.js' ), true );
+		}
 		wp_enqueue_script( 'waitcast-admin-key', Plugin::asset( 'js/admin-key.js' ), array(), Plugin::assetVersion( 'js/admin-key.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-key',

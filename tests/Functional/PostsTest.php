@@ -14,6 +14,7 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Layouts;
 use WaitCast\Rest\DevicesController;
+use WaitCast\Settings;
 use WP_Error;
 use WP_REST_Request;
 use WP_UnitTestCase;
@@ -40,6 +41,7 @@ final class PostsTest extends WP_UnitTestCase {
 		parent::set_up();
 		Roles::sync();
 		remove_all_filters( 'pre_get_shortlink' );
+		delete_option( Settings::OPTION );
 		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		$pairing        = Pairing::create( Devices::KIND_PANEL, $this->location, 'Screen', 1, time() );
 		self::assertIsArray( $pairing );
@@ -215,7 +217,7 @@ final class PostsTest extends WP_UnitTestCase {
 		remove_all_filters( 'get_shortlink' );
 	}
 
-	public function test_the_image_is_the_featured_image_and_a_post_without_one_shows_text(): void {
+	public function test_the_image_is_the_featured_image_and_a_post_without_one_plays_the_default(): void {
 		$with  = $this->post( 1 );
 		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg', $with );
 		set_post_thumbnail( $with, $image );
@@ -227,9 +229,9 @@ final class PostsTest extends WP_UnitTestCase {
 		self::assertSame( end( $first['sources'] )['url'], $first['url'] );
 		self::assertGreaterThan( 0, $first['bytes'] );
 		self::assertSame( $without, $second['post'] );
-		self::assertSame( '', $second['url'] );
-		self::assertSame( 0, $second['bytes'] );
-		self::assertArrayNotHasKey( 'sources', $second );
+		self::assertSame( Posts::defaultSources(), $second['sources'] );
+		self::assertSame( end( $second['sources'] )['url'], $second['url'] );
+		self::assertSame( end( $second['sources'] )['bytes'], $second['bytes'] );
 
 		$before = $first['version'];
 		wp_update_post( array( 'ID' => $with, 'post_title' => 'Edited', 'post_modified_gmt' => '2030-01-01 00:00:00' ) );
@@ -237,6 +239,42 @@ final class PostsTest extends WP_UnitTestCase {
 		$wpdb->update( $wpdb->posts, array( 'post_modified_gmt' => '2030-01-01 00:00:00' ), array( 'ID' => $with ) );
 		clean_post_cache( $with );
 		self::assertNotSame( $before, $this->entries()[0]['version'], 'An edited post is a new version.' );
+	}
+
+	public function test_the_built_in_default_image_ships_in_two_widths(): void {
+		$sources = Posts::defaultSources();
+
+		self::assertCount( count( Posts::DEFAULT_WIDTHS ), $sources );
+		foreach ( $sources as $index => $source ) {
+			$width = Posts::DEFAULT_WIDTHS[ $index ];
+			self::assertStringEndsWith( 'assets/img/post-default-' . $width . '.jpg', $source['url'] );
+			$file = dirname( __DIR__, 2 ) . '/assets/img/post-default-' . $width . '.jpg';
+			$size = getimagesize( $file );
+			self::assertIsArray( $size );
+			self::assertSame( array( $width, intdiv( $width * 3, 4 ) ), array( $source['width'], $source['height'] ) );
+			self::assertSame( array( $source['width'], $source['height'] ), array( $size[0], $size[1] ), 'The width and height said are the file\'s.' );
+			self::assertSame( 'image/jpeg', $size['mime'] );
+			self::assertSame( filesize( $file ), $source['bytes'] );
+			self::assertLessThanOrEqual( Media::IMAGE_BYTES, $source['bytes'] );
+		}
+		self::assertSame( $sources[0]['url'], Posts::builtInUrl() );
+	}
+
+	public function test_a_chosen_default_image_replaces_the_built_in_one_until_it_is_deleted(): void {
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		Settings::update( array( 'post_image' => $image ) );
+		$this->post( 1 );
+		$this->item( array( 'post_count' => 1 ) );
+
+		$chosen = $this->entries()[0];
+		self::assertSame( Media::sources( $image ), $chosen['sources'] );
+
+		wp_delete_attachment( $image, true );
+
+		$after = $this->entries()[0];
+		self::assertSame( Posts::defaultSources(), $after['sources'] );
+		self::assertStringContainsString( 'post-default-', $after['url'] );
+		self::assertNotSame( $chosen['version'], $after['version'], 'Another image is a new version.' );
 	}
 
 	public function test_a_post_that_can_no_longer_show_leaves_the_manifest(): void {

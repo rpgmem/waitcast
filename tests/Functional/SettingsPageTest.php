@@ -9,6 +9,7 @@ use WaitCast\Admin\Documentation;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Panel\Voice;
+use WaitCast\Content\Posts;
 use WaitCast\Settings;
 use WP_UnitTestCase;
 
@@ -84,6 +85,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'call_desk'     => '',
 				'call_alone'    => '',
 				'chime'         => '',
+				'post_image'    => 0,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -256,6 +258,57 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="waitcast_settings[call_desk]" value="" placeholder="Ticket {{ticket}}, {{counter}}"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[call_alone]" value="Senha &quot;{{ticket}}&quot;"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[chime]"', $html );
+	}
+
+	public function test_the_default_post_image_takes_an_image_attachment_only(): void {
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$text  = self::factory()->attachment->create( array( 'post_mime_type' => 'text/plain' ) );
+		$gif   = self::factory()->attachment->create( array( 'post_mime_type' => 'image/gif', 'file' => 'a.gif' ) );
+		$post  = self::factory()->post->create();
+
+		self::assertSame( $image, SettingsPage::sanitize( array( 'post_image' => (string) $image ) )['post_image'] );
+		self::assertSame( 0, Settings::postImage(), 'Nothing is stored by a sanitize alone.' );
+		foreach ( array( $text, $gif, $post, -3, 'abc', '', null, 999999 ) as $refused ) {
+			self::assertSame( 0, Settings::sanitize( array( 'post_image' => $refused ) )['post_image'], var_export( $refused, true ) );
+		}
+
+		Settings::update( array( 'post_image' => $image ) );
+		self::assertSame( $image, Settings::postImage() );
+		wp_delete_attachment( $image, true );
+		self::assertSame( 0, Settings::postImage(), 'A deleted image reads as the built-in one.' );
+	}
+
+	public function test_the_panels_tab_prints_the_default_post_image_field(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$builtin = $this->screen( SettingsPage::TAB_PANELS );
+		self::assertStringContainsString( 'name="waitcast_settings[post_image]" value="0"', $builtin );
+		self::assertStringContainsString( 'data-wc-builtin="' . esc_url( Posts::builtInUrl() ) . '"', $builtin );
+		self::assertStringContainsString( '<img src="' . esc_url( Posts::builtInUrl() ) . '"', $builtin );
+		self::assertMatchesRegularExpression( '/data-wc-post-image-reset\s+hidden>/', $builtin );
+		self::assertStringNotContainsString( '[post_image]', $this->screen( SettingsPage::TAB_DEVICES ) );
+
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		Settings::update( array( 'post_image' => $image ) );
+		$chosen = $this->screen( SettingsPage::TAB_PANELS );
+		self::assertStringContainsString( 'name="waitcast_settings[post_image]" value="' . $image . '"', $chosen );
+		self::assertStringContainsString( '<img src="' . esc_url( (string) wp_get_attachment_image_url( $image, 'medium' ) ) . '"', $chosen );
+		self::assertMatchesRegularExpression( '/data-wc-post-image-reset\s+>/', $chosen );
+	}
+
+	public function test_the_media_picker_loads_on_the_panels_tab_only(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		ContentPage::menu();
+		SettingsPage::menu();
+
+		$_GET['tab'] = SettingsPage::TAB_DEVICES;
+		SettingsPage::enqueue( 'waitcast_page_waitcast' );
+		self::assertFalse( wp_script_is( 'waitcast-admin-post-image' ) );
+
+		$_GET['tab'] = SettingsPage::TAB_PANELS;
+		SettingsPage::enqueue( 'waitcast_page_waitcast' );
+		self::assertTrue( wp_script_is( 'waitcast-admin-post-image' ) );
+		self::assertTrue( wp_script_is( 'media-editor' ) );
 	}
 
 	public function test_the_menu_lists_every_tab_and_marks_the_open_one(): void {

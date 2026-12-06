@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 18:52+0000\n"
+"POT-Creation-Date: 2026-12-06 19:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -454,7 +454,7 @@ msgstr ""
 msgid "Deleted (#%d)"
 msgstr ""
 
-#: src/admin/settings-page.php:80 templates/admin/settings.php:41
+#: src/admin/settings-page.php:80 templates/admin/settings.php:42
 msgid "WaitCast settings"
 msgstr ""
 
@@ -474,70 +474,70 @@ msgstr ""
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:169
+#: src/admin/settings-page.php:174
 msgid "Copied. Paste it into wp-config.php."
 msgstr ""
 
-#: src/admin/settings-page.php:170
+#: src/admin/settings-page.php:175
 msgid "Select the line and copy it with Ctrl+C."
 msgstr ""
 
-#: src/admin/settings-page.php:185 templates/admin/settings.php:69
+#: src/admin/settings-page.php:190 templates/admin/settings.php:70
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/settings-page.php:190 templates/admin/content.php:334
-#: templates/admin/panel-messages.php:57 templates/admin/settings.php:106
+#: src/admin/settings-page.php:195 templates/admin/content.php:334
+#: templates/admin/panel-messages.php:57 templates/admin/settings.php:107
 msgid "Panels"
 msgstr ""
 
-#: src/admin/settings-page.php:195 templates/admin/settings.php:146
+#: src/admin/settings-page.php:200 templates/admin/settings.php:177
 msgid "Encryption key"
 msgstr ""
 
-#: src/admin/settings-page.php:233
+#: src/admin/settings-page.php:238
 msgid "You do not have permission to change these settings."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:256
+#: src/admin/settings-page.php:261
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr ""
 
-#: src/admin/settings-page.php:259
+#: src/admin/settings-page.php:264
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:263
+#: src/admin/settings-page.php:268
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr ""
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:268
+#: src/admin/settings-page.php:273
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr ""
 
-#: src/admin/settings-page.php:271
+#: src/admin/settings-page.php:276
 msgid "The plugin's own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:273
+#: src/admin/settings-page.php:278
 msgid "The key in wp-config.php is too short to be used."
 msgstr ""
 
-#: src/admin/settings-page.php:275
+#: src/admin/settings-page.php:280
 msgid "No own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:279
+#: src/admin/settings-page.php:284
 msgid "Configured"
 msgstr ""
 
-#: src/admin/settings-page.php:279
+#: src/admin/settings-page.php:284
 msgid "Not configured"
 msgstr ""
 
@@ -2214,121 +2214,153 @@ msgstr ""
 msgid "The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike."
 msgstr ""
 
-#: templates/admin/settings.php:51
+#: templates/admin/settings.php:52
 msgid "Settings sections"
 msgstr ""
 
-#: templates/admin/settings.php:72
+#: templates/admin/settings.php:73
 msgid "Device health interval (seconds)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:77
+#: templates/admin/settings.php:78
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:82
+#: templates/admin/settings.php:83
 msgid "Tickets per minute per issuer"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:87
+#: templates/admin/settings.php:88
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:92
+#: templates/admin/settings.php:93
 msgid "Revoke a device not seen for (days)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:97
+#: templates/admin/settings.php:98
 #, php-format
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:112
+#: templates/admin/settings.php:113
 msgid "Show names on panels"
 msgstr ""
 
-#: templates/admin/settings.php:114
+#: templates/admin/settings.php:115
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr ""
 
-#: templates/admin/settings.php:120
+#: templates/admin/settings.php:121
 msgid "Panel voice"
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:125
+#: templates/admin/settings.php:126
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr ""
 
-#: templates/admin/settings.php:129
+#: templates/admin/settings.php:130
 msgid "A call with a desk"
 msgstr ""
 
-#: templates/admin/settings.php:133
+#: templates/admin/settings.php:134
 msgid "A call without a desk"
 msgstr ""
 
-#: templates/admin/settings.php:137
+#: templates/admin/settings.php:138
 msgid "Chime (address of an audio file)"
 msgstr ""
 
-#: templates/admin/settings.php:139
+#: templates/admin/settings.php:140
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr ""
 
-#: templates/admin/settings.php:159
+#: templates/admin/settings.php:150 templates/admin/settings.php:162
+msgid "Default post image"
+msgstr ""
+
+#: templates/admin/settings.php:152
+msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
+msgstr ""
+
+#: templates/admin/settings.php:156
+msgid "The built-in image"
+msgstr ""
+
+#: templates/admin/settings.php:157
+msgid "An image from the Media Library"
+msgstr ""
+
+#: templates/admin/settings.php:162
+msgid "Use this image"
+msgstr ""
+
+#: templates/admin/settings.php:164
+msgid "Choose an image"
+msgstr ""
+
+#: templates/admin/settings.php:168
+msgid "Use the built-in image"
+msgstr ""
+
+#: templates/admin/settings.php:171
+msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
+msgstr ""
+
+#: templates/admin/settings.php:190
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:160
+#: templates/admin/settings.php:191
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:161
+#: templates/admin/settings.php:192
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:166
+#: templates/admin/settings.php:197
 msgid "Copy"
 msgstr ""
 
-#: templates/admin/settings.php:170
+#: templates/admin/settings.php:201
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:175
+#: templates/admin/settings.php:206
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:180
+#: templates/admin/settings.php:211
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:186
+#: templates/admin/settings.php:217
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:192
+#: templates/admin/settings.php:223
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:196
+#: templates/admin/settings.php:227
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:209
+#: templates/admin/settings.php:240
 msgid "Save settings"
 msgstr ""
 
@@ -2517,7 +2549,7 @@ msgid "A page of this site shows on the panel even when a security setting refus
 msgstr ""
 
 #: templates/docs/content.php:34
-msgid "Posts of this site, under the web page address, play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. Choose the latest posts (how many, up to 10, and the categories; none ticked is every category) or one post or page found by Search posts and pages, and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows as text. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
+msgid "Posts of this site, under the web page address, play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. Choose the latest posts (how many, up to 10, and the categories; none ticked is every category) or one post or page found by Search posts and pages, and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Settings → Panels. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
 msgstr ""
 
 #: templates/docs/content.php:35
@@ -2729,6 +2761,10 @@ msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and
 msgstr ""
 
 #: templates/docs/settings.php:30
+msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
+msgstr ""
+
+#: templates/docs/settings.php:31
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr ""
 
