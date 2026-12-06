@@ -69,6 +69,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A panel says to wait, or to take a ticket, when nobody is being served** (#144). Once every desk has finished its ticket, the last call moves to Previous instead of staying under Now calling for good; the next call brings the panel back.
 - **A web page that refuses to be framed plays as a card** (#140). Saving a page, and the daily job, ask whether another site may frame it; one that refuses shows on panels as its title, picture, description and a QR code, like a post, and the list marks it.
 
+### Changed
+
+- **Music has its own icons on the content screen** (#146). The Music card's heading uses the panel's two notes, and each track a single note with sound waves, copied from Free Form Certificate's registry.
+
 ### Fixed
 
 - **The console fits the app on a desktop** (#134). It stacks by its own width instead of the window's, so the Site PWA app frame no longer splits it into two cramped columns.
