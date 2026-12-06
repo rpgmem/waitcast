@@ -1,0 +1,142 @@
+<?php
+/**
+ * Paired devices.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Model;
+
+use WaitCast\Database\Schema;
+use WaitCast\Database\TableRepository;
+
+/**
+ * A kiosk with no account, bound to a location: an issuer or a panel.
+ *
+ * The device holds a token; the table holds its SHA-256 only. During a
+ * rotation the next token's hash waits in `next_token_hash` until the device
+ * first uses it, and the one it replaced stays in `previous_token_hash` for
+ * the requests already in flight. Every change of token goes through a
+ * conditional update here, so two overlapping requests cannot both rotate.
+ *
+ * @phpstan-type Device array{id: int, location_id: int, kind: string, label: string, token_hash: string, next_token_hash: string|null, previous_token_hash: string|null, rotated_at: int, paired_by: int|null, paired_at: int, revoked_at: int|null, revoked_by: int|null}
+ */
+final class Devices extends TableRepository {
+
+	protected const TABLE = Schema::DEVICES;
+
+	public const KIND_ISSUER = 'issuer';
+	public const KIND_PANEL  = 'panel';
+	public const KINDS       = array( self::KIND_ISSUER, self::KIND_PANEL );
+
+	/**
+	 * A token hash: SHA-256, in lowercase hex.
+	 */
+	public const HASH_PATTERN = '/^[0-9a-f]{64}$/';
+
+	protected const COLUMNS = array(
+		'location_id'         => array(
+			'type' => 'int',
+			'ref'  => Locations::class,
+		),
+		'kind'                => array(
+			'type'   => 'enum',
+			'values' => self::KINDS,
+		),
+		'label'               => array(
+			'type'    => 'string',
+			'max'     => 50,
+			'pattern' => '/\S/',
+		),
+		'token_hash'          => array(
+			'type'    => 'string',
+			'max'     => 64,
+			'pattern' => self::HASH_PATTERN,
+		),
+		'next_token_hash'     => array(
+			'type'    => 'string',
+			'max'     => 64,
+			'pattern' => self::HASH_PATTERN,
+			'null'    => true,
+			'default' => null,
+		),
+		'previous_token_hash' => array(
+			'type'    => 'string',
+			'max'     => 64,
+			'pattern' => self::HASH_PATTERN,
+			'null'    => true,
+			'default' => null,
+		),
+		'rotated_at'          => array( 'type' => 'int' ),
+		'paired_by'           => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'paired_at'           => array( 'type' => 'int' ),
+		'revoked_at'          => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'revoked_by'          => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+	);
+
+	/**
+	 * Record the next token's hash, unless one is already waiting. The next
+	 * token is derived from the current one, so a second offer names the same
+	 * hash and changes nothing.
+	 *
+	 * @param int    $id   Device id.
+	 * @param string $hash The next token's hash.
+	 */
+	public static function offer( int $id, string $hash ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a conditional write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET next_token_hash = %s WHERE id = %d AND next_token_hash IS NULL', Schema::table( self::TABLE ), $hash, $id ) );
+		if ( $done ) {
+			self::changed();
+		}
+	}
+
+	/**
+	 * Make the waiting token the current one, keeping the replaced one as
+	 * the previous token.
+	 *
+	 * @param int    $id   Device id.
+	 * @param string $hash The waiting token's hash, which must still be waiting.
+	 * @param int    $now  Unix UTC timestamp.
+	 * @return bool Whether this call promoted it; false when another request did first.
+	 */
+	public static function promote( int $id, string $hash, int $now ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a conditional write that retires its cache below.
+		$done = (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET previous_token_hash = token_hash, token_hash = next_token_hash, next_token_hash = NULL, rotated_at = %d WHERE id = %d AND next_token_hash = %s', Schema::table( self::TABLE ), $now, $id, $hash ) );
+		self::changed();
+		return 1 === $done;
+	}
+
+	/**
+	 * What a device's row may show outside the server: never a token hash.
+	 *
+	 * @param array<string, mixed> $device The row, as {@see where()} returns it.
+	 * @return array{id: int, location_id: int, kind: string, label: string, paired_at: int, rotated_at: int, revoked_at: int|null}
+	 */
+	public static function public( array $device ): array {
+		return array(
+			'id'          => (int) ( $device['id'] ?? 0 ),
+			'location_id' => (int) ( $device['location_id'] ?? 0 ),
+			'kind'        => (string) ( $device['kind'] ?? '' ),
+			'label'       => (string) ( $device['label'] ?? '' ),
+			'paired_at'   => (int) ( $device['paired_at'] ?? 0 ),
+			'rotated_at'  => (int) ( $device['rotated_at'] ?? 0 ),
+			'revoked_at'  => isset( $device['revoked_at'] ) ? (int) $device['revoked_at'] : null,
+		);
+	}
+}
