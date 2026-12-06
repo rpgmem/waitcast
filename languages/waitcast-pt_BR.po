@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 02:10+0000\n"
+"POT-Creation-Date: 2026-12-06 02:21+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -63,6 +63,90 @@ msgstr "Emissor de senhas"
 msgid "Panel"
 msgstr "Painel"
 
+#. translators: 1: the step's number, 2: the number of steps.
+#: src/devices/page.php:184
+#, php-format
+msgid "Step %1$d of %2$d"
+msgstr "Passo %1$d de %2$d"
+
+#: src/devices/page.php:185
+msgid "General"
+msgstr "Geral"
+
+#: src/devices/page.php:186
+msgid "Priority"
+msgstr "Prioritário"
+
+#: src/devices/page.php:187
+msgid "No wait now"
+msgstr "Sem espera agora"
+
+#. translators: %d: minutes.
+#: src/devices/page.php:189
+#, php-format
+msgid "Estimated wait: about %d min"
+msgstr "Espera estimada: cerca de %d min"
+
+#: src/devices/page.php:190
+msgid "You are next"
+msgstr "Você é a próxima pessoa"
+
+#: src/devices/page.php:191
+msgid "1 person ahead of you"
+msgstr "1 pessoa antes de você"
+
+#. translators: %d: people ahead, two or more.
+#: src/devices/page.php:193
+#, php-format
+msgid "%d people ahead of you"
+msgstr "%d pessoas antes de você"
+
+#. translators: %d: minutes.
+#: src/devices/page.php:195
+#, php-format
+msgid "estimated wait of about %d min"
+msgstr "espera estimada de cerca de %d min"
+
+#. translators: %s: the day and time tickets are issued again.
+#: src/devices/page.php:197
+#, php-format
+msgid "Tickets are issued again on %s."
+msgstr "As senhas voltam a ser emitidas em %s."
+
+#: src/devices/page.php:198 src/queue/ticket-service.php:82
+msgid "Tickets are not being issued now."
+msgstr "No momento não estão sendo emitidas senhas."
+
+#: src/devices/page.php:199
+msgid "This issuer has no location. Ask a manager to set one."
+msgstr "Este emissor não tem local. Peça a um gestor que defina um."
+
+#: src/devices/page.php:200
+msgid "No service is taking tickets now."
+msgstr "Nenhum serviço está emitindo senhas agora."
+
+#: src/devices/page.php:201 src/issuer/issuer.php:116
+msgid "Type your full name, with at least a first and a last name."
+msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
+
+#: src/devices/page.php:202
+msgid "Issuing…"
+msgstr "Emitindo…"
+
+#: src/devices/page.php:203 src/issuer/issuer.php:109
+msgid "Wait a moment before issuing another ticket."
+msgstr "Aguarde um instante antes de emitir outra senha."
+
+#: src/devices/page.php:204
+msgid "The ticket could not be issued. Try again."
+msgstr "Não foi possível emitir a senha. Tente de novo."
+
+#. translators: %d: seconds.
+#: src/devices/page.php:206
+#, php-format
+msgid "This screen returns to the start in %d s."
+msgstr "Esta tela volta ao início em %d s."
+
 #: src/devices/pairing.php:114
 msgid "Too many wrong codes from this network. Try again later."
 msgstr "Muitos códigos errados a partir desta rede. Tente novamente mais tarde."
@@ -71,17 +155,9 @@ msgstr "Muitos códigos errados a partir desta rede. Tente novamente mais tarde.
 msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
-#: src/issuer/issuer.php:109
-msgid "Wait a moment before issuing another ticket."
-msgstr "Aguarde um instante antes de emitir outra senha."
-
 #: src/issuer/issuer.php:113 src/queue/ticket-service.php:369
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
-
-#: src/issuer/issuer.php:116
-msgid "Type your full name, with at least a first and a last name."
-msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
 #: src/model/queues.php:63
 msgid "Move the services of this queue to another queue before deleting it."
@@ -90,10 +166,6 @@ msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 #: src/queue/ticket-service.php:73
 msgid "The ticket request is not valid."
 msgstr "O pedido de senha não é válido."
-
-#: src/queue/ticket-service.php:82
-msgid "Tickets are not being issued now."
-msgstr "No momento não estão sendo emitidas senhas."
 
 #: src/queue/ticket-service.php:87
 msgid "Type your full name."
@@ -147,17 +219,85 @@ msgstr "Digite o código de pareamento que um gestor criou para este aparelho."
 msgid "Pairing code"
 msgstr "Código de pareamento"
 
-#: templates/device.php:54
+#: templates/device.php:54 templates/issuer.php:77
 msgid "Delete"
 msgstr "Apagar"
 
-#: templates/device.php:58
+#: templates/device.php:58 templates/issuer.php:81
 msgid "Clear"
 msgstr "Limpar"
 
 #: templates/device.php:61
 msgid "Pair"
 msgstr "Parear"
+
+#: templates/issuer.php:24
+msgid "Back"
+msgstr "Voltar"
+
+#: templates/issuer.php:33
+msgid "How will you be served?"
+msgstr "Como você será atendido?"
+
+#: templates/issuer.php:37
+msgid "General service"
+msgstr "Atendimento geral"
+
+#: templates/issuer.php:38
+msgid "For everyone."
+msgstr "Para todas as pessoas."
+
+#: templates/issuer.php:42
+msgid "Priority service"
+msgstr "Atendimento prioritário"
+
+#: templates/issuer.php:43
+msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
+msgstr "Pessoas com 60 anos ou mais, com deficiência ou transtorno do espectro autista, gestantes, lactantes, pessoas com criança de colo e pessoas obesas."
+
+#: templates/issuer.php:49
+msgid "Which service do you need?"
+msgstr "Qual serviço você precisa?"
+
+#: templates/issuer.php:54
+msgid "Waits are estimates: the service may move faster or slower."
+msgstr "As esperas são estimativas: o atendimento pode andar mais rápido ou mais devagar."
+
+#: templates/issuer.php:59
+msgid "Type your full name"
+msgstr "Digite seu nome completo"
+
+#: templates/issuer.php:63
+msgid "Issue ticket"
+msgstr "Emitir senha"
+
+#: templates/issuer.php:70
+msgid "Your name is used only for your service and is deleted after 30 days."
+msgstr "Seu nome serve só para o seu atendimento e é apagado em 30 dias."
+
+#: templates/issuer.php:74
+msgid "Space"
+msgstr "Espaço"
+
+#: templates/issuer.php:90
+msgid "Ticket issued"
+msgstr "Senha emitida"
+
+#: templates/issuer.php:93
+msgid "Your ticket"
+msgstr "Sua senha"
+
+#: templates/issuer.php:97
+msgid "The service may move faster or slower. Watch the panel."
+msgstr "O atendimento pode andar mais rápido ou mais devagar. Fique atento ao painel."
+
+#: templates/issuer.php:101
+msgid "Done"
+msgstr "Concluir"
+
+#: templates/issuer.php:107
+msgid "Ticket issuing is closed"
+msgstr "Emissão encerrada"
 
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."

@@ -26,6 +26,9 @@ final class DevicePageTest extends WP_UnitTestCase {
 		wp_scripts()->queue      = array();
 		wp_styles()->registered  = array();
 		wp_styles()->queue       = array();
+		// A printed handle is marked done, and would not print again.
+		wp_scripts()->done = array();
+		wp_styles()->done  = array();
 	}
 
 	public function tear_down(): void {
@@ -84,6 +87,36 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( Plugin::url() . 'assets/js/device', $html );
 		self::assertStringContainsString( 'waitcastDevice', $html );
 		self::assertStringContainsString( '<svg class="waitcast-icon', $html );
+	}
+
+	public function test_the_document_carries_the_issuer_app(): void {
+		$html = Page::document();
+
+		foreach ( array( 'type', 'service', 'name', 'issued', 'closed' ) as $screen ) {
+			self::assertStringContainsString( 'data-wc-screen="' . $screen . '"', $html, $screen );
+		}
+		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'closed-text' ) as $part ) {
+			self::assertStringContainsString( 'data-wc-issuer="' . $part . '"', $html, $part );
+		}
+		self::assertSame( 2, substr_count( $html, 'inputmode="none"' ), 'Neither the code nor the name opens the device\'s keyboard.' );
+		self::assertStringContainsString( Plugin::url() . 'assets/js/issuer', $html );
+		self::assertStringContainsString( Plugin::url() . 'assets/css/issuer', $html );
+		self::assertLessThan( strpos( $html, 'assets/js/issuer' ), strpos( $html, 'assets/js/device' ), 'The issuer loads after the device script it uses.' );
+	}
+
+	public function test_the_issuer_receives_its_words_and_the_site_clock(): void {
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		Page::document();
+		$data = (string) wp_scripts()->get_data( 'waitcast-issuer', 'data' );
+		self::assertSame( 1, preg_match( '/var waitcastIssuer = (\{.*\});/s', $data, $json ) );
+		$config = json_decode( $json[1], true );
+		self::assertSame( 'America/Sao_Paulo', $config['timezone'] );
+		self::assertSame( 'en-US', $config['locale'] );
+		self::assertSame( 'Step %1$d of %2$d', $config['strings']['step'] );
+		foreach ( array( 'general', 'priority', 'noWait', 'waitAbout', 'aheadNone', 'aheadOne', 'aheadMany', 'estimate', 'closedAt', 'closedUnknown', 'noLocation', 'noServices', 'nameShort', 'issuing', 'rate', 'failed', 'returning' ) as $key ) {
+			self::assertNotSame( '', $config['strings'][ $key ] ?? '', $key );
+		}
+		self::assertSame( array( 'waitcast-device' ), wp_scripts()->registered['waitcast-issuer']->deps );
 	}
 
 	public function test_the_script_receives_the_routes_and_the_code_alphabet(): void {
