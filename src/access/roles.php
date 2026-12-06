@@ -49,6 +49,11 @@ final class Roles {
 	 */
 	public const MANAGE_LOCATIONS = 'waitcast_manage_locations';
 
+	/**
+	 * List the tickets still kept, with the full name (#109).
+	 */
+	public const VIEW_TICKETS = 'waitcast_view_tickets';
+
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
 
@@ -57,7 +62,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 4;
+	public const REVISION = 5;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -81,7 +86,7 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS );
 	}
 
 	/**
@@ -97,7 +102,7 @@ final class Roles {
 			),
 			self::MANAGER  => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS ),
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS ),
 			),
 		);
 	}

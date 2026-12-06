@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 19:06+0000\n"
+"POT-Creation-Date: 2026-12-06 19:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -22,7 +22,7 @@ msgstr ""
 msgid "WaitCast"
 msgstr ""
 
-#: src/admin/content-page.php:57 src/admin/documentation.php:132
+#: src/admin/content-page.php:57 src/admin/documentation.php:136
 #: src/admin/overview-page.php:187 templates/admin/content.php:74
 msgid "Content"
 msgstr ""
@@ -72,7 +72,7 @@ msgstr ""
 msgid "Media still downloading"
 msgstr ""
 
-#: src/admin/devices-page.php:273
+#: src/admin/devices-page.php:273 src/admin/tickets-page.php:209
 msgid "Issuer"
 msgstr ""
 
@@ -100,93 +100,98 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-#: src/admin/documentation.php:112
+#: src/admin/documentation.php:116
 msgid "How WaitCast works"
 msgstr ""
 
-#: src/admin/documentation.php:117 src/admin/overview-page.php:54
+#: src/admin/documentation.php:121 src/admin/overview-page.php:54
 #: templates/admin/overview.php:36
 msgid "Overview"
 msgstr ""
 
-#: src/admin/documentation.php:122
+#: src/admin/documentation.php:126
 msgid "Locations, queues and desks"
 msgstr ""
 
-#: src/admin/documentation.php:127
+#: src/admin/documentation.php:131
 msgid "Devices and panels"
 msgstr ""
 
-#: src/admin/documentation.php:137
+#: src/admin/documentation.php:141
 msgid "The operator's console"
 msgstr ""
 
-#: src/admin/documentation.php:142 src/admin/overview-page.php:190
+#: src/admin/documentation.php:146 src/admin/overview-page.php:190
 #: src/admin/reports-page.php:63 templates/admin/reports.php:50
 msgid "Reports"
 msgstr ""
 
-#: src/admin/documentation.php:147 src/admin/settings-page.php:80
+#: src/admin/documentation.php:151 src/admin/tickets-page.php:66
+#: templates/admin/panel.php:127 templates/admin/tickets.php:44
+msgid "Tickets"
+msgstr ""
+
+#: src/admin/documentation.php:156 src/admin/settings-page.php:81
 msgid "Settings"
 msgstr ""
 
-#: src/admin/documentation.php:152
+#: src/admin/documentation.php:161
 msgid "Privacy"
 msgstr ""
 
-#: src/admin/documentation.php:157
+#: src/admin/documentation.php:166
 msgid "For developers"
 msgstr ""
 
-#: src/admin/documentation.php:182
+#: src/admin/documentation.php:191
 msgid "An encryption key of the site's own"
 msgstr ""
 
-#: src/admin/documentation.php:183
+#: src/admin/documentation.php:192
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr ""
 
-#: src/admin/documentation.php:188
+#: src/admin/documentation.php:197
 msgid "A location"
 msgstr ""
 
-#: src/admin/documentation.php:189
+#: src/admin/documentation.php:198
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr ""
 
-#: src/admin/documentation.php:194
+#: src/admin/documentation.php:203
 msgid "A desk"
 msgstr ""
 
-#: src/admin/documentation.php:195
+#: src/admin/documentation.php:204
 msgid "Operators choose one on the console before they call."
 msgstr ""
 
-#: src/admin/documentation.php:200
+#: src/admin/documentation.php:209
 msgid "A paired issuer"
 msgstr ""
 
-#: src/admin/documentation.php:201
+#: src/admin/documentation.php:210
 msgid "The tablet or totem where people take a ticket."
 msgstr ""
 
-#: src/admin/documentation.php:206
+#: src/admin/documentation.php:215
 msgid "A paired panel"
 msgstr ""
 
-#: src/admin/documentation.php:207
+#: src/admin/documentation.php:216
 msgid "The screen that calls the tickets and plays the content."
 msgstr ""
 
-#: src/admin/documentation.php:212
+#: src/admin/documentation.php:221
 msgid "Content for the panels"
 msgstr ""
 
-#: src/admin/documentation.php:213
+#: src/admin/documentation.php:222
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr ""
 
-#: src/admin/documentation.php:252
+#: src/admin/documentation.php:261
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr ""
 
@@ -401,7 +406,7 @@ msgstr ""
 
 #: src/admin/reports-page.php:128 src/privacy/personal-data.php:104
 #: templates/admin/location.php:152 templates/admin/reports.php:95
-#: templates/admin/reports.php:137
+#: templates/admin/reports.php:137 templates/admin/tickets.php:55
 msgid "Day"
 msgstr ""
 
@@ -409,7 +414,7 @@ msgstr ""
 #: templates/admin/devices.php:101 templates/admin/devices.php:129
 #: templates/admin/devices.php:242 templates/admin/locations.php:53
 #: templates/admin/overview.php:53 templates/admin/reports.php:69
-#: templates/admin/reports.php:139
+#: templates/admin/reports.php:139 templates/admin/tickets.php:63
 msgid "Location"
 msgstr ""
 
@@ -417,12 +422,13 @@ msgstr ""
 #: templates/admin/location/queues.php:108
 #: templates/admin/location/queues.php:128 templates/admin/reports.php:78
 #: templates/admin/reports.php:96 templates/admin/reports.php:141
+#: templates/admin/tickets.php:72 templates/admin/tickets.php:132
 #: templates/console.php:132
 msgid "Service"
 msgstr ""
 
 #: src/admin/reports-page.php:132 src/privacy/personal-data.php:108
-#: templates/admin/reports.php:143
+#: templates/admin/reports.php:143 templates/admin/tickets.php:135
 msgid "Issued"
 msgstr ""
 
@@ -436,7 +442,8 @@ msgctxt "tickets counted"
 msgid "Absent"
 msgstr ""
 
-#: src/admin/reports-page.php:135 templates/admin/reports.php:146
+#: src/admin/reports-page.php:135 src/admin/tickets-page.php:162
+#: templates/admin/reports.php:146
 msgid "Unattended"
 msgstr ""
 
@@ -454,91 +461,133 @@ msgstr ""
 msgid "Deleted (#%d)"
 msgstr ""
 
-#: src/admin/settings-page.php:80 templates/admin/settings.php:42
+#: src/admin/settings-page.php:81 templates/admin/settings.php:42
 msgid "WaitCast settings"
 msgstr ""
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:138
+#: src/admin/settings-page.php:139
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:144
+#: src/admin/settings-page.php:145
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:148
+#: src/admin/settings-page.php:149
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:174
+#: src/admin/settings-page.php:176
 msgid "Copied. Paste it into wp-config.php."
 msgstr ""
 
-#: src/admin/settings-page.php:175
+#: src/admin/settings-page.php:177
 msgid "Select the line and copy it with Ctrl+C."
 msgstr ""
 
-#: src/admin/settings-page.php:190 templates/admin/settings.php:70
+#: src/admin/settings-page.php:192 templates/admin/settings.php:70
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/settings-page.php:195 templates/admin/content.php:334
+#: src/admin/settings-page.php:197 templates/admin/content.php:334
 #: templates/admin/panel-messages.php:57 templates/admin/settings.php:107
 msgid "Panels"
 msgstr ""
 
-#: src/admin/settings-page.php:200 templates/admin/settings.php:177
+#: src/admin/settings-page.php:202 templates/admin/settings.php:177
 msgid "Encryption key"
 msgstr ""
 
-#: src/admin/settings-page.php:238
+#: src/admin/settings-page.php:240
 msgid "You do not have permission to change these settings."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:261
+#: src/admin/settings-page.php:263
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr ""
 
-#: src/admin/settings-page.php:264
+#: src/admin/settings-page.php:266
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:268
+#: src/admin/settings-page.php:270
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr ""
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:273
+#: src/admin/settings-page.php:275
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr ""
 
-#: src/admin/settings-page.php:276
+#: src/admin/settings-page.php:278
 msgid "The plugin's own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:278
+#: src/admin/settings-page.php:280
 msgid "The key in wp-config.php is too short to be used."
 msgstr ""
 
-#: src/admin/settings-page.php:280
+#: src/admin/settings-page.php:282
 msgid "No own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:284
+#: src/admin/settings-page.php:286
 msgid "Configured"
 msgstr ""
 
-#: src/admin/settings-page.php:284
+#: src/admin/settings-page.php:286
 msgid "Not configured"
+msgstr ""
+
+#: src/admin/tickets-page.php:86
+msgid "You do not have permission to view tickets."
+msgstr ""
+
+#: src/admin/tickets-page.php:158 templates/admin/overview.php:55
+msgid "Waiting"
+msgstr ""
+
+#: src/admin/tickets-page.php:159 src/privacy/personal-data.php:109
+#: templates/admin/tickets.php:136
+msgid "Called"
+msgstr ""
+
+#: src/admin/tickets-page.php:160 src/privacy/personal-data.php:110
+#: templates/admin/tickets.php:137
+msgid "Finished"
+msgstr ""
+
+#: src/admin/tickets-page.php:161 templates/admin/overview.php:58
+#: templates/console.php:106 templates/console.php:120
+msgid "Absent"
+msgstr ""
+
+#: src/admin/tickets-page.php:182 src/devices/page.php:239
+#: templates/admin/location.php:50 templates/admin/location.php:99
+#: templates/console.php:136
+msgid "General"
+msgstr ""
+
+#: src/admin/tickets-page.php:182 src/console/shortcode.php:138
+#: src/devices/page.php:240 templates/console.php:137
+msgid "Priority"
+msgstr ""
+
+#: src/admin/tickets-page.php:210 src/console/app-screen.php:58
+msgid "Console"
+msgstr ""
+
+#: src/admin/tickets-page.php:211
+msgid "Booking"
 msgstr ""
 
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
@@ -553,10 +602,6 @@ msgstr ""
 
 #: src/bookings/sources.php:198
 msgid "This code is not a booking. Take a ticket without it."
-msgstr ""
-
-#: src/console/app-screen.php:58
-msgid "Console"
 msgstr ""
 
 #: src/console/shift.php:77
@@ -667,11 +712,6 @@ msgstr ""
 
 #: src/console/shortcode.php:137
 msgid "—"
-msgstr ""
-
-#: src/console/shortcode.php:138 src/devices/page.php:240
-#: templates/console.php:137
-msgid "Priority"
 msgstr ""
 
 #: src/console/shortcode.php:139
@@ -804,11 +844,6 @@ msgstr ""
 msgid "Step %1$d of %2$d"
 msgstr ""
 
-#: src/devices/page.php:239 templates/admin/location.php:50
-#: templates/admin/location.php:99 templates/console.php:136
-msgid "General"
-msgstr ""
-
 #: src/devices/page.php:241
 msgid "No wait now"
 msgstr ""
@@ -910,7 +945,7 @@ msgid "The pairing code is not valid or has expired."
 msgstr ""
 
 #: src/issuer/issuer.php:125 src/issuer/issuer.php:197
-#: src/queue/ticket-service.php:427 src/rest/console-controller.php:241
+#: src/queue/ticket-service.php:439 src/rest/console-controller.php:241
 msgid "This service is not available."
 msgstr ""
 
@@ -1001,7 +1036,7 @@ msgstr ""
 msgid "Service tickets"
 msgstr ""
 
-#: src/privacy/personal-data.php:103
+#: src/privacy/personal-data.php:103 templates/admin/tickets.php:130
 msgid "Ticket"
 msgstr ""
 
@@ -1010,7 +1045,7 @@ msgid "General service"
 msgstr ""
 
 #: src/privacy/personal-data.php:106 templates/admin/devices.php:128
-#: templates/admin/devices.php:234
+#: templates/admin/devices.php:234 templates/admin/tickets.php:133
 msgid "Kind"
 msgstr ""
 
@@ -1022,15 +1057,8 @@ msgstr ""
 #: templates/admin/location.php:102 templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
 #: templates/admin/location/queues.php:221 templates/admin/locations.php:96
+#: templates/admin/tickets.php:131
 msgid "Name"
-msgstr ""
-
-#: src/privacy/personal-data.php:109
-msgid "Called"
-msgstr ""
-
-#: src/privacy/personal-data.php:110
-msgid "Finished"
 msgstr ""
 
 #. translators: %d: how many days a ticket is kept.
@@ -1071,6 +1099,12 @@ msgstr ""
 
 #: src/privacy/policy.php:56
 msgid "For our staff: the account that called each ticket and the desk it served at are recorded with the ticket, and deleted with it."
+msgstr ""
+
+#. translators: %d: how many days a ticket is kept.
+#: src/privacy/policy.php:60
+#, php-format
+msgid "Only the staff we authorise to look up tickets see the full name, on a screen of the site's administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets."
 msgstr ""
 
 #: src/push/reinforcement.php:68
@@ -1151,7 +1185,7 @@ msgstr ""
 msgid "The ticket was just called. Wait a few seconds before calling it again."
 msgstr ""
 
-#: src/queue/ticket-service.php:420
+#: src/queue/ticket-service.php:432
 msgid "This ticket is not being served at this desk."
 msgstr ""
 
@@ -1459,6 +1493,7 @@ msgid "Only those that need a look"
 msgstr ""
 
 #: templates/admin/devices.php:115 templates/admin/reports.php:57
+#: templates/admin/tickets.php:51
 msgid "Filter"
 msgstr ""
 
@@ -1620,7 +1655,7 @@ msgid "Edit location: %s"
 msgstr ""
 
 #: templates/admin/location.php:75 templates/admin/locations.php:45
-#: templates/admin/reports.php:71
+#: templates/admin/reports.php:71 templates/admin/tickets.php:65
 msgid "All locations"
 msgstr ""
 
@@ -1747,6 +1782,7 @@ msgid "No desk yet. Add one below so an operator can call tickets."
 msgstr ""
 
 #: templates/admin/location/desks.php:67 templates/admin/location/desks.php:83
+#: templates/admin/tickets.php:138
 msgid "Desk"
 msgstr ""
 
@@ -1947,17 +1983,8 @@ msgstr ""
 msgid "Issuing"
 msgstr ""
 
-#: templates/admin/overview.php:55
-msgid "Waiting"
-msgstr ""
-
 #: templates/admin/overview.php:56
 msgid "Open desks"
-msgstr ""
-
-#: templates/admin/overview.php:58 templates/console.php:106
-#: templates/console.php:120
-msgid "Absent"
 msgstr ""
 
 #: templates/admin/overview.php:59 templates/admin/reports.php:147
@@ -2020,6 +2047,7 @@ msgstr ""
 #. translators: 1: a panel's name, 2: its location.
 #. translators: 1: a service's name, 2: its location's name.
 #: templates/admin/panel-messages.php:65 templates/admin/reports.php:86
+#: templates/admin/tickets.php:80
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
@@ -2118,10 +2146,6 @@ msgstr ""
 msgid "Background"
 msgstr ""
 
-#: templates/admin/panel.php:127
-msgid "Tickets"
-msgstr ""
-
 #: templates/admin/panel.php:131
 msgid "Next tickets shown"
 msgstr ""
@@ -2166,7 +2190,7 @@ msgstr ""
 msgid "To"
 msgstr ""
 
-#: templates/admin/reports.php:80
+#: templates/admin/reports.php:80 templates/admin/tickets.php:74
 msgid "All services"
 msgstr ""
 
@@ -2178,7 +2202,7 @@ msgstr ""
 msgid "Day and service"
 msgstr ""
 
-#: templates/admin/reports.php:104
+#: templates/admin/reports.php:104 templates/admin/tickets.php:103
 msgid "Show"
 msgstr ""
 
@@ -2364,6 +2388,62 @@ msgstr ""
 msgid "Save settings"
 msgstr ""
 
+#: templates/admin/tickets.php:87 templates/admin/tickets.php:134
+msgid "Status"
+msgstr ""
+
+#: templates/admin/tickets.php:89
+msgid "All"
+msgstr ""
+
+#: templates/admin/tickets.php:96
+msgid "Full name"
+msgstr ""
+
+#. translators: %d: how many days a ticket is kept.
+#: templates/admin/tickets.php:109
+#, php-format
+msgid "Tickets are kept for %d days, then only the daily totals in Reports remain. The name search finds the full name as it was typed, in any case and with or without accents."
+msgstr ""
+
+#. translators: 1: a day, 2: how many tickets match.
+#: templates/admin/tickets.php:119
+#, php-format
+msgid "%1$s: %2$s ticket"
+msgid_plural "%1$s: %2$s tickets"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/tickets.php:124
+msgid "No tickets match."
+msgstr ""
+
+#: templates/admin/tickets.php:139
+msgid "Operator"
+msgstr ""
+
+#: templates/admin/tickets.php:140
+msgid "Source"
+msgstr ""
+
+#: templates/admin/tickets.php:156
+msgid "Pages"
+msgstr ""
+
+#: templates/admin/tickets.php:159 templates/panel/part-previous.php:16
+msgid "Previous"
+msgstr ""
+
+#. translators: 1: the page shown, 2: how many pages there are.
+#: templates/admin/tickets.php:164
+#, php-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: templates/admin/tickets.php:168 templates/console.php:70
+msgid "Next"
+msgstr ""
+
 #: templates/console.php:26
 msgid "Sign in again"
 msgstr ""
@@ -2402,10 +2482,6 @@ msgstr ""
 
 #: templates/console.php:67
 msgid "Call next"
-msgstr ""
-
-#: templates/console.php:70
-msgid "Next"
 msgstr ""
 
 #: templates/console.php:75
@@ -2721,10 +2797,14 @@ msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued
 msgstr ""
 
 #: templates/docs/privacy.php:21
-msgid "Settings → Privacy → Policy Guide holds a suggested text for the site's privacy policy under WaitCast: what a ticket records, how long it is kept, who sees the name, and that choosing priority service may say something about a person. Copy it into the policy page and adapt it to the reception."
+msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the WaitCast - Manager role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form's post, never in the address."
 msgstr ""
 
 #: templates/docs/privacy.php:22
+msgid "Settings → Privacy → Policy Guide holds a suggested text for the site's privacy policy under WaitCast: what a ticket records, how long it is kept, who sees the name, and that choosing priority service may say something about a person. Copy it into the policy page and adapt it to the reception."
+msgstr ""
+
+#: templates/docs/privacy.php:23
 msgid "Tools → Export Personal Data lists the tickets linked to a person's account, with the name. Tools → Erase Personal Data removes the name and the link from those tickets and keeps the tickets, which the day's totals still count, until the daily job deletes them. A ticket taken at the issuer or the console has no account, so only its 30 days remove it."
 msgstr ""
 
@@ -2766,6 +2846,26 @@ msgstr ""
 
 #: templates/docs/settings.php:31
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
+msgstr ""
+
+#. translators: %d: how many days a ticket is kept.
+#: templates/docs/tickets.php:25
+#, php-format
+msgid "WaitCast → Tickets lists the tickets of one day, with the full name, the service, the state and the times it was issued, called and finished, the desk and the operator. It reaches back the %d days a ticket is kept; after that only the daily totals in Reports remain."
+msgstr ""
+
+#: templates/docs/tickets.php:31
+msgid "Pick the Day, and narrow by Location, Service and Status. Full name finds the name as it was typed, in any case and with or without accents; a part of a name finds nothing, because the stored name is encrypted and only compared whole."
+msgstr ""
+
+#. translators: %d: how many tickets a page shows.
+#: templates/docs/tickets.php:37
+#, php-format
+msgid "A page shows %d tickets, in the order they were issued. The screen has no download: it looks a person up, it does not hand out the list. The form posts what was searched, so a name never lands in an address or the browser history."
+msgstr ""
+
+#: templates/docs/tickets.php:43
+msgid "The screen needs the \"view tickets\" capability, which the WaitCast - Manager role holds; the Operator role does not."
 msgstr ""
 
 #: templates/follow.php:27 templates/follow.php:46 templates/issuer.php:121
@@ -2941,10 +3041,6 @@ msgstr ""
 
 #: templates/panel/part-post.php:27
 msgid "Point the camera at the code"
-msgstr ""
-
-#: templates/panel/part-previous.php:16
-msgid "Previous"
 msgstr ""
 
 #. Plugin header: Description

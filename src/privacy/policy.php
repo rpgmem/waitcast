@@ -54,6 +54,13 @@ final class Policy {
 			'<p>' . esc_html__( 'When a ticket is linked to your account on this site, you may receive a notification when you are called or are next in line. A notification shows the ticket and the desk, never your name. You can ask for a copy of these tickets or for your name to be removed from them through the site\'s privacy request.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html__( 'The screens and ticket machines at our reception have no account. They store no address or details of the people who use them; a device keeps only its own access code.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html__( 'For our staff: the account that called each ticket and the desk it served at are recorded with the ticket, and deleted with it.', 'waitcast' ) . '</p>',
+			'<p>' . esc_html(
+				sprintf(
+					/* translators: %d: how many days a ticket is kept. */
+					__( 'Only the staff we authorise to look up tickets see the full name, on a screen of the site\'s administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets.', 'waitcast' ),
+					DailyJob::RETENTION_DAYS
+				)
+			) . '</p>',
 		);
 		return implode( "\n", $paragraphs );
 	}

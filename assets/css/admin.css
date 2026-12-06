@@ -733,6 +733,30 @@
 	color: var(--wc-admin-muted);
 }
 
+/* WaitCast → Tickets (#109). */
+
+.wc-tickets-filter {
+	margin-top: 16px;
+}
+
+.wc-tickets-result {
+	margin-top: 24px;
+}
+
+.wc-tickets-table td,
+.wc-tickets-code {
+	white-space: nowrap;
+}
+
+.wc-tickets-code {
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+}
+
+.wc-tickets-pages {
+	align-items: center;
+}
+
 /* WaitCast → Devices (#48). */
 
 .wc-devices-filter {

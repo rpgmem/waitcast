@@ -147,7 +147,7 @@ final class Tickets {
 			$args[] = $value;
 		}
 		$sql .= ' ORDER BY forwarded DESC, issued_at, id LIMIT 1';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A );
 		if ( ! is_array( $row ) ) {
 			return null;
@@ -203,7 +203,7 @@ final class Tickets {
 			$sql   .= ' AND id < %d';
 			$args[] = $before;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
 	}
 
@@ -232,7 +232,7 @@ final class Tickets {
 			$args[] = $column;
 			$args[] = $value;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A );
 		return array(
 			'total'    => is_array( $row ) ? (int) $row['total'] : 0,
@@ -266,7 +266,7 @@ final class Tickets {
 		}
 		$sql   .= ' ORDER BY forwarded DESC, issued_at, id LIMIT %d';
 		$args[] = $limit;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
 		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
 	}
@@ -341,7 +341,7 @@ final class Tickets {
 			$sql   .= ' AND service_id = %d';
 			$args[] = $service;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A );
 		return array(
 			'seconds' => is_array( $row ) ? (int) $row['seconds'] : 0,
@@ -414,7 +414,7 @@ final class Tickets {
 		}
 		$sql  = 'SELECT * FROM %i WHERE day = %s AND called_at IS NOT NULL AND queue_id IN (' . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') ORDER BY GREATEST(called_at, COALESCE(recalled_at, 0)) DESC, id DESC LIMIT %d';
 		$args = array_merge( array( self::table(), $day ), $queues, array( $limit ) );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
 		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
 	}
@@ -470,6 +470,43 @@ final class Tickets {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket is never read from a cache.
 		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE user_id = %d ORDER BY id ASC LIMIT %d OFFSET %d', self::table(), $user, $limit, $offset ), ARRAY_A );
 		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
+	}
+
+	/**
+	 * One page of a day's tickets for WaitCast → Tickets (#109), in issue
+	 * order, and how many match. Each filter that is set narrows the list:
+	 * a location, a service or a status of 0 or empty is every one, and the
+	 * name is matched by its keyed hash only.
+	 *
+	 * @param array{day: string, location: int, service: int, status: string, name_hash: string} $filter The checked filter.
+	 * @param int                                                                                $limit  Rows a page.
+	 * @param int                                                                                $offset Rows skipped.
+	 * @return array{rows: list<Ticket>, total: int}
+	 */
+	public static function search( array $filter, int $limit, int $offset ): array {
+		global $wpdb;
+		$where = array( 'day = %s' );
+		$args  = array( $filter['day'] );
+		foreach ( array(
+			'location'  => 'location_id = %d',
+			'service'   => 'service_id = %d',
+			'status'    => 'status = %s',
+			'name_hash' => 'name_hash = %s',
+		) as $key => $piece ) {
+			if ( ! empty( $filter[ $key ] ) ) {
+				$where[] = $piece;
+				$args[]  = $filter[ $key ];
+			}
+		}
+		$sql = 'FROM %i WHERE ' . implode( ' AND ', $where );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table; the clause is built from the fixed pieces above and every value is a placeholder.
+		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) ' . $sql, self::table(), ...$args ) );
+		$rows  = $total > 0 ? $wpdb->get_results( $wpdb->prepare( 'SELECT * ' . $sql . ' ORDER BY issued_at ASC, id ASC LIMIT %d OFFSET %d', self::table(), ...array_merge( $args, array( $limit, $offset ) ) ), ARRAY_A ) : array();
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+		return array(
+			'rows'  => array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) ),
+			'total' => $total,
+		);
 	}
 
 	/**

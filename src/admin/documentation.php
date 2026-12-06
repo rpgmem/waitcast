@@ -93,6 +93,10 @@ final class Documentation {
 				'url'        => admin_url( 'admin.php?page=' . ReportsPage::SLUG ),
 				'capability' => ReportsPage::CAPABILITY,
 			),
+			TicketsPage::SLUG   => array(
+				'url'        => admin_url( 'admin.php?page=' . TicketsPage::SLUG ),
+				'capability' => TicketsPage::CAPABILITY,
+			),
 			SettingsPage::SLUG  => array(
 				'url'        => admin_url( 'admin.php?page=' . SettingsPage::SLUG ),
 				'capability' => SettingsPage::CAPABILITY,
@@ -142,6 +146,11 @@ final class Documentation {
 				'title'  => __( 'Reports', 'waitcast' ),
 				'icon'   => 'chart',
 				'screen' => ReportsPage::SLUG,
+			),
+			'tickets'      => array(
+				'title'  => __( 'Tickets', 'waitcast' ),
+				'icon'   => 'ticket',
+				'screen' => TicketsPage::SLUG,
 			),
 			'settings'     => array(
 				'title'  => __( 'Settings', 'waitcast' ),
