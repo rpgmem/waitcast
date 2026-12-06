@@ -16,6 +16,7 @@ use WaitCast\Admin\DevicesPage;
 use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
 use WaitCast\Model\Devices;
+use WaitCast\Queue\DailyJob;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -24,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}> $devices
+ * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}> $devices
  * @var array<int, string> $locations
  * @var int $filter
  * @var array{code: string, expires_at: int, url: string, kind: string, label: string}|null $code
@@ -132,6 +133,15 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 										<td>
 											<?php if ( $waitcast_device['revoked'] ) : ?>
 												<span class="wc-device-state is-revoked"><?php esc_html_e( 'Revoked', 'waitcast' ); ?></span>
+												<?php if ( null !== $waitcast_device['revoked_until'] ) : ?>
+													<br>
+													<small>
+														<?php
+														/* translators: %s: a date. */
+														echo esc_html( sprintf( __( 'Leaves this list on %s', 'waitcast' ), wp_date( (string) get_option( 'date_format' ), $waitcast_device['revoked_until'] ) ) );
+														?>
+													</small>
+												<?php endif; ?>
 											<?php else : ?>
 												<span class="wc-device-state <?php echo $waitcast_device['online'] ? 'is-online' : 'is-offline'; ?>"><?php echo esc_html( $waitcast_device['online'] ? __( 'Online', 'waitcast' ) : __( 'Offline', 'waitcast' ) ); ?></span>
 												<br>
@@ -184,6 +194,12 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 							</tbody>
 						</table>
 					</div>
+					<p class="description wc-devices-note">
+						<?php
+						/* translators: %d: a number of days. */
+						echo esc_html( sprintf( _n( 'A revoked device is deleted %d day after it was revoked, with its health report.', 'A revoked device is deleted %d days after it was revoked, with its health report.', DailyJob::REVOKED_DAYS, 'waitcast' ), DailyJob::REVOKED_DAYS ) );
+						?>
+					</p>
 				<?php endif; ?>
 			</section>
 		</div>

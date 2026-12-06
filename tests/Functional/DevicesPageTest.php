@@ -14,6 +14,7 @@ use WaitCast\Model\DevicePairings;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Plugin;
+use WaitCast\Queue\DailyJob;
 use WP_UnitTestCase;
 
 /**
@@ -197,6 +198,20 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'The device was revoked.', $html );
 		self::assertStringContainsString( 'is-revoked', $html );
 		self::assertStringNotContainsString( 'name="device" value="' . $id . '"', $html );
+	}
+
+	public function test_a_revoked_device_says_when_it_leaves_the_list(): void {
+		$id = $this->device( Devices::KIND_PANEL, 'Old screen' );
+		DevicesPage::process(
+			array(
+				'waitcast_action' => 'revoke',
+				'device'          => (string) $id,
+			)
+		);
+		$until = DailyJob::revokedUntil( (int) ( Devices::find( $id )['revoked_at'] ?? 0 ) );
+		$html  = $this->render();
+		self::assertStringContainsString( 'Leaves this list on ' . wp_date( (string) get_option( 'date_format' ), $until ), $html );
+		self::assertStringContainsString( 'A revoked device is deleted 30 days after it was revoked', $html );
 	}
 
 	public function test_an_unknown_device_is_refused(): void {

@@ -192,4 +192,37 @@ final class DailyJobTest extends WP_UnitTestCase {
 		do_action( DailyJob::HOOK );
 		self::assertSame( TicketService::STATUS_UNATTENDED, Tickets::find( $old )['status'] ?? null );
 	}
+
+	public function test_a_device_revoked_more_than_thirty_days_ago_is_deleted_and_no_other(): void {
+		global $wpdb;
+		$table = Schema::table( Schema::DEVICES );
+		$make  = static function ( string $hash, ?int $revoked_at ) use ( $wpdb, $table ): int {
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- a fixture row in the plugin's own table.
+				$table,
+				array(
+					'location_id' => 1,
+					'kind'        => 'panel',
+					'label'       => $hash,
+					'token_hash'  => str_repeat( $hash, 64 ),
+					'rotated_at'  => self::NOW,
+					'paired_at'   => self::NOW,
+					'revoked_at'  => $revoked_at,
+				)
+			);
+			return (int) $wpdb->insert_id;
+		};
+		$cutoff  = self::NOW - DailyJob::REVOKED_DAYS * DAY_IN_SECONDS;
+		$old     = $make( 'a', $cutoff );
+		$recent  = $make( 'b', $cutoff + 1 );
+		$active  = $make( 'c', null );
+		$result  = DailyJob::run( self::NOW );
+		$present = static fn( int $id ): bool => null !== $wpdb->get_var( $wpdb->prepare( 'SELECT id FROM %i WHERE id = %d', $table, $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reading the fixture back.
+
+		self::assertSame( 1, $result['devices'] );
+		self::assertFalse( $present( $old ) );
+		self::assertTrue( $present( $recent ) );
+		self::assertTrue( $present( $active ) );
+		self::assertSame( 0, DailyJob::run( self::NOW )['devices'] );
+		self::assertSame( $cutoff + DailyJob::REVOKED_DAYS * DAY_IN_SECONDS, DailyJob::revokedUntil( $cutoff ) );
+	}
 }
