@@ -1,0 +1,730 @@
+/**
+ * The panel's content (#34): the manifest of `GET panel/content`,
+ * downloaded and played.
+ *
+ * The manifest is asked for every MANIFEST_EVERY with its ETag, and the last
+ * one is kept in `localStorage`, so a panel restarted without a connection
+ * plays what it already holds. Its files are downloaded one at a time into
+ * Cache Storage, in play order, until the next one would pass the manifest's
+ * `limit`; what left the manifest is deleted from the cache. A browser without
+ * Cache Storage (an address that is not HTTPS) plays the files from the site
+ * while it answers, and nothing offline.
+ *
+ * The images, videos and pages play in order in the stage's media layer
+ * (`data-waitcast-media`, which the panel hands over in `waitcast:stage`),
+ * each only inside its time window on the site's clock: an image or a page
+ * for its `seconds`, a video to its end, muted. A page shows live, so it is
+ * skipped while the panel is offline (`waitcast:offline`), and reloads every
+ * `reload` seconds while it shows. With nothing to play the layer hides and
+ * the location's name shows through.
+ *
+ * The music items play one after another on a loop; the playlist region
+ * names the track when the panel's configuration shows it. A call
+ * (`waitcast:call`) pauses the music, and the voice finishing
+ * (`waitcast:speaking` false), or MUSIC_HOLD at most, resumes it. Sound a
+ * browser blocks until someone touches the screen starts at the first touch.
+ *
+ * The device's health carries `cache_bytes` and `pending_items`, through
+ * the device controller's `report()`.
+ */
+( function ( root ) {
+	'use strict';
+
+	var MANIFEST_EVERY = 60 * 1000;
+	var IDLE_CHECK = 30 * 1000;
+	var VIDEO_SLACK = 5 * 1000;
+	var MUSIC_HOLD = 30 * 1000;
+	var CACHE_NAME = 'waitcast-content-v1';
+	var MANIFEST_KEY = 'waitcast-content-manifest';
+
+	/**
+	 * The cache key of an entry: its address with its version, so a file
+	 * replaced in the Media Library is a new key.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {string} The key.
+	 */
+	function keyOf( entry ) {
+		return entry.url + ( entry.url.indexOf( '?' ) === -1 ? '?' : '&' ) + 'waitcast-v=' + encodeURIComponent( entry.version );
+	}
+
+	/**
+	 * Whether a time of day falls in an entry's window, which runs from
+	 * `from` up to, not including, `to`; no window is all day.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @param {string} time  `HH:MM`.
+	 * @return {boolean} Whether it plays.
+	 */
+	function inWindow( entry, time ) {
+		if ( ! entry.from || ! entry.to ) {
+			return true;
+		}
+		return time >= entry.from && time < entry.to;
+	}
+
+	/**
+	 * The downloadable entries of a manifest, in play order, each marked with
+	 * whether it fits the limit counted from the first.
+	 *
+	 * @param {Object} manifest The manifest.
+	 * @return {Array<{entry: Object, key: string, fits: boolean}>} The files.
+	 */
+	function files( manifest ) {
+		var limit = Number( manifest.limit ) || 0;
+		var used = 0;
+		return ( manifest.items || [] ).concat( manifest.music || [] ).filter( function ( entry ) {
+			return 'page' !== entry.kind;
+		} ).map( function ( entry ) {
+			var fits = limit <= 0 || used + entry.bytes <= limit;
+			if ( fits ) {
+				used += entry.bytes;
+			}
+			return { entry: entry, key: keyOf( entry ), fits: fits };
+		} );
+	}
+
+	/**
+	 * The player.
+	 *
+	 * @param {Object}  env          What it runs against.
+	 * @param {Window}  env.window   The window.
+	 * @param {Object}  env.config   The panel's page data (timezone).
+	 * @param {Object}  env.device   The device controller.
+	 * @param {Function} env.fetch   fetch().
+	 * @return {Object} The player.
+	 */
+	function createContent( env ) {
+		var win = env.window;
+		var doc = win.document;
+		var config = env.config || {};
+		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
+		var manifest = null;
+		var etag = '';
+		var cached = {};
+		var syncing = null;
+		var again = false;
+		var offline = false;
+		var running = false;
+		var media = null;
+		var playlist = null;
+		var shown = null;
+		var shownUrl = '';
+		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
+		var audio = null;
+		var track = null;
+		var trackUrl = '';
+		var held = false;
+		var waitingTouch = false;
+		var clockFormat = null;
+
+		function clear( name ) {
+			if ( timers[ name ] ) {
+				win.clearTimeout( timers[ name ] );
+				win.clearInterval( timers[ name ] );
+				timers[ name ] = null;
+			}
+		}
+
+		/**
+		 * The day and the time on the site's clock.
+		 *
+		 * @return {{day: string, time: string}} `Y-m-d` and `HH:MM`.
+		 */
+		function now() {
+			if ( ! clockFormat ) {
+				var parts = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+				try {
+					clockFormat = new Intl.DateTimeFormat( 'en-CA', Object.assign( { timeZone: config.timezone || undefined }, parts ) );
+				} catch {
+					// A timezone the browser does not know: the device's own.
+					clockFormat = new Intl.DateTimeFormat( 'en-CA', parts );
+				}
+			}
+			var values = {};
+			clockFormat.formatToParts( new Date( Date.now() ) ).forEach( function ( part ) {
+				values[ part.type ] = part.value;
+			} );
+			return {
+				day: values.year + '-' + values.month + '-' + values.day,
+				time: values.hour + ':' + values.minute,
+			};
+		}
+
+		function remember( value ) {
+			try {
+				win.localStorage.setItem( MANIFEST_KEY, JSON.stringify( value ) );
+			} catch {
+				// A browser that keeps nothing starts empty when offline.
+			}
+		}
+
+		function recall() {
+			try {
+				var kept = JSON.parse( win.localStorage.getItem( MANIFEST_KEY ) || 'null' );
+				return kept && Array.isArray( kept.items ) ? kept : null;
+			} catch {
+				return null;
+			}
+		}
+
+		/**
+		 * Download what the manifest lacks and delete what left it. A second
+		 * call while one runs makes it run once more at its end.
+		 *
+		 * @return {Promise<void>} Settles when the cache matches.
+		 */
+		function sync() {
+			if ( syncing ) {
+				again = true;
+				return syncing;
+			}
+			if ( ! caches || ! manifest ) {
+				return Promise.resolve();
+			}
+			var wanted = files( manifest );
+			syncing = caches.open( CACHE_NAME ).then( function ( cache ) {
+				return cache.keys().then( function ( requests ) {
+					var keep = {};
+					wanted.forEach( function ( file ) {
+						if ( file.fits ) {
+							keep[ file.key ] = true;
+						}
+					} );
+					var present = {};
+					return Promise.all( requests.map( function ( request ) {
+						if ( keep[ request.url ] ) {
+							present[ request.url ] = true;
+							return null;
+						}
+						return cache.delete( request );
+					} ) ).then( function () {
+						cached = present;
+						// What the cache already held plays at once.
+						if ( ! shown ) {
+							advance();
+						}
+						if ( ! track ) {
+							music();
+						}
+						return wanted.reduce( function ( chain, file ) {
+							return chain.then( function () {
+								if ( ! file.fits || cached[ file.key ] ) {
+									return null;
+								}
+								return download( cache, file );
+							} );
+						}, Promise.resolve() );
+					} );
+				} );
+			} ).catch( function () {} ).then( function () {
+				syncing = null;
+				if ( again ) {
+					again = false;
+					return sync();
+				}
+				return null;
+			} );
+			return syncing;
+		}
+
+		/**
+		 * Download one file into the cache; a failure leaves it pending for
+		 * the next sync.
+		 *
+		 * @param {Cache}  cache The cache.
+		 * @param {Object} file  The file.
+		 * @return {Promise<void>} Settles when it is stored or failed.
+		 */
+		function download( cache, file ) {
+			return env.fetch( file.entry.url, { credentials: 'omit', cache: 'no-store' } ).then( function ( response ) {
+				if ( ! response.ok ) {
+					return null;
+				}
+				return cache.put( file.key, response ).then( function () {
+					cached[ file.key ] = true;
+					if ( ! shown ) {
+						advance();
+					}
+					if ( ! track ) {
+						music();
+					}
+				} );
+			} ).catch( function () {} );
+		}
+
+		/**
+		 * What the device reports with its health.
+		 *
+		 * @return {{cache_bytes: number, pending_items: number}} The figures.
+		 */
+		function report() {
+			var bytes = 0;
+			var pending = 0;
+			if ( manifest ) {
+				files( manifest ).forEach( function ( file ) {
+					if ( caches && cached[ file.key ] ) {
+						bytes += file.entry.bytes;
+					} else if ( caches ) {
+						pending++;
+					}
+				} );
+			}
+			return { cache_bytes: bytes, pending_items: pending };
+		}
+
+		/**
+		 * Whether an entry can play now: inside its window, and a page only
+		 * online, a file only once cached (or online without Cache Storage).
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @param {string} time  `HH:MM`.
+		 * @return {boolean} Whether it plays.
+		 */
+		function playable( entry, time ) {
+			if ( ! inWindow( entry, time ) ) {
+				return false;
+			}
+			if ( 'page' === entry.kind || ! caches ) {
+				return ! offline;
+			}
+			return !! cached[ keyOf( entry ) ];
+		}
+
+		/**
+		 * The address a file plays from: an object URL of the cached copy,
+		 * or the site's address without Cache Storage.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {Promise<string>} The address, empty when it is gone.
+		 */
+		function source( entry ) {
+			if ( ! caches ) {
+				return Promise.resolve( entry.url );
+			}
+			return caches.open( CACHE_NAME ).then( function ( cache ) {
+				return cache.match( keyOf( entry ) );
+			} ).then( function ( response ) {
+				return response ? response.blob().then( function ( blob ) {
+					return win.URL.createObjectURL( blob );
+				} ) : '';
+			} ).catch( function () {
+				return '';
+			} );
+		}
+
+		function revoke( url ) {
+			if ( url && 0 === url.indexOf( 'blob:' ) ) {
+				win.URL.revokeObjectURL( url );
+			}
+		}
+
+		function idle() {
+			clear( 'item' );
+			clear( 'reload' );
+			shown = null;
+			if ( media ) {
+				media.textContent = '';
+				media.hidden = true;
+			}
+			revoke( shownUrl );
+			shownUrl = '';
+			timers.item = win.setTimeout( advance, IDLE_CHECK );
+		}
+
+		/**
+		 * Show the item after the one showing, or the first that plays.
+		 */
+		function advance() {
+			clear( 'item' );
+			clear( 'reload' );
+			if ( ! running || ! media || ! manifest ) {
+				return;
+			}
+			var time = now().time;
+			var list = manifest.items.filter( function ( entry ) {
+				return playable( entry, time );
+			} );
+			if ( 0 === list.length ) {
+				idle();
+				return;
+			}
+			var at = shown ? list.findIndex( function ( entry ) {
+				return entry.id === shown.id;
+			} ) : -1;
+			show( list[ ( at + 1 ) % list.length ] );
+		}
+
+		/**
+		 * Put an entry on the stage and time its end.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 */
+		function show( entry ) {
+			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
+			var token = {};
+			shown = Object.assign( {}, entry, { token: token } );
+			if ( 'page' === entry.kind ) {
+				var frame = doc.createElement( 'iframe' );
+				frame.className = 'wc-panel-page';
+				frame.src = entry.url;
+				frame.setAttribute( 'referrerpolicy', 'no-referrer' );
+				frame.setAttribute( 'sandbox', 'allow-scripts allow-same-origin allow-forms' );
+				frame.setAttribute( 'tabindex', '-1' );
+				place( frame, '' );
+				if ( entry.reload > 0 ) {
+					timers.reload = win.setInterval( function () {
+						frame.src = entry.url;
+					}, entry.reload * 1000 );
+				}
+				timers.item = win.setTimeout( advance, seconds );
+				return;
+			}
+			source( entry ).then( function ( url ) {
+				if ( ! shown || shown.token !== token ) {
+					revoke( url );
+					return;
+				}
+				if ( ! url ) {
+					// Gone from the cache since the list was made.
+					delete cached[ keyOf( entry ) ];
+					advance();
+					return;
+				}
+				if ( 'video' === entry.kind ) {
+					var video = doc.createElement( 'video' );
+					video.className = 'wc-panel-video';
+					video.muted = true;
+					video.autoplay = true;
+					video.playsInline = true;
+					video.setAttribute( 'muted', '' );
+					video.setAttribute( 'playsinline', '' );
+					video.addEventListener( 'ended', advance );
+					video.addEventListener( 'error', advance );
+					video.src = url;
+					place( video, url );
+					timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
+					return;
+				}
+				var img = doc.createElement( 'img' );
+				img.className = 'wc-panel-image';
+				img.alt = '';
+				img.src = url;
+				place( img, url );
+				timers.item = win.setTimeout( advance, seconds );
+			} );
+		}
+
+		function place( el, url ) {
+			revoke( shownUrl );
+			shownUrl = url;
+			media.replaceChildren( el );
+			media.hidden = false;
+		}
+
+		/**
+		 * Start the next music track, or stop when none plays now.
+		 */
+		function music() {
+			clear( 'music' );
+			if ( ! running || ! manifest ) {
+				return;
+			}
+			var time = now().time;
+			var list = ( manifest.music || [] ).filter( function ( entry ) {
+				return playable( entry, time );
+			} );
+			if ( 0 === list.length ) {
+				stopMusic();
+				timers.music = win.setTimeout( music, IDLE_CHECK );
+				return;
+			}
+			var at = track ? list.findIndex( function ( entry ) {
+				return entry.id === track.id;
+			} ) : -1;
+			var entry = list[ ( at + 1 ) % list.length ];
+			var token = {};
+			track = Object.assign( {}, entry, { token: token } );
+			source( entry ).then( function ( url ) {
+				if ( ! track || track.token !== token ) {
+					revoke( url );
+					return;
+				}
+				if ( ! url ) {
+					delete cached[ keyOf( entry ) ];
+					track = null;
+					timers.music = win.setTimeout( music, IDLE_CHECK );
+					return;
+				}
+				if ( ! audio ) {
+					audio = new win.Audio();
+					audio.addEventListener( 'ended', music );
+					audio.addEventListener( 'error', function () {
+						timers.music = win.setTimeout( music, IDLE_CHECK );
+					} );
+				}
+				revoke( trackUrl );
+				trackUrl = url;
+				audio.src = url;
+				name( entry.title || '' );
+				if ( ! held ) {
+					play();
+				}
+			} );
+		}
+
+		function stopMusic() {
+			if ( audio ) {
+				audio.pause();
+				audio.removeAttribute( 'src' );
+			}
+			revoke( trackUrl );
+			trackUrl = '';
+			track = null;
+			name( '' );
+		}
+
+		function name( title ) {
+			if ( playlist ) {
+				playlist.textContent = title;
+				playlist.hidden = '' === title;
+			}
+		}
+
+		/**
+		 * Play the track, waiting for a touch where the browser blocks sound.
+		 */
+		function play() {
+			if ( ! audio || ! trackUrl ) {
+				return;
+			}
+			var started = audio.play();
+			if ( started && 'function' === typeof started.catch ) {
+				started.catch( function () {
+					if ( waitingTouch ) {
+						return;
+					}
+					waitingTouch = true;
+					doc.addEventListener( 'pointerdown', function touched() {
+						doc.removeEventListener( 'pointerdown', touched );
+						waitingTouch = false;
+						if ( ! held ) {
+							play();
+						}
+					} );
+				} );
+			}
+		}
+
+		function hold() {
+			held = true;
+			if ( audio ) {
+				audio.pause();
+			}
+			clear( 'hold' );
+			timers.hold = win.setTimeout( release, MUSIC_HOLD );
+		}
+
+		function release() {
+			clear( 'hold' );
+			if ( ! held ) {
+				return;
+			}
+			held = false;
+			play();
+		}
+
+		/**
+		 * Take a manifest: keep it, play from it, and download for it.
+		 *
+		 * @param {Object} value The manifest.
+		 * @return {Promise<void>} Settles when the cache matches.
+		 */
+		function take( value ) {
+			manifest = value;
+			if ( ! shown ) {
+				advance();
+			}
+			if ( ! track ) {
+				music();
+			}
+			return sync();
+		}
+
+		/**
+		 * Ask for the manifest once, sending the last ETag.
+		 *
+		 * @return {Promise<void>} Settles when it is taken.
+		 */
+		function poll() {
+			var headers = etag ? { 'If-None-Match': etag } : {};
+			return env.device.request( 'panel/content', { headers: headers } ).then( function ( answer ) {
+				if ( 200 !== answer.status || ! answer.data || ! Array.isArray( answer.data.items ) ) {
+					return null;
+				}
+				etag = ( answer.headers && answer.headers.get( 'ETag' ) ) || '';
+				remember( answer.data );
+				return take( answer.data );
+			}, function () {} );
+		}
+
+		function schedule() {
+			if ( ! running ) {
+				return;
+			}
+			timers.manifest = win.setTimeout( function () {
+				timers.manifest = null;
+				// A new day on the site's clock is a new manifest.
+				if ( manifest && manifest.day !== now().day ) {
+					etag = '';
+				}
+				poll().then( schedule );
+			}, MANIFEST_EVERY );
+		}
+
+		/**
+		 * The stage the panel mounted: the media layer and, when its
+		 * configuration shows it, the playlist region.
+		 *
+		 * @param {Object} stage `{ media, playlist }`.
+		 */
+		function attach( stage ) {
+			var moved = media !== ( stage.media || null );
+			media = stage.media || null;
+			playlist = stage.playlist || null;
+			name( track ? track.title || '' : '' );
+			if ( moved ) {
+				shown = null;
+				advance();
+			}
+		}
+
+		function setOffline( value ) {
+			offline = !! value;
+			if ( offline && shown && 'page' === shown.kind ) {
+				advance();
+			} else if ( ! offline && ! shown ) {
+				advance();
+			}
+		}
+
+		/**
+		 * Start: play the kept manifest at once, then ask for a new one.
+		 *
+		 * @return {Promise<void>} Settles when the first answer is taken.
+		 */
+		function start() {
+			if ( running ) {
+				return Promise.resolve();
+			}
+			running = true;
+			var kept = recall();
+			var first = kept ? take( kept ) : Promise.resolve();
+			return first.then( poll ).then( schedule );
+		}
+
+		function stop() {
+			running = false;
+			held = false;
+			stopMusic();
+			idle();
+			Object.keys( timers ).forEach( clear );
+		}
+
+		return {
+			start: start,
+			stop: stop,
+			poll: poll,
+			sync: sync,
+			attach: attach,
+			advance: advance,
+			report: report,
+			offline: setOffline,
+			hold: hold,
+			release: release,
+			state: function () {
+				return {
+					manifest: manifest,
+					etag: etag,
+					cached: Object.keys( cached ),
+					shown: shown,
+					track: track,
+					held: held,
+					offline: offline,
+					running: running,
+				};
+			},
+		};
+	}
+
+	var api = {
+		createContent: createContent,
+		keyOf: keyOf,
+		inWindow: inWindow,
+		files: files,
+		MANIFEST_EVERY: MANIFEST_EVERY,
+		IDLE_CHECK: IDLE_CHECK,
+		VIDEO_SLACK: VIDEO_SLACK,
+		MUSIC_HOLD: MUSIC_HOLD,
+		CACHE_NAME: CACHE_NAME,
+		MANIFEST_KEY: MANIFEST_KEY,
+	};
+
+	if ( typeof module === 'object' && module.exports ) {
+		module.exports = api;
+		return;
+	}
+
+	var waitcast = root.WaitCast || {};
+	var content = null;
+	var stage = null;
+	function player() {
+		if ( ! content && waitcast.device ) {
+			content = createContent( {
+				window: root,
+				config: root.waitcastPanel || {},
+				device: waitcast.device,
+				fetch: root.fetch.bind( root ),
+			} );
+			if ( waitcast.device.report ) {
+				waitcast.device.report( content.report );
+			}
+		}
+		return content;
+	}
+	function begin( device ) {
+		if ( ! device || 'panel' !== device.kind || ! player() ) {
+			return;
+		}
+		if ( stage ) {
+			content.attach( stage );
+		}
+		content.start();
+	}
+	var doc = root.document;
+	doc.addEventListener( 'waitcast:stage', function ( event ) {
+		stage = event.detail || null;
+		if ( content && stage ) {
+			content.attach( stage );
+		}
+	} );
+	doc.addEventListener( 'waitcast:offline', function ( event ) {
+		if ( content ) {
+			content.offline( event.detail );
+		}
+	} );
+	doc.addEventListener( 'waitcast:call', function () {
+		if ( content ) {
+			content.hold();
+		}
+	} );
+	doc.addEventListener( 'waitcast:speaking', function ( event ) {
+		if ( content && ! event.detail ) {
+			content.release();
+		}
+	} );
+	doc.addEventListener( 'waitcast:device', function ( event ) {
+		begin( event.detail );
+	} );
+	begin( waitcast.device ? waitcast.device.device() : null );
+}( typeof window !== 'undefined' ? window : this ) );

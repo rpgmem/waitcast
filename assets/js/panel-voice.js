@@ -9,7 +9,8 @@
  * or without the device library, plays the chime and stays quiet. The call
  * repeats as many more times as its `repeat` says, REPEAT_GAP apart, and a
  * newer call or the panel going offline (`waitcast:offline`) cancels what is
- * left.
+ * left. `waitcast:speaking` says when a call starts and ends, for the music
+ * to pause around it.
  *
  * A browser that blocks sound until someone touches the screen (after every
  * restart, unless it runs in a kiosk mode that allows it) makes the chime or
@@ -265,7 +266,28 @@
 				return Promise.resolve();
 			}
 			cancel();
-			return play( call, repeats( call.repeat ), generation );
+			return speaking( play( call, repeats( call.repeat ), generation ) );
+		}
+
+		/**
+		 * Say `waitcast:speaking` true now and false when a run ends, unless
+		 * a newer one took over, so the music (#34) resumes after the voice.
+		 *
+		 * @param {Promise} run The run.
+		 * @return {Promise} The same run.
+		 */
+		function speaking( run ) {
+			var mine = generation;
+			tell( true );
+			return run.then( function () {
+				if ( mine === generation ) {
+					tell( false );
+				}
+			} );
+		}
+
+		function tell( value ) {
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:speaking', { detail: value } ) );
 		}
 
 		/**
@@ -290,13 +312,14 @@
 				return Promise.resolve();
 			}
 			cancel();
-			return play( call, 0, generation );
+			return speaking( play( call, 0, generation ) );
 		}
 
 		function setOffline( shown ) {
 			offline = !! shown;
 			if ( offline ) {
 				cancel();
+				tell( false );
 			}
 		}
 

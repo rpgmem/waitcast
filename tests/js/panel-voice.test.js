@@ -142,6 +142,32 @@ describe( 'the voice (#30)', () => {
 		expect( site.speak ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	it( 'says when it speaks, for the music to pause around the call', async () => {
+		const heard = [];
+		const listener = ( event ) => heard.push( event.detail );
+		document.addEventListener( 'waitcast:speaking', listener );
+		const { voice } = setup();
+		const done = voice.announce( CALL );
+		expect( heard ).toEqual( [ true ] );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( heard ).toEqual( [ true, false ] );
+
+		// A newer call takes over: only its end says false.
+		voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		const second = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await second;
+		expect( heard ).toEqual( [ true, false, true, true, false ] );
+
+		// Going offline ends it too.
+		voice.announce( Object.assign( {}, CALL, { repeat: 2 } ) );
+		voice.offline( true );
+		expect( heard.slice( -2 ) ).toEqual( [ true, false ] );
+		document.removeEventListener( 'waitcast:speaking', listener );
+	} );
+
 	it( 'still chimes on a device with no voice or no device library', async () => {
 		const unsupported = setup( { site: sitePwa( { ok: false, error: 'unsupported' } ) } );
 		const first = unsupported.voice.announce( CALL );

@@ -23,7 +23,7 @@ use WaitCast\Model\ContentItems;
  * carry no size: they show live and are not downloaded.
  *
  * @phpstan-import-type Item from ContentItems
- * @phpstan-type Entry array{id: int, kind: string, url: string, bytes: int, version: string, seconds: int, reload: int, from: string|null, to: string|null}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, from: string|null, to: string|null}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -107,6 +107,7 @@ final class Schedule {
 				'id'      => $item['id'],
 				'kind'    => $item['kind'],
 				'url'     => $item['url'],
+				'title'   => '',
 				'bytes'   => 0,
 				'version' => substr( md5( $item['url'] ), 0, 12 ),
 				'seconds' => Media::seconds( $item ),
@@ -125,6 +126,8 @@ final class Schedule {
 			'id'      => $item['id'],
 			'kind'    => $item['kind'],
 			'url'     => $url,
+			// The playlist names the track by it.
+			'title'   => html_entity_decode( get_the_title( $attachment ), ENT_QUOTES, 'UTF-8' ),
 			'bytes'   => $bytes,
 			// A file replaced in the Media Library changes its version, so the
 			// device downloads it again.

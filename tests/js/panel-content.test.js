@@ -1,0 +1,550 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
+
+const require = createRequire( import.meta.url );
+const path = require.resolve( '../../assets/js/panel-content.js' );
+const {
+	createContent,
+	keyOf,
+	inWindow,
+	files,
+	MANIFEST_EVERY,
+	IDLE_CHECK,
+	VIDEO_SLACK,
+	MUSIC_HOLD,
+	MANIFEST_KEY,
+} = require( path );
+
+// 10:00 on 2026-12-07 in São Paulo.
+const NOW = new Date( '2026-12-07T13:00:00Z' );
+
+function entry( id, kind, extra ) {
+	return Object.assign( {
+		id,
+		kind,
+		url: 'https://site.test/wp-content/uploads/' + id + ( 'video' === kind ? '.mp4' : ( 'music' === kind ? '.mp3' : '.jpg' ) ),
+		title: 'Item ' + id,
+		bytes: 100,
+		version: 'v' + id,
+		seconds: 'video' === kind ? 20 : 10,
+		reload: 0,
+		from: null,
+		to: null,
+	}, extra || {} );
+}
+
+function manifest( extra ) {
+	return Object.assign( {
+		day: '2026-12-07',
+		items: [ entry( 1, 'image' ), entry( 2, 'video' ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ],
+		music: [ entry( 4, 'music', { seconds: 180 } ), entry( 5, 'music', { seconds: 200 } ) ],
+		bytes: 400,
+		limit: 1000,
+		over_limit: false,
+	}, extra || {} );
+}
+
+/**
+ * Cache Storage held in a Map, keyed by the request URL.
+ */
+function fakeCaches() {
+	const store = new Map();
+	const cache = {
+		keys: async () => Array.from( store.keys() ).map( ( url ) => ( { url } ) ),
+		delete: async ( request ) => store.delete( request.url ),
+		put: async ( key, response ) => {
+			store.set( key, response );
+		},
+		match: async ( key ) => ( store.has( key ) ? { blob: async () => new Blob( [ key ] ) } : undefined ),
+	};
+	return { store, api: { open: vi.fn( async () => cache ) } };
+}
+
+class FakeAudio {
+	constructor() {
+		this.listeners = {};
+		this.paused = true;
+		this.src = '';
+		FakeAudio.last = this;
+	}
+
+	addEventListener( name, fn ) {
+		this.listeners[ name ] = fn;
+	}
+
+	emit( name ) {
+		this.listeners[ name ]();
+	}
+
+	play() {
+		if ( FakeAudio.blocked ) {
+			return Promise.reject( new Error( 'NotAllowedError' ) );
+		}
+		this.paused = false;
+		return Promise.resolve();
+	}
+
+	pause() {
+		this.paused = true;
+	}
+
+	removeAttribute( name ) {
+		this[ name ] = '';
+	}
+}
+
+let urls = 0;
+
+function win( caches ) {
+	return {
+		document,
+		localStorage: window.localStorage,
+		caches: caches ? caches.api : undefined,
+		setTimeout: ( fn, ms ) => setTimeout( fn, ms ),
+		clearTimeout: ( id ) => clearTimeout( id ),
+		setInterval: ( fn, ms ) => setInterval( fn, ms ),
+		clearInterval: ( id ) => clearInterval( id ),
+		URL: {
+			createObjectURL: vi.fn( () => 'blob:wc-' + ( ++urls ) ),
+			revokeObjectURL: vi.fn(),
+		},
+		Audio: FakeAudio,
+	};
+}
+
+function answer( data, status, etag ) {
+	return Promise.resolve( {
+		ok: 200 === ( status || 200 ),
+		status: status || 200,
+		data: data || null,
+		headers: new Headers( etag ? { ETag: etag } : {} ),
+	} );
+}
+
+function setup( options ) {
+	const opts = options || {};
+	const caches = false === opts.caches ? null : fakeCaches();
+	const env = win( caches );
+	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ) };
+	const fetch = vi.fn( opts.fetch || ( async () => ( { ok: true } ) ) );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+	const media = document.createElement( 'div' );
+	media.hidden = true;
+	const playlist = document.createElement( 'div' );
+	playlist.hidden = true;
+	content.attach( { media, playlist } );
+	return { content, caches, env, device, fetch, media, playlist };
+}
+
+async function flush() {
+	await vi.advanceTimersByTimeAsync( 0 );
+}
+
+beforeEach( () => {
+	vi.useFakeTimers();
+	vi.setSystemTime( NOW );
+	window.localStorage.clear();
+	FakeAudio.blocked = false;
+	FakeAudio.last = null;
+} );
+
+afterEach( () => {
+	vi.useRealTimers();
+} );
+
+describe( 'helpers', () => {
+	it( 'keys a file by its address and version', () => {
+		expect( keyOf( { url: 'https://a.test/x.jpg', version: 'abc' } ) ).toBe( 'https://a.test/x.jpg?waitcast-v=abc' );
+		expect( keyOf( { url: 'https://a.test/x.jpg?s=1', version: 'a b' } ) ).toBe( 'https://a.test/x.jpg?s=1&waitcast-v=a%20b' );
+	} );
+
+	it( 'reads a window from its start up to, not including, its end', () => {
+		const item = { from: '08:00', to: '12:00' };
+		expect( inWindow( item, '07:59' ) ).toBe( false );
+		expect( inWindow( item, '08:00' ) ).toBe( true );
+		expect( inWindow( item, '11:59' ) ).toBe( true );
+		expect( inWindow( item, '12:00' ) ).toBe( false );
+		expect( inWindow( { from: null, to: null }, '03:00' ) ).toBe( true );
+	} );
+
+	it( 'leaves pages out of the files and marks what passes the limit, in order', () => {
+		const list = files( manifest( { limit: 250 } ) );
+		expect( list.map( ( f ) => f.entry.id ) ).toEqual( [ 1, 2, 4, 5 ] );
+		expect( list.map( ( f ) => f.fits ) ).toEqual( [ true, true, false, false ] );
+		expect( files( manifest( { limit: 0 } ) ).every( ( f ) => f.fits ) ).toBe( true );
+	} );
+} );
+
+describe( 'the manifest and the cache', () => {
+	it( 'downloads every file in order and reports the cache', async () => {
+		const { content, fetch, caches, device } = setup();
+		await content.start();
+		expect( device.request ).toHaveBeenCalledWith( 'panel/content', { headers: {} } );
+		expect( fetch.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [
+			'https://site.test/wp-content/uploads/1.jpg',
+			'https://site.test/wp-content/uploads/2.mp4',
+			'https://site.test/wp-content/uploads/4.mp3',
+			'https://site.test/wp-content/uploads/5.mp3',
+		] );
+		expect( fetch.mock.calls[ 0 ][ 1 ] ).toEqual( { credentials: 'omit', cache: 'no-store' } );
+		expect( caches.store.has( 'https://site.test/wp-content/uploads/1.jpg?waitcast-v=v1' ) ).toBe( true );
+		expect( content.report() ).toEqual( { cache_bytes: 400, pending_items: 0 } );
+		expect( JSON.parse( window.localStorage.getItem( MANIFEST_KEY ) ).items ).toHaveLength( 3 );
+		content.stop();
+	} );
+
+	it( 'asks again with the ETag, and a 304 changes nothing', async () => {
+		const { content, device, fetch } = setup();
+		await content.start();
+		device.request.mockImplementation( () => answer( null, 304 ) );
+		await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+		expect( device.request ).toHaveBeenLastCalledWith( 'panel/content', { headers: { 'If-None-Match': '"e1"' } } );
+		expect( fetch ).toHaveBeenCalledTimes( 4 );
+		expect( content.state().etag ).toBe( '"e1"' );
+		content.stop();
+	} );
+
+	it( 'asks without the ETag once the site\'s day has changed', async () => {
+		const { content, device } = setup();
+		await content.start();
+		vi.setSystemTime( new Date( '2026-12-08T03:30:00Z' ) );
+		await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+		expect( device.request ).toHaveBeenLastCalledWith( 'panel/content', { headers: {} } );
+		content.stop();
+	} );
+
+	it( 'deletes what left the manifest and keeps what passes the limit pending', async () => {
+		const { content, caches, fetch } = setup( { request: () => answer( manifest( { limit: 250 } ), 200, '"e2"' ) } );
+		caches.store.set( 'https://site.test/old.jpg?waitcast-v=x', {} );
+		await content.start();
+		expect( caches.store.has( 'https://site.test/old.jpg?waitcast-v=x' ) ).toBe( false );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		expect( content.report() ).toEqual( { cache_bytes: 200, pending_items: 2 } );
+		content.stop();
+	} );
+
+	it( 'keeps a failed download pending and tries it at the next sync', async () => {
+		let fail = true;
+		const { content, fetch } = setup( {
+			fetch: async ( url ) => {
+				if ( url.endsWith( '2.mp4' ) && fail ) {
+					return { ok: false };
+				}
+				if ( url.endsWith( '4.mp3' ) && fail ) {
+					throw new Error( 'network' );
+				}
+				return { ok: true };
+			},
+		} );
+		await content.start();
+		expect( content.report() ).toEqual( { cache_bytes: 200, pending_items: 2 } );
+		fail = false;
+		await content.sync();
+		expect( content.report() ).toEqual( { cache_bytes: 400, pending_items: 0 } );
+		expect( fetch ).toHaveBeenCalledTimes( 6 );
+		content.stop();
+	} );
+
+	it( 'runs once more when a manifest arrives during a sync', async () => {
+		const { content, fetch } = setup();
+		const first = content.start();
+		const second = content.sync();
+		await first;
+		await second;
+		await flush();
+		// The second run finds every file stored and downloads nothing again.
+		expect( fetch ).toHaveBeenCalledTimes( 4 );
+		content.stop();
+	} );
+
+	it( 'ignores an answer that is not a manifest, and a request that fails', async () => {
+		const { content, fetch } = setup( { request: () => answer( { code: 'x' }, 500 ) } );
+		await content.start();
+		expect( content.state().manifest ).toBe( null );
+		content.stop();
+		const failing = setup( { request: () => Promise.reject( new Error( 'down' ) ) } );
+		await failing.content.start();
+		expect( failing.content.state().manifest ).toBe( null );
+		expect( failing.content.report() ).toEqual( { cache_bytes: 0, pending_items: 0 } );
+		failing.content.stop();
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'plays the kept manifest from the cache when the site does not answer', async () => {
+		window.localStorage.setItem( MANIFEST_KEY, JSON.stringify( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) );
+		const { content, caches, media } = setup( { request: () => Promise.reject( new Error( 'offline' ) ) } );
+		caches.store.set( 'https://site.test/wp-content/uploads/1.jpg?waitcast-v=v1', {} );
+		await content.start();
+		await flush();
+		expect( media.hidden ).toBe( false );
+		expect( media.querySelector( 'img' ).src ).toMatch( /^blob:wc-/ );
+		content.stop();
+	} );
+
+	it( 'starts empty when the kept manifest cannot be read', async () => {
+		window.localStorage.setItem( MANIFEST_KEY, '{broken' );
+		const { content } = setup( { request: () => Promise.reject( new Error( 'offline' ) ) } );
+		await content.start();
+		expect( content.state().manifest ).toBe( null );
+		content.stop();
+	} );
+} );
+
+describe( 'the sequence', () => {
+	it( 'shows each item for its time and moves on', async () => {
+		const { content, media } = setup();
+		await content.start();
+		await flush();
+		// The page needs no download, so it plays while the files arrive.
+		const page = media.querySelector( 'iframe.wc-panel-page' );
+		expect( page.src ).toBe( 'https://news.test/' );
+		expect( page.getAttribute( 'sandbox' ) ).toBe( 'allow-scripts allow-same-origin allow-forms' );
+		expect( page.getAttribute( 'referrerpolicy' ) ).toBe( 'no-referrer' );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( video.muted ).toBe( true );
+		expect( video.hasAttribute( 'playsinline' ) ).toBe( true );
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'moves past a video that never ends', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video' ), entry( 1, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'video' ) ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( 20 * 1000 + VIDEO_SLACK );
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'revokes the address of what it stops showing', async () => {
+		const { content, env } = setup();
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 40 * 1000 );
+		expect( env.URL.revokeObjectURL ).toHaveBeenCalled();
+		content.stop();
+	} );
+
+	it( 'reloads a page every so often while it shows', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 120, reload: 30 } ) ], music: [] } ) ) } );
+		await content.start();
+		const page = media.querySelector( 'iframe' );
+		page.src = 'about:blank';
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( page.src ).toBe( 'https://news.test/' );
+		content.stop();
+	} );
+
+	it( 'skips pages while the panel is offline', async () => {
+		const items = [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ), entry( 1, 'image' ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		content.offline( true );
+		await flush();
+		expect( media.querySelector( 'iframe' ) ).toBe( null );
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		content.offline( false );
+		content.stop();
+	} );
+
+	it( 'plays an item only inside its window, and shows the location\'s name when nothing plays', async () => {
+		const items = [ entry( 1, 'image', { from: '11:00', to: '12:00' } ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( media.hidden ).toBe( true );
+		vi.setSystemTime( new Date( '2026-12-07T14:00:00Z' ) );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		await flush();
+		expect( media.hidden ).toBe( false );
+		content.stop();
+		expect( media.hidden ).toBe( true );
+	} );
+
+	it( 'drops a file the cache lost since the list was made', async () => {
+		const { content, caches, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 6, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		caches.store.delete( 'https://site.test/wp-content/uploads/6.jpg?waitcast-v=v6' );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		await flush();
+		expect( content.state().cached ).not.toContain( 'https://site.test/wp-content/uploads/6.jpg?waitcast-v=v6' );
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'plays from the site without Cache Storage, and nothing offline', async () => {
+		const { content, media, fetch } = setup( { caches: false, request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		expect( media.querySelector( 'img' ).src ).toBe( 'https://site.test/wp-content/uploads/1.jpg' );
+		expect( content.report() ).toEqual( { cache_bytes: 0, pending_items: 0 } );
+		content.offline( true );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.hidden ).toBe( true );
+		content.stop();
+	} );
+
+	it( 'moves to a new stage the panel mounts', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const media = document.createElement( 'div' );
+		content.attach( { media, playlist: null } );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		content.stop();
+	} );
+} );
+
+describe( 'the music', () => {
+	it( 'plays the tracks in turn and names the track', async () => {
+		const { content, playlist } = setup();
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		expect( audio.paused ).toBe( false );
+		expect( audio.src ).toMatch( /^blob:wc-/ );
+		expect( playlist.hidden ).toBe( false );
+		expect( playlist.textContent ).toBe( 'Item 4' );
+		audio.emit( 'ended' );
+		await flush();
+		expect( playlist.textContent ).toBe( 'Item 5' );
+		audio.emit( 'ended' );
+		await flush();
+		expect( playlist.textContent ).toBe( 'Item 4' );
+		content.stop();
+		expect( playlist.hidden ).toBe( true );
+	} );
+
+	it( 'pauses on a call and resumes when the voice is done, or after the hold', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		content.hold();
+		expect( audio.paused ).toBe( true );
+		content.release();
+		expect( audio.paused ).toBe( false );
+		content.hold();
+		await vi.advanceTimersByTimeAsync( MUSIC_HOLD );
+		expect( audio.paused ).toBe( false );
+		content.release();
+		expect( content.state().held ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'waits for a touch where the browser blocks sound', async () => {
+		FakeAudio.blocked = true;
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		expect( audio.paused ).toBe( true );
+		FakeAudio.blocked = false;
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		expect( audio.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'stops when no track plays now and tries again later', async () => {
+		const music = [ entry( 4, 'music', { from: '11:00', to: '12:00' } ) ];
+		const { content, playlist } = setup( { request: () => answer( manifest( { items: [], music } ) ) } );
+		await content.start();
+		await flush();
+		expect( content.state().track ).toBe( null );
+		vi.setSystemTime( new Date( '2026-12-07T14:00:00Z' ) );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		await flush();
+		expect( playlist.textContent ).toBe( 'Item 4' );
+		content.stop();
+	} );
+
+	it( 'skips a track that will not load', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		FakeAudio.last.emit( 'error' );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		await flush();
+		expect( content.state().track.id ).toBe( 5 );
+		content.stop();
+	} );
+
+	it( 'leaves the playlist alone when the configuration hides it', async () => {
+		const { content } = setup();
+		const media = document.createElement( 'div' );
+		content.attach( { media, playlist: null } );
+		await content.start();
+		await flush();
+		expect( content.state().track.id ).toBe( 4 );
+		content.stop();
+	} );
+} );
+
+describe( 'wiring', () => {
+	afterEach( () => {
+		delete window.WaitCast;
+		delete window.waitcastPanel;
+		delete window.Audio;
+	} );
+
+	it( 'boots on the page, follows the panel\'s events and reports through the device', async () => {
+		window.Audio = FakeAudio;
+		window.waitcastPanel = { timezone: 'America/Sao_Paulo' };
+		window.fetch = vi.fn( async () => ( { ok: true } ) );
+		let reporter = null;
+		const items = [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ];
+		const music = [ entry( 4, 'music' ) ];
+		window.WaitCast = {
+			device: {
+				device: () => null,
+				request: vi.fn( () => answer( manifest( { items, music } ), 200, '"w"' ) ),
+				report: ( fn ) => {
+					reporter = fn;
+				},
+			},
+		};
+		// Run under its real name, without module, as the browser loads it.
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		expect( window.WaitCast.device.request ).not.toHaveBeenCalled();
+
+		const media = document.createElement( 'div' );
+		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'issuer' } } ) );
+		expect( reporter ).toBe( null );
+		document.dispatchEvent( new CustomEvent( 'waitcast:stage', { detail: { media, playlist: null } } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'panel' } } ) );
+		await flush();
+		expect( reporter() ).toEqual( { cache_bytes: 0, pending_items: 0 } );
+		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+
+		const audio = FakeAudio.last;
+		document.dispatchEvent( new CustomEvent( 'waitcast:call', { detail: {} } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: true } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: false } ) );
+		expect( audio.paused ).toBe( false );
+
+		document.dispatchEvent( new CustomEvent( 'waitcast:offline', { detail: true } ) );
+		expect( media.hidden ).toBe( true );
+
+		const moved = document.createElement( 'div' );
+		document.dispatchEvent( new CustomEvent( 'waitcast:offline', { detail: false } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:stage', { detail: { media: moved, playlist: null } } ) );
+		expect( moved.querySelector( 'iframe' ) ).not.toBe( null );
+	} );
+} );

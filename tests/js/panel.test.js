@@ -21,7 +21,7 @@ const QUEUE = `${ CALL }
 	<span data-waitcast-panel="more">+{{more}} waiting</span>
 </section>
 <div data-waitcast-panel="offline" hidden>No connection</div>`;
-const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-panel="playlist" hidden></div>';
+const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-media hidden></div><div data-waitcast-panel="playlist" hidden></div>';
 const HEAD = '<div data-waitcast-panel="logo"></div><time data-waitcast-panel="clock"></time>';
 
 const MARKUP = `
@@ -151,6 +151,31 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toMatch( /10:05/ );
 		// The first board is not a new call: it was announced before a reload.
 		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
+	} );
+
+	it( 'hands the stage to the content player once, and again when it changes', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:stage', ( event ) => heard( event.detail ) );
+		device.answers.push( ok( board(), '"1"' ) );
+		await panel.start();
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		expect( heard.mock.calls[ 0 ][ 0 ].media ).toBe( q( '[data-waitcast-media]' ) );
+		expect( heard.mock.calls[ 0 ][ 0 ].playlist ).toBe( q( '[data-waitcast-panel="playlist"]' ) );
+
+		panel.draw( board() );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+
+		// The configuration hides the playlist: the region hides and is not handed over.
+		q( '[data-waitcast-panel="playlist"]' ).hidden = false;
+		panel.draw( board( { config: options( { playlist: false } ) } ) );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+		expect( heard.mock.calls[ 1 ][ 0 ].playlist ).toBe( null );
+		expect( q( '[data-waitcast-panel="playlist"]' ).hidden ).toBe( true );
+
+		// A new layout is a new stage.
+		panel.draw( board( { config: options( { layout: 'b', playlist: false } ) } ) );
+		expect( heard ).toHaveBeenCalledTimes( 3 );
+		expect( heard.mock.calls[ 2 ][ 0 ].media ).toBe( q( '.layout-b [data-waitcast-media]' ) );
 	} );
 
 	it( 'puts a value in as text, never as markup', async () => {

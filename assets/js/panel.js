@@ -16,7 +16,8 @@
  * screen, and `waitcast:call` carries it, with the configuration's `repeat`,
  * to the voice. After OFFLINE_AFTER failed polls in a row the `offline`
  * region shows, and the next answer hides it; `waitcast:offline` says each
- * change.
+ * change. The stage's media layer and the playlist go to the content player
+ * through `waitcast:stage`.
  */
 ( function ( root ) {
 	'use strict';
@@ -128,6 +129,7 @@
 		var running = false;
 		var timers = { poll: null, clock: null, hold: null };
 		var clockFormat = null;
+		var stageSaid = { media: undefined, playlist: undefined };
 
 		function clear( name ) {
 			if ( timers[ name ] ) {
@@ -248,8 +250,27 @@
 			rootEl.style.setProperty( '--wc-p-bg-ink', options.background_ink );
 			toggle( 'logo', !! options.logo );
 			toggle( 'clock', !! options.clock );
-			// The playlist shows once the content item of #1 plays music.
-			toggle( 'playlist', false );
+		}
+
+		/**
+		 * Hand the stage to the content player (#34): the media layer, and
+		 * the playlist region when the configuration shows it, which the
+		 * player fills and shows. Said again only when either changes.
+		 *
+		 * @param {Object} options The configuration.
+		 */
+		function stage( options ) {
+			var media = rootEl.querySelector( '[data-waitcast-media]' );
+			var list = region( 'playlist' );
+			if ( list && ! options.playlist ) {
+				list.hidden = true;
+				list = null;
+			}
+			if ( media === stageSaid.media && list === stageSaid.playlist ) {
+				return;
+			}
+			stageSaid = { media: media, playlist: list };
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:stage', { detail: stageSaid } ) );
 		}
 
 		function toggle( name, shown ) {
@@ -331,6 +352,7 @@
 				return;
 			}
 			style( options );
+			stage( options );
 			fill( 'content', { location: data.location } );
 			fill( 'call', callValues( data.current ) );
 			fill( 'previous', callValues( data.previous ), !! data.previous );

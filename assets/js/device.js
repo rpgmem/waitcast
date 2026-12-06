@@ -104,6 +104,7 @@
 		var device = null;
 		var healthTimer = null;
 		var bound = false;
+		var reporters = [];
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-part="' + name + '"]' );
@@ -234,6 +235,13 @@
 				if ( undefined !== speaks ) {
 					body.voice = speaks;
 				}
+				reporters.forEach( function ( reporter ) {
+					try {
+						Object.assign( body, reporter() || {} );
+					} catch {
+						// A reporter that fails leaves its fields out.
+					}
+				} );
 				return request( 'devices/health', { method: 'POST', body: body } );
 			} ).catch( function () {} );
 		}
@@ -381,11 +389,24 @@
 			win.setTimeout( boot, RETRY_AFTER );
 		}
 
+		/**
+		 * Add fields to every health report: an app of the device's kind
+		 * (the panel's content, #34) reports what only it knows.
+		 *
+		 * @param {Function} reporter Returns an object of fields.
+		 */
+		function report( reporter ) {
+			if ( 'function' === typeof reporter && reporters.indexOf( reporter ) === -1 ) {
+				reporters.push( reporter );
+			}
+		}
+
 		return {
 			boot: boot,
 			pair: pair,
 			request: request,
 			health: health,
+			report: report,
 			device: function () {
 				return device;
 			},
