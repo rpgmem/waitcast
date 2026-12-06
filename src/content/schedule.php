@@ -20,10 +20,13 @@ use WaitCast\Model\ContentItems;
  *
  * A file item whose attachment no longer exists, or no longer fits its kind,
  * is left out rather than handed to a device that could not play it. Pages
- * carry no size: they show live and are not downloaded.
+ * carry no size: they show live and are not downloaded. An image carries
+ * its versions in `sources` (#98), and its `url` and `bytes` are the largest
+ * of them, so the total is what a panel could download at most.
  *
  * @phpstan-import-type Item from ContentItems
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null}
+ * @phpstan-import-type Source from Media
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, from: string|null, to: string|null, sources?: list<Source>}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -124,9 +127,20 @@ final class Schedule {
 		if ( ! is_string( $url ) || true !== Media::check( $attachment, $item['kind'] ) ) {
 			return null;
 		}
-		$bytes = Media::bytes( $attachment );
-		$post  = get_post( $attachment );
-		return array(
+		$bytes   = Media::bytes( $attachment );
+		$post    = get_post( $attachment );
+		$version = substr( md5( $url . '|' . $bytes . '|' . ( null === $post ? '' : $post->post_modified_gmt ) ), 0, 12 );
+		$sources = null;
+		if ( ContentItems::KIND_IMAGE === $item['kind'] ) {
+			$sources = Media::sources( $attachment );
+			$largest = end( $sources );
+			if ( false === $largest ) {
+				return null;
+			}
+			$url   = $largest['url'];
+			$bytes = $largest['bytes'];
+		}
+		$entry = array(
 			'id'      => $item['id'],
 			'kind'    => $item['kind'],
 			'url'     => $url,
@@ -135,10 +149,14 @@ final class Schedule {
 			'bytes'   => $bytes,
 			// A file replaced in the Media Library changes its version, so the
 			// device downloads it again.
-			'version' => substr( md5( $url . '|' . $bytes . '|' . ( null === $post ? '' : $post->post_modified_gmt ) ), 0, 12 ),
+			'version' => $version,
 			'seconds' => Media::seconds( $item ),
 			'reload'  => 0,
 			'same'    => false,
 		) + $window;
+		if ( null !== $sources ) {
+			$entry['sources'] = $sources;
+		}
+		return $entry;
 	}
 }

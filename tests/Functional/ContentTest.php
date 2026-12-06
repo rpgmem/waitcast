@@ -129,7 +129,8 @@ final class ContentTest extends WP_UnitTestCase {
 		$refusals = array(
 			'waitcast_media_missing'    => array( 999999, ContentItems::KIND_IMAGE ),
 			'waitcast_media_type'       => array( $this->video, ContentItems::KIND_IMAGE ),
-			'waitcast_media_size'       => array( $this->attachment( 'image/png', Media::IMAGE_BYTES + 1 ), ContentItems::KIND_IMAGE ),
+			'waitcast_media_size'       => array( $this->attachment( 'image/png', Media::IMAGE_UPLOAD_BYTES + 1 ), ContentItems::KIND_IMAGE ),
+			'waitcast_media_versions'   => array( $this->attachment( 'image/png', Media::IMAGE_BYTES + 1 ), ContentItems::KIND_IMAGE ),
 			'waitcast_media_codec'      => array( $this->upload( 'hevc.mp4' ), ContentItems::KIND_VIDEO ),
 			'waitcast_media_resolution' => array( $this->upload( 'big.mp4' ), ContentItems::KIND_VIDEO ),
 			'waitcast_media_length'     => array(
@@ -156,6 +157,81 @@ final class ContentTest extends WP_UnitTestCase {
 		$unknown = Media::check( $this->attachment( 'video/mp4', Media::MB ), ContentItems::KIND_VIDEO );
 		self::assertSame( 'waitcast_media_codec', $unknown->get_error_code(), 'A codec nothing read is refused.' );
 		self::assertSame( 'waitcast_media_missing', Media::check( $this->image, ContentItems::KIND_PAGE )->get_error_code() );
+	}
+
+	public function test_an_image_offers_its_versions_within_the_download_limit(): void {
+		$meta  = wp_get_attachment_metadata( $this->image );
+		$file  = wp_basename( (string) get_attached_file( $this->image ) );
+		$base  = trailingslashit( dirname( (string) wp_get_attachment_url( $this->image ) ) );
+		$sized = static fn( string $name, int $width, int $height, int $bytes, string $mime = 'image/jpeg' ): array => array(
+			'file'      => $name,
+			'width'     => $width,
+			'height'    => $height,
+			'mime-type' => $mime,
+			'filesize'  => $bytes,
+		);
+		wp_update_attachment_metadata(
+			$this->image,
+			array(
+				'width'    => 2560,
+				'height'   => 1440,
+				'file'     => $meta['file'],
+				'filesize' => 3 * Media::MB,
+				'sizes'    => array(
+					'thumbnail' => $sized( 'p-150x150.jpg', 150, 150, 5000 ),
+					'large'     => $sized( 'p-1024x576.jpg', 1024, 576, 300000 ),
+					'medium'    => $sized( 'p-300x169.jpg', 300, 169, 20000 ),
+					'1536x1536' => $sized( 'p-1536x864.jpg', 1536, 864, 900000 ),
+					'2048x2048' => $sized( 'p-2048x1152.jpg', 2048, 1152, (int) ( 2.5 * Media::MB ) ),
+					'odd'       => $sized( 'p-800x450.gif', 800, 450, 1000, 'image/gif' ),
+					'broken'    => array( 'width' => 10 ),
+				),
+			)
+		);
+
+		$sources = Media::sources( $this->image );
+		self::assertSame(
+			array( 'p-300x169.jpg', 'p-1024x576.jpg', 'p-1536x864.jpg' ),
+			array_map( static fn( array $one ): string => wp_basename( $one['url'] ), $sources ),
+			'Narrowest first; no crop, nothing above the limit, no other format.'
+		);
+		self::assertSame( $base . 'p-1536x864.jpg', $sources[2]['url'] );
+		self::assertSame( array( 1536, 864, 900000 ), array( $sources[2]['width'], $sources[2]['height'], $sources[2]['bytes'] ) );
+		self::assertTrue( Media::check( $this->image, ContentItems::KIND_IMAGE ), 'The 3 MB file passes: a version fits.' );
+		self::assertNotContains( $base . $file, array_column( $sources, 'url' ), 'The served file is above the limit.' );
+
+		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$entry = Schedule::manifest( (array) Devices::find( $this->panel ), self::MONDAY )['items'][0];
+		self::assertSame( $sources, $entry['sources'] );
+		self::assertSame( $base . 'p-1536x864.jpg', $entry['url'], 'The entry names the largest version.' );
+		self::assertSame( 900000, $entry['bytes'] );
+
+		self::assertSame( array(), Media::sources( 999999 ) );
+		wp_update_attachment_metadata( $this->image, array( 'file' => $meta['file'] ) );
+		self::assertSame( array(), Media::sources( $this->image ), 'Without its dimensions an image offers nothing.' );
+	}
+
+	public function test_a_large_upload_offers_the_scaled_file_and_the_original(): void {
+		$path  = get_temp_dir() . 'waitcast-wide.jpg';
+		$image = imagecreatetruecolor( 3000, 1500 );
+		for ( $x = 0; $x < 3000; $x += 50 ) {
+			imagefilledrectangle( $image, $x, 0, $x + 49, 1499, (int) imagecolorallocate( $image, $x % 256, 120, 200 ) );
+		}
+		imagejpeg( $image, $path, 80 );
+		imagedestroy( $image );
+		$id = self::factory()->attachment->create_upload_object( $path );
+		unlink( $path );
+
+		$names = array_map( static fn( array $one ): string => wp_basename( $one['url'] ), Media::sources( $id ) );
+		self::assertContains( wp_basename( (string) get_attached_file( $id ) ), $names, 'The scaled file WordPress serves.' );
+		self::assertStringContainsString( '-scaled', implode( ' ', $names ) );
+		self::assertSame( wp_basename( (string) wp_get_original_image_path( $id ) ), end( $names ), 'The upload is the widest.' );
+		$widths = array_column( Media::sources( $id ), 'width' );
+		$sorted = $widths;
+		sort( $sorted );
+		self::assertSame( $sorted, $widths );
+		self::assertTrue( Media::check( $id, ContentItems::KIND_IMAGE ) );
+		wp_delete_attachment( $id, true );
 	}
 
 	public function test_the_codec_is_read_from_the_file_where_wordpress_stored_none(): void {

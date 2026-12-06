@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Content\Media;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
 
@@ -58,6 +59,30 @@ $waitcast_kinds = array(
 					<span><?php esc_html_e( 'On screen', 'waitcast' ); ?></span>
 				</h2>
 				<p class="description"><?php esc_html_e( 'Images, videos and web pages play in this order on every panel of the location, every day, all day. Open an item\'s rules to narrow it by date, weekday, time or panel.', 'waitcast' ); ?></p>
+				<p class="description">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: the largest image file, such as "15 MB", 2: the largest version a panel downloads, such as "2 MB". */
+							__( 'Images: JPG, PNG or WebP of up to %1$s. WordPress makes smaller versions of each image, and each panel downloads only the one that fits its screen, which must be %2$s or less.', 'waitcast' ),
+							size_format( Media::IMAGE_UPLOAD_BYTES ),
+							size_format( Media::IMAGE_BYTES )
+						)
+					);
+					?>
+				</p>
+				<p class="description">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: the largest video file, such as "50 MB", 2: the longest video, in seconds. */
+							__( 'Videos: MP4 with H.264 of up to %1$s, %2$d seconds and 1080p. A panel downloads the file as it is.', 'waitcast' ),
+							size_format( Media::VIDEO_BYTES ),
+							Media::VIDEO_SECONDS
+						)
+					);
+					?>
+				</p>
 				<ol class="wc-content-list" data-wc-list="screen"></ol>
 				<p class="wc-content-empty" data-wc-empty="screen"><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>
 				<div class="wc-admin-actions">
@@ -85,6 +110,17 @@ $waitcast_kinds = array(
 					<span><?php esc_html_e( 'Music', 'waitcast' ); ?></span>
 				</h2>
 				<p class="description"><?php esc_html_e( 'The tracks play one after another while the screen plays, and pause while a ticket is called.', 'waitcast' ); ?></p>
+				<p class="description">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: the largest music file, such as "20 MB". */
+							__( 'Music: MP3 or M4A of up to %s.', 'waitcast' ),
+							size_format( Media::MUSIC_BYTES )
+						)
+					);
+					?>
+				</p>
 				<ol class="wc-content-list" data-wc-list="music"></ol>
 				<p class="wc-content-empty" data-wc-empty="music"><?php esc_html_e( 'No music.', 'waitcast' ); ?></p>
 				<div class="wc-admin-actions">

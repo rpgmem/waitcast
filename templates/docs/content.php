@@ -14,9 +14,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <?php
+use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 ?>
 <p><?php esc_html_e( 'WaitCast → Content sets what a location\'s panels play: a screen list of images, videos and web pages, and a music list, each in order. A file comes from the Media Library, and a page by its address.', 'waitcast' ); ?></p>
+<p>
+	<?php
+	echo esc_html(
+		sprintf(
+			/* translators: 1: the largest image file, such as "15 MB", 2: the largest version a panel downloads, such as "2 MB". */
+			__( 'An image can be up to %1$s as uploaded. WordPress makes smaller versions of it in the Media Library, and each panel downloads only the one that fits its screen: the narrowest that is as wide as the picture shows, or the widest there is. A panel takes only versions of %2$s or less, so an image with none is refused when it is added; save it at a lower quality. A panel that changes layout downloads the version for its new area. Videos and music are downloaded as they are, because WordPress makes no smaller versions of them.', 'waitcast' ),
+			size_format( Media::IMAGE_UPLOAD_BYTES ),
+			size_format( Media::IMAGE_BYTES )
+		)
+	);
+	?>
+</p>
 <p><?php esc_html_e( 'A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin\'s reach: Save then warns, and the page shows blank until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows "Tap to turn on the sound"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels.', 'waitcast' ); ?></p>
