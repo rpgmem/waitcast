@@ -542,7 +542,9 @@
 			},
 			end: function () {
 				return act( 'POST', '/release' ).then( function ( data ) {
-					if ( data ) {
+					// Inside the app the sign-in stays: the desk is released and
+					// the console offers the desks again.
+					if ( data && config.logout ) {
 						env.location.assign( config.logout );
 					}
 					return data;
@@ -556,7 +558,7 @@
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-desk' ) ) {
-				act( 'POST', '/desk', { desk: Number( target.getAttribute( 'data-wc-desk' ) ) } );
+				act( 'POST', '/desk', { desk: Number( target.getAttribute( 'data-wc-desk' ) ), app: !! config.app } );
 				return;
 			}
 			var action = actions[ target.getAttribute( 'data-wc-action' ) ];

@@ -56,15 +56,16 @@ final class Shortcode {
 	 * the app screen (#66).
 	 *
 	 * @param string $here Where sign-in and End shift return.
+	 * @param bool   $app  Whether it is drawn inside the installed app.
 	 */
-	public static function markup( string $here ): string {
+	public static function markup( string $here, bool $app = false ): string {
 		if ( ! is_user_logged_in() ) {
 			return self::message( __( 'Sign in to open the console.', 'waitcast' ), wp_login_url( $here ), __( 'Sign in', 'waitcast' ) );
 		}
 		if ( ! current_user_can( Roles::CALL ) ) {
 			return self::message( __( 'Your account cannot use the console. Ask a manager for the operator role.', 'waitcast' ) );
 		}
-		self::enqueue( $here );
+		self::enqueue( $here, $app );
 		ob_start();
 		require Plugin::dir() . 'templates/console.php';
 		return (string) ob_get_clean();
@@ -73,9 +74,16 @@ final class Shortcode {
 	/**
 	 * The console's stylesheet and script, and what the script needs.
 	 *
+	 * Inside the installed app, or with a session the app opened, End shift
+	 * only releases the desk and choosing one leaves the sign-in alone: the
+	 * app's own rule keeps the session, because the app holds more than the
+	 * console.
+	 *
 	 * @param string $here The page's address, where End shift returns.
+	 * @param bool   $app  Whether it is drawn inside the installed app.
 	 */
-	public static function enqueue( string $here ): void {
+	public static function enqueue( string $here, bool $app = false ): void {
+		$app = $app || Session::fromApp() || AppScreen::inApp();
 		wp_enqueue_style( self::HANDLE, Plugin::asset( 'css/console.css' ), array(), Plugin::assetVersion( 'css/console.css' ) );
 		// The follow QR (#40) of a ticket issued here.
 		Qr::register();
@@ -86,7 +94,8 @@ final class Shortcode {
 			array(
 				'root'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/console' ) ),
 				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'logout'   => wp_logout_url( $here ),
+				'logout'   => $app ? '' : wp_logout_url( $here ),
+				'app'      => $app,
 				'locale'   => str_replace( '_', '-', get_locale() ),
 				'timezone' => wp_timezone_string(),
 				'poll'     => 10,
