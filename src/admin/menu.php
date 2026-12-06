@@ -45,6 +45,8 @@ final class Menu {
 
 	public const LOCATIONS = 'locations';
 
+	public const CONSOLE = 'console';
+
 	public const DEVICES = 'devices';
 
 	public const CONTENT = 'content';
@@ -127,6 +129,13 @@ final class Menu {
 				'icon'  => 'building',
 				'cap'   => LocationsPage::CAPABILITY,
 				'page'  => LocationsPage::class,
+			),
+			self::CONSOLE   => array(
+				'group' => 'service',
+				'label' => __( 'Operator console', 'waitcast' ),
+				'icon'  => 'user',
+				'cap'   => ConsolePage::CAPABILITY,
+				'page'  => ConsolePage::class,
 			),
 			self::DEVICES   => array(
 				'group' => 'screens',

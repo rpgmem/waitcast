@@ -76,7 +76,7 @@ final class Documentation {
 			'console'      => array(
 				'title'  => __( 'The operator\'s console', 'waitcast' ),
 				'icon'   => 'users',
-				'screen' => '',
+				'screen' => Menu::CONSOLE,
 			),
 			'reports'      => array(
 				'title'  => __( 'Reports', 'waitcast' ),
