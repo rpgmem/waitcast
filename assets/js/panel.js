@@ -274,14 +274,14 @@
 		function stage( options ) {
 			var media = rootEl.querySelector( '[data-waitcast-media]' );
 			var list = region( 'playlist' );
-			var track = { title: false !== options.track_title, artist: false !== options.track_artist, album: !! options.track_album };
+			var track = { title: false !== options.track_title, artist: false !== options.track_artist, album: !! options.track_album, lead: !! options.now_playing };
 			if ( list && ! ( track.title || track.artist || track.album ) ) {
 				list.hidden = true;
 				list = null;
 			}
 			var dots = { media: false !== options.dots_media, posts: false !== options.dots_posts };
 			var same = stageSaid.dots && dots.media === stageSaid.dots.media && dots.posts === stageSaid.dots.posts &&
-				track.title === stageSaid.track.title && track.artist === stageSaid.track.artist && track.album === stageSaid.track.album;
+				track.title === stageSaid.track.title && track.artist === stageSaid.track.artist && track.album === stageSaid.track.album && track.lead === stageSaid.track.lead;
 			if ( media === stageSaid.media && list === stageSaid.playlist && same ) {
 				return;
 			}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Devices\Page;
+use WaitCast\Icons;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -82,6 +83,9 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 			}
 			foreach ( array( '{{ticket}}', '{{counter}}', '{{service}}', '{{name}}', '{{more}}', '{{location}}', 'data-waitcast-item', 'data-waitcast-list' ) as $token ) {
 				self::assertStringContainsString( $token, $match[1], $id . ' ' . $token );
+			}
+			foreach ( array( Icons::svg( 'music' ), 'data-waitcast-track="lead"', 'data-waitcast-track="name"' ) as $part ) {
+				self::assertStringContainsString( $part, $match[1], $id . ': the playlist carries its note, lead and name slot (#133)' );
 			}
 		}
 		self::assertSame( 1, preg_match( '#<template data-waitcast-layout="d">(.*?)</template>#s', $html, $content ) );

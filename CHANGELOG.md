@@ -65,3 +65,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Operator console section** (#127). WaitCast → Operator console lists where operators open the console (the Site PWA app screen, and each published page holding `[waitcast_console]`) with Copy and a QR code, the shortcode to copy, and the steps to set an operator up.
 - **Admin polish and the WaitCast mark** (#129). WordPress's menu and the page title show WaitCast's mark (a ticket under broadcast waves); the documentation gets Free Form Certificate's quick navigation (search, a tree by menu group); every section wears its menu icon and title; link buttons lose their underline and fields stay inside their cards.
 - **Getting started asks for operators and managers** (#131). A step on WaitCast → Documentation and the overview stays open until an account holds the "WaitCast - Operator" or "WaitCast - Manager" role, and points to the Operator console section, which says how to give it.
+- **A note and an optional "Now playing" on the panel's track** (#133). The playlist draws the music icon before the playing track; a panel switch, off by default, leads it with "Now playing:".
+
+### Fixed
+
+- **The console fits the app on a desktop** (#134). It stacks by its own width instead of the window's, so the Site PWA app frame no longer splits it into two cramped columns.

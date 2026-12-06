@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 21:03+0000\n"
+"POT-Creation-Date: 2026-12-06 21:19+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -99,7 +99,7 @@ msgid "Overview"
 msgstr "Visão geral"
 
 #: src/admin/documentation.php:57 src/admin/menu.php:114
-#: templates/admin/panel.php:131 templates/admin/tickets.php:45
+#: templates/admin/panel.php:132 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr "Senhas"
 
@@ -236,7 +236,7 @@ msgstr "Escolha um dos serviços deste local."
 msgid "Choose one of the listed calendars."
 msgstr "Escolha um dos calendários da lista."
 
-#: src/admin/location-structure.php:208 src/admin/panel-settings.php:188
+#: src/admin/location-structure.php:208 src/admin/panel-settings.php:189
 msgid "Choose one of the options."
 msgstr "Escolha uma das opções."
 
@@ -416,40 +416,40 @@ msgstr "Enviada. Os painéis a mostram em poucos segundos."
 msgid "The message left the panel."
 msgstr "A mensagem saiu do painel."
 
-#: src/admin/panel-settings.php:146
+#: src/admin/panel-settings.php:147
 msgid "A: the tickets in a strip beside the content"
 msgstr "A: as senhas numa faixa ao lado do conteúdo"
 
-#: src/admin/panel-settings.php:147
+#: src/admin/panel-settings.php:148
 msgid "B: a call takes the content's place for a moment"
 msgstr "B: a chamada ocupa o lugar do conteúdo por um momento"
 
-#: src/admin/panel-settings.php:148
+#: src/admin/panel-settings.php:149
 msgid "C: a call shows over the content"
 msgstr "C: a chamada aparece sobre o conteúdo"
 
-#: src/admin/panel-settings.php:149
+#: src/admin/panel-settings.php:150
 msgid "D: content only, no tickets"
 msgstr "D: só conteúdo, sem senhas"
 
 #. translators: %s: a layout's id, added by another plugin.
-#: src/admin/panel-settings.php:154
+#: src/admin/panel-settings.php:155
 #, php-format
 msgid "Layout \"%s\""
 msgstr "Layout \"%s\""
 
-#: src/admin/panel-settings.php:181 src/admin/panel-settings.php:182
+#: src/admin/panel-settings.php:182 src/admin/panel-settings.php:183
 msgid "Use a colour in the #rrggbb form."
 msgstr "Use uma cor no formato #rrggbb."
 
 #. translators: %d: the most next tickets a panel shows.
 #. translators: %d: the most times a call is repeated.
-#: src/admin/panel-settings.php:184 src/admin/panel-settings.php:186
+#: src/admin/panel-settings.php:185 src/admin/panel-settings.php:187
 #, php-format
 msgid "Use a whole number from 0 to %d."
 msgstr "Use um número inteiro de 0 a %d."
 
-#: src/admin/panel-settings.php:187
+#: src/admin/panel-settings.php:188
 msgid "Tick only queues of this panel's location."
 msgstr "Marque só filas do local deste painel."
 
@@ -1010,19 +1010,19 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
 
-#: src/panel/config.php:153 src/rest/content-controller.php:285
+#: src/panel/config.php:154 src/rest/content-controller.php:285
 #: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
 #. translators: %s: the lowest contrast ratio, such as 3:1.
-#: src/panel/config.php:175
+#: src/panel/config.php:176
 #, php-format
 msgid "The accent and the background must contrast at least %s:1. Pick a lighter or darker accent."
 msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha um destaque mais claro ou mais escuro."
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:310
+#: src/panel/config.php:312
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
@@ -2286,86 +2286,90 @@ msgid "The playing track's album"
 msgstr "O álbum da faixa tocando"
 
 #: templates/admin/panel.php:54
+msgid "\"Now playing\" before the track"
+msgstr "\"Tocando agora\" antes da faixa"
+
+#: templates/admin/panel.php:55
 msgid "Position dots on images, videos and web pages"
 msgstr "Bolinhas de posição em imagens, vídeos e páginas da web"
 
-#: templates/admin/panel.php:55
+#: templates/admin/panel.php:56
 msgid "Position dots on posts"
 msgstr "Bolinhas de posição nos posts"
 
 #. translators: 1: the panel's name, 2: its location.
-#: templates/admin/panel.php:64
+#: templates/admin/panel.php:65
 #, php-format
 msgid "%1$s · %2$s"
 msgstr "%1$s · %2$s"
 
-#: templates/admin/panel.php:68
+#: templates/admin/panel.php:69
 msgid "← All devices"
 msgstr "← Todos os aparelhos"
 
-#: templates/admin/panel.php:81 templates/admin/panel.php:84
+#: templates/admin/panel.php:82 templates/admin/panel.php:85
 msgid "Layout"
 msgstr "Layout"
 
-#: templates/admin/panel.php:94
+#: templates/admin/panel.php:95
 msgid "Orientation"
 msgstr "Orientação"
 
-#: templates/admin/panel.php:96
+#: templates/admin/panel.php:97
 msgid "Landscape"
 msgstr "Paisagem"
 
-#: templates/admin/panel.php:97
+#: templates/admin/panel.php:98
 msgid "Portrait"
 msgstr "Retrato"
 
-#: templates/admin/panel.php:106
+#: templates/admin/panel.php:107
 msgid "Colours"
 msgstr "Cores"
 
 #. translators: %s: the lowest contrast ratio, such as 3.
-#: templates/admin/panel.php:111
+#: templates/admin/panel.php:112
 #, php-format
 msgid "The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better."
 msgstr "A chamada é desenhada na cor de destaque sobre o fundo, então as duas precisam de contraste de pelo menos %s:1. O texto sobre cada uma é preto ou branco, o que ficar mais legível."
 
-#: templates/admin/panel.php:116
+#: templates/admin/panel.php:117
 msgid "Accent"
 msgstr "Destaque"
 
-#: templates/admin/panel.php:120
+#: templates/admin/panel.php:121
 msgid "Background"
 msgstr "Fundo"
 
-#: templates/admin/panel.php:135
+#: templates/admin/panel.php:136
 msgid "Next tickets shown"
 msgstr "Próximas senhas exibidas"
 
-#: templates/admin/panel.php:140
+#: templates/admin/panel.php:141
 msgid "Times a call is repeated"
 msgstr "Vezes que uma chamada se repete"
 
-#: templates/admin/panel.php:145
+#: templates/admin/panel.php:146
 msgid "Names on the call"
 msgstr "Nomes na chamada"
 
-#: templates/admin/panel.php:155
+#: templates/admin/panel.php:156
 msgid "Queues shown"
 msgstr "Filas exibidas"
 
-#: templates/admin/panel.php:156
+#: templates/admin/panel.php:157
 msgid "With none ticked, the panel shows every queue of its location."
 msgstr "Sem nenhuma marcada, o painel mostra todas as filas do local."
 
-#: templates/admin/panel.php:158
+#: templates/admin/panel.php:159
 msgid "This location has no queue yet."
 msgstr "Este local ainda não tem fila."
 
-#: templates/admin/panel.php:175 templates/admin/panel.php:178
+#: templates/admin/panel.php:176 templates/admin/panel.php:179
 msgid "On the screen"
 msgstr "Na tela"
 
-#: templates/admin/panel.php:189
+#: templates/admin/panel.php:190
 msgid "Save panel"
 msgstr "Salvar painel"
 
@@ -2896,8 +2900,8 @@ msgid "A device that has not reached the site for the days set in WaitCast → D
 msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Aparelhos e emissão (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
 
 #: templates/docs/devices.php:36
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
-msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
 
 #: templates/docs/devices.php:37
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
@@ -3233,6 +3237,10 @@ msgstr "Leia no celular"
 #: templates/panel/part-post.php:27
 msgid "Point the camera at the code"
 msgstr "Aponte a câmera para o código"
+
+#: templates/panel/part-stage.php:26
+msgid "Now playing:"
+msgstr "Tocando agora:"
 
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."

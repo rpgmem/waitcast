@@ -122,12 +122,18 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertTrue( $odd['dots_media'], 'The dots are on by default (#119).' );
 		self::assertTrue( $odd['dots_posts'] );
 		self::assertSame( array( true, true, false ), array( $odd['track_title'], $odd['track_artist'], $odd['track_album'] ), 'The track\'s name and artist show, the album does not (#121).' );
+		self::assertFalse( $odd['now_playing'], '"Now playing" is off by default (#133).' );
 		self::assertSame( array( 3 ), $odd['queues'] );
 
 		$saved = Config::save( $this->panel, array( 'layout' => 'c', 'orientation' => 'portrait', 'accent' => '#FFFFFF', 'background' => '#1D4F9C', 'next_count' => 0, 'repeat' => 2, 'names' => 'show', 'clock' => false, 'dots_posts' => false, 'queues' => array( $this->queue ), 'unknown' => 1 ) );
 		self::assertIsArray( $saved );
 		self::assertFalse( $saved['dots_posts'] );
 		self::assertTrue( $saved['dots_media'] );
+		$lead = Config::save( $this->panel, array( 'now_playing' => true ) );
+		self::assertIsArray( $lead );
+		self::assertTrue( $lead['now_playing'] );
+		self::assertSame( 'c', $lead['layout'], 'A partial save keeps the rest.' );
+		$saved['now_playing'] = true;
 		self::assertSame( '#ffffff', $saved['accent'] );
 		self::assertSame( 'portrait', $saved['orientation'] );
 		self::assertArrayNotHasKey( 'unknown', $saved );
@@ -150,6 +156,7 @@ final class PanelTest extends WP_UnitTestCase {
 			array( 'repeat' => 'twice' ),
 			array( 'dots_media' => 'no' ),
 			array( 'track_album' => 1 ),
+			array( 'now_playing' => 'on' ),
 			array( 'logo' => 'yes' ),
 			array( 'queues' => array( 999999 ) ),
 			array( 'queues' => 'all' ),

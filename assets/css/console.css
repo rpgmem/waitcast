@@ -28,6 +28,7 @@
 	box-sizing: border-box;
 	padding: 16px;
 	border-radius: var(--wc-c-radius);
+	container: wc-console / inline-size;
 	background: var(--wc-c-bg);
 	color: var(--wc-c-ink);
 	font-family: var(--wc-c-font);
@@ -557,9 +558,14 @@
 	font-weight: 600;
 }
 
-/* A narrow screen stacks the side column under the main one. */
+/*
+ * A narrow console stacks the side column under the main one. It asks its
+ * own width, never the window's: the Site PWA app frame keeps a phone's
+ * width on a wide screen, where a window query would split two cramped
+ * columns (#134).
+ */
 
-@media (max-width: 900px) {
+@container wc-console (max-width: 880px) {
 
 	.wc-console-body {
 		grid-template-columns: minmax(0, 1fr);
