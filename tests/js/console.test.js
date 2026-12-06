@@ -24,6 +24,7 @@ const STRINGS = {
 	issued: 'Ticket %s issued.',
 	failed: 'The site did not answer.',
 	signedOut: 'Your session has ended.',
+	notifyTitle: 'Ticket %s is waiting',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', logout: 'https://example.test/logout', locale: 'pt-BR', timezone: 'UTC', poll: 10, strings: STRINGS };
@@ -427,6 +428,89 @@ describe( 'boot', () => {
 		document.dispatchEvent( new Event( 'visibilitychange' ) );
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
+		vi.useRealTimers();
+	} );
+} );
+
+describe( 'notification out of sight (#74)', () => {
+	function withDevice( hidden, answers ) {
+		const device = { notify: vi.fn( () => Promise.resolve( { ok: true } ) ), supports: vi.fn( () => true ) };
+		fetch = vi.fn( () => answers.shift() );
+		app = createConsole( { root, config: CONFIG, fetch, now: () => clock, location, device, hidden: () => hidden } );
+		return device;
+	}
+
+	it( 'tells an operator out of sight that a ticket reached an empty queue', async () => {
+		const device = withDevice( true, [ reply( 200, state( { next: null, queue: [] } ) ), reply( 200, state() ) ] );
+		await app.refresh();
+		expect( device.notify ).not.toHaveBeenCalled();
+		await app.refresh();
+		expect( device.notify ).toHaveBeenCalledWith( { title: 'Ticket G004 is waiting', body: 'Enrolment', tag: 'waitcast-console', url: location.href } );
+		expect( JSON.stringify( device.notify.mock.calls ) ).not.toContain( 'Maria' );
+	} );
+
+	it( 'stays quiet while visible, while serving, when the queue had a ticket, and on the first answer', async () => {
+		let device = withDevice( false, [ reply( 200, state( { next: null } ) ), reply( 200, state() ) ] );
+		await app.refresh();
+		await app.refresh();
+		expect( device.notify ).not.toHaveBeenCalled();
+
+		device = withDevice( true, [ reply( 200, state( { next: null } ) ), reply( 200, state( { serving: ticket( { id: 9, called_at: NOW } ) } ) ) ] );
+		await app.refresh();
+		await app.refresh();
+		expect( device.notify ).not.toHaveBeenCalled();
+
+		device = withDevice( true, [ reply( 200, state() ), reply( 200, state( { next: ticket( { id: 10, code: 'G005' } ) } ) ) ] );
+		await app.refresh();
+		await app.refresh();
+		expect( device.notify ).not.toHaveBeenCalled();
+
+		device = withDevice( true, [ reply( 200, state( { desk: null, next: null } ) ), reply( 200, state() ) ] );
+		await app.refresh();
+		await app.refresh();
+		expect( device.notify ).not.toHaveBeenCalled();
+	} );
+
+	it( 'does nothing without the device library or after a failed answer', async () => {
+		fetch = vi.fn().mockReturnValueOnce( reply( 200, state( { next: null } ) ) ).mockReturnValueOnce( reply( 500, { message: 'x' } ) ).mockReturnValue( reply( 200, state() ) );
+		app = createConsole( { root, config: CONFIG, fetch, now: () => clock, location, device: { notify: 'no' }, hidden: () => true } );
+		await app.refresh();
+		await app.refresh();
+		await app.refresh();
+		expect( app.notifies() ).toBe( false );
+	} );
+
+	it( 'says whether it can notify: the library supports it and a desk is held', async () => {
+		const device = withDevice( true, [ reply( 200, state( { desk: null } ) ), reply( 200, state() ) ] );
+		expect( app.notifies() ).toBe( false );
+		await app.refresh();
+		expect( app.notifies() ).toBe( false );
+		await app.refresh();
+		expect( app.notifies() ).toBe( true );
+		device.supports.mockReturnValue( false );
+		expect( app.notifies() ).toBe( false );
+	} );
+
+	it( 'keeps asking out of sight, every 30 s, only when it can notify', async () => {
+		vi.useFakeTimers();
+		const win = {
+			document,
+			location,
+			waitcastConsole: { ...CONFIG, poll: 5 },
+			fetch: vi.fn( () => reply( 200, state() ) ),
+			setInterval: ( fn, ms ) => setInterval( fn, ms ),
+			SitePwa: { notify: vi.fn(), supports: () => true },
+		};
+		Object.defineProperty( document, 'hidden', { configurable: true, get: () => true } );
+		boot( win );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+		await vi.advanceTimersByTimeAsync( 30000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		win.SitePwa = null;
+		await vi.advanceTimersByTimeAsync( 30000 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+		delete document.hidden;
 		vi.useRealTimers();
 	} );
 } );
