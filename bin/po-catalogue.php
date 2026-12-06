@@ -81,8 +81,10 @@ final class PoCatalogue {
 				$fields[ $field ] = ( $fields[ $field ] ?? '' ) . stripcslashes( $m[2] );
 				continue;
 			}
+			// A continuation line extends the field its entry opened: $field is
+			// only set beside $fields[ $field ], and both reset together.
 			if ( null !== $field && 1 === preg_match( '/^"(.*)"$/s', $trimmed, $m ) ) {
-				$fields[ $field ] = ( $fields[ $field ] ?? '' ) . stripcslashes( $m[1] );
+				$fields[ $field ] .= stripcslashes( $m[1] );
 			}
 		}
 		self::push( $entries, $fields, $fuzzy );
