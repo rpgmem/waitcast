@@ -54,6 +54,11 @@ final class Plugin {
 		// "loaded too early" notice since WordPress 6.7; default priority.
 		add_action( 'init', array( self::class, 'loadTextdomain' ) );
 
+		// Activation creates the tables; the migrator catches an update,
+		// which runs no activation hook.
+		register_activation_hook( $file, array( Database\Migrator::class, 'install' ) );
+		Database\Migrator::register();
+
 		// Not behind is_admin(): WordPress also scans for updates from cron.
 		Update\GithubUpdater::register();
 	}

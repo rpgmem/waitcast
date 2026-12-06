@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 00:25+0000\n"
+"POT-Creation-Date: 2026-12-06 01:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,6 +16,24 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+
+#: src/database/table-repository.php:157 src/model/desks.php:106
+msgid "The record no longer exists."
+msgstr ""
+
+#. translators: %s: the column's name, such as "prefix_general".
+#: src/database/table-repository.php:335
+#, php-format
+msgid "The value of %s is not valid."
+msgstr ""
+
+#: src/database/table-repository.php:344
+msgid "The record could not be saved."
+msgstr ""
+
+#: src/model/queues.php:63
+msgid "Move the services of this queue to another queue before deleting it."
+msgstr ""
 
 #: src/update/github-updater.php:326
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."

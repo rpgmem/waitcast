@@ -23,7 +23,9 @@ final class UninstallTest extends TestCase {
 	 *
 	 * @var array<string, string|list<string>>
 	 */
-	private const KNOWN = array();
+	private const KNOWN = array(
+		'self::REVISION_OPTION' => \WaitCast\Database\Migrator::REVISION_OPTION,
+	);
 
 	public function test_every_known_option_is_deleted(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
@@ -38,6 +40,14 @@ final class UninstallTest extends TestCase {
 	public function test_the_update_cache_is_deleted(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
 		self::assertStringContainsString( "delete_site_transient( '" . \WaitCast\Update\GithubUpdater::CACHE_KEY . "' )", $uninstall );
+	}
+
+	public function test_every_table_is_dropped(): void {
+		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
+		self::assertSame( 1, preg_match( '/\$waitcast_tables\s*=\s*array\(([^)]*)\)/', $uninstall, $list ), 'uninstall.php lists no tables.' );
+		preg_match_all( "/'([a-z_]+)'/", $list[1], $names );
+		self::assertSame( \WaitCast\Database\Schema::ALL, $names[1], 'uninstall.php must drop exactly the tables Schema declares.' );
+		self::assertStringContainsString( 'DROP TABLE IF EXISTS %i', $uninstall );
 	}
 
 	public function test_no_option_is_written_outside_the_known_list(): void {
