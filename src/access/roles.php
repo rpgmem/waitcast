@@ -39,6 +39,11 @@ final class Roles {
 	 */
 	public const MANAGE_CONTENT = 'waitcast_manage_content';
 
+	/**
+	 * Read the consolidated figures and download them as CSV (#42).
+	 */
+	public const VIEW_REPORTS = 'waitcast_view_reports';
+
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
 
@@ -47,7 +52,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 2;
+	public const REVISION = 3;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -71,7 +76,7 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS );
 	}
 
 	/**
@@ -87,7 +92,7 @@ final class Roles {
 			),
 			self::MANAGER  => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT ),
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS ),
 			),
 		);
 	}
