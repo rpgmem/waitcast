@@ -31,9 +31,9 @@ use WaitCast\Settings;
 final class SettingsPage {
 
 	/**
-	 * The screen's slug, and the Settings API group its form posts.
+	 * The Settings API group the form posts.
 	 */
-	public const SLUG = 'waitcast';
+	public const GROUP = 'waitcast';
 
 	/**
 	 * The capability the screen and its save require.
@@ -41,45 +41,23 @@ final class SettingsPage {
 	public const CAPABILITY = 'manage_options';
 
 	/**
-	 * The screen's tabs (#92), each a page of its own at `&tab=`, as Free
-	 * Form Certificate's settings are: a form tab posts only its own fields,
-	 * and {@see self::sanitize()} keeps every other stored value.
+	 * The settings' sections of the WaitCast page (#92, #125): a form section
+	 * posts only its own fields, and {@see self::sanitize()} keeps every other
+	 * stored value.
 	 */
-	public const TAB_DEVICES = 'devices';
+	public const TAB_DEVICES = Menu::ISSUING;
 
-	public const TAB_PANELS = 'panels';
+	public const TAB_PANELS = Menu::PANELS;
 
-	public const TAB_KEY = 'key';
+	public const TAB_KEY = Menu::KEY;
 
 	/**
-	 * The screen's hook suffix, as `add_submenu_page()` answered it: the
-	 * assets load on it alone.
-	 *
-	 * @var string
-	 */
-	private static string $hook = '';
-
-	/**
-	 * Hook the menu entry on `admin_menu` at 12, after {@see ContentPage}
-	 * adds the WaitCast menu (10) and the screens that join it (11), and
-	 * before Documentation (13), so the menu ends with Settings, then
-	 * Documentation (#64). The setting goes on
-	 * `admin_init`, where `options.php` looks for it when the form posts, and
-	 * the assets on `admin_enqueue_scripts`, both at the default priority:
-	 * nothing there depends on another plugin's order.
+	 * Register the setting on `admin_init`, where `options.php` looks for it
+	 * when the form posts, at the default priority: nothing there depends on
+	 * another plugin's order.
 	 */
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 12 );
 		add_action( 'admin_init', array( self::class, 'registerSetting' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add WaitCast → Settings (#64), beside the plugin's other screens.
-	 */
-	public static function menu(): void {
-		$hook       = add_submenu_page( ContentPage::SLUG, __( 'WaitCast settings', 'waitcast' ), __( 'Settings', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
-		self::$hook = is_string( $hook ) ? $hook : '';
 	}
 
 	/**
@@ -87,7 +65,7 @@ final class SettingsPage {
 	 */
 	public static function registerSetting(): void {
 		register_setting(
-			self::SLUG,
+			self::GROUP,
 			Settings::OPTION,
 			array(
 				'type'              => 'object',
@@ -151,16 +129,11 @@ final class SettingsPage {
 	}
 
 	/**
-	 * The screen's stylesheet and script, on this screen only.
-	 *
-	 * @param string $hook The screen's hook suffix.
+	 * The key's script, and on Panels the Media Library for the default post
+	 * image; {@see Menu::enqueue()} calls it on these sections only.
 	 */
-	public static function enqueue( string $hook ): void {
-		if ( '' === self::$hook || self::$hook !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
-		if ( self::TAB_PANELS === self::tab( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which tab is shown; nothing is written.
+	public static function enqueue(): void {
+		if ( self::TAB_PANELS === Menu::current() ) {
 			// The default post image's picker (#106) needs the Media Library.
 			wp_enqueue_media();
 			wp_enqueue_script( 'waitcast-admin-post-image', Plugin::asset( 'js/admin-post-image.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-post-image.js' ), true );
@@ -181,36 +154,24 @@ final class SettingsPage {
 	}
 
 	/**
-	 * The tabs in menu order: label, icon, and whether the tab is a form
+	 * The settings' sections in menu order, each saying whether it is a form
 	 * whose Save the side column prints.
 	 *
-	 * @return array<string, array{label: string, icon: string, form: bool}>
+	 * @return array<string, bool>
 	 */
 	public static function tabs(): array {
 		return array(
-			self::TAB_DEVICES => array(
-				'label' => __( 'Devices and issuing', 'waitcast' ),
-				'icon'  => 'gauge',
-				'form'  => true,
-			),
-			self::TAB_PANELS  => array(
-				'label' => __( 'Panels', 'waitcast' ),
-				'icon'  => 'monitor',
-				'form'  => true,
-			),
-			self::TAB_KEY     => array(
-				'label' => __( 'Encryption key', 'waitcast' ),
-				'icon'  => 'encryption',
-				'form'  => false,
-			),
+			self::TAB_DEVICES => true,
+			self::TAB_PANELS  => true,
+			self::TAB_KEY     => false,
 		);
 	}
 
 	/**
-	 * The tab a request asks for, the first one when it names none or one
-	 * that does not exist.
+	 * The settings' section a request asks for, the first one when it names
+	 * none or one that does not exist.
 	 *
-	 * @param mixed $requested The `tab` query argument.
+	 * @param mixed $requested The section.
 	 */
 	public static function tab( mixed $requested ): string {
 		$tab = is_string( $requested ) ? sanitize_key( $requested ) : '';
@@ -218,18 +179,12 @@ final class SettingsPage {
 	}
 
 	/**
-	 * A tab's address.
+	 * A settings' section's address.
 	 *
-	 * @param string $tab The tab.
+	 * @param string $tab The section.
 	 */
 	public static function url( string $tab ): string {
-		return add_query_arg(
-			array(
-				'page' => self::SLUG,
-				'tab'  => $tab,
-			),
-			admin_url( 'admin.php' )
-		);
+		return Menu::url( $tab );
 	}
 
 	/**
@@ -239,7 +194,7 @@ final class SettingsPage {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to change these settings.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
-		$tab      = self::tab( sanitize_text_field( wp_unslash( $_GET['tab'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which tab to show; nothing is written.
+		$tab      = self::tab( Menu::current() );
 		$settings = Settings::all();
 		$status   = Encryption::keyStatus();
 		require Plugin::dir() . 'templates/admin/settings.php';

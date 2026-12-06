@@ -11,6 +11,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Icons;
 use WaitCast\Reports\Report;
@@ -44,14 +45,15 @@ $waitcast_figures = static function ( array $figures ): void {
 	echo '<td class="wc-reports-number">' . esc_html( ReportsPage::duration( $figures['service_time'] ) ) . '</td>';
 };
 ?>
-<div class="wrap waitcast-admin wc-reports">
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-reports">
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'chart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Reports', 'waitcast' ); ?></span>
-	</h1>
+	</h2>
 
 	<form class="wc-admin-card wc-reports-filter" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
-		<input type="hidden" name="page" value="<?php echo esc_attr( ReportsPage::SLUG ); ?>">
+		<input type="hidden" name="page" value="<?php echo esc_attr( Menu::SLUG ); ?>">
+		<input type="hidden" name="section" value="<?php echo esc_attr( Menu::REPORTS ); ?>">
 		<h2>
 			<?php echo $waitcast_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Filter', 'waitcast' ); ?></span>

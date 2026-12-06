@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\ContentPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Locations;
@@ -273,7 +273,8 @@ final class ReportsTest extends WP_UnitTestCase {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a fixture written past the model on purpose.
 		$wpdb->update( Schema::table( Schema::LOCATIONS ), array( 'name' => '<b>Reception</b>' ), array( 'id' => $this->location ) );
 		$_GET = array(
-			'page'  => ReportsPage::SLUG,
+			'page'    => Menu::SLUG,
+			'section' => Menu::REPORTS,
 			'from'  => '2026-11-01',
 			'to'    => '2026-11-30',
 			'group' => Report::GROUP_SERVICE,
@@ -303,19 +304,4 @@ final class ReportsTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( '<table', $html );
 	}
 
-	public function test_the_entry_joins_the_waitcast_menu_and_its_style_loads_there_only(): void {
-		global $submenu;
-		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
-		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
-		ReportsPage::menu();
-		$entry = array_values( array_filter( $submenu[ ContentPage::SLUG ], static fn( array $item ): bool => ReportsPage::SLUG === $item[2] ) );
-		self::assertCount( 1, $entry );
-		self::assertSame( Roles::VIEW_REPORTS, $entry[0][1] );
-
-		wp_styles()->queue = array();
-		ReportsPage::enqueue( 'toplevel_page_' . ContentPage::SLUG );
-		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
-		ReportsPage::enqueue( get_plugin_page_hookname( ReportsPage::SLUG, ContentPage::SLUG ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-	}
 }

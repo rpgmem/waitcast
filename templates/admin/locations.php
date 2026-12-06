@@ -29,11 +29,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_name = 'add_location' === ( $old['waitcast_action'] ?? '' ) && is_string( $old['name'] ?? null ) ? $old['name'] : '';
 ?>
-<div class="wrap waitcast-admin wc-locations">
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-locations">
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'building' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Locations', 'waitcast' ); ?></span>
-	</h1>
+	</h2>
 
 	<?php require __DIR__ . '/partials/notices.php'; ?>
 

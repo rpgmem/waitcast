@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Admin\Menu;
+use WaitCast\Content\Posts;
+use WP_UnitTestCase;
+
+/**
+ * The WaitCast page (#125): one entry in WordPress's menu, its sections in a
+ * menu of its own, each gated by its capability, and each section's assets
+ * and forms on that section only.
+ *
+ * @covers \WaitCast\Admin\Menu
+ */
+final class MenuTest extends WP_UnitTestCase {
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		$_GET               = array();
+		wp_styles()->queue  = array();
+		wp_scripts()->queue = array();
+		global $menu, $submenu;
+		$menu    = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the tests read the menu these calls build.
+		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the tests read the menu these calls build.
+	}
+
+	public function tear_down(): void {
+		$_GET = array();
+		parent::tear_down();
+	}
+
+	private function user( string $role ): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+	}
+
+	private function page(): string {
+		ob_start();
+		Menu::render();
+		return (string) ob_get_clean();
+	}
+
+	public function test_the_hooks_are_registered(): void {
+		Menu::register();
+		self::assertSame( 10, has_action( 'admin_menu', array( Menu::class, 'menu' ) ) );
+		self::assertSame( 10, has_action( 'admin_enqueue_scripts', array( Menu::class, 'enqueue' ) ) );
+		self::assertSame( 10, has_action( 'admin_enqueue_scripts', array( Menu::class, 'chrome' ) ) );
+	}
+
+	public function test_one_entry_with_no_submenu_opened_by_the_first_section_the_user_may_see(): void {
+		global $menu, $submenu;
+		$this->user( 'administrator' );
+		Menu::menu();
+		$entries = array_values( array_filter( $menu, static fn( array $item ): bool => Menu::SLUG === $item[2] ) );
+		self::assertCount( 1, $entries );
+		self::assertSame( Roles::VIEW_REPORTS, $entries[0][1], 'Overview comes first.' );
+		self::assertSame( 'none', $entries[0][6], 'The mark is painted by admin-chrome.css.' );
+		self::assertArrayNotHasKey( Menu::SLUG, $submenu );
+		self::assertNotFalse( has_action( 'load-' . Menu::HOOK, array( Menu::class, 'load' ) ) );
+	}
+
+	public function test_an_operator_has_no_entry_and_a_manager_no_settings(): void {
+		global $menu;
+		$this->user( Roles::OPERATOR );
+		self::assertSame( array(), Menu::allowed() );
+		self::assertSame( '', Menu::current() );
+		Menu::menu();
+		self::assertSame( array(), $menu );
+
+		$this->user( Roles::MANAGER );
+		$allowed = Menu::allowed();
+		foreach ( array( Menu::LOCATIONS, Menu::DEVICES, Menu::CONTENT, Menu::MESSAGES, Menu::DOCS ) as $section ) {
+			self::assertContains( $section, $allowed, $section );
+		}
+		foreach ( array( Menu::ISSUING, Menu::PANELS, Menu::KEY ) as $section ) {
+			self::assertNotContains( $section, $allowed, $section );
+		}
+	}
+
+	public function test_a_section_the_user_may_not_open_falls_back_to_the_first_one(): void {
+		$this->user( Roles::MANAGER );
+		$_GET['section'] = Menu::KEY;
+		self::assertSame( Menu::allowed()[0], Menu::current() );
+		$_GET['section'] = 'nope';
+		self::assertSame( Menu::allowed()[0], Menu::current() );
+		$_GET['section'] = Menu::CONTENT;
+		self::assertSame( Menu::CONTENT, Menu::current() );
+	}
+
+	public function test_a_section_address_names_the_page_and_the_section(): void {
+		$url = Menu::url( Menu::DEVICES, array( 'panel' => 7 ) );
+		self::assertStringContainsString( 'admin.php?page=' . Menu::SLUG . '&section=' . Menu::DEVICES . '&panel=7', $url );
+	}
+
+	public function test_the_menu_groups_the_sections_and_marks_the_open_one(): void {
+		$this->user( 'administrator' );
+		$_GET['section'] = Menu::PANELS;
+		$html            = $this->page();
+
+		foreach ( Menu::groups() as $title ) {
+			self::assertStringContainsString( '<p class="wc-admin-menu-group">' . esc_html( $title ) . '</p>', $html );
+		}
+		foreach ( array_keys( Menu::sections() ) as $section ) {
+			self::assertStringContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
+		}
+		self::assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
+		self::assertMatchesRegularExpression( '/section=panels" class="is-current" aria-current="page">/', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[panel_names]"', $html, 'The open section prints beside the menu.' );
+	}
+
+	public function test_a_manager_sees_only_the_groups_with_sections(): void {
+		$this->user( Roles::MANAGER );
+		$html = $this->page();
+		self::assertStringNotContainsString( 'section=' . Menu::KEY . '"', $html );
+		self::assertStringContainsString( 'section=' . Menu::DOCS . '"', $html, 'Documentation keeps the Settings group.' );
+	}
+
+	public function test_nobody_with_no_section_is_refused(): void {
+		$this->user( Roles::OPERATOR );
+		$this->expectException( \WPDieException::class );
+		Menu::render();
+	}
+
+	public function test_the_assets_load_on_the_page_only_with_the_open_sections_own(): void {
+		$this->user( 'administrator' );
+		Menu::enqueue( 'index.php' );
+		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
+
+		$_GET['section'] = Menu::OVERVIEW;
+		Menu::enqueue( Menu::HOOK );
+		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
+		self::assertFalse( wp_script_is( 'waitcast-admin-content' ) );
+		self::assertFalse( wp_script_is( 'waitcast-admin-devices' ) );
+
+		$_GET['section'] = Menu::CONTENT;
+		Menu::enqueue( Menu::HOOK );
+		self::assertTrue( wp_script_is( 'waitcast-admin-content' ) );
+		self::assertTrue( wp_script_is( 'media-editor' ), 'The Media Library picker loads with it.' );
+		self::assertStringContainsString( 'var waitcastContent = ', (string) wp_scripts()->get_data( 'waitcast-admin-content', 'data' ) );
+
+		$_GET['section'] = Menu::DEVICES;
+		Menu::enqueue( Menu::HOOK );
+		self::assertTrue( wp_script_is( 'waitcast-admin-devices' ) );
+
+		$_GET['section'] = Menu::ISSUING;
+		Menu::enqueue( Menu::HOOK );
+		self::assertTrue( wp_script_is( 'waitcast-admin-key' ) );
+		self::assertStringContainsString( '"constant":"WAITCAST_ENCRYPTION_KEY"', (string) wp_scripts()->get_data( 'waitcast-admin-key', 'data' ) );
+		self::assertFalse( wp_script_is( 'waitcast-admin-post-image' ) );
+
+		$_GET['section'] = Menu::PANELS;
+		Menu::enqueue( Menu::HOOK );
+		self::assertTrue( wp_script_is( 'waitcast-admin-post-image' ) );
+		// The floor WordPress escapes the slashes and the latest does not, so read the value.
+		self::assertSame( 1, preg_match( '/waitcastPostImage = (\{.*\});/', (string) wp_scripts()->get_data( 'waitcast-admin-post-image', 'data' ), $config ) );
+		self::assertSame( array( 'builtin' => Posts::builtInUrl() ), json_decode( $config[1], true ) );
+	}
+
+	public function test_the_menu_mark_loads_on_every_admin_screen(): void {
+		Menu::chrome();
+		self::assertTrue( wp_style_is( 'waitcast-admin-chrome' ) );
+		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/css/admin-chrome.css' );
+		self::assertStringContainsString( '#toplevel_page_' . Menu::SLUG . ' div.wp-menu-image::before', $css );
+		self::assertTrue( is_file( dirname( __DIR__, 2 ) . '/assets/css/admin-chrome.min.css' ) );
+	}
+
+	public function test_load_runs_the_open_sections_forms_only(): void {
+		$this->user( 'administrator' );
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST                     = array( 'waitcast_action' => 'pair' );
+
+		// Overview has no forms, so a post there runs nothing.
+		$_GET['section'] = Menu::OVERVIEW;
+		Menu::load();
+
+		// Devices checks its nonce first, which this post lacks.
+		$_GET['section'] = Menu::DEVICES;
+		try {
+			Menu::load();
+			self::fail( 'The devices section did not check its nonce.' );
+		} catch ( \WPDieException $e ) {
+			self::assertNotSame( '', $e->getMessage() );
+		} finally {
+			$_SERVER['REQUEST_METHOD'] = 'GET';
+			$_POST                     = array();
+		}
+	}
+}

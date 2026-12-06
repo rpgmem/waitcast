@@ -29,86 +29,17 @@ use WaitCast\Privacy\Encryption;
  */
 final class Documentation {
 
-	public const SLUG = 'waitcast-documentation';
-
 	/**
 	 * The WaitCast menu's own capability, so whoever sees the menu reads it.
 	 */
 	public const CAPABILITY = Roles::MANAGE_CONTENT;
 
 	/**
-	 * Hook the entry on `admin_menu` at 13, after the screens that join the
-	 * menu at 11 and Settings at 12, so it is the menu's last entry; the
-	 * stylesheet on `admin_enqueue_scripts`.
-	 */
-	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 13 );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add WaitCast → Documentation.
-	 */
-	public static function menu(): void {
-		add_submenu_page( ContentPage::SLUG, __( 'Documentation', 'waitcast' ), __( 'Documentation', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
-	}
-
-	/**
-	 * The admin stylesheet, on this screen only.
+	 * The topics, in reading order: id => title, icon, the section of the
+	 * WaitCast page it documents ('' for a topic of its own) and the other
+	 * sections it also covers.
 	 *
-	 * @param string $hook The screen's hook suffix.
-	 */
-	public static function enqueue( string $hook ): void {
-		if ( get_plugin_page_hookname( self::SLUG, ContentPage::SLUG ) !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
-	}
-
-	/**
-	 * The screens the documentation describes, slug => address and the
-	 * capability that opens it.
-	 *
-	 * @return array<string, array{url: string, capability: string}>
-	 */
-	public static function screens(): array {
-		return array(
-			OverviewPage::SLUG  => array(
-				'url'        => OverviewPage::url(),
-				'capability' => OverviewPage::CAPABILITY,
-			),
-			LocationsPage::SLUG => array(
-				'url'        => LocationsPage::url(),
-				'capability' => LocationsPage::CAPABILITY,
-			),
-			DevicesPage::SLUG   => array(
-				'url'        => DevicesPage::url(),
-				'capability' => DevicesPage::CAPABILITY,
-			),
-			ContentPage::SLUG   => array(
-				'url'        => admin_url( 'admin.php?page=' . ContentPage::SLUG ),
-				'capability' => ContentPage::CAPABILITY,
-			),
-			ReportsPage::SLUG   => array(
-				'url'        => admin_url( 'admin.php?page=' . ReportsPage::SLUG ),
-				'capability' => ReportsPage::CAPABILITY,
-			),
-			TicketsPage::SLUG   => array(
-				'url'        => admin_url( 'admin.php?page=' . TicketsPage::SLUG ),
-				'capability' => TicketsPage::CAPABILITY,
-			),
-			SettingsPage::SLUG  => array(
-				'url'        => admin_url( 'admin.php?page=' . SettingsPage::SLUG ),
-				'capability' => SettingsPage::CAPABILITY,
-			),
-		);
-	}
-
-	/**
-	 * The topics, in reading order: id => title, icon, and the screen it
-	 * documents ('' for a topic of its own).
-	 *
-	 * @return array<string, array{title: string, icon: string, screen: string}>
+	 * @return array<string, array{title: string, icon: string, screen: string, also?: list<string>}>
 	 */
 	public static function topics(): array {
 		return array(
@@ -120,22 +51,27 @@ final class Documentation {
 			'overview'     => array(
 				'title'  => __( 'Overview', 'waitcast' ),
 				'icon'   => 'logo',
-				'screen' => OverviewPage::SLUG,
+				'screen' => Menu::OVERVIEW,
 			),
 			'locations'    => array(
 				'title'  => __( 'Locations, queues and desks', 'waitcast' ),
 				'icon'   => 'map-pin',
-				'screen' => LocationsPage::SLUG,
+				'screen' => Menu::LOCATIONS,
 			),
 			'devices'      => array(
 				'title'  => __( 'Devices and panels', 'waitcast' ),
 				'icon'   => 'monitor',
-				'screen' => DevicesPage::SLUG,
+				'screen' => Menu::DEVICES,
 			),
 			'content'      => array(
 				'title'  => __( 'Content', 'waitcast' ),
 				'icon'   => 'logo',
-				'screen' => ContentPage::SLUG,
+				'screen' => Menu::CONTENT,
+			),
+			'messages'     => array(
+				'title'  => __( 'Message on panels', 'waitcast' ),
+				'icon'   => 'megaphone',
+				'screen' => Menu::MESSAGES,
 			),
 			'console'      => array(
 				'title'  => __( 'The operator\'s console', 'waitcast' ),
@@ -145,17 +81,18 @@ final class Documentation {
 			'reports'      => array(
 				'title'  => __( 'Reports', 'waitcast' ),
 				'icon'   => 'chart',
-				'screen' => ReportsPage::SLUG,
+				'screen' => Menu::REPORTS,
 			),
 			'tickets'      => array(
 				'title'  => __( 'Tickets', 'waitcast' ),
 				'icon'   => 'ticket',
-				'screen' => TicketsPage::SLUG,
+				'screen' => Menu::TICKETS,
 			),
 			'settings'     => array(
 				'title'  => __( 'Settings', 'waitcast' ),
 				'icon'   => 'settings',
-				'screen' => SettingsPage::SLUG,
+				'screen' => Menu::ISSUING,
+				'also'   => array( Menu::PANELS, Menu::KEY ),
 			),
 			'privacy'      => array(
 				'title'  => __( 'Privacy', 'waitcast' ),
@@ -191,37 +128,37 @@ final class Documentation {
 				'title'  => __( 'An encryption key of the site\'s own', 'waitcast' ),
 				'help'   => __( 'Names are encrypted with the WordPress salt until a key is set in wp-config.php.', 'waitcast' ),
 				'done'   => Encryption::hasOwnKey(),
-				'screen' => SettingsPage::SLUG,
+				'screen' => Menu::KEY,
 			),
 			'location' => array(
 				'title'  => __( 'A location', 'waitcast' ),
 				'help'   => __( 'It starts with one queue for every service. Opening hours are optional: without them it is always open.', 'waitcast' ),
 				'done'   => array() !== Locations::where(),
-				'screen' => LocationsPage::SLUG,
+				'screen' => Menu::LOCATIONS,
 			),
 			'desk'     => array(
 				'title'  => __( 'A desk', 'waitcast' ),
 				'help'   => __( 'Operators choose one on the console before they call.', 'waitcast' ),
 				'done'   => array() !== Desks::where(),
-				'screen' => LocationsPage::SLUG,
+				'screen' => Menu::LOCATIONS,
 			),
 			'issuer'   => array(
 				'title'  => __( 'A paired issuer', 'waitcast' ),
 				'help'   => __( 'The tablet or totem where people take a ticket.', 'waitcast' ),
 				'done'   => self::paired( Devices::KIND_ISSUER ),
-				'screen' => DevicesPage::SLUG,
+				'screen' => Menu::DEVICES,
 			),
 			'panel'    => array(
 				'title'  => __( 'A paired panel', 'waitcast' ),
 				'help'   => __( 'The screen that calls the tickets and plays the content.', 'waitcast' ),
 				'done'   => self::paired( Devices::KIND_PANEL ),
-				'screen' => DevicesPage::SLUG,
+				'screen' => Menu::DEVICES,
 			),
 			'content'  => array(
 				'title'  => __( 'Content for the panels', 'waitcast' ),
 				'help'   => __( 'Images, videos, pages and music. A panel without content shows the location\'s name.', 'waitcast' ),
 				'done'   => array() !== ContentItems::where(),
-				'screen' => ContentPage::SLUG,
+				'screen' => Menu::CONTENT,
 			),
 		);
 	}
@@ -243,14 +180,10 @@ final class Documentation {
 	/**
 	 * A screen's address, or '' when the current user cannot open it.
 	 *
-	 * @param string $screen A slug of {@see self::screens()}.
+	 * @param string $screen A section of {@see Menu::sections()}.
 	 */
 	public static function link( string $screen ): string {
-		$screens = self::screens();
-		if ( ! isset( $screens[ $screen ] ) || ! current_user_can( $screens[ $screen ]['capability'] ) ) {
-			return '';
-		}
-		return $screens[ $screen ]['url'];
+		return Menu::can( $screen ) ? Menu::url( $screen ) : '';
 	}
 
 	/**

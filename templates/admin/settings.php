@@ -1,11 +1,12 @@
 <?php
 /**
- * WaitCast → Settings.
+ * WaitCast → the settings' sections (Devices and issuing, Panels,
+ * Encryption key).
  *
  * Printed by Admin\SettingsPage::render(), which hands it `$tab` (the open
  * tab), `$settings` (the stored settings) and `$status` (where the encryption
- * secret comes from). Each tab is a page of its own (#92); a form tab posts
- * only its own fields, and the sanitizer keeps the others.
+ * secret comes from). Each is a section of the WaitCast page (#92, #125); a form
+ * section posts only its own fields, and the sanitizer keeps the others.
  *
  * @package WaitCast
  */
@@ -33,14 +34,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 $waitcast_state = SettingsPage::keyState( $status );
 $waitcast_name  = Settings::OPTION;
 $waitcast_voice = Voice::phrases();
-$waitcast_tabs  = SettingsPage::tabs();
-$waitcast_form  = $waitcast_tabs[ $tab ]['form'];
+$waitcast_form  = SettingsPage::tabs()[ $tab ];
 ?>
-<div class="wrap waitcast-admin">
-	<h1 class="wc-admin-title">
-		<?php echo Icons::svg( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-		<span><?php esc_html_e( 'WaitCast settings', 'waitcast' ); ?></span>
-	</h1>
+<div class="wc-section">
 	<?php
 	// Outside WordPress's Settings menu, the Settings API's notices ("Settings
 	// saved." and the refusals of SettingsPage::sanitize()) are the screen's
@@ -48,20 +44,11 @@ $waitcast_form  = $waitcast_tabs[ $tab ]['form'];
 	settings_errors();
 	?>
 
-	<div class="wc-admin-tabbed">
-		<nav class="wc-admin-card wc-admin-tabs" aria-label="<?php esc_attr_e( 'Settings sections', 'waitcast' ); ?>">
-			<?php foreach ( $waitcast_tabs as $waitcast_key => $waitcast_entry ) : ?>
-				<a href="<?php echo esc_url( SettingsPage::url( $waitcast_key ) ); ?>" class="<?php echo $tab === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $tab === $waitcast_key ? 'aria-current="page"' : ''; ?>>
-					<?php echo Icons::svg( $waitcast_entry['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php echo esc_html( $waitcast_entry['label'] ); ?></span>
-				</a>
-			<?php endforeach; ?>
-		</nav>
-
+	<div class="wc-admin-layout">
 		<div class="wc-admin-main">
 			<?php if ( $waitcast_form ) : ?>
 			<form id="waitcast-settings" class="wc-admin-stack" method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
-				<?php settings_fields( SettingsPage::SLUG ); ?>
+				<?php settings_fields( SettingsPage::GROUP ); ?>
 			<?php endif; ?>
 			<?php if ( SettingsPage::TAB_DEVICES === $tab ) : ?>
 			<section class="wc-admin-card">
@@ -103,7 +90,7 @@ $waitcast_form  = $waitcast_tabs[ $tab ]['form'];
 			<?php elseif ( SettingsPage::TAB_PANELS === $tab ) : ?>
 			<section class="wc-admin-card">
 				<h2>
-					<?php echo Icons::svg( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<?php echo Icons::svg( 'layout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Panels', 'waitcast' ); ?></span>
 				</h2>
 				<div class="wc-admin-field">

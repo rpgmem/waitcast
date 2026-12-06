@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\ContentPage;
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\OverviewPage;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
@@ -110,7 +110,7 @@ final class OverviewPageTest extends WP_UnitTestCase {
 		self::assertSame( 'Reception: 1 ticket waits and no desk is open.', $lines[0]['text'] );
 		self::assertSame( '', $lines[0]['url'] );
 		self::assertSame( 'Reception: 1 device needs a look.', $lines[1]['text'] );
-		self::assertStringContainsString( 'page=' . DevicesPage::SLUG, $lines[1]['url'] );
+		self::assertStringContainsString( 'section=' . Menu::DEVICES, $lines[1]['url'] );
 		self::assertStringContainsString( 'attention=1', $lines[1]['url'] );
 		self::assertStringContainsString( 'location=' . $this->location, $lines[1]['url'] );
 
@@ -137,7 +137,7 @@ final class OverviewPageTest extends WP_UnitTestCase {
 		self::assertSame( array(), OverviewPage::attention( OverviewPage::locations( time() ) ) );
 		$html = $this->render();
 		self::assertStringContainsString( 'Setup:', $html, 'No device is paired, so setup is not done.' );
-		self::assertStringContainsString( 'waitcast-documentation#waitcast-doc-start', $html );
+		self::assertStringContainsString( 'section=' . Menu::DOCS . '#waitcast-doc-start', $html );
 		self::assertStringContainsString( 'Reception', $html );
 		self::assertSame( array( 'Content', 'Locations', 'Devices', 'Reports' ), array_column( OverviewPage::links(), 'title' ) );
 	}
@@ -167,18 +167,4 @@ final class OverviewPageTest extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_the_entry_comes_first_in_the_menu_and_its_assets_load_there_only(): void {
-		global $submenu;
-		$submenu = array( ContentPage::SLUG => array( array( 'Content', Roles::MANAGE_CONTENT, ContentPage::SLUG, 'Content' ) ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
-		OverviewPage::menu();
-		$entries = array_values( $submenu[ ContentPage::SLUG ] );
-		self::assertSame( OverviewPage::SLUG, $entries[0][2], 'First, so the menu opens on it.' );
-		self::assertSame( Roles::VIEW_REPORTS, $entries[0][1] );
-
-		wp_styles()->queue = array();
-		OverviewPage::enqueue( 'toplevel_page_' . ContentPage::SLUG );
-		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
-		OverviewPage::enqueue( get_plugin_page_hookname( OverviewPage::SLUG, ContentPage::SLUG ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-	}
 }

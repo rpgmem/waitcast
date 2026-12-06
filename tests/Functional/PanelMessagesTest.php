@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\ContentPage;
 use WaitCast\Admin\PanelMessagesForm;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
@@ -294,11 +293,11 @@ final class PanelMessagesTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_the_content_screen_prints_the_card_escaped(): void {
+	public function test_the_section_prints_the_card_escaped(): void {
 		self::assertIsArray( Messages::send( array( $this->panel ), 'Say "hi" & <go>', '', 5, 'waitcast', time() ) );
 		$_GET = array( 'wc_message_error' => 'waitcast_message_title' );
 		ob_start();
-		ContentPage::render();
+		PanelMessagesForm::render();
 		$html = (string) ob_get_clean();
 		$_GET = array();
 

@@ -6,6 +6,7 @@ namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\PanelSettings;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Devices;
@@ -86,7 +87,7 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 	 * @param array<string, string> $query The GET arguments.
 	 */
 	private function render( array $query ): string {
-		$_GET = $query + array( 'page' => DevicesPage::SLUG );
+		$_GET = $query + array( 'page' => Menu::SLUG, 'section' => Menu::DEVICES );
 		ob_start();
 		DevicesPage::render();
 		return (string) ob_get_clean();

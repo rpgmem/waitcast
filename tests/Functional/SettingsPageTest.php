@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
-use WaitCast\Admin\ContentPage;
-use WaitCast\Admin\Documentation;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Panel\Voice;
@@ -44,34 +43,20 @@ final class SettingsPageTest extends WP_UnitTestCase {
 	 */
 	private function screen( ?string $tab = null ): string {
 		if ( null === $tab ) {
-			unset( $_GET['tab'] );
+			unset( $_GET['section'] );
 		} else {
-			$_GET['tab'] = $tab;
+			$_GET['section'] = $tab;
 		}
 		ob_start();
 		SettingsPage::render();
 		return (string) ob_get_clean();
 	}
 
-	public function test_the_screen_is_in_the_waitcast_menu_for_administrators_only(): void {
-		global $submenu;
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		ContentPage::menu();
-		SettingsPage::menu();
-		$entries = array_column( $submenu[ ContentPage::SLUG ] ?? array(), 2 );
-		self::assertContains( SettingsPage::SLUG, $entries );
-		self::assertNotContains( SettingsPage::SLUG, array_column( $submenu['options-general.php'] ?? array(), 2 ), 'not under WordPress\'s Settings menu' );
-
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$this->expectException( \WPDieException::class );
-		SettingsPage::render();
-	}
-
 	public function test_the_setting_is_registered_for_options_php_with_its_sanitizer(): void {
 		SettingsPage::registerSetting();
 		$registered = get_registered_settings();
 		self::assertArrayHasKey( Settings::OPTION, $registered );
-		self::assertSame( SettingsPage::SLUG, $registered[ Settings::OPTION ]['group'] );
+		self::assertSame( SettingsPage::GROUP, $registered[ Settings::OPTION ]['group'] );
 		self::assertFalse( $registered[ Settings::OPTION ]['show_in_rest'] );
 
 		// The save options.php performs once its nonce and capability pass.
@@ -89,7 +74,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 			),
 			get_option( Settings::OPTION )
 		);
-		unregister_setting( SettingsPage::SLUG, Settings::OPTION );
+		unregister_setting( SettingsPage::GROUP, Settings::OPTION );
 	}
 
 	public function test_a_post_without_the_values_keeps_what_is_stored(): void {
@@ -109,23 +94,6 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$html = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertMatchesRegularExpression( '/name="waitcast_settings\[panel_names\]" value="0">\s*<label[^>]*>\s*<input[^>]*name="waitcast_settings\[panel_names\]" value="1"\s+checked/', $html );
-	}
-
-	public function test_the_assets_load_on_this_screen_only(): void {
-		SettingsPage::enqueue( 'settings_page_waitcast' );
-		self::assertFalse( wp_script_is( 'waitcast-admin-key' ), 'before the menu is added, no hook matches' );
-
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		ContentPage::menu();
-		SettingsPage::menu();
-		SettingsPage::enqueue( 'settings_page_waitcast' );
-		self::assertFalse( wp_script_is( 'waitcast-admin-key' ), 'the old hook under Settings' );
-
-		SettingsPage::enqueue( 'waitcast_page_waitcast' );
-		self::assertTrue( wp_script_is( 'waitcast-admin-key' ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-		$data = (string) wp_scripts()->get_data( 'waitcast-admin-key', 'data' );
-		self::assertStringContainsString( '"constant":"WAITCAST_ENCRYPTION_KEY"', $data );
 	}
 
 	public function test_the_screen_prints_the_form_the_card_and_no_secret(): void {
@@ -158,7 +126,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		add_settings_error( Settings::OPTION, 'waitcast_test', 'A refused value.' );
 		$html = $this->screen();
 		self::assertStringContainsString( 'A refused value.', $html, 'outside Settings, WordPress does not print them' );
-		self::assertLessThan( strpos( $html, 'wc-admin-tabbed' ), strpos( $html, 'A refused value.' ), 'above the cards' );
+		self::assertLessThan( strpos( $html, 'wc-admin-layout' ), strpos( $html, 'A refused value.' ), 'above the cards' );
 	}
 
 	public function test_the_card_says_where_the_key_comes_from(): void {
@@ -195,11 +163,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 
 	public function test_the_hooks_are_registered(): void {
 		SettingsPage::register();
-		self::assertSame( 12, has_action( 'admin_menu', array( SettingsPage::class, 'menu' ) ), 'after the screens at 11, before Documentation at 13' );
-		Documentation::register();
-		self::assertSame( 13, has_action( 'admin_menu', array( Documentation::class, 'menu' ) ), 'Documentation stays the menu\'s last entry' );
 		self::assertSame( 10, has_action( 'admin_init', array( SettingsPage::class, 'registerSetting' ) ) );
-		self::assertSame( 10, has_action( 'admin_enqueue_scripts', array( SettingsPage::class, 'enqueue' ) ) );
+		self::assertFalse( has_action( 'admin_menu', array( SettingsPage::class, 'menu' ) ), 'Admin\\Menu prints the page.' );
 	}
 
 	public function test_the_call_phrases_and_the_chime_save_and_empty_means_the_default(): void {
@@ -295,36 +260,6 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertMatchesRegularExpression( '/data-wc-post-image-reset\s+>/', $chosen );
 	}
 
-	public function test_the_media_picker_loads_on_the_panels_tab_only(): void {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		ContentPage::menu();
-		SettingsPage::menu();
-
-		$_GET['tab'] = SettingsPage::TAB_DEVICES;
-		SettingsPage::enqueue( 'waitcast_page_waitcast' );
-		self::assertFalse( wp_script_is( 'waitcast-admin-post-image' ) );
-
-		$_GET['tab'] = SettingsPage::TAB_PANELS;
-		SettingsPage::enqueue( 'waitcast_page_waitcast' );
-		self::assertTrue( wp_script_is( 'waitcast-admin-post-image' ) );
-		self::assertTrue( wp_script_is( 'media-editor' ) );
-		// The floor WordPress escapes the slashes and the latest does not, so read the value.
-		self::assertSame( 1, preg_match( '/waitcastPostImage = (\{.*\});/', (string) wp_scripts()->get_data( 'waitcast-admin-post-image', 'data' ), $config ) );
-		self::assertSame( array( 'builtin' => Posts::builtInUrl() ), json_decode( $config[1], true ) );
-	}
-
-	public function test_the_menu_lists_every_tab_and_marks_the_open_one(): void {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$html = $this->screen( SettingsPage::TAB_PANELS );
-
-		self::assertSame( array( SettingsPage::TAB_DEVICES, SettingsPage::TAB_PANELS, SettingsPage::TAB_KEY ), array_keys( SettingsPage::tabs() ) );
-		foreach ( array_keys( SettingsPage::tabs() ) as $tab ) {
-			self::assertStringContainsString( 'href="' . esc_url( SettingsPage::url( $tab ) ) . '"', $html );
-		}
-		self::assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
-		self::assertMatchesRegularExpression( '/<a href="[^"]*tab=panels" class="is-current" aria-current="page">/', $html );
-	}
-
 	public function test_each_tab_prints_its_own_fields_only(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 
@@ -349,10 +284,10 @@ final class SettingsPageTest extends WP_UnitTestCase {
 
 	public function test_a_tab_opens_with_its_own_icon(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		foreach ( SettingsPage::tabs() as $tab => $entry ) {
+		foreach ( array_keys( SettingsPage::tabs() ) as $tab ) {
 			$main = (string) strstr( $this->screen( $tab ), 'class="wc-admin-main"' );
 			self::assertSame( 1, preg_match( '/<h2[^>]*>\s*(<svg[^>]*>.*?<\/svg>)/s', $main, $first ), $tab );
-			self::assertSame( \WaitCast\Icons::svg( $entry['icon'] ), $first[1], $tab );
+			self::assertSame( \WaitCast\Icons::svg( Menu::sections()[ $tab ]['icon'] ), $first[1], $tab );
 		}
 	}
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * The Message on panels card of WaitCast → Content.
+ * The Message on panels section of the WaitCast page.
  *
  * @package WaitCast
  */
@@ -11,15 +11,16 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
 use WaitCast\Panel\Messages;
+use WaitCast\Plugin;
 
 /**
- * Send a message to panels, or end one, from WaitCast → Content (#88).
+ * Send a message to panels, or end one, from its section of the WaitCast
+ * page (#88, #125).
  *
- * The card is printed by the screen's template and posts to
- * `admin-post.php`, outside the screen's script, so it works whatever the
- * item lists do. Each action checks {@see Roles::MANAGE_CONTENT} and its
- * nonce, then redirects back to the screen with `wc_message` (sent or
- * ended) or `wc_message_error` (a code of {@see Messages::reasons()}).
+ * The card posts to `admin-post.php`. Each action checks
+ * {@see Roles::MANAGE_CONTENT} and its nonce, then redirects back to the
+ * section with `wc_message` (sent or ended) or `wc_message_error` (a code of
+ * {@see Messages::reasons()}).
  */
 final class PanelMessagesForm {
 
@@ -34,6 +35,18 @@ final class PanelMessagesForm {
 	public static function register(): void {
 		add_action( 'admin_post_' . self::SEND_ACTION, array( self::class, 'send' ) );
 		add_action( 'admin_post_' . self::END_ACTION, array( self::class, 'end' ) );
+	}
+
+	/**
+	 * Print the section (#125), gated like its two actions.
+	 */
+	public static function render(): void {
+		if ( ! current_user_can( Roles::MANAGE_CONTENT ) ) {
+			wp_die( esc_html__( 'You do not have permission to manage content.', 'waitcast' ), '', array( 'response' => 403 ) );
+		}
+		$panel_messages = self::rows( time() );
+		$panel_feedback = self::feedback( wp_unslash( $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the redirect's message keys, only looked up in fixed lists.
+		require Plugin::dir() . 'templates/admin/panel-messages.php';
 	}
 
 	/**
@@ -141,6 +154,6 @@ final class PanelMessagesForm {
 	 * @param array<string, string> $args The arguments.
 	 */
 	private static function back( array $args ): string {
-		return add_query_arg( array_merge( array( 'page' => ContentPage::SLUG ), $args ), admin_url( 'admin.php' ) ) . '#waitcast-message';
+		return Menu::url( Menu::MESSAGES, $args );
 	}
 }

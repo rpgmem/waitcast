@@ -12,6 +12,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Admin\TicketsPage;
 use WaitCast\Icons;
@@ -38,13 +39,13 @@ foreach ( $locations as $waitcast_row ) {
 	$waitcast_location[ (int) $waitcast_row['id'] ] = (string) $waitcast_row['name'];
 }
 ?>
-<div class="wrap waitcast-admin wc-tickets">
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-tickets">
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Tickets', 'waitcast' ); ?></span>
-	</h1>
+	</h2>
 
-	<form class="wc-admin-card wc-tickets-filter" method="post" action="<?php echo esc_url( admin_url( 'admin.php?page=' . TicketsPage::SLUG ) ); ?>">
+	<form class="wc-admin-card wc-tickets-filter" method="post" action="<?php echo esc_url( Menu::url( Menu::TICKETS ) ); ?>">
 		<?php wp_nonce_field( TicketsPage::NONCE, '_wpnonce', false ); ?>
 		<h2>
 			<?php echo $waitcast_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

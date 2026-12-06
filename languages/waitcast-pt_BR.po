@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 20:23+0000\n"
+"POT-Creation-Date: 2026-12-06 20:36+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -16,180 +16,173 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Domain: waitcast\n"
 
-#: src/admin/content-page.php:56 src/privacy/policy.php:35
-msgid "WaitCast"
-msgstr "WaitCast"
-
-#: src/admin/content-page.php:57 src/admin/documentation.php:136
-#: src/admin/overview-page.php:187 templates/admin/content.php:74
-msgid "Content"
-msgstr "Conteúdo"
-
-#: src/admin/content-page.php:133 src/admin/panel-messages-form.php:133
+#: src/admin/content-page.php:100 src/admin/panel-messages-form.php:45
+#: src/admin/panel-messages-form.php:146
 msgid "You do not have permission to manage content."
 msgstr "Você não tem permissão para gerenciar o conteúdo."
 
-#: src/admin/devices-page.php:85 src/admin/overview-page.php:189
-#: templates/admin/devices.php:53
-msgid "Devices"
-msgstr "Aparelhos"
-
-#: src/admin/devices-page.php:129 src/admin/devices-page.php:155
+#: src/admin/devices-page.php:101 src/admin/devices-page.php:127
 msgid "You do not have permission to manage devices."
 msgstr "Você não tem permissão para gerenciar aparelhos."
 
-#: src/admin/devices-page.php:170
+#: src/admin/devices-page.php:142
 msgid "The panel's configuration was saved. The panel draws it at its next request."
 msgstr "A configuração do painel foi salva. O painel a aplica no próximo pedido."
 
-#: src/admin/devices-page.php:178 src/admin/panel-settings.php:56
+#: src/admin/devices-page.php:150 src/admin/panel-settings.php:56
 msgid "This device is not an active panel."
 msgstr "Este aparelho não é um painel ativo."
 
-#: src/admin/devices-page.php:184
+#: src/admin/devices-page.php:156
 msgid "The device was revoked. Its next request is refused."
 msgstr "O aparelho foi revogado. O próximo pedido dele será recusado."
 
-#: src/admin/devices-page.php:259 templates/admin/devices.php:163
+#: src/admin/devices-page.php:231 templates/admin/devices.php:165
 msgid "Offline"
 msgstr "Desconectado"
 
-#: src/admin/devices-page.php:260
+#: src/admin/devices-page.php:232
 msgid "Runs an older version: reload it"
 msgstr "Roda uma versão anterior: recarregue-o"
 
-#: src/admin/devices-page.php:261
+#: src/admin/devices-page.php:233
 msgid "Not in fullscreen"
 msgstr "Fora da tela cheia"
 
-#: src/admin/devices-page.php:262
+#: src/admin/devices-page.php:234
 msgid "No voice to call tickets"
 msgstr "Sem voz para chamar senhas"
 
-#: src/admin/devices-page.php:263
+#: src/admin/devices-page.php:235
 msgid "Media still downloading"
 msgstr "Mídia ainda baixando"
 
-#: src/admin/devices-page.php:274 src/admin/tickets-page.php:209
+#: src/admin/devices-page.php:246 src/admin/tickets-page.php:178
 msgid "Issuer"
 msgstr "Emissor"
 
-#: src/admin/devices-page.php:274 src/devices/page.php:166
+#: src/admin/devices-page.php:246 src/devices/page.php:166
 msgid "Panel"
 msgstr "Painel"
 
-#: src/admin/devices-page.php:288
+#: src/admin/devices-page.php:260
 msgid "Choose an issuer or a panel."
 msgstr "Escolha um emissor ou um painel."
 
-#: src/admin/devices-page.php:291
+#: src/admin/devices-page.php:263
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:294 src/admin/location-structure.php:201
+#: src/admin/devices-page.php:266 src/admin/location-structure.php:201
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
-#: src/admin/devices-page.php:351 src/devices/pairing.php:117
+#: src/admin/devices-page.php:323 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr "Este aparelho não existe mais."
 
-#: src/admin/documentation.php:53 templates/admin/documentation.php:32
-msgid "Documentation"
-msgstr "Documentação"
-
-#: src/admin/documentation.php:116
+#: src/admin/documentation.php:47
 msgid "How WaitCast works"
 msgstr "Como o WaitCast funciona"
 
-#: src/admin/documentation.php:121 src/admin/overview-page.php:54
-#: templates/admin/overview.php:36
+#: src/admin/documentation.php:52 src/admin/menu.php:105
+#: templates/admin/overview.php:37
 msgid "Overview"
 msgstr "Visão geral"
 
-#: src/admin/documentation.php:126
+#: src/admin/documentation.php:57
 msgid "Locations, queues and desks"
 msgstr "Locais, filas e guichês"
 
-#: src/admin/documentation.php:131
+#: src/admin/documentation.php:62
 msgid "Devices and panels"
 msgstr "Aparelhos e painéis"
 
-#: src/admin/documentation.php:141
+#: src/admin/documentation.php:67 src/admin/menu.php:140
+#: src/admin/overview-page.php:156 templates/admin/content.php:74
+msgid "Content"
+msgstr "Conteúdo"
+
+#: src/admin/documentation.php:72 src/admin/menu.php:147
+#: templates/admin/panel-messages.php:34
+msgid "Message on panels"
+msgstr "Mensagem nos painéis"
+
+#: src/admin/documentation.php:77
 msgid "The operator's console"
 msgstr "O controle do operador"
 
-#: src/admin/documentation.php:146 src/admin/overview-page.php:190
-#: src/admin/reports-page.php:63 templates/admin/reports.php:50
+#: src/admin/documentation.php:82 src/admin/menu.php:119
+#: src/admin/overview-page.php:159 templates/admin/reports.php:51
 msgid "Reports"
 msgstr "Relatórios"
 
-#: src/admin/documentation.php:151 src/admin/tickets-page.php:66
-#: templates/admin/panel.php:131 templates/admin/tickets.php:44
+#: src/admin/documentation.php:87 src/admin/menu.php:112
+#: templates/admin/panel.php:131 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr "Senhas"
 
-#: src/admin/documentation.php:156 src/admin/settings-page.php:81
+#: src/admin/documentation.php:92 src/admin/menu.php:91
 msgid "Settings"
 msgstr "Configurações"
 
-#: src/admin/documentation.php:161
+#: src/admin/documentation.php:98
 msgid "Privacy"
 msgstr "Privacidade"
 
-#: src/admin/documentation.php:166
+#: src/admin/documentation.php:103
 msgid "For developers"
 msgstr "Para desenvolvedores"
 
-#: src/admin/documentation.php:191
+#: src/admin/documentation.php:128
 msgid "An encryption key of the site's own"
 msgstr "Uma chave de criptografia própria do site"
 
-#: src/admin/documentation.php:192
+#: src/admin/documentation.php:129
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr "Os nomes são criptografados com o salt do WordPress até que uma chave seja definida no wp-config.php."
 
-#: src/admin/documentation.php:197
+#: src/admin/documentation.php:134
 msgid "A location"
 msgstr "Um local"
 
-#: src/admin/documentation.php:198
+#: src/admin/documentation.php:135
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr "Ele começa com uma fila para todos os serviços. O horário de funcionamento é opcional: sem ele, o local fica sempre aberto."
 
-#: src/admin/documentation.php:203
+#: src/admin/documentation.php:140
 msgid "A desk"
 msgstr "Um guichê"
 
-#: src/admin/documentation.php:204
+#: src/admin/documentation.php:141
 msgid "Operators choose one on the console before they call."
 msgstr "Os operadores escolhem um no controle antes de chamar."
 
-#: src/admin/documentation.php:209
+#: src/admin/documentation.php:146
 msgid "A paired issuer"
 msgstr "Um emissor pareado"
 
-#: src/admin/documentation.php:210
+#: src/admin/documentation.php:147
 msgid "The tablet or totem where people take a ticket."
 msgstr "O tablet ou totem onde as pessoas retiram a senha."
 
-#: src/admin/documentation.php:215
+#: src/admin/documentation.php:152
 msgid "A paired panel"
 msgstr "Um painel pareado"
 
-#: src/admin/documentation.php:216
+#: src/admin/documentation.php:153
 msgid "The screen that calls the tickets and plays the content."
 msgstr "A tela que chama as senhas e passa o conteúdo."
 
-#: src/admin/documentation.php:221
+#: src/admin/documentation.php:158
 msgid "Content for the panels"
 msgstr "Conteúdo para os painéis"
 
-#: src/admin/documentation.php:222
+#: src/admin/documentation.php:159
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr "Imagens, vídeos, páginas e músicas. Um painel sem conteúdo mostra o nome do local."
 
-#: src/admin/documentation.php:261
+#: src/admin/documentation.php:194
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr "Você não tem permissão para ler a documentação do WaitCast."
 
@@ -235,114 +228,157 @@ msgstr "Escolha uma das opções."
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
-#: src/admin/locations-page.php:92 src/admin/overview-page.php:188
+#: src/admin/locations-page.php:98 src/admin/locations-page.php:130
+msgid "You do not have permission to manage locations."
+msgstr "Você não tem permissão para gerenciar locais."
+
+#: src/admin/locations-page.php:107 src/admin/locations-page.php:149
+msgid "This location no longer exists."
+msgstr "Este local não existe mais."
+
+#: src/admin/locations-page.php:305 src/admin/locations-page.php:333
+msgid "Give the location a name, up to 100 characters."
+msgstr "Dê um nome ao local, com até 100 caracteres."
+
+#: src/admin/locations-page.php:312
+msgid "Main queue"
+msgstr "Fila principal"
+
+#: src/admin/locations-page.php:404
+msgid "This day is already closed."
+msgstr "Este dia já está fechado."
+
+#: src/admin/locations-page.php:417
+msgid "Use up to 100 characters."
+msgstr "Use até 100 caracteres."
+
+#: src/admin/locations-page.php:419
+msgid "Choose a date."
+msgstr "Escolha uma data."
+
+#: src/admin/locations-page.php:449
+msgid "The last issue must come after opening and no later than closing."
+msgstr "A última emissão deve vir depois da abertura e não depois do fechamento."
+
+#: src/admin/locations-page.php:450
+msgid "Use times such as 08:00."
+msgstr "Use horários como 08:00."
+
+#: src/admin/locations-page.php:460
+msgid "Location added, with one queue. Set its hours next."
+msgstr "Local adicionado, com uma fila. Agora defina o horário."
+
+#: src/admin/locations-page.php:461
+msgid "Location saved."
+msgstr "Local salvo."
+
+#: src/admin/locations-page.php:462
+msgid "Location deleted. Its figures stay in the reports."
+msgstr "Local excluído. Seus números continuam nos relatórios."
+
+#: src/admin/locations-page.php:463
+msgid "Opening hours saved."
+msgstr "Horário de funcionamento salvo."
+
+#: src/admin/locations-page.php:464
+msgid "Closed day added."
+msgstr "Dia fechado adicionado."
+
+#: src/admin/locations-page.php:465
+msgid "Closed day removed."
+msgstr "Dia fechado removido."
+
+#: src/admin/locations-page.php:466
+msgid "Queues and services saved."
+msgstr "Filas e serviços salvos."
+
+#: src/admin/locations-page.php:467
+msgid "Queue added."
+msgstr "Fila adicionada."
+
+#: src/admin/locations-page.php:468
+msgid "Queue deleted."
+msgstr "Fila excluída."
+
+#: src/admin/locations-page.php:469
+msgid "Service added. The issuer offers it at once."
+msgstr "Serviço adicionado. O emissor já o oferece."
+
+#: src/admin/locations-page.php:470
+msgid "Service deleted. Its figures stay in the reports."
+msgstr "Serviço excluído. Seus números continuam nos relatórios."
+
+#: src/admin/locations-page.php:471
+msgid "Desks saved."
+msgstr "Guichês salvos."
+
+#: src/admin/locations-page.php:472
+msgid "Desk added. An operator can choose it on the console."
+msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
+
+#: src/admin/locations-page.php:473
+msgid "Desk deleted."
+msgstr "Guichê excluído."
+
+#: src/admin/menu.php:88
+msgid "Operation"
+msgstr "Operação"
+
+#: src/admin/menu.php:89 src/admin/reports-page.php:106
+#: src/privacy/personal-data.php:105 templates/admin/location/queues.php:108
+#: templates/admin/location/queues.php:128 templates/admin/reports.php:80
+#: templates/admin/reports.php:98 templates/admin/reports.php:143
+#: templates/admin/tickets.php:73 templates/admin/tickets.php:133
+#: templates/console.php:132
+msgid "Service"
+msgstr "Serviço"
+
+#: src/admin/menu.php:90
+msgid "Screens"
+msgstr "Telas"
+
+#: src/admin/menu.php:126 src/admin/overview-page.php:157
 #: templates/admin/locations.php:35
 msgid "Locations"
 msgstr "Locais"
 
-#: src/admin/locations-page.php:134 src/admin/locations-page.php:166
-msgid "You do not have permission to manage locations."
-msgstr "Você não tem permissão para gerenciar locais."
+#: src/admin/menu.php:133 src/admin/overview-page.php:158
+#: templates/admin/devices.php:54
+msgid "Devices"
+msgstr "Aparelhos"
 
-#: src/admin/locations-page.php:143 src/admin/locations-page.php:185
-msgid "This location no longer exists."
-msgstr "Este local não existe mais."
+#: src/admin/menu.php:154 templates/admin/settings.php:57
+msgid "Devices and issuing"
+msgstr "Aparelhos e emissão"
 
-#: src/admin/locations-page.php:341 src/admin/locations-page.php:369
-msgid "Give the location a name, up to 100 characters."
-msgstr "Dê um nome ao local, com até 100 caracteres."
+#: src/admin/menu.php:161 templates/admin/content.php:408
+#: templates/admin/panel-messages.php:58 templates/admin/settings.php:94
+msgid "Panels"
+msgstr "Painéis"
 
-#: src/admin/locations-page.php:348
-msgid "Main queue"
-msgstr "Fila principal"
+#: src/admin/menu.php:168 templates/admin/settings.php:164
+msgid "Encryption key"
+msgstr "Chave de criptografia"
 
-#: src/admin/locations-page.php:440
-msgid "This day is already closed."
-msgstr "Este dia já está fechado."
+#: src/admin/menu.php:175 templates/admin/documentation.php:32
+msgid "Documentation"
+msgstr "Documentação"
 
-#: src/admin/locations-page.php:453
-msgid "Use up to 100 characters."
-msgstr "Use até 100 caracteres."
+#: src/admin/menu.php:246 src/privacy/policy.php:35 templates/admin/menu.php:33
+msgid "WaitCast"
+msgstr "WaitCast"
 
-#: src/admin/locations-page.php:455
-msgid "Choose a date."
-msgstr "Escolha uma data."
+#: src/admin/menu.php:287
+msgid "You do not have permission to open this page."
+msgstr "Você não tem permissão para abrir esta página."
 
-#: src/admin/locations-page.php:485
-msgid "The last issue must come after opening and no later than closing."
-msgstr "A última emissão deve vir depois da abertura e não depois do fechamento."
-
-#: src/admin/locations-page.php:486
-msgid "Use times such as 08:00."
-msgstr "Use horários como 08:00."
-
-#: src/admin/locations-page.php:496
-msgid "Location added, with one queue. Set its hours next."
-msgstr "Local adicionado, com uma fila. Agora defina o horário."
-
-#: src/admin/locations-page.php:497
-msgid "Location saved."
-msgstr "Local salvo."
-
-#: src/admin/locations-page.php:498
-msgid "Location deleted. Its figures stay in the reports."
-msgstr "Local excluído. Seus números continuam nos relatórios."
-
-#: src/admin/locations-page.php:499
-msgid "Opening hours saved."
-msgstr "Horário de funcionamento salvo."
-
-#: src/admin/locations-page.php:500
-msgid "Closed day added."
-msgstr "Dia fechado adicionado."
-
-#: src/admin/locations-page.php:501
-msgid "Closed day removed."
-msgstr "Dia fechado removido."
-
-#: src/admin/locations-page.php:502
-msgid "Queues and services saved."
-msgstr "Filas e serviços salvos."
-
-#: src/admin/locations-page.php:503
-msgid "Queue added."
-msgstr "Fila adicionada."
-
-#: src/admin/locations-page.php:504
-msgid "Queue deleted."
-msgstr "Fila excluída."
-
-#: src/admin/locations-page.php:505
-msgid "Service added. The issuer offers it at once."
-msgstr "Serviço adicionado. O emissor já o oferece."
-
-#: src/admin/locations-page.php:506
-msgid "Service deleted. Its figures stay in the reports."
-msgstr "Serviço excluído. Seus números continuam nos relatórios."
-
-#: src/admin/locations-page.php:507
-msgid "Desks saved."
-msgstr "Guichês salvos."
-
-#: src/admin/locations-page.php:508
-msgid "Desk added. An operator can choose it on the console."
-msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
-
-#: src/admin/locations-page.php:509
-msgid "Desk deleted."
-msgstr "Guichê excluído."
-
-#: src/admin/overview-page.php:54
-msgid "WaitCast overview"
-msgstr "Visão geral do WaitCast"
-
-#: src/admin/overview-page.php:81 src/admin/reports-page.php:83
-#: src/admin/reports-page.php:99
+#: src/admin/overview-page.php:50 src/admin/reports-page.php:59
+#: src/admin/reports-page.php:75
 msgid "You do not have permission to view reports."
 msgstr "Você não tem permissão para ver relatórios."
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:153
+#: src/admin/overview-page.php:122
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
@@ -350,18 +386,18 @@ msgstr[0] "%1$s: %2$d senha aguarda e nenhum guichê está aberto."
 msgstr[1] "%1$s: %2$d senhas aguardam e nenhum guichê está aberto."
 
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:164
+#: src/admin/overview-page.php:133
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] "%1$s: %2$d dispositivo precisa de atenção."
 msgstr[1] "%1$s: %2$d dispositivos precisam de atenção."
 
-#: src/admin/panel-messages-form.php:91
+#: src/admin/panel-messages-form.php:104
 msgid "Sent. The panels show it within a few seconds."
 msgstr "Enviada. Os painéis a mostram em poucos segundos."
 
-#: src/admin/panel-messages-form.php:92
+#: src/admin/panel-messages-form.php:105
 msgid "The message left the panel."
 msgstr "A mensagem saiu do painel."
 
@@ -402,189 +438,163 @@ msgstr "Use um número inteiro de 0 a %d."
 msgid "Tick only queues of this panel's location."
 msgstr "Marque só filas do local deste painel."
 
-#: src/admin/reports-page.php:128 src/privacy/personal-data.php:104
-#: templates/admin/location.php:152 templates/admin/reports.php:95
-#: templates/admin/reports.php:137 templates/admin/tickets.php:55
+#: src/admin/reports-page.php:104 src/privacy/personal-data.php:104
+#: templates/admin/location.php:152 templates/admin/reports.php:97
+#: templates/admin/reports.php:139 templates/admin/tickets.php:56
 msgid "Day"
 msgstr "Dia"
 
-#: src/admin/reports-page.php:129 templates/admin/content.php:183
-#: templates/admin/devices.php:109 templates/admin/devices.php:137
-#: templates/admin/devices.php:259 templates/admin/locations.php:53
-#: templates/admin/overview.php:53 templates/admin/reports.php:69
-#: templates/admin/reports.php:139 templates/admin/tickets.php:63
+#: src/admin/reports-page.php:105 templates/admin/content.php:183
+#: templates/admin/devices.php:111 templates/admin/devices.php:139
+#: templates/admin/devices.php:261 templates/admin/locations.php:53
+#: templates/admin/overview.php:54 templates/admin/reports.php:71
+#: templates/admin/reports.php:141 templates/admin/tickets.php:64
 msgid "Location"
 msgstr "Local"
 
-#: src/admin/reports-page.php:130 src/privacy/personal-data.php:105
-#: templates/admin/location/queues.php:108
-#: templates/admin/location/queues.php:128 templates/admin/reports.php:78
-#: templates/admin/reports.php:96 templates/admin/reports.php:141
-#: templates/admin/tickets.php:72 templates/admin/tickets.php:132
-#: templates/console.php:132
-msgid "Service"
-msgstr "Serviço"
-
-#: src/admin/reports-page.php:132 src/privacy/personal-data.php:108
-#: templates/admin/reports.php:143 templates/admin/tickets.php:135
+#: src/admin/reports-page.php:108 src/privacy/personal-data.php:108
+#: templates/admin/reports.php:145 templates/admin/tickets.php:136
 msgid "Issued"
 msgstr "Emitidas"
 
-#: src/admin/reports-page.php:133 templates/admin/overview.php:57
-#: templates/admin/reports.php:144
+#: src/admin/reports-page.php:109 templates/admin/overview.php:58
+#: templates/admin/reports.php:146
 msgid "Served"
 msgstr "Atendidas"
 
-#: src/admin/reports-page.php:134 templates/admin/reports.php:145
+#: src/admin/reports-page.php:110 templates/admin/reports.php:147
 msgctxt "tickets counted"
 msgid "Absent"
 msgstr "Ausentes"
 
-#: src/admin/reports-page.php:135 src/admin/tickets-page.php:162
-#: templates/admin/reports.php:146
+#: src/admin/reports-page.php:111 src/admin/tickets-page.php:131
+#: templates/admin/reports.php:148
 msgid "Unattended"
 msgstr "Não atendidas"
 
-#: src/admin/reports-page.php:136
+#: src/admin/reports-page.php:112
 msgid "Mean wait (seconds)"
 msgstr "Espera média (segundos)"
 
-#: src/admin/reports-page.php:137
+#: src/admin/reports-page.php:113
 msgid "Mean service (seconds)"
 msgstr "Atendimento médio (segundos)"
 
 #. translators: %d: the id of a location or a service that no longer exists.
-#: src/admin/reports-page.php:181
+#: src/admin/reports-page.php:157
 #, php-format
 msgid "Deleted (#%d)"
 msgstr "Excluído (#%d)"
 
-#: src/admin/settings-page.php:81 templates/admin/settings.php:42
-msgid "WaitCast settings"
-msgstr "Configurações do WaitCast"
-
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:139
+#: src/admin/settings-page.php:117
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada com guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:145
+#: src/admin/settings-page.php:123
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada sem guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
-#: src/admin/settings-page.php:149
+#: src/admin/settings-page.php:127
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr "O sinal sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O sinal anterior foi mantido."
 
-#: src/admin/settings-page.php:176
+#: src/admin/settings-page.php:149
 msgid "Copied. Paste it into wp-config.php."
 msgstr "Copiado. Cole no wp-config.php."
 
-#: src/admin/settings-page.php:177
+#: src/admin/settings-page.php:150
 msgid "Select the line and copy it with Ctrl+C."
 msgstr "Selecione a linha e copie com Ctrl+C."
 
-#: src/admin/settings-page.php:192 templates/admin/settings.php:70
-msgid "Devices and issuing"
-msgstr "Aparelhos e emissão"
-
-#: src/admin/settings-page.php:197 templates/admin/content.php:410
-#: templates/admin/panel-messages.php:57 templates/admin/settings.php:107
-msgid "Panels"
-msgstr "Painéis"
-
-#: src/admin/settings-page.php:202 templates/admin/settings.php:177
-msgid "Encryption key"
-msgstr "Chave de criptografia"
-
-#: src/admin/settings-page.php:240
+#: src/admin/settings-page.php:195
 msgid "You do not have permission to change these settings."
 msgstr "Você não tem permissão para alterar estas configurações."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:263
+#: src/admin/settings-page.php:218
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr "Os nomes são criptografados com a chave própria do plugin, %s."
 
-#: src/admin/settings-page.php:266
+#: src/admin/settings-page.php:221
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr "Os nomes são criptografados com o salt secure_auth do WordPress. Funciona, mas trocar os salts torna ilegíveis os nomes dos últimos 30 dias. Defina abaixo a chave própria do plugin."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:270
+#: src/admin/settings-page.php:225
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr "Uma chave anterior, %s, ainda é lida. Remova-a 30 dias após a troca, quando a última senha gravada com ela já tiver sido apagada."
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:275
+#: src/admin/settings-page.php:230
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr "%1$s está definida, mas é ignorada: uma chave precisa ter pelo menos %2$d caracteres."
 
-#: src/admin/settings-page.php:278
+#: src/admin/settings-page.php:233
 msgid "The plugin's own key is configured."
 msgstr "A chave própria do plugin está configurada."
 
-#: src/admin/settings-page.php:280
+#: src/admin/settings-page.php:235
 msgid "The key in wp-config.php is too short to be used."
 msgstr "A chave no wp-config.php é curta demais para ser usada."
 
-#: src/admin/settings-page.php:282
+#: src/admin/settings-page.php:237
 msgid "No own key is configured."
 msgstr "Nenhuma chave própria está configurada."
 
-#: src/admin/settings-page.php:286
+#: src/admin/settings-page.php:241
 msgid "Configured"
 msgstr "Configurada"
 
-#: src/admin/settings-page.php:286
+#: src/admin/settings-page.php:241
 msgid "Not configured"
 msgstr "Não configurada"
 
-#: src/admin/tickets-page.php:86
+#: src/admin/tickets-page.php:55
 msgid "You do not have permission to view tickets."
 msgstr "Você não tem permissão para ver as senhas."
 
-#: src/admin/tickets-page.php:158 templates/admin/overview.php:55
+#: src/admin/tickets-page.php:127 templates/admin/overview.php:56
 msgid "Waiting"
 msgstr "Aguardando"
 
-#: src/admin/tickets-page.php:159 src/privacy/personal-data.php:109
-#: templates/admin/tickets.php:136
+#: src/admin/tickets-page.php:128 src/privacy/personal-data.php:109
+#: templates/admin/tickets.php:137
 msgid "Called"
 msgstr "Chamada"
 
-#: src/admin/tickets-page.php:160 src/privacy/personal-data.php:110
-#: templates/admin/tickets.php:137
+#: src/admin/tickets-page.php:129 src/privacy/personal-data.php:110
+#: templates/admin/tickets.php:138
 msgid "Finished"
 msgstr "Finalizada"
 
-#: src/admin/tickets-page.php:161 templates/admin/overview.php:58
+#: src/admin/tickets-page.php:130 templates/admin/overview.php:59
 #: templates/console.php:106 templates/console.php:120
 msgid "Absent"
 msgstr "Ausente"
 
-#: src/admin/tickets-page.php:182 src/devices/page.php:239
+#: src/admin/tickets-page.php:151 src/devices/page.php:239
 #: templates/admin/location.php:50 templates/admin/location.php:99
 #: templates/console.php:136
 msgid "General"
 msgstr "Geral"
 
-#: src/admin/tickets-page.php:182 src/console/shortcode.php:138
+#: src/admin/tickets-page.php:151 src/console/shortcode.php:138
 #: src/devices/page.php:240 templates/console.php:137
 msgid "Priority"
 msgstr "Prioritário"
 
-#: src/admin/tickets-page.php:210 src/console/app-screen.php:58
+#: src/admin/tickets-page.php:179 src/console/app-screen.php:58
 msgid "Console"
 msgstr "Controle"
 
-#: src/admin/tickets-page.php:211
+#: src/admin/tickets-page.php:180
 msgid "Booking"
 msgstr "Agendamento"
 
@@ -1038,7 +1048,7 @@ msgstr "Senhas do WaitCast"
 msgid "Service tickets"
 msgstr "Senhas de atendimento"
 
-#: src/privacy/personal-data.php:103 templates/admin/tickets.php:130
+#: src/privacy/personal-data.php:103 templates/admin/tickets.php:131
 msgid "Ticket"
 msgstr "Senha"
 
@@ -1046,8 +1056,8 @@ msgstr "Senha"
 msgid "General service"
 msgstr "Atendimento geral"
 
-#: src/privacy/personal-data.php:106 templates/admin/devices.php:136
-#: templates/admin/devices.php:251 templates/admin/tickets.php:133
+#: src/privacy/personal-data.php:106 templates/admin/devices.php:138
+#: templates/admin/devices.php:253 templates/admin/tickets.php:134
 msgid "Kind"
 msgstr "Tipo"
 
@@ -1055,12 +1065,12 @@ msgstr "Tipo"
 msgid "Priority service"
 msgstr "Atendimento prioritário"
 
-#: src/privacy/personal-data.php:107 templates/admin/content.php:348
-#: templates/admin/devices.php:268 templates/admin/location.php:102
+#: src/privacy/personal-data.php:107 templates/admin/content.php:346
+#: templates/admin/devices.php:270 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
 #: templates/admin/location/queues.php:221 templates/admin/locations.php:96
-#: templates/admin/tickets.php:131
+#: templates/admin/tickets.php:132
 msgid "Name"
 msgstr "Nome"
 
@@ -1269,8 +1279,8 @@ msgstr "Imagens, vídeos, páginas da web e posts passam nesta ordem em todos os
 msgid "Nothing plays on screen yet."
 msgstr "Nada é exibido na tela ainda."
 
-#: templates/admin/content.php:100 templates/admin/content.php:229
-#: templates/admin/content.php:284
+#: templates/admin/content.php:100 templates/admin/content.php:227
+#: templates/admin/content.php:282
 msgid "Add"
 msgstr "Adicionar"
 
@@ -1354,280 +1364,280 @@ msgstr "Cada painel baixa os arquivos antes de exibi-los, para que sejam exibido
 msgid "This is more than a panel keeps. The files past the limit will not play: remove some, or narrow them by panel or date."
 msgstr "Isso é mais do que um painel guarda. Os arquivos além do limite não serão exibidos: remova alguns ou limite-os por painel ou data."
 
-#: templates/admin/content.php:209
+#: templates/admin/content.php:207
 msgid "Saved."
 msgstr "Salvo."
 
-#: templates/admin/content.php:210
+#: templates/admin/content.php:208
 msgid "Removed. The file stays in the Media Library."
 msgstr "Removido. O arquivo continua na Biblioteca de mídia."
 
-#: templates/admin/content.php:211
+#: templates/admin/content.php:209
 msgid "Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank."
 msgstr "Salvo, mas este site se recusa a mostrar a página dentro de um quadro, e a recusa vem do servidor web ou de uma CDN, onde o WaitCast não consegue removê-la. Permita lá o enquadramento por este site (SAMEORIGIN), ou o painel mostrará a página em branco."
 
-#: templates/admin/content.php:212
+#: templates/admin/content.php:210
 msgid "The site did not answer. Try again."
 msgstr "O site não respondeu. Tente novamente."
 
-#: templates/admin/content.php:220
+#: templates/admin/content.php:218
 msgid "New web page"
 msgstr "Nova página da web"
 
-#: templates/admin/content.php:223
+#: templates/admin/content.php:221
 msgid "Web page address"
 msgstr "Endereço da página da web"
 
-#: templates/admin/content.php:233 templates/admin/content.php:288
+#: templates/admin/content.php:231 templates/admin/content.php:286
 #: templates/console.php:113 templates/console.php:143
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: templates/admin/content.php:247
+#: templates/admin/content.php:245
 msgid "New: the latest posts"
 msgstr "Novo: os posts mais recentes"
 
-#: templates/admin/content.php:251
+#: templates/admin/content.php:249
 msgid "New: one post or page"
 msgstr "Novo: um post ou página"
 
-#: templates/admin/content.php:255 templates/admin/content.php:372
+#: templates/admin/content.php:253 templates/admin/content.php:370
 msgid "How many"
 msgstr "Quantos"
 
-#: templates/admin/content.php:261 templates/admin/content.php:394
+#: templates/admin/content.php:259 templates/admin/content.php:392
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:263 templates/admin/content.php:396
+#: templates/admin/content.php:261 templates/admin/content.php:394
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
-#: templates/admin/content.php:268
+#: templates/admin/content.php:266
 msgid "Search posts and pages"
 msgstr "Buscar posts e páginas"
 
-#: templates/admin/content.php:272
+#: templates/admin/content.php:270
 msgid "Post or page"
 msgstr "Post ou página"
 
-#: templates/admin/content.php:276
+#: templates/admin/content.php:274
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:278 templates/admin/content.php:400
+#: templates/admin/content.php:276 templates/admin/content.php:398
 msgid "The card shows"
 msgstr "O cartão mostra"
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:310
+#: templates/admin/content.php:308
 #, php-format
 msgid "%s s"
 msgstr "%s s"
 
-#: templates/admin/content.php:314
+#: templates/admin/content.php:312
 msgid "With rules"
 msgstr "Com regras"
 
-#: templates/admin/content.php:315
+#: templates/admin/content.php:313
 msgid "a removed panel"
 msgstr "um painel removido"
 
 #. translators: %s: the names of the panels an item plays on, separated by commas.
-#: templates/admin/content.php:318
+#: templates/admin/content.php:316
 #, php-format
 msgid "Only on: %s"
 msgstr "Só em: %s"
 
-#: templates/admin/content.php:326
+#: templates/admin/content.php:324
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/admin/content.php:330
+#: templates/admin/content.php:328
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/admin/content.php:334
+#: templates/admin/content.php:332
 msgid "Rules"
 msgstr "Regras"
 
-#: templates/admin/content.php:335
+#: templates/admin/content.php:333
 msgid "Details and rules"
 msgstr "Dados e regras"
 
-#: templates/admin/content.php:339 templates/admin/location.php:208
+#: templates/admin/content.php:337 templates/admin/location.php:208
 msgid "Remove"
 msgstr "Remover"
 
-#: templates/admin/content.php:345
+#: templates/admin/content.php:343
 msgid "The track"
 msgstr "A faixa"
 
-#: templates/admin/content.php:352
+#: templates/admin/content.php:350
 msgid "Artist"
 msgstr "Artista"
 
-#: templates/admin/content.php:356
+#: templates/admin/content.php:354
 msgid "Album"
 msgstr "Álbum"
 
-#: templates/admin/content.php:360
+#: templates/admin/content.php:358
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr "Salvos na Biblioteca de Mídia, então o arquivo mostra os dados corrigidos onde quer que seja usado. Cada painel escolhe quais deles mostra, em Aparelhos → Configurar."
 
-#: templates/admin/content.php:364
+#: templates/admin/content.php:362
 msgid "Seconds on screen"
 msgstr "Segundos na tela"
 
-#: templates/admin/content.php:368
+#: templates/admin/content.php:366
 msgid "Reload every (seconds, 0 for never)"
 msgstr "Recarregar a cada (segundos, 0 para nunca)"
 
-#: templates/admin/content.php:376
+#: templates/admin/content.php:374
 msgid "From the date"
 msgstr "A partir da data"
 
-#: templates/admin/content.php:380
+#: templates/admin/content.php:378
 msgid "Until the date"
 msgstr "Até a data"
 
-#: templates/admin/content.php:384
+#: templates/admin/content.php:382
 msgid "From the time"
 msgstr "A partir do horário"
 
-#: templates/admin/content.php:388
+#: templates/admin/content.php:386
 msgid "Until the time"
 msgstr "Até o horário"
 
-#: templates/admin/content.php:404
+#: templates/admin/content.php:402
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:412
+#: templates/admin/content.php:410
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:414
+#: templates/admin/content.php:412
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:418
+#: templates/admin/content.php:416
 msgid "Save rules"
 msgstr "Salvar regras"
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:69
+#: templates/admin/devices.php:70
 #, php-format
 msgid "Code to pair %s again"
 msgstr "Código para parear %s de novo"
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:71
+#: templates/admin/devices.php:72
 #, php-format
 msgid "Pairing code for %s"
 msgstr "Código de pareamento de %s"
 
 #. translators: %s: a time of day.
-#: templates/admin/devices.php:84
+#: templates/admin/devices.php:85
 #, php-format
 msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
 msgstr "Vale uma vez, até %s. Ele só aparece agora: anote-o ou abra o endereço no aparelho."
 
-#: templates/admin/devices.php:91
+#: templates/admin/devices.php:92
 msgid "The device keeps its name, location and settings. Once the code is used, the key it had stops working."
 msgstr "O aparelho mantém o nome, o local e as configurações. Quando o código for usado, a chave que ele tinha deixa de funcionar."
 
-#: templates/admin/devices.php:93
+#: templates/admin/devices.php:94
 msgid "On the device, open:"
 msgstr "No aparelho, abra:"
 
-#: templates/admin/devices.php:96
+#: templates/admin/devices.php:97
 msgid "QR code of the address"
 msgstr "QR code do endereço"
 
-#: templates/admin/devices.php:104
+#: templates/admin/devices.php:105
 msgid "Paired devices"
 msgstr "Aparelhos pareados"
 
-#: templates/admin/devices.php:111
+#: templates/admin/devices.php:113
 msgid "Every location"
 msgstr "Todos os locais"
 
-#: templates/admin/devices.php:119
+#: templates/admin/devices.php:121
 msgid "Only those that need a look"
 msgstr "Só os que precisam de atenção"
 
-#: templates/admin/devices.php:123 templates/admin/reports.php:57
-#: templates/admin/tickets.php:51
+#: templates/admin/devices.php:125 templates/admin/reports.php:59
+#: templates/admin/tickets.php:52
 msgid "Filter"
 msgstr "Filtro"
 
-#: templates/admin/devices.php:127
+#: templates/admin/devices.php:129
 msgid "No device needs a look."
 msgstr "Nenhum dispositivo precisa de atenção."
 
-#: templates/admin/devices.php:129
+#: templates/admin/devices.php:131
 msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
 msgstr "Nenhum aparelho pareado ainda. Gere um código de pareamento ao lado desta lista e abra-o no tablet ou na tela."
 
-#: templates/admin/devices.php:135
+#: templates/admin/devices.php:137
 msgid "Device"
 msgstr "Aparelho"
 
-#: templates/admin/devices.php:138 templates/admin/locations.php:54
+#: templates/admin/devices.php:140 templates/admin/locations.php:54
 msgid "State"
 msgstr "Situação"
 
-#: templates/admin/devices.php:139
+#: templates/admin/devices.php:141
 msgid "Version"
 msgstr "Versão"
 
-#: templates/admin/devices.php:140 templates/admin/overview.php:112
+#: templates/admin/devices.php:142 templates/admin/overview.php:113
 msgid "Needs a look"
 msgstr "Precisa de atenção"
 
-#: templates/admin/devices.php:152
+#: templates/admin/devices.php:154
 msgid "Revoked"
 msgstr "Revogado"
 
-#: templates/admin/devices.php:152
+#: templates/admin/devices.php:154
 msgid "Revoked automatically"
 msgstr "Revogado automaticamente"
 
 #. translators: %s: a date.
-#: templates/admin/devices.php:158
+#: templates/admin/devices.php:160
 #, php-format
 msgid "Leaves this list on %s"
 msgstr "Sai desta lista em %s"
 
-#: templates/admin/devices.php:163
+#: templates/admin/devices.php:165
 msgid "Online"
 msgstr "Conectado"
 
-#: templates/admin/devices.php:169
+#: templates/admin/devices.php:171
 msgid "Never seen"
 msgstr "Nunca visto"
 
 #. translators: %s: a time span, such as "5 mins".
-#: templates/admin/devices.php:171
+#: templates/admin/devices.php:173
 #, php-format
 msgid "Seen %s ago"
 msgstr "Visto há %s"
 
-#: templates/admin/devices.php:193
+#: templates/admin/devices.php:195
 msgid "Configure"
 msgstr "Configurar"
 
-#: templates/admin/devices.php:202
+#: templates/admin/devices.php:204
 msgid "Pair again"
 msgstr "Parear de novo"
 
-#: templates/admin/devices.php:216
+#: templates/admin/devices.php:218
 msgid "Revoke"
 msgstr "Revogar"
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:229
+#: templates/admin/devices.php:231
 #, php-format
 msgid "A revoked device is deleted %d day after it was revoked, with its health report."
 msgid_plural "A revoked device is deleted %d days after it was revoked, with its health report."
@@ -1635,40 +1645,40 @@ msgstr[0] "Um aparelho revogado é excluído %d dia depois de revogado, junto co
 msgstr[1] "Um aparelho revogado é excluído %d dias depois de revogado, junto com o relatório de saúde."
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:232
+#: templates/admin/devices.php:234
 #, php-format
-msgid "A device not seen for %d day is revoked automatically (WaitCast → Settings)."
-msgid_plural "A device not seen for %d days is revoked automatically (WaitCast → Settings)."
-msgstr[0] "Um aparelho sem contato há %d dia é revogado automaticamente (WaitCast → Configurações)."
-msgstr[1] "Um aparelho sem contato há %d dias é revogado automaticamente (WaitCast → Configurações)."
+msgid "A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing)."
+msgid_plural "A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing)."
+msgstr[0] "Um aparelho sem contato há %d dia é revogado automaticamente (WaitCast → Aparelhos e emissão)."
+msgstr[1] "Um aparelho sem contato há %d dias é revogado automaticamente (WaitCast → Aparelhos e emissão)."
 
-#: templates/admin/devices.php:245
+#: templates/admin/devices.php:247
 msgid "Pair a device"
 msgstr "Parear um aparelho"
 
-#: templates/admin/devices.php:248
+#: templates/admin/devices.php:250
 msgid "Add a location first: a device belongs to one."
 msgstr "Adicione um local primeiro: todo aparelho pertence a um."
 
-#: templates/admin/devices.php:253
+#: templates/admin/devices.php:255
 msgid "Issuer (tablet or totem)"
 msgstr "Emissor (tablet ou totem)"
 
-#: templates/admin/devices.php:254
+#: templates/admin/devices.php:256
 msgid "Panel (screen)"
 msgstr "Painel (tela)"
 
-#: templates/admin/devices.php:269
+#: templates/admin/devices.php:271
 msgid "Reception totem"
 msgstr "Totem da recepção"
 
 #. translators: %d: how many minutes a pairing code lasts.
-#: templates/admin/devices.php:275
+#: templates/admin/devices.php:277
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
 msgstr "O código vale uma vez, por %d minutos. Depois o aparelho guarda a própria chave; revogue-o aqui quando for perdido ou trocado."
 
-#: templates/admin/devices.php:281
+#: templates/admin/devices.php:283
 msgid "Make a pairing code"
 msgstr "Gerar código de pareamento"
 
@@ -1724,11 +1734,11 @@ msgid "Edit location: %s"
 msgstr "Editar local: %s"
 
 #: templates/admin/location.php:75 templates/admin/locations.php:45
-#: templates/admin/reports.php:71 templates/admin/tickets.php:65
+#: templates/admin/reports.php:73 templates/admin/tickets.php:66
 msgid "All locations"
 msgstr "Todos os locais"
 
-#: templates/admin/location.php:82
+#: templates/admin/location.php:81
 msgid "Location sections"
 msgstr "Seções do local"
 
@@ -1851,7 +1861,7 @@ msgid "No desk yet. Add one below so an operator can call tickets."
 msgstr "Ainda não há guichê. Adicione um abaixo para que um operador possa chamar senhas."
 
 #: templates/admin/location/desks.php:67 templates/admin/location/desks.php:83
-#: templates/admin/tickets.php:138
+#: templates/admin/tickets.php:139
 msgid "Desk"
 msgstr "Guichê"
 
@@ -1870,7 +1880,7 @@ msgstr "Chama de"
 msgid "Order"
 msgstr "Ordem"
 
-#: templates/admin/location/desks.php:71 templates/admin/overview.php:44
+#: templates/admin/location/desks.php:71 templates/admin/overview.php:45
 msgid "Today"
 msgstr "Hoje"
 
@@ -2044,106 +2054,106 @@ msgstr "Começa com uma fila para todos os serviços, como a maioria dos atendim
 msgid "Add location"
 msgstr "Adicionar local"
 
-#: templates/admin/overview.php:47
+#: templates/admin/menu.php:38
+msgid "WaitCast sections"
+msgstr "Seções do WaitCast"
+
+#: templates/admin/overview.php:48
 msgid "No active location yet. Add one on WaitCast → Locations."
 msgstr "Ainda não há local ativo. Adicione um em WaitCast → Locais."
 
-#: templates/admin/overview.php:54
+#: templates/admin/overview.php:55
 msgid "Issuing"
 msgstr "Emitindo"
 
-#: templates/admin/overview.php:56
+#: templates/admin/overview.php:57
 msgid "Open desks"
 msgstr "Guichês abertos"
 
-#: templates/admin/overview.php:59 templates/admin/reports.php:147
+#: templates/admin/overview.php:60 templates/admin/reports.php:149
 #: templates/console.php:121
 msgid "Mean wait"
 msgstr "Espera média"
 
-#: templates/admin/overview.php:68
+#: templates/admin/overview.php:69
 msgid "Open"
 msgstr "Aberto"
 
-#: templates/admin/overview.php:70
+#: templates/admin/overview.php:71
 msgid "Closed"
 msgstr "Fechado"
 
 #. translators: %s: a date and time.
-#: templates/admin/overview.php:76
+#: templates/admin/overview.php:77
 #, php-format
 msgid "Opens %s"
 msgstr "Abre %s"
 
 #. translators: %s: how many priority tickets wait.
-#: templates/admin/overview.php:89
+#: templates/admin/overview.php:90
 #, php-format
 msgid "%s priority"
 msgstr "%s preferenciais"
 
-#: templates/admin/overview.php:103
+#: templates/admin/overview.php:104
 msgid "The day so far, read when this screen was opened. Reload it to see it again; the reports hold the closed days."
 msgstr "O dia até agora, lido quando esta tela foi aberta. Recarregue-a para ver de novo; os relatórios guardam os dias encerrados."
 
-#: templates/admin/overview.php:115
+#: templates/admin/overview.php:116
 msgid "Nothing right now."
 msgstr "Nada no momento."
 
 #. translators: %d: how many setup steps are still to do.
-#: templates/admin/overview.php:131
+#: templates/admin/overview.php:132
 #, php-format
 msgid "Setup: %d step to go."
 msgid_plural "Setup: %d steps to go."
 msgstr[0] "Configuração: falta %d passo."
 msgstr[1] "Configuração: faltam %d passos."
 
-#: templates/admin/overview.php:148
+#: templates/admin/overview.php:149
 msgid "Go to"
 msgstr "Ir para"
 
-#: templates/admin/panel-messages.php:33
-msgid "Message on panels"
-msgstr "Mensagem nos painéis"
-
-#: templates/admin/panel-messages.php:35
+#: templates/admin/panel-messages.php:36
 msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
 msgstr "Um aviso curto ocupa a área de conteúdo dos painéis escolhidos pelos minutos definidos: as mídias e a música pausam, o sinal sonoro toca uma vez e ele sai sozinho. Uma nova mensagem substitui a que o painel mostra; uma chamada continua tendo a sua vez."
 
-#: templates/admin/panel-messages.php:51
+#: templates/admin/panel-messages.php:52
 msgid "No panel is paired yet."
 msgstr "Nenhum painel pareado ainda."
 
 #. translators: 1: a panel's name, 2: its location.
 #. translators: 1: a service's name, 2: its location's name.
-#: templates/admin/panel-messages.php:65 templates/admin/reports.php:86
-#: templates/admin/tickets.php:80
+#: templates/admin/panel-messages.php:66 templates/admin/reports.php:88
+#: templates/admin/tickets.php:81
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
 #. translators: 1: a message's title, 2: a time.
-#: templates/admin/panel-messages.php:72
+#: templates/admin/panel-messages.php:73
 #, php-format
 msgid "Showing \"%1$s\" until %2$s"
 msgstr "Mostrando \"%1$s\" até %2$s"
 
-#: templates/admin/panel-messages.php:77
+#: templates/admin/panel-messages.php:78
 msgid "End now"
 msgstr "Encerrar agora"
 
-#: templates/admin/panel-messages.php:85
+#: templates/admin/panel-messages.php:86
 msgid "Title"
 msgstr "Título"
 
-#: templates/admin/panel-messages.php:89
+#: templates/admin/panel-messages.php:90
 msgid "Text"
 msgstr "Texto"
 
-#: templates/admin/panel-messages.php:93
+#: templates/admin/panel-messages.php:94
 msgid "Minutes on screen"
 msgstr "Minutos na tela"
 
-#: templates/admin/panel-messages.php:99
+#: templates/admin/panel-messages.php:100
 msgid "Send now"
 msgstr "Enviar agora"
 
@@ -2267,265 +2277,261 @@ msgstr "Salvar painel"
 msgid "Nothing was saved where a field is marked below. Check it and save again."
 msgstr "Nada foi salvo onde um campo está marcado abaixo. Confira e salve de novo."
 
-#: templates/admin/reports.php:61
+#: templates/admin/reports.php:63
 msgid "From"
 msgstr "De"
 
-#: templates/admin/reports.php:65
+#: templates/admin/reports.php:67
 msgid "To"
 msgstr "Até"
 
-#: templates/admin/reports.php:80 templates/admin/tickets.php:74
+#: templates/admin/reports.php:82 templates/admin/tickets.php:75
 msgid "All services"
 msgstr "Todos os serviços"
 
-#: templates/admin/reports.php:93
+#: templates/admin/reports.php:95
 msgid "Group by"
 msgstr "Agrupar por"
 
-#: templates/admin/reports.php:97
+#: templates/admin/reports.php:99
 msgid "Day and service"
 msgstr "Dia e serviço"
 
-#: templates/admin/reports.php:104 templates/admin/tickets.php:103
+#: templates/admin/reports.php:106 templates/admin/tickets.php:104
 msgid "Show"
 msgstr "Mostrar"
 
-#: templates/admin/reports.php:108
+#: templates/admin/reports.php:110
 msgid "Download CSV"
 msgstr "Baixar CSV"
 
 #. translators: %d: the longest period a report covers, in days.
-#: templates/admin/reports.php:114
+#: templates/admin/reports.php:116
 #, php-format
 msgid "A report covers %d days at most. A day's figures appear once the day is closed, early the next morning; the names of the people served are never kept here."
 msgstr "Um relatório cobre no máximo %d dias. Os números de um dia aparecem quando o dia é fechado, no início da manhã seguinte; os nomes das pessoas atendidas nunca ficam guardados aqui."
 
 #. translators: 1: the first day of the period, 2: its last day.
-#: templates/admin/reports.php:125
+#: templates/admin/reports.php:127
 #, php-format
 msgid "From %1$s to %2$s"
 msgstr "De %1$s a %2$s"
 
-#: templates/admin/reports.php:130
+#: templates/admin/reports.php:132
 msgid "No figures for this period."
 msgstr "Não há números para este período."
 
-#: templates/admin/reports.php:148 templates/console.php:122
+#: templates/admin/reports.php:150 templates/console.php:122
 msgid "Mean service"
 msgstr "Atendimento médio"
 
-#: templates/admin/reports.php:167
+#: templates/admin/reports.php:169
 msgid "Total"
 msgstr "Total"
 
-#: templates/admin/reports.php:173
+#: templates/admin/reports.php:175
 msgid "The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike."
 msgstr "A espera vai da emissão à chamada; o atendimento, da chamada à finalização, incluindo o trajeto até o guichê. Cada média dá o mesmo peso a todas as senhas."
 
-#: templates/admin/settings.php:52
-msgid "Settings sections"
-msgstr "Seções das configurações"
-
-#: templates/admin/settings.php:73
+#: templates/admin/settings.php:60
 msgid "Device health interval (seconds)"
 msgstr "Intervalo de saúde dos aparelhos (segundos)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:78
+#: templates/admin/settings.php:65
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr "De quanto em quanto tempo o \"visto por último\" de um aparelho é gravado. Um aparelho conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
-#: templates/admin/settings.php:83
+#: templates/admin/settings.php:70
 msgid "Tickets per minute per issuer"
 msgstr "Senhas por minuto por emissor"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:88
+#: templates/admin/settings.php:75
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:93
+#: templates/admin/settings.php:80
 msgid "Revoke a device not seen for (days)"
 msgstr "Revogar um aparelho sem contato há (dias)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:98
+#: templates/admin/settings.php:85
 #, php-format
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr "A rotina diária revoga um emissor ou painel que não se comunica com o site há esse número de dias, como se um gestor o tivesse revogado: um aparelho perdido ou furtado que foi desligado deixa de funcionar sem que ninguém precise lembrar. Pareá-lo de novo exige um novo código. Aumente o valor antes de um fechamento longo, como as férias escolares. De %1$d a %2$d."
 
-#: templates/admin/settings.php:113
+#: templates/admin/settings.php:100
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
-#: templates/admin/settings.php:115
+#: templates/admin/settings.php:102
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:121
+#: templates/admin/settings.php:108
 msgid "Panel voice"
 msgstr "Voz do painel"
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:126
+#: templates/admin/settings.php:113
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
 
-#: templates/admin/settings.php:130
+#: templates/admin/settings.php:117
 msgid "A call with a desk"
 msgstr "Chamada com guichê"
 
-#: templates/admin/settings.php:134
+#: templates/admin/settings.php:121
 msgid "A call without a desk"
 msgstr "Chamada sem guichê"
 
-#: templates/admin/settings.php:138
+#: templates/admin/settings.php:125
 msgid "Chime (address of an audio file)"
 msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
-#: templates/admin/settings.php:140
+#: templates/admin/settings.php:127
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
-#: templates/admin/settings.php:150 templates/admin/settings.php:162
+#: templates/admin/settings.php:137 templates/admin/settings.php:149
 msgid "Default post image"
 msgstr "Imagem padrão dos posts"
 
-#: templates/admin/settings.php:152
+#: templates/admin/settings.php:139
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr "Um post sem imagem destacada mostra esta imagem no painel. Escolha uma na Biblioteca de Mídia ou mantenha a imagem do plugin."
 
-#: templates/admin/settings.php:156
+#: templates/admin/settings.php:143
 msgid "The built-in image"
 msgstr "A imagem do plugin"
 
-#: templates/admin/settings.php:157
+#: templates/admin/settings.php:144
 msgid "An image from the Media Library"
 msgstr "Uma imagem da Biblioteca de Mídia"
 
-#: templates/admin/settings.php:162
+#: templates/admin/settings.php:149
 msgid "Use this image"
 msgstr "Usar esta imagem"
 
-#: templates/admin/settings.php:164
+#: templates/admin/settings.php:151
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
-#: templates/admin/settings.php:168
+#: templates/admin/settings.php:155
 msgid "Use the built-in image"
 msgstr "Usar a imagem do plugin"
 
-#: templates/admin/settings.php:171
+#: templates/admin/settings.php:158
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr "Um JPG, PNG ou WebP. A mudança chega aos painéis quando você salva."
 
-#: templates/admin/settings.php:190
+#: templates/admin/settings.php:177
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:191
+#: templates/admin/settings.php:178
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:192
+#: templates/admin/settings.php:179
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:197
+#: templates/admin/settings.php:184
 msgid "Copy"
 msgstr "Copiar"
 
-#: templates/admin/settings.php:201
+#: templates/admin/settings.php:188
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:206
+#: templates/admin/settings.php:193
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:211
+#: templates/admin/settings.php:198
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:217
+#: templates/admin/settings.php:204
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:223
+#: templates/admin/settings.php:210
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:227
+#: templates/admin/settings.php:214
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:240
+#: templates/admin/settings.php:227
 msgid "Save settings"
 msgstr "Salvar configurações"
 
-#: templates/admin/tickets.php:87 templates/admin/tickets.php:134
+#: templates/admin/tickets.php:88 templates/admin/tickets.php:135
 msgid "Status"
 msgstr "Situação"
 
-#: templates/admin/tickets.php:89
+#: templates/admin/tickets.php:90
 msgid "All"
 msgstr "Todas"
 
-#: templates/admin/tickets.php:96
+#: templates/admin/tickets.php:97
 msgid "Full name"
 msgstr "Nome completo"
 
 #. translators: %d: how many days a ticket is kept.
-#: templates/admin/tickets.php:109
+#: templates/admin/tickets.php:110
 #, php-format
 msgid "Tickets are kept for %d days, then only the daily totals in Reports remain. The name search finds the full name as it was typed, in any case and with or without accents."
 msgstr "As senhas são mantidas por %d dias; depois restam só os totais diários em Relatórios. A busca por nome encontra o nome completo como foi digitado, com maiúsculas ou minúsculas e com ou sem acentos."
 
 #. translators: 1: a day, 2: how many tickets match.
-#: templates/admin/tickets.php:119
+#: templates/admin/tickets.php:120
 #, php-format
 msgid "%1$s: %2$s ticket"
 msgid_plural "%1$s: %2$s tickets"
 msgstr[0] "%1$s: %2$s senha"
 msgstr[1] "%1$s: %2$s senhas"
 
-#: templates/admin/tickets.php:124
+#: templates/admin/tickets.php:125
 msgid "No tickets match."
 msgstr "Nenhuma senha encontrada."
 
-#: templates/admin/tickets.php:139
+#: templates/admin/tickets.php:140
 msgid "Operator"
 msgstr "Operador"
 
-#: templates/admin/tickets.php:140
+#: templates/admin/tickets.php:141
 msgid "Source"
 msgstr "Origem"
 
-#: templates/admin/tickets.php:156
+#: templates/admin/tickets.php:157
 msgid "Pages"
 msgstr "Páginas"
 
-#: templates/admin/tickets.php:159 templates/panel/part-previous.php:16
+#: templates/admin/tickets.php:160 templates/panel/part-previous.php:16
 msgid "Previous"
 msgstr "Anterior"
 
 #. translators: 1: the page shown, 2: how many pages there are.
-#: templates/admin/tickets.php:164
+#: templates/admin/tickets.php:165
 #, php-format
 msgid "Page %1$d of %2$d"
 msgstr "Página %1$d de %2$d"
 
-#: templates/admin/tickets.php:168 templates/console.php:70
+#: templates/admin/tickets.php:169 templates/console.php:70
 msgid "Next"
 msgstr "Próxima"
 
@@ -2706,8 +2712,8 @@ msgid "A page of this site shows on the panel even when a security setting refus
 msgstr "Uma página deste site aparece no painel mesmo quando uma configuração de segurança recusa o enquadramento, porque o painel a pede com uma assinatura do dia e o plugin então permite o enquadramento apenas por este site; outros sites continuam recusados. Uma recusa enviada pelo servidor web ou por uma CDN está fora do alcance do plugin: ao salvar, um aviso aparece, e a página fica em branco até que o enquadramento por este site (SAMEORIGIN) seja permitido lá. Uma página deste site roda separada do painel, então não consegue ler o que o painel guarda."
 
 #: templates/docs/content.php:34
-msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category); with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Settings → Panels. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
-msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, e as categorias (nenhuma marcada é todas); em Um post ou página, encontre-o em Buscar posts e páginas; e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Configurações → Painéis. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos e quais categorias."
+msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category); with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
+msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, e as categorias (nenhuma marcada é todas); em Um post ou página, encontre-o em Buscar posts e páginas; e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Painéis, em Configurações. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos e quais categorias."
 
 #: templates/docs/content.php:35
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
@@ -2726,10 +2732,6 @@ msgstr "Sem regra, um item toca todos os dias em todos os painéis do seu local.
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
-
-#: templates/docs/content.php:49
-msgid "Message on panels, below the lists, puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
-msgstr "Mensagem nos painéis, abaixo das listas, coloca um aviso curto nos painéis marcados: um título, um texto opcional e os minutos que ele fica. Ele ocupa a área de conteúdo na hora; as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba, ele sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, Encerrar agora a retira, e uma chamada continua tendo a sua vez. É uma tela pública: não escreva nomes."
 
 #: templates/docs/developers.php:16
 msgid "Filters:"
@@ -2774,8 +2776,8 @@ msgid "To pair a device, choose its kind (an issuer, which is a tablet or totem,
 msgstr "Para parear um aparelho, escolha o tipo (um emissor, que é um tablet ou totem, ou um painel, que é uma tela), o local e um rótulo, e gere um código de pareamento. No aparelho, abra o endereço que a tela mostra, ou leia o QR, e digite o código. Um código vale %d minutos e funciona uma vez."
 
 #: templates/docs/devices.php:30
-msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Settings."
-msgstr "A lista mostra o estado de cada aparelho e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido nas Configurações."
+msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
+msgstr "A lista mostra o estado de cada aparelho e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido em Aparelhos e emissão."
 
 #: templates/docs/devices.php:31
 msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
@@ -2794,8 +2796,8 @@ msgid "A revoked device stays on the list, last, for 30 days, with the date it l
 msgstr "Um aparelho revogado fica na lista, por último, por 30 dias, com a data em que sai abaixo do seu estado; depois a rotina diária o exclui, junto com o relatório de saúde. Um aparelho que não foi revogado nunca é excluído."
 
 #: templates/docs/devices.php:35
-msgid "A device that has not reached the site for the days set in WaitCast → Settings (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
-msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Configurações (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
+msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Aparelhos e emissão (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
 
 #: templates/docs/devices.php:36
 msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
@@ -2852,6 +2854,10 @@ msgstr "Uma exclusão que atrapalharia o dia é recusada: uma fila com serviços
 #: templates/docs/locations.php:21
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um Calendário de agendamento. No emissor, Tenho agendamento lê o código com um leitor de mão, ou com a câmera do aparelho quando o Site PWA pode usá-la; depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar o nome; sem serviço vinculado, ou com vários, a pessoa escolhe um. Finalizar essa senha num guichê marca o agendamento como comparecido; Ausente não registra nada."
+
+#: templates/docs/messages.php:16
+msgid "Message on panels puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
+msgstr "Mensagem nos painéis coloca um comunicado curto nos painéis marcados: um título, um texto opcional e os minutos que ele fica. Ele ocupa a área de conteúdo na hora; as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba, ele sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, Encerrar agora a retira, e uma chamada continua tendo a sua vez. É uma tela pública: não escreva nomes."
 
 #: templates/docs/overview.php:16
 msgid "WaitCast → Overview is where the menu opens. It shows each active location today: whether it is issuing tickets or when it opens next, how many tickets wait and how many of them are priority, the open desks, and the tickets served and absent so far with the mean wait."
@@ -2912,8 +2918,8 @@ msgid "The CSV holds the same table, separated by semicolons, which a spreadshee
 msgstr "O CSV traz a mesma tabela, separada por ponto e vírgula, que uma planilha em português lê como colunas; as médias estão em segundos. Os números não guardam nome, por isso ficam depois que as senhas são excluídas."
 
 #: templates/docs/settings.php:16
-msgid "WaitCast → Settings holds what applies to every location, and only an administrator opens it. Its menu has three tabs; Save settings, in the side column, saves the open tab and keeps the others as they were."
-msgstr "WaitCast → Configurações reúne o que vale para todos os locais, e só um administrador a abre. O menu tem três abas; Salvar configurações, na coluna lateral, salva a aba aberta e mantém as outras como estavam."
+msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were."
+msgstr "O grupo Configurações do menu do WaitCast reúne o que vale para todos os locais, e só um administrador o abre: Aparelhos e emissão, Painéis e Chave de criptografia. Salvar configurações, na coluna lateral, salva a seção aberta e mantém as outras como estavam."
 
 #: templates/docs/settings.php:17
 msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device."
@@ -3135,4 +3141,3 @@ msgstr "Aponte a câmera para o código"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
-

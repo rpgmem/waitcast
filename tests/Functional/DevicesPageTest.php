@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\ContentPage;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Database\Schema;
 use WaitCast\Devices\DeviceHealth;
@@ -61,7 +61,7 @@ final class DevicesPageTest extends WP_UnitTestCase {
 	 * @param array<string, string> $query The GET arguments.
 	 */
 	private function render( array $query = array() ): string {
-		$_GET = $query + array( 'page' => DevicesPage::SLUG );
+		$_GET = $query + array( 'page' => Menu::SLUG, 'section' => Menu::DEVICES );
 		ob_start();
 		DevicesPage::render();
 		return (string) ob_get_clean();
@@ -338,27 +338,6 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		$html = $this->render();
 		self::assertStringContainsString( 'Add a location first', $html );
 		self::assertStringNotContainsString( 'name="label"', $html );
-	}
-
-	public function test_the_entry_joins_the_waitcast_menu_and_its_assets_load_there_only(): void {
-		global $submenu;
-		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
-		DevicesPage::menu();
-		$entry = array_values( array_filter( $submenu[ ContentPage::SLUG ], static fn( array $item ): bool => DevicesPage::SLUG === $item[2] ) );
-		self::assertCount( 1, $entry );
-		self::assertSame( Roles::MANAGE_DEVICES, $entry[0][1] );
-		self::assertNotFalse( has_action( 'load-' . get_plugin_page_hookname( DevicesPage::SLUG, ContentPage::SLUG ), array( DevicesPage::class, 'handle' ) ) );
-
-		wp_styles()->queue  = array();
-		wp_scripts()->queue = array();
-		DevicesPage::enqueue( 'toplevel_page_' . ContentPage::SLUG );
-		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
-		self::assertFalse( wp_script_is( 'waitcast-admin-devices' ) );
-		DevicesPage::enqueue( get_plugin_page_hookname( DevicesPage::SLUG, ContentPage::SLUG ) );
-		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
-		self::assertTrue( wp_script_is( 'waitcast-admin-devices' ) );
-		self::assertStringContainsString( 'admin-devices', (string) wp_scripts()->registered['waitcast-admin-devices']->src );
-		self::assertTrue( is_file( Plugin::dir() . 'assets/js/admin-devices.min.js' ) );
 	}
 
 	public function test_pair_again_shows_a_code_for_that_device_and_keeps_it(): void {

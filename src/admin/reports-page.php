@@ -30,8 +30,6 @@ use WaitCast\Reports\Report;
  */
 final class ReportsPage {
 
-	public const SLUG = 'waitcast-reports';
-
 	public const CAPABILITY = Roles::VIEW_REPORTS;
 
 	/**
@@ -46,33 +44,11 @@ final class ReportsPage {
 	public const CSV_SEPARATOR = ';';
 
 	/**
-	 * Hook the entry on `admin_menu` at 11, after {@see ContentPage} adds
-	 * the WaitCast menu at the default 10; the download on its
-	 * `admin_post_` action; the stylesheet on `admin_enqueue_scripts`.
+	 * Hook the CSV download on its `admin_post_` action, which WordPress
+	 * fires only for a signed-in user.
 	 */
 	public static function register(): void {
-		add_action( 'admin_menu', array( self::class, 'menu' ), 11 );
 		add_action( 'admin_post_' . self::CSV_ACTION, array( self::class, 'download' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'enqueue' ) );
-	}
-
-	/**
-	 * Add WaitCast → Reports.
-	 */
-	public static function menu(): void {
-		add_submenu_page( ContentPage::SLUG, __( 'Reports', 'waitcast' ), __( 'Reports', 'waitcast' ), self::CAPABILITY, self::SLUG, array( self::class, 'render' ) );
-	}
-
-	/**
-	 * The admin stylesheet, on this screen only.
-	 *
-	 * @param string $hook The screen's hook suffix.
-	 */
-	public static function enqueue( string $hook ): void {
-		if ( get_plugin_page_hookname( self::SLUG, ContentPage::SLUG ) !== $hook ) {
-			return;
-		}
-		wp_enqueue_style( 'waitcast-admin', Plugin::asset( 'css/admin.css' ), array(), Plugin::assetVersion( 'css/admin.css' ) );
 	}
 
 	/**

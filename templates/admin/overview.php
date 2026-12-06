@@ -12,6 +12,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\Documentation;
+use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Icons;
 
@@ -28,13 +29,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{title: string, icon: string, url: string}> $links
  */
 $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_docs = current_user_can( Documentation::CAPABILITY ) ? admin_url( 'admin.php?page=' . Documentation::SLUG ) : '';
+$waitcast_docs = Documentation::link( Menu::DOCS );
 ?>
-<div class="wrap waitcast-admin wc-overview">
-	<h1 class="wc-admin-title">
+<div class="wc-section wc-overview">
+	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'logo' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Overview', 'waitcast' ); ?></span>
-	</h1>
+	</h2>
 
 	<div class="wc-admin-layout">
 		<div class="wc-admin-main">

@@ -1,10 +1,10 @@
 <?php
 /**
- * The Message on panels card of WaitCast → Content (#88).
+ * The Message on panels section of the WaitCast page (#88, #125).
  *
- * Included by the content screen's template, which has `$panel_messages`
- * (the panels and what each shows, from Admin\PanelMessagesForm::rows()) and
- * `$panel_feedback` (the notice and the refusal after a redirect).
+ * Printed by Admin\PanelMessagesForm::render(), which hands it
+ * `$panel_messages` (the panels and what each shows) and `$panel_feedback`
+ * (the notice and the refusal after a redirect).
  *
  * @package WaitCast
  */
@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 $waitcast_post = admin_url( 'admin-post.php' );
 ?>
+<div class="wc-section">
 <section class="wc-admin-card wc-panel-messages" id="waitcast-message" aria-labelledby="waitcast-message-title">
 	<h2 id="waitcast-message-title">
 		<?php echo Icons::svg( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -111,3 +112,4 @@ $waitcast_post = admin_url( 'admin-post.php' );
 		<?php endforeach; ?>
 	<?php endif; ?>
 </section>
+</div>
