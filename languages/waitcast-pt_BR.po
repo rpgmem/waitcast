@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 15:37+0000\n"
+"POT-Creation-Date: 2026-12-06 15:41+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -499,6 +499,10 @@ msgstr "Não foi possível ler este agendamento agora. Retire uma senha sem ele.
 msgid "This code is not a booking. Take a ticket without it."
 msgstr "Este código não é um agendamento. Retire uma senha sem ele."
 
+#: src/console/app-screen.php:58
+msgid "Console"
+msgstr "Console"
+
 #: src/console/shift.php:77
 msgid "This desk is not available."
 msgstr "Este guichê não está disponível."
@@ -515,116 +519,116 @@ msgstr "Finalize a senha atual primeiro."
 msgid "Choose your desk first."
 msgstr "Escolha seu guichê primeiro."
 
-#: src/console/shortcode.php:53
+#: src/console/shortcode.php:62
 msgid "Sign in"
 msgstr "Entrar"
 
-#: src/console/shortcode.php:53
+#: src/console/shortcode.php:62
 msgid "Sign in to open the console."
 msgstr "Entre para abrir o console."
 
-#: src/console/shortcode.php:56
+#: src/console/shortcode.php:65
 msgid "Your account cannot use the console. Ask a manager for the operator role."
 msgstr "Sua conta não pode usar o console. Peça a um gestor o papel de operador."
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:97
+#: src/console/shortcode.php:106
 #, php-format
 msgid "Called at %s"
 msgstr "Chamada às %s"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:99
+#: src/console/shortcode.php:108
 #, php-format
 msgid "%s in service"
 msgstr "%s em atendimento"
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:101
+#: src/console/shortcode.php:110
 #, php-format
 msgid "issued at %1$s (waited %2$s)"
 msgstr "emitida às %1$s (esperou %2$s)"
 
 #. translators: %s: a duration.
-#: src/console/shortcode.php:103
+#: src/console/shortcode.php:112
 #, php-format
 msgid "waiting %s"
 msgstr "esperando %s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:105
+#: src/console/shortcode.php:114
 #, php-format
 msgid "Last: %1$s finished at %2$s"
 msgstr "Última: %1$s finalizada às %2$s"
 
 #. translators: 1: a ticket's code, 2: a time of day.
-#: src/console/shortcode.php:107
+#: src/console/shortcode.php:116
 #, php-format
 msgid "Last: %1$s absent at %2$s"
 msgstr "Última: %1$s ausente às %2$s"
 
 #. translators: 1: general tickets waiting, 2: priority tickets waiting.
-#: src/console/shortcode.php:109
+#: src/console/shortcode.php:118
 #, php-format
 msgid "%1$d general · %2$d priority"
 msgstr "%1$d gerais · %2$d prioritárias"
 
 #. translators: %d: how many desks are open.
-#: src/console/shortcode.php:111
+#: src/console/shortcode.php:120
 #, php-format
 msgid "Open desks: %d"
 msgstr "Guichês abertos: %d"
 
 #. translators: %d: minutes.
-#: src/console/shortcode.php:113
+#: src/console/shortcode.php:122
 #, php-format
 msgid "%d min"
 msgstr "%d min"
 
 #. translators: 1: hours, 2: minutes.
-#: src/console/shortcode.php:115
+#: src/console/shortcode.php:124
 #, php-format
 msgid "%1$d h %2$02d"
 msgstr "%1$d h %2$02d"
 
-#: src/console/shortcode.php:116
+#: src/console/shortcode.php:125
 msgid "under 1 min"
 msgstr "menos de 1 min"
 
-#: src/console/shortcode.php:117
+#: src/console/shortcode.php:126
 msgid "—"
 msgstr "—"
 
-#: src/console/shortcode.php:118 src/devices/page.php:236
+#: src/console/shortcode.php:127 src/devices/page.php:236
 #: templates/console.php:136
 msgid "Priority"
 msgstr "Prioritário"
 
-#: src/console/shortcode.php:119
+#: src/console/shortcode.php:128
 msgid "Forwarded"
 msgstr "Encaminhada"
 
-#: src/console/shortcode.php:120
+#: src/console/shortcode.php:129
 msgid "In use"
 msgstr "Em uso"
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:122
+#: src/console/shortcode.php:131
 #, php-format
 msgid "Session until %s"
 msgstr "Sessão até %s"
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:124
+#: src/console/shortcode.php:133
 #, php-format
 msgid "Ticket %s issued."
 msgstr "Senha %s emitida."
 
-#: src/console/shortcode.php:125
+#: src/console/shortcode.php:134
 msgid "The site did not answer. Check the connection and try again."
 msgstr "O site não respondeu. Verifique a conexão e tente de novo."
 
-#: src/console/shortcode.php:126
+#: src/console/shortcode.php:135
 msgid "Your session has ended. Sign in again to go on."
 msgstr "Sua sessão terminou. Entre de novo para continuar."
 
@@ -2029,6 +2033,10 @@ msgstr "O console também emite uma senha para quem está no guichê, com o QR p
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift."
 msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para que o logout forçado de um plugin de segurança não interrompa o turno."
 
+#: templates/docs/console.php:31
+msgid "With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
+msgstr "Com o plugin Site PWA, o console também é uma tela do aplicativo instalado, chamada Console na navegação dos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
+
 #: templates/docs/content.php:19
 msgid "WaitCast → Content sets what a location's panels play: a screen list of images, videos and web pages, and a music list, each in order. A file comes from the Media Library, and a page by its address."
 msgstr "WaitCast → Conteúdo define o que os painéis de um local passam: uma lista de tela com imagens, vídeos e páginas da web, e uma lista de músicas, cada uma na sua ordem. Um arquivo vem da Biblioteca de Mídia, e uma página pelo seu endereço."
@@ -2341,4 +2349,3 @@ msgstr "Anterior"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um console do operador chama a próxima."
-

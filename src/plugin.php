@@ -77,6 +77,8 @@ final class Plugin {
 		Rest\FollowController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
+		// The console as an app screen, when Site PWA asks (#66).
+		Console\AppScreen::register();
 
 		// The page an issuer or a panel opens, and the one a person follows a
 		// ticket on.
