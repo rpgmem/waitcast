@@ -24,6 +24,12 @@
  * card shows. A posts item's rules edit what its card shows and, for the
  * latest posts, how many and which categories; a fixed post is changed by
  * adding another.
+ *
+ * A page's card picture (#154): a picture from the Media Library, or a frame
+ * of the page captured in this browser through `getDisplayMedia()` and sent
+ * to `content/capture`, which keeps it in the Media Library. Either replaces
+ * the picture the page offers once the rules are saved; nothing outside this
+ * site is asked to draw the page.
  */
 ( function ( root ) {
 	'use strict';
@@ -32,6 +38,62 @@
 	var MB = 1048576;
 	var SEARCH_DELAY = 300;
 	var SEARCH_COUNT = 20;
+	var CAPTURE_WIDTH = 1280;
+	var CAPTURE_QUALITY = 0.85;
+	var PICTURE_TYPES = [ 'image/jpeg', 'image/png', 'image/webp' ];
+
+	/**
+	 * Whether this browser can capture a tab or window.
+	 *
+	 * @param {Window} win The window.
+	 * @return {boolean} Whether getDisplayMedia() is there.
+	 */
+	function canCapture( win ) {
+		var devices = win.navigator && win.navigator.mediaDevices;
+		return !! devices && 'function' === typeof devices.getDisplayMedia;
+	}
+
+	/**
+	 * One frame of a shared screen as a JPEG, at most CAPTURE_WIDTH wide. The
+	 * stream's tracks are stopped whatever happens, so the browser's sharing
+	 * notice goes away with the capture.
+	 *
+	 * @param {Document}    doc    The document.
+	 * @param {MediaStream} stream The shared screen.
+	 * @return {Promise<Blob>} The picture.
+	 */
+	function grab( doc, stream ) {
+		var stop = function () {
+			stream.getTracks().forEach( function ( track ) {
+				track.stop();
+			} );
+		};
+		var video = doc.createElement( 'video' );
+		video.muted = true;
+		video.playsInline = true;
+		video.srcObject = stream;
+		return new Promise( function ( resolve, reject ) {
+			video.onloadeddata = resolve;
+			video.onerror = reject;
+		} ).then( function () {
+			return video.play();
+		} ).then( function () {
+			var scale = Math.min( 1, CAPTURE_WIDTH / ( video.videoWidth || CAPTURE_WIDTH ) );
+			var canvas = doc.createElement( 'canvas' );
+			canvas.width = Math.round( ( video.videoWidth || CAPTURE_WIDTH ) * scale );
+			canvas.height = Math.round( ( video.videoHeight || CAPTURE_WIDTH * 0.5625 ) * scale );
+			canvas.getContext( '2d' ).drawImage( video, 0, 0, canvas.width, canvas.height );
+			stop();
+			return new Promise( function ( resolve, reject ) {
+				canvas.toBlob( function ( blob ) {
+					return blob ? resolve( blob ) : reject( new Error( 'empty' ) );
+				}, 'image/jpeg', CAPTURE_QUALITY );
+			} );
+		} ).catch( function ( reason ) {
+			stop();
+			throw reason;
+		} );
+	}
 
 	/**
 	 * The sum of the values of a form's ticked boxes of one name.
@@ -141,6 +203,8 @@
 		}
 		if ( 'page' === kind ) {
 			data.reload = Number( value( 'reload' ) ) || 0;
+			// 0 is the page's own picture (#154).
+			data.card_image = Number( value( 'card_image' ) ) || 0;
 		}
 		if ( 'post' === kind ) {
 			Object.assign( data, postFields( form ) );
@@ -162,6 +226,7 @@
 	 * @param {Object}   env.config   `waitcastContent`: rest, search, nonce, locations, limit, types.
 	 * @param {Function} env.fetch    fetch().
 	 * @param {?Function} env.media   `wp.media`, or null without the picker.
+	 * @param {Function} [env.grab]   One frame of a stream as a Blob; {@see grab}.
 	 * @return {Object} The controller.
 	 */
 	function createScreen( env ) {
@@ -172,6 +237,9 @@
 		var locale = doc.documentElement.lang || undefined;
 		var location = null;
 		var items = [];
+		var frameOf = env.grab || function ( stream ) {
+			return grab( doc, stream );
+		};
 
 		function q( selector ) {
 			return rootEl.querySelector( selector );
@@ -355,7 +423,31 @@
 				event.preventDefault();
 				save( item, form );
 			} );
+			wirePicture( item, form );
 			return li;
+		}
+
+		/**
+		 * Wire a rules form's picture buttons; Capture shows only where the
+		 * browser can share a screen.
+		 *
+		 * @param {Object}  item The item.
+		 * @param {Element} form The rules form.
+		 */
+		function wirePicture( item, form ) {
+			var choose = form.querySelector( '[data-wc-picture-choose]' );
+			var capture = form.querySelector( '[data-wc-picture-capture]' );
+			choose.hidden = ! env.media;
+			choose.addEventListener( 'click', function () {
+				choosePicture( form, choose );
+			} );
+			capture.hidden = ! canCapture( win );
+			capture.addEventListener( 'click', function () {
+				capturePicture( item, form );
+			} );
+			form.querySelector( '[data-wc-picture-reset]' ).addEventListener( 'click', function () {
+				picture( form, 0, '' );
+			} );
 		}
 
 		/**
@@ -405,6 +497,9 @@
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
 			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
+			if ( 'page' === item.kind ) {
+				picture( form, item.card_image || 0, item.card_image_url || '' );
+			}
 			if ( 'post' === item.kind ) {
 				// A fixed post has no count or categories to edit.
 				form.querySelectorAll( '[data-wc-latest]' ).forEach( function ( el ) {
@@ -443,6 +538,92 @@
 				label.appendChild( doc.createTextNode( ' ' + panel.label ) );
 				return label;
 			} ) );
+		}
+
+		/**
+		 * Show a page's card picture in its form: the chosen one, or the
+		 * page's own when the id is 0.
+		 *
+		 * @param {Element} form The rules form.
+		 * @param {number}  id   The attachment, or 0.
+		 * @param {string}  url  Its address, or empty.
+		 */
+		function picture( form, id, url ) {
+			var chosen = Number( id ) > 0;
+			form.elements.namedItem( 'card_image' ).value = chosen ? String( id ) : '';
+			var preview = form.querySelector( '[data-wc-picture-preview]' );
+			preview.hidden = ! ( chosen && url );
+			preview.src = chosen && url ? url : '';
+			form.querySelectorAll( '[data-wc-picture-label]' ).forEach( function ( el ) {
+				el.hidden = ( 'chosen' === el.getAttribute( 'data-wc-picture-label' ) ) !== chosen;
+			} );
+			form.querySelector( '[data-wc-picture-reset]' ).hidden = ! chosen;
+		}
+
+		/**
+		 * Pick a page's card picture from the Media Library.
+		 *
+		 * @param {Element} form   The rules form.
+		 * @param {Element} button The Choose button, whose label titles the frame.
+		 */
+		function choosePicture( form, button ) {
+			if ( ! env.media ) {
+				return;
+			}
+			var frame = env.media( {
+				title: button.textContent.trim(),
+				button: { text: button.textContent.trim() },
+				multiple: false,
+				library: { type: PICTURE_TYPES },
+			} );
+			frame.on( 'select', function () {
+				var chosen = frame.state().get( 'selection' ).first().toJSON();
+				var sizes = chosen.sizes || {};
+				picture( form, chosen.id, ( sizes.medium || sizes.full || chosen ).url || '' );
+			} );
+			frame.open();
+		}
+
+		/**
+		 * Capture a page's card picture from a tab or window the manager
+		 * shares, and keep it in the Media Library. A cancelled share says
+		 * nothing.
+		 *
+		 * @param {Object}  item The item.
+		 * @param {Element} form The rules form.
+		 * @return {Promise<void>} Settles when done.
+		 */
+		function capturePicture( item, form ) {
+			error( '' );
+			var devices = win.navigator.mediaDevices;
+			return devices.getDisplayMedia( { video: true, audio: false } ).then( function ( stream ) {
+				return frameOf( stream );
+			} ).then( function ( blob ) {
+				var address = config.rest + 'content/capture' + ( item.url ? '?page=' + encodeURIComponent( item.url ) : '' );
+				return env.fetch( address, {
+					method: 'POST',
+					headers: { Accept: 'application/json', 'X-WP-Nonce': config.nonce, 'Content-Type': blob.type || 'image/jpeg' },
+					body: blob,
+					credentials: 'same-origin',
+				} ).then( function ( response ) {
+					return response.json().catch( function () {
+						return null;
+					} ).then( function ( data ) {
+						return { ok: response.ok, status: response.status, data: data };
+					} );
+				} );
+			} ).then( function ( answer ) {
+				if ( refused( answer, null ) ) {
+					return;
+				}
+				picture( form, answer.data.id, answer.data.url );
+				status( text( 'captured' ) );
+			}, function ( reason ) {
+				if ( reason && 'NotAllowedError' === reason.name ) {
+					return;
+				}
+				error( text( 'capture_failed' ) );
+			} );
 		}
 
 		/**
@@ -827,6 +1008,9 @@
 			save: save,
 			remove: remove,
 			pick: pick,
+			picture: picture,
+			choosePicture: choosePicture,
+			capturePicture: capturePicture,
 			search: search,
 			addPosts: addPosts,
 			source: source,
@@ -847,6 +1031,8 @@
 		size: size,
 		rules: rules,
 		postFields: postFields,
+		canCapture: canCapture,
+		grab: grab,
 		EVERY_DAY: EVERY_DAY,
 	};
 
