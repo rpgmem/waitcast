@@ -55,6 +55,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 			array(
 				'seen_interval' => Settings::SEEN_INTERVAL_MIN,
 				'issue_rate'    => Settings::ISSUE_RATE_MAX,
+				'revoke_idle'   => Settings::REVOKE_IDLE_DEFAULT,
 				'panel_names'   => true,
 				'call_desk'     => '',
 				'call_alone'    => '',

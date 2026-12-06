@@ -12,6 +12,8 @@ namespace WaitCast\Queue;
 use DateInterval;
 use DateTimeImmutable;
 use WaitCast\Database\Schema;
+use WaitCast\Model\Devices;
+use WaitCast\Settings;
 
 /**
  * Closes past days, keeps their figures and deletes old tickets.
@@ -23,7 +25,10 @@ use WaitCast\Database\Schema;
  *    that was missed changes nothing but what it should;
  * 3. tickets older than {@see RETENTION_DAYS} are deleted, with them the
  *    names, and the counters of past days;
- * 4. a device revoked more than {@see REVOKED_DAYS} ago is deleted, with its
+ * 4. a device not seen for {@see Settings::revokeIdle()} days is revoked,
+ *    with no one named as the revoker (#78); a device never seen counts from
+ *    its pairing;
+ * 5. a device revoked more than {@see REVOKED_DAYS} ago is deleted, with its
  *    health report (#76). WaitCast → Devices shows each revoked device the
  *    date it leaves.
  *
@@ -95,10 +100,10 @@ final class DailyJob {
 	}
 
 	/**
-	 * Run the four steps for a moment.
+	 * Run the five steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{unattended: int, consolidated: int, deleted: int, devices: int} What changed.
+	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -145,20 +150,18 @@ final class DailyJob {
 		} while ( self::DELETE_BATCH === $batch );
 
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s', Schema::table( Schema::SEQUENCES ), $today ) );
-
-		$devices = (int) $wpdb->query(
-			$wpdb->prepare(
-				'DELETE FROM %i WHERE revoked_at IS NOT NULL AND revoked_at <= %d',
-				Schema::table( Schema::DEVICES ),
-				self::revokedCutoff( $now )
-			)
-		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		// Through the model, which retires the cached reads device
+		// authentication goes through.
+		$idle    = Devices::revokeIdle( $now - Settings::revokeIdle() * DAY_IN_SECONDS, $now );
+		$devices = Devices::purgeRevoked( self::revokedCutoff( $now ) );
 
 		return array(
 			'unattended'   => $unattended,
 			'consolidated' => $consolidated,
 			'deleted'      => $deleted,
+			'idle'         => $idle,
 			'devices'      => $devices,
 		);
 	}

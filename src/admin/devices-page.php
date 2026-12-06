@@ -32,7 +32,7 @@ use WP_Error;
  * that answer is the browser's "send again?", and a second code costs
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
- * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}
+ * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}
  * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string}
  */
 final class DevicesPage {
@@ -226,6 +226,7 @@ final class DevicesPage {
 				'kind'          => (string) $described['kind'],
 				'location'      => $locations[ (int) $described['location_id'] ] ?? '',
 				'revoked'       => $revoked,
+				'revoked_auto'  => $revoked && empty( $device['revoked_by'] ),
 				'revoked_until' => $revoked ? DailyJob::revokedUntil( (int) $described['revoked_at'] ) : null,
 				'online'        => ! $revoked && true === $described['online'],
 				'last_seen_at'  => is_int( $described['last_seen_at'] ) ? $described['last_seen_at'] : null,

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 16:10+0000\n"
+"POT-Creation-Date: 2026-12-06 16:17+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -29,7 +29,7 @@ msgstr "Conteúdo"
 msgid "You do not have permission to manage content."
 msgstr "Você não tem permissão para gerenciar o conteúdo."
 
-#: src/admin/devices-page.php:85 templates/admin/devices.php:50
+#: src/admin/devices-page.php:85 templates/admin/devices.php:51
 msgid "Devices"
 msgstr "Aparelhos"
 
@@ -49,47 +49,47 @@ msgstr "Este aparelho não é um painel ativo."
 msgid "The device was revoked. Its next request is refused."
 msgstr "O aparelho foi revogado. O próximo pedido dele será recusado."
 
-#: src/admin/devices-page.php:250 templates/admin/devices.php:146
+#: src/admin/devices-page.php:251 templates/admin/devices.php:147
 msgid "Offline"
 msgstr "Desconectado"
 
-#: src/admin/devices-page.php:251
+#: src/admin/devices-page.php:252
 msgid "Runs an older version: reload it"
 msgstr "Roda uma versão anterior: recarregue-o"
 
-#: src/admin/devices-page.php:252
+#: src/admin/devices-page.php:253
 msgid "Not in fullscreen"
 msgstr "Fora da tela cheia"
 
-#: src/admin/devices-page.php:253
+#: src/admin/devices-page.php:254
 msgid "No voice to call tickets"
 msgstr "Sem voz para chamar senhas"
 
-#: src/admin/devices-page.php:254
+#: src/admin/devices-page.php:255
 msgid "Media still downloading"
 msgstr "Mídia ainda baixando"
 
-#: src/admin/devices-page.php:265
+#: src/admin/devices-page.php:266
 msgid "Issuer"
 msgstr "Emissor"
 
-#: src/admin/devices-page.php:265 src/devices/page.php:166
+#: src/admin/devices-page.php:266 src/devices/page.php:166
 msgid "Panel"
 msgstr "Painel"
 
-#: src/admin/devices-page.php:279
+#: src/admin/devices-page.php:280
 msgid "Choose an issuer or a panel."
 msgstr "Escolha um emissor ou um painel."
 
-#: src/admin/devices-page.php:282
+#: src/admin/devices-page.php:283
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:285 src/admin/location-structure.php:201
+#: src/admin/devices-page.php:286 src/admin/location-structure.php:201
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
-#: src/admin/devices-page.php:314
+#: src/admin/devices-page.php:315
 msgid "This device no longer exists."
 msgstr "Este aparelho não existe mais."
 
@@ -367,8 +367,8 @@ msgid "Day"
 msgstr "Dia"
 
 #: src/admin/reports-page.php:129 templates/admin/content.php:99
-#: templates/admin/devices.php:98 templates/admin/devices.php:120
-#: templates/admin/devices.php:227 templates/admin/locations.php:53
+#: templates/admin/devices.php:99 templates/admin/devices.php:121
+#: templates/admin/devices.php:231 templates/admin/locations.php:53
 #: templates/admin/reports.php:69 templates/admin/reports.php:139
 msgid "Location"
 msgstr "Local"
@@ -1152,135 +1152,147 @@ msgid "Save rules"
 msgstr "Salvar regras"
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:64
+#: templates/admin/devices.php:65
 #, php-format
 msgid "Pairing code for %s"
 msgstr "Código de pareamento de %s"
 
 #. translators: %s: a time of day.
-#: templates/admin/devices.php:76
+#: templates/admin/devices.php:77
 #, php-format
 msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
 msgstr "Vale uma vez, até %s. Ele só aparece agora: anote-o ou abra o endereço no aparelho."
 
-#: templates/admin/devices.php:82
+#: templates/admin/devices.php:83
 msgid "On the device, open:"
 msgstr "No aparelho, abra:"
 
-#: templates/admin/devices.php:85
+#: templates/admin/devices.php:86
 msgid "QR code of the address"
 msgstr "QR code do endereço"
 
-#: templates/admin/devices.php:93
+#: templates/admin/devices.php:94
 msgid "Paired devices"
 msgstr "Aparelhos pareados"
 
-#: templates/admin/devices.php:100
+#: templates/admin/devices.php:101
 msgid "Every location"
 msgstr "Todos os locais"
 
-#: templates/admin/devices.php:107 templates/admin/reports.php:57
+#: templates/admin/devices.php:108 templates/admin/reports.php:57
 msgid "Filter"
 msgstr "Filtro"
 
-#: templates/admin/devices.php:112
+#: templates/admin/devices.php:113
 msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
 msgstr "Nenhum aparelho pareado ainda. Gere um código de pareamento ao lado desta lista e abra-o no tablet ou na tela."
 
-#: templates/admin/devices.php:118
+#: templates/admin/devices.php:119
 msgid "Device"
 msgstr "Aparelho"
 
-#: templates/admin/devices.php:119 templates/admin/devices.php:219
+#: templates/admin/devices.php:120 templates/admin/devices.php:223
 msgid "Kind"
 msgstr "Tipo"
 
-#: templates/admin/devices.php:121 templates/admin/locations.php:54
+#: templates/admin/devices.php:122 templates/admin/locations.php:54
 msgid "State"
 msgstr "Situação"
 
-#: templates/admin/devices.php:122
+#: templates/admin/devices.php:123
 msgid "Version"
 msgstr "Versão"
 
-#: templates/admin/devices.php:123
+#: templates/admin/devices.php:124
 msgid "Needs a look"
 msgstr "Precisa de atenção"
 
-#: templates/admin/devices.php:135
+#: templates/admin/devices.php:136
 msgid "Revoked"
 msgstr "Revogado"
 
+#: templates/admin/devices.php:136
+msgid "Revoked automatically"
+msgstr "Revogado automaticamente"
+
 #. translators: %s: a date.
-#: templates/admin/devices.php:141
+#: templates/admin/devices.php:142
 #, php-format
 msgid "Leaves this list on %s"
 msgstr "Sai desta lista em %s"
 
-#: templates/admin/devices.php:146
+#: templates/admin/devices.php:147
 msgid "Online"
 msgstr "Conectado"
 
-#: templates/admin/devices.php:152
+#: templates/admin/devices.php:153
 msgid "Never seen"
 msgstr "Nunca visto"
 
 #. translators: %s: a time span, such as "5 mins".
-#: templates/admin/devices.php:154
+#: templates/admin/devices.php:155
 #, php-format
 msgid "Seen %s ago"
 msgstr "Visto há %s"
 
-#: templates/admin/devices.php:176
+#: templates/admin/devices.php:177
 msgid "Configure"
 msgstr "Configurar"
 
-#: templates/admin/devices.php:187
+#: templates/admin/devices.php:188
 msgid "Revoke"
 msgstr "Revogar"
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:200
+#: templates/admin/devices.php:201
 #, php-format
 msgid "A revoked device is deleted %d day after it was revoked, with its health report."
 msgid_plural "A revoked device is deleted %d days after it was revoked, with its health report."
 msgstr[0] "Um aparelho revogado é excluído %d dia depois de revogado, junto com o relatório de saúde."
 msgstr[1] "Um aparelho revogado é excluído %d dias depois de revogado, junto com o relatório de saúde."
 
-#: templates/admin/devices.php:213
+#. translators: %d: a number of days.
+#: templates/admin/devices.php:204
+#, php-format
+msgid "A device not seen for %d day is revoked automatically (WaitCast → Settings)."
+msgid_plural "A device not seen for %d days is revoked automatically (WaitCast → Settings)."
+msgstr[0] "Um aparelho sem contato há %d dia é revogado automaticamente (WaitCast → Configurações)."
+msgstr[1] "Um aparelho sem contato há %d dias é revogado automaticamente (WaitCast → Configurações)."
+
+#: templates/admin/devices.php:217
 msgid "Pair a device"
 msgstr "Parear um aparelho"
 
-#: templates/admin/devices.php:216
+#: templates/admin/devices.php:220
 msgid "Add a location first: a device belongs to one."
 msgstr "Adicione um local primeiro: todo aparelho pertence a um."
 
-#: templates/admin/devices.php:221
+#: templates/admin/devices.php:225
 msgid "Issuer (tablet or totem)"
 msgstr "Emissor (tablet ou totem)"
 
-#: templates/admin/devices.php:222
+#: templates/admin/devices.php:226
 msgid "Panel (screen)"
 msgstr "Painel (tela)"
 
-#: templates/admin/devices.php:236 templates/admin/location.php:102
+#: templates/admin/devices.php:240 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
 #: templates/admin/location/queues.php:221 templates/admin/locations.php:96
 msgid "Name"
 msgstr "Nome"
 
-#: templates/admin/devices.php:237
+#: templates/admin/devices.php:241
 msgid "Reception totem"
 msgstr "Totem da recepção"
 
 #. translators: %d: how many minutes a pairing code lasts.
-#: templates/admin/devices.php:243
+#: templates/admin/devices.php:247
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
 msgstr "O código vale uma vez, por %d minutos. Depois o aparelho guarda a própria chave; revogue-o aqui quando for perdido ou trocado."
 
-#: templates/admin/devices.php:249
+#: templates/admin/devices.php:253
 msgid "Make a pairing code"
 msgstr "Gerar código de pareamento"
 
@@ -1857,91 +1869,101 @@ msgstr "Senhas por minuto por emissor"
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:77
+#: templates/admin/settings.php:74
+msgid "Revoke a device not seen for (days)"
+msgstr "Revogar um aparelho sem contato há (dias)"
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:79
+#, php-format
+msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
+msgstr "A rotina diária revoga um emissor ou painel que não se comunica com o site há esse número de dias, como se um gestor o tivesse revogado: um aparelho perdido ou furtado que foi desligado deixa de funcionar sem que ninguém precise lembrar. Pareá-lo de novo exige um novo código. Aumente o valor antes de um fechamento longo, como as férias escolares. De %1$d a %2$d."
+
+#: templates/admin/settings.php:87
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
-#: templates/admin/settings.php:79
+#: templates/admin/settings.php:89
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:84
+#: templates/admin/settings.php:94
 msgid "Panel voice"
 msgstr "Voz do painel"
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:89
+#: templates/admin/settings.php:99
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
 
-#: templates/admin/settings.php:93
+#: templates/admin/settings.php:103
 msgid "A call with a desk"
 msgstr "Chamada com guichê"
 
-#: templates/admin/settings.php:97
+#: templates/admin/settings.php:107
 msgid "A call without a desk"
 msgstr "Chamada sem guichê"
 
-#: templates/admin/settings.php:101
+#: templates/admin/settings.php:111
 msgid "Chime (address of an audio file)"
 msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
-#: templates/admin/settings.php:103
+#: templates/admin/settings.php:113
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
-#: templates/admin/settings.php:110
+#: templates/admin/settings.php:120
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
-#: templates/admin/settings.php:123
+#: templates/admin/settings.php:133
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:124
+#: templates/admin/settings.php:134
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:125
+#: templates/admin/settings.php:135
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:130
+#: templates/admin/settings.php:140
 msgid "Copy"
 msgstr "Copiar"
 
-#: templates/admin/settings.php:134
+#: templates/admin/settings.php:144
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:139
+#: templates/admin/settings.php:149
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:144
+#: templates/admin/settings.php:154
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:150
+#: templates/admin/settings.php:160
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:156
+#: templates/admin/settings.php:166
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:160
+#: templates/admin/settings.php:170
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:168
+#: templates/admin/settings.php:178
 msgid "Save settings"
 msgstr "Salvar configurações"
 
@@ -2180,6 +2202,10 @@ msgid "A revoked device stays on the list, last, for 30 days, with the date it l
 msgstr "Um aparelho revogado fica na lista, por último, por 30 dias, com a data em que sai abaixo do seu estado; depois a rotina diária o exclui, junto com o relatório de saúde. Um aparelho que não foi revogado nunca é excluído."
 
 #: templates/docs/devices.php:33
+msgid "A device that has not reached the site for the days set in WaitCast → Settings (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Configurações (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
+
+#: templates/docs/devices.php:34
 msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the whole screen for a moment; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa a tela inteira por um momento; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes e quais filas chama. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
 
