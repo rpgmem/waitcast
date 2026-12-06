@@ -14,7 +14,7 @@ Service tickets and digital signage: a kiosk issues the ticket, a panel calls it
 
 WaitCast runs a reception's queue and its screens from WordPress. A paired kiosk issues tickets, a paired panel calls them with the device's own voice while it plays scheduled images, videos and pages, and a signed-in operator calls the next ticket from a console placed with a shortcode. A panel can also run content only, where there is no service desk.
 
-The plugin is in development and does nothing yet.
+The plugin is in development and has no release yet. WaitCast → Documentation, the last entry of its menu, opens with the setup steps, each marked done or to do from the site as it is, and explains every screen.
 
 == Installation ==
 

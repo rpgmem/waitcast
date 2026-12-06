@@ -1,0 +1,23 @@
+<?php
+/**
+ * Documentation topic: for developers.
+ *
+ * Included by templates/admin/documentation.php.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<p><?php esc_html_e( 'Filters:', 'waitcast' ); ?></p>
+<ul class="wc-docs-hooks">
+	<li><code>waitcast_panel_layouts</code> <?php esc_html_e( 'adds a panel layout: its id => a template file.', 'waitcast' ); ?></li>
+	<li><code>waitcast_call_phrases</code> <?php esc_html_e( 'changes the phrases a panel speaks.', 'waitcast' ); ?></li>
+	<li><code>waitcast_panel_chime</code> <?php esc_html_e( 'changes the chime\'s address, which must be on this site.', 'waitcast' ); ?></li>
+	<li><code>waitcast_github_updater_enabled</code>, <code>waitcast_github_updater_repo</code> <?php esc_html_e( 'switch off or redirect the updates from GitHub.', 'waitcast' ); ?></li>
+</ul>
+<p><?php esc_html_e( 'The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce.', 'waitcast' ); ?></p>

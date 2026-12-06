@@ -1,0 +1,29 @@
+<?php
+/**
+ * Documentation topic: settings.
+ *
+ * Included by templates/admin/documentation.php.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<p><?php esc_html_e( 'Settings → WaitCast holds what applies to every location, and only an administrator opens it.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Devices and issuing: how often a device\'s visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise.', 'waitcast' ); ?></p>
+<p>
+	<?php
+	printf(
+		/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
+		esc_html__( 'Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change.', 'waitcast' ),
+		'<code>{{ticket}}</code>',
+		'<code>{{counter}}</code>',
+		'<code>{{service}}</code>'
+	);
+	?>
+</p>
+<p><?php esc_html_e( 'Encryption key: where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days.', 'waitcast' ); ?></p>

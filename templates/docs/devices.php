@@ -1,0 +1,32 @@
+<?php
+/**
+ * Documentation topic: devices and panels.
+ *
+ * Included by templates/admin/documentation.php.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<?php
+use WaitCast\Devices\Pairing;
+?>
+<p>
+	<?php
+	echo esc_html(
+		sprintf(
+			/* translators: %d: how many minutes a pairing code lasts. */
+			__( 'To pair a device, choose its kind (an issuer, which is a tablet or totem, or a panel, which is a screen), its location and a label, and make a pairing code. On the device, open the address the screen shows, or scan its QR, and type the code. A code lasts %d minutes and works once.', 'waitcast' ),
+			intdiv( Pairing::CODE_TTL, 60 )
+		)
+	);
+	?>
+</p>
+<p><?php esc_html_e( 'The list shows each device\'s state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Settings.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the whole screen for a moment; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar.', 'waitcast' ); ?></p>
