@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/admin-content.js' );
-const { createScreen, screenKind, ruled, size, rules, postFields, EVERY_DAY } = require( path );
+const { createScreen, screenKind, ruled, size, rules, postFields, canCapture, grab, EVERY_DAY } = require( path );
 
 // The shape of templates/admin/content.php: what the script reads.
 const KINDS = [ 'image', 'video', 'page', 'music', 'post' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
@@ -41,6 +41,8 @@ const MARKUP = `
 	<span hidden data-wc-string="embedded">Saved, embedded.</span>
 	<span hidden data-wc-string="removed">Removed.</span>
 	<span hidden data-wc-string="failed">No answer.</span>
+	<span hidden data-wc-string="captured">Captured.</span>
+	<span hidden data-wc-string="capture_failed">Capture failed.</span>
 	<template data-wc-draft-template="page"><li><form data-wc-draft-form>
 		<input type="hidden" name="kind" value="page"><input type="url" name="url">
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
@@ -66,6 +68,13 @@ const MARKUP = `
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
 			<label data-wc-for="image page post"><input type="number" name="duration"></label>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
+			<fieldset data-wc-for="page" data-wc-picture>
+				<input type="hidden" name="card_image" value=""><img src="" alt="" data-wc-picture-preview hidden>
+				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="chosen" hidden>Yours</p>
+				<button type="button" data-wc-picture-choose>Choose an image</button>
+				<button type="button" data-wc-picture-capture hidden>Capture the page</button>
+				<button type="button" data-wc-picture-reset hidden>Use the page's picture</button>
+			</fieldset>
 			<label data-wc-for="post" data-wc-latest><input type="number" name="post_count"></label>
 			<fieldset data-wc-for="post" data-wc-latest>${ CATEGORIES }</fieldset>
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
@@ -162,13 +171,17 @@ function fakeMedia( chosen ) {
 }
 
 const q = ( selector ) => document.querySelector( selector );
+const shared = () => {
+	const track = { stop: vi.fn() };
+	return { track, stream: { getTracks: () => [ track ] } };
+};
 const rows = ( list ) => Array.from( document.querySelectorAll( `[data-wc-list="${ list }"] > li` ) );
 const flush = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
 
 function setup( options ) {
 	const opts = options || {};
 	const fetch = fakeFetch( opts.list );
-	const screen = createScreen( { window, config: Object.assign( {}, CONFIG, opts.config || {} ), fetch, media: 'media' in opts ? opts.media : fakeMedia( [] ) } );
+	const screen = createScreen( { window, config: Object.assign( {}, CONFIG, opts.config || {} ), fetch, media: 'media' in opts ? opts.media : fakeMedia( [] ), grab: opts.grab } );
 	return { screen, fetch };
 }
 
@@ -570,6 +583,7 @@ describe( 'an item', () => {
 			panels: '7',
 			duration: 45,
 			reload: 600,
+			card_image: 0,
 		} );
 		expect( form.elements.namedItem( 'time_to' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
 		expect( fetch ).toHaveBeenCalledTimes( 2 );
@@ -742,5 +756,191 @@ describe( 'wiring', () => {
 		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
 		await flush();
 		expect( q( '[data-wc-none]' ).hidden ).toBe( false );
+	} );
+} );
+
+describe( 'a page\'s card picture', () => {
+	const pageForm = () => rows( 'screen' )[ 2 ].querySelector( '[data-wc-rules]' );
+	let displayMedia;
+
+	beforeEach( () => {
+		displayMedia = undefined;
+		Object.defineProperty( window.navigator, 'mediaDevices', { configurable: true, get: () => displayMedia } );
+	} );
+
+	afterEach( () => {
+		delete window.navigator.mediaDevices;
+	} );
+
+	it( 'shows the page\'s own picture by default and sends 0 for it', async () => {
+		const { screen } = setup();
+		await screen.start();
+		const form = pageForm();
+		expect( form.querySelector( '[data-wc-picture]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-picture-preview]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-picture-reset]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-picture-label="page"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-picture-capture]' ).hidden ).toBe( true, 'no getDisplayMedia here' );
+		expect( rules( form, 'page' ).card_image ).toBe( 0 );
+		expect( rules( form, 'image' ).card_image ).toBeUndefined();
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-picture]' ).hidden ).toBe( true, 'an image has no card' );
+	} );
+
+	it( 'shows a chosen picture, sends its id, and goes back to the page\'s', async () => {
+		const list = [ item( 1, 'image' ), item( 2, 'video' ), item( 3, 'page', { card_image: 55, card_image_url: 'https://site.test/a-300.jpg' } ) ];
+		const { screen, fetch } = setup( { list } );
+		await screen.start();
+		const form = pageForm();
+		const preview = form.querySelector( '[data-wc-picture-preview]' );
+		expect( preview.hidden ).toBe( false );
+		expect( preview.getAttribute( 'src' ) ).toBe( 'https://site.test/a-300.jpg' );
+		expect( form.querySelector( '[data-wc-picture-label="chosen"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-picture-reset]' ).hidden ).toBe( false );
+		expect( rules( form, 'page' ).card_image ).toBe( 55 );
+
+		form.querySelector( '[data-wc-picture-reset]' ).click();
+		expect( preview.hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-picture-reset]' ).hidden ).toBe( true );
+		await screen.save( list[ 2 ], form );
+		expect( fetch.body( 1 ).card_image ).toBe( 0 );
+	} );
+
+	it( 'picks one image from the Media Library', async () => {
+		const handlers = {};
+		const media = vi.fn( ( options ) => ( {
+			options,
+			on: ( name, fn ) => {
+				handlers[ name ] = fn;
+			},
+			open: () => handlers.select(),
+			state: () => ( { get: () => ( { first: () => ( { toJSON: () => ( { id: 77, url: 'https://site.test/b.jpg', sizes: { medium: { url: 'https://site.test/b-300.jpg' } } } ) } ) } ) } ),
+		} ) );
+		const { screen } = setup( { media } );
+		await screen.start();
+		const form = pageForm();
+		form.querySelector( '[data-wc-picture-choose]' ).click();
+		expect( media.mock.calls[ 0 ][ 0 ].multiple ).toBe( false );
+		expect( media.mock.calls[ 0 ][ 0 ].library.type ).toEqual( [ 'image/jpeg', 'image/png', 'image/webp' ] );
+		expect( media.mock.calls[ 0 ][ 0 ].title ).toBe( 'Choose an image' );
+		expect( form.elements.namedItem( 'card_image' ).value ).toBe( '77' );
+		expect( form.querySelector( '[data-wc-picture-preview]' ).getAttribute( 'src' ) ).toBe( 'https://site.test/b-300.jpg' );
+	} );
+
+	it( 'hides Choose without the picker', async () => {
+		const { screen } = setup( { media: null } );
+		await screen.start();
+		expect( pageForm().querySelector( '[data-wc-picture-choose]' ).hidden ).toBe( true );
+		screen.choosePicture( pageForm(), pageForm().querySelector( '[data-wc-picture-choose]' ) );
+	} );
+
+	it( 'captures a shared tab and keeps it in the Media Library', async () => {
+		const { stream } = shared();
+		displayMedia = { getDisplayMedia: vi.fn( () => Promise.resolve( stream ) ) };
+		const blob = new Blob( [ 'jpeg' ], { type: 'image/jpeg' } );
+		const grabbed = vi.fn( () => Promise.resolve( blob ) );
+		const { screen, fetch } = setup( { grab: grabbed } );
+		await screen.start();
+		const form = pageForm();
+		const capture = form.querySelector( '[data-wc-picture-capture]' );
+		expect( capture.hidden ).toBe( false );
+
+		fetch.answers.push( () => ( { status: 201, body: { id: 90, url: 'https://site.test/c-300.jpg' } } ) );
+		await screen.capturePicture( item( 3, 'page' ), form );
+		expect( displayMedia.getDisplayMedia ).toHaveBeenCalledWith( { video: true, audio: false } );
+		expect( grabbed ).toHaveBeenCalledWith( stream );
+		const call = fetch.mock.calls[ 1 ];
+		expect( call[ 0 ] ).toBe( CONFIG.rest + 'content/capture?page=' + encodeURIComponent( 'https://news.test/' ) );
+		expect( call[ 1 ].method ).toBe( 'POST' );
+		expect( call[ 1 ].body ).toBe( blob );
+		expect( call[ 1 ].headers[ 'Content-Type' ] ).toBe( 'image/jpeg' );
+		expect( call[ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
+		expect( form.elements.namedItem( 'card_image' ).value ).toBe( '90' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Captured.' );
+	} );
+
+	it( 'says nothing when the share is cancelled, and says so when the capture fails', async () => {
+		const cancelled = Object.assign( new Error( 'no' ), { name: 'NotAllowedError' } );
+		displayMedia = { getDisplayMedia: vi.fn( () => Promise.reject( cancelled ) ) };
+		const { screen, fetch } = setup();
+		await screen.start();
+		const form = pageForm();
+		await screen.capturePicture( item( 3, 'page', { url: '' } ), form );
+		expect( q( '[data-wc-error]' ).hidden ).toBe( true );
+
+		displayMedia.getDisplayMedia = vi.fn( () => Promise.reject( new Error( 'broken' ) ) );
+		await screen.capturePicture( item( 3, 'page' ), form );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Capture failed.' );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'shows the site\'s refusal of a capture', async () => {
+		displayMedia = { getDisplayMedia: () => Promise.resolve( shared().stream ) };
+		const { screen, fetch } = setup( { grab: () => Promise.resolve( new Blob( [ 'x' ] ) ) } );
+		await screen.start();
+		fetch.answers.push( () => ( { status: 400, body: { message: 'Too large.' } } ) );
+		await screen.capturePicture( item( 3, 'page', { url: '' } ), pageForm() );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture' );
+		expect( fetch.mock.calls[ 1 ][ 1 ].headers[ 'Content-Type' ] ).toBe( 'image/jpeg' );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Too large.' );
+		expect( pageForm().elements.namedItem( 'card_image' ).value ).toBe( '' );
+	} );
+
+	it( 'knows a browser that can share a screen', () => {
+		expect( canCapture( { navigator: {} } ) ).toBe( false );
+		expect( canCapture( { navigator: { mediaDevices: {} } } ) ).toBe( false );
+		expect( canCapture( { navigator: { mediaDevices: { getDisplayMedia: () => null } } } ) ).toBe( true );
+	} );
+} );
+
+describe( 'grab', () => {
+	function fakeDoc( options ) {
+		const opts = options || {};
+		const drawn = [];
+		const video = { play: vi.fn( () => Promise.resolve() ), videoWidth: opts.width || 2560, videoHeight: opts.height || 1440 };
+		const canvas = {
+			getContext: () => ( { drawImage: ( ...args ) => drawn.push( args ) } ),
+			toBlob: ( fn, type, quality ) => fn( opts.empty ? null : { type, quality } ),
+		};
+		return {
+			video,
+			canvas,
+			drawn,
+			createElement: ( tag ) => ( 'video' === tag ? video : canvas ),
+		};
+	}
+
+	it( 'draws one frame at most 1280 wide as a JPEG and stops the share', async () => {
+		const doc = fakeDoc();
+		const { track, stream } = shared();
+		const promise = grab( doc, stream );
+		expect( doc.video.srcObject ).toBe( stream );
+		expect( doc.video.muted ).toBe( true );
+		doc.video.onloadeddata();
+		const blob = await promise;
+		expect( blob ).toEqual( { type: 'image/jpeg', quality: 0.85 } );
+		expect( doc.canvas.width ).toBe( 1280 );
+		expect( doc.canvas.height ).toBe( 720 );
+		expect( doc.drawn[ 0 ][ 0 ] ).toBe( doc.video );
+		expect( track.stop ).toHaveBeenCalled();
+	} );
+
+	it( 'keeps a small frame at its size, and stops the share on a failure', async () => {
+		const small = fakeDoc( { width: 800, height: 600 } );
+		const first = grab( small, shared().stream );
+		small.video.onloadeddata();
+		await first;
+		expect( small.canvas.width ).toBe( 800 );
+
+		const empty = fakeDoc( { empty: true } );
+		const { track, stream } = shared();
+		const second = grab( empty, stream );
+		empty.video.onloadeddata();
+		await expect( second ).rejects.toThrow( 'empty' );
+		expect( track.stop ).toHaveBeenCalled();
+
+		const broken = fakeDoc();
+		const third = grab( broken, shared().stream );
+		broken.video.onerror( new Error( 'video' ) );
+		await expect( third ).rejects.toThrow( 'video' );
 	} );
 } );

@@ -467,6 +467,25 @@
 	font-weight: 600;
 }
 
+.wc-content-picture img {
+	flex-basis: 100%;
+	max-width: 240px;
+	max-height: 140px;
+	object-fit: contain;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 6px;
+}
+
+.wc-content-picture img[hidden],
+.wc-content-picture .wc-btn[hidden] {
+	display: none;
+}
+
+.wc-content-picture .wc-admin-actions {
+	flex-basis: 100%;
+	margin: 0;
+}
+
 .wc-content-choices [data-wc-panels] {
 	display: contents;
 }

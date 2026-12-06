@@ -209,6 +209,8 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 	<span hidden data-wc-string="framing"><?php esc_html_e( 'Saved. This site does not let other sites show it inside a frame, so panels show its card instead: its title, picture and description, with a code to open it on a phone.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="embedded"><?php esc_html_e( 'Saved. This site does not let other sites show the page inside a frame, but it offers an embeddable version, such as a video\'s player, so panels show that instead.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="framing_here"><?php esc_html_e( 'Saved. This site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it, so panels show its card instead. Allow framing by this site (SAMEORIGIN) there to show the page itself.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="captured"><?php esc_html_e( 'Captured. Save the rules to use it.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="capture_failed"><?php esc_html_e( 'The capture did not work. Try again, or choose an image.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="failed"><?php esc_html_e( 'The site did not answer. Try again.', 'waitcast' ); ?></span>
 
 	<template data-wc-draft-template="page">
@@ -391,6 +393,28 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<input type="time" name="time_to">
 					</label>
 				</div>
+				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page" data-wc-picture>
+					<legend><?php esc_html_e( 'Card picture', 'waitcast' ); ?></legend>
+					<input type="hidden" name="card_image" value="">
+					<img src="" alt="" data-wc-picture-preview hidden>
+					<p class="description" data-wc-picture-label="page"><?php esc_html_e( 'The picture the page itself offers, or WaitCast\'s own when it offers none.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-picture-label="chosen" hidden><?php esc_html_e( 'A picture of your own, from the Media Library.', 'waitcast' ); ?></p>
+					<div class="wc-admin-actions">
+						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-picture-choose>
+							<?php echo $waitcast_icon( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Choose an image', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-picture-capture hidden>
+							<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Capture the page', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-caution wc-btn-inline" data-wc-picture-reset hidden>
+							<?php echo $waitcast_icon( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Use the page\'s picture', 'waitcast' ); ?></span>
+						</button>
+					</div>
+					<p class="description"><?php esc_html_e( 'Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved.', 'waitcast' ); ?></p>
+				</fieldset>
 				<?php if ( array() !== $categories ) : ?>
 					<fieldset class="wc-content-choices" data-wc-for="post" data-wc-latest>
 						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>

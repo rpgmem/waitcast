@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Access\Roles;
+use WaitCast\Content\Capture;
 use WaitCast\Content\Frame;
 use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
@@ -37,7 +38,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_categories', 'post_show' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_categories', 'post_show', 'card_image' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -87,6 +88,21 @@ final class ContentController {
 						'type'     => 'array',
 						'items'    => array( 'type' => 'integer' ),
 						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/capture',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'capture' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'page' => array(
+						'type'    => 'string',
+						'default' => '',
 					),
 				),
 			)
@@ -260,6 +276,29 @@ final class ContentController {
 	}
 
 	/**
+	 * Keep a picture the manager's browser captured of a page (#154): the
+	 * request's body is the image, its `Content-Type` the image's type, and
+	 * `page` the page's address, which names it. Answers the attachment and
+	 * its preview address, for the item's card picture.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function capture( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$id = Capture::save( (string) $request->get_body(), (string) $request->get_header( 'content_type' ), (string) $request['page'] );
+		if ( $id instanceof WP_Error ) {
+			return $id;
+		}
+		return DevicesController::private(
+			array(
+				'id'  => $id,
+				'url' => (string) wp_get_attachment_image_url( $id, 'medium' ),
+			),
+			201
+		);
+	}
+
+	/**
 	 * Remove an item. The file stays in the Media Library.
 	 *
 	 * @param WP_REST_Request $request The request.
@@ -335,14 +374,16 @@ final class ContentController {
 			);
 		}
 		return $item + array(
-			'title'   => ContentItems::KIND_POST === $item['kind'] ? self::postsTitle( $item ) : ( $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'] ),
-			'mime'    => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
-			'bytes'   => $attachment > 0 ? Media::bytes( $attachment ) : 0,
-			'seconds' => Media::seconds( $item ),
+			'title'          => ContentItems::KIND_POST === $item['kind'] ? self::postsTitle( $item ) : ( $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'] ),
+			'mime'           => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
+			'bytes'          => $attachment > 0 ? Media::bytes( $attachment ) : 0,
+			'seconds'        => Media::seconds( $item ),
 			// Whether panels play the page's card (#52) or its embeddable
 			// version (#150) in its place.
-			'card'    => 'card' === $shown,
-			'embed'   => 'embed' === $shown,
+			'card'           => 'card' === $shown,
+			'embed'          => 'embed' === $shown,
+			// The card's own picture, previewed on the rules form (#154).
+			'card_image_url' => null === $item['card_image'] ? '' : (string) wp_get_attachment_image_url( (int) $item['card_image'], 'medium' ),
 		);
 	}
 
@@ -377,6 +418,9 @@ final class ContentController {
 				continue;
 			}
 			$value = $params[ $field ];
+			if ( ( '' === $value || 0 === $value || '0' === $value ) && 'card_image' === $field ) {
+				$value = null;
+			}
 			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to', 'post_id' ), true ) ) {
 				$value = null;
 			}

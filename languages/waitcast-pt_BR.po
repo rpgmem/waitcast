@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 23:00+0000\n"
+"POT-Creation-Date: 2026-12-06 23:09+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -376,7 +376,7 @@ msgstr "Geral"
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/menu.php:179 templates/admin/content.php:412
+#: src/admin/menu.php:179 templates/admin/content.php:436
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr "Painéis"
@@ -779,6 +779,34 @@ msgstr "Sua sessão terminou. Entre de novo para continuar."
 msgid "Ticket %s is waiting"
 msgstr "Senha %s aguardando"
 
+#: src/content/capture.php:48
+msgid "A capture must be a JPG, PNG or WebP image."
+msgstr "Uma captura precisa ser uma imagem JPG, PNG ou WebP."
+
+#. translators: %s: the largest size allowed, such as "5 MB".
+#: src/content/capture.php:52
+#, php-format
+msgid "A capture must be an image of at most %s."
+msgstr "Uma captura precisa ser uma imagem de no máximo %s."
+
+#: src/content/capture.php:56
+msgid "The capture is not a whole image of the type it claims."
+msgstr "A captura não é uma imagem inteira do tipo que declara."
+
+#: src/content/capture.php:67
+msgid "The capture could not be saved."
+msgstr "Não foi possível salvar a captura."
+
+#: src/content/capture.php:70
+msgid "Page capture"
+msgstr "Captura de página"
+
+#. translators: %s: the captured page's site, such as "example.com".
+#: src/content/capture.php:72
+#, php-format
+msgid "Capture of %s"
+msgstr "Captura de %s"
+
 #: src/content/media.php:96
 msgid "The file is not in the Media Library."
 msgstr "O arquivo não está na Biblioteca de Mídia."
@@ -831,7 +859,7 @@ msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr "Um vídeo pode ter até 1080p (1920×1080 ou 1080×1920)."
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
-#: src/model/desks.php:187 src/rest/content-controller.php:395
+#: src/model/desks.php:187 src/rest/content-controller.php:439
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -1018,7 +1046,7 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
 
-#: src/panel/config.php:154 src/rest/content-controller.php:306
+#: src/panel/config.php:154 src/rest/content-controller.php:345
 #: src/rest/panel-controller.php:83
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
@@ -1088,7 +1116,7 @@ msgstr "Tipo"
 msgid "Priority service"
 msgstr "Atendimento prioritário"
 
-#: src/privacy/personal-data.php:107 templates/admin/content.php:350
+#: src/privacy/personal-data.php:107 templates/admin/content.php:352
 #: templates/admin/devices.php:270 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
@@ -1225,16 +1253,16 @@ msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
 
-#: src/rest/content-controller.php:219
+#: src/rest/content-controller.php:235
 msgid "Only a piece of music has a track name, artist and album."
 msgstr "Só uma música tem nome da faixa, artista e álbum."
 
-#: src/rest/content-controller.php:222
+#: src/rest/content-controller.php:238
 msgid "You may not edit this file in the Media Library."
 msgstr "Você não pode editar este arquivo na Biblioteca de Mídia."
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:361
+#: src/rest/content-controller.php:402
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -1375,8 +1403,8 @@ msgstr "Imagens, vídeos, páginas da web e posts passam nesta ordem em todos os
 msgid "Nothing plays on screen yet."
 msgstr "Nada é exibido na tela ainda."
 
-#: templates/admin/content.php:100 templates/admin/content.php:229
-#: templates/admin/content.php:284
+#: templates/admin/content.php:100 templates/admin/content.php:231
+#: templates/admin/content.php:286
 msgid "Add"
 msgstr "Adicionar"
 
@@ -1481,167 +1509,204 @@ msgid "Saved. This site refuses to show the page inside a frame, and the refusal
 msgstr "Salvo. Este site se recusa a exibir a página dentro de um quadro, e a recusa vem do servidor web ou de uma CDN, onde o WaitCast não consegue retirá-la, então os painéis mostram o cartão dela. Permita ali o enquadramento por este site (SAMEORIGIN) para mostrar a própria página."
 
 #: templates/admin/content.php:212
+msgid "Captured. Save the rules to use it."
+msgstr "Capturada. Salve as regras para usá-la."
+
+#: templates/admin/content.php:213
+msgid "The capture did not work. Try again, or choose an image."
+msgstr "A captura não funcionou. Tente de novo ou escolha uma imagem."
+
+#: templates/admin/content.php:214
 msgid "The site did not answer. Try again."
 msgstr "O site não respondeu. Tente novamente."
 
-#: templates/admin/content.php:220
+#: templates/admin/content.php:222
 msgid "New web page"
 msgstr "Nova página da web"
 
-#: templates/admin/content.php:223
+#: templates/admin/content.php:225
 msgid "Web page address"
 msgstr "Endereço da página da web"
 
-#: templates/admin/content.php:233 templates/admin/content.php:288
+#: templates/admin/content.php:235 templates/admin/content.php:290
 #: templates/console.php:113 templates/console.php:143
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: templates/admin/content.php:247
+#: templates/admin/content.php:249
 msgid "New: the latest posts"
 msgstr "Novo: os posts mais recentes"
 
-#: templates/admin/content.php:251
+#: templates/admin/content.php:253
 msgid "New: one post or page"
 msgstr "Novo: um post ou página"
 
-#: templates/admin/content.php:255 templates/admin/content.php:374
+#: templates/admin/content.php:257 templates/admin/content.php:376
 msgid "How many"
 msgstr "Quantos"
 
-#: templates/admin/content.php:261 templates/admin/content.php:396
+#: templates/admin/content.php:263 templates/admin/content.php:420
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:263 templates/admin/content.php:398
+#: templates/admin/content.php:265 templates/admin/content.php:422
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
-#: templates/admin/content.php:268
+#: templates/admin/content.php:270
 msgid "Search posts and pages"
 msgstr "Buscar posts e páginas"
 
-#: templates/admin/content.php:272
+#: templates/admin/content.php:274
 msgid "Post or page"
 msgstr "Post ou página"
 
-#: templates/admin/content.php:276
+#: templates/admin/content.php:278
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:278 templates/admin/content.php:402
+#: templates/admin/content.php:280 templates/admin/content.php:426
 msgid "The card shows"
 msgstr "O cartão mostra"
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:310
+#: templates/admin/content.php:312
 #, php-format
 msgid "%s s"
 msgstr "%s s"
 
-#: templates/admin/content.php:314
+#: templates/admin/content.php:316
 msgid "With rules"
 msgstr "Com regras"
 
-#: templates/admin/content.php:315
+#: templates/admin/content.php:317
 msgid "Shown as a card"
 msgstr "Exibida como cartão"
 
-#: templates/admin/content.php:315
+#: templates/admin/content.php:317
 msgid "The page refuses to be shown inside a frame, so panels show its card: its title, picture and description, with a code to open it on a phone."
 msgstr "A página se recusa a ser exibida dentro de um quadro, então os painéis mostram o cartão dela: título, imagem e descrição, com um código para abrir no celular."
 
-#: templates/admin/content.php:316
+#: templates/admin/content.php:318
 msgid "Shown embedded"
 msgstr "Exibida incorporada"
 
-#: templates/admin/content.php:316
+#: templates/admin/content.php:318
 msgid "The page refuses to be shown inside a frame, so panels show its embeddable version, such as a video's player, which the site that publishes it allows."
 msgstr "A página recusa ser mostrada dentro de um quadro, então os painéis mostram a versão incorporável dela, como o player de um vídeo, que o site que a publica permite."
 
-#: templates/admin/content.php:317
+#: templates/admin/content.php:319
 msgid "a removed panel"
 msgstr "um painel removido"
 
 #. translators: %s: the names of the panels an item plays on, separated by commas.
-#: templates/admin/content.php:320
+#: templates/admin/content.php:322
 #, php-format
 msgid "Only on: %s"
 msgstr "Só em: %s"
 
-#: templates/admin/content.php:328
+#: templates/admin/content.php:330
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/admin/content.php:332
+#: templates/admin/content.php:334
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/admin/content.php:336
+#: templates/admin/content.php:338
 msgid "Rules"
 msgstr "Regras"
 
-#: templates/admin/content.php:337
+#: templates/admin/content.php:339
 msgid "Details and rules"
 msgstr "Dados e regras"
 
-#: templates/admin/content.php:341 templates/admin/location.php:208
+#: templates/admin/content.php:343 templates/admin/location.php:208
 msgid "Remove"
 msgstr "Remover"
 
-#: templates/admin/content.php:347
+#: templates/admin/content.php:349
 msgid "The track"
 msgstr "A faixa"
 
-#: templates/admin/content.php:354
+#: templates/admin/content.php:356
 msgid "Artist"
 msgstr "Artista"
 
-#: templates/admin/content.php:358
+#: templates/admin/content.php:360
 msgid "Album"
 msgstr "Álbum"
 
-#: templates/admin/content.php:362
+#: templates/admin/content.php:364
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr "Salvos na Biblioteca de Mídia, então o arquivo mostra os dados corrigidos onde quer que seja usado. Cada painel escolhe quais deles mostra, em Aparelhos → Configurar."
 
-#: templates/admin/content.php:366
+#: templates/admin/content.php:368
 msgid "Seconds on screen"
 msgstr "Segundos na tela"
 
-#: templates/admin/content.php:370
+#: templates/admin/content.php:372
 msgid "Reload every (seconds, 0 for never)"
 msgstr "Recarregar a cada (segundos, 0 para nunca)"
 
-#: templates/admin/content.php:378
+#: templates/admin/content.php:380
 msgid "From the date"
 msgstr "A partir da data"
 
-#: templates/admin/content.php:382
+#: templates/admin/content.php:384
 msgid "Until the date"
 msgstr "Até a data"
 
-#: templates/admin/content.php:386
+#: templates/admin/content.php:388
 msgid "From the time"
 msgstr "A partir do horário"
 
-#: templates/admin/content.php:390
+#: templates/admin/content.php:392
 msgid "Until the time"
 msgstr "Até o horário"
 
-#: templates/admin/content.php:406
+#: templates/admin/content.php:397
+msgid "Card picture"
+msgstr "Imagem do cartão"
+
+#: templates/admin/content.php:400
+msgid "The picture the page itself offers, or WaitCast's own when it offers none."
+msgstr "A imagem que a própria página oferece, ou a do WaitCast quando ela não oferece nenhuma."
+
+#: templates/admin/content.php:401
+msgid "A picture of your own, from the Media Library."
+msgstr "Uma imagem sua, da Biblioteca de Mídia."
+
+#: templates/admin/content.php:405 templates/admin/settings.php:143
+#: templates/admin/settings.php:247
+msgid "Choose an image"
+msgstr "Escolher imagem"
+
+#: templates/admin/content.php:409
+msgid "Capture the page"
+msgstr "Capturar a página"
+
+#: templates/admin/content.php:413
+msgid "Use the page's picture"
+msgstr "Usar a imagem da página"
+
+#: templates/admin/content.php:416
+msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
+msgstr "Os painéis mostram o cartão quando a página recusa ser exibida no quadro deles. Para capturar, abra antes a página em outra aba e escolha essa aba quando o navegador perguntar o que compartilhar. A imagem passa a valer quando as regras forem salvas."
+
+#: templates/admin/content.php:430
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:414
+#: templates/admin/content.php:438
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:416
+#: templates/admin/content.php:440
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:420
+#: templates/admin/content.php:444
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -2545,10 +2610,6 @@ msgstr "Uma imagem da Biblioteca de Mídia"
 msgid "Use this image"
 msgstr "Usar esta imagem"
 
-#: templates/admin/settings.php:143 templates/admin/settings.php:247
-msgid "Choose an image"
-msgstr "Escolher imagem"
-
 #: templates/admin/settings.php:146
 msgid "A JPG, PNG or WebP. Panels and issuers read it when they load their page."
 msgstr "Um JPG, PNG ou WebP. Painéis e emissores o leem ao carregar sua página."
@@ -2924,27 +2985,31 @@ msgid "Many sites do not let other sites show them inside a frame. WaitCast asks
 msgstr "Muitos sites não deixam outros sites os exibirem dentro de um quadro. O WaitCast pergunta a uma página da web se ela permite quando é salva e de novo toda noite; uma página que recusa fica marcada como Exibida como cartão na lista, e os painéis mostram o cartão dela: o título, a imagem e a descrição que a página declara para compartilhamento, o nome do site e um código para abrir no celular, como aparece um post. A imagem é copiada para este site, então o painel a guarda offline; uma página que não declara nenhuma mostra a Imagem padrão dos posts das Configurações. Quando a página não pode ser alcançada, vale a última resposta, e uma página nunca alcançada é exibida como página."
 
 #: templates/docs/content.php:35
+msgid "A page's rules hold its Card picture, which replaces the picture the page declares. Choose an image takes one from the Media Library. Capture the page takes it from the page itself, in this browser: open the page in another tab, press Capture the page, and pick that tab when the browser asks what to share; one frame is kept in the Media Library and nothing outside this site draws it. The browser may not offer the capture, as on most phones, and then only Choose an image shows. The picture is used once the rules are saved, and Use the page's picture goes back to the page's own."
+msgstr "As regras de uma página trazem a Imagem do cartão, que substitui a imagem que a página declara. Escolher imagem pega uma da Biblioteca de Mídia. Capturar a página tira a imagem da própria página, neste navegador: abra a página em outra aba, clique em Capturar a página e escolha essa aba quando o navegador perguntar o que compartilhar; um quadro fica guardado na Biblioteca de Mídia e nada fora deste site a desenha. O navegador pode não oferecer a captura, como na maioria dos celulares, e então só Escolher imagem aparece. A imagem passa a valer quando as regras forem salvas, e Usar a imagem da página volta para a da própria página."
+
+#: templates/docs/content.php:36
 msgid "Before the card, a refusing page is asked for its embeddable version, the one a site offers for sharing (oEmbed), such as a video's player on a video site. When there is one and its site lets this site show it, the list marks the page Shown embedded and panels play that version in the page's place; a video starts muted, because a panel plays without a touch. Only the address of that one frame is kept, never the site's own code, and a page without one, or whose embed also refuses, keeps its card."
 msgstr "Antes do cartão, a página que recusa o quadro é consultada sobre a versão incorporável, a que o site oferece para compartilhamento (oEmbed), como o player de um vídeo num site de vídeos. Quando existe e o site dela deixa este site mostrá-la, a lista marca a página como Exibida incorporada e os painéis tocam essa versão no lugar da página; um vídeo começa sem som, porque o painel toca sem toque na tela. Só o endereço desse quadro é guardado, nunca o código do site, e uma página sem essa versão, ou cuja versão incorporável também recusa, continua com o cartão."
 
-#: templates/docs/content.php:36
+#: templates/docs/content.php:37
 msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category); with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many and which categories."
 msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, e as categorias (nenhuma marcada é todas); em Um post ou página, encontre-o em Buscar posts e páginas; e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Painéis, em Configurações. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos e quais categorias."
 
-#: templates/docs/content.php:37
+#: templates/docs/content.php:38
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
 msgstr "O navegador só toca som depois que alguém toca na tela. Quando ele bloqueia a música, o painel mostra \"Toque para ligar o som\"; um toque inicia a música e a voz. Uma faixa que o aparelho não consegue tocar é pulada, e o nome dela não aparece."
 
-#: templates/docs/content.php:38
+#: templates/docs/content.php:39
 msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
 msgstr "Dados e regras, numa música, corrige o nome, o artista e o álbum. Eles são salvos na Biblioteca de Mídia, então o arquivo os mostra onde quer que seja usado, e salvá-los exige permissão para editar aquele arquivo lá. Cada painel escolhe quais dos três mostra, em Aparelhos → Configurar."
 
-#: templates/docs/content.php:39
+#: templates/docs/content.php:40
 msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr "Sem regra, um item toca todos os dias em todos os painéis do seu local. As regras avançadas o limitam a um intervalo de datas, um horário, alguns dias da semana ou alguns painéis. Um item limitado a alguns painéis é marcado na lista com uma barra ao lado e Só em, seguido dos nomes deles; um item sem painel marcado não leva marca, porque toca em todos."
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:45
+#: templates/docs/content.php:46
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
