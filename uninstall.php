@@ -49,6 +49,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// The desk each operator chose today; user meta is shared by every site of
 	// a network, so deleting it once per site deletes nothing twice.
 	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );
+	// The codec read from a video WordPress stored none for (#32).
+	delete_metadata( 'post', 0, '_waitcast_video_codec', '', true );
 	if ( is_multisite() ) {
 		restore_current_blog();
 	}

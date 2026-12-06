@@ -64,6 +64,7 @@ final class UninstallTest extends TestCase {
 			self::assertStringContainsString( "remove_role( '{$role}' )", $uninstall );
 		}
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\Shift::META . "', '', true )", $uninstall );
+		self::assertStringContainsString( "delete_metadata( 'post', 0, '" . \WaitCast\Content\Media::CODEC_META . "', '', true )", $uninstall );
 	}
 
 	public function test_every_table_is_dropped(): void {

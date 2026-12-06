@@ -58,6 +58,12 @@ final class Media {
 	private const HEVC = '/hevc|hvc1|hev1|h\.?265/i';
 
 	/**
+	 * The post meta that keeps a video's codec when WordPress did not store
+	 * one: read once from the file, never again for each manifest.
+	 */
+	public const CODEC_META = '_waitcast_video_codec';
+
+	/**
 	 * Whether an attachment can play as an item of a kind.
 	 *
 	 * @param int    $attachment Attachment id.
@@ -139,7 +145,7 @@ final class Media {
 	private static function video( int $attachment ): true|WP_Error {
 		$meta  = wp_get_attachment_metadata( $attachment );
 		$meta  = is_array( $meta ) ? $meta : array();
-		$codec = is_string( $meta['codec'] ?? null ) ? $meta['codec'] : '';
+		$codec = self::codec( $attachment, $meta );
 		if ( 1 === preg_match( self::HEVC, $codec ) ) {
 			return self::refuse( 'waitcast_media_codec', __( 'This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264.', 'waitcast' ) );
 		}
@@ -156,6 +162,51 @@ final class Media {
 			return self::refuse( 'waitcast_media_resolution', __( 'A video can be up to 1080p (1920×1080 or 1080×1920).', 'waitcast' ) );
 		}
 		return true;
+	}
+
+	/**
+	 * A video's codec: what WordPress stored at upload, or else what reading
+	 * the file again gives, its codec or its FourCC (`avc1`, `hvc1`), kept in
+	 * {@see CODEC_META}. The getID3 of WordPress 6.8 names no codec for an
+	 * MP4, and WordPress keeps no FourCC, so the file is the one place to ask.
+	 *
+	 * @param int                  $attachment Attachment id.
+	 * @param array<string, mixed> $meta       The attachment's metadata.
+	 */
+	public static function codec( int $attachment, array $meta ): string {
+		if ( is_string( $meta['codec'] ?? null ) && '' !== $meta['codec'] ) {
+			return $meta['codec'];
+		}
+		$kept = get_post_meta( $attachment, self::CODEC_META, true );
+		if ( is_string( $kept ) && '' !== $kept ) {
+			return $kept;
+		}
+		$file = get_attached_file( $attachment );
+		if ( ! is_string( $file ) || ! is_readable( $file ) ) {
+			return '';
+		}
+		if ( ! function_exists( 'wp_read_video_metadata' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/media.php';
+		}
+		// WordPress hands its filter the whole getID3 analysis, FourCC
+		// included; the filter is added for this one read and removed after it.
+		$fourcc = '';
+		$catch  = static function ( mixed $metadata, mixed $file, mixed $format, mixed $data ) use ( &$fourcc ): mixed {
+			unset( $file, $format );
+			if ( is_array( $data ) && is_array( $data['video'] ?? null ) && is_string( $data['video']['fourcc'] ?? null ) ) {
+				$fourcc = $data['video']['fourcc'];
+			}
+			return $metadata;
+		};
+		add_filter( 'wp_read_video_metadata', $catch, 10, 4 );
+		$read = wp_read_video_metadata( $file );
+		remove_filter( 'wp_read_video_metadata', $catch, 10 );
+		$codec = is_array( $read ) && is_string( $read['codec'] ?? null ) && '' !== $read['codec'] ? $read['codec'] : $fourcc;
+		$codec = sanitize_text_field( $codec );
+		if ( '' !== $codec ) {
+			update_post_meta( $attachment, self::CODEC_META, $codec );
+		}
+		return $codec;
 	}
 
 	/**

@@ -158,6 +158,39 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_media_missing', Media::check( $this->image, ContentItems::KIND_PAGE )->get_error_code() );
 	}
 
+	public function test_the_codec_is_read_from_the_file_where_wordpress_stored_none(): void {
+		// WordPress 6.8's getID3 names no codec for an MP4: strip it from the
+		// upload and from the read again, so only the FourCC is left.
+		$strip = static function ( array $meta ): array {
+			unset( $meta['codec'] );
+			return $meta;
+		};
+		add_filter( 'wp_read_video_metadata', $strip, 20 );
+		foreach ( array( 'h264.mp4' => true, 'hevc.mp4' => 'waitcast_media_codec' ) as $name => $expected ) {
+			$id   = $this->upload( $name );
+			$meta = (array) wp_get_attachment_metadata( $id );
+			unset( $meta['codec'] );
+			wp_update_attachment_metadata( $id, $meta );
+
+			$result = Media::check( $id, ContentItems::KIND_VIDEO );
+			if ( true === $expected ) {
+				self::assertTrue( $result, $name );
+			} else {
+				self::assertSame( $expected, $result->get_error_code(), $name );
+			}
+			self::assertSame( 'h264.mp4' === $name ? 'avc1' : 'hvc1', get_post_meta( $id, Media::CODEC_META, true ), 'The FourCC read is kept.' );
+
+			// Kept, it is not read again: a changed value is what comes back.
+			update_post_meta( $id, Media::CODEC_META, 'avc3' );
+			self::assertSame( 'avc3', Media::codec( $id, $meta ) );
+		}
+		remove_filter( 'wp_read_video_metadata', $strip, 20 );
+		$stored = $this->upload( 'h264.mp4' );
+		self::assertSame( 'H.264/MPEG-4 AVC', Media::codec( $stored, array( 'codec' => 'H.264/MPEG-4 AVC' ) ) );
+		self::assertSame( '', get_post_meta( $stored, Media::CODEC_META, true ), 'A stored codec needs no copy.' );
+		self::assertSame( '', Media::codec( $this->attachment( 'video/mp4', Media::MB ), array() ), 'No file, no codec.' );
+	}
+
 	public function test_sizes_and_seconds(): void {
 		self::assertSame( 3542, Media::bytes( $this->video ) );
 		self::assertSame( 0, Media::bytes( 999999 ) );
