@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 20:36+0000\n"
+"POT-Creation-Date: 2026-12-06 20:45+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -15,6 +15,14 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Domain: waitcast\n"
+
+#: src/admin/console-page.php:49 src/admin/menu.php:296
+msgid "You do not have permission to open this page."
+msgstr "Você não tem permissão para abrir esta página."
+
+#: src/admin/console-page.php:102
+msgid "(no title)"
+msgstr "(sem título)"
 
 #: src/admin/content-page.php:100 src/admin/panel-messages-form.php:45
 #: src/admin/panel-messages-form.php:146
@@ -85,7 +93,7 @@ msgstr "Este aparelho não existe mais."
 msgid "How WaitCast works"
 msgstr "Como o WaitCast funciona"
 
-#: src/admin/documentation.php:52 src/admin/menu.php:105
+#: src/admin/documentation.php:52 src/admin/menu.php:107
 #: templates/admin/overview.php:37
 msgid "Overview"
 msgstr "Visão geral"
@@ -98,12 +106,12 @@ msgstr "Locais, filas e guichês"
 msgid "Devices and panels"
 msgstr "Aparelhos e painéis"
 
-#: src/admin/documentation.php:67 src/admin/menu.php:140
+#: src/admin/documentation.php:67 src/admin/menu.php:149
 #: src/admin/overview-page.php:156 templates/admin/content.php:74
 msgid "Content"
 msgstr "Conteúdo"
 
-#: src/admin/documentation.php:72 src/admin/menu.php:147
+#: src/admin/documentation.php:72 src/admin/menu.php:156
 #: templates/admin/panel-messages.php:34
 msgid "Message on panels"
 msgstr "Mensagem nos painéis"
@@ -112,17 +120,17 @@ msgstr "Mensagem nos painéis"
 msgid "The operator's console"
 msgstr "O controle do operador"
 
-#: src/admin/documentation.php:82 src/admin/menu.php:119
+#: src/admin/documentation.php:82 src/admin/menu.php:121
 #: src/admin/overview-page.php:159 templates/admin/reports.php:51
 msgid "Reports"
 msgstr "Relatórios"
 
-#: src/admin/documentation.php:87 src/admin/menu.php:112
+#: src/admin/documentation.php:87 src/admin/menu.php:114
 #: templates/admin/panel.php:131 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr "Senhas"
 
-#: src/admin/documentation.php:92 src/admin/menu.php:91
+#: src/admin/documentation.php:92 src/admin/menu.php:93
 msgid "Settings"
 msgstr "Configurações"
 
@@ -320,11 +328,11 @@ msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
 msgid "Desk deleted."
 msgstr "Guichê excluído."
 
-#: src/admin/menu.php:88
+#: src/admin/menu.php:90
 msgid "Operation"
 msgstr "Operação"
 
-#: src/admin/menu.php:89 src/admin/reports-page.php:106
+#: src/admin/menu.php:91 src/admin/reports-page.php:106
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:108
 #: templates/admin/location/queues.php:128 templates/admin/reports.php:80
 #: templates/admin/reports.php:98 templates/admin/reports.php:143
@@ -333,44 +341,44 @@ msgstr "Operação"
 msgid "Service"
 msgstr "Serviço"
 
-#: src/admin/menu.php:90
+#: src/admin/menu.php:92
 msgid "Screens"
 msgstr "Telas"
 
-#: src/admin/menu.php:126 src/admin/overview-page.php:157
-#: templates/admin/locations.php:35
+#: src/admin/menu.php:128 src/admin/overview-page.php:157
+#: templates/admin/console.php:122 templates/admin/locations.php:35
 msgid "Locations"
 msgstr "Locais"
 
-#: src/admin/menu.php:133 src/admin/overview-page.php:158
+#: src/admin/menu.php:135 templates/admin/console.php:73
+msgid "Operator console"
+msgstr "Controle do operador"
+
+#: src/admin/menu.php:142 src/admin/overview-page.php:158
 #: templates/admin/devices.php:54
 msgid "Devices"
 msgstr "Aparelhos"
 
-#: src/admin/menu.php:154 templates/admin/settings.php:57
+#: src/admin/menu.php:163 templates/admin/settings.php:57
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/menu.php:161 templates/admin/content.php:408
+#: src/admin/menu.php:170 templates/admin/content.php:408
 #: templates/admin/panel-messages.php:58 templates/admin/settings.php:94
 msgid "Panels"
 msgstr "Painéis"
 
-#: src/admin/menu.php:168 templates/admin/settings.php:164
+#: src/admin/menu.php:177 templates/admin/settings.php:164
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
-#: src/admin/menu.php:175 templates/admin/documentation.php:32
+#: src/admin/menu.php:184 templates/admin/documentation.php:32
 msgid "Documentation"
 msgstr "Documentação"
 
-#: src/admin/menu.php:246 src/privacy/policy.php:35 templates/admin/menu.php:33
+#: src/admin/menu.php:255 src/privacy/policy.php:35 templates/admin/menu.php:33
 msgid "WaitCast"
 msgstr "WaitCast"
-
-#: src/admin/menu.php:287
-msgid "You do not have permission to open this page."
-msgstr "Você não tem permissão para abrir esta página."
 
 #: src/admin/overview-page.php:50 src/admin/reports-page.php:59
 #: src/admin/reports-page.php:75
@@ -1230,6 +1238,79 @@ msgstr "Este aparelho não é um emissor."
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr "A verificação de integridade do pacote de atualização (SHA-256) falhou. Instalação cancelada."
 
+#: templates/admin/console.php:34
+msgid "Copied"
+msgstr "Copiado"
+
+#: templates/admin/console.php:36 templates/admin/settings.php:184
+msgid "Copy"
+msgstr "Copiar"
+
+#: templates/admin/console.php:55
+msgctxt "go to an address"
+msgid "Open"
+msgstr "Abrir"
+
+#: templates/admin/console.php:60
+msgid "Edit page"
+msgstr "Editar página"
+
+#: templates/admin/console.php:65 templates/admin/devices.php:97
+msgid "QR code of the address"
+msgstr "QR code do endereço"
+
+#: templates/admin/console.php:79
+msgid "Where operators open it"
+msgstr "Onde os operadores o abrem"
+
+#: templates/admin/console.php:81
+msgid "Hand this address to the operators, or show its QR code to a phone or tablet at the desk. They sign in with their own account."
+msgstr "Passe este endereço aos operadores, ou mostre o QR code a um celular ou tablet no guichê. Eles entram com a própria conta."
+
+#: templates/admin/console.php:84
+msgid "In the Site PWA app"
+msgstr "No aplicativo do Site PWA"
+
+#: templates/admin/console.php:84
+msgid "Recommended"
+msgstr "Recomendado"
+
+#: templates/admin/console.php:91
+msgid "No published page holds the console yet. Place the shortcode below on a page and publish it, and its address shows here."
+msgstr "Nenhuma página publicada tem o controle ainda. Coloque o shortcode abaixo em uma página e publique-a, e o endereço dela aparece aqui."
+
+#: templates/admin/console.php:98
+msgid "Place it on a page"
+msgstr "Coloque em uma página"
+
+#: templates/admin/console.php:104
+msgid "Add a Shortcode block with it to any page and publish. The page can be public: someone signed out is asked to sign in, and an account without the operator role is told so."
+msgstr "Adicione um bloco Shortcode com ele a qualquer página e publique. A página pode ser pública: quem não entrou é convidado a entrar, e uma conta sem a função de operador é avisada."
+
+#: templates/admin/console.php:110
+msgid "Setting up an operator"
+msgstr "Preparando um operador"
+
+#: templates/admin/console.php:114
+msgid "Give the person's account the role \"WaitCast - Operator\"."
+msgstr "Dê à conta da pessoa a função \"WaitCast - Operator\"."
+
+#: templates/admin/console.php:116
+msgid "Users"
+msgstr "Usuários"
+
+#: templates/admin/console.php:120
+msgid "Make sure the location has a desk for them, serving the right queues."
+msgstr "Confira se o local tem um guichê para ela, atendendo as filas certas."
+
+#: templates/admin/console.php:125
+msgid "At the desk, open the address above, sign in and choose the desk. It stays theirs until the end of the day or until they end the shift."
+msgstr "No guichê, abra o endereço acima, entre e escolha o guichê. Ele fica com a pessoa até o fim do dia ou até ela encerrar o turno."
+
+#: templates/admin/console.php:128
+msgid "Read more about the console"
+msgstr "Saiba mais sobre o controle"
+
 #: templates/admin/content.php:34
 msgid "Image"
 msgstr "Imagem"
@@ -1550,10 +1631,6 @@ msgstr "O aparelho mantém o nome, o local e as configurações. Quando o códig
 #: templates/admin/devices.php:94
 msgid "On the device, open:"
 msgstr "No aparelho, abra:"
-
-#: templates/admin/devices.php:97
-msgid "QR code of the address"
-msgstr "QR code do endereço"
 
 #: templates/admin/devices.php:105
 msgid "Paired devices"
@@ -2441,10 +2518,6 @@ msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:184
-msgid "Copy"
-msgstr "Copiar"
-
 #: templates/admin/settings.php:188
 msgid "Generate another"
 msgstr "Gerar outra"
@@ -2674,26 +2747,30 @@ msgid "Place the console on a page with the shortcode %s. Someone signed out is 
 msgstr "Coloque o controle numa página com o shortcode %s. Quem não está conectado é convidado a entrar, e uma conta sem o papel de operador é avisada disso; por isso a página pode ser pública."
 
 #: templates/docs/console.php:28
+msgid "Operator console, in the Service group of the WaitCast menu, lists where operators open it: the Site PWA app screen where that plugin is active, and every published page that holds the shortcode, each with Copy and a QR code to open on the desk's device. It also gives the shortcode to copy and the steps to set an operator up."
+msgstr "Controle do operador, no grupo Atendimento do menu do WaitCast, lista onde os operadores o abrem: a tela do aplicativo do Site PWA, onde esse plugin está ativo, e cada página publicada que tem o shortcode, cada uma com Copiar e um QR code para abrir no aparelho do guichê. Também traz o shortcode para copiar e os passos para preparar um operador."
+
+#: templates/docs/console.php:29
 msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent closes it so the person issues a new one, and Forward makes it the next ticket of another service."
 msgstr "O operador escolhe um guichê, que fica com ele até o fim do dia ou até encerrar o turno. Chamar próxima pega a próxima senha que o guichê pode chamar. Chamar de novo repete a chamada no painel, Finalizar encerra como atendida, Ausente encerra e a pessoa retira uma nova senha, e Encaminhar torna a senha a próxima de outro serviço."
 
-#: templates/docs/console.php:29
+#: templates/docs/console.php:30
 msgid "Under the queue, the console says the calling rule of the desk's queues (priority first, or one priority after every so many general tickets, or set per queue when they differ) and how many desks are open."
 msgstr "Abaixo da fila, o Controle mostra a regra de chamada das filas do guichê (prioritária primeiro, uma prioritária a cada tantas gerais, ou definida por fila quando elas diferem) e quantos guichês estão abertos."
 
-#: templates/docs/console.php:30
+#: templates/docs/console.php:31
 msgid "The console also issues a ticket for someone at the desk, with the QR to follow it."
 msgstr "O controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la."
 
-#: templates/docs/console.php:31
+#: templates/docs/console.php:32
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift."
 msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para que o logout forçado de um plugin de segurança não interrompa o turno."
 
-#: templates/docs/console.php:32
+#: templates/docs/console.php:33
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named Console in its navigation for operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
 msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle na navegação dos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
 
-#: templates/docs/console.php:33
+#: templates/docs/console.php:34
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr "Com o Site PWA, um controle fora de vista, com guichê escolhido, continua verificando a cada 30 segundos e mostra uma notificação quando chega uma senha e a fila do guichê estava vazia. Ela traz a senha e o serviço, nunca um nome. O navegador pede permissão na primeira vez, e o operador pode desligá-las em Mais → Preferências → Notificações das telas."
 

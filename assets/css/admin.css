@@ -987,6 +987,47 @@
 	height: auto;
 }
 
+/* WaitCast → Operator console (#127). */
+.wc-console-address {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 24px;
+	padding: 16px 0;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-console-address-text {
+	flex: 1 1 320px;
+	min-width: 0;
+}
+
+.wc-console-address-title {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.wc-console-url {
+	overflow-wrap: anywhere;
+}
+
+.wc-console-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.wc-console-qr {
+	width: 160px;
+}
+
+.wc-console-steps li {
+	margin-bottom: 8px;
+}
+
 /* WaitCast → Devices → a panel (#50). */
 
 .wc-device-actions {

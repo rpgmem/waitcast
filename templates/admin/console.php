@@ -1,0 +1,131 @@
+<?php
+/**
+ * WaitCast → Operator console (#127).
+ *
+ * Printed by Admin\ConsolePage::render(), which hands it the Site PWA `$app`
+ * address (empty without that plugin), the published `$pages` holding the
+ * shortcode, the `$shortcode` itself and the `$users`, `$locations` and
+ * `$docs` addresses the steps link to (empty when the user may not open them).
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+use WaitCast\Icons;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Template variables.
+ *
+ * @var string $app
+ * @var list<array{title: string, url: string, edit: string}> $pages
+ * @var string $shortcode
+ * @var string $users
+ * @var string $locations
+ * @var string $docs
+ */
+$waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_copy    = static function ( string $text ) use ( $waitcast_icon ): void {
+	?>
+	<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-copy="<?php echo esc_attr( $text ); ?>" data-wc-copied="<?php esc_attr_e( 'Copied', 'waitcast' ); ?>">
+		<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span data-wc-copy-label><?php esc_html_e( 'Copy', 'waitcast' ); ?></span>
+	</button>
+	<?php
+};
+$waitcast_address = static function ( string $title, string $url, string $note, string $edit ) use ( $waitcast_icon, $waitcast_copy ): void {
+	?>
+	<div class="wc-console-address">
+		<div class="wc-console-address-text">
+			<p class="wc-console-address-title">
+				<strong><?php echo esc_html( $title ); ?></strong>
+				<?php if ( '' !== $note ) : ?>
+					<span class="wc-admin-badge is-success"><?php echo esc_html( $note ); ?></span>
+				<?php endif; ?>
+			</p>
+			<p><code class="wc-console-url"><?php echo esc_html( $url ); ?></code></p>
+			<p class="wc-console-actions">
+				<?php $waitcast_copy( $url ); ?>
+				<a class="wc-btn wc-btn-neutral wc-btn-inline" href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener">
+					<?php echo $waitcast_icon( 'external' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php echo esc_html_x( 'Open', 'go to an address', 'waitcast' ); ?></span>
+				</a>
+				<?php if ( '' !== $edit ) : ?>
+					<a class="wc-btn wc-btn-neutral wc-btn-inline" href="<?php echo esc_url( $edit ); ?>">
+						<?php echo $waitcast_icon( 'edit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Edit page', 'waitcast' ); ?></span>
+					</a>
+				<?php endif; ?>
+			</p>
+		</div>
+		<div class="wc-pair-qr wc-console-qr" data-wc-qr="<?php echo esc_attr( $url ); ?>" role="img" aria-label="<?php esc_attr_e( 'QR code of the address', 'waitcast' ); ?>"></div>
+	</div>
+	<?php
+};
+?>
+<div class="wc-section wc-console">
+	<h2 class="wc-admin-title wc-section-title">
+		<?php echo $waitcast_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php esc_html_e( 'Operator console', 'waitcast' ); ?></span>
+	</h2>
+
+	<section class="wc-admin-card" aria-labelledby="waitcast-console-where">
+		<h2 id="waitcast-console-where">
+			<?php echo $waitcast_icon( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Where operators open it', 'waitcast' ); ?></span>
+		</h2>
+		<p><?php esc_html_e( 'Hand this address to the operators, or show its QR code to a phone or tablet at the desk. They sign in with their own account.', 'waitcast' ); ?></p>
+		<?php
+		if ( '' !== $app ) {
+			$waitcast_address( __( 'In the Site PWA app', 'waitcast' ), $app, __( 'Recommended', 'waitcast' ), '' );
+		}
+		foreach ( $pages as $waitcast_page ) {
+			$waitcast_address( $waitcast_page['title'], $waitcast_page['url'], '', $waitcast_page['edit'] );
+		}
+		?>
+		<?php if ( array() === $pages ) : ?>
+			<p><?php esc_html_e( 'No published page holds the console yet. Place the shortcode below on a page and publish it, and its address shows here.', 'waitcast' ); ?></p>
+		<?php endif; ?>
+	</section>
+
+	<section class="wc-admin-card" aria-labelledby="waitcast-console-shortcode">
+		<h2 id="waitcast-console-shortcode">
+			<?php echo $waitcast_icon( 'code' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Place it on a page', 'waitcast' ); ?></span>
+		</h2>
+		<p class="wc-console-actions">
+			<code class="wc-console-url"><?php echo esc_html( $shortcode ); ?></code>
+			<?php $waitcast_copy( $shortcode ); ?>
+		</p>
+		<p><?php esc_html_e( 'Add a Shortcode block with it to any page and publish. The page can be public: someone signed out is asked to sign in, and an account without the operator role is told so.', 'waitcast' ); ?></p>
+	</section>
+
+	<section class="wc-admin-card" aria-labelledby="waitcast-console-steps">
+		<h2 id="waitcast-console-steps">
+			<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Setting up an operator', 'waitcast' ); ?></span>
+		</h2>
+		<ol class="wc-console-steps">
+			<li>
+				<?php esc_html_e( 'Give the person\'s account the role "WaitCast - Operator".', 'waitcast' ); ?>
+				<?php if ( '' !== $users ) : ?>
+					<a href="<?php echo esc_url( $users ); ?>"><?php esc_html_e( 'Users', 'waitcast' ); ?></a>
+				<?php endif; ?>
+			</li>
+			<li>
+				<?php esc_html_e( 'Make sure the location has a desk for them, serving the right queues.', 'waitcast' ); ?>
+				<?php if ( '' !== $locations ) : ?>
+					<a href="<?php echo esc_url( $locations ); ?>"><?php esc_html_e( 'Locations', 'waitcast' ); ?></a>
+				<?php endif; ?>
+			</li>
+			<li><?php esc_html_e( 'At the desk, open the address above, sign in and choose the desk. It stays theirs until the end of the day or until they end the shift.', 'waitcast' ); ?></li>
+		</ol>
+		<?php if ( '' !== $docs ) : ?>
+			<p><a href="<?php echo esc_url( $docs . '#waitcast-doc-console' ); ?>"><?php esc_html_e( 'Read more about the console', 'waitcast' ); ?></a></p>
+		<?php endif; ?>
+	</section>
+</div>
