@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 03:40+0000\n"
+"POT-Creation-Date: 2026-12-06 04:02+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,8 +17,16 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/admin/settings-page.php:57
+#: src/admin/content-page.php:56 src/admin/settings-page.php:57
 msgid "WaitCast"
+msgstr ""
+
+#: src/admin/content-page.php:57 templates/admin/content.php:38
+msgid "Content"
+msgstr ""
+
+#: src/admin/content-page.php:128
+msgid "You do not have permission to manage content."
 msgstr ""
 
 #: src/admin/settings-page.php:104
@@ -151,7 +159,7 @@ msgstr ""
 msgid "—"
 msgstr ""
 
-#: src/console/shortcode.php:115 src/devices/page.php:228
+#: src/console/shortcode.php:115 src/devices/page.php:231
 #: templates/console.php:136
 msgid "Priority"
 msgstr ""
@@ -184,43 +192,43 @@ msgstr ""
 msgid "Your session has ended. Sign in again to go on."
 msgstr ""
 
-#: src/content/media.php:69
+#: src/content/media.php:76
 msgid "The file is not in the Media Library."
 msgstr ""
 
-#: src/content/media.php:75
+#: src/content/media.php:82
 msgid "An image must be a JPG, PNG or WebP file."
 msgstr ""
 
-#: src/content/media.php:76
+#: src/content/media.php:83
 msgid "A video must be an MP4 file."
 msgstr ""
 
-#: src/content/media.php:77
+#: src/content/media.php:84
 msgid "Music must be an MP3 or M4A file."
 msgstr ""
 
 #. translators: %s: the largest size allowed, such as "2 MB".
-#: src/content/media.php:89
+#: src/content/media.php:96
 #, php-format
 msgid "The file is larger than %s."
 msgstr ""
 
-#: src/content/media.php:143
+#: src/content/media.php:150
 msgid "This video is HEVC (H.265), which many panels cannot play. Export it as MP4 with H.264."
 msgstr ""
 
-#: src/content/media.php:146
+#: src/content/media.php:153
 msgid "This video could not be read as H.264. Export it as MP4 with H.264 and AAC."
 msgstr ""
 
 #. translators: %d: the longest video allowed, in seconds.
-#: src/content/media.php:151
+#: src/content/media.php:158
 #, php-format
 msgid "A video can last up to %d seconds."
 msgstr ""
 
-#: src/content/media.php:155
+#: src/content/media.php:162
 msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr ""
 
@@ -272,81 +280,81 @@ msgid "Panel"
 msgstr ""
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:226
+#: src/devices/page.php:229
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr ""
 
-#: src/devices/page.php:227 templates/console.php:135
+#: src/devices/page.php:230 templates/console.php:135
 msgid "General"
 msgstr ""
 
-#: src/devices/page.php:229
+#: src/devices/page.php:232
 msgid "No wait now"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:231
+#: src/devices/page.php:234
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr ""
 
-#: src/devices/page.php:232
+#: src/devices/page.php:235
 msgid "You are next"
 msgstr ""
 
-#: src/devices/page.php:233
+#: src/devices/page.php:236
 msgid "1 person ahead of you"
 msgstr ""
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:235
+#: src/devices/page.php:238
 #, php-format
 msgid "%d people ahead of you"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:237
+#: src/devices/page.php:240
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr ""
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:239
+#: src/devices/page.php:242
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr ""
 
-#: src/devices/page.php:240 src/queue/ticket-service.php:88
+#: src/devices/page.php:243 src/queue/ticket-service.php:88
 msgid "Tickets are not being issued now."
 msgstr ""
 
-#: src/devices/page.php:241
+#: src/devices/page.php:244
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr ""
 
-#: src/devices/page.php:242
+#: src/devices/page.php:245
 msgid "No service is taking tickets now."
 msgstr ""
 
-#: src/devices/page.php:243 src/issuer/issuer.php:116
+#: src/devices/page.php:246 src/issuer/issuer.php:116
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
 
-#: src/devices/page.php:244
+#: src/devices/page.php:247
 msgid "Issuing…"
 msgstr ""
 
-#: src/devices/page.php:245 src/issuer/issuer.php:109
+#: src/devices/page.php:248 src/issuer/issuer.php:109
 msgid "Wait a moment before issuing another ticket."
 msgstr ""
 
-#: src/devices/page.php:246
+#: src/devices/page.php:249
 msgid "The ticket could not be issued. Try again."
 msgstr ""
 
 #. translators: %d: seconds.
-#: src/devices/page.php:248
+#: src/devices/page.php:251
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr ""
@@ -433,6 +441,179 @@ msgstr ""
 
 #: src/update/github-updater.php:326
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
+msgstr ""
+
+#: templates/admin/content.php:29
+msgid "Image"
+msgstr ""
+
+#: templates/admin/content.php:30
+msgid "Video"
+msgstr ""
+
+#: templates/admin/content.php:31
+msgid "Web page"
+msgstr ""
+
+#: templates/admin/content.php:32 templates/admin/content.php:82
+#: templates/admin/content.php:88
+msgid "Music"
+msgstr ""
+
+#: templates/admin/content.php:47
+msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
+msgstr ""
+
+#: templates/admin/content.php:55
+msgid "On screen"
+msgstr ""
+
+#: templates/admin/content.php:57
+msgid "Images, videos and web pages play in this order on every panel of the location, every day, all day. Open an item's rules to narrow it by date, weekday, time or panel."
+msgstr ""
+
+#: templates/admin/content.php:59
+msgid "Nothing plays on screen yet."
+msgstr ""
+
+#: templates/admin/content.php:61
+msgid "Add to the screen"
+msgstr ""
+
+#: templates/admin/content.php:61
+msgid "Images and videos for the screen"
+msgstr ""
+
+#: templates/admin/content.php:63
+msgid "Add images or videos"
+msgstr ""
+
+#: templates/admin/content.php:68
+msgid "Web page address"
+msgstr ""
+
+#: templates/admin/content.php:73
+msgid "Add web page"
+msgstr ""
+
+#: templates/admin/content.php:76
+msgid "A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page."
+msgstr ""
+
+#: templates/admin/content.php:84
+msgid "The tracks play one after another while the screen plays, and pause while a ticket is called."
+msgstr ""
+
+#: templates/admin/content.php:86
+msgid "No music."
+msgstr ""
+
+#: templates/admin/content.php:88 templates/admin/content.php:90
+msgid "Add music"
+msgstr ""
+
+#: templates/admin/content.php:99
+msgid "Location"
+msgstr ""
+
+#: templates/admin/content.php:104
+msgid "Space on a panel"
+msgstr ""
+
+#. translators: 1: the size of the files, such as "120 MB", 2: the limit, such as "1,024 MB".
+#: templates/admin/content.php:109
+#, php-format
+msgid "%1$s of %2$s"
+msgstr ""
+
+#: templates/admin/content.php:113
+msgid "Each panel downloads its files before it plays them, so they play without delay and without a connection."
+msgstr ""
+
+#: templates/admin/content.php:116
+msgid "This is more than a panel keeps. The files past the limit will not play: remove some, or narrow them by panel or date."
+msgstr ""
+
+#: templates/admin/content.php:123
+msgid "Saved."
+msgstr ""
+
+#: templates/admin/content.php:124
+msgid "Removed. The file stays in the Media Library."
+msgstr ""
+
+#: templates/admin/content.php:125
+msgid "The site did not answer. Try again."
+msgstr ""
+
+#. translators: %s: a number of seconds.
+#: templates/admin/content.php:142
+#, php-format
+msgid "%s s"
+msgstr ""
+
+#: templates/admin/content.php:146
+msgid "With rules"
+msgstr ""
+
+#: templates/admin/content.php:152
+msgid "Move up"
+msgstr ""
+
+#: templates/admin/content.php:156
+msgid "Move down"
+msgstr ""
+
+#: templates/admin/content.php:160
+msgid "Rules"
+msgstr ""
+
+#: templates/admin/content.php:164
+msgid "Remove"
+msgstr ""
+
+#: templates/admin/content.php:171
+msgid "Seconds on screen"
+msgstr ""
+
+#: templates/admin/content.php:175
+msgid "Reload every (seconds, 0 for never)"
+msgstr ""
+
+#: templates/admin/content.php:179
+msgid "From the date"
+msgstr ""
+
+#: templates/admin/content.php:183
+msgid "Until the date"
+msgstr ""
+
+#: templates/admin/content.php:187
+msgid "From the time"
+msgstr ""
+
+#: templates/admin/content.php:191
+msgid "Until the time"
+msgstr ""
+
+#: templates/admin/content.php:196
+msgid "Weekdays"
+msgstr ""
+
+#: templates/admin/content.php:202
+msgid "Panels"
+msgstr ""
+
+#: templates/admin/content.php:204
+msgid "None ticked: every panel of the location."
+msgstr ""
+
+#: templates/admin/content.php:206
+msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
+msgstr ""
+
+#: templates/admin/content.php:210
+msgid "Save rules"
 msgstr ""
 
 #: templates/admin/settings.php:34

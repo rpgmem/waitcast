@@ -1,0 +1,489 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
+
+const require = createRequire( import.meta.url );
+const path = require.resolve( '../../assets/js/admin-content.js' );
+const { createScreen, screenKind, ruled, size, rules, EVERY_DAY } = require( path );
+
+// The shape of templates/admin/content.php: what the script reads.
+const KINDS = [ 'image', 'video', 'page', 'music' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
+const MARKUP = `
+<div data-wc-content>
+	<div data-wc-error hidden><p data-wc-error-text></p></div>
+	<div data-wc-none hidden></div>
+	<div data-wc-screen hidden>
+		<ol data-wc-list="screen"></ol><p data-wc-empty="screen">Nothing</p>
+		<button type="button" data-wc-add="screen" data-wc-frame-title="Pick" data-wc-frame-button="Add">Add</button>
+		<form data-wc-page-form><input type="url" name="url"><button type="submit">Add page</button></form>
+		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
+		<button type="button" data-wc-add="music" data-wc-frame-title="Music" data-wc-frame-button="Add music">Add music</button>
+		<div data-wc-location-field><select data-wc-location></select></div>
+		<p data-wc-usage> {{used}} of {{limit}} </p>
+		<div><span data-wc-meter></span></div>
+		<div data-wc-over hidden></div>
+	</div>
+	<span data-wc-status></span>
+	<span hidden data-wc-string="saved">Saved.</span>
+	<span hidden data-wc-string="removed">Removed.</span>
+	<span hidden data-wc-string="failed">No answer.</span>
+	<template data-wc-item><li>
+		${ KINDS }
+		<strong data-wc-title></strong>
+		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span>
+		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
+		<button type="button" data-wc-toggle aria-expanded="false">Rules</button>
+		<button type="button" data-wc-remove>Remove</button>
+		<form data-wc-rules hidden>
+			<label data-wc-for="image page"><input type="number" name="duration"></label>
+			<label data-wc-for="page"><input type="number" name="reload"></label>
+			<input type="date" name="starts_on"><input type="date" name="ends_on">
+			<input type="time" name="time_from"><input type="time" name="time_to">
+			${ DAYS }
+			<fieldset data-wc-panels-field><span data-wc-panels></span></fieldset>
+			<button type="submit">Save rules</button>
+		</form>
+	</li></template>
+</div>`;
+
+const CONFIG = {
+	rest: 'https://site.test/wp-json/waitcast/v1/',
+	nonce: 'fake-nonce',
+	limit: 1024 * 1048576,
+	locations: [
+		{ id: 1, name: 'Reception', panels: [ { id: 7, label: 'Hall' }, { id: 8, label: 'Door' } ] },
+		{ id: 2, name: 'Library', panels: [] },
+	],
+	types: { screen: [ 'image/jpeg', 'video/mp4' ], music: [ 'audio/mpeg' ] },
+};
+
+function item( id, kind, extra ) {
+	return Object.assign( {
+		id,
+		location_id: 1,
+		kind,
+		attachment_id: 'page' === kind ? null : 100 + id,
+		url: 'page' === kind ? 'https://news.test/' : '',
+		position: id,
+		duration: null,
+		reload: 0,
+		starts_on: null,
+		ends_on: null,
+		weekdays: EVERY_DAY,
+		time_from: null,
+		time_to: null,
+		panels: '',
+		title: 'page' === kind ? 'https://news.test/' : 'File ' + id,
+		mime: '',
+		bytes: 'page' === kind ? 0 : 2 * 1048576,
+		seconds: 'video' === kind ? 42 : 10,
+	}, extra || {} );
+}
+
+const LIST = [ item( 1, 'image' ), item( 2, 'video', { starts_on: '2026-12-01' } ), item( 3, 'page' ), item( 4, 'music' ), item( 5, 'music' ) ];
+
+function listing( items, extra ) {
+	return Object.assign( { items, bytes: 8 * 1048576, limit: CONFIG.limit, over_limit: false }, extra || {} );
+}
+
+/**
+ * A fetch answering from a queue of handlers, falling back to the list.
+ */
+function fakeFetch( list ) {
+	const answers = [];
+	const fn = vi.fn( ( url, init ) => {
+		const next = answers.shift();
+		const answer = next ? next( url, init ) : { status: 200, body: listing( list || LIST ) };
+		if ( answer instanceof Error ) {
+			return Promise.reject( answer );
+		}
+		return Promise.resolve( {
+			ok: answer.status >= 200 && answer.status < 300,
+			status: answer.status,
+			json: () => ( undefined === answer.body ? Promise.reject( new Error( 'no body' ) ) : Promise.resolve( answer.body ) ),
+		} );
+	} );
+	fn.answers = answers;
+	fn.body = ( index ) => JSON.parse( fn.mock.calls[ index ][ 1 ].body );
+	return fn;
+}
+
+function fakeMedia( chosen ) {
+	const frames = [];
+	const media = vi.fn( ( options ) => {
+		const handlers = {};
+		const frame = {
+			options,
+			on: ( name, fn ) => {
+				handlers[ name ] = fn;
+			},
+			open: vi.fn( () => handlers.select() ),
+			state: () => ( { get: () => ( { toJSON: () => chosen } ) } ),
+		};
+		frames.push( frame );
+		return frame;
+	} );
+	media.frames = frames;
+	return media;
+}
+
+const q = ( selector ) => document.querySelector( selector );
+const rows = ( list ) => Array.from( document.querySelectorAll( `[data-wc-list="${ list }"] > li` ) );
+const flush = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+function setup( options ) {
+	const opts = options || {};
+	const fetch = fakeFetch( opts.list );
+	const screen = createScreen( { window, config: Object.assign( {}, CONFIG, opts.config || {} ), fetch, media: 'media' in opts ? opts.media : fakeMedia( [] ) } );
+	return { screen, fetch };
+}
+
+beforeEach( () => {
+	document.body.innerHTML = MARKUP;
+	document.documentElement.lang = 'en-US';
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+} );
+
+describe( 'helpers', () => {
+	it( 'plays a video as a video and anything else on screen as an image', () => {
+		expect( screenKind( 'video/mp4' ) ).toBe( 'video' );
+		expect( screenKind( 'image/webp' ) ).toBe( 'image' );
+		expect( screenKind( undefined ) ).toBe( 'image' );
+	} );
+
+	it( 'tells an item with a rule from one that plays always', () => {
+		expect( ruled( item( 1, 'image' ) ) ).toBe( false );
+		expect( ruled( item( 1, 'image', { weekdays: 62 } ) ) ).toBe( true );
+		expect( ruled( item( 1, 'image', { panels: '7' } ) ) ).toBe( true );
+		expect( ruled( item( 1, 'image', { time_from: '08:00:00', time_to: '12:00:00' } ) ) ).toBe( true );
+		expect( ruled( item( 1, 'image', { weekdays: 0 } ) ) ).toBe( false );
+	} );
+
+	it( 'writes a size in megabytes', () => {
+		expect( size( 1048576 * 2.5, 'en-US' ) ).toBe( '2.5 MB' );
+		expect( size( 1048576 * 1024, 'en-US' ) ).toBe( '1,024 MB' );
+		expect( size( 1048576, 'not a locale!' ) ).toBe( '1.0 MB' );
+	} );
+} );
+
+describe( 'the screen', () => {
+	it( 'says there is no location yet, and draws nothing else', async () => {
+		const { screen, fetch } = setup( { config: { locations: [] } } );
+		await screen.start();
+		expect( q( '[data-wc-none]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-screen]' ).hidden ).toBe( true );
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'starts nowhere without its markup', async () => {
+		document.body.innerHTML = '';
+		const { screen, fetch } = setup();
+		await screen.start();
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'draws the first location\'s lists, in order, with the space they take', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 0 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
+		expect( fetch.mock.calls[ 0 ][ 1 ].credentials ).toBe( 'same-origin' );
+		expect( q( '[data-wc-screen]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-location-field]' ).hidden ).toBe( false );
+		expect( Array.from( q( '[data-wc-location]' ).options ).map( ( o ) => o.textContent ) ).toEqual( [ 'Reception', 'Library' ] );
+
+		const screenRows = rows( 'screen' );
+		expect( screenRows.map( ( li ) => li.querySelector( '[data-wc-title]' ).textContent ) ).toEqual( [ 'File 1', 'File 2', 'https://news.test/' ] );
+		expect( rows( 'music' ) ).toHaveLength( 2 );
+		expect( q( '[data-wc-empty="screen"]' ).hidden ).toBe( true );
+		const video = screenRows[ 1 ];
+		expect( video.querySelector( '[data-wc-kind="video"]' ).hidden ).toBe( false );
+		expect( video.querySelector( '[data-wc-kind="image"]' ).hidden ).toBe( true );
+		expect( video.querySelector( '[data-wc-seconds]' ).textContent ).toBe( '42 s' );
+		expect( video.querySelector( '[data-wc-size]' ).textContent ).toBe( '2 MB' );
+		expect( video.querySelector( '[data-wc-ruled]' ).hidden ).toBe( false );
+		expect( screenRows[ 2 ].querySelector( '[data-wc-size]' ).hidden ).toBe( true );
+		expect( screenRows[ 0 ].querySelector( '[data-wc-move="-1"]' ).disabled ).toBe( true );
+		expect( screenRows[ 2 ].querySelector( '[data-wc-move="1"]' ).disabled ).toBe( true );
+
+		expect( q( '[data-wc-usage]' ).textContent ).toBe( '8 MB of 1,024 MB' );
+		expect( q( '[data-wc-meter]' ).style.width ).toMatch( /^0\.78/ );
+		expect( q( '[data-wc-over]' ).hidden ).toBe( true );
+	} );
+
+	it( 'warns past the limit, and says when a list is empty', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		fetch.answers.push( () => ( { status: 200, body: listing( [], { bytes: 2048 * 1048576, over_limit: true } ) } ) );
+		await screen.start();
+		expect( q( '[data-wc-over]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-meter]' ).style.width ).toBe( '100%' );
+		expect( q( '[data-wc-empty="music"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'hides the picker for one location, and reads another when picked', async () => {
+		const one = setup( { config: { locations: [ CONFIG.locations[ 0 ] ] } } );
+		await one.screen.start();
+		expect( q( '[data-wc-location-field]' ).hidden ).toBe( true );
+
+		document.body.innerHTML = MARKUP;
+		const { screen, fetch } = setup();
+		await screen.start();
+		const select = q( '[data-wc-location]' );
+		select.value = '2';
+		select.dispatchEvent( new Event( 'change' ) );
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2' );
+		expect( screen.state().location ).toBe( 2 );
+	} );
+
+	it( 'shows the site\'s message when the list cannot be read', async () => {
+		const { screen, fetch } = setup();
+		fetch.answers.push( () => ( { status: 403, body: { code: 'rest_forbidden', message: 'Not allowed.' } } ) );
+		await screen.start();
+		expect( q( '[data-wc-error]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Not allowed.' );
+	} );
+
+	it( 'says the site did not answer when the request fails', async () => {
+		const { screen, fetch } = setup();
+		fetch.answers.push( () => new Error( 'offline' ) );
+		await screen.start();
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'No answer.' );
+		fetch.answers.push( () => ( { status: 500 } ) );
+		await screen.load();
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'No answer.' );
+	} );
+} );
+
+describe( 'adding', () => {
+	it( 'adds what the picker chose, in order and by kind, then reads the list again', async () => {
+		const media = fakeMedia( [ { id: 31, mime: 'image/png' }, { id: 32, mime: 'video/mp4' } ] );
+		const { screen, fetch } = setup( { media } );
+		await screen.start();
+		fetch.answers.push( () => ( { status: 201, body: {} } ), () => ( { status: 201, body: {} } ) );
+		q( '[data-wc-add="screen"]' ).click();
+		await flush();
+		await flush();
+		expect( media.frames[ 0 ].options ).toEqual( { title: 'Pick', button: { text: 'Add' }, multiple: true, library: { type: CONFIG.types.screen } } );
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'image', attachment_id: 31 } );
+		expect( fetch.body( 2 ) ).toEqual( { kind: 'video', attachment_id: 32 } );
+		expect( fetch.mock.calls[ 3 ][ 1 ].method ).toBe( 'GET' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
+	} );
+
+	it( 'adds music as music', async () => {
+		const media = fakeMedia( [ { id: 41, mime: 'audio/mpeg' } ] );
+		const { screen, fetch } = setup( { media } );
+		await screen.start();
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		q( '[data-wc-add="music"]' ).click();
+		await flush();
+		expect( media.frames[ 0 ].options.library.type ).toEqual( [ 'audio/mpeg' ] );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'music', attachment_id: 41 } );
+	} );
+
+	it( 'stops at the first file refused, saying why', async () => {
+		const media = fakeMedia( [ { id: 31, mime: 'video/mp4' }, { id: 32, mime: 'image/png' } ] );
+		const { screen, fetch } = setup( { media } );
+		await screen.start();
+		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_media_codec', message: 'This video is HEVC (H.265).', data: { status: 400 } } } ) );
+		q( '[data-wc-add="screen"]' ).click();
+		await flush();
+		await flush();
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'This video is HEVC (H.265).' );
+		// The refused one, then the list again; the second file is not sent.
+		expect( fetch ).toHaveBeenCalledTimes( 3 );
+		expect( fetch.mock.calls[ 2 ][ 1 ].method ).toBe( 'GET' );
+	} );
+
+	it( 'does nothing without the Media Library picker', async () => {
+		const { screen, fetch } = setup( { media: null } );
+		await screen.start();
+		q( '[data-wc-add="screen"]' ).click();
+		await flush();
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'adds a web page, and keeps the address when it is refused', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		const form = q( '[data-wc-page-form]' );
+		const url = form.elements.namedItem( 'url' );
+		url.value = ' https://news.test/ ';
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		await flush();
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'page', url: 'https://news.test/' } );
+		expect( url.value ).toBe( '' );
+
+		url.value = 'ftp://x';
+		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'The value of url is not valid.', data: { column: 'url', status: 400 } } } ) );
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		await flush();
+		expect( url.value ).toBe( 'ftp://x' );
+		expect( url.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+	} );
+} );
+
+describe( 'an item', () => {
+	it( 'moves within its own list, sending the whole order', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ).click();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/order' );
+		expect( fetch.body( 1 ) ).toEqual( { location_id: 1, ids: [ 2, 1, 3, 4, 5 ] } );
+
+		await flush();
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'music' )[ 1 ].querySelector( '[data-wc-move="-1"]' ).click();
+		await flush();
+		expect( fetch.body( 3 ) ).toEqual( { location_id: 1, ids: [ 1, 2, 3, 5, 4 ] } );
+	} );
+
+	it( 'does not move past either end', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		await screen.move( screen.state().items[ 0 ], -1 );
+		await screen.move( screen.state().items[ 4 ], 1 );
+		await screen.move( { id: 99, kind: 'image' }, 1 );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'folds its rules until asked, with only the fields of its kind', async () => {
+		const { screen } = setup();
+		await screen.start();
+		const [ image, video, page ] = rows( 'screen' );
+		const toggle = image.querySelector( '[data-wc-toggle]' );
+		const form = image.querySelector( '[data-wc-rules]' );
+		expect( form.hidden ).toBe( true );
+		toggle.click();
+		expect( form.hidden ).toBe( false );
+		expect( toggle.getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+		toggle.click();
+		expect( form.hidden ).toBe( true );
+
+		expect( image.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( true );
+		expect( image.querySelector( '[name="reload"]' ).disabled ).toBe( true );
+		expect( video.querySelector( '[data-wc-for="image page"]' ).hidden ).toBe( true );
+		expect( page.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( false );
+		expect( video.querySelector( '[name="starts_on"]' ).value ).toBe( '2026-12-01' );
+		// Every day shows as no day ticked.
+		expect( image.querySelectorAll( '[name="weekdays"]:checked' ) ).toHaveLength( 0 );
+		expect( Array.from( image.querySelectorAll( '[name="panels"]' ) ).map( ( b ) => b.parentElement.textContent.trim() ) ).toEqual( [ 'Hall', 'Door' ] );
+	} );
+
+	it( 'shows the rules it has, and hides the panels where the location has none', async () => {
+		const list = [ item( 1, 'page', { duration: 20, reload: 300, weekdays: 2 + 4, time_from: '08:00:00', time_to: '12:30:00', panels: '8' } ) ];
+		const { screen } = setup( { list } );
+		await screen.start();
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'duration' ).value ).toBe( '20' );
+		expect( form.elements.namedItem( 'reload' ).value ).toBe( '300' );
+		expect( form.elements.namedItem( 'time_from' ).value ).toBe( '08:00' );
+		expect( form.elements.namedItem( 'time_to' ).value ).toBe( '12:30' );
+		expect( Array.from( form.querySelectorAll( '[name="weekdays"]:checked' ) ).map( ( b ) => b.value ) ).toEqual( [ '1', '2' ] );
+		expect( Array.from( form.querySelectorAll( '[name="panels"]:checked' ) ).map( ( b ) => b.value ) ).toEqual( [ '8' ] );
+
+		await screen.choose( 2 );
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-panels-field]' ).hidden ).toBe( true );
+	} );
+
+	it( 'saves its rules, and marks the field a refusal names', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		const page = rows( 'screen' )[ 2 ];
+		const form = page.querySelector( '[data-wc-rules]' );
+		form.elements.namedItem( 'duration' ).value = '45';
+		form.elements.namedItem( 'reload' ).value = '600';
+		form.elements.namedItem( 'time_from' ).value = '12:00';
+		form.elements.namedItem( 'time_to' ).value = '08:00';
+		form.querySelector( '[name="weekdays"][value="1"]' ).checked = true;
+		form.querySelector( '[name="weekdays"][value="5"]' ).checked = true;
+		form.querySelector( '[name="panels"][value="7"]' ).checked = true;
+		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'The value of time_to is not valid.', data: { column: 'time_to', status: 400 } } } ) );
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/3' );
+		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
+		expect( fetch.body( 1 ) ).toEqual( {
+			starts_on: '',
+			ends_on: '',
+			time_from: '12:00',
+			time_to: '08:00',
+			weekdays: 2 + 32,
+			panels: '7',
+			duration: 45,
+			reload: 600,
+		} );
+		expect( form.elements.namedItem( 'time_to' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+
+		form.elements.namedItem( 'time_to' ).value = '18:00';
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		await flush();
+		expect( form.elements.namedItem( 'time_to' ).hasAttribute( 'aria-invalid' ) ).toBe( false );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
+		expect( fetch.mock.calls[ 3 ][ 1 ].method ).toBe( 'GET' );
+	} );
+
+	it( 'sends no duration or reload for a kind that has none, and every day for no day ticked', () => {
+		document.body.innerHTML = MARKUP;
+		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
+		form.elements.namedItem( 'duration' ).value = '';
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '' } );
+		expect( rules( form, 'image' ).duration ).toBe( '' );
+		expect( rules( form, 'page' ).reload ).toBe( 0 );
+		const bare = document.createElement( 'form' );
+		expect( rules( bare, 'music' ).starts_on ).toBe( '' );
+	} );
+
+	it( 'is removed, keeping the file, and a refusal says why', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		fetch.answers.push( () => ( { status: 204 } ) );
+		rows( 'music' )[ 0 ].querySelector( '[data-wc-remove]' ).click();
+		await flush();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/4' );
+		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'DELETE' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Removed.' );
+
+		fetch.answers.push( () => ( { status: 404, body: { message: 'The record no longer exists.' } } ) );
+		await screen.remove( { id: 9 } );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'The record no longer exists.' );
+	} );
+} );
+
+describe( 'wiring', () => {
+	afterEach( () => {
+		delete window.waitcastContent;
+		delete window.wp;
+	} );
+
+	it( 'boots on the page from waitcastContent', async () => {
+		window.waitcastContent = { rest: CONFIG.rest, nonce: 'fake-nonce', locations: [] };
+		window.wp = { media: fakeMedia( [] ) };
+		// Run under its real name, without module, as the browser loads it.
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		await flush();
+		expect( q( '[data-wc-none]' ).hidden ).toBe( false );
+		delete window.wp;
+		document.body.innerHTML = MARKUP;
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		await flush();
+		expect( q( '[data-wc-none]' ).hidden ).toBe( false );
+	} );
+} );
