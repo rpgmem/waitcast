@@ -59,6 +59,11 @@ final class Plugin {
 		register_activation_hook( $file, array( Database\Migrator::class, 'install' ) );
 		Database\Migrator::register();
 
+		// End of day, consolidation and retention; scheduled on `init` when
+		// missing, cleared on deactivation.
+		Queue\DailyJob::register();
+		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
+
 		// Not behind is_admin(): WordPress also scans for updates from cron.
 		Update\GithubUpdater::register();
 	}

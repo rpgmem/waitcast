@@ -32,6 +32,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $waitcast_table ) );
 	}
 	delete_option( 'waitcast_schema_revision' );
+	wp_clear_scheduled_hook( 'waitcast_daily' );
 	if ( is_multisite() ) {
 		restore_current_blog();
 	}

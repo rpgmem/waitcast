@@ -42,6 +42,11 @@ final class UninstallTest extends TestCase {
 		self::assertStringContainsString( "delete_site_transient( '" . \WaitCast\Update\GithubUpdater::CACHE_KEY . "' )", $uninstall );
 	}
 
+	public function test_the_daily_job_is_unscheduled(): void {
+		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
+		self::assertStringContainsString( "wp_clear_scheduled_hook( '" . \WaitCast\Queue\DailyJob::HOOK . "' )", $uninstall );
+	}
+
 	public function test_every_table_is_dropped(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
 		self::assertSame( 1, preg_match( '/\$waitcast_tables\s*=\s*array\(([^)]*)\)/', $uninstall, $list ), 'uninstall.php lists no tables.' );
