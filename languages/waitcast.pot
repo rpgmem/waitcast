@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 03:10+0000\n"
+"POT-Creation-Date: 2026-12-06 03:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -151,7 +151,7 @@ msgstr ""
 msgid "—"
 msgstr ""
 
-#: src/console/shortcode.php:115 src/devices/page.php:186
+#: src/console/shortcode.php:115 src/devices/page.php:217
 #: templates/console.php:136
 msgid "Priority"
 msgstr ""
@@ -232,81 +232,81 @@ msgid "Panel"
 msgstr ""
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:184
+#: src/devices/page.php:215
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr ""
 
-#: src/devices/page.php:185 templates/console.php:135
+#: src/devices/page.php:216 templates/console.php:135
 msgid "General"
 msgstr ""
 
-#: src/devices/page.php:187
+#: src/devices/page.php:218
 msgid "No wait now"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:189
+#: src/devices/page.php:220
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr ""
 
-#: src/devices/page.php:190
+#: src/devices/page.php:221
 msgid "You are next"
 msgstr ""
 
-#: src/devices/page.php:191
+#: src/devices/page.php:222
 msgid "1 person ahead of you"
 msgstr ""
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:193
+#: src/devices/page.php:224
 #, php-format
 msgid "%d people ahead of you"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:195
+#: src/devices/page.php:226
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr ""
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:197
+#: src/devices/page.php:228
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr ""
 
-#: src/devices/page.php:198 src/queue/ticket-service.php:88
+#: src/devices/page.php:229 src/queue/ticket-service.php:88
 msgid "Tickets are not being issued now."
 msgstr ""
 
-#: src/devices/page.php:199
+#: src/devices/page.php:230
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr ""
 
-#: src/devices/page.php:200
+#: src/devices/page.php:231
 msgid "No service is taking tickets now."
 msgstr ""
 
-#: src/devices/page.php:201 src/issuer/issuer.php:116
+#: src/devices/page.php:232 src/issuer/issuer.php:116
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
 
-#: src/devices/page.php:202
+#: src/devices/page.php:233
 msgid "Issuing…"
 msgstr ""
 
-#: src/devices/page.php:203 src/issuer/issuer.php:109
+#: src/devices/page.php:234 src/issuer/issuer.php:109
 msgid "Wait a moment before issuing another ticket."
 msgstr ""
 
-#: src/devices/page.php:204
+#: src/devices/page.php:235
 msgid "The ticket could not be issued. Try again."
 msgstr ""
 
 #. translators: %d: seconds.
-#: src/devices/page.php:206
+#: src/devices/page.php:237
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr ""
@@ -328,18 +328,18 @@ msgstr ""
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr ""
 
-#: src/panel/config.php:130 src/rest/panel-controller.php:82
+#: src/panel/config.php:131 src/rest/panel-controller.php:82
 msgid "This device is not a panel."
 msgstr ""
 
 #. translators: %s: the lowest contrast ratio, such as 3:1.
-#: src/panel/config.php:152
+#: src/panel/config.php:153
 #, php-format
 msgid "The accent and the background must contrast at least %s:1. Pick a lighter or darker accent."
 msgstr ""
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:273
+#: src/panel/config.php:274
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr ""
@@ -594,35 +594,35 @@ msgstr ""
 msgid "Queue"
 msgstr ""
 
-#: templates/device.php:26
+#: templates/device.php:27
 msgid "WaitCast device"
 msgstr ""
 
-#: templates/device.php:37
+#: templates/device.php:38
 msgid "Starting…"
 msgstr ""
 
-#: templates/device.php:43
+#: templates/device.php:44
 msgid "Pair this device"
 msgstr ""
 
-#: templates/device.php:44
+#: templates/device.php:45
 msgid "Type the pairing code a manager created for this device."
 msgstr ""
 
-#: templates/device.php:47
+#: templates/device.php:48
 msgid "Pairing code"
 msgstr ""
 
-#: templates/device.php:54 templates/issuer.php:77
+#: templates/device.php:55 templates/issuer.php:77
 msgid "Delete"
 msgstr ""
 
-#: templates/device.php:58 templates/issuer.php:81
+#: templates/device.php:59 templates/issuer.php:81
 msgid "Clear"
 msgstr ""
 
-#: templates/device.php:61
+#: templates/device.php:62
 msgid "Pair"
 msgstr ""
 
@@ -688,6 +688,28 @@ msgstr ""
 
 #: templates/issuer.php:107
 msgid "Ticket issuing is closed"
+msgstr ""
+
+#: templates/panel/part-call.php:17
+msgid "Now calling"
+msgstr ""
+
+#: templates/panel/part-call.php:22
+msgid "Waiting for the first call"
+msgstr ""
+
+#. translators: %s: how many more tickets wait, as a token the panel fills.
+#: templates/panel/part-next.php:27
+#, php-format
+msgid "+%s waiting"
+msgstr ""
+
+#: templates/panel/part-offline.php:18
+msgid "No connection — tell the operator"
+msgstr ""
+
+#: templates/panel/part-previous.php:16
+msgid "Previous"
 msgstr ""
 
 #. Plugin header: Description

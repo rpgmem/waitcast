@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 use WaitCast\Icons;
+use WaitCast\Panel\Layouts;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -72,6 +73,8 @@ wp_styles()->do_items();
 		<p class="wc-muted" data-wc-part="kind"></p>
 	</div>
 	<?php require __DIR__ . '/issuer.php'; ?>
+	<section class="wc-panel" data-wc-panel="root" hidden></section>
+	<?php echo Layouts::templates(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the layout templates escape every value they print. ?>
 </main>
 <?php wp_print_footer_scripts(); ?>
 </body>

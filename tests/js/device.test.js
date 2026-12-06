@@ -208,6 +208,18 @@ describe( 'the device page', () => {
 		expect( part( 'app' ).hidden ).toBe( false );
 	} );
 
+	it( 'sends the caller headers, never over its own, and hands the answer headers back', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [ () => ( { status: 304 } ) ] );
+		const answer = await device( fetch ).request( 'panel', { headers: { 'If-None-Match': '"v1"', Accept: 'text/html' } } );
+		expect( fetch.calls[ 0 ].init.headers[ 'If-None-Match' ] ).toBe( '"v1"' );
+		expect( fetch.calls[ 0 ].init.headers.Accept ).toBe( 'application/json' );
+		expect( fetch.calls[ 0 ].init.headers[ 'X-WaitCast-Device' ] ).toBe( 'fake-token-1' );
+		expect( answer.status ).toBe( 304 );
+		expect( answer.data ).toBeNull();
+		expect( typeof answer.headers.get ).toBe( 'function' );
+	} );
+
 	it( 'forgets a revoked token and returns to the pairing screen', async () => {
 		localStorage.setItem( TOKEN_KEY, 'fake-token-revoked' );
 		const fetch = fakeFetch( [ () => ( { status: 401, body: { code: 'waitcast_device_revoked' } } ) ] );
