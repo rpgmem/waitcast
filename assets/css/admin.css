@@ -174,13 +174,14 @@
 	color: var(--wc-admin-muted);
 }
 
-/* The default post image's preview (#106), in the 4:3 of the files. */
-.wc-admin-post-image {
+/* An image field's preview: the default post image (#106), in the 4:3 of
+   the files, and the logo (#152), whole at its own shape. */
+.wc-admin-image {
 	max-width: 320px;
 	margin: 12px 0 0;
 }
 
-.wc-admin-post-image img {
+.wc-admin-image img {
 	display: block;
 	width: 100%;
 	aspect-ratio: 4 / 3;
@@ -189,7 +190,20 @@
 	object-fit: cover;
 }
 
-.wc-admin-post-image figcaption {
+.wc-admin-image.is-logo img {
+	width: auto;
+	max-width: 100%;
+	max-height: 120px;
+	aspect-ratio: auto;
+	padding: 8px;
+	object-fit: contain;
+}
+
+.wc-admin-image img[hidden] {
+	display: none;
+}
+
+.wc-admin-image figcaption {
 	margin-top: 4px;
 	color: var(--wc-admin-muted);
 }
@@ -216,6 +230,11 @@
 	line-height: 1.2;
 	text-decoration: none;
 	cursor: pointer;
+}
+
+/* A hidden button stays hidden: the rule above would show it. */
+.waitcast-admin .wc-btn[hidden] {
+	display: none;
 }
 
 .waitcast-admin .wc-btn .waitcast-icon {
