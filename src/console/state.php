@@ -27,10 +27,17 @@ use WaitCast\Queue\TicketService;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool}
- * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, called_at: int|null, recalled_at: int|null}
- * @phpstan-type View array{day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, waiting: array{total: int, priority: int}|null, services: list<array{id: int, name: string}>}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
+ * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
+ * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, services: list<array{id: int, name: string}>}
  */
 final class State {
+
+	/**
+	 * How many waiting tickets the console lists.
+	 */
+	public const QUEUE_SHOWN = 12;
 
 	/**
 	 * The console's state for an operator.
@@ -57,12 +64,18 @@ final class State {
 		$mine = Shift::desk( $user, $now );
 		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
 			return array(
-				'day'      => $day,
-				'desk'     => null,
-				'desks'    => $desks,
-				'serving'  => null,
-				'waiting'  => null,
-				'services' => array(),
+				'now'        => $now,
+				'day'        => $day,
+				'desk'       => null,
+				'desks'      => $desks,
+				'serving'    => null,
+				'next'       => null,
+				'queue'      => array(),
+				'last'       => null,
+				'waiting'    => null,
+				'figures'    => null,
+				'open_desks' => 0,
+				'services'   => array(),
 			);
 		}
 
@@ -78,13 +91,40 @@ final class State {
 				'name' => (string) $service['name'],
 			);
 		}
+		$queues  = Desks::servedQueues( $mine );
+		$filter  = Desks::filter( $mine );
+		$next    = TicketService::next( $mine, $day );
+		$last    = Tickets::lastClosedAt( (int) $mine['id'], $day );
+		$figures = Tickets::dayFigures( (int) $mine['location_id'], $day );
+		$open    = Desks::where(
+			array(
+				'location_id' => (int) $mine['location_id'],
+				'is_open'     => true,
+			)
+		);
 		return array(
-			'day'      => $day,
-			'desk'     => self::desk( $mine, $locations, $user, $since ),
-			'desks'    => $desks,
-			'serving'  => null === $serving ? null : self::ticket( $serving ),
-			'waiting'  => Tickets::waitingFor( Desks::servedQueues( $mine ), $day, Desks::filter( $mine ) ),
-			'services' => $services,
+			'now'        => $now,
+			'day'        => $day,
+			'desk'       => self::desk( $mine, $locations, $user, $since ),
+			'desks'      => $desks,
+			'serving'    => null === $serving ? null : self::ticket( $serving ),
+			'next'       => null === $next ? null : self::ticket( $next ),
+			'queue'      => array_map( array( self::class, 'ticket' ), Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ) ),
+			'last'       => null === $last ? null : array(
+				'code'        => $last['code'],
+				'absent'      => TicketService::STATUS_ABSENT === $last['status'],
+				'called_at'   => $last['called_at'],
+				'finished_at' => $last['finished_at'],
+			),
+			'waiting'    => Tickets::waitingFor( $queues, $day, $filter ),
+			'figures'    => array(
+				'finished'     => $figures['finished'],
+				'absent'       => $figures['absent'],
+				'wait_mean'    => $figures['wait_count'] > 0 ? intdiv( $figures['wait_seconds'], $figures['wait_count'] ) : null,
+				'service_mean' => $figures['service_count'] > 0 ? intdiv( $figures['service_seconds'], $figures['service_count'] ) : null,
+			),
+			'open_desks' => count( $open ),
+			'services'   => $services,
 		);
 	}
 
@@ -126,6 +166,7 @@ final class State {
 			'name'        => null === $name ? '' : Names::abbreviate( $name ),
 			'service'     => null === $service ? '' : (string) $service['name'],
 			'forwarded'   => null !== $ticket['forwarded_from'],
+			'issued_at'   => $ticket['issued_at'],
 			'called_at'   => $ticket['called_at'],
 			'recalled_at' => $ticket['recalled_at'],
 		);

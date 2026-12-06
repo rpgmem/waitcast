@@ -158,13 +158,7 @@ final class TicketService {
 		$day    = (string) wp_date( 'Y-m-d', $now );
 
 		for ( $attempt = 0; $attempt < self::CALL_ATTEMPTS; $attempt++ ) {
-			$best = null;
-			foreach ( $queues as $queue ) {
-				$head = self::head( $queue, $row, $day );
-				if ( null !== $head && ( null === $best || self::before( $head, $best ) ) ) {
-					$best = $head;
-				}
-			}
+			$best = self::pick( $row, $queues, $day );
 			if ( null === $best ) {
 				return null;
 			}
@@ -184,6 +178,19 @@ final class TicketService {
 			}
 		}
 		return new WP_Error( 'waitcast_contended', __( 'Other desks took the waiting tickets first. Try again.', 'waitcast' ) );
+	}
+
+	/**
+	 * The ticket a desk would call now, without calling it: what the console
+	 * shows as next. Another desk may take it first.
+	 *
+	 * @param array<string, mixed> $desk The desk.
+	 * @param string               $day  The day, `Y-m-d`.
+	 * @return Ticket|null
+	 */
+	public static function next( array $desk, string $day ): ?array {
+		$best = self::pick( $desk, Desks::servedQueues( $desk ), $day );
+		return null === $best ? null : Tickets::find( $best['id'] );
 	}
 
 	/**
@@ -315,6 +322,25 @@ final class TicketService {
 			return $general;
 		}
 		return $priority;
+	}
+
+	/**
+	 * The head a desk takes among its queues: the one that goes first.
+	 *
+	 * @param array<string, mixed> $desk   The desk.
+	 * @param int[]                $queues Queue ids.
+	 * @param string               $day    The day, `Y-m-d`.
+	 * @return array{id: int, issued_at: int, forwarded: bool}|null
+	 */
+	private static function pick( array $desk, array $queues, string $day ): ?array {
+		$best = null;
+		foreach ( $queues as $queue ) {
+			$head = self::head( $queue, $desk, $day );
+			if ( null !== $head && ( null === $best || self::before( $head, $best ) ) ) {
+				$best = $head;
+			}
+		}
+		return $best;
 	}
 
 	/**
