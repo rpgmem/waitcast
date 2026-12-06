@@ -10,6 +10,10 @@
  * Cache Storage (an address that is not HTTPS) plays the files from the site
  * while it answers, and nothing offline.
  *
+ * An image comes with its versions (`sources`, #98), and only the one that
+ * fits the content area at the screen's pixel density is downloaded and
+ * played ({@link pick}); a panel that changes layout chooses again.
+ *
  * The images, videos and pages play in order in the stage's media layer
  * (`data-waitcast-media`, which the panel hands over in `waitcast:stage`),
  * each only inside its time window on the site's clock: an image or a page
@@ -68,6 +72,60 @@
 	}
 
 	/**
+	 * An image entry with the version that fits a box (#98): the narrowest of
+	 * its `sources` that is as wide as the image can show in the box, or the
+	 * widest when none is. The image is drawn whole (`contain`), so the width
+	 * it needs is the box's width or, for a picture taller than the box, the
+	 * box's height times the picture's proportions. Any other entry, or an
+	 * image without sources, comes back as it is.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @param {{width: number, height: number}} box The area in device pixels.
+	 * @return {Object} The entry to play.
+	 */
+	function pick( entry, box ) {
+		var sources = Array.isArray( entry.sources ) ? entry.sources : [];
+		if ( ! sources.length || ! box || ! ( box.width > 0 ) || ! ( box.height > 0 ) ) {
+			return entry;
+		}
+		var widest = sources[ sources.length - 1 ];
+		var ratio = widest.width / widest.height;
+		var need = Math.ceil( Math.min( box.width, box.height * ratio ) );
+		var chosen = widest;
+		for ( var i = 0; i < sources.length; i++ ) {
+			if ( sources[ i ].width >= need ) {
+				chosen = sources[ i ];
+				break;
+			}
+		}
+		var copy = {};
+		Object.keys( entry ).forEach( function ( key ) {
+			copy[ key ] = entry[ key ];
+		} );
+		copy.url = chosen.url;
+		copy.bytes = chosen.bytes;
+		return copy;
+	}
+
+	/**
+	 * A manifest with each image's version chosen for a box.
+	 *
+	 * @param {Object} value The manifest as the site sent it.
+	 * @param {{width: number, height: number}} box The area in device pixels.
+	 * @return {Object} The manifest to play.
+	 */
+	function fit( value, box ) {
+		var copy = {};
+		Object.keys( value ).forEach( function ( key ) {
+			copy[ key ] = value[ key ];
+		} );
+		copy.items = ( value.items || [] ).map( function ( entry ) {
+			return pick( entry, box );
+		} );
+		return copy;
+	}
+
+	/**
 	 * The downloadable entries of a manifest, in play order, each marked with
 	 * whether it fits the limit counted from the first.
 	 *
@@ -104,6 +162,8 @@
 		var config = env.config || {};
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
 		var manifest = null;
+		var sent = null;
+		var fitted = '';
 		var etag = '';
 		var cached = {};
 		var syncing = null;
@@ -591,13 +651,30 @@
 		}
 
 		/**
+		 * The content area in device pixels: the media layer once the panel
+		 * handed it over, the window before that.
+		 *
+		 * @return {{width: number, height: number}} The box.
+		 */
+		function box() {
+			var rect = media && media.getBoundingClientRect ? media.getBoundingClientRect() : null;
+			var width = rect && rect.width > 0 ? rect.width : win.innerWidth;
+			var height = rect && rect.height > 0 ? rect.height : win.innerHeight;
+			var ratio = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
+			var area = { width: Math.round( width * ratio ), height: Math.round( height * ratio ) };
+			fitted = area.width + 'x' + area.height;
+			return area;
+		}
+
+		/**
 		 * Take a manifest: keep it, play from it, and download for it.
 		 *
 		 * @param {Object} value The manifest.
 		 * @return {Promise<void>} Settles when the cache matches.
 		 */
 		function take( value ) {
-			manifest = value;
+			sent = value;
+			manifest = fit( value, box() );
 			if ( ! shown ) {
 				advance();
 			}
@@ -651,6 +728,16 @@
 			name( track ? track.title || '' : '' );
 			if ( moved ) {
 				shown = null;
+				// Another layout is another content area, which may want
+				// another version of each image.
+				if ( sent ) {
+					var before = fitted;
+					var next = fit( sent, box() );
+					if ( fitted !== before ) {
+						manifest = next;
+						sync();
+					}
+				}
 				advance();
 			}
 		}
@@ -719,6 +806,8 @@
 		createContent: createContent,
 		keyOf: keyOf,
 		inWindow: inWindow,
+		pick: pick,
+		fit: fit,
 		files: files,
 		MANIFEST_EVERY: MANIFEST_EVERY,
 		IDLE_CHECK: IDLE_CHECK,

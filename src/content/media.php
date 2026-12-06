@@ -22,12 +22,27 @@ use WP_Post;
  * HEVC only sometimes, so a video is MP4 with H.264 and nothing else; a video
  * whose codec WordPress could not read is refused too, since nothing says it
  * would play. Each refusal names the rule, so a manager knows what to change.
+ *
+ * An image is uploaded at up to {@see self::IMAGE_UPLOAD_BYTES}, and a panel
+ * downloads one of the versions WordPress made of it, the smallest that
+ * covers its screen (#98): {@see self::IMAGE_BYTES} binds that version, so
+ * {@see self::sources()} offers only the versions within it.
+ *
+ * @phpstan-type Source array{url: string, width: int, height: int, bytes: int}
  */
 final class Media {
 
 	public const MB = 1048576;
 
+	/**
+	 * The largest version of an image a panel downloads.
+	 */
 	public const IMAGE_BYTES = 2 * self::MB;
+
+	/**
+	 * The largest image file a manager can choose, as uploaded.
+	 */
+	public const IMAGE_UPLOAD_BYTES = 15 * self::MB;
 
 	public const VIDEO_BYTES = 50 * self::MB;
 
@@ -86,8 +101,11 @@ final class Media {
 			);
 		}
 
+		if ( ContentItems::KIND_IMAGE === $kind ) {
+			return self::image( $attachment );
+		}
+
 		$limit = array(
-			ContentItems::KIND_IMAGE => self::IMAGE_BYTES,
 			ContentItems::KIND_VIDEO => self::VIDEO_BYTES,
 			ContentItems::KIND_MUSIC => self::MUSIC_BYTES,
 		)[ $kind ];
@@ -100,6 +118,87 @@ final class Media {
 			return self::video( $attachment );
 		}
 		return true;
+	}
+
+	/**
+	 * The versions of an image a panel may download, narrowest first: the
+	 * sizes WordPress made with the image's own proportions, the file it
+	 * serves (which is "-scaled" for a large upload) and the upload itself,
+	 * each a JPG, PNG or WebP of at most {@see self::IMAGE_BYTES}. A cropped
+	 * size (a square thumbnail) is left out, because it shows less of the
+	 * picture than the manager chose.
+	 *
+	 * @param int $attachment Attachment id.
+	 * @return list<Source>
+	 */
+	public static function sources( int $attachment ): array {
+		$url  = wp_get_attachment_url( $attachment );
+		$file = get_attached_file( $attachment );
+		$meta = wp_get_attachment_metadata( $attachment );
+		if ( ! is_string( $url ) || ! is_string( $file ) || ! is_array( $meta ) ) {
+			return array();
+		}
+		$width  = (int) ( $meta['width'] ?? 0 );
+		$height = (int) ( $meta['height'] ?? 0 );
+		if ( $width <= 0 || $height <= 0 ) {
+			return array();
+		}
+		$base = trailingslashit( dirname( $url ) );
+		$dir  = trailingslashit( dirname( $file ) );
+
+		$found = array(
+			array(
+				'name'   => wp_basename( $file ),
+				'width'  => $width,
+				'height' => $height,
+				'bytes'  => self::bytes( $attachment ),
+				'mime'   => (string) get_post_mime_type( $attachment ),
+			),
+		);
+		foreach ( (array) ( $meta['sizes'] ?? array() ) as $size ) {
+			if ( is_array( $size ) && is_string( $size['file'] ?? null ) ) {
+				$found[] = array(
+					'name'   => wp_basename( $size['file'] ),
+					'width'  => (int) ( $size['width'] ?? 0 ),
+					'height' => (int) ( $size['height'] ?? 0 ),
+					'bytes'  => isset( $size['filesize'] ) && is_numeric( $size['filesize'] ) ? (int) $size['filesize'] : self::fileBytes( $dir . wp_basename( $size['file'] ) ),
+					'mime'   => (string) ( $size['mime-type'] ?? '' ),
+				);
+			}
+		}
+		if ( is_string( $meta['original_image'] ?? null ) && '' !== $meta['original_image'] ) {
+			$original = wp_get_original_image_path( $attachment );
+			$sizes    = is_string( $original ) && is_readable( $original ) ? wp_getimagesize( $original ) : false;
+			if ( is_array( $sizes ) ) {
+				$found[] = array(
+					'name'   => wp_basename( $meta['original_image'] ),
+					'width'  => (int) $sizes[0],
+					'height' => (int) $sizes[1],
+					'bytes'  => self::fileBytes( (string) $original ),
+					'mime'   => (string) ( $sizes['mime'] ?? '' ),
+				);
+			}
+		}
+
+		$sources = array();
+		foreach ( $found as $one ) {
+			$keep = $one['width'] > 0 && $one['height'] > 0
+				&& $one['bytes'] > 0 && $one['bytes'] <= self::IMAGE_BYTES
+				&& in_array( $one['mime'], self::TYPES[ ContentItems::KIND_IMAGE ], true )
+				// The same proportions, give or take the pixel a resize rounds.
+				&& abs( $one['width'] * $height - $one['height'] * $width ) <= $width + $height;
+			if ( $keep ) {
+				$sources[ $one['name'] ] = array(
+					'url'    => $base . rawurlencode( $one['name'] ),
+					'width'  => $one['width'],
+					'height' => $one['height'],
+					'bytes'  => $one['bytes'],
+				);
+			}
+		}
+		$sources = array_values( $sources );
+		usort( $sources, static fn( array $a, array $b ): int => array( $a['width'], $a['bytes'] ) <=> array( $b['width'], $b['bytes'] ) );
+		return $sources;
 	}
 
 	/**
@@ -134,6 +233,39 @@ final class Media {
 			return $item['duration'];
 		}
 		return ContentItems::KIND_PAGE === $item['kind'] ? self::PAGE_SECONDS : self::IMAGE_SECONDS;
+	}
+
+	/**
+	 * The image rules: the upload is at most IMAGE_UPLOAD_BYTES, and at least
+	 * one version of it is at most IMAGE_BYTES.
+	 *
+	 * @param int $attachment Attachment id.
+	 * @return true|WP_Error
+	 */
+	private static function image( int $attachment ): true|WP_Error {
+		$original = wp_get_original_image_path( $attachment );
+		$uploaded = max( self::bytes( $attachment ), is_string( $original ) ? self::fileBytes( $original ) : 0 );
+		if ( $uploaded > self::IMAGE_UPLOAD_BYTES ) {
+			/* translators: %s: the largest size allowed, such as "15 MB". */
+			return self::refuse( 'waitcast_media_size', sprintf( __( 'The file is larger than %s.', 'waitcast' ), size_format( self::IMAGE_UPLOAD_BYTES ) ) );
+		}
+		if ( array() === self::sources( $attachment ) ) {
+			return self::refuse(
+				'waitcast_media_versions',
+				/* translators: %s: the largest size a panel downloads, such as "2 MB". */
+				sprintf( __( 'No version of this image is %s or smaller, so a panel could not download it. Save it at a lower quality, or let WordPress make its smaller sizes.', 'waitcast' ), size_format( self::IMAGE_BYTES ) )
+			);
+		}
+		return true;
+	}
+
+	/**
+	 * The size of a file in bytes, 0 when it cannot be read.
+	 *
+	 * @param string $path The file.
+	 */
+	private static function fileBytes( string $path ): int {
+		return is_readable( $path ) ? (int) filesize( $path ) : 0;
 	}
 
 	/**

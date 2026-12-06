@@ -9,6 +9,8 @@ const {
 	createContent,
 	keyOf,
 	inWindow,
+	pick,
+	fit,
 	files,
 	MANIFEST_EVERY,
 	IDLE_CHECK,
@@ -174,6 +176,92 @@ describe( 'helpers', () => {
 		expect( list.map( ( f ) => f.entry.id ) ).toEqual( [ 1, 2, 4, 5 ] );
 		expect( list.map( ( f ) => f.fits ) ).toEqual( [ true, true, false, false ] );
 		expect( files( manifest( { limit: 0 } ) ).every( ( f ) => f.fits ) ).toBe( true );
+	} );
+} );
+
+const SOURCES = [
+	{ url: 'https://site.test/u/p-768x432.jpg', width: 768, height: 432, bytes: 60 },
+	{ url: 'https://site.test/u/p-1536x864.jpg', width: 1536, height: 864, bytes: 200 },
+	{ url: 'https://site.test/u/p-scaled.jpg', width: 2560, height: 1440, bytes: 500 },
+];
+
+function sized( el, width, height ) {
+	el.getBoundingClientRect = () => ( { width, height } );
+	return el;
+}
+
+describe( 'the version of an image', () => {
+	const image = entry( 9, 'image', { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } );
+
+	it( 'takes the narrowest version as wide as the image shows', () => {
+		expect( pick( image, { width: 1280, height: 720 } ).url ).toBe( SOURCES[ 1 ].url );
+		expect( pick( image, { width: 1280, height: 720 } ).bytes ).toBe( 200 );
+		expect( pick( image, { width: 700, height: 2000 } ).url ).toBe( SOURCES[ 0 ].url );
+		expect( pick( image, { width: 1536, height: 864 } ).url ).toBe( SOURCES[ 1 ].url );
+	} );
+
+	it( 'sizes a box taller than the picture by its width, and a wider one by its height', () => {
+		// A standing panel: 1080 wide, the picture shown 1080 wide.
+		expect( pick( image, { width: 1080, height: 1500 } ).url ).toBe( SOURCES[ 1 ].url );
+		// A wide strip: 3000 by 400 shows the picture 711 wide.
+		expect( pick( image, { width: 3000, height: 400 } ).url ).toBe( SOURCES[ 0 ].url );
+	} );
+
+	it( 'takes the widest when none covers the box', () => {
+		expect( pick( image, { width: 3840, height: 2160 } ).url ).toBe( SOURCES[ 2 ].url );
+	} );
+
+	it( 'leaves an entry without sources, or an unknown box, as it is', () => {
+		const video = entry( 2, 'video' );
+		expect( pick( video, { width: 100, height: 100 } ) ).toBe( video );
+		expect( pick( image, null ) ).toBe( image );
+		expect( pick( image, { width: NaN, height: 10 } ) ).toBe( image );
+		expect( pick( entry( 1, 'image', { sources: [] } ), { width: 10, height: 10 } ).url ).toContain( '1.jpg' );
+	} );
+
+	it( 'fits every item of a manifest and leaves the sent one untouched', () => {
+		const sent = manifest( { items: [ image, entry( 2, 'video' ) ] } );
+		const fitted = fit( sent, { width: 800, height: 450 } );
+		expect( fitted.items[ 0 ].url ).toBe( SOURCES[ 1 ].url );
+		expect( fitted.items[ 1 ] ).toBe( sent.items[ 1 ] );
+		expect( sent.items[ 0 ].url ).toBe( SOURCES[ 2 ].url );
+		expect( fit( { day: 'x' }, { width: 1, height: 1 } ).items ).toEqual( [] );
+	} );
+
+	it( 'downloads only the version for the content area at the screen\'s density, and another for a new layout', async () => {
+		const image2 = entry( 9, 'image', { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } );
+		const { content, env, fetch, caches } = setup( {
+			request: () => answer( manifest( { items: [ image2 ], music: [] } ), 200, '"e1"' ),
+		} );
+		env.devicePixelRatio = 2;
+		content.attach( { media: sized( document.createElement( 'div' ), 640, 360 ), playlist: null } );
+		await content.start();
+		await flush();
+		expect( fetch.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ SOURCES[ 1 ].url ] );
+		expect( content.report() ).toEqual( { cache_bytes: 200, pending_items: 0 } );
+
+		content.attach( { media: sized( document.createElement( 'div' ), 1920, 1080 ), playlist: null } );
+		await flush();
+		expect( fetch.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ SOURCES[ 1 ].url, SOURCES[ 2 ].url ] );
+		expect( Array.from( caches.store.keys() ) ).toEqual( [ SOURCES[ 2 ].url + '?waitcast-v=v9' ] );
+
+		// A stage of the same size chooses nothing new.
+		content.attach( { media: sized( document.createElement( 'div' ), 1920, 1080 ), playlist: null } );
+		await flush();
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		content.stop();
+	} );
+
+	it( 'measures the window before the panel hands over its stage', async () => {
+		const image2 = entry( 9, 'image', { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } );
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { innerWidth: 700, innerHeight: 400 } );
+		const fetch = vi.fn( async () => ( { ok: true } ) );
+		const device = { request: vi.fn( () => answer( manifest( { items: [ image2 ], music: [] } ), 200, '"e1"' ) ) };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+		await content.start();
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( SOURCES[ 0 ].url );
+		content.stop();
 	} );
 } );
 
