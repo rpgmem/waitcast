@@ -138,7 +138,10 @@ final class IssuerTest extends WP_UnitTestCase {
 		$first = $this->issue( $token, 'Maria Silva' );
 		self::assertSame( 201, $first->get_status() );
 		self::assertSame( 'no-store', $first->get_headers()['Cache-Control'] );
-		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'ahead' => 0, 'minutes' => 0 ), $first->get_data() );
+		$data = $first->get_data();
+		self::assertMatchesRegularExpression( '~^' . preg_quote( home_url( '/waitcast/follow/#' ), '~' ) . '[A-Za-z0-9_-]{43}$~', $data['follow'], 'The ticket comes with the address that follows it.' );
+		unset( $data['follow'] );
+		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'ahead' => 0, 'minutes' => 0 ), $data );
 
 		$second = $this->issue( $token, "Ana D'Ávila-Souza", null, TicketService::TYPE_PRIORITY );
 		self::assertSame( 'P002', $second->get_data()['code'] );

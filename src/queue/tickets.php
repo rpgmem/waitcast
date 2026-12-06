@@ -60,6 +60,20 @@ final class Tickets {
 	}
 
 	/**
+	 * One ticket of a day by the SHA-256 of its follow token.
+	 *
+	 * @param string $hash The token's hash.
+	 * @param string $day  The day, `Y-m-d`; a ticket of another day is not found.
+	 * @return Ticket|null
+	 */
+	public static function findByToken( string $hash, string $day ): ?array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE token_hash = %s AND day = %s', self::table(), $hash, $day ), ARRAY_A );
+		return is_array( $row ) ? self::typed( $row ) : null;
+	}
+
+	/**
 	 * Whether a service has a ticket waiting or being served under a name
 	 * today.
 	 *
