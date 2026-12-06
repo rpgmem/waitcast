@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int}
  */
 final class Settings {
 
@@ -70,6 +70,7 @@ final class Settings {
 			'chime'         => '',
 			'post_image'    => 0,
 			'dark_mode'     => 'off',
+			'logo'          => 0,
 		);
 	}
 
@@ -111,6 +112,7 @@ final class Settings {
 			'chime'         => Voice::local( $values['chime'] ?? '' ),
 			'post_image'    => self::image( $values['post_image'] ?? 0 ),
 			'dark_mode'     => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
+			'logo'          => self::image( $values['logo'] ?? 0 ),
 		);
 	}
 
@@ -179,6 +181,14 @@ final class Settings {
 	 */
 	public static function postImage(): int {
 		return self::all()['post_image'];
+	}
+
+	/**
+	 * The Media Library image panels and issuers show as the logo (#152), or 0
+	 * for the site's own: the theme's logo, then the site icon.
+	 */
+	public static function logo(): int {
+		return self::all()['logo'];
 	}
 
 	/**

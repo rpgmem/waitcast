@@ -9,6 +9,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Panel\Voice;
 use WaitCast\Content\Posts;
+use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Settings;
 use WP_UnitTestCase;
 
@@ -72,6 +73,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'chime'         => '',
 				'post_image'    => 0,
 				'dark_mode'     => 'off',
+				'logo'          => 0,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -250,7 +252,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		$builtin = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( 'name="waitcast_settings[post_image]" value="0"', $builtin );
 		self::assertStringContainsString( '<img src="' . esc_url( Posts::builtInUrl() ) . '"', $builtin );
-		self::assertMatchesRegularExpression( '/data-wc-post-image-reset\s+hidden>/', $builtin );
+		self::assertMatchesRegularExpression( '/data-wc-image-reset\s+hidden>/', $builtin );
 		self::assertStringNotContainsString( '[post_image]', $this->screen( SettingsPage::TAB_DEVICES ) );
 
 		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
@@ -258,7 +260,42 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		$chosen = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( 'name="waitcast_settings[post_image]" value="' . $image . '"', $chosen );
 		self::assertStringContainsString( '<img src="' . esc_url( (string) wp_get_attachment_image_url( $image, 'medium' ) ) . '"', $chosen );
-		self::assertMatchesRegularExpression( '/data-wc-post-image-reset\s+>/', $chosen );
+		self::assertMatchesRegularExpression( '/data-wc-image-reset\s+>/', $chosen );
+	}
+
+	public function test_the_logo_takes_an_image_attachment_only(): void {
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$gif   = self::factory()->attachment->create( array( 'post_mime_type' => 'image/gif', 'file' => 'a.gif' ) );
+
+		self::assertSame( $image, SettingsPage::sanitize( array( 'logo' => (string) $image ) )['logo'] );
+		foreach ( array( $gif, -1, 'abc', '', null, 999999 ) as $refused ) {
+			self::assertSame( 0, Settings::sanitize( array( 'logo' => $refused ) )['logo'], var_export( $refused, true ) );
+		}
+		Settings::update( array( 'logo' => $image ) );
+		self::assertSame( $image, SettingsPage::sanitize( array( 'dark_mode' => 'on' ) )['logo'], 'A form without the field keeps the logo.' );
+	}
+
+	public function test_the_general_tab_prints_the_logo_field(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$none = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertStringContainsString( 'data-wc-image-field="logo"', $none );
+		self::assertStringContainsString( 'name="waitcast_settings[logo]" value="0"', $none );
+		self::assertMatchesRegularExpression( '/<img src="" alt="" data-wc-image-preview hidden>/', $none, 'A site with no logo shows no preview.' );
+		self::assertStringContainsString( 'The site has no logo or icon', $none );
+		self::assertStringNotContainsString( '[logo]', $this->screen( SettingsPage::TAB_PANELS ) );
+
+		$site = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/test-image.jpg' );
+		set_theme_mod( 'custom_logo', $site );
+		$own = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertStringContainsString( '<img src="' . esc_url( DevicePage::siteLogo() ) . '"', $own );
+		self::assertStringContainsString( 'The site&#039;s logo', $own );
+
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		Settings::update( array( 'logo' => $image ) );
+		$chosen = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertStringContainsString( 'name="waitcast_settings[logo]" value="' . $image . '"', $chosen );
+		self::assertStringContainsString( '<img src="' . esc_url( (string) wp_get_attachment_image_url( $image, 'medium' ) ) . '"', $chosen );
 	}
 
 	public function test_each_tab_prints_its_own_fields_only(): void {

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Content\Posts;
+use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
@@ -47,6 +48,11 @@ final class SettingsPage {
 	 */
 	public const TAB_GENERAL = Menu::GENERAL;
 
+	/**
+	 * The script of the image fields (#152).
+	 */
+	public const IMAGE_FIELD = 'waitcast-admin-image-field';
+
 	public const TAB_DEVICES = Menu::ISSUING;
 
 	public const TAB_PANELS = Menu::PANELS;
@@ -83,7 +89,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string}
+	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -131,15 +137,23 @@ final class SettingsPage {
 	}
 
 	/**
-	 * The key's script, and on Panels the Media Library for the default post
-	 * image; {@see Menu::enqueue()} calls it on these sections only.
+	 * The key's script, and on General and Panels the Media Library for the
+	 * image fields; {@see Menu::enqueue()} calls it on these sections only.
 	 */
 	public static function enqueue(): void {
-		if ( self::TAB_PANELS === Menu::current() ) {
-			// The default post image's picker (#106) needs the Media Library.
+		if ( in_array( Menu::current(), array( self::TAB_GENERAL, self::TAB_PANELS ), true ) ) {
+			// The image fields' picker, the logo (#152) on General and the
+			// default post image (#106) on Panels, needs the Media Library.
 			wp_enqueue_media();
-			wp_enqueue_script( 'waitcast-admin-post-image', Plugin::asset( 'js/admin-post-image.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-post-image.js' ), true );
-			wp_localize_script( 'waitcast-admin-post-image', 'waitcastPostImage', array( 'builtin' => Posts::builtInUrl() ) );
+			wp_enqueue_script( self::IMAGE_FIELD, Plugin::asset( 'js/admin-image-field.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-image-field.js' ), true );
+			wp_localize_script(
+				self::IMAGE_FIELD,
+				'waitcastImageFields',
+				array(
+					'logo'       => DevicePage::siteLogo(),
+					'post_image' => Posts::builtInUrl(),
+				)
+			);
 		}
 		wp_enqueue_script( 'waitcast-admin-key', Plugin::asset( 'js/admin-key.js' ), array(), Plugin::assetVersion( 'js/admin-key.js' ), true );
 		wp_localize_script(
