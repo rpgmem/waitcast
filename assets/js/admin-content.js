@@ -1,0 +1,522 @@
+/**
+ * WaitCast → Content (#36): a location's screen list and music, read and
+ * written through `waitcast/v1/content` with the REST nonce.
+ *
+ * The page prints the shell, every string and one `<template data-wc-item>`;
+ * this script fills the lists from `GET content`, clones the template per
+ * item, and sends each change as one request: an item added from the Media
+ * Library's picker (several at once, one request each, in the order picked)
+ * or by address, a move (`content/order` with the whole order), the rules of
+ * one item, a removal. After each change it reads the list again, so what it
+ * shows is what the site stored. A refusal shows the site's message and marks
+ * the field it names.
+ *
+ * The rules stay folded until "Rules" opens them. An empty field is no rule;
+ * no weekday ticked is every day; no panel ticked is every panel.
+ */
+( function ( root ) {
+	'use strict';
+
+	var EVERY_DAY = 127;
+	var MB = 1048576;
+
+	/**
+	 * The kind an attachment plays as on the screen list.
+	 *
+	 * @param {string} mime The attachment's MIME type.
+	 * @return {string} `video` or `image`.
+	 */
+	function screenKind( mime ) {
+		return 0 === String( mime ).indexOf( 'video/' ) ? 'video' : 'image';
+	}
+
+	/**
+	 * Whether an item has a rule that narrows it.
+	 *
+	 * @param {Object} item The item.
+	 * @return {boolean} Whether it does.
+	 */
+	function ruled( item ) {
+		return !! ( item.starts_on || item.ends_on || item.time_from || item.time_to || item.panels ) ||
+			( Number( item.weekdays ) || EVERY_DAY ) !== EVERY_DAY;
+	}
+
+	/**
+	 * A size in megabytes, in the page's language.
+	 *
+	 * @param {number} bytes  The size.
+	 * @param {string} locale The language.
+	 * @return {string} The size.
+	 */
+	function size( bytes, locale ) {
+		var value = Number( bytes ) / MB;
+		try {
+			return new Intl.NumberFormat( locale || undefined, { style: 'unit', unit: 'megabyte', maximumFractionDigits: value < 10 ? 1 : 0 } ).format( value );
+		} catch {
+			return value.toFixed( 1 ) + ' MB';
+		}
+	}
+
+	/**
+	 * The rules a form says, as the REST route takes them.
+	 *
+	 * @param {HTMLFormElement} form The item's rules form.
+	 * @param {string}          kind The item's kind.
+	 * @return {Object} The fields.
+	 */
+	function rules( form, kind ) {
+		var value = function ( name ) {
+			var input = form.elements.namedItem( name );
+			return input ? String( input.value ).trim() : '';
+		};
+		var weekdays = 0;
+		form.querySelectorAll( 'input[name="weekdays"]:checked' ).forEach( function ( box ) {
+			weekdays += 1 << Number( box.value );
+		} );
+		var panels = [];
+		form.querySelectorAll( 'input[name="panels"]:checked' ).forEach( function ( box ) {
+			panels.push( Number( box.value ) );
+		} );
+		var data = {
+			starts_on: value( 'starts_on' ),
+			ends_on: value( 'ends_on' ),
+			time_from: value( 'time_from' ),
+			time_to: value( 'time_to' ),
+			weekdays: weekdays || EVERY_DAY,
+			panels: panels.join( ',' ),
+		};
+		if ( 'image' === kind || 'page' === kind ) {
+			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
+		}
+		if ( 'page' === kind ) {
+			data.reload = Number( value( 'reload' ) ) || 0;
+		}
+		return data;
+	}
+
+	/**
+	 * The screen's controller.
+	 *
+	 * @param {Object}   env          What it runs against.
+	 * @param {Window}   env.window   The window.
+	 * @param {Object}   env.config   `waitcastContent`: rest, nonce, locations, limit, types.
+	 * @param {Function} env.fetch    fetch().
+	 * @param {?Function} env.media   `wp.media`, or null without the picker.
+	 * @return {Object} The controller.
+	 */
+	function createScreen( env ) {
+		var win = env.window;
+		var doc = win.document;
+		var config = env.config || {};
+		var rootEl = doc.querySelector( '[data-wc-content]' );
+		var locale = doc.documentElement.lang || undefined;
+		var location = null;
+		var items = [];
+
+		function q( selector ) {
+			return rootEl.querySelector( selector );
+		}
+
+		function text( name ) {
+			var el = q( '[data-wc-string="' + name + '"]' );
+			return el ? el.textContent.trim() : '';
+		}
+
+		function status( message ) {
+			q( '[data-wc-status]' ).textContent = message || '';
+		}
+
+		function error( message ) {
+			var box = q( '[data-wc-error]' );
+			box.hidden = ! message;
+			q( '[data-wc-error-text]' ).textContent = message || '';
+		}
+
+		/**
+		 * Call a route as the signed-in manager.
+		 *
+		 * @param {string} path      Route under the namespace.
+		 * @param {Object} [options] method and body.
+		 * @return {Promise<{ok: boolean, status: number, data: *}>} The answer.
+		 */
+		function api( path, options ) {
+			var opts = options || {};
+			var headers = { Accept: 'application/json', 'X-WP-Nonce': config.nonce };
+			if ( opts.body !== undefined ) {
+				headers[ 'Content-Type' ] = 'application/json';
+			}
+			return env.fetch( config.rest + path, {
+				method: opts.method || 'GET',
+				headers: headers,
+				body: opts.body === undefined ? undefined : JSON.stringify( opts.body ),
+				credentials: 'same-origin',
+			} ).then( function ( response ) {
+				return response.json().catch( function () {
+					return null;
+				} ).then( function ( data ) {
+					return { ok: response.ok, status: response.status, data: data };
+				} );
+			}, function () {
+				return { ok: false, status: 0, data: null };
+			} );
+		}
+
+		/**
+		 * Show a refused answer: the site's message, or that it did not
+		 * answer, and the field it names marked in the form given.
+		 *
+		 * @param {Object}  answer The answer.
+		 * @param {?Element} form  The form the request came from.
+		 * @return {boolean} Whether it was refused.
+		 */
+		function refused( answer, form ) {
+			if ( answer.ok ) {
+				return false;
+			}
+			error( answer.data && answer.data.message ? answer.data.message : text( 'failed' ) );
+			var column = answer.data && answer.data.data ? answer.data.data.column : '';
+			if ( form && column ) {
+				var field = form.elements.namedItem( column );
+				if ( field && field.setAttribute ) {
+					field.setAttribute( 'aria-invalid', 'true' );
+					field.focus();
+				}
+			}
+			return true;
+		}
+
+		function current() {
+			return ( config.locations || [] ).find( function ( entry ) {
+				return entry.id === location;
+			} ) || null;
+		}
+
+		/**
+		 * Read the location's list again and draw it.
+		 *
+		 * @return {Promise<void>} Settles when drawn.
+		 */
+		function load() {
+			return api( 'content?location_id=' + location ).then( function ( answer ) {
+				if ( refused( answer, null ) ) {
+					return;
+				}
+				items = answer.data.items || [];
+				draw( answer.data );
+			} );
+		}
+
+		function draw( data ) {
+			[ 'screen', 'music' ].forEach( function ( list ) {
+				var el = q( '[data-wc-list="' + list + '"]' );
+				var mine = items.filter( function ( item ) {
+					return ( 'music' === item.kind ) === ( 'music' === list );
+				} );
+				el.replaceChildren.apply( el, mine.map( function ( item, index ) {
+					return row( item, index, mine.length );
+				} ) );
+				q( '[data-wc-empty="' + list + '"]' ).hidden = mine.length > 0;
+			} );
+			var limit = Number( data.limit ) || Number( config.limit ) || 0;
+			var usage = q( '[data-wc-usage]' );
+			if ( ! usage.hasAttribute( 'data-wc-pattern' ) ) {
+				usage.setAttribute( 'data-wc-pattern', usage.textContent.trim() );
+			}
+			usage.textContent = usage.getAttribute( 'data-wc-pattern' )
+				.replace( '{{used}}', size( data.bytes, locale ) )
+				.replace( '{{limit}}', size( limit, locale ) );
+			q( '[data-wc-meter]' ).style.width = Math.min( 100, limit ? ( data.bytes / limit ) * 100 : 0 ) + '%';
+			q( '[data-wc-over]' ).hidden = ! data.over_limit;
+		}
+
+		/**
+		 * One item's row from the template.
+		 *
+		 * @param {Object} item  The item.
+		 * @param {number} index Its place in its list.
+		 * @param {number} count How many its list holds.
+		 * @return {Element} The row.
+		 */
+		function row( item, index, count ) {
+			var li = q( 'template[data-wc-item]' ).content.firstElementChild.cloneNode( true );
+			li.setAttribute( 'data-wc-id', String( item.id ) );
+			li.querySelectorAll( '[data-wc-kind]' ).forEach( function ( el ) {
+				el.hidden = el.getAttribute( 'data-wc-kind' ) !== item.kind;
+			} );
+			li.querySelector( '[data-wc-title]' ).textContent = item.title || item.url || '';
+			var seconds = li.querySelector( '[data-wc-seconds]' );
+			seconds.textContent = seconds.textContent.trim().replace( '{{seconds}}', String( item.seconds ) );
+			var bytes = li.querySelector( '[data-wc-size]' );
+			bytes.textContent = item.bytes > 0 ? size( item.bytes, locale ) : '';
+			bytes.hidden = ! ( item.bytes > 0 );
+			li.querySelector( '[data-wc-ruled]' ).hidden = ! ruled( item );
+			li.querySelector( '[data-wc-move="-1"]' ).disabled = 0 === index;
+			li.querySelector( '[data-wc-move="1"]' ).disabled = index === count - 1;
+
+			var form = li.querySelector( '[data-wc-rules]' );
+			fillRules( form, item );
+			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
+				move( item, -1 );
+			} );
+			li.querySelector( '[data-wc-move="1"]' ).addEventListener( 'click', function () {
+				move( item, 1 );
+			} );
+			var toggle = li.querySelector( '[data-wc-toggle]' );
+			toggle.addEventListener( 'click', function () {
+				form.hidden = ! form.hidden;
+				toggle.setAttribute( 'aria-expanded', String( ! form.hidden ) );
+			} );
+			li.querySelector( '[data-wc-remove]' ).addEventListener( 'click', function () {
+				remove( item );
+			} );
+			form.addEventListener( 'submit', function ( event ) {
+				event.preventDefault();
+				save( item, form );
+			} );
+			return li;
+		}
+
+		function fillRules( form, item ) {
+			form.querySelectorAll( '[data-wc-for]' ).forEach( function ( el ) {
+				var shown = el.getAttribute( 'data-wc-for' ).split( ' ' ).indexOf( item.kind ) !== -1;
+				el.hidden = ! shown;
+				el.querySelectorAll( 'input' ).forEach( function ( input ) {
+					input.disabled = ! shown;
+				} );
+			} );
+			var set = function ( name, value ) {
+				var input = form.elements.namedItem( name );
+				if ( input ) {
+					input.value = null === value || undefined === value ? '' : String( value );
+				}
+			};
+			set( 'duration', item.duration );
+			set( 'reload', item.reload || 0 );
+			set( 'starts_on', item.starts_on );
+			set( 'ends_on', item.ends_on );
+			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
+			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
+			var days = Number( item.weekdays ) || EVERY_DAY;
+			form.querySelectorAll( 'input[name="weekdays"]' ).forEach( function ( box ) {
+				// Every day shows as none ticked: the simple case stays empty.
+				box.checked = days !== EVERY_DAY && 0 !== ( days & ( 1 << Number( box.value ) ) );
+			} );
+			var chosen = String( item.panels || '' ).split( ',' ).filter( Boolean ).map( Number );
+			var place = form.querySelector( '[data-wc-panels]' );
+			var panels = ( current() || {} ).panels || [];
+			form.querySelector( '[data-wc-panels-field]' ).hidden = 0 === panels.length;
+			place.replaceChildren.apply( place, panels.map( function ( panel ) {
+				var label = doc.createElement( 'label' );
+				var box = doc.createElement( 'input' );
+				box.type = 'checkbox';
+				box.name = 'panels';
+				box.value = String( panel.id );
+				box.checked = chosen.indexOf( panel.id ) !== -1;
+				label.appendChild( box );
+				label.appendChild( doc.createTextNode( ' ' + panel.label ) );
+				return label;
+			} ) );
+		}
+
+		/**
+		 * Add items in turn, stopping at the first refusal, then redraw.
+		 *
+		 * @param {Array<Object>} bodies The items to add.
+		 * @param {?Element}      form   The form they came from.
+		 * @return {Promise<void>} Settles when redrawn.
+		 */
+		function add( bodies, form ) {
+			error( '' );
+			return bodies.reduce( function ( chain, body ) {
+				return chain.then( function ( stop ) {
+					if ( stop ) {
+						return true;
+					}
+					return api( 'content?location_id=' + location, { method: 'POST', body: body } ).then( function ( answer ) {
+						return refused( answer, form );
+					} );
+				} );
+			}, Promise.resolve( false ) ).then( function ( stopped ) {
+				if ( ! stopped ) {
+					status( text( 'saved' ) );
+				}
+				return load();
+			} );
+		}
+
+		/**
+		 * Open the Media Library's picker for a list.
+		 *
+		 * @param {Element} button The list's add button.
+		 */
+		function pick( button ) {
+			var list = button.getAttribute( 'data-wc-add' );
+			if ( ! env.media ) {
+				return;
+			}
+			var frame = env.media( {
+				title: button.getAttribute( 'data-wc-frame-title' ),
+				button: { text: button.getAttribute( 'data-wc-frame-button' ) },
+				multiple: true,
+				library: { type: ( config.types || {} )[ list ] },
+			} );
+			frame.on( 'select', function () {
+				var chosen = frame.state().get( 'selection' ).toJSON();
+				add( chosen.map( function ( attachment ) {
+					return {
+						kind: 'music' === list ? 'music' : screenKind( attachment.mime ),
+						attachment_id: attachment.id,
+					};
+				} ), null );
+			} );
+			frame.open();
+		}
+
+		/**
+		 * Move an item one place within its list.
+		 *
+		 * @param {Object} item The item.
+		 * @param {number} step -1 or 1.
+		 * @return {Promise<void>} Settles when redrawn.
+		 */
+		function move( item, step ) {
+			var music = 'music' === item.kind;
+			var list = items.filter( function ( entry ) {
+				return ( 'music' === entry.kind ) === music;
+			} );
+			var at = list.indexOf( item );
+			var to = at + step;
+			if ( at < 0 || to < 0 || to >= list.length ) {
+				return Promise.resolve();
+			}
+			list.splice( to, 0, list.splice( at, 1 )[ 0 ] );
+			var others = items.filter( function ( entry ) {
+				return ( 'music' === entry.kind ) !== music;
+			} );
+			var ids = ( music ? others.concat( list ) : list.concat( others ) ).map( function ( entry ) {
+				return entry.id;
+			} );
+			error( '' );
+			return api( 'content/order', { method: 'POST', body: { location_id: location, ids: ids } } ).then( function ( answer ) {
+				refused( answer, null );
+				return load();
+			} );
+		}
+
+		function save( item, form ) {
+			error( '' );
+			form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
+				el.removeAttribute( 'aria-invalid' );
+			} );
+			return api( 'content/' + item.id, { method: 'POST', body: rules( form, item.kind ) } ).then( function ( answer ) {
+				if ( refused( answer, form ) ) {
+					return null;
+				}
+				status( text( 'saved' ) );
+				return load();
+			} );
+		}
+
+		function remove( item ) {
+			error( '' );
+			return api( 'content/' + item.id, { method: 'DELETE' } ).then( function ( answer ) {
+				if ( ! refused( answer, null ) ) {
+					status( text( 'removed' ) );
+				}
+				return load();
+			} );
+		}
+
+		/**
+		 * Draw the screen for a location.
+		 *
+		 * @param {number} id The location's id.
+		 * @return {Promise<void>} Settles when drawn.
+		 */
+		function choose( id ) {
+			location = id;
+			error( '' );
+			return load();
+		}
+
+		/**
+		 * Start: the locations into the picker, then the first one's list.
+		 *
+		 * @return {Promise<void>} Settles when drawn.
+		 */
+		function start() {
+			if ( ! rootEl ) {
+				return Promise.resolve();
+			}
+			var locations = config.locations || [];
+			if ( 0 === locations.length ) {
+				q( '[data-wc-none]' ).hidden = false;
+				return Promise.resolve();
+			}
+			q( '[data-wc-screen]' ).hidden = false;
+			var select = q( '[data-wc-location]' );
+			locations.forEach( function ( entry ) {
+				var option = doc.createElement( 'option' );
+				option.value = String( entry.id );
+				option.textContent = entry.name;
+				select.appendChild( option );
+			} );
+			// One location needs no picker.
+			q( '[data-wc-location-field]' ).hidden = locations.length < 2;
+			select.addEventListener( 'change', function () {
+				choose( Number( select.value ) );
+			} );
+			rootEl.querySelectorAll( '[data-wc-add]' ).forEach( function ( button ) {
+				button.addEventListener( 'click', function () {
+					pick( button );
+				} );
+			} );
+			var pageForm = q( '[data-wc-page-form]' );
+			pageForm.addEventListener( 'submit', function ( event ) {
+				event.preventDefault();
+				var url = pageForm.elements.namedItem( 'url' );
+				add( [ { kind: 'page', url: url.value.trim() } ], pageForm ).then( function () {
+					if ( q( '[data-wc-error]' ).hidden ) {
+						url.value = '';
+					}
+				} );
+			} );
+			return choose( locations[ 0 ].id );
+		}
+
+		return {
+			start: start,
+			choose: choose,
+			load: load,
+			add: add,
+			move: move,
+			save: save,
+			remove: remove,
+			pick: pick,
+			state: function () {
+				return { location: location, items: items };
+			},
+		};
+	}
+
+	var api = {
+		createScreen: createScreen,
+		screenKind: screenKind,
+		ruled: ruled,
+		size: size,
+		rules: rules,
+		EVERY_DAY: EVERY_DAY,
+	};
+
+	if ( typeof module === 'object' && module.exports ) {
+		module.exports = api;
+		return;
+	}
+
+	createScreen( {
+		window: root,
+		config: root.waitcastContent || {},
+		fetch: root.fetch.bind( root ),
+		media: root.wp && root.wp.media ? root.wp.media : null,
+	} ).start();
+}( typeof window !== 'undefined' ? window : this ) );

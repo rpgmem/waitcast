@@ -80,10 +80,12 @@ final class Plugin {
 		// The page an issuer or a panel opens.
 		Devices\Page::register();
 
-		// Settings → WaitCast; its hooks fire only in wp-admin, and options.php
-		// is an admin request, so the form's save is covered too.
+		// Settings → WaitCast and the WaitCast menu; their hooks fire only in
+		// wp-admin, and options.php is an admin request, so the settings
+		// form's save is covered too.
 		if ( is_admin() ) {
 			Admin\SettingsPage::register();
+			Admin\ContentPage::register();
 		}
 
 		// Not behind is_admin(): WordPress also scans for updates from cron.
