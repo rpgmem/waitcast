@@ -460,6 +460,8 @@
 					audio = new win.Audio();
 					audio.addEventListener( 'ended', music );
 					audio.addEventListener( 'error', function () {
+						// A track the device cannot play shows no name (#69).
+						name( '' );
 						timers.music = win.setTimeout( music, IDLE_CHECK );
 					} );
 				}
@@ -505,14 +507,30 @@
 						return;
 					}
 					waitingTouch = true;
+					// The same button the voice shows when sound is blocked, so a
+					// panel that only plays music says why it is silent (#69).
+					soundButton( true );
 					doc.addEventListener( 'pointerdown', function touched() {
 						doc.removeEventListener( 'pointerdown', touched );
 						waitingTouch = false;
+						soundButton( false );
 						if ( ! held ) {
 							play();
 						}
 					} );
 				} );
+			}
+		}
+
+		/**
+		 * Show or hide the panel's "Tap to turn on the sound" button.
+		 *
+		 * @param {boolean} shown Whether it shows.
+		 */
+		function soundButton( shown ) {
+			var el = doc.querySelector( '[data-wc-panel="sound"]' );
+			if ( el ) {
+				el.hidden = ! shown;
 			}
 		}
 

@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use WaitCast\Content\Schedule;
 ?>
 <p><?php esc_html_e( 'WaitCast → Content sets what a location\'s panels play: a screen list of images, videos and web pages, and a music list, each in order. A file comes from the Media Library, and a page by its address.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows "Tap to turn on the sound"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels.', 'waitcast' ); ?></p>
 <p>
 	<?php
