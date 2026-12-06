@@ -663,3 +663,69 @@
 .wc-reports-empty {
 	color: var(--wc-admin-muted);
 }
+
+/* WaitCast → Devices (#48). */
+
+.wc-devices-filter {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.wc-devices-table form {
+	margin: 0;
+}
+
+.wc-devices-table tr.is-revoked td {
+	color: var(--wc-admin-muted);
+}
+
+.wc-device-state {
+	font-weight: 600;
+}
+
+.wc-device-state.is-online {
+	color: var(--wc-admin-success);
+}
+
+.wc-device-state.is-offline {
+	color: var(--wc-admin-warning);
+}
+
+.wc-device-warnings {
+	margin: 0;
+	padding-left: 16px;
+	list-style: disc;
+	color: var(--wc-admin-warning);
+}
+
+.wc-pair-code-body {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 24px;
+}
+
+.wc-pair-code-value code {
+	display: inline-block;
+	padding: 8px 16px;
+	background: var(--wc-admin-code-bg);
+	font-size: 2em;
+	letter-spacing: 0.2em;
+}
+
+.wc-pair-code-url code {
+	word-break: break-all;
+}
+
+.wc-pair-qr {
+	width: 200px;
+	max-width: 100%;
+}
+
+.wc-pair-qr svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}

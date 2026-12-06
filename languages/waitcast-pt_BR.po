@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 04:45+0000\n"
+"POT-Creation-Date: 2026-12-06 04:53+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -28,13 +28,65 @@ msgstr "Conteúdo"
 msgid "You do not have permission to manage content."
 msgstr "Você não tem permissão para gerenciar o conteúdo."
 
+#: src/admin/devices-page.php:83 templates/admin/devices.php:49
+msgid "Devices"
+msgstr "Dispositivos"
+
+#: src/admin/devices-page.php:127 src/admin/devices-page.php:147
+msgid "You do not have permission to manage devices."
+msgstr "Você não tem permissão para gerenciar dispositivos."
+
+#: src/admin/devices-page.php:159
+msgid "The device was revoked. Its next request is refused."
+msgstr "O dispositivo foi revogado. O próximo pedido dele será recusado."
+
+#: src/admin/devices-page.php:226 templates/admin/devices.php:136
+msgid "Offline"
+msgstr "Desconectado"
+
+#: src/admin/devices-page.php:227
+msgid "Runs an older version: reload it"
+msgstr "Roda uma versão anterior: recarregue-o"
+
+#: src/admin/devices-page.php:228
+msgid "Not in fullscreen"
+msgstr "Fora da tela cheia"
+
+#: src/admin/devices-page.php:229
+msgid "No voice to call tickets"
+msgstr "Sem voz para chamar senhas"
+
+#: src/admin/devices-page.php:230
+msgid "Media still downloading"
+msgstr "Mídia ainda baixando"
+
+#: src/admin/devices-page.php:241
+msgid "Issuer"
+msgstr "Emissor"
+
+#: src/admin/devices-page.php:241 src/devices/page.php:166
+msgid "Panel"
+msgstr "Painel"
+
+#: src/admin/devices-page.php:254
+msgid "Choose an issuer or a panel."
+msgstr "Escolha um emissor ou um painel."
+
+#: src/admin/devices-page.php:257
+msgid "Choose one of the locations."
+msgstr "Escolha um dos locais."
+
+#: src/admin/devices-page.php:260 src/admin/location-structure.php:174
+msgid "Give it a name, up to 50 characters."
+msgstr "Dê um nome, com até 50 caracteres."
+
+#: src/admin/devices-page.php:289
+msgid "This device no longer exists."
+msgstr "Este dispositivo não existe mais."
+
 #: src/admin/location-structure.php:173
 msgid "Give it a name, up to 100 characters."
 msgstr "Dê um nome, com até 100 caracteres."
-
-#: src/admin/location-structure.php:174
-msgid "Give it a name, up to 50 characters."
-msgstr "Dê um nome, com até 50 caracteres."
 
 #: src/admin/location-structure.php:175
 msgid "Use a whole number from 1 to 20."
@@ -174,8 +226,9 @@ msgid "Day"
 msgstr "Dia"
 
 #: src/admin/reports-page.php:129 templates/admin/content.php:99
-#: templates/admin/locations.php:53 templates/admin/reports.php:69
-#: templates/admin/reports.php:139
+#: templates/admin/devices.php:97 templates/admin/devices.php:119
+#: templates/admin/devices.php:205 templates/admin/locations.php:53
+#: templates/admin/reports.php:69 templates/admin/reports.php:139
 msgid "Location"
 msgstr "Local"
 
@@ -462,10 +515,6 @@ msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor
 #: src/devices/page.php:165
 msgid "Ticket issuer"
 msgstr "Emissor de senhas"
-
-#: src/devices/page.php:166
-msgid "Panel"
-msgstr "Painel"
 
 #. translators: 1: the step's number, 2: the number of steps.
 #: src/devices/page.php:234
@@ -817,6 +866,121 @@ msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina
 msgid "Save rules"
 msgstr "Salvar regras"
 
+#. translators: %s: the name given to the device.
+#: templates/admin/devices.php:63
+#, php-format
+msgid "Pairing code for %s"
+msgstr "Código de pareamento de %s"
+
+#. translators: %s: a time of day.
+#: templates/admin/devices.php:75
+#, php-format
+msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
+msgstr "Vale uma vez, até %s. Ele só aparece agora: anote-o ou abra o endereço no dispositivo."
+
+#: templates/admin/devices.php:81
+msgid "On the device, open:"
+msgstr "No dispositivo, abra:"
+
+#: templates/admin/devices.php:84
+msgid "QR code of the address"
+msgstr "QR code do endereço"
+
+#: templates/admin/devices.php:92
+msgid "Paired devices"
+msgstr "Dispositivos pareados"
+
+#: templates/admin/devices.php:99
+msgid "Every location"
+msgstr "Todos os locais"
+
+#: templates/admin/devices.php:106 templates/admin/reports.php:57
+msgid "Filter"
+msgstr "Filtro"
+
+#: templates/admin/devices.php:111
+msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
+msgstr "Nenhum dispositivo pareado ainda. Gere um código de pareamento ao lado desta lista e abra-o no tablet ou na tela."
+
+#: templates/admin/devices.php:117
+msgid "Device"
+msgstr "Dispositivo"
+
+#: templates/admin/devices.php:118 templates/admin/devices.php:197
+msgid "Kind"
+msgstr "Tipo"
+
+#: templates/admin/devices.php:120 templates/admin/locations.php:54
+msgid "State"
+msgstr "Situação"
+
+#: templates/admin/devices.php:121
+msgid "Version"
+msgstr "Versão"
+
+#: templates/admin/devices.php:122
+msgid "Needs a look"
+msgstr "Precisa de atenção"
+
+#: templates/admin/devices.php:134
+msgid "Revoked"
+msgstr "Revogado"
+
+#: templates/admin/devices.php:136
+msgid "Online"
+msgstr "Conectado"
+
+#: templates/admin/devices.php:142
+msgid "Never seen"
+msgstr "Nunca visto"
+
+#. translators: %s: a time span, such as "5 mins".
+#: templates/admin/devices.php:144
+#, php-format
+msgid "Seen %s ago"
+msgstr "Visto há %s"
+
+#: templates/admin/devices.php:171
+msgid "Revoke"
+msgstr "Revogar"
+
+#: templates/admin/devices.php:191
+msgid "Pair a device"
+msgstr "Parear um dispositivo"
+
+#: templates/admin/devices.php:194
+msgid "Add a location first: a device belongs to one."
+msgstr "Adicione um local primeiro: todo dispositivo pertence a um."
+
+#: templates/admin/devices.php:199
+msgid "Issuer (tablet or totem)"
+msgstr "Emissor (tablet ou totem)"
+
+#: templates/admin/devices.php:200
+msgid "Panel (screen)"
+msgstr "Painel (tela)"
+
+#: templates/admin/devices.php:214 templates/admin/location.php:101
+#: templates/admin/location/queues.php:74
+#: templates/admin/location/queues.php:184
+#: templates/admin/location/queues.php:207 templates/admin/locations.php:96
+msgid "Name"
+msgstr "Nome"
+
+#: templates/admin/devices.php:215
+msgid "Reception totem"
+msgstr "Totem da recepção"
+
+#. translators: %d: how many minutes a pairing code lasts.
+#: templates/admin/devices.php:221
+#, php-format
+msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
+msgstr "O código vale uma vez, por %d minutos. Depois o dispositivo guarda a própria chave; revogue-o aqui quando for perdido ou trocado."
+
+#: templates/admin/devices.php:227
+msgid "Make a pairing code"
+msgstr "Gerar código de pareamento"
+
 #: templates/admin/location.php:50
 msgid "Hours and holidays"
 msgstr "Horário e feriados"
@@ -844,12 +1008,6 @@ msgstr "Todos os locais"
 #: templates/admin/location.php:81
 msgid "Location sections"
 msgstr "Seções do local"
-
-#: templates/admin/location.php:101 templates/admin/location/queues.php:74
-#: templates/admin/location/queues.php:184
-#: templates/admin/location/queues.php:207 templates/admin/locations.php:96
-msgid "Name"
-msgstr "Nome"
 
 #: templates/admin/location.php:104
 msgid "Shown on the panels, the issuer and the page that follows a ticket."
@@ -1121,10 +1279,6 @@ msgstr "Adicionar serviço"
 msgid "There is no location yet. A location has its own hours, queues, services, desks and screens; add the first one beside this list."
 msgstr "Ainda não há local. Um local tem seu próprio horário, filas, serviços, guichês e telas; adicione o primeiro ao lado desta lista."
 
-#: templates/admin/locations.php:54
-msgid "State"
-msgstr "Situação"
-
 #: templates/admin/locations.php:56
 msgid "Services"
 msgstr "Serviços"
@@ -1164,10 +1318,6 @@ msgstr "Adicionar local"
 #: templates/admin/partials/notices.php:34
 msgid "Nothing was saved where a field is marked below. Check it and save again."
 msgstr "Nada foi salvo onde um campo está marcado abaixo. Confira e salve de novo."
-
-#: templates/admin/reports.php:57
-msgid "Filter"
-msgstr "Filtro"
 
 #: templates/admin/reports.php:61
 msgid "From"

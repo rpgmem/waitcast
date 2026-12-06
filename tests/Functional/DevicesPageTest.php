@@ -1,0 +1,294 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Admin\ContentPage;
+use WaitCast\Admin\DevicesPage;
+use WaitCast\Devices\DeviceHealth;
+use WaitCast\Devices\Page;
+use WaitCast\Devices\Pairing;
+use WaitCast\Model\DevicePairings;
+use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Plugin;
+use WP_UnitTestCase;
+
+/**
+ * WaitCast → Devices (#48): the list with its health, a pairing code shown
+ * once, revoke, and who reaches any of it.
+ *
+ * @covers \WaitCast\Admin\DevicesPage
+ */
+final class DevicesPageTest extends WP_UnitTestCase {
+
+	private int $location;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		$this->resetState();
+	}
+
+	public function tear_down(): void {
+		$_GET     = array();
+		$_REQUEST = array();
+		$this->resetState();
+		parent::tear_down();
+	}
+
+	/**
+	 * The page keeps a refused form and a new code for the render of the same
+	 * request; no test should see another's.
+	 */
+	private function resetState(): void {
+		foreach ( array( 'errors' => array(), 'old' => array(), 'code' => null ) as $name => $value ) {
+			$property = new \ReflectionProperty( DevicesPage::class, $name );
+			$property->setValue( null, $value );
+		}
+	}
+
+	/**
+	 * Print the screen for a query.
+	 *
+	 * @param array<string, string> $query The GET arguments.
+	 */
+	private function render( array $query = array() ): string {
+		$_GET = $query + array( 'page' => DevicesPage::SLUG );
+		ob_start();
+		DevicesPage::render();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * A paired device.
+	 *
+	 * @param string $kind     The kind.
+	 * @param string $label    Its name.
+	 * @param int    $location Its location, the test's by default.
+	 */
+	private function device( string $kind = Devices::KIND_PANEL, string $label = 'Hall', int $location = 0 ): int {
+		$pairing = Pairing::create( $kind, $location > 0 ? $location : $this->location, $label, 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '203.0.113.7', time() );
+		self::assertIsArray( $claim );
+		return (int) $claim['device']['id'];
+	}
+
+	/**
+	 * A post that makes a pairing.
+	 *
+	 * @param array<string, string> $fields Fields to change.
+	 * @return array<string, mixed>
+	 */
+	private function pairPost( array $fields = array() ): array {
+		return $fields + array(
+			'waitcast_action' => 'pair',
+			'kind'            => Devices::KIND_ISSUER,
+			'location'        => (string) $this->location,
+			'label'           => 'Totem',
+		);
+	}
+
+	public function test_only_a_manager_of_devices_reaches_the_screen_and_its_forms(): void {
+		foreach ( array( 'subscriber', Roles::OPERATOR ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+			try {
+				DevicesPage::process( $this->pairPost() );
+				self::fail( "process ran for {$role}" );
+			} catch ( \WPDieException $e ) {
+				self::assertStringContainsString( 'permission', $e->getMessage() );
+			}
+			try {
+				$this->render();
+				self::fail( "render ran for {$role}" );
+			} catch ( \WPDieException $e ) {
+				ob_end_clean();
+				self::assertStringContainsString( 'permission', $e->getMessage() );
+			}
+		}
+		self::assertSame( array(), DevicePairings::where( array() ) );
+	}
+
+	public function test_a_form_without_its_nonce_writes_nothing(): void {
+		$id       = $this->device();
+		$_REQUEST = array();
+		foreach ( array( $this->pairPost(), array( 'waitcast_action' => 'revoke', 'device' => (string) $id ) ) as $post ) {
+			try {
+				DevicesPage::process( $post );
+				self::fail( 'process ran without a nonce' );
+			} catch ( \WPDieException $e ) {
+				self::assertStringContainsString( 'link', $e->getMessage() );
+			}
+		}
+		self::assertCount( 1, DevicePairings::where( array() ) );
+		$row = Devices::find( $id );
+		self::assertNotNull( $row );
+		self::assertNull( $row['revoked_at'] );
+	}
+
+	public function test_a_pairing_code_is_shown_once_on_the_answer_and_never_in_an_address(): void {
+		self::assertNull( DevicesPage::process( $this->pairPost() ) );
+		$pairings = DevicePairings::where( array() );
+		self::assertCount( 1, $pairings );
+		self::assertSame( Devices::KIND_ISSUER, $pairings[0]['kind'] );
+		self::assertSame( 'Totem', $pairings[0]['label'] );
+
+		$html = $this->render();
+		self::assertSame( 1, preg_match( '/<code>([' . Pairing::ALPHABET . ']{' . Pairing::CODE_LENGTH . '})<\/code>/', $html, $match ) );
+		$code = $match[1];
+		self::assertStringNotContainsString( $code, (string) $pairings[0]['code_hash'] );
+		$address = add_query_arg( 'code', $code, Page::url() );
+		self::assertStringContainsString( 'data-wc-pair-url="' . esc_attr( $address ) . '"', $html );
+		self::assertStringContainsString( 'Pairing code for Totem', $html );
+
+		// The code claims a device, which is the whole point of it.
+		self::assertIsArray( Pairing::claim( $code, '203.0.113.9', time() ) );
+
+		// The next render of the screen has no code to show.
+		$this->resetState();
+		self::assertStringNotContainsString( $code, $this->render() );
+		self::assertStringNotContainsString( 'data-wc-pair-url', $this->render() );
+	}
+
+	public function test_a_refused_pairing_names_each_field_and_keeps_what_was_typed(): void {
+		$cases = array(
+			'kind'     => array( 'kind' => 'printer' ),
+			'location' => array( 'location' => '999999' ),
+			'label'    => array( 'label' => '   ' ),
+		);
+		foreach ( $cases as $field => $post ) {
+			$this->resetState();
+			self::assertNull( DevicesPage::process( $this->pairPost( $post ) ), $field );
+			$html = $this->render();
+			self::assertStringContainsString( 'id="waitcast-pair-' . $field . '-error"', $html, $field );
+			self::assertStringNotContainsString( 'data-wc-pair-url', $html, $field );
+		}
+		$this->resetState();
+		DevicesPage::process( $this->pairPost( array( 'label' => str_repeat( 'x', 51 ) ) ) );
+		self::assertStringContainsString( 'id="waitcast-pair-label-error"', $this->render() );
+
+		$this->resetState();
+		DevicesPage::process( $this->pairPost( array( 'kind' => 'printer', 'label' => 'Kept <b>here</b>' ) ) );
+		self::assertStringContainsString( 'value="Kept &lt;b&gt;here&lt;/b&gt;"', $this->render() );
+		self::assertSame( array(), DevicePairings::where( array() ) );
+	}
+
+	public function test_revoking_redirects_keeps_the_filter_and_lists_the_device_as_revoked(): void {
+		$id       = $this->device( Devices::KIND_PANEL, 'Hall screen' );
+		$redirect = (string) DevicesPage::process(
+			array(
+				'waitcast_action' => 'revoke',
+				'device'          => (string) $id,
+				'filter'          => (string) $this->location,
+			)
+		);
+		self::assertStringContainsString( 'done=revoked', $redirect );
+		self::assertStringContainsString( 'location=' . $this->location, $redirect );
+		self::assertNotNull( Devices::find( $id )['revoked_at'] ?? null );
+		self::assertSame( get_current_user_id(), (int) Devices::find( $id )['revoked_by'] );
+
+		$html = $this->render( array( 'done' => 'revoked' ) );
+		self::assertStringContainsString( 'The device was revoked.', $html );
+		self::assertStringContainsString( 'is-revoked', $html );
+		self::assertStringNotContainsString( 'name="device" value="' . $id . '"', $html );
+	}
+
+	public function test_an_unknown_device_is_refused(): void {
+		self::assertNull(
+			DevicesPage::process(
+				array(
+					'waitcast_action' => 'revoke',
+					'device'          => '999999',
+				)
+			)
+		);
+		self::assertStringContainsString( 'This device no longer exists.', $this->render() );
+	}
+
+	public function test_the_list_shows_state_and_warnings_in_words_and_escapes_names(): void {
+		$online  = $this->device( Devices::KIND_PANEL, 'Hall "A" & B' );
+		$offline = $this->device( Devices::KIND_ISSUER, 'Annex totem' );
+		Devices::seen( $online, time(), 60 );
+		Devices::report(
+			$online,
+			(string) wp_json_encode(
+				array(
+					'version'       => '0.0.1',
+					'fullscreen'    => false,
+					'voice'         => false,
+					'pending_items' => 2,
+				)
+			),
+			time()
+		);
+		self::assertNull( Devices::find( $offline )['last_seen_at'] ?? null );
+
+		$html = $this->render();
+		self::assertStringContainsString( 'Hall &quot;A&quot; &amp; B', $html );
+		self::assertStringNotContainsString( 'Hall "A" & B', $html );
+		self::assertStringContainsString( 'is-online', $html );
+		self::assertStringContainsString( '0.0.1', $html );
+		foreach ( array( DeviceHealth::WARN_OUTDATED, DeviceHealth::WARN_NOT_FULLSCREEN, DeviceHealth::WARN_NO_VOICE, DeviceHealth::WARN_PENDING_MEDIA, DeviceHealth::WARN_OFFLINE ) as $warning ) {
+			self::assertStringContainsString( esc_html( DevicesPage::warning( $warning ) ), $html, $warning );
+		}
+		self::assertStringContainsString( 'Never seen', $html );
+		self::assertStringContainsString( 'Issuer', $html );
+		self::assertStringContainsString( 'Panel', $html );
+	}
+
+	public function test_revoked_devices_come_last_and_the_filter_narrows_by_location(): void {
+		$annex = (int) Locations::insert( array( 'name' => 'Annex' ) );
+		$a     = $this->device( Devices::KIND_PANEL, 'A screen' );
+		$b     = $this->device( Devices::KIND_PANEL, 'B screen' );
+		$c     = $this->device( Devices::KIND_ISSUER, 'C totem', $annex );
+		Pairing::revoke( $a, 1, time() );
+
+		$rows = DevicesPage::devices( 0, DevicesPage::locationNames(), time() );
+		self::assertSame( array( $b, $c, $a ), array_column( $rows, 'id' ) );
+		self::assertSame( array(), $rows[2]['warnings'] );
+		self::assertFalse( $rows[2]['online'] );
+		self::assertSame( 'Annex', $rows[1]['location'] );
+
+		$html = $this->render( array( 'location' => (string) $annex ) );
+		self::assertStringContainsString( 'C totem', $html );
+		self::assertStringNotContainsString( 'B screen', $html );
+		self::assertStringContainsString( 'name="filter" value="' . $annex . '"', $html );
+
+		// An unknown location shows every device rather than none.
+		self::assertStringContainsString( 'B screen', $this->render( array( 'location' => '999999' ) ) );
+	}
+
+	public function test_without_a_location_the_screen_asks_for_one_first(): void {
+		Locations::delete( $this->location );
+		$html = $this->render();
+		self::assertStringContainsString( 'Add a location first', $html );
+		self::assertStringNotContainsString( 'name="label"', $html );
+	}
+
+	public function test_the_entry_joins_the_waitcast_menu_and_its_assets_load_there_only(): void {
+		global $submenu;
+		$submenu = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the test reads the menu this call builds.
+		DevicesPage::menu();
+		$entry = array_values( array_filter( $submenu[ ContentPage::SLUG ], static fn( array $item ): bool => DevicesPage::SLUG === $item[2] ) );
+		self::assertCount( 1, $entry );
+		self::assertSame( Roles::MANAGE_DEVICES, $entry[0][1] );
+		self::assertNotFalse( has_action( 'load-' . get_plugin_page_hookname( DevicesPage::SLUG, ContentPage::SLUG ), array( DevicesPage::class, 'handle' ) ) );
+
+		wp_styles()->queue  = array();
+		wp_scripts()->queue = array();
+		DevicesPage::enqueue( 'toplevel_page_' . ContentPage::SLUG );
+		self::assertFalse( wp_style_is( 'waitcast-admin' ) );
+		self::assertFalse( wp_script_is( 'waitcast-admin-devices' ) );
+		DevicesPage::enqueue( get_plugin_page_hookname( DevicesPage::SLUG, ContentPage::SLUG ) );
+		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
+		self::assertTrue( wp_script_is( 'waitcast-admin-devices' ) );
+		self::assertStringContainsString( 'admin-devices', (string) wp_scripts()->registered['waitcast-admin-devices']->src );
+		self::assertTrue( is_file( Plugin::dir() . 'assets/js/admin-devices.min.js' ) );
+	}
+}
