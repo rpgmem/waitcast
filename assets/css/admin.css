@@ -1119,17 +1119,46 @@
 	font-weight: 600;
 }
 
+/* The fields of a panel's card sit one under the other, 16px apart. */
+.wc-panel-settings .wc-admin-card > * + * {
+	margin-top: 16px;
+}
+
+.wc-panel-settings .wc-admin-card > h2 + * {
+	margin-top: 0;
+}
+
+.wc-panel-choices legend {
+	padding: 0;
+}
+
 .wc-panel-colors,
 .wc-panel-numbers {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: flex-start;
 	gap: 12px 24px;
 }
 
+/* Side by side, a field's top margin would push it below its neighbours. */
+.wc-panel-colors > .wc-admin-field,
+.wc-panel-numbers > .wc-admin-field {
+	margin-top: 0;
+}
+
+.wc-panel-settings select {
+	min-width: 180px;
+}
+
 .wc-panel-colors input[type="color"] {
+	box-sizing: border-box;
 	width: 72px;
 	height: 40px;
-	padding: 2px;
+	padding: 3px;
+	border: 1px solid var(--wc-admin-border);
+	border-radius: 6px;
+	background: var(--wc-admin-surface);
+	cursor: pointer;
 }
 
 /* WaitCast → Documentation (#54): the Getting started steps, then a card per topic. */

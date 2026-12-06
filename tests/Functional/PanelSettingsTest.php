@@ -180,6 +180,15 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Reception', $html );
 	}
 
+	public function test_every_setting_sits_in_the_main_column_and_the_side_holds_save_alone(): void {
+		$html  = $this->render( array( 'panel' => (string) $this->panel ) );
+		$parts = explode( '<aside class="wc-admin-side">', $html );
+		self::assertCount( 2, $parts );
+		self::assertStringContainsString( 'waitcast-panel-shows-title', $parts[0], 'On the screen is a card of the main column.' );
+		self::assertStringNotContainsString( 'name="', $parts[1], 'The side column holds no field.' );
+		self::assertStringContainsString( 'type="submit"', $parts[1] );
+	}
+
 	public function test_no_queue_ticked_means_every_queue(): void {
 		$post = $this->post();
 		unset( $post['queues'] );
