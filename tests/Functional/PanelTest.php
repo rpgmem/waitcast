@@ -213,6 +213,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( $second['code'], $view['current']['code'] );
 		self::assertSame( 'Desk 2', $view['current']['counter'] );
 		self::assertSame( 'Enrolment', $view['current']['service'] );
+		self::assertSame( 'General', $view['current']['kind'] );
 		self::assertNull( $view['current']['name'], 'Names are off by default.' );
 		self::assertSame( $first['code'], $view['previous']['code'] );
 		self::assertSame( 1, $view['more'] );
@@ -232,6 +233,25 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertNull( $content['previous'] );
 		self::assertSame( array(), $content['next'] );
 		self::assertSame( 0, $content['more'] );
+		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0 ), $content['waiting'] );
+	}
+
+	public function test_the_board_counts_who_waits_and_names_the_kind_of_a_call(): void {
+		$day = (string) wp_date( 'Y-m-d' );
+		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0 ), Board::view( (array) Devices::find( $this->panel ), $day )['waiting'], 'Nobody waits.' );
+
+		$this->issue( 'Ana Souza' );
+		$this->issue( 'Rui Costa' );
+		$priority = $this->issue( 'Maria Silva Oliveira', TicketService::TYPE_PRIORITY );
+		$view     = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( 'total' => 3, 'general' => 2, 'priority' => 1 ), $view['waiting'] );
+
+		// The desk calls the priority ticket first; it no longer waits.
+		TicketService::callNext( $this->desk, $this->operator, time() );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $priority['code'], $view['current']['code'] );
+		self::assertSame( 'Priority', $view['current']['kind'] );
+		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0 ), $view['waiting'] );
 	}
 
 	public function test_the_board_keeps_to_the_chosen_queues(): void {

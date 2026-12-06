@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 16:40+0000\n"
+"POT-Creation-Date: 2026-12-06 16:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -327,7 +327,7 @@ msgid "A: the tickets in a strip beside the content"
 msgstr ""
 
 #: src/admin/panel-settings.php:143
-msgid "B: a call takes the whole screen for a moment"
+msgid "B: a call takes the content's place for a moment"
 msgstr ""
 
 #: src/admin/panel-settings.php:144
@@ -875,6 +875,16 @@ msgstr ""
 
 #: src/model/services.php:86
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
+msgstr ""
+
+#: src/panel/board.php:153
+msgctxt "a ticket's kind on a panel"
+msgid "Priority"
+msgstr ""
+
+#: src/panel/board.php:154
+msgctxt "a ticket's kind on a panel"
+msgid "General"
 msgstr ""
 
 #: src/panel/config.php:142 src/rest/content-controller.php:232
@@ -2230,7 +2240,11 @@ msgid "A device that has not reached the site for the days set in WaitCast → S
 msgstr ""
 
 #: templates/docs/devices.php:34
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the whole screen for a moment; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgstr ""
+
+#: templates/docs/devices.php:35
+msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr ""
 
 #: templates/docs/how-it-works.php:16
@@ -2375,7 +2389,7 @@ msgstr ""
 msgid "This ticket is closed. If you still need service, take a new ticket."
 msgstr ""
 
-#: templates/follow.php:82 templates/panel/part-call.php:17
+#: templates/follow.php:82 templates/panel/part-call.php:19
 msgid "Now calling"
 msgstr ""
 
@@ -2475,19 +2489,29 @@ msgstr ""
 msgid "Ticket issuing is closed"
 msgstr ""
 
-#: templates/panel/part-call.php:22
+#: templates/panel/part-call.php:25
+msgid "Back to the content in a moment"
+msgstr ""
+
+#: templates/panel/part-call.php:28
 msgid "Waiting for the first call"
 msgstr ""
 
-#: templates/panel/part-next.php:17
+#: templates/panel/part-next.php:18
 msgctxt "the next tickets on a panel"
 msgid "Next"
 msgstr ""
 
 #. translators: %s: how many more tickets wait, as a token the panel fills.
-#: templates/panel/part-next.php:27
+#: templates/panel/part-next.php:28
 #, php-format
 msgid "+%s waiting"
+msgstr ""
+
+#. translators: 1: how many general tickets wait, 2: how many priority ones, both as tokens the panel fills.
+#: templates/panel/part-next.php:34
+#, php-format
+msgid "Waiting: %1$s general · %2$s priority"
 msgstr ""
 
 #: templates/panel/part-offline.php:18

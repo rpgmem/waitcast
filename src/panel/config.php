@@ -33,7 +33,7 @@ final class Config {
 
 	/**
 	 * The layouts: (a) a ticket strip beside the content, (b) the call takes
-	 * the whole screen for a moment, (c) the call over the content, (d)
+	 * the content's place for a moment, (c) the call over the content, (d)
 	 * content only, with no tickets. More join through `waitcast_panel_layouts`
 	 * ({@see Layouts}), and the configuration accepts any of them.
 	 */

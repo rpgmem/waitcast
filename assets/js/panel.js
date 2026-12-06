@@ -12,8 +12,8 @@
  * `data-waitcast-item` of a `data-waitcast-list` repeats once per next ticket.
  *
  * A new call (a new `key`, which a call again also gives) marks the panel
- * `is-calling` for CALL_HOLD; layout B uses it to give the call the whole
- * screen, and `waitcast:call` carries it, with the configuration's `repeat`,
+ * `is-calling` for CALL_HOLD; layout B uses it to give the call the
+ * content's area, with a bar counting CALL_HOLD down (`--wc-p-hold`), and `waitcast:call` carries it, with the configuration's `repeat`,
  * to the voice. After OFFLINE_AFTER failed polls in a row the `offline`
  * region shows, and the next answer hides it; `waitcast:offline` says each
  * change. The stage's media layer and the playlist go to the content player
@@ -101,6 +101,7 @@
 		return call ? {
 			ticket: call.code,
 			counter: call.counter,
+			kind: call.kind,
 			service: call.service,
 			name: call.name,
 		} : {};
@@ -248,6 +249,7 @@
 			rootEl.style.setProperty( '--wc-p-accent-ink', options.accent_ink );
 			rootEl.style.setProperty( '--wc-p-bg', options.background );
 			rootEl.style.setProperty( '--wc-p-bg-ink', options.background_ink );
+			rootEl.style.setProperty( '--wc-p-hold', ( CALL_HOLD / 1000 ) + 's' );
 			toggle( 'logo', !! options.logo );
 			toggle( 'clock', !! options.clock );
 		}
@@ -294,7 +296,13 @@
 			if ( ! entry ) {
 				return;
 			}
-			fillRegion( entry.el, entry.pristine, { more: data.more } );
+			var waiting = data.waiting || {};
+			fillRegion( entry.el, entry.pristine, {
+				more: data.more,
+				waiting: waiting.total,
+				general: waiting.general,
+				priority: waiting.priority,
+			} );
 			var list = entry.el.querySelector( '[data-waitcast-list]' );
 			var item = entry.pristine.querySelector( '[data-waitcast-item]' );
 			if ( list ) {
@@ -331,6 +339,10 @@
 			if ( first || ! current ) {
 				return;
 			}
+			// A call that arrives while another holds restarts the return
+			// bar: the class comes off, a reflow, and it goes back on.
+			rootEl.classList.remove( 'is-calling' );
+			rootEl.getBoundingClientRect();
 			rootEl.classList.add( 'is-calling' );
 			clear( 'hold' );
 			timers.hold = win.setTimeout( function () {

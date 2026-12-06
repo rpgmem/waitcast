@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-06 16:40+0000\n"
+"POT-Creation-Date: 2026-12-06 16:41+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -325,8 +325,8 @@ msgid "A: the tickets in a strip beside the content"
 msgstr "A: as senhas numa faixa ao lado do conteúdo"
 
 #: src/admin/panel-settings.php:143
-msgid "B: a call takes the whole screen for a moment"
-msgstr "B: a chamada ocupa a tela inteira por um momento"
+msgid "B: a call takes the content's place for a moment"
+msgstr "B: a chamada ocupa o lugar do conteúdo por um momento"
 
 #: src/admin/panel-settings.php:144
 msgid "C: a call shows over the content"
@@ -874,6 +874,16 @@ msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou deslig
 #: src/model/services.php:86
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
+
+#: src/panel/board.php:153
+msgctxt "a ticket's kind on a panel"
+msgid "Priority"
+msgstr "Prioritária"
+
+#: src/panel/board.php:154
+msgctxt "a ticket's kind on a panel"
+msgid "General"
+msgstr "Geral"
 
 #: src/panel/config.php:142 src/rest/content-controller.php:232
 #: src/rest/panel-controller.php:82
@@ -2228,8 +2238,12 @@ msgid "A device that has not reached the site for the days set in WaitCast → S
 msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Configurações (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
 
 #: templates/docs/devices.php:34
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the whole screen for a moment; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
-msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa a tela inteira por um momento; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes e quais filas chama. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, and which queues it calls. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes e quais filas chama. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
+
+#: templates/docs/devices.php:35
+msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
+msgstr "Um painel com senhas mostra o tipo de cada chamada (prioritária ou geral) ao lado do serviço e informa, abaixo das próximas senhas, quantas aguardam, gerais e prioritárias separadamente."
 
 #: templates/docs/how-it-works.php:16
 msgid "A location is one reception, with its own opening hours, queues, services, desks and screens. People take a ticket on an issuer, a tablet or totem paired to the location. A panel, a screen paired to the same location, calls the ticket aloud, and an operator calls the next one from the console at a desk."
@@ -2373,7 +2387,7 @@ msgstr "Seu atendimento foi concluído. Obrigado."
 msgid "This ticket is closed. If you still need service, take a new ticket."
 msgstr "Esta senha foi encerrada. Se ainda precisar de atendimento, retire uma nova senha."
 
-#: templates/follow.php:82 templates/panel/part-call.php:17
+#: templates/follow.php:82 templates/panel/part-call.php:19
 msgid "Now calling"
 msgstr "Chamando agora"
 
@@ -2473,20 +2487,30 @@ msgstr "Aponte a câmera. O link mostra sua posição e o tempo estimado, e vale
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 
-#: templates/panel/part-call.php:22
+#: templates/panel/part-call.php:25
+msgid "Back to the content in a moment"
+msgstr "Volta ao conteúdo em instantes"
+
+#: templates/panel/part-call.php:28
 msgid "Waiting for the first call"
 msgstr "Aguardando a primeira chamada"
 
-#: templates/panel/part-next.php:17
+#: templates/panel/part-next.php:18
 msgctxt "the next tickets on a panel"
 msgid "Next"
 msgstr "Próximas"
 
 #. translators: %s: how many more tickets wait, as a token the panel fills.
-#: templates/panel/part-next.php:27
+#: templates/panel/part-next.php:28
 #, php-format
 msgid "+%s waiting"
 msgstr "+%s aguardando"
+
+#. translators: 1: how many general tickets wait, 2: how many priority ones, both as tokens the panel fills.
+#: templates/panel/part-next.php:34
+#, php-format
+msgid "Waiting: %1$s general · %2$s priority"
+msgstr "Na fila: %1$s geral · %2$s prioritária"
 
 #: templates/panel/part-offline.php:18
 msgid "No connection — tell the operator"

@@ -15,6 +15,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\TicketService;
 use WaitCast\Queue\Tickets;
 
 /**
@@ -26,12 +27,14 @@ use WaitCast\Queue\Tickets;
  * where the panel's configuration allows it, and abbreviated. A content-only
  * panel carries no tickets at all. The next tickets are the order of
  * arrival, forwarded ones first, as the console lists them: the order of
- * call also weighs priority and which desk asks.
+ * call also weighs priority and which desk asks. `waiting` counts every
+ * ticket still waiting, general and priority apart, and a call names its
+ * kind, as the panel prints them (#81).
  *
  * @phpstan-import-type Values from Config
  * @phpstan-import-type Ticket from Tickets
- * @phpstan-type CallView array{key: string, code: string, counter: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int}
+ * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}}
  */
 final class Board {
 
@@ -60,6 +63,11 @@ final class Board {
 			'previous' => null,
 			'next'     => array(),
 			'more'     => 0,
+			'waiting'  => array(
+				'total'    => 0,
+				'general'  => 0,
+				'priority' => 0,
+			),
 		);
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
 			return $view;
@@ -82,7 +90,13 @@ final class Board {
 				);
 			}
 		}
-		$view['more'] = max( 0, Tickets::waitingFor( $queues, $day, array() )['total'] - count( $view['next'] ) );
+		$waiting         = Tickets::waitingFor( $queues, $day, array() );
+		$view['more']    = max( 0, $waiting['total'] - count( $view['next'] ) );
+		$view['waiting'] = array(
+			'total'    => $waiting['total'],
+			'general'  => $waiting['total'] - $waiting['priority'],
+			'priority' => $waiting['priority'],
+		);
 		return $view;
 	}
 
@@ -123,9 +137,21 @@ final class Board {
 			'key'     => $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ),
 			'code'    => $ticket['code'],
 			'counter' => null === $desk ? '' : (string) $desk['label'],
+			'kind'    => self::kind( $ticket['type'] ),
 			'service' => self::service( $ticket['service_id'] ),
 			'name'    => $name,
 		);
+	}
+
+	/**
+	 * A ticket's kind as a panel prints it.
+	 *
+	 * @param string $type `general` or `priority`.
+	 */
+	private static function kind( string $type ): string {
+		return TicketService::TYPE_PRIORITY === $type
+			? _x( 'Priority', "a ticket's kind on a panel", 'waitcast' )
+			: _x( 'General', "a ticket's kind on a panel", 'waitcast' );
 	}
 
 	/**
