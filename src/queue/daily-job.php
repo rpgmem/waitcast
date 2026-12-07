@@ -13,6 +13,7 @@ use DateInterval;
 use DateTimeImmutable;
 use WaitCast\Console\Pauses;
 use WaitCast\Database\Schema;
+use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
 use WaitCast\Reports\Consolidation;
 use WaitCast\Settings;
@@ -23,7 +24,7 @@ use WaitCast\Settings;
  * Once a day, in this order:
  * 1. a ticket of a past day still issued or called becomes unattended;
  * 2. an operator's pause left open on a past day ends at the last second of
- *    that day (#202), and every past day still in the ticket and pause
+ *    that day (#202), a desk opened on a past day is closed (#209), and every past day still in the ticket and pause
  *    tables is counted again whole into the report figures
  *    ({@see Consolidation}), so a run that repeats or a day that was missed
  *    changes nothing but what it should;
@@ -109,7 +110,7 @@ final class DailyJob {
 	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int} What changed.
+	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -133,6 +134,7 @@ final class DailyJob {
 		// A pause nobody resumed ends with its day (#202), before the day is counted.
 		$midnight     = $local->setTime( 0, 0 );
 		$ended        = Pauses::endStale( $midnight->getTimestamp() );
+		$desks        = Desks::closeStale( $midnight->getTimestamp() );
 		$consolidated = Consolidation::run( $today, $midnight->getTimestamp() );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables, written in bulk; nothing here is read from or kept in a cache.
@@ -161,6 +163,7 @@ final class DailyJob {
 			'devices'        => $devices,
 			'pauses_ended'   => $ended,
 			'pauses_deleted' => $purged,
+			'desks_closed'   => $desks,
 		);
 	}
 

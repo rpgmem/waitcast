@@ -205,21 +205,22 @@ final class EstimateTest extends WP_UnitTestCase {
 
 	public function test_the_wait_is_shared_by_the_open_desks_that_may_call_it(): void {
 		$annex = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Annex' ) );
-		$desk  = static fn( array $columns ): int => (int) Desks::insert( $columns + array( 'label' => 'Desk', 'is_open' => true ) );
+		$desk  = static fn( array $columns ): int => (int) Desks::insert( $columns + array( 'label' => 'Desk', 'is_open' => true, 'opened_at' => self::NOW - 60 ) );
 
-		self::assertSame( 1, Estimate::desks( $this->service(), TicketService::TYPE_GENERAL ), 'At least one, before any desk opens.' );
+		self::assertSame( 1, Estimate::desks( $this->service(), TicketService::TYPE_GENERAL, self::NOW ), 'At least one, before any desk opens.' );
 
 		$desk( array( 'location_id' => $this->location ) );
 		$desk( array( 'location_id' => $this->location ) );
 		$desk( array( 'location_id' => $this->location, 'is_open' => false ) );
+		$desk( array( 'location_id' => $this->location, 'opened_at' => self::NOW - DAY_IN_SECONDS ) );
 		$desk( array( 'location_id' => $this->location, 'serves' => Desks::SERVES_PRIORITY ) );
 		$desk( array( 'location_id' => $this->location, 'serves' => Desks::SERVES_SERVICE, 'service_id' => $this->other ) );
 		$elsewhere = $desk( array( 'location_id' => $this->location ) );
 		Desks::setQueues( $elsewhere, array( $annex ) );
 
-		self::assertSame( 2, Estimate::desks( $this->service(), TicketService::TYPE_GENERAL ) );
-		self::assertSame( 3, Estimate::desks( $this->service(), TicketService::TYPE_PRIORITY ) );
-		self::assertSame( 3, Estimate::desks( $this->service( $this->other ), TicketService::TYPE_GENERAL ) );
+		self::assertSame( 2, Estimate::desks( $this->service(), TicketService::TYPE_GENERAL, self::NOW ), 'A desk left open yesterday is a shift nobody ended (#209).' );
+		self::assertSame( 3, Estimate::desks( $this->service(), TicketService::TYPE_PRIORITY, self::NOW ) );
+		self::assertSame( 3, Estimate::desks( $this->service( $this->other ), TicketService::TYPE_GENERAL, self::NOW ) );
 
 		$this->served( 3, 600, $this->service );
 		$this->waiting( 3 );
