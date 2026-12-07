@@ -56,7 +56,71 @@ final class Locations extends TableRepository {
 			'values'  => self::ORDERS,
 			'default' => self::ORDER_SEQUENTIAL,
 		),
+		'latitude'    => array(
+			'type'    => 'string',
+			'max'     => 12,
+			'pattern' => self::COORDINATE,
+			'default' => '',
+		),
+		'longitude'   => array(
+			'type'    => 'string',
+			'max'     => 12,
+			'pattern' => self::COORDINATE,
+			'default' => '',
+		),
+		'place'       => array(
+			'type'    => 'string',
+			'max'     => 150,
+			'default' => '',
+		),
 	);
+
+	/**
+	 * A coordinate in decimal degrees, up to six decimals, or empty for none.
+	 * The range is checked in {@see self::check()}.
+	 */
+	public const COORDINATE = '/^(?:-?\d{1,3}(?:\.\d{1,6})?)?$/';
+
+	/**
+	 * The coordinates go together, each within its range: a location without
+	 * them shows no weather (#225).
+	 *
+	 * @param array<string, mixed> $row The row as it would be stored.
+	 * @param int|null             $id  The row's id, null on insert.
+	 */
+	protected static function check( array $row, ?int $id ): ?WP_Error {
+		unset( $id );
+		$latitude  = (string) ( $row['latitude'] ?? '' );
+		$longitude = (string) ( $row['longitude'] ?? '' );
+		if ( '' === $latitude && '' === $longitude ) {
+			return null;
+		}
+		if ( '' === $latitude || abs( (float) $latitude ) > 90 ) {
+			return self::invalid( 'latitude' );
+		}
+		if ( '' === $longitude || abs( (float) $longitude ) > 180 ) {
+			return self::invalid( 'longitude' );
+		}
+		return null;
+	}
+
+	/**
+	 * A location's coordinates, or null when it has none.
+	 *
+	 * @param array<string, mixed>|null $location The location.
+	 * @return array{latitude: float, longitude: float}|null
+	 */
+	public static function coordinates( ?array $location ): ?array {
+		$latitude  = (string) ( $location['latitude'] ?? '' );
+		$longitude = (string) ( $location['longitude'] ?? '' );
+		if ( '' === $latitude || '' === $longitude ) {
+			return null;
+		}
+		return array(
+			'latitude'  => (float) $latitude,
+			'longitude' => (float) $longitude,
+		);
+	}
 
 	/**
 	 * Delete a location with its configuration: hours, closures, queues,

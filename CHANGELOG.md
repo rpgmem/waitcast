@@ -28,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Emergency notices follow the Civil Defence colour scale** (#217). The sender picks green, yellow, orange, red or purple, each explained on the form; the panel shows its colour and name. Green and yellow chime once, orange every minute, and red and purple also keep calls quiet.
 - **A satisfaction survey on the follow page** (#221). Off by default; when on, a finished ticket's page asks once, on its day, for a score from 1 to 5 and an optional comment. No name is kept: the comment is encrypted and cleared after 90 days, the score stays.
 - **Satisfaction scores in the reports, on the Overview and as a notice** (#222). Reports group the scores by service, desk and operator and list the kept comments, in the CSV too; the Overview shows today's mean and low scores; a score of 2 or less sends one push to whoever views reports, never with the comment.
+- **The weather on the panels** (#225). Beside the clock, a panel shows an icon, the temperature and today's range from Open-Meteo, for coordinates a location finds by searching a place. The site keeps the forecast 10–180 minutes (30 by default) and refreshes it in the background; each panel can turn it off.
 
 ### Changed
 

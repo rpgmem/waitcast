@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -254,6 +254,16 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						<?php esc_html_e( 'Show names on panels', 'waitcast' ); ?>
 					</label>
 					<p class="description"><?php esc_html_e( 'Panels show the ticket only. On, they also show the first name and the initials of the surnames ("Maria S. O."). Each panel can say otherwise.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-weather-minutes"><?php esc_html_e( 'Keep the weather for (minutes)', 'waitcast' ); ?></label>
+					<input id="waitcast-weather-minutes" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[weather_minutes]" value="<?php echo esc_attr( (string) $settings['weather_minutes'] ); ?>" min="<?php echo esc_attr( (string) Settings::WEATHER_MINUTES_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::WEATHER_MINUTES_MAX ); ?>" step="1">
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value. */
+						echo esc_html( sprintf( __( 'Panels show the weather of their location\'s coordinates (Locations → General → Weather), and each panel can turn it off. The site keeps the forecast this long before asking Open-Meteo again, in the background; a forecast twice as old, and at least three hours old, is no longer shown. From %1$d to %2$d.', 'waitcast' ), Settings::WEATHER_MINUTES_MIN, Settings::WEATHER_MINUTES_MAX ) );
+						?>
+					</p>
 				</div>
 			</section>
 			<section class="wc-admin-card">

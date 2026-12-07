@@ -45,16 +45,20 @@ $waitcast_id     = (int) $location['id'];
 $waitcast_action = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
 $waitcast_name   = 'save_general' === $waitcast_action && is_string( $old['name'] ?? null ) ? $old['name'] : (string) $location['name'];
 $waitcast_active = 'save_general' === $waitcast_action ? ! empty( $old['active'] ) : (bool) $location['active'];
-$waitcast_day    = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
-$waitcast_label  = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
-$waitcast_tabs   = array(
+$waitcast_geo    = array();
+foreach ( array( 'place', 'latitude', 'longitude' ) as $waitcast_key ) {
+	$waitcast_geo[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
+}
+$waitcast_day   = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
+$waitcast_label = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
+$waitcast_tabs  = array(
 	LocationsPage::TAB_GENERAL => array( 'settings', __( 'General', 'waitcast' ) ),
 	LocationsPage::TAB_HOURS   => array( 'clock', __( 'Hours and holidays', 'waitcast' ) ),
 	LocationsPage::TAB_QUEUES  => array( 'list', __( 'Queues and services', 'waitcast' ) ),
 	LocationsPage::TAB_DESKS   => array( 'user-call', __( 'Desks', 'waitcast' ) ),
 );
-$waitcast_form   = 'waitcast-location-' . $tab;
-$waitcast_error  = static function ( string $key, string $id ) use ( $errors ): void {
+$waitcast_form  = 'waitcast-location-' . $tab;
+$waitcast_error = static function ( string $key, string $id ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
 		echo '<p id="' . esc_attr( $id ) . '" class="wc-field-error">' . esc_html( $errors[ $key ] ) . '</p>';
 	}
@@ -113,6 +117,49 @@ $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): 
 						<p class="description"><?php esc_html_e( 'Off, the location keeps its settings and its figures but issues no ticket.', 'waitcast' ); ?></p>
 					</div>
 				</form>
+
+				<section class="wc-admin-card wc-weather-card" data-wc-weather="<?php echo esc_url( rest_url( WaitCast\Rest\WeatherController::NAMESPACE . WaitCast\Rest\WeatherController::ROUTE ) ); ?>" data-wc-weather-nonce="<?php echo esc_attr( wp_create_nonce( 'wp_rest' ) ); ?>">
+					<h2>
+						<?php echo $waitcast_icon( 'partly-cloudy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Weather', 'waitcast' ); ?></span>
+					</h2>
+					<p class="description"><?php esc_html_e( 'Panels show the weather at these coordinates beside the clock. Search the city or neighbourhood and pick it: the latitude and longitude fill in, and you can still change them. Left empty, the panels show no weather.', 'waitcast' ); ?></p>
+					<div class="wc-admin-field">
+						<label for="waitcast-weather-search"><?php esc_html_e( 'Search a place', 'waitcast' ); ?></label>
+						<div class="wc-weather-search">
+							<input id="waitcast-weather-search" class="regular-text" type="search" maxlength="100" autocomplete="off" data-wc-weather-query>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-weather-find>
+								<?php echo $waitcast_icon( 'search' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Search', 'waitcast' ); ?></span>
+							</button>
+						</div>
+						<p class="description" role="status" data-wc-weather-status
+							data-searching="<?php esc_attr_e( 'Searching…', 'waitcast' ); ?>"
+							data-none="<?php esc_attr_e( 'No place by that name. Try the city alone, or type the coordinates below.', 'waitcast' ); ?>"
+							data-failed="<?php esc_attr_e( 'The search did not answer. Try again in a moment, or type the coordinates below.', 'waitcast' ); ?>"
+							data-picked="<?php esc_attr_e( 'Filled in. Save changes to keep it.', 'waitcast' ); ?>"></p>
+						<ul class="wc-weather-results" data-wc-weather-results hidden></ul>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-location-place"><?php esc_html_e( 'Place', 'waitcast' ); ?></label>
+						<input id="waitcast-location-place" class="regular-text" type="text" name="place" maxlength="150" form="waitcast-location-general" value="<?php echo esc_attr( $waitcast_geo['place'] ); ?>" data-wc-weather-field="label" <?php echo isset( $errors['place'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-place-error"' : ''; ?>>
+						<?php $waitcast_error( 'place', 'waitcast-location-place-error' ); ?>
+						<p class="description"><?php esc_html_e( 'Only to remind you which place these coordinates are.', 'waitcast' ); ?></p>
+					</div>
+					<div class="wc-weather-coordinates">
+						<div class="wc-admin-field">
+							<label for="waitcast-location-latitude"><?php esc_html_e( 'Latitude', 'waitcast' ); ?></label>
+							<input id="waitcast-location-latitude" type="text" inputmode="decimal" name="latitude" maxlength="12" pattern="-?\d{1,2}(\.\d{1,6})?" form="waitcast-location-general" value="<?php echo esc_attr( $waitcast_geo['latitude'] ); ?>" data-wc-weather-field="latitude" <?php echo isset( $errors['latitude'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-latitude-error"' : ''; ?>>
+							<?php $waitcast_error( 'latitude', 'waitcast-location-latitude-error' ); ?>
+						</div>
+						<div class="wc-admin-field">
+							<label for="waitcast-location-longitude"><?php esc_html_e( 'Longitude', 'waitcast' ); ?></label>
+							<input id="waitcast-location-longitude" type="text" inputmode="decimal" name="longitude" maxlength="12" pattern="-?\d{1,3}(\.\d{1,6})?" form="waitcast-location-general" value="<?php echo esc_attr( $waitcast_geo['longitude'] ); ?>" data-wc-weather-field="longitude" <?php echo isset( $errors['longitude'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-longitude-error"' : ''; ?>>
+							<?php $waitcast_error( 'longitude', 'waitcast-location-longitude-error' ); ?>
+						</div>
+					</div>
+					<p class="description"><?php esc_html_e( 'The forecast comes from Open-Meteo, which receives these coordinates and nothing else.', 'waitcast' ); ?></p>
+				</section>
 
 				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">
 					<?php wp_nonce_field( LocationsPage::NONCE ); ?>

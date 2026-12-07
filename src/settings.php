@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -87,26 +87,35 @@ final class Settings {
 	public const WAIT_TARGET_DEFAULT = 15;
 
 	/**
+	 * Bounds and default of the minutes a panel's weather is kept before the
+	 * site asks Open-Meteo again (#225).
+	 */
+	public const WEATHER_MINUTES_MIN     = 10;
+	public const WEATHER_MINUTES_MAX     = 180;
+	public const WEATHER_MINUTES_DEFAULT = 30;
+
+	/**
 	 * The default value of each setting.
 	 *
 	 * @return Values
 	 */
 	public static function defaults(): array {
 		return array(
-			'seen_interval' => self::SEEN_INTERVAL_MIN,
-			'issue_rate'    => self::ISSUE_RATE_DEFAULT,
-			'revoke_idle'   => self::REVOKE_IDLE_DEFAULT,
-			'panel_names'   => false,
-			'call_desk'     => '',
-			'call_alone'    => '',
-			'chime'         => '',
-			'post_image'    => 0,
-			'dark_mode'     => 'off',
-			'logo'          => 0,
-			'logo_source'   => self::LOGO_SITE,
-			'pause_reasons' => self::defaultPauseReasons(),
-			'wait_target'   => self::WAIT_TARGET_DEFAULT,
-			'survey'        => false,
+			'seen_interval'   => self::SEEN_INTERVAL_MIN,
+			'issue_rate'      => self::ISSUE_RATE_DEFAULT,
+			'revoke_idle'     => self::REVOKE_IDLE_DEFAULT,
+			'panel_names'     => false,
+			'call_desk'       => '',
+			'call_alone'      => '',
+			'chime'           => '',
+			'post_image'      => 0,
+			'dark_mode'       => 'off',
+			'logo'            => 0,
+			'logo_source'     => self::LOGO_SITE,
+			'pause_reasons'   => self::defaultPauseReasons(),
+			'wait_target'     => self::WAIT_TARGET_DEFAULT,
+			'survey'          => false,
+			'weather_minutes' => self::WEATHER_MINUTES_DEFAULT,
 		);
 	}
 
@@ -169,20 +178,21 @@ final class Settings {
 	public static function sanitize( array $values ): array {
 		$defaults = self::defaults();
 		return array(
-			'seen_interval' => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
-			'issue_rate'    => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
-			'revoke_idle'   => self::clamp( $values['revoke_idle'] ?? null, self::REVOKE_IDLE_MIN, self::REVOKE_IDLE_MAX, $defaults['revoke_idle'] ),
-			'panel_names'   => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
-			'call_desk'     => Voice::phrase( $values['call_desk'] ?? '' ),
-			'call_alone'    => Voice::phrase( $values['call_alone'] ?? '' ),
-			'chime'         => Voice::local( $values['chime'] ?? '' ),
-			'post_image'    => self::image( $values['post_image'] ?? 0 ),
-			'dark_mode'     => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
-			'logo'          => self::image( $values['logo'] ?? 0 ),
-			'logo_source'   => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
-			'pause_reasons' => self::reasons( $values['pause_reasons'] ?? null ) ?? $defaults['pause_reasons'],
-			'wait_target'   => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
-			'survey'        => isset( $values['survey'] ) ? in_array( $values['survey'], array( true, 1, '1', 'on' ), true ) : $defaults['survey'],
+			'seen_interval'   => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
+			'issue_rate'      => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
+			'revoke_idle'     => self::clamp( $values['revoke_idle'] ?? null, self::REVOKE_IDLE_MIN, self::REVOKE_IDLE_MAX, $defaults['revoke_idle'] ),
+			'panel_names'     => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
+			'call_desk'       => Voice::phrase( $values['call_desk'] ?? '' ),
+			'call_alone'      => Voice::phrase( $values['call_alone'] ?? '' ),
+			'chime'           => Voice::local( $values['chime'] ?? '' ),
+			'post_image'      => self::image( $values['post_image'] ?? 0 ),
+			'dark_mode'       => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
+			'logo'            => self::image( $values['logo'] ?? 0 ),
+			'logo_source'     => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
+			'pause_reasons'   => self::reasons( $values['pause_reasons'] ?? null ) ?? $defaults['pause_reasons'],
+			'wait_target'     => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
+			'survey'          => isset( $values['survey'] ) ? in_array( $values['survey'], array( true, 1, '1', 'on' ), true ) : $defaults['survey'],
+			'weather_minutes' => self::clamp( $values['weather_minutes'] ?? null, self::WEATHER_MINUTES_MIN, self::WEATHER_MINUTES_MAX, $defaults['weather_minutes'] ),
 		);
 	}
 
@@ -309,6 +319,13 @@ final class Settings {
 	 */
 	public static function revokeIdle(): int {
 		return self::all()['revoke_idle'];
+	}
+
+	/**
+	 * Minutes a panel's weather is kept before it is asked again (#225).
+	 */
+	public static function weatherMinutes(): int {
+		return self::all()['weather_minutes'];
 	}
 
 	/**

@@ -69,6 +69,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	wp_clear_scheduled_hook( 'waitcast_daily' );
 	wp_clear_scheduled_hook( 'waitcast_device_alert' );
 	delete_option( 'waitcast_device_alerts' );
+	wp_clear_scheduled_hook( 'waitcast_weather_refresh' );
+	delete_option( 'waitcast_weather' );
 	// The desk each operator chose today; user meta is shared by every site of
 	// a network, so deleting it once per site deletes nothing twice.
 	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );
