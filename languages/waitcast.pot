@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 01:51+0000\n"
+"POT-Creation-Date: 2026-12-07 01:57+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3587,7 +3587,7 @@ msgid "No connection — tell the operator"
 msgstr ""
 
 #: templates/panel/part-post.php:26
-msgid "Read on your phone"
+msgid "Open on your phone"
 msgstr ""
 
 #: templates/panel/part-post.php:27

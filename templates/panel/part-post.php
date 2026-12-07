@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="wc-post-foot">
 			<div class="wc-post-qr" data-wc-post="qr"></div>
 			<div class="wc-post-cta">
-				<strong><?php esc_html_e( 'Read on your phone', 'waitcast' ); ?></strong>
+				<strong><?php esc_html_e( 'Open on your phone', 'waitcast' ); ?></strong>
 				<span class="wc-post-hint"><?php esc_html_e( 'Point the camera at the code', 'waitcast' ); ?></span>
 				<span class="wc-post-url" data-wc-post="address"></span>
 			</div>
