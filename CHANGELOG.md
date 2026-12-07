@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.1.0] (2026-12-07)
+
 ### Added
 
 - **A latest-posts item can skip the newest posts** (#174). Skip the newest, 0 to 30, makes the item start further down its categories, so two latest-posts items in one list follow on from each other instead of repeating the same news.
