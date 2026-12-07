@@ -654,6 +654,40 @@
 	flex: 1 1 auto;
 }
 
+/*
+ * In landscape the strip is as tall as the screen: the call takes what the
+ * head, the previous ticket and the next ones leave, and its type scales
+ * with that height, so the strip never runs past the screen (#165). Where
+ * there is room, each size stays what the unit gives.
+ */
+
+.is-landscape .wc-panel-a .wc-panel-call {
+	flex: 1 1 0;
+	min-height: 0;
+	overflow: hidden;
+	container: wc-call / size;
+}
+
+.is-landscape .wc-panel-a .wc-panel-ticket {
+	font-size: min(calc(var(--wc-p-unit) * 11), 34cqh);
+}
+
+.is-landscape .wc-panel-a .wc-panel-name {
+	font-size: min(calc(var(--wc-p-unit) * 3), 9cqh);
+}
+
+.is-landscape .wc-panel-a .wc-panel-call .wc-panel-counter {
+	font-size: min(calc(var(--wc-p-unit) * 4), 12cqh);
+}
+
+.is-landscape .wc-panel-a .wc-panel-service {
+	font-size: min(calc(var(--wc-p-unit) * 2.2), 7cqh);
+}
+
+.is-landscape .wc-panel-a .wc-panel-idle-title {
+	font-size: min(calc(var(--wc-p-unit) * 5), 14cqh);
+}
+
 .is-portrait .wc-panel-a {
 	grid-template-rows: minmax(0, 1fr) auto;
 	grid-template-columns: minmax(0, 1fr);
