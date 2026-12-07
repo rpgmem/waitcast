@@ -164,8 +164,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_GENERAL ); ?>" checked> <?php esc_html_e( 'General', 'waitcast' ); ?></label>
 						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_PRIORITY ); ?>"> <?php esc_html_e( 'Priority', 'waitcast' ); ?></label>
 					</fieldset>
-					<label for="wc-console-issue-name"><?php esc_html_e( 'Full name (optional)', 'waitcast' ); ?></label>
-					<input id="wc-console-issue-name" type="text" name="name" maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off">
+					<label for="wc-console-issue-name"><?php esc_html_e( 'Full name', 'waitcast' ); ?></label>
+					<input id="wc-console-issue-name" type="text" name="name" required maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off">
 					<div class="wc-console-actions">
 						<button type="submit" class="wc-btn wc-btn-primary"><?php esc_html_e( 'Issue', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="issue-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>

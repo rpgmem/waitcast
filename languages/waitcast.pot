@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 10:53+0000\n"
+"POT-Creation-Date: 2026-12-07 11:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1067,7 +1067,7 @@ msgid "The pairing code is not valid or has expired."
 msgstr ""
 
 #: src/issuer/issuer.php:125 src/issuer/issuer.php:197
-#: src/queue/ticket-service.php:439 src/rest/console-controller.php:260
+#: src/queue/ticket-service.php:439 src/rest/console-controller.php:262
 msgid "This service is not available."
 msgstr ""
 
@@ -1371,6 +1371,10 @@ msgstr ""
 
 #: src/queue/ticket-service.php:432
 msgid "This ticket is not being served at this desk."
+msgstr ""
+
+#: src/rest/console-controller.php:265
+msgid "Type the person's full name, with at least a first and a last name."
 msgstr ""
 
 #: src/rest/content-controller.php:261
@@ -3226,7 +3230,7 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: templates/admin/tickets.php:97
+#: templates/admin/tickets.php:97 templates/console.php:167
 msgid "Full name"
 msgstr ""
 
@@ -3378,10 +3382,6 @@ msgstr ""
 msgid "Service type"
 msgstr ""
 
-#: templates/console.php:167
-msgid "Full name (optional)"
-msgstr ""
-
 #: templates/console.php:170
 msgid "Issue"
 msgstr ""
@@ -3445,7 +3445,7 @@ msgid "Under the queue, the console says the calling rule of the desk's queues (
 msgstr ""
 
 #: templates/docs/console.php:32
-msgid "The console also issues a ticket for someone at the desk, with the QR to follow it."
+msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does. The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
 msgstr ""
 
 #: templates/docs/console.php:33
@@ -3711,7 +3711,7 @@ msgid "The only personal data WaitCast keeps is the name on a ticket, encrypted 
 msgstr ""
 
 #: templates/docs/privacy.php:17
-msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows it abbreviated too."
+msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated."
 msgstr ""
 
 #: templates/docs/privacy.php:18

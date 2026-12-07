@@ -202,10 +202,13 @@ final class ShiftTest extends WP_UnitTestCase {
 		self::assertSame( array( 'total' => 1, 'priority' => 0 ), $state['waiting'], 'The priority ticket was called first.' );
 		self::assertSame( $ticket['id'], $state['serving']['id'] ?? null );
 		self::assertTrue( $state['serving']['priority'] ?? false );
-		self::assertSame( 'João S.', $state['serving']['name'] ?? null );
+		self::assertSame( 'João da Silva', $state['serving']['name'] ?? null, 'The ticket being served shows its full name (#204).' );
 		self::assertSame( 'Enrolment', $state['serving']['service'] ?? null );
 		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $state['services'] );
-		self::assertStringNotContainsString( 'Silva', (string) wp_json_encode( $state ), 'The full name never reaches the console.' );
+		$others = $state;
+		unset( $others['serving'] );
+		self::assertStringNotContainsString( 'Silva', (string) wp_json_encode( $others ), 'Every other ticket carries its name abbreviated.' );
+		self::assertSame( 'Maria S. O.', $state['next']['name'] ?? null );
 	}
 
 	public function test_the_waiting_count_follows_the_desks_narrowing(): void {
