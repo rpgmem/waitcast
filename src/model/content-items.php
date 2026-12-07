@@ -40,12 +40,17 @@ use WP_Error;
  * what the card shows besides the title and the QR: SHOW_EXCERPT (on by
  * default), SHOW_DATE and SHOW_CATEGORY. `duration` is each post's time.
  *
+ * An image's `image_fit` is `contain` (whole, with bars) or `cover` (fills
+ * the screen, cropped), and its `caption_title` and `caption_text`, plain,
+ * lie over it at `caption_place`, so one background carries different
+ * messages (#176); every other kind keeps their defaults.
+ *
  * A page's `card_image` is the Media Library image its card shows in place of
  * the page's own picture (#154), NULL for the page's; only a page takes one.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_categories: string, post_show: int, card_image: int|null}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string}
  */
 final class ContentItems extends TableRepository {
 
@@ -67,6 +72,14 @@ final class ContentItems extends TableRepository {
 	public const SHOW_CATEGORY = 4;
 
 	public const EVERY_DAY = 127;
+
+	public const FIT_CONTAIN = 'contain';
+	public const FIT_COVER   = 'cover';
+
+	public const PLACES = array( 'top', 'middle', 'bottom' );
+
+	public const CAPTION_TITLE_MAX = 80;
+	public const CAPTION_TEXT_MAX  = 240;
 
 	public const DURATION_MAX = 3600;
 
@@ -168,6 +181,26 @@ final class ContentItems extends TableRepository {
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
+		),
+		'image_fit'       => array(
+			'type'    => 'enum',
+			'values'  => array( self::FIT_CONTAIN, self::FIT_COVER ),
+			'default' => self::FIT_CONTAIN,
+		),
+		'caption_title'   => array(
+			'type'    => 'string',
+			'max'     => self::CAPTION_TITLE_MAX,
+			'default' => '',
+		),
+		'caption_text'    => array(
+			'type'    => 'string',
+			'max'     => self::CAPTION_TEXT_MAX,
+			'default' => '',
+		),
+		'caption_place'   => array(
+			'type'    => 'enum',
+			'values'  => self::PLACES,
+			'default' => 'bottom',
 		),
 	);
 
@@ -307,6 +340,9 @@ final class ContentItems extends TableRepository {
 		$posts = self::KIND_POST === $row['kind'];
 		if ( null !== $row['card_image'] && ( self::KIND_PAGE !== $row['kind'] || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
+		}
+		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || '' !== $row['caption_title'] || '' !== $row['caption_text'] || 'bottom' !== $row['caption_place'] ) ) {
+			return self::invalid( 'image_fit' );
 		}
 		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );

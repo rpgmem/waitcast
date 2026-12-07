@@ -395,6 +395,87 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertNotSame( $before, Schedule::manifest( $device, self::MONDAY )['items'][0]['version'] );
 	}
 
+	public function test_an_image_carries_its_fit_and_text(): void {
+		$plain = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$found = ContentItems::find( $plain );
+		self::assertSame( 'contain', $found['image_fit'] ?? null, 'Whole by default: what panels did before.' );
+		self::assertSame( 'bottom', $found['caption_place'] ?? null );
+
+		$device = (array) Devices::find( $this->panel );
+		$before = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( 'contain', $before['fit'] );
+		self::assertArrayNotHasKey( 'caption', $before, 'No text, no caption.' );
+
+		ContentItems::update(
+			$plain,
+			array(
+				'image_fit'     => 'cover',
+				'caption_title' => 'Enrolment is <b>open</b>',
+				'caption_text'  => 'Bring an ID & proof of address.',
+				'caption_place' => 'top',
+			)
+		);
+		$after = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( 'cover', $after['fit'] );
+		self::assertSame(
+			array(
+				'title' => 'Enrolment is open',
+				'text'  => 'Bring an ID & proof of address.',
+				'place' => 'top',
+			),
+			$after['caption'],
+			'Plain text: tags are stripped on the way in.'
+		);
+		self::assertSame( $before['version'], $after['version'], 'The file did not change, so nothing downloads again.' );
+
+		// The same background, reused with another message, keeps its own text.
+		$again = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'caption_text' => 'Closed on Friday.' ) );
+		$items = Schedule::manifest( $device, self::MONDAY )['items'];
+		self::assertSame( array( 'title' => '', 'text' => 'Closed on Friday.', 'place' => 'bottom' ), $items[1]['caption'] );
+		self::assertSame( $again, $items[1]['id'] );
+
+		$refusals = array(
+			array( 'image_fit' => 'stretch' ),
+			array( 'caption_place' => 'left' ),
+			array( 'caption_title' => str_repeat( 'a', ContentItems::CAPTION_TITLE_MAX + 1 ) ),
+			array( 'caption_text' => str_repeat( 'a', ContentItems::CAPTION_TEXT_MAX + 1 ) ),
+		);
+		foreach ( $refusals as $case ) {
+			self::assertWPError( ContentItems::update( $plain, $case ), (string) wp_json_encode( $case ) );
+		}
+		$others = array(
+			array( 'kind' => 'video', 'attachment_id' => $this->video, 'caption_title' => 'Hello' ),
+			array( 'kind' => 'video', 'attachment_id' => $this->video, 'image_fit' => 'cover' ),
+			array( 'kind' => 'page', 'url' => 'https://example.org/', 'caption_place' => 'top' ),
+		);
+		foreach ( $others as $case ) {
+			$error = ContentItems::insert( array( 'location_id' => $this->location ) + $case );
+			self::assertWPError( $error, 'Only an image carries them: ' . wp_json_encode( $case ) );
+			self::assertSame( 'image_fit', $error->get_error_data()['column'] ?? '' );
+		}
+	}
+
+	public function test_a_manager_names_an_image_by_its_caption_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id'   => $this->location,
+				'kind'          => 'image',
+				'attachment_id' => $this->image,
+				'image_fit'     => 'cover',
+				'caption_title' => 'Enrolment',
+				'caption_text'  => 'Until Friday.',
+				'caption_place' => 'middle',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( 'middle', $data['caption_place'] );
+		self::assertSame( get_the_title( $this->image ) . ' — Enrolment', $data['title'] );
+	}
+
 	public function test_the_panel_route_answers_its_manifest_and_304(): void {
 		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		$first = $this->manifest( $this->token );

@@ -509,10 +509,15 @@
 					return;
 				}
 				var img = doc.createElement( 'img' );
-				img.className = 'wc-panel-image';
+				img.className = 'cover' === entry.fit ? 'wc-panel-image is-cover' : 'wc-panel-image';
 				img.alt = '';
 				img.src = url;
 				place( img, url );
+				var text = caption( entry.caption );
+				if ( text ) {
+					media.insertBefore( text, img.nextSibling );
+					inset();
+				}
 				timers.item = win.setTimeout( advance, seconds );
 			} );
 		}
@@ -588,6 +593,31 @@
 		}
 
 		/**
+		 * The text an image carries over it (#176), as text, never markup;
+		 * null without any.
+		 *
+		 * @param {?Object} data The entry's caption: title, text and place.
+		 * @return {?Element} The caption.
+		 */
+		function caption( data ) {
+			if ( ! data || ( ! data.title && ! data.text ) ) {
+				return null;
+			}
+			var box = doc.createElement( 'div' );
+			var place = -1 !== [ 'top', 'middle', 'bottom' ].indexOf( data.place ) ? data.place : 'bottom';
+			box.className = 'wc-panel-caption is-' + place;
+			[ [ 'title', 'wc-panel-caption-title' ], [ 'text', 'wc-panel-caption-text' ] ].forEach( function ( part ) {
+				if ( data[ part[ 0 ] ] ) {
+					var line = doc.createElement( 'p' );
+					line.className = part[ 1 ];
+					line.textContent = String( data[ part[ 0 ] ] );
+					box.appendChild( line );
+				}
+			} );
+			return box;
+		}
+
+		/**
 		 * Keep a card clear of what a layout lays over the media: in layout
 		 * C the head and the band cover its top and bottom.
 		 */
@@ -607,9 +637,12 @@
 			var marks = doc.createElement( 'ol' );
 			marks.className = 'wc-content-dots';
 			marks.setAttribute( 'aria-hidden', 'true' );
-			if ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) ) {
+			var marked = !! ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) );
+			if ( marked ) {
 				media.appendChild( marks );
 			}
+			// A caption at the bottom rises above the dots (#176).
+			media.classList.toggle( 'has-dots', marked );
 			media.hidden = false;
 		}
 

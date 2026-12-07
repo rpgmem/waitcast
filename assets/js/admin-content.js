@@ -204,6 +204,13 @@
 		if ( 'image' === kind || 'page' === kind || 'post' === kind ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
+		if ( 'image' === kind ) {
+			// What lies over the picture, and how it fits the screen (#176).
+			data.image_fit = value( 'image_fit' ) || 'contain';
+			data.caption_title = value( 'caption_title' );
+			data.caption_text = value( 'caption_text' );
+			data.caption_place = value( 'caption_place' ) || 'bottom';
+		}
 		if ( 'page' === kind ) {
 			data.reload = Number( value( 'reload' ) ) || 0;
 			// 0 is the page's own picture (#154).
@@ -496,6 +503,10 @@
 			set( 'track_artist', item.track_artist );
 			set( 'track_album', item.track_album );
 			set( 'reload', item.reload || 0 );
+			set( 'image_fit', item.image_fit || 'contain' );
+			set( 'caption_title', item.caption_title );
+			set( 'caption_text', item.caption_text );
+			set( 'caption_place', item.caption_place || 'bottom' );
 			set( 'starts_on', item.starts_on );
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
