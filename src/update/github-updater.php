@@ -59,7 +59,14 @@ final class GithubUpdater {
 	 * the zip. `PluginDetailsAssetsTest` holds this list to the folder and to
 	 * the number of captions.
 	 */
-	public const SCREENSHOTS = array();
+	public const SCREENSHOTS = array(
+		'1-panel.png',
+		'2-issuer.png',
+		'3-console.png',
+		'4-overview.png',
+		'5-content.png',
+		'6-reports.png',
+	);
 
 	/**
 	 * Register the update hooks.
