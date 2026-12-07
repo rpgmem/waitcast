@@ -626,6 +626,70 @@ describe( 'the sequence', () => {
 		content.stop();
 	} );
 
+	it( 'keeps a lone image on screen from one turn to the next instead of drawing it again', async () => {
+		const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const img = media.querySelector( 'img.wc-panel-image' );
+		expect( img ).not.toBe( null );
+		const made = env.URL.createObjectURL.mock.calls.length;
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).toBe( img );
+		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
+		expect( env.URL.revokeObjectURL ).not.toHaveBeenCalled();
+		content.stop();
+	} );
+
+	it( 'draws the image again when its fit or caption changed between turns', async () => {
+		let fit = 'contain';
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image', { fit } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const img = media.querySelector( 'img.wc-panel-image' );
+		fit = 'cover';
+		await content.poll();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		await flush();
+		const next = media.querySelector( 'img.wc-panel-image' );
+		expect( next ).not.toBe( img );
+		expect( next.className ).toBe( 'wc-panel-image is-cover' );
+		content.stop();
+	} );
+
+	it( 'leaves the old image until the new one is decoded', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 2, 'image' ) ], music: [] } ) ) } );
+		let release;
+		// jsdom has no decode(); the browser's is stood in for here.
+		HTMLImageElement.prototype.decode = () => new Promise( ( resolve ) => {
+			release = resolve;
+		} );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img' ) ).toBe( null );
+		release();
+		await flush();
+		const first = media.querySelector( 'img.wc-panel-image' );
+		expect( first ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).toBe( first );
+		release();
+		await flush();
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( first );
+		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
+	it( 'places the image even when the browser cannot decode it ahead', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		HTMLImageElement.prototype.decode = () => Promise.reject( new Error( 'decode' ) );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
 	it( 'revokes the address of what it stops showing', async () => {
 		const { content, env } = setup();
 		await content.start();

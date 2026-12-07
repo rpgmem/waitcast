@@ -363,6 +363,9 @@
 		var playlist = null;
 		var shown = null;
 		var shownUrl = '';
+		// The image on screen, by file, fit and caption: the same one again
+		// stays where it is rather than blink out and back in.
+		var onScreen = '';
 		var dots = { media: true, posts: true };
 		var naming = { title: true, artist: true, album: false };
 		var rotation = { index: 0, count: 0 };
@@ -651,6 +654,7 @@
 			}
 			revoke( shownUrl );
 			shownUrl = '';
+			onScreen = '';
 			timers.item = win.setTimeout( advance, IDLE_CHECK );
 		}
 
@@ -829,6 +833,9 @@
 				} );
 				return;
 			}
+			if ( 'image' === entry.kind && keep( entry, seconds ) ) {
+				return;
+			}
 			source( entry ).then( function ( url ) {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
@@ -870,14 +877,70 @@
 				img.className = 'cover' === entry.fit ? 'wc-panel-image is-cover' : 'wc-panel-image';
 				img.alt = '';
 				img.src = url;
-				place( img, url );
-				var text = caption( entry.caption );
-				if ( text ) {
-					media.insertBefore( text, img.nextSibling );
-					inset();
-				}
-				timers.item = win.setTimeout( advance, seconds );
+				// The old image stays until the new one can be drawn, so a
+				// change never passes through an empty frame.
+				decoded( img ).then( function () {
+					if ( ! shown || shown.token !== token ) {
+						revoke( url );
+						return;
+					}
+					place( img, url );
+					onScreen = imageKey( entry );
+					var text = caption( entry.caption );
+					if ( text ) {
+						media.insertBefore( text, img.nextSibling );
+						inset();
+					}
+					timers.item = win.setTimeout( advance, seconds );
+				} );
 			} );
+		}
+
+		/**
+		 * What tells one image on screen from another: its file, its fit and
+		 * its caption.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {string} The key.
+		 */
+		function imageKey( entry ) {
+			return keyOf( entry ) + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
+		}
+
+		/**
+		 * Wait until an image can be drawn; a browser without `decode()`, or
+		 * one that fails, goes on at once.
+		 *
+		 * @param {HTMLImageElement} img The image.
+		 * @return {Promise} Settles when it may be placed.
+		 */
+		function decoded( img ) {
+			if ( 'function' !== typeof img.decode ) {
+				return Promise.resolve();
+			}
+			return img.decode().catch( function () {} );
+		}
+
+		/**
+		 * Keep the image on screen when the next turn is the same image:
+		 * only its dots and its time start again.
+		 *
+		 * @param {Object} entry   A manifest entry.
+		 * @param {number} seconds Its time, in milliseconds.
+		 * @return {boolean} Whether it was kept.
+		 */
+		function keep( entry, seconds ) {
+			var img = media.querySelector( 'img.wc-panel-image' );
+			if ( ! onScreen || onScreen !== imageKey( entry ) || ! img || img.parentNode !== media ) {
+				return false;
+			}
+			var old = media.querySelector( '.wc-content-dots' );
+			if ( old ) {
+				old.remove();
+			}
+			mark();
+			timers.item = win.setTimeout( advance, seconds );
+			return true;
 		}
 
 		/**
@@ -1154,8 +1217,16 @@
 		function place( el, url ) {
 			revoke( shownUrl );
 			shownUrl = url;
+			onScreen = '';
 			media.replaceChildren( el );
-			// A post's card carries its own dots.
+			mark();
+			media.hidden = false;
+		}
+
+		/**
+		 * Add the dots to the stage, unless a post's card carries its own.
+		 */
+		function mark() {
 			var marks = doc.createElement( 'ol' );
 			marks.className = 'wc-content-dots';
 			marks.setAttribute( 'aria-hidden', 'true' );
@@ -1165,7 +1236,6 @@
 			}
 			// A caption at the bottom rises above the dots (#176).
 			media.classList.toggle( 'has-dots', marked );
-			media.hidden = false;
 		}
 
 		/**

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A lone image no longer blinks on a panel** (#232). The same image on the next turn stays on screen, and a new image replaces the one showing only once it can be drawn, so a change never passes through an empty frame.
+
 ## [1.1.0] (2026-12-07) — `3b80ecf`
 
 ### Added
