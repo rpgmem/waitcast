@@ -10,6 +10,7 @@ const {
 	keyOf,
 	inWindow,
 	byRule,
+	draw,
 	pick,
 	fit,
 	files,
@@ -132,7 +133,7 @@ function setup( options ) {
 	const env = win( caches );
 	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ) };
 	const fetch = vi.fn( opts.fetch || ( async () => ( { ok: true } ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -1228,5 +1229,79 @@ describe( 'a video with its sound (#188)', () => {
 		expect( content.state().voiced ).toBe( false );
 		expect( FakeAudio.last.paused ).toBe( false );
 		content.stop();
+	} );
+} );
+
+describe( 'a shuffled screen list (#192)', () => {
+	const list = [ entry( 1, 'image' ), entry( 2, 'image' ), entry( 3, 'image' ) ];
+	const ids = ( round ) => round.map( ( key ) => Number( key.split( ':' )[ 0 ] ) );
+
+	it( 'plays every entry once before any plays again', () => {
+		let round = [];
+		let last = null;
+		const seen = [];
+		const values = [ 0.5, 0.9, 0.1, 0.4, 0.7, 0.2 ];
+		values.forEach( ( value ) => {
+			const drawn = draw( list, round, last, () => value );
+			round = drawn.round;
+			last = drawn.entry;
+			seen.push( drawn.entry.id );
+			expect( drawn.index ).toBe( round.length - 1 );
+		} );
+		expect( [ ...seen.slice( 0, 3 ) ].sort() ).toEqual( [ 1, 2, 3 ] );
+		expect( [ ...seen.slice( 3 ) ].sort() ).toEqual( [ 1, 2, 3 ] );
+	} );
+
+	it( 'never opens a round with the entry that closed the last one', () => {
+		for ( const value of [ 0, 0.5, 0.99 ] ) {
+			const drawn = draw( list, [ '1:0', '2:0', '3:0' ], list[ 2 ], () => value );
+			expect( drawn.entry.id ).not.toBe( 3 );
+			expect( drawn.round ).toEqual( [ drawn.entry.id + ':0' ] );
+			expect( drawn.index ).toBe( 0 );
+		}
+		const alone = draw( [ list[ 0 ] ], [ '1:0' ], list[ 0 ], () => 0.3 );
+		expect( alone.entry.id ).toBe( 1, 'The only entry plays again.' );
+	} );
+
+	it( 'forgets what can no longer play and counts a post as its own entry', () => {
+		const posts = [ entry( 7, 'post', { post: 70 } ), entry( 7, 'post', { post: 71 } ) ];
+		const first = draw( posts, [ '4:0' ], null, () => 0 );
+		expect( first.round ).toEqual( [ '7:70' ] );
+		const second = draw( posts, first.round, first.entry, () => 0 );
+		expect( second.entry.post ).toBe( 71 );
+		expect( ids( second.round ) ).toEqual( [ 7, 7 ] );
+		expect( draw( list, [], null, () => 1 ).entry.id ).toBe( 3, 'A random of one stays in range.' );
+		expect( draw( list, [], null, () => NaN ).entry.id ).toBe( 1 );
+	} );
+
+	it( 'shuffles the player only when the manifest asks, and keeps the dots on the round', async () => {
+		const marks = ( root ) => Array.from( root.querySelectorAll( 'li' ) ).map( ( li ) => li.className );
+		const { content, media } = setup( {
+			caches: false,
+			random: () => 0.99,
+			request: () => answer( manifest( { order: 'random', items: list, music: [] } ), 200, '"e1"' ),
+		} );
+		await content.start();
+		await flush();
+		const seen = [ content.state().shown.id ];
+		expect( marks( media.querySelector( '.wc-content-dots' ) ) ).toEqual( [ 'is-current', '', '' ] );
+		for ( let i = 0; i < 5; i++ ) {
+			await vi.advanceTimersByTimeAsync( 10 * 1000 );
+			seen.push( content.state().shown.id );
+		}
+		expect( seen ).toEqual( [ 3, 2, 1, 3, 2, 1 ] );
+		expect( marks( media.querySelector( '.wc-content-dots' ) ) ).toEqual( [ '', '', 'is-current' ] );
+		content.stop();
+		window.localStorage.clear();
+
+		const plain = setup( {
+			caches: false,
+			random: () => 0.99,
+			request: () => answer( manifest( { items: list, music: [] } ), 200, '"e1"' ),
+		} );
+		await plain.content.start();
+		await flush();
+		expect( plain.content.state().shown.id ).toBe( 1, 'In order stays as it was.' );
+		plain.content.stop();
 	} );
 } );

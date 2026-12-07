@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
+use WaitCast\Admin\ContentPage;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Devices\DeviceAuth;
@@ -31,6 +32,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Model\ContentItems
  * @covers \WaitCast\Rest\ContentController
  * @covers \WaitCast\Model\Locations
+ * @covers \WaitCast\Admin\ContentPage
  */
 final class ContentTest extends WP_UnitTestCase {
 
@@ -745,6 +747,32 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 404, $this->call( 'DELETE', '/content/' . $a['id'] )->get_status() );
 		self::assertSame( 404, $this->call( 'PATCH', '/content/' . $a['id'], array( 'duration' => 5 ) )->get_status() );
 		self::assertNotNull( get_post( $this->image ), 'The file stays in the Media Library.' );
+	}
+
+	public function test_a_location_s_play_order_is_saved_and_carried_to_its_panels(): void {
+		$device = (array) Devices::find( $this->panel );
+		self::assertSame( Locations::ORDER_SEQUENTIAL, Schedule::manifest( $device, self::MONDAY )['order'], 'A location plays in order by default.' );
+		self::assertSame( Locations::ORDER_SEQUENTIAL, ContentPage::data()['locations'][0]['order'] );
+
+		$body = array(
+			'location_id' => $this->location,
+			'play_order'  => Locations::ORDER_RANDOM,
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		self::assertSame( 403, $this->call( 'POST', '/content/play-order', $body )->get_status(), 'An operator does not set what plays.' );
+		self::assertSame( Locations::ORDER_SEQUENTIAL, Locations::find( $this->location )['play_order'] ?? null );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$saved = $this->call( 'POST', '/content/play-order', $body );
+		self::assertSame( 200, $saved->get_status(), (string) wp_json_encode( $saved->get_data() ) );
+		self::assertSame( array( 'play_order' => Locations::ORDER_RANDOM ), $saved->get_data() );
+		self::assertSame( Locations::ORDER_RANDOM, Schedule::manifest( $device, self::MONDAY )['order'] );
+		self::assertSame( Locations::ORDER_RANDOM, ContentPage::data()['locations'][0]['order'] );
+
+		self::assertSame( 400, $this->call( 'POST', '/content/play-order', array_merge( $body, array( 'play_order' => 'backwards' ) ) )->get_status() );
+		self::assertGreaterThanOrEqual( 400, $this->call( 'POST', '/content/play-order', array_merge( $body, array( 'location_id' => 999999 ) ) )->get_status() );
+		self::assertSame( Locations::ORDER_RANDOM, Locations::find( $this->location )['play_order'] ?? null, 'A refused value saves nothing.' );
+		self::assertInstanceOf( WP_Error::class, Locations::update( $this->location, array( 'play_order' => 'backwards' ) ) );
 	}
 
 	public function test_a_track_s_name_artist_and_album_are_corrected_in_the_media_library(): void {

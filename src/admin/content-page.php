@@ -76,6 +76,7 @@ final class ContentPage {
 			$locations[] = array(
 				'id'     => $location['id'],
 				'name'   => (string) $location['name'],
+				'order'  => (string) $location['play_order'],
 				'panels' => $panels,
 			);
 		}

@@ -17,6 +17,7 @@ use WaitCast\Content\PagePreview;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -87,6 +88,23 @@ final class ContentController {
 					'ids'         => array(
 						'type'     => 'array',
 						'items'    => array( 'type' => 'integer' ),
+						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/play-order',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'playOrder' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'location_id' => $location,
+					'play_order'  => array(
+						'type'     => 'string',
+						'enum'     => Locations::ORDERS,
 						'required' => true,
 					),
 				),
@@ -343,6 +361,24 @@ final class ContentController {
 			return DevicesController::badRequest( $done );
 		}
 		return DevicesController::private( array_column( ContentItems::forLocation( $location ), 'id' ) );
+	}
+
+	/**
+	 * Set how a location's screen list plays (#192).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function playOrder( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$location = (int) $request['location_id'];
+		if ( null === Locations::find( $location ) ) {
+			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$done = Locations::update( $location, array( 'play_order' => (string) $request['play_order'] ) );
+		if ( $done instanceof WP_Error ) {
+			return DevicesController::badRequest( $done );
+		}
+		return DevicesController::private( array( 'play_order' => (string) $request['play_order'] ) );
 	}
 
 	/**
