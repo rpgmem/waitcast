@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Database\Schema;
+use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
 use WaitCast\Model\Sequences;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
@@ -279,5 +281,26 @@ final class DailyJobTest extends WP_UnitTestCase {
 		self::assertSame( (string) ( self::NOW - DAY_IN_SECONDS ), $row( $revoked )['revoked_at'], 'An earlier revocation keeps its moment and revoker.' );
 		self::assertSame( '5', $row( $revoked )['revoked_by'] );
 		self::assertSame( 0, DailyJob::run( self::NOW )['idle'] );
+	}
+
+	public function test_a_desk_left_open_on_an_earlier_day_is_closed(): void {
+		$midnight  = ( new \DateTimeImmutable( '@' . self::NOW ) )->setTimezone( wp_timezone() )->setTime( 0, 0 )->getTimestamp();
+		$location  = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$desk      = static fn( int $opened ): int => (int) Desks::insert(
+			array(
+				'location_id' => $location,
+				'label'       => 'Desk',
+				'is_open'     => true,
+				'opened_by'   => 7,
+				'opened_at'   => $opened,
+			)
+		);
+		$yesterday = $desk( $midnight - 60 );
+		$today     = $desk( $midnight + 60 );
+
+		self::assertSame( 1, DailyJob::run( self::NOW )['desks_closed'] );
+		self::assertFalse( Desks::find( $yesterday )['is_open'] ?? true, 'A shift nobody ended lapses with its day (#209).' );
+		self::assertTrue( Desks::find( $today )['is_open'] ?? false );
+		self::assertSame( 0, DailyJob::run( self::NOW )['desks_closed'] );
 	}
 }
