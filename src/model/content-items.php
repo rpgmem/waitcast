@@ -46,8 +46,13 @@ use WP_Error;
  * lie over it at `caption_place`, so one background carries different
  * messages (#176); every other kind keeps their defaults.
  *
+ * A link card (#180) is an address of any site (`url`), shown as a card with
+ * a title (`caption_title`, required) and a text (`caption_text`) and the
+ * address's QR; it reuses an image's text columns rather than adding its own.
+ *
  * A page's `card_image` is the Media Library image its card shows in place of
- * the page's own picture (#154), NULL for the page's; only a page takes one.
+ * the page's own picture (#154), NULL for the page's; a link card's is its
+ * only picture, NULL for none. No other kind takes one.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
@@ -62,7 +67,8 @@ final class ContentItems extends TableRepository {
 	public const KIND_PAGE  = 'page';
 	public const KIND_MUSIC = 'music';
 	public const KIND_POST  = 'post';
-	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST );
+	public const KIND_LINK  = 'link';
+	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK );
 
 	public const POST_COUNT_MAX = 10;
 
@@ -346,10 +352,14 @@ final class ContentItems extends TableRepository {
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
 		$posts = self::KIND_POST === $row['kind'];
-		if ( null !== $row['card_image'] && ( self::KIND_PAGE !== $row['kind'] || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
+		$link  = self::KIND_LINK === $row['kind'];
+		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || '' !== $row['caption_title'] || '' !== $row['caption_text'] || 'bottom' !== $row['caption_place'] ) ) {
+		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] ) ) {
+			return self::invalid( 'image_fit' );
+		}
+		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ( '' !== $row['caption_title'] || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
 		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
@@ -360,10 +370,13 @@ final class ContentItems extends TableRepository {
 			if ( null !== $error ) {
 				return $error;
 			}
-		} elseif ( self::KIND_PAGE === $row['kind'] ) {
+		} elseif ( self::KIND_PAGE === $row['kind'] || $link ) {
 			$url = (string) $row['url'];
 			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
 				return self::invalid( 'url' );
+			}
+			if ( $link && '' === trim( (string) $row['caption_title'] ) ) {
+				return self::invalid( 'caption_title' );
 			}
 		} else {
 			if ( '' !== $row['url'] || null === $row['attachment_id'] ) {

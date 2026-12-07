@@ -8,7 +8,7 @@ const path = require.resolve( '../../assets/js/admin-content.js' );
 const { createScreen, screenKind, ruled, size, rules, postFields, canCapture, grab, EVERY_DAY } = require( path );
 
 // The shape of templates/admin/content.php: what the script reads.
-const KINDS = [ 'image', 'video', 'page', 'music', 'post' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
 const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
 const CATEGORIES = [ 3, 9 ].map( ( id ) => `<label><input type="checkbox" name="post_categories" value="${ id }"> C${ id }</label>` ).join( '' );
 const SHOWS = ( defaults ) => [ 1, 2, 4 ].map( ( bit ) => `<label><input type="checkbox" name="post_show" value="${ bit }"${ defaults && 1 === bit ? ' checked' : '' }> S${ bit }</label>` ).join( '' );
@@ -25,6 +25,7 @@ const MARKUP = `
 				<button type="button" data-wc-draft="page">Web page</button>
 				<button type="button" data-wc-draft="latest">The latest posts</button>
 				<button type="button" data-wc-draft="one">One post or page</button>
+				<button type="button" data-wc-draft="link">Link card</button>
 			</div>
 		</div>
 		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
@@ -47,6 +48,10 @@ const MARKUP = `
 		<input type="hidden" name="kind" value="page"><input type="url" name="url">
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
+	<template data-wc-draft-template="link"><li><form data-wc-draft-form>
+		<input type="hidden" name="kind" value="link"><input type="url" name="url"><input type="text" name="caption_title"><input type="text" name="caption_text">
+		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
+	</form></li></template>
 	<template data-wc-draft-template="post"><li><form data-wc-draft-form>
 		<input type="hidden" name="kind" value="post"><input type="hidden" name="source" value="latest">
 		<p data-wc-source="latest">Latest</p><p data-wc-source="one" hidden>One</p>
@@ -66,16 +71,17 @@ const MARKUP = `
 		<button type="button" data-wc-remove>Remove</button>
 		<form data-wc-rules hidden>
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
-			<label data-wc-for="image page post"><input type="number" name="duration"></label>
+			<label data-wc-for="image page post link"><input type="number" name="duration"></label>
+			<fieldset data-wc-for="link"><input type="url" name="link_url"><input type="text" name="link_title"><input type="text" name="link_text"></fieldset>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
 			<fieldset data-wc-for="image">
 				<input type="radio" name="image_fit" value="contain"><input type="radio" name="image_fit" value="cover">
 				<input type="radio" name="caption_place" value="top"><input type="radio" name="caption_place" value="middle"><input type="radio" name="caption_place" value="bottom">
 				<input type="text" name="caption_title"><input type="text" name="caption_text">
 			</fieldset>
-			<fieldset data-wc-for="page" data-wc-picture>
+			<fieldset data-wc-for="page link" data-wc-picture>
 				<input type="hidden" name="card_image" value=""><img src="" alt="" data-wc-picture-preview hidden>
-				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="chosen" hidden>Yours</p>
+				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="link">None</p><p data-wc-picture-label="chosen" hidden>Yours</p>
 				<button type="button" data-wc-picture-choose>Choose an image</button>
 				<button type="button" data-wc-picture-capture hidden>Capture the page</button>
 				<button type="button" data-wc-picture-reset hidden>Use the page's picture</button>
@@ -497,7 +503,7 @@ describe( 'an item', () => {
 
 		expect( image.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="reload"]' ).disabled ).toBe( true );
-		expect( video.querySelector( '[data-wc-for="image page post"]' ).hidden ).toBe( true );
+		expect( video.querySelector( '[data-wc-for="image page post link"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="post_show"]' ).disabled ).toBe( true );
 		expect( page.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( false );
 		expect( video.querySelector( '[name="starts_on"]' ).value ).toBe( '2026-12-01' );
@@ -750,7 +756,7 @@ describe( 'posts', () => {
 		expect( form.querySelector( '[name="post_categories"][value="9"]' ).checked ).toBe( true );
 		expect( form.querySelector( '[name="post_categories"][value="3"]' ).checked ).toBe( false );
 		expect( Array.from( form.querySelectorAll( '[name="post_show"]' ) ).map( ( b ) => b.checked ) ).toEqual( [ true, false, true ] );
-		expect( form.querySelector( '[data-wc-for="image page post"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-for="image page post link"]' ).hidden ).toBe( false );
 
 		form.querySelector( '[name="post_categories"][value="9"]' ).checked = false;
 		form.elements.namedItem( 'post_count' ).value = '10';
@@ -808,6 +814,73 @@ describe( 'wiring', () => {
 		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
 		await flush();
 		expect( q( '[data-wc-none]' ).hidden ).toBe( false );
+	} );
+} );
+
+describe( 'a link card', () => {
+	const LINK = item( 6, 'link', { attachment_id: null, url: 'https://forms.test/s', caption_title: 'Survey', caption_text: 'One minute.', title: 'Survey', bytes: 0, seconds: 15, card: false } );
+
+	it( 'adds a new link card with its address, title and text, and marks the field a refusal names', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await screen.start();
+		q( '[data-wc-draft="link"]' ).click();
+		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
+		expect( form.elements.namedItem( 'kind' ).value ).toBe( 'link' );
+		expect( document.activeElement ).toBe( form.elements.namedItem( 'url' ) );
+		form.elements.namedItem( 'url' ).value = ' https://forms.test/s ';
+		form.elements.namedItem( 'caption_title' ).value = ' Survey ';
+		form.elements.namedItem( 'caption_text' ).value = 'One minute.';
+		fetch.answers.push( () => ( { status: 400, body: { message: 'The value of caption_title is not valid.', data: { column: 'caption_title' } } } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'link', url: 'https://forms.test/s', caption_title: 'Survey', caption_text: 'One minute.' } );
+		expect( form.elements.namedItem( 'caption_title' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+		expect( q( '[data-wc-drafts]' ).contains( form ) ).toBe( true );
+
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		await screen.submitDraft( form );
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
+	} );
+
+	it( 'edits its address, title, text and picture under their own names, with no capture', async () => {
+		const list = [ item( 1, 'image' ), LINK ];
+		const { screen, fetch } = setup( { list } );
+		await screen.start();
+		const row = rows( 'screen' )[ 1 ];
+		expect( row.querySelector( '[data-wc-kind="link"]' ).hidden ).toBe( false );
+		expect( row.querySelector( '[data-wc-title]' ).textContent ).toBe( 'Survey' );
+		const form = row.querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'link_url' ).value ).toBe( 'https://forms.test/s' );
+		expect( form.elements.namedItem( 'link_title' ).value ).toBe( 'Survey' );
+		expect( form.elements.namedItem( 'link_text' ).value ).toBe( 'One minute.' );
+		expect( form.elements.namedItem( 'caption_title' ).disabled ).toBe( true, 'an image\'s text is not its' );
+		expect( form.querySelector( '[data-wc-picture]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-picture-label="link"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-picture-label="page"]' ).hidden ).toBe( true );
+		expect( form.querySelector( '[data-wc-picture-capture]' ).hidden ).toBe( true );
+
+		form.elements.namedItem( 'link_title' ).value = 'Tell us';
+		form.elements.namedItem( 'duration' ).value = '20';
+		fetch.answers.push( () => ( { status: 400, body: { message: 'The value of url is not valid.', data: { column: 'url' } } } ) );
+		await screen.save( LINK, form );
+		expect( fetch.body( 1 ) ).toMatchObject( { url: 'https://forms.test/s', caption_title: 'Tell us', caption_text: 'One minute.', card_image: 0, duration: 20 } );
+		expect( 'reload' in fetch.body( 1 ) ).toBe( false );
+		expect( form.elements.namedItem( 'link_url' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-picture]' ).hidden ).toBe( true, 'an image has no card' );
+	} );
+
+	it( 'shows a chosen picture and removes it', async () => {
+		const linked = Object.assign( {}, LINK, { card_image: 55, card_image_url: 'https://site.test/a-300.jpg' } );
+		const { screen } = setup( { list: [ linked ] } );
+		await screen.start();
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.querySelector( '[data-wc-picture-preview]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-picture-label="link"]' ).hidden ).toBe( true );
+		expect( rules( form, 'link' ).card_image ).toBe( 55 );
+		form.querySelector( '[data-wc-picture-reset]' ).click();
+		expect( form.querySelector( '[data-wc-picture-label="link"]' ).hidden ).toBe( false );
+		expect( rules( form, 'link' ).card_image ).toBe( 0 );
 	} );
 } );
 

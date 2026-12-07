@@ -30,6 +30,9 @@
  * to `content/capture`, which keeps it in the Media Library. Either replaces
  * the picture the page offers once the rules are saved; nothing outside this
  * site is asked to draw the page.
+ *
+ * A link card (#180) takes an address, a title and a text, and the same
+ * picture from the Media Library as a page's card, with no capture.
  */
 ( function ( root ) {
 	'use strict';
@@ -41,6 +44,8 @@
 	var CAPTURE_WIDTH = 1280;
 	var CAPTURE_QUALITY = 0.85;
 	var PICTURE_TYPES = [ 'image/jpeg', 'image/png', 'image/webp' ];
+	// A link card's rules form names its columns apart from an image's (#180).
+	var LINK_FIELDS = { url: 'link_url', caption_title: 'link_title', caption_text: 'link_text' };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -203,7 +208,7 @@
 			weekdays: weekdays || EVERY_DAY,
 			panels: panels.join( ',' ),
 		};
-		if ( 'image' === kind || 'page' === kind || 'post' === kind ) {
+		if ( 'image' === kind || 'page' === kind || 'post' === kind || 'link' === kind ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
 		if ( 'image' === kind ) {
@@ -216,6 +221,14 @@
 		if ( 'page' === kind ) {
 			data.reload = Number( value( 'reload' ) ) || 0;
 			// 0 is the page's own picture (#154).
+			data.card_image = Number( value( 'card_image' ) ) || 0;
+		}
+		if ( 'link' === kind ) {
+			// A link card's fields carry their own names in the rules form,
+			// apart from an image's text (#180); 0 is no picture.
+			data.url = value( 'link_url' );
+			data.caption_title = value( 'link_title' );
+			data.caption_text = value( 'link_text' );
 			data.card_image = Number( value( 'card_image' ) ) || 0;
 		}
 		if ( 'post' === kind ) {
@@ -318,6 +331,10 @@
 			var column = answer.data && answer.data.data ? answer.data.data.column : '';
 			if ( form && column ) {
 				var field = form.elements.namedItem( column );
+				if ( ! field || field.disabled ) {
+					// A link card's rules name its columns apart (#180).
+					field = form.elements.namedItem( LINK_FIELDS[ column ] || column );
+				}
 				if ( field && field.setAttribute ) {
 					field.setAttribute( 'aria-invalid', 'true' );
 					field.focus();
@@ -453,7 +470,8 @@
 			choose.addEventListener( 'click', function () {
 				choosePicture( form, choose );
 			} );
-			capture.hidden = ! canCapture( win );
+			// Only a page has something to capture.
+			capture.hidden = ! canCapture( win ) || 'page' !== item.kind;
 			capture.addEventListener( 'click', function () {
 				capturePicture( item, form );
 			} );
@@ -487,6 +505,7 @@
 		}
 
 		function fillRules( form, item ) {
+			form.setAttribute( 'data-wc-item-kind', item.kind );
 			form.querySelectorAll( '[data-wc-for]' ).forEach( function ( el ) {
 				var shown = el.getAttribute( 'data-wc-for' ).split( ' ' ).indexOf( item.kind ) !== -1;
 				el.hidden = ! shown;
@@ -513,7 +532,12 @@
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
 			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
-			if ( 'page' === item.kind ) {
+			if ( 'link' === item.kind ) {
+				set( 'link_url', item.url );
+				set( 'link_title', item.caption_title );
+				set( 'link_text', item.caption_text );
+			}
+			if ( 'page' === item.kind || 'link' === item.kind ) {
 				picture( form, item.card_image || 0, item.card_image_url || '' );
 			}
 			if ( 'post' === item.kind ) {
@@ -572,8 +596,10 @@
 			var preview = form.querySelector( '[data-wc-picture-preview]' );
 			preview.hidden = ! ( chosen && url );
 			preview.src = chosen && url ? url : '';
+			var kind = form.getAttribute( 'data-wc-item-kind' ) || 'page';
 			form.querySelectorAll( '[data-wc-picture-label]' ).forEach( function ( el ) {
-				el.hidden = ( 'chosen' === el.getAttribute( 'data-wc-picture-label' ) ) !== chosen;
+				var label = el.getAttribute( 'data-wc-picture-label' );
+				el.hidden = 'chosen' === label ? ! chosen : chosen || label !== kind;
 			} );
 			form.querySelector( '[data-wc-picture-reset]' ).hidden = ! chosen;
 		}
@@ -884,11 +910,12 @@
 		/**
 		 * Put a new item at the end of the screen list, open with its fields.
 		 *
-		 * @param {string} type `page`, `latest` or `one`.
+		 * @param {string} type `page`, `link`, `latest` or `one`.
 		 * @return {?Element} The new item's form.
 		 */
 		function draft( type ) {
-			var template = q( 'template[data-wc-draft-template="' + ( 'page' === type ? 'page' : 'post' ) + '"]' );
+			var posts = 'latest' === type || 'one' === type;
+			var template = q( 'template[data-wc-draft-template="' + ( posts ? 'post' : type ) + '"]' );
 			if ( ! template ) {
 				return null;
 			}
@@ -900,7 +927,7 @@
 			place.replaceChildren( li );
 			empty();
 			li.querySelector( '[data-wc-draft-cancel]' ).addEventListener( 'click', cancel );
-			if ( 'page' !== type ) {
+			if ( posts ) {
 				form.elements.namedItem( 'source' ).value = type;
 				var timer = null;
 				form.querySelector( '[data-wc-post-search]' ).addEventListener( 'input', function ( event ) {
@@ -932,11 +959,19 @@
 		function submitDraft( form ) {
 			var kind = form.elements.namedItem( 'kind' ).value;
 			var sent;
-			if ( 'page' === kind ) {
+			var field = function ( name ) {
+				return String( form.elements.namedItem( name ).value ).trim();
+			};
+			if ( 'page' === kind || 'link' === kind ) {
 				form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
 					el.removeAttribute( 'aria-invalid' );
 				} );
-				sent = add( [ { kind: 'page', url: String( form.elements.namedItem( 'url' ).value ).trim() } ], form );
+				var body = { kind: kind, url: field( 'url' ) };
+				if ( 'link' === kind ) {
+					body.caption_title = field( 'caption_title' );
+					body.caption_text = field( 'caption_text' );
+				}
+				sent = add( [ body ], form );
 			} else {
 				sent = addPosts( form );
 			}

@@ -476,6 +476,101 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( get_the_title( $this->image ) . ' — Enrolment', $data['title'] );
 	}
 
+	public function test_a_link_card_plays_its_text_and_the_qr_of_its_address(): void {
+		$device = (array) Devices::find( $this->panel );
+		$card   = $this->item(
+			array(
+				'kind'          => ContentItems::KIND_LINK,
+				'url'           => 'https://forms.example.org/survey?id=7',
+				'caption_title' => 'How was <i>your</i> visit?',
+				'caption_text'  => 'Two questions, one minute.',
+			)
+		);
+		$entry  = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( $card, $entry['id'] );
+		self::assertSame( 'post', $entry['kind'], 'Played like a post\'s card, so the panel needs nothing new.' );
+		self::assertSame( 0, $entry['post'] );
+		self::assertSame( '', $entry['url'], 'No picture: a card of text alone.' );
+		self::assertSame( 0, $entry['bytes'] );
+		self::assertArrayNotHasKey( 'sources', $entry );
+		self::assertSame( Media::POST_SECONDS, $entry['seconds'] );
+		self::assertSame(
+			array(
+				'title'    => 'How was your visit?',
+				'excerpt'  => 'Two questions, one minute.',
+				'date'     => null,
+				'category' => null,
+				'link'     => 'https://forms.example.org/survey?id=7',
+				'address'  => 'forms.example.org/survey?id=7',
+			),
+			$entry['card']
+		);
+
+		ContentItems::update( $card, array( 'card_image' => $this->image, 'caption_text' => '' ) );
+		$pictured = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertNotSame( '', $pictured['url'] );
+		self::assertNotEmpty( $pictured['sources'] );
+		self::assertNull( $pictured['card']['excerpt'], 'No text, no excerpt.' );
+		self::assertNotSame( $entry['version'], $pictured['version'], 'Another picture or text is shown anew.' );
+
+		$refusals = array(
+			'url'           => array(
+				array( 'caption_title' => 'Survey' ),
+				array( 'caption_title' => 'Survey', 'url' => 'ftp://example.org/' ),
+				array( 'caption_title' => 'Survey', 'url' => 'https://example.org/', 'attachment_id' => $this->image ),
+			),
+			'caption_title' => array(
+				array( 'url' => 'https://example.org/' ),
+				array( 'url' => 'https://example.org/', 'caption_title' => '   ' ),
+			),
+			'image_fit'     => array(
+				array( 'url' => 'https://example.org/', 'caption_title' => 'Survey', 'image_fit' => 'cover' ),
+				array( 'url' => 'https://example.org/', 'caption_title' => 'Survey', 'caption_place' => 'top' ),
+			),
+			'card_image'    => array(
+				array( 'url' => 'https://example.org/', 'caption_title' => 'Survey', 'card_image' => $this->video ),
+			),
+		);
+		foreach ( $refusals as $column => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_LINK ) + $case );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+		$picture = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => 'image', 'attachment_id' => $this->image, 'card_image' => $this->image ) );
+		self::assertWPError( $picture, 'An image takes no card picture.' );
+	}
+
+	public function test_a_manager_adds_a_link_card_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id'   => $this->location,
+				'kind'          => 'link',
+				'url'           => 'https://example.org/wifi',
+				'caption_title' => 'Free Wi-Fi',
+				'caption_text'  => 'Scan to join.',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( 'Free Wi-Fi', $data['title'], 'The list names it by its title.' );
+		self::assertSame( Media::POST_SECONDS, $data['seconds'] );
+		self::assertFalse( $data['card'], 'Not a page shown as a card.' );
+
+		$changed = $this->call( 'POST', '/content/' . $data['id'], array( 'url' => 'https://example.org/wifi-guest', 'caption_title' => 'Guest Wi-Fi', 'card_image' => $this->image ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 'Guest Wi-Fi', $changed->get_data()['title'] );
+		self::assertNotSame( '', $changed->get_data()['card_image_url'] );
+
+		$empty = $this->call( 'POST', '/content/' . $data['id'], array( 'caption_title' => '' ) );
+		self::assertSame( 400, $empty->get_status() );
+		self::assertSame( 'caption_title', $empty->get_data()['data']['column'] ?? '' );
+	}
+
 	public function test_the_panel_route_answers_its_manifest_and_304(): void {
 		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		$first = $this->manifest( $this->token );
