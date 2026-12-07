@@ -236,6 +236,48 @@
 		return [];
 	}
 
+	/**
+	 * The key of a screen entry: a posts item is one entry per post.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {string} The key.
+	 */
+	function entryKey( entry ) {
+		return entry.id + ':' + ( entry.post || 0 );
+	}
+
+	/**
+	 * The next entry of a shuffled round (#192). Nothing plays twice before
+	 * every entry that can play now has played once; a new round never opens
+	 * with the entry that closed the last one, unless it is the only one.
+	 *
+	 * @param {Object[]}    list   The entries that can play now.
+	 * @param {string[]}    round  The keys played in this round.
+	 * @param {Object|null} last   The entry shown last.
+	 * @param {Function}    random A number in [0, 1).
+	 * @return {{entry: Object, round: string[], index: number}} The entry,
+	 *     the round with it, and its place in the round for the dots.
+	 */
+	function draw( list, round, last, random ) {
+		var keys = list.map( entryKey );
+		var played = round.filter( function ( key ) {
+			return keys.indexOf( key ) >= 0;
+		} );
+		var left = list.filter( function ( entry ) {
+			return played.indexOf( entryKey( entry ) ) < 0;
+		} );
+		if ( 0 === left.length ) {
+			played = [];
+			left = list.filter( function ( entry ) {
+				return list.length < 2 || ! last || entryKey( entry ) !== entryKey( last );
+			} );
+		}
+		var at = Math.min( left.length - 1, Math.floor( Math.max( 0, Number( random() ) || 0 ) * left.length ) );
+		var entry = left[ at ];
+		played = played.concat( [ entryKey( entry ) ] );
+		return { entry: entry, round: played, index: played.length - 1 };
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
@@ -259,6 +301,8 @@
 		var dots = { media: true, posts: true };
 		var naming = { title: true, artist: true, album: false };
 		var rotation = { index: 0, count: 0 };
+		var round = [];
+		var random = 'function' === typeof env.random ? env.random : Math.random;
 		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
 		var audio = null;
 		var track = null;
@@ -549,6 +593,14 @@
 				idle();
 				return;
 			}
+			if ( 'random' === manifest.order ) {
+				var drawn = draw( list, round, shown, random );
+				round = drawn.round;
+				rotation = { index: drawn.index, count: list.length };
+				show( drawn.entry );
+				return;
+			}
+			round = [];
 			// A posts item is one entry per post, which share the item's id.
 			var at = shown ? list.findIndex( function ( entry ) {
 				return entry.id === shown.id && ( entry.post || 0 ) === ( shown.post || 0 );
@@ -1221,6 +1273,7 @@
 			running = false;
 			held = false;
 			voiced = false;
+			round = [];
 			stopMusic();
 			idle();
 			Object.keys( timers ).forEach( clear );
@@ -1267,6 +1320,7 @@
 		keyOf: keyOf,
 		inWindow: inWindow,
 		byRule: byRule,
+		draw: draw,
 		pick: pick,
 		fit: fit,
 		files: files,

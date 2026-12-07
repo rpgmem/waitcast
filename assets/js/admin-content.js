@@ -1051,7 +1051,42 @@
 		function choose( id ) {
 			location = id;
 			error( '' );
+			var order = q( '[data-wc-play-order]' );
+			if ( order ) {
+				order.value = 'random' === here().order ? 'random' : 'sequential';
+			}
 			return load();
+		}
+
+		/**
+		 * The chosen location's entry of the page's data.
+		 *
+		 * @return {Object} The location, or an empty object.
+		 */
+		function here() {
+			return ( config.locations || [] ).find( function ( entry ) {
+				return entry.id === location;
+			} ) || {};
+		}
+
+		/**
+		 * Save how the location's screen list plays (#192); a refusal puts the
+		 * stored value back.
+		 *
+		 * @param {string} value `sequential` or `random`.
+		 * @return {Promise<void>} Settles when saved.
+		 */
+		function playOrder( value ) {
+			var entry = here();
+			var order = q( '[data-wc-play-order]' );
+			error( '' );
+			return api( 'content/play-order', { method: 'POST', body: { location_id: location, play_order: value } } ).then( function ( answer ) {
+				if ( refused( answer, null ) ) {
+					order.value = 'random' === entry.order ? 'random' : 'sequential';
+					return;
+				}
+				entry.order = value;
+			} );
 		}
 
 		/**
@@ -1081,6 +1116,12 @@
 			select.addEventListener( 'change', function () {
 				choose( Number( select.value ) );
 			} );
+			var order = q( '[data-wc-play-order]' );
+			if ( order ) {
+				order.addEventListener( 'change', function () {
+					playOrder( order.value );
+				} );
+			}
 			rootEl.querySelectorAll( '[data-wc-add]' ).forEach( function ( button ) {
 				button.addEventListener( 'click', function () {
 					menu( false );
@@ -1115,6 +1156,7 @@
 		return {
 			start: start,
 			choose: choose,
+			playOrder: playOrder,
 			load: load,
 			add: add,
 			move: move,

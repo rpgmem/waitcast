@@ -32,6 +32,7 @@ const MARKUP = `
 		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
 		<button type="button" data-wc-add="music" data-wc-frame-title="Music" data-wc-frame-button="Add music">Add music</button>
 		<div data-wc-location-field><select data-wc-location></select></div>
+		<select data-wc-play-order><option value="sequential">In order</option><option value="random">Shuffled</option></select>
 		<p data-wc-usage> {{used}} of {{limit}} </p>
 		<div><span data-wc-meter></span></div>
 		<div data-wc-over hidden></div>
@@ -309,6 +310,32 @@ describe( 'the screen', () => {
 		await flush();
 		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2' );
 		expect( screen.state().location ).toBe( 2 );
+	} );
+
+	it( 'shows and saves each location\'s play order, putting it back when refused (#192)', async () => {
+		const locations = [ { id: 1, name: 'Reception', order: 'random', panels: [] }, { id: 2, name: 'Library', order: 'sequential', panels: [] } ];
+		const { screen, fetch } = setup( { config: { locations } } );
+		await screen.start();
+		const order = q( '[data-wc-play-order]' );
+		expect( order.value ).toBe( 'random' );
+
+		fetch.answers.push( () => ( { status: 200, body: { play_order: 'sequential' } } ) );
+		order.value = 'sequential';
+		order.dispatchEvent( new Event( 'change' ) );
+		await flush();
+		const sent = fetch.mock.calls.length - 1;
+		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/play-order' );
+		expect( fetch.body( sent ) ).toEqual( { location_id: 1, play_order: 'sequential' } );
+		expect( locations[ 0 ].order ).toBe( 'sequential' );
+
+		await screen.choose( 2 );
+		expect( order.value ).toBe( 'sequential' );
+		fetch.answers.push( () => ( { status: 400, body: { code: 'rest_invalid_param', message: 'Refused.' } } ) );
+		order.value = 'random';
+		await screen.playOrder( 'random' );
+		expect( order.value ).toBe( 'sequential' );
+		expect( locations[ 1 ].order ).toBe( 'sequential' );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Refused.' );
 	} );
 
 	it( 'shows the site\'s message when the list cannot be read', async () => {

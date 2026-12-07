@@ -16,6 +16,7 @@ declare(strict_types=1);
 use WaitCast\Content\Media;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
+use WaitCast\Model\Locations;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -93,6 +94,14 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<span><?php esc_html_e( 'On screen', 'waitcast' ); ?></span>
 				</h2>
 				<p class="description"><?php esc_html_e( 'Images, videos, web pages and posts play in this order on every panel of the location, every day, all day. Open an item\'s rules to narrow it by date, weekday, time or panel.', 'waitcast' ); ?></p>
+				<div class="wc-admin-field wc-content-order">
+					<label for="waitcast-content-order"><?php esc_html_e( 'Play order', 'waitcast' ); ?></label>
+					<select id="waitcast-content-order" data-wc-play-order>
+						<option value="<?php echo esc_attr( Locations::ORDER_SEQUENTIAL ); ?>"><?php esc_html_e( 'In order', 'waitcast' ); ?></option>
+						<option value="<?php echo esc_attr( Locations::ORDER_RANDOM ); ?>"><?php esc_html_e( 'Shuffled', 'waitcast' ); ?></option>
+					</select>
+					<p class="description"><?php esc_html_e( 'Shuffled draws the list anew each round: nothing plays twice before every item that can play has played once. The music keeps its own order.', 'waitcast' ); ?></p>
+				</div>
 				<ol class="wc-content-list" data-wc-list="screen"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="screen"><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>

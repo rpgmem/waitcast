@@ -20,15 +20,35 @@ final class Locations extends TableRepository {
 
 	protected const TABLE = Schema::LOCATIONS;
 
+	/**
+	 * The screen list plays in its `position` order.
+	 */
+	public const ORDER_SEQUENTIAL = 'sequential';
+
+	/**
+	 * The screen list is drawn anew each round (#192).
+	 */
+	public const ORDER_RANDOM = 'random';
+
+	/**
+	 * The play orders of a location's screen list.
+	 */
+	public const ORDERS = array( self::ORDER_SEQUENTIAL, self::ORDER_RANDOM );
+
 	protected const COLUMNS = array(
-		'name'   => array(
+		'name'       => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'active' => array(
+		'active'     => array(
 			'type'    => 'bool',
 			'default' => true,
+		),
+		'play_order' => array(
+			'type'    => 'enum',
+			'values'  => self::ORDERS,
+			'default' => self::ORDER_SEQUENTIAL,
 		),
 	);
 
