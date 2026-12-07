@@ -167,6 +167,21 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertFalse( (bool) $service['active'] );
 	}
 
+	public function test_a_service_s_wait_target_saves_and_a_form_without_it_keeps_it(): void {
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'wait_target' => '20' ) ) ) ) );
+		self::assertSame( 20, Services::find( $this->service )['wait_target'] ?? null );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow() ) ) );
+		self::assertSame( 20, Services::find( $this->service )['wait_target'] ?? null, 'A form printed before the column keeps the stored target.' );
+
+		self::assertNull( $this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'wait_target' => '999' ) ) ) ) ) );
+		self::assertSame( 20, Services::find( $this->service )['wait_target'] ?? null );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( '[wait_target]', $html );
+		self::assertStringContainsString( 'value="999"', $html, 'A refused target keeps what was typed.' );
+		self::assertStringContainsString( 'now 15 minutes', $html, 'The tab names the global target 0 follows.' );
+	}
+
 	public function test_a_refused_row_keeps_what_was_typed_and_the_valid_rows_save(): void {
 		$other = (int) Locations::insert( array( 'name' => 'Elsewhere' ) );
 		$alien = (int) Queues::insert(

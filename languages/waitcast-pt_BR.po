@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 11:00+0000\n"
+"POT-Creation-Date: 2026-12-07 11:40+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -81,7 +81,7 @@ msgstr "Escolha um emissor ou um painel."
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:266 src/admin/location-structure.php:224
+#: src/admin/devices-page.php:266 src/admin/location-structure.php:225
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
@@ -203,44 +203,44 @@ msgid "You do not have permission to read the WaitCast documentation."
 msgstr "Você não tem permissão para ler a documentação do WaitCast."
 
 #. translators: %s: a stored link to a booking calendar, such as "ffc:12".
-#: src/admin/location-structure.php:208
+#: src/admin/location-structure.php:209
 #, php-format
 msgid "No longer offered (%s)"
 msgstr "Não oferecido mais (%s)"
 
-#: src/admin/location-structure.php:223
+#: src/admin/location-structure.php:224
 msgid "Give it a name, up to 100 characters."
 msgstr "Dê um nome, com até 100 caracteres."
 
-#: src/admin/location-structure.php:225
+#: src/admin/location-structure.php:226
 msgid "Use a whole number from 1 to 20."
 msgstr "Use um número inteiro de 1 a 20."
 
-#: src/admin/location-structure.php:226
+#: src/admin/location-structure.php:227
 msgid "Use a whole number from 0 to 65535."
 msgstr "Use um número inteiro de 0 a 65535."
 
-#: src/admin/location-structure.php:227
+#: src/admin/location-structure.php:228
 msgid "Use one to three letters, A to Z."
 msgstr "Use de uma a três letras, de A a Z."
 
-#: src/admin/location-structure.php:228
+#: src/admin/location-structure.php:229
 msgid "Choose one of this location's queues."
 msgstr "Escolha uma das filas deste local."
 
-#: src/admin/location-structure.php:229
+#: src/admin/location-structure.php:230
 msgid "Choose one of this location's services."
 msgstr "Escolha um dos serviços deste local."
 
-#: src/admin/location-structure.php:230 src/admin/location-structure.php:283
+#: src/admin/location-structure.php:231 src/admin/location-structure.php:288
 msgid "Choose one of the listed calendars."
 msgstr "Escolha um dos calendários da lista."
 
-#: src/admin/location-structure.php:231 src/admin/panel-settings.php:189
+#: src/admin/location-structure.php:232 src/admin/panel-settings.php:189
 msgid "Choose one of the options."
 msgstr "Escolha uma das opções."
 
-#: src/admin/location-structure.php:408
+#: src/admin/location-structure.php:413
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
@@ -369,8 +369,8 @@ msgid "Operation"
 msgstr "Operação"
 
 #: src/admin/menu.php:93 src/admin/reports-page.php:106
-#: src/privacy/personal-data.php:105 templates/admin/location/queues.php:108
-#: templates/admin/location/queues.php:128 templates/admin/reports.php:80
+#: src/privacy/personal-data.php:105 templates/admin/location/queues.php:117
+#: templates/admin/location/queues.php:138 templates/admin/reports.php:80
 #: templates/admin/reports.php:98 templates/admin/reports.php:143
 #: templates/admin/tickets.php:73 templates/admin/tickets.php:133
 #: templates/console.php:160
@@ -400,16 +400,16 @@ msgstr "Aparelhos"
 msgid "General"
 msgstr "Geral"
 
-#: src/admin/menu.php:172 templates/admin/settings.php:175
+#: src/admin/menu.php:172 templates/admin/settings.php:191
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
 #: src/admin/menu.php:179 templates/admin/content.php:713
-#: templates/admin/panel-messages.php:62 templates/admin/settings.php:212
+#: templates/admin/panel-messages.php:62 templates/admin/settings.php:228
 msgid "Panels"
 msgstr "Painéis"
 
-#: src/admin/menu.php:186 templates/admin/settings.php:282
+#: src/admin/menu.php:186 templates/admin/settings.php:298
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
@@ -1085,11 +1085,11 @@ msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 msgid "Tickets still wait in this queue today. Delete it once they are called."
 msgstr "Ainda há senhas aguardando nesta fila hoje. Exclua-a depois que forem chamadas."
 
-#: src/model/services.php:83
+#: src/model/services.php:91
 msgid "A desk serves only this service. Change that desk first, or switch the service off."
 msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou desligue o serviço."
 
-#: src/model/services.php:86
+#: src/model/services.php:94
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
@@ -1194,9 +1194,9 @@ msgstr "Atendimento prioritário"
 
 #: src/privacy/personal-data.php:107 templates/admin/content.php:514
 #: templates/admin/devices.php:270 templates/admin/location.php:102
-#: templates/admin/location/queues.php:75
-#: templates/admin/location/queues.php:198
-#: templates/admin/location/queues.php:221 templates/admin/locations.php:183
+#: templates/admin/location/queues.php:84
+#: templates/admin/location/queues.php:209
+#: templates/admin/location/queues.php:232 templates/admin/locations.php:183
 #: templates/admin/tickets.php:132
 msgid "Name"
 msgstr "Nome"
@@ -1424,23 +1424,23 @@ msgstr "Esta senha não pode mais ser acompanhada. Uma senha é acompanhada no d
 msgid "This device is not an issuer."
 msgstr "Este aparelho não é um emissor."
 
-#: src/settings.php:111
+#: src/settings.php:121
 msgid "Break"
 msgstr "Intervalo"
 
-#: src/settings.php:115
+#: src/settings.php:125
 msgid "Lunch"
 msgstr "Almoço"
 
-#: src/settings.php:119
+#: src/settings.php:129
 msgid "Meeting"
 msgstr "Reunião"
 
-#: src/settings.php:123
+#: src/settings.php:133
 msgid "Training"
 msgstr "Treinamento"
 
-#: src/settings.php:127
+#: src/settings.php:137
 msgid "Other"
 msgstr "Outro"
 
@@ -1452,7 +1452,7 @@ msgstr "A verificação de integridade do pacote de atualização (SHA-256) falh
 msgid "Copied"
 msgstr "Copiado"
 
-#: templates/admin/console.php:36 templates/admin/settings.php:302
+#: templates/admin/console.php:36 templates/admin/settings.php:318
 msgid "Copy"
 msgstr "Copiar"
 
@@ -2098,7 +2098,7 @@ msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
 #: templates/admin/content.php:681 templates/admin/settings.php:143
-#: templates/admin/settings.php:269
+#: templates/admin/settings.php:285
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
@@ -2519,9 +2519,9 @@ msgid "Calls from"
 msgstr "Chama de"
 
 #: templates/admin/location/desks.php:70 templates/admin/location/desks.php:108
-#: templates/admin/location/queues.php:91
-#: templates/admin/location/queues.php:115
-#: templates/admin/location/queues.php:148
+#: templates/admin/location/queues.php:100
+#: templates/admin/location/queues.php:125
+#: templates/admin/location/queues.php:159
 msgid "Order"
 msgstr "Ordem"
 
@@ -2554,7 +2554,7 @@ msgid "%1$s on a pause: %2$s, since %3$s"
 msgstr "%1$s em pausa: %2$s, desde %3$s"
 
 #: templates/admin/location/desks.php:131
-#: templates/admin/location/queues.php:153 templates/device.php:55
+#: templates/admin/location/queues.php:164 templates/device.php:55
 #: templates/issuer.php:105
 msgid "Delete"
 msgstr "Apagar"
@@ -2575,93 +2575,104 @@ msgstr "Guichê 1"
 msgid "Add desk"
 msgstr "Adicionar guichê"
 
-#: templates/admin/location/queues.php:42
+#: templates/admin/location/queues.php:43
 msgid "Priority first, always"
 msgstr "Prioridade primeiro, sempre"
 
-#: templates/admin/location/queues.php:43
+#: templates/admin/location/queues.php:44
 msgid "One priority after a number of general calls"
 msgstr "Uma prioritária a cada tantas chamadas gerais"
 
-#: templates/admin/location/queues.php:54
+#: templates/admin/location/queues.php:55
 msgid "This location has no queue. Add one below; a service waits in a queue."
 msgstr "Este local não tem fila. Adicione uma abaixo; um serviço aguarda numa fila."
 
+#. translators: %d: the global wait target, in minutes.
+#: templates/admin/location/queues.php:61
+#, php-format
+msgid "A service's wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes."
+msgstr "A meta de espera de um serviço é quantos minutos uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios; 0 segue a meta das Configurações, hoje %d minutos."
+
 #. translators: %s: the queue's name.
-#: templates/admin/location/queues.php:69
+#: templates/admin/location/queues.php:78
 #, php-format
 msgid "Queue: %s"
 msgstr "Fila: %s"
 
-#: templates/admin/location/queues.php:79
+#: templates/admin/location/queues.php:88
 msgid "Priority tickets"
 msgstr "Senhas prioritárias"
 
-#: templates/admin/location/queues.php:87
+#: templates/admin/location/queues.php:96
 msgid "General calls between priorities"
 msgstr "Chamadas gerais entre prioritárias"
 
-#: templates/admin/location/queues.php:96
+#: templates/admin/location/queues.php:105
 msgid "Delete queue"
 msgstr "Excluir fila"
 
-#: templates/admin/location/queues.php:102
+#: templates/admin/location/queues.php:111
 msgid "No service waits in this queue yet."
 msgstr "Nenhum serviço aguarda nesta fila ainda."
 
-#: templates/admin/location/queues.php:109
-#: templates/admin/location/queues.php:129
-#: templates/admin/location/queues.php:233
+#: templates/admin/location/queues.php:118
+#: templates/admin/location/queues.php:139
+#: templates/admin/location/queues.php:244
 msgid "General prefix"
 msgstr "Prefixo geral"
 
-#: templates/admin/location/queues.php:110
-#: templates/admin/location/queues.php:130
-#: templates/admin/location/queues.php:237
+#: templates/admin/location/queues.php:119
+#: templates/admin/location/queues.php:140
+#: templates/admin/location/queues.php:248
 msgid "Priority prefix"
 msgstr "Prefixo prioritário"
 
-#: templates/admin/location/queues.php:111
-#: templates/admin/location/queues.php:132
-#: templates/admin/location/queues.php:225 templates/console.php:182
+#: templates/admin/location/queues.php:120
+#: templates/admin/location/queues.php:142
+#: templates/admin/location/queues.php:236 templates/console.php:182
 msgid "Queue"
 msgstr "Fila"
 
-#: templates/admin/location/queues.php:113
-#: templates/admin/location/queues.php:140
+#: templates/admin/location/queues.php:122
+#: templates/admin/location/queues.php:150
 msgid "Booking calendar"
 msgstr "Calendário de agendamento"
 
-#: templates/admin/location/queues.php:116
-#: templates/admin/location/queues.php:149 templates/admin/settings.php:66
+#: templates/admin/location/queues.php:124
+#: templates/admin/location/queues.php:158 templates/admin/settings.php:177
+msgid "Wait target (minutes)"
+msgstr "Meta de espera (minutos)"
+
+#: templates/admin/location/queues.php:126
+#: templates/admin/location/queues.php:160 templates/admin/settings.php:66
 msgid "On"
 msgstr "Ligado"
 
-#: templates/admin/location/queues.php:141
+#: templates/admin/location/queues.php:151
 msgid "None"
 msgstr "Nenhum"
 
-#: templates/admin/location/queues.php:193
+#: templates/admin/location/queues.php:204
 msgid "Add a queue"
 msgstr "Adicionar uma fila"
 
-#: templates/admin/location/queues.php:195
+#: templates/admin/location/queues.php:206
 msgid "A queue is a line of its own: a desk calls from the queues it serves. Most receptions need one."
 msgstr "Uma fila é uma linha própria: o guichê chama das filas que atende. A maioria dos atendimentos precisa de uma só."
 
-#: templates/admin/location/queues.php:203
+#: templates/admin/location/queues.php:214
 msgid "Add queue"
 msgstr "Adicionar fila"
 
-#: templates/admin/location/queues.php:216
+#: templates/admin/location/queues.php:227
 msgid "Add a service"
 msgstr "Adicionar um serviço"
 
-#: templates/admin/location/queues.php:218
+#: templates/admin/location/queues.php:229
 msgid "What a person chooses on the issuer. Its tickets are numbered by prefix: A001 for general, P001 for priority."
 msgstr "O que a pessoa escolhe no emissor. As senhas são numeradas pelo prefixo: A001 para geral, P001 para prioritária."
 
-#: templates/admin/location/queues.php:242
+#: templates/admin/location/queues.php:253
 msgid "Add service"
 msgstr "Adicionar serviço"
 
@@ -3064,11 +3075,11 @@ msgstr "O logotipo do tema ou, na falta dele, o ícone do site."
 msgid "No image chosen yet: panels and issuers keep the site's logo."
 msgstr "Nenhuma imagem escolhida ainda: painéis e emissores mantêm o logotipo do site."
 
-#: templates/admin/settings.php:136 templates/admin/settings.php:262
+#: templates/admin/settings.php:136 templates/admin/settings.php:278
 msgid "An image from the Media Library"
 msgstr "Uma imagem da Biblioteca de Mídia"
 
-#: templates/admin/settings.php:141 templates/admin/settings.php:267
+#: templates/admin/settings.php:141 templates/admin/settings.php:283
 msgid "Use this image"
 msgstr "Usar esta imagem"
 
@@ -3090,133 +3101,143 @@ msgstr "Motivos que o operador escolhe em Pausar"
 msgid "One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name."
 msgstr "Um por linha, na ordem em que o Controle os mostra; no máximo %1$d, de até %2$d caracteres cada. Cada pausa guarda o motivo como estava escrito, então renomear uma linha mantém as pausas anteriores com o nome antigo."
 
-#: templates/admin/settings.php:178
+#: templates/admin/settings.php:174
+msgid "Wait target"
+msgstr "Meta de espera"
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:182
+#, php-format
+msgid "A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location's Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d."
+msgstr "Uma senha chamada até este tempo depois de emitida conta como dentro da meta nos relatórios. Um serviço pode ter a sua na aba Filas e serviços do seu local. Um dia é contado com a meta em vigor quando a rotina diária o fecha. De %1$d a %2$d."
+
+#: templates/admin/settings.php:194
 msgid "Device health interval (seconds)"
 msgstr "Intervalo de saúde dos aparelhos (segundos)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:183
+#: templates/admin/settings.php:199
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr "De quanto em quanto tempo o \"visto por último\" de um aparelho é gravado. Um aparelho conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
-#: templates/admin/settings.php:188
+#: templates/admin/settings.php:204
 msgid "Tickets per minute per issuer"
 msgstr "Senhas por minuto por emissor"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:193
+#: templates/admin/settings.php:209
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:198
+#: templates/admin/settings.php:214
 msgid "Revoke a device not seen for (days)"
 msgstr "Revogar um aparelho sem contato há (dias)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:203
+#: templates/admin/settings.php:219
 #, php-format
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr "A rotina diária revoga um emissor ou painel que não se comunica com o site há esse número de dias, como se um gestor o tivesse revogado: um aparelho perdido ou furtado que foi desligado deixa de funcionar sem que ninguém precise lembrar. Pareá-lo de novo exige um novo código. Aumente o valor antes de um fechamento longo, como as férias escolares. De %1$d a %2$d."
 
-#: templates/admin/settings.php:218
+#: templates/admin/settings.php:234
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
-#: templates/admin/settings.php:220
+#: templates/admin/settings.php:236
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:226
+#: templates/admin/settings.php:242
 msgid "Panel voice"
 msgstr "Voz do painel"
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:231
+#: templates/admin/settings.php:247
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
 
-#: templates/admin/settings.php:235
+#: templates/admin/settings.php:251
 msgid "A call with a desk"
 msgstr "Chamada com guichê"
 
-#: templates/admin/settings.php:239
+#: templates/admin/settings.php:255
 msgid "A call without a desk"
 msgstr "Chamada sem guichê"
 
-#: templates/admin/settings.php:243
+#: templates/admin/settings.php:259
 msgid "Chime (address of an audio file)"
 msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
-#: templates/admin/settings.php:245
+#: templates/admin/settings.php:261
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
-#: templates/admin/settings.php:255 templates/admin/settings.php:267
+#: templates/admin/settings.php:271 templates/admin/settings.php:283
 msgid "Default post image"
 msgstr "Imagem padrão dos posts"
 
-#: templates/admin/settings.php:257
+#: templates/admin/settings.php:273
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr "Um post sem imagem destacada mostra esta imagem no painel. Escolha uma na Biblioteca de Mídia ou mantenha a imagem do plugin."
 
-#: templates/admin/settings.php:261
+#: templates/admin/settings.php:277
 msgid "The built-in image"
 msgstr "A imagem do plugin"
 
-#: templates/admin/settings.php:273
+#: templates/admin/settings.php:289
 msgid "Use the built-in image"
 msgstr "Usar a imagem do plugin"
 
-#: templates/admin/settings.php:276
+#: templates/admin/settings.php:292
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr "Um JPG, PNG ou WebP. A mudança chega aos painéis quando você salva."
 
-#: templates/admin/settings.php:295
+#: templates/admin/settings.php:311
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:296
+#: templates/admin/settings.php:312
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:297
+#: templates/admin/settings.php:313
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:306
+#: templates/admin/settings.php:322
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:311
+#: templates/admin/settings.php:327
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:316
+#: templates/admin/settings.php:332
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:322
+#: templates/admin/settings.php:338
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:328
+#: templates/admin/settings.php:344
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:332
+#: templates/admin/settings.php:348
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:345
+#: templates/admin/settings.php:361
 msgid "Save settings"
 msgstr "Salvar configurações"
 
@@ -3681,10 +3702,14 @@ msgid "A queue groups services and decides how priority tickets are ordered agai
 msgstr "Uma fila agrupa serviços e decide como as senhas prioritárias se ordenam diante das gerais: sempre primeiro, ou uma a cada tantas gerais. Um serviço é aquilo que a pessoa veio buscar, e o seu prefixo inicia o código da senha. Um guichê atende as filas que recebe: todas as senhas delas, só as prioritárias ou um serviço."
 
 #: templates/docs/locations.php:22
+msgid "A service's Wait target (minutes) is how long a ticket may wait for its call and count as within target in the reports; 0 follows the Wait target in Settings."
+msgstr "A Meta de espera (minutos) de um serviço é quanto tempo uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios; 0 segue a Meta de espera das Configurações."
+
+#: templates/docs/locations.php:23
 msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today. A desk left for a pause reads Free, with who is on the pause, why and since when, until someone takes it."
 msgstr "Uma exclusão que quebraria o dia é recusada: uma fila com serviços ou senhas aguardando, um serviço ao qual um guichê está restrito ou cujas senhas aguardam, e um guichê que um operador ocupa hoje. Um guichê deixado para uma pausa aparece como Livre, com quem está em pausa, o motivo e desde quando, até que alguém o assuma."
 
-#: templates/docs/locations.php:23
+#: templates/docs/locations.php:24
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um Calendário de agendamento. No emissor, Tenho agendamento lê o código com um leitor de mão, ou com a câmera do aparelho quando o Site PWA pode usá-la; depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar o nome; sem serviço vinculado, ou com vários, a pessoa escolhe um. Finalizar essa senha num guichê marca o agendamento como comparecido; Ausente não registra nada."
 
@@ -3709,30 +3734,34 @@ msgid "The only personal data WaitCast keeps is the name on a ticket, encrypted 
 msgstr "O único dado pessoal que o WaitCast guarda é o nome na senha, criptografado com a chave do site, por 30 dias. Depois, a rotina diária exclui a senha e guarda contagens e tempos por dia, local e serviço, nunca um nome."
 
 #: templates/docs/privacy.php:17
+msgid "For the reports, the daily job also keeps, per day, the tickets each operator called and served, at which desk, and their pauses by reason and length, under the operator's account. These are staff figures with no ticket's name, kept like the day's totals; deleting the account leaves them under a removed operator."
+msgstr "Para os relatórios, a rotina diária também guarda, por dia, as senhas que cada operador chamou e atendeu, em qual guichê, e suas pausas por motivo e duração, sob a conta do operador. São números da equipe, sem o nome de nenhuma senha, guardados como os totais do dia; excluir a conta os deixa sob um operador removido."
+
+#: templates/docs/privacy.php:18
 msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated."
 msgstr "Os painéis e a página de acompanhamento mostram a senha e o guichê. Um nome aparece só onde um painel o ativa, e então como o primeiro nome e as iniciais; o Controle mostra o nome completo da senha em atendimento, para o operador confirmar quem chamou, e as demais abreviadas."
 
-#: templates/docs/privacy.php:18
+#: templates/docs/privacy.php:19
 msgid "The follow page's address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else."
 msgstr "O endereço da página de acompanhamento leva um token aleatório depois do sinal #, que o navegador nunca envia ao servidor, por isso não chega a nenhum log. A página mostra essa senha e nada mais."
 
-#: templates/docs/privacy.php:19
+#: templates/docs/privacy.php:20
 msgid "A device keeps a token, not an account. The plugin records when it was last seen and its health report (the app's version, voice, fullscreen and media), with nothing about people."
 msgstr "Um aparelho guarda um token, não uma conta. O plugin registra quando ele foi visto pela última vez e o seu relatório de saúde (versão do aplicativo, voz, tela cheia e mídia), sem nada sobre pessoas."
 
-#: templates/docs/privacy.php:20
+#: templates/docs/privacy.php:21
 msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets two notices on that person's app: that their turn is near (two tickets or fewer ahead) and that the ticket was called, with the desk. A notice shows on a locked screen, so it carries the ticket's code and the desk, never a name. Each person can turn either kind off in the app's Preferences; a walk-in ticket gets none."
 msgstr "Com o plugin Site PWA, uma senha ligada a uma conta, como a emitida a partir de um agendamento, gera dois avisos no aplicativo dessa pessoa: que a vez dela está chegando (duas senhas ou menos antes) e que a senha foi chamada, com o guichê. O aviso aparece na tela bloqueada, então traz o código da senha e o guichê, nunca um nome. Cada pessoa pode desligar qualquer um dos dois nas Preferências do aplicativo; uma senha sem conta não recebe nenhum."
 
-#: templates/docs/privacy.php:21
+#: templates/docs/privacy.php:22
 msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the WaitCast - Manager role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form's post, never in the address."
 msgstr "WaitCast → Senhas mostra o nome completo a quem tem a permissão \"ver senhas\", entre eles a função WaitCast - Gestor, pelos dias em que a senha é mantida. Não há download, e o nome pesquisado vai no envio do formulário, nunca no endereço."
 
-#: templates/docs/privacy.php:22
+#: templates/docs/privacy.php:23
 msgid "Settings → Privacy → Policy Guide holds a suggested text for the site's privacy policy under WaitCast: what a ticket records, how long it is kept, who sees the name, and that choosing priority service may say something about a person. Copy it into the policy page and adapt it to the reception."
 msgstr "Configurações → Privacidade → Guia de políticas traz, sob WaitCast, um texto sugerido para a política de privacidade do site: o que uma senha registra, por quanto tempo é guardada, quem vê o nome e que escolher atendimento prioritário pode dizer algo sobre a pessoa. Copie-o para a página da política e adapte-o à recepção."
 
-#: templates/docs/privacy.php:23
+#: templates/docs/privacy.php:24
 msgid "Tools → Export Personal Data lists the tickets linked to a person's account, with the name. Tools → Erase Personal Data removes the name and the link from those tickets and keeps the tickets, which the day's totals still count, until the daily job deletes them. A ticket taken at the issuer or the console has no account, so only its 30 days remove it."
 msgstr "Ferramentas → Exportar dados pessoais lista as senhas vinculadas à conta de uma pessoa, com o nome. Ferramentas → Apagar dados pessoais remove o nome e o vínculo dessas senhas e mantém as senhas, que os totais do dia ainda contam, até a rotina diária excluí-las. Uma senha tirada no emissor ou no controle não tem conta, então só os seus 30 dias a removem."
 
@@ -3767,24 +3796,28 @@ msgid "General, Pause reasons: the reasons an operator picks on Pause at the con
 msgstr "Geral, Motivos de pausa: os motivos que o operador escolhe em Pausar no Controle, um por linha, na ordem em que o Controle os mostra. Uma pausa guarda o motivo como estava escrito quando foi feita, então renomear uma linha mantém as pausas anteriores com o nome antigo; uma lista vazia é recusada e a anterior é mantida."
 
 #: templates/docs/settings.php:20
+msgid "General, Wait target: how many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location's Queues and services tab, where 0 follows this one. The daily job counts each closed day with the targets in force, and counts again the days whose tickets are still kept."
+msgstr "Geral, Meta de espera: quantos minutos uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios. Um serviço pode ter a sua na aba Filas e serviços do seu local, onde 0 segue esta. A rotina diária conta cada dia fechado com as metas em vigor e conta de novo os dias cujas senhas ainda estão guardadas."
+
+#: templates/docs/settings.php:21
 msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device."
 msgstr "Aparelhos e emissão: de quanto em quanto tempo a visita de um aparelho é registrada (um aparelho fica offline depois do dobro disso), quantas senhas um emissor pode emitir por minuto e após quantos dias sem visita a tarefa diária revoga um aparelho."
 
-#: templates/docs/settings.php:21
+#: templates/docs/settings.php:22
 msgid "Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
 msgstr "Painéis: se os painéis mostram nomes. Um nome aparece como o primeiro nome e as iniciais dos sobrenomes, e cada painel pode decidir diferente."
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/docs/settings.php:26
+#: templates/docs/settings.php:27
 #, php-format
 msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
 msgstr "Painéis, Voz do painel: a frase que um painel fala numa chamada com guichê e numa sem, em que %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O sinal sonoro é um arquivo de áudio deste site; vazio toca o sinal padrão. O painel lê os dois ao carregar, então recarregue-o depois de uma mudança."
 
-#: templates/docs/settings.php:33
+#: templates/docs/settings.php:34
 msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
 msgstr "Painéis, Imagem padrão dos posts: a imagem que um post sem imagem destacada mostra no painel. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia, e Usar a imagem do plugin volta à imagem do próprio plugin; a mudança chega aos painéis quando você salva. Uma imagem excluída da Biblioteca de Mídia é substituída pela do plugin."
 
-#: templates/docs/settings.php:34
+#: templates/docs/settings.php:35
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr "Chave de criptografia: se a chave própria do plugin está configurada, o que o selo ao lado do título diz (Configurada ou Não configurada), de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
 

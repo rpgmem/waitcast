@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An item can play more or less often than its turn** (#198). Frequency, in an item's rules, brings it back every N other items (2–20) or plays it in one round out of N (2–10), in order and shuffled, never twice in a row; the music keeps its own order. Recommended from four items on.
 - **Holidays close every location at once** (#200). WaitCast → Locations keeps holidays and optional holidays, named apart, and both close the queue beside each location's own closed days. With Free Form Certificate active, its global holidays are the list, shown read-only with where to edit them.
 - **An operator can pause without ending the shift** (#202). Pause on the console asks for a reason from a list set in Settings → General and leaves the desk free for another operator; Resume takes it back while free. Each pause is kept 30 days with its reason and length, for the operator reports.
+- **The daily job keeps the figures the operator reports need** (#206). Each closed day is now counted per hour of issue, per operator and desk, and pauses per reason. A wait target, global or per service, says how many tickets were called in time; none of it holds a ticket's name.
 
 ### Changed
 

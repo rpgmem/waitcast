@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
  * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<ServiceView>}
- * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string}
+ * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string, wait_target: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
  * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
@@ -93,6 +93,7 @@ final class LocationStructure {
 				'position'         => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
 				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
+				'wait_target'      => null !== $input ? LocationsPage::text( $input['wait_target'] ?? '' ) : (string) $row['wait_target'],
 			);
 			// A refused move shows the service under the queue it was stored in.
 			$services[ (int) $row['queue_id'] ][] = $view;
@@ -275,6 +276,10 @@ final class LocationStructure {
 				'position'        => LocationsPage::text( $input['position'] ?? '' ),
 				'active'          => ! empty( $input['active'] ),
 			);
+			// A form printed before the column existed keeps the stored target.
+			if ( isset( $input['wait_target'] ) ) {
+				$data['wait_target'] = LocationsPage::text( $input['wait_target'] );
+			}
 			// The select is printed only while a source offers calendars; a
 			// form without it keeps the stored link.
 			if ( isset( $input['booking_calendar'] ) ) {
