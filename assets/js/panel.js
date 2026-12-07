@@ -24,7 +24,9 @@
  * panel's own clock, so it leaves without waiting for a poll; a 304 keeps
  * it. `waitcast:message` says each change: the message when one arrives or
  * replaces another, null when it leaves. `waitcast:figures` hands each
- * board's figures of the day to the content player (#186).
+ * board's figures of the day to the content player (#186), and
+ * `waitcast:status` its location's `phase` and the tickets `waiting`, which
+ * an item's play rule reads (#189).
  */
 ( function ( root ) {
 	'use strict';
@@ -428,6 +430,8 @@
 			message( data.message || null );
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
+			// Where the location stands, for the items' play rules (#189).
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0 } : null } ) );
 			announce( data.current, options.repeat );
 			drawn = true;
 		}

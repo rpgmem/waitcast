@@ -31,6 +31,17 @@ final class OpeningHours extends TableRepository {
 	 */
 	public const LOOKAHEAD_DAYS = 14;
 
+	/**
+	 * How long before the opening and after the last issue count as "before"
+	 * and "after" (#189).
+	 */
+	public const WINDOW = HOUR_IN_SECONDS;
+
+	public const PHASE_OPEN   = 'open';
+	public const PHASE_BEFORE = 'before';
+	public const PHASE_AFTER  = 'after';
+	public const PHASE_CLOSED = 'closed';
+
 	protected const COLUMNS = array(
 		'location_id' => array(
 			'type' => 'int',
@@ -110,6 +121,58 @@ final class OpeningHours extends TableRepository {
 			$opens = $date->setTime( $time[0], $time[1] ?? 0, $time[2] ?? 0 )->getTimestamp();
 			if ( $opens > $now ) {
 				return $opens;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Where a location stands at a moment (#189): `open` while it issues
+	 * tickets, `before` within WINDOW of its next opening, `after` within
+	 * WINDOW of today's last issue, and `closed` otherwise. Before wins when
+	 * the two windows meet, since the next opening is what people arriving
+	 * want; a closed day has neither, and a location with no hours is open.
+	 *
+	 * @param int      $location Location id.
+	 * @param int      $now      The moment, Unix UTC seconds.
+	 * @param int|null $next Its next opening, when the caller has it.
+	 */
+	public static function phase( int $location, int $now, ?int $next = null ): string {
+		if ( self::issuing( $location, $now ) ) {
+			return self::PHASE_OPEN;
+		}
+		$next ??= self::nextOpening( $location, $now );
+		if ( null !== $next && $next - $now <= self::WINDOW ) {
+			return self::PHASE_BEFORE;
+		}
+		$last = self::lastIssue( $location, $now );
+		if ( null !== $last && $last <= $now && $now - $last < self::WINDOW ) {
+			return self::PHASE_AFTER;
+		}
+		return self::PHASE_CLOSED;
+	}
+
+	/**
+	 * Today's last issue at a moment, or null on a day it does not open.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 */
+	private static function lastIssue( int $location, int $now ): ?int {
+		$day = (string) wp_date( 'Y-m-d', $now );
+		if ( Closures::where(
+			array(
+				'location_id' => $location,
+				'day'         => $day,
+			)
+		) ) {
+			return null;
+		}
+		$weekday = (int) wp_date( 'w', $now );
+		foreach ( self::where( array( 'location_id' => $location ) ) as $row ) {
+			if ( $row['weekday'] === $weekday ) {
+				$time = array_map( 'intval', explode( ':', (string) $row['last_issue'] ) );
+				return ( new DateTimeImmutable( $day, wp_timezone() ) )->setTime( $time[0], $time[1] ?? 0, $time[2] ?? 0 )->getTimestamp();
 			}
 		}
 		return null;

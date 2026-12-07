@@ -41,6 +41,11 @@
  * them while they show; the item is skipped with nothing served yet, and
  * while the panel is offline, since the numbers would be stale.
  *
+ * Each entry carries its play rule (#189): `when` and the `waiting` count,
+ * read against the location's phase and queue the board brought last
+ * (`waitcast:status`) when the next item or track is picked
+ * ({@link byRule}); the music has its own rotation under the same rules.
+ *
  * Dots show where the entry on screen stands among every entry that plays
  * now, media and posts counted together (#119). The panel's configuration
  * turns them off for media (images, videos and pages) and for posts apart:
@@ -172,6 +177,58 @@
 	 * @param {Function} [env.qr]    `WaitCast.qr()`, which draws a post's code.
 	 * @return {Object} The player.
 	 */
+	/**
+	 * The precedence outside the hours (#189): the first rule with an entry
+	 * that can play wins, so a specific programme replaces the general one.
+	 */
+	var TIERS = {
+		before: [ 'before', 'closed', 'always' ],
+		after: [ 'after', 'closed', 'always' ],
+		closed: [ 'closed', 'always' ],
+	};
+
+	/**
+	 * The entries an item's play rule lets through (#189), out of those
+	 * that can play now. During the hours the rules add up: always, open,
+	 * and the queue rules when the count holds, never offline, since the
+	 * count is stale. Outside them the most specific rule with an entry
+	 * wins ({@link TIERS}). Before the first board only `always` plays.
+	 *
+	 * @param {Object[]}    list    The entries that can play now.
+	 * @param {Object|null} status  `{phase, waiting}` from the board.
+	 * @param {boolean}     offline Whether the board stopped answering.
+	 * @return {Object[]} The entries that play.
+	 */
+	function byRule( list, status, offline ) {
+		function when( entry ) {
+			return entry.when || 'always';
+		}
+		var phase = status ? status.phase : '';
+		if ( 'open' === phase ) {
+			var waiting = Number( status.waiting ) || 0;
+			return list.filter( function ( entry ) {
+				var rule = when( entry );
+				if ( 'empty' === rule ) {
+					return ! offline && 0 === waiting;
+				}
+				if ( 'busy' === rule ) {
+					return ! offline && waiting >= ( Number( entry.waiting ) || 1 );
+				}
+				return 'always' === rule || 'open' === rule;
+			} );
+		}
+		var tiers = TIERS[ phase ] || [ 'always' ];
+		for ( var i = 0; i < tiers.length; i++ ) {
+			var tier = list.filter( function ( entry ) {
+				return when( entry ) === tiers[ i ];
+			} );
+			if ( tier.length ) {
+				return tier;
+			}
+		}
+		return [];
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
@@ -186,6 +243,7 @@
 		var again = false;
 		var offline = false;
 		var figures = null;
+		var status = null;
 		var running = false;
 		var media = null;
 		var playlist = null;
@@ -434,9 +492,9 @@
 				return;
 			}
 			var time = now().time;
-			var list = manifest.items.filter( function ( entry ) {
+			var list = byRule( manifest.items.filter( function ( entry ) {
 				return playable( entry, time );
-			} );
+			} ), status, offline );
 			if ( 0 === list.length ) {
 				idle();
 				return;
@@ -748,9 +806,9 @@
 				return;
 			}
 			var time = now().time;
-			var list = ( manifest.music || [] ).filter( function ( entry ) {
+			var list = byRule( ( manifest.music || [] ).filter( function ( entry ) {
 				return playable( entry, time );
-			} );
+			} ), status, offline );
 			if ( 0 === list.length ) {
 				stopMusic();
 				timers.music = win.setTimeout( music, IDLE_CHECK );
@@ -1074,6 +1132,10 @@
 			report: report,
 			offline: setOffline,
 			figures: setFigures,
+			status: function ( value ) {
+				// Read when the next item is picked, never mid-item (#189).
+				status = value && 'object' === typeof value && value.phase ? { phase: String( value.phase ), waiting: Number( value.waiting ) || 0 } : null;
+			},
 			hold: hold,
 			release: release,
 			quiet: setQuiet,
@@ -1088,6 +1150,7 @@
 					quiet: quiet,
 					offline: offline,
 					figures: figures,
+					status: status,
 					running: running,
 				};
 			},
@@ -1098,6 +1161,7 @@
 		createContent: createContent,
 		keyOf: keyOf,
 		inWindow: inWindow,
+		byRule: byRule,
 		pick: pick,
 		fit: fit,
 		files: files,
@@ -1141,6 +1205,7 @@
 		}
 		content.quiet( messaging );
 		content.figures( numbers );
+		content.status( standing );
 		content.start();
 	}
 	var doc = root.document;
@@ -1171,6 +1236,14 @@
 		numbers = event.detail || null;
 		if ( content ) {
 			content.figures( numbers );
+		}
+	} );
+	// Kept, so a player made after the board arrived follows its rules (#189).
+	var standing = null;
+	doc.addEventListener( 'waitcast:status', function ( event ) {
+		standing = event.detail || null;
+		if ( content ) {
+			content.status( standing );
 		}
 	} );
 	// Kept, so a player made after the message arrived starts paused.

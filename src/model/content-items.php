@@ -50,13 +50,20 @@ use WP_Error;
  * a title (`caption_title`, required) and a text (`caption_text`) and the
  * address's QR; it reuses an image's text columns rather than adding its own.
  *
+ * `play_when` ties an item to its location's state (#189): `always`, or
+ * `open` while it issues tickets, `empty` and `busy` while it does with
+ * nobody waiting or with at least `waiting_min` (1 to WAITING_MAX, 0 for
+ * every other rule) waiting, `before` and `after` in the hour around the
+ * hours, and `closed` whenever it does not issue. The panel's player
+ * decides, from the board's `phase` and `waiting`.
+ *
  * A page's `card_image` is the Media Library image its card shows in place of
  * the page's own picture (#154), NULL for the page's; a link card's is its
  * only picture, NULL for none. No other kind takes one.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -92,6 +99,17 @@ final class ContentItems extends TableRepository {
 	public const CAPTION_TEXT_MAX  = 240;
 
 	public const DURATION_MAX = 3600;
+
+	public const PLAY_ALWAYS = 'always';
+	public const PLAY_OPEN   = 'open';
+	public const PLAY_EMPTY  = 'empty';
+	public const PLAY_BUSY   = 'busy';
+	public const PLAY_BEFORE = 'before';
+	public const PLAY_AFTER  = 'after';
+	public const PLAY_CLOSED = 'closed';
+	public const PLAY_WHEN   = array( self::PLAY_ALWAYS, self::PLAY_OPEN, self::PLAY_EMPTY, self::PLAY_BUSY, self::PLAY_BEFORE, self::PLAY_AFTER, self::PLAY_CLOSED );
+
+	public const WAITING_MAX = 99;
 
 	public const RELOAD_MAX = 86400;
 
@@ -216,6 +234,16 @@ final class ContentItems extends TableRepository {
 			'type'    => 'enum',
 			'values'  => self::PLACES,
 			'default' => 'bottom',
+		),
+		'play_when'       => array(
+			'type'    => 'enum',
+			'values'  => self::PLAY_WHEN,
+			'default' => self::PLAY_ALWAYS,
+		),
+		'waiting_min'     => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::WAITING_MAX ),
+			'default' => 0,
 		),
 	);
 
@@ -364,6 +392,9 @@ final class ContentItems extends TableRepository {
 		}
 		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
+		}
+		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
+			return self::invalid( 'waiting_min' );
 		}
 		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );

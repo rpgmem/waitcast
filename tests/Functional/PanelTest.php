@@ -250,7 +250,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertNull( $content['previous'] );
 		self::assertSame( array(), $content['next'] );
 		self::assertSame( 0, $content['more'] );
-		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0 ), $content['waiting'] );
+		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0 ), $content['waiting'], 'A content-only panel counts who waits, for the play rules (#189).' );
 	}
 
 	public function test_the_call_leaves_when_nobody_is_served(): void {
@@ -394,7 +394,7 @@ final class PanelTest extends WP_UnitTestCase {
 		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
 		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 2, 'opens' => '09:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
 
-		self::assertSame( array( 'issuing' => false, 'opens' => 'at ' . $time( '2026-12-07 08:00:00 UTC' ) ), Board::hours( $this->location, $monday ) );
+		self::assertSame( array( 'issuing' => false, 'opens' => 'at ' . $time( '2026-12-07 08:00:00 UTC' ), 'phase' => 'before' ), Board::hours( $this->location, $monday ) );
 		self::assertSame( 'tomorrow at ' . $time( '2026-12-08 09:00:00 UTC' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS )['opens'] );
 		self::assertTrue( Board::hours( $this->location, $monday + 2 * HOUR_IN_SECONDS )['issuing'] );
 
@@ -405,7 +405,40 @@ final class PanelTest extends WP_UnitTestCase {
 		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-15' ) );
 		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-21' ) );
 		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-22' ) );
-		self::assertSame( array( 'issuing' => false, 'opens' => '' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS + 7 * DAY_IN_SECONDS ), 'No opening in the look-ahead leaves it empty.' );
+		self::assertSame( array( 'issuing' => false, 'opens' => '', 'phase' => 'closed' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS + 7 * DAY_IN_SECONDS ), 'No opening in the look-ahead leaves it empty.' );
+	}
+
+	public function test_the_phase_marks_the_hour_before_and_the_hour_after(): void {
+		$at = static fn( string $when ): int => ( new \DateTimeImmutable( $when, wp_timezone() ) )->getTimestamp();
+		// Monday 08:00 to a last issue at 16:00; Tuesday from 09:00.
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 2, 'opens' => '09:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-07 06:59:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-07 07:00:00' ) ), 'An hour before the opening is before.' );
+		self::assertSame( OpeningHours::PHASE_OPEN, OpeningHours::phase( $this->location, $at( '2026-12-07 08:00:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 16:00:00' ) ), 'After starts at the last issue, as the closed call card does.' );
+		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 16:59:59' ) ) );
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-07 17:00:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-08 08:30:00' ) ) );
+
+		// Windows that meet: before wins.
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 3, 'opens' => '08:00', 'closes' => '23:00', 'last_issue' => '22:30' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 4, 'opens' => '00:00', 'closes' => '12:00', 'last_issue' => '11:00' ) );
+		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-09 23:10:00' ) ), 'Before wins when the windows meet.' );
+
+		// A closed day has no hour after.
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-14' ) );
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-14 16:30:00' ) ) );
+	}
+
+	public function test_a_content_only_panel_still_counts_who_waits(): void {
+		self::assertIsArray( Config::save( $this->panel, array( 'layout' => Config::LAYOUT_CONTENT_ONLY ) ) );
+		$this->issue();
+		$view = Board::view( Devices::find( $this->panel ) ?? array(), (string) wp_date( 'Y-m-d' ) );
+		self::assertSame( 1, $view['waiting']['total'] );
+		self::assertNull( $view['current'] );
+		self::assertSame( OpeningHours::PHASE_OPEN, $view['phase'] );
 	}
 
 	public function test_the_route_refuses_anything_but_a_paired_panel(): void {

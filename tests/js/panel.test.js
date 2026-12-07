@@ -244,6 +244,18 @@ describe( 'the panel', () => {
 		expect( seen ).toEqual( [ { served: 3, wait: 6 }, null ] );
 	} );
 
+	it( 'hands the location\'s phase and queue to the content player (#189)', async () => {
+		const seen = [];
+		const hear = ( event ) => seen.push( event.detail );
+		document.addEventListener( 'waitcast:status', hear );
+		device.answers.push( ok( board( { phase: 'after', waiting: { total: 4, general: 3, priority: 1 } } ) ) );
+		await panel.start();
+		panel.draw( board( { phase: 'open', waiting: null } ) );
+		panel.draw( board() );
+		document.removeEventListener( 'waitcast:status', hear );
+		expect( seen ).toEqual( [ { phase: 'after', waiting: 4 }, { phase: 'open', waiting: 0 }, null ] );
+	} );
+
 	it( 'says the service is closed outside the hours, unless people still wait (#184)', async () => {
 		const empty = { current: null, previous: null, next: [], more: 0, waiting: { total: 0, general: 0, priority: 0 } };
 		device.answers.push( ok( board( { ...empty, issuing: false, opens: 'tomorrow at 08:00' } ) ) );
