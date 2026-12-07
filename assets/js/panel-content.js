@@ -278,6 +278,35 @@
 		return { entry: entry, round: played, index: played.length - 1 };
 	}
 
+	/**
+	 * What a countdown shows (#196), by its choice and the seconds left:
+	 * `d`, `dh`, `dhm`, `dhms`, or `hms` with the days turned into hours.
+	 * Under a day every choice with days shows hours, minutes and seconds.
+	 *
+	 * @param {number} left Seconds left.
+	 * @param {string} show The item's choice.
+	 * @return {Array<{unit: string, value: number}>} The parts, largest first.
+	 */
+	function countdownParts( left, show ) {
+		var rest = Math.max( 0, Math.floor( Number( left ) || 0 ) );
+		var days = Math.floor( rest / 86400 );
+		var hours = Math.floor( ( rest % 86400 ) / 3600 );
+		var minutes = Math.floor( ( rest % 3600 ) / 60 );
+		var seconds = rest % 60;
+		var units = { d: [ 'day' ], dh: [ 'day', 'hour' ], dhm: [ 'day', 'hour', 'minute' ], dhms: [ 'day', 'hour', 'minute', 'second' ] }[ show ];
+		if ( 'hms' === show || days < 1 ) {
+			return [
+				{ unit: 'hour', value: Math.floor( rest / 3600 ) },
+				{ unit: 'minute', value: minutes },
+				{ unit: 'second', value: seconds },
+			];
+		}
+		var values = { day: days, hour: hours, minute: minutes, second: seconds };
+		return ( units || [ 'day' ] ).map( function ( unit ) {
+			return { unit: unit, value: values[ unit ] };
+		} );
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
@@ -305,7 +334,7 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
+		var timers = { manifest: null, item: null, reload: null, music: null, hold: null, tick: null };
 		var audio = null;
 		var track = null;
 		var trackUrl = '';
@@ -493,6 +522,10 @@
 			if ( 'figures' === entry.kind ) {
 				return ! offline && !! figures && figures.served > 0;
 			}
+			if ( 'countdown' === entry.kind ) {
+				// It counts on the panel's clock, offline too, until its moment.
+				return !! entry.countdown && left( entry ) > 0;
+			}
 			if ( 'page' === entry.kind || ! caches ) {
 				return ! offline;
 			}
@@ -584,6 +617,7 @@
 		function advance() {
 			clear( 'item' );
 			clear( 'reload' );
+			clear( 'tick' );
 			if ( ! running || ! media || ! manifest || quiet ) {
 				return;
 			}
@@ -653,6 +687,10 @@
 			}
 			if ( 'figures' === entry.kind ) {
 				figuresCard( entry, seconds );
+				return;
+			}
+			if ( 'countdown' === entry.kind ) {
+				countdownCard( entry, seconds );
 				return;
 			}
 			source( entry ).then( function ( url ) {
@@ -825,6 +863,74 @@
 			inset();
 			place( root, '' );
 			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * The seconds left to a countdown's moment, on the panel's clock.
+		 *
+		 * @param {Object} entry A countdown entry.
+		 * @return {number} Seconds, negative once it passed.
+		 */
+		function left( entry ) {
+			return Number( entry.countdown.target ) - Date.now() / 1000;
+		}
+
+		/**
+		 * Draw a countdown from its template and count every second; it moves
+		 * on at its time on screen, or when the count reaches zero.
+		 *
+		 * @param {Object} entry   A countdown entry.
+		 * @param {number} seconds Its time on screen, in milliseconds.
+		 */
+		function countdownCard( entry, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-countdown]' );
+			if ( ! template ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = template.content.firstElementChild.cloneNode( true );
+			root.querySelector( '[data-wc-countdown="title"]' ).textContent = entry.title || '';
+			var text = root.querySelector( '[data-wc-countdown="text"]' );
+			text.textContent = entry.countdown.text || '';
+			text.hidden = ! entry.countdown.text;
+			var parts = root.querySelector( '[data-wc-countdown="parts"]' );
+			var tick = function () {
+				var rest = left( entry );
+				if ( rest <= 0 ) {
+					advance();
+					return;
+				}
+				fillCountdown( parts, countdownParts( Math.ceil( rest ), entry.countdown.show ) );
+			};
+			tick();
+			inset();
+			place( root, '' );
+			timers.tick = win.setInterval( tick, 1000 );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Write a countdown's parts: each a number and its unit's name, one or
+		 * many, from the list's own attributes; every part after the first
+		 * keeps two digits.
+		 *
+		 * @param {Element} list  The parts list.
+		 * @param {Array}   parts From {@link countdownParts}.
+		 */
+		function fillCountdown( list, parts ) {
+			list.replaceChildren.apply( list, parts.map( function ( part, index ) {
+				var li = doc.createElement( 'li' );
+				li.className = 'wc-countdown-part';
+				var number = doc.createElement( 'strong' );
+				number.className = 'wc-countdown-number';
+				number.textContent = index > 0 && part.value < 10 ? '0' + part.value : String( part.value );
+				var unit = doc.createElement( 'span' );
+				unit.className = 'wc-countdown-unit';
+				unit.textContent = list.getAttribute( 'data-unit-' + part.unit + ( 1 === part.value ? '' : 's' ) ) || '';
+				li.appendChild( number );
+				li.appendChild( unit );
+				return li;
+			} ) );
 		}
 
 		/**
@@ -1335,6 +1441,7 @@
 		inWindow: inWindow,
 		byRule: byRule,
 		draw: draw,
+		countdownParts: countdownParts,
 		pick: pick,
 		fit: fit,
 		files: files,

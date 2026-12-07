@@ -11,6 +11,7 @@ const {
 	inWindow,
 	byRule,
 	draw,
+	countdownParts,
 	pick,
 	fit,
 	files,
@@ -1325,3 +1326,88 @@ describe( 'a shuffled screen list (#192)', () => {
 		content.stop();
 	} );
 } );
+
+const COUNTDOWN_TEMPLATE = '<template data-waitcast-countdown><article class="wc-countdown">'
+	+ '<h2 data-wc-countdown="title"></h2>'
+	+ '<ol data-wc-countdown="parts" data-unit-day="day" data-unit-days="days" data-unit-hour="hour" data-unit-hours="hours"'
+	+ ' data-unit-minute="minute" data-unit-minutes="minutes" data-unit-second="second" data-unit-seconds="seconds"></ol>'
+	+ '<p data-wc-countdown="text" hidden></p>'
+	+ '</article></template>';
+
+describe( 'a countdown (#196)', () => {
+	const parts = ( left, show ) => countdownParts( left, show ).map( ( part ) => part.value + ' ' + part.unit ).join( ', ' );
+	const DAY = 86400;
+	const left = 5 * DAY + 3 * 3600 + 4 * 60 + 9;
+
+	it( 'shows the units its choice names, and hours to seconds under a day', () => {
+		expect( parts( left, 'd' ) ).toBe( '5 day' );
+		expect( parts( left, 'dh' ) ).toBe( '5 day, 3 hour' );
+		expect( parts( left, 'dhm' ) ).toBe( '5 day, 3 hour, 4 minute' );
+		expect( parts( left, 'dhms' ) ).toBe( '5 day, 3 hour, 4 minute, 9 second' );
+		expect( parts( left, 'hms' ) ).toBe( '123 hour, 4 minute, 9 second', 'The days turn into hours.' );
+		for ( const show of [ 'd', 'dh', 'dhm', 'dhms', 'hms' ] ) {
+			expect( parts( 3 * 3600 + 5, show ) ).toBe( '3 hour, 0 minute, 5 second' );
+		}
+		expect( parts( DAY, 'd' ) ).toBe( '1 day' );
+		expect( parts( -5, 'dh' ) ).toBe( '0 hour, 0 minute, 0 second' );
+		expect( parts( left, 'unknown' ) ).toBe( '5 day' );
+	} );
+
+	describe( 'on the panel', () => {
+		beforeEach( () => {
+			document.body.innerHTML = COUNTDOWN_TEMPLATE;
+		} );
+
+		afterEach( () => {
+			document.body.innerHTML = '';
+		} );
+
+		const countdown = ( target, show, text ) => entry( 6, 'countdown', { url: '', bytes: 0, seconds: 15, title: 'Enrolment', countdown: { target, show, text } } );
+		const now = () => Math.floor( Date.now() / 1000 );
+		const read = ( media ) => Array.from( media.querySelectorAll( 'li' ) ).filter( ( li ) => li.querySelector( 'strong' ) ).map( ( li ) => li.textContent.replace( /\s+/g, ' ' ).trim() ).join( ' | ' );
+
+		it( 'draws the title, the text and the count, ticking every second', async () => {
+			const target = now() + 3600 + 61;
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( target, 'dhms', 'Bring your documents.' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			const card = media.querySelector( '.wc-countdown' );
+			expect( card.querySelector( '[data-wc-countdown="title"]' ).textContent ).toBe( 'Enrolment' );
+			const text = card.querySelector( '[data-wc-countdown="text"]' );
+			expect( [ text.hidden, text.textContent ] ).toEqual( [ false, 'Bring your documents.' ] );
+			expect( read( card ) ).toBe( '1hour | 01minute | 01second' );
+			await vi.advanceTimersByTimeAsync( 1000 );
+			expect( read( card ) ).toBe( '1hour | 01minute | 00seconds' );
+			await vi.advanceTimersByTimeAsync( 1000 );
+			expect( read( card ) ).toBe( '1hour | 00minutes | 59seconds' );
+			content.stop();
+		} );
+
+		it( 'leaves no text line without a text, and moves on when the count reaches zero', async () => {
+			const target = now() + 3;
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( target, 'd', '' ), entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			expect( content.state().shown.id ).toBe( 6 );
+			expect( media.querySelector( '[data-wc-countdown="text"]' ).hidden ).toBe( true );
+			expect( read( media ) ).toBe( '0hours | 00minutes | 03seconds', 'Under a day, Days shows hours to seconds.' );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			expect( content.state().shown.id ).toBe( 1 );
+			await vi.advanceTimersByTimeAsync( 10 * 1000 );
+			expect( content.state().shown.id ).toBe( 1, 'A countdown whose moment passed is not drawn again.' );
+			content.stop();
+		} );
+
+		it( 'plays offline, on the panel\'s own clock', async () => {
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( now() + 2 * 86400 + 30, 'dh', '' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			content.offline( true );
+			await vi.advanceTimersByTimeAsync( 15 * 1000 );
+			expect( content.state().shown.id ).toBe( 6 );
+			expect( read( media ) ).toBe( '2days | 00hours' );
+			content.stop();
+		} );
+	} );
+} );
+

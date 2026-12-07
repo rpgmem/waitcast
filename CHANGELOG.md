@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A video can play its sound** (#188). A video item may play its sound: the music pauses while it plays and goes on after it, and a call pauses both; a muted video keeps playing under the music and through a call.
 - **A location's screen list can play shuffled** (#192). Play order, on the content screen, keeps the list in order or draws it anew each round, playing every item once before any repeats and never opening a round with the one that closed the last.
 - **The music list can play shuffled too** (#194). The music card has a Play order of its own, In order or Shuffled, drawing the tracks anew each round under the same rule as the screen list.
+- **A panel can count down to a date** (#196). A countdown item on the screen list shows its title, the time left in days, hours, minutes or seconds as chosen, and an optional line under it; under a day it counts hours, minutes and seconds, and it leaves the list once its moment has passed.
 
 ### Changed
 

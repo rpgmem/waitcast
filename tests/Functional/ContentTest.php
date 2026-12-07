@@ -635,6 +635,107 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'Our day', $changed->get_data()['title'] );
 	}
 
+	public function test_a_countdown_counts_to_a_wall_clock_moment_and_then_leaves(): void {
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		$device    = (array) Devices::find( $this->panel );
+		$countdown = $this->item(
+			array(
+				'kind'           => ContentItems::KIND_COUNTDOWN,
+				'caption_title'  => 'Enrolment opens',
+				'caption_text'   => 'Bring your documents.',
+				'countdown_at'   => '2099-01-10T08:00',
+				'countdown_show' => ContentItems::COUNTDOWN_MINUTES,
+			)
+		);
+		self::assertSame( '2099-01-10 08:00:00', ContentItems::find( $countdown )['countdown_at'] ?? null, 'Stored as the wall clock a person picked.' );
+
+		$entry = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( $countdown, $entry['id'] );
+		self::assertSame( 'countdown', $entry['kind'] );
+		self::assertSame( '', $entry['url'] );
+		self::assertSame( 'Enrolment opens', $entry['title'] );
+		self::assertSame( 0, $entry['bytes'] );
+		self::assertSame( Media::POST_SECONDS, $entry['seconds'] );
+		$target = ( new \DateTimeImmutable( '2099-01-10 08:00:00', new \DateTimeZone( 'America/Sao_Paulo' ) ) )->getTimestamp();
+		self::assertSame(
+			array(
+				'target' => $target,
+				'show'   => 'dhm',
+				'text'   => 'Bring your documents.',
+			),
+			$entry['countdown'],
+			'The target is the instant of that wall clock in the site\'s timezone.'
+		);
+
+		ContentItems::update( $countdown, array( 'countdown_show' => ContentItems::COUNTDOWN_CLOCK ) );
+		self::assertNotSame( $entry['version'], Schedule::manifest( $device, self::MONDAY )['items'][0]['version'], 'A new choice is drawn anew.' );
+
+		ContentItems::update( $countdown, array( 'countdown_at' => '2020-01-01 00:00' ) );
+		self::assertSame( array(), Schedule::manifest( $device, self::MONDAY )['items'], 'Once its moment has passed it leaves the list.' );
+
+		$base     = array(
+			'location_id'   => $this->location,
+			'kind'          => ContentItems::KIND_COUNTDOWN,
+			'caption_title' => 'Enrolment',
+			'countdown_at'  => '2099-01-10 08:00',
+		);
+		$refusals = array(
+			'caption_title'  => array( array( 'caption_title' => '' ) ),
+			'countdown_at'   => array( array( 'countdown_at' => null ), array( 'countdown_at' => '2099-02-30 08:00' ), array( 'countdown_at' => '2099-01-10 24:00' ), array( 'countdown_at' => 'tomorrow' ) ),
+			'countdown_show' => array( array( 'countdown_show' => 'weeks' ) ),
+			'attachment_id'  => array( array( 'url' => 'https://example.org/' ), array( 'attachment_id' => $this->image ) ),
+		);
+		foreach ( $refusals as $column => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = ContentItems::insert( array_merge( $base, $case ) );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+
+		$figures = ContentItems::insert(
+			array(
+				'location_id'  => $this->location,
+				'kind'         => ContentItems::KIND_FIGURES,
+				'countdown_at' => '2099-01-10 08:00',
+			)
+		);
+		self::assertWPError( $figures, 'Nothing but a countdown carries a moment.' );
+		self::assertSame( 'countdown_at', $figures->get_error_data()['column'] ?? '' );
+		$shown = ContentItems::insert(
+			array(
+				'location_id'    => $this->location,
+				'kind'           => ContentItems::KIND_FIGURES,
+				'countdown_show' => ContentItems::COUNTDOWN_SECONDS,
+			)
+		);
+		self::assertWPError( $shown, 'Nor a choice of units.' );
+	}
+
+	public function test_a_manager_adds_a_countdown_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id'    => $this->location,
+				'kind'           => 'countdown',
+				'caption_title'  => 'Enrolment',
+				'countdown_at'   => '2099-01-10T08:00',
+				'countdown_show' => 'hms',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( 'Enrolment', $data['title'], 'The list names it by its title.' );
+		self::assertSame( '2099-01-10 08:00:00', $data['countdown_at'] );
+		self::assertSame( 'hms', $data['countdown_show'] );
+
+		$refused = $this->call( 'POST', '/content/' . $data['id'], array( 'countdown_at' => '2099-13-01T08:00' ) );
+		self::assertSame( 400, $refused->get_status() );
+		self::assertSame( 'countdown_at', $refused->get_data()['data']['column'] ?? '' );
+	}
+
 	public function test_an_item_carries_its_play_rule_to_the_panel(): void {
 		$device = (array) Devices::find( $this->panel );
 		$plain  = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );
