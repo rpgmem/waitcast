@@ -201,7 +201,11 @@ final class SurveyTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'data-wc-follow="survey"', $html );
 		self::assertSame( 5, substr_count( $html, 'name="score"' ) );
 		self::assertStringContainsString( 'Very good', $html );
-		self::assertStringContainsString( '"rating":"' . rest_url( 'waitcast/v1/follow/rating' ) . '"', (string) wp_scripts()->get_data( 'waitcast-follow', 'data' ), 'The page is told where to send the answer.' );
+		// The JSON is read back, because WordPress before 6.9 escapes the slashes and later releases do not.
+		$data   = (string) wp_scripts()->get_data( 'waitcast-follow', 'data' );
+		$config = json_decode( (string) preg_replace( '/^var waitcastFollow = (.*);$/s', '$1', $data ), true );
+		self::assertIsArray( $config );
+		self::assertSame( rest_url( 'waitcast/v1/follow/rating' ), $config['rating'] ?? null, 'The page is told where to send the answer.' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		set_current_screen( 'dashboard' );
