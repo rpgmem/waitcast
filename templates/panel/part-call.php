@@ -4,7 +4,9 @@
  * where the panel allows it, the abbreviated name. Layout B shows the
  * return bar while a call holds the content's area. While no desk serves
  * a ticket there is no call, and the place asks people to wait, or to
- * take a ticket when none waits (#144). A part the layouts include.
+ * take a ticket when none waits (#144), or says the service is closed
+ * when none waits outside the location's hours (#184). A part the layouts
+ * include.
  *
  * @package WaitCast
  */
@@ -31,7 +33,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php echo WaitCast\Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span class="wc-panel-idle-title"><?php esc_html_e( 'Please wait to be called', 'waitcast' ); ?></span>
 		</span>
-		<span class="wc-panel-idle-state" data-waitcast-unless="queued">
+		<span class="wc-panel-idle-state" data-waitcast-if="closed">
+			<?php echo WaitCast\Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-panel-idle-title"><?php esc_html_e( 'Service closed', 'waitcast' ); ?></span>
+			<span class="wc-panel-idle-text" data-waitcast-if="opens">
+				<?php
+				/* translators: {{opens}} stays as it is: the panel puts when the location opens again there, such as "tomorrow at 08:00". */
+				esc_html_e( 'Reopens {{opens}}', 'waitcast' );
+				?>
+			</span>
+		</span>
+		<span class="wc-panel-idle-state" data-waitcast-if="open">
 			<?php echo WaitCast\Icons::svg( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span class="wc-panel-idle-title"><?php esc_html_e( 'Take a ticket', 'waitcast' ); ?></span>
 			<span class="wc-panel-idle-text"><?php esc_html_e( 'at the issuer nearby to be served', 'waitcast' ); ?></span>

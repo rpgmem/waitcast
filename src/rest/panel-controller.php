@@ -115,7 +115,8 @@ final class PanelController {
 	 * The tag of a panel's answer: it changes when a ticket of its location
 	 * changes, when the day turns, and when its configuration, the global
 	 * names setting, its location's name or the message it shows does; a
-	 * message that runs out changes it too (#88).
+	 * message that runs out changes it too (#88), and so does the location
+	 * starting or stopping issuing, or its next opening (#184).
 	 *
 	 * @param array<string, mixed> $device The panel.
 	 * @param string               $day    The day, `Y-m-d`.
@@ -129,6 +130,7 @@ final class PanelController {
 			Settings::panelNames() ? '1' : '0',
 			(string) ( Locations::find( $device['location_id'] )['name'] ?? '' ),
 			Messages::current( $device['id'], time() )['id'] ?? '',
+			implode( ',', Board::hours( $device['location_id'], time() ) ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

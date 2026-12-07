@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Every panel card says Open on your phone** (#182). The line beside the QR code read "Read on your phone", which fits a post but not a link card that opens a form or a survey.
+- **A panel follows the opening hours** (#184). With nobody waiting outside the hours or on a closed day, the call's place reads "Service closed" and when the location reopens, instead of asking for a ticket the issuer refuses.
 
 ## [1.0.0] (2026-12-07) — `8cbfaaf`
 

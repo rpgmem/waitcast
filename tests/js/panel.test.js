@@ -12,7 +12,7 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
-	<span class="w" data-waitcast-unless="ticket"><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="we" data-waitcast-unless="queued">Take a ticket</span></span>
+	<span class="w" data-waitcast-unless="ticket"><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open">Take a ticket</span></span>
 </section>`;
 const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
@@ -231,6 +231,28 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="call"] .t' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="previous"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'says the service is closed outside the hours, unless people still wait (#184)', async () => {
+		const empty = { current: null, previous: null, next: [], more: 0, waiting: { total: 0, general: 0, priority: 0 } };
+		device.answers.push( ok( board( { ...empty, issuing: false, opens: 'tomorrow at 08:00' } ) ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wo' ).textContent ).toBe( 'Reopens tomorrow at 08:00' );
+		expect( q( '[data-waitcast-panel="call"] .we' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .wq' ).hidden ).toBe( true );
+
+		panel.draw( board( { ...empty, issuing: false, opens: '' } ) );
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wo' ).hidden ).toBe( true );
+
+		panel.draw( board( { ...empty, issuing: false, opens: 'at 13:00', waiting: { total: 2, general: 2, priority: 0 } } ) );
+		expect( q( '[data-waitcast-panel="call"] .wq' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( true );
+
+		panel.draw( board( { ...empty, issuing: true, opens: '' } ) );
+		expect( q( '[data-waitcast-panel="call"] .we' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( true );
 	} );
 
 	it( 'asks people to wait while nobody is served, then announces the next call (#144)', async () => {

@@ -408,7 +408,17 @@
 			style( options );
 			stage( options );
 			fill( 'content', { location: data.location } );
-			fill( 'call', Object.assign( callValues( data.current ), { queued: ( data.waiting || {} ).total } ) );
+			var queued = ( data.waiting || {} ).total;
+			// Outside the hours (#184) an empty queue reads "Service closed";
+			// a board without `issuing` is open, as before.
+			var closed = ! queued && false === data.issuing;
+			fill( 'call', Object.assign( callValues( data.current ), {
+				queued: queued,
+				// 1 or 0: `present()` counts false as a value.
+				closed: closed ? 1 : 0,
+				open: ! queued && ! closed ? 1 : 0,
+				opens: closed ? data.opens || '' : '',
+			} ) );
 			if ( regions.call ) {
 				regions.call.el.classList.toggle( 'is-idle', ! data.current );
 			}

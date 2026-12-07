@@ -11,6 +11,7 @@ namespace WaitCast\Panel;
 
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
@@ -33,13 +34,16 @@ use WaitCast\Queue\Tickets;
  * panel shows now (#88), with the seconds it has left, on every layout.
  * While no desk serves a ticket of its queues there is no call: the last
  * one is the previous, and the panel asks people to wait or to take a
- * ticket (#144).
+ * ticket (#144). `issuing` says whether the location issues tickets now,
+ * by the issuer's own rule, and `opens` when it next does, as the panel
+ * prints it, so an empty queue reads "Service closed" outside the hours
+ * instead of asking for a ticket the issuer refuses (#184).
  *
  * @phpstan-import-type Values from Config
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-import-type MessageView from Messages
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, issuing: bool, opens: string}
  */
 final class Board {
 
@@ -51,9 +55,9 @@ final class Board {
 	 * @return View
 	 */
 	public static function view( array $device, string $day ): array {
-		$config   = Config::of( $device );
-		$location = Locations::find( (int) $device['location_id'] );
-		$view     = array(
+		$config          = Config::of( $device );
+		$location        = Locations::find( (int) $device['location_id'] );
+		$view            = array(
 			'day'      => $day,
 			'location' => null === $location ? '' : (string) $location['name'],
 			'config'   => array_merge(
@@ -75,6 +79,9 @@ final class Board {
 			),
 			'message'  => Messages::current( (int) $device['id'], time() ),
 		);
+		$hours           = self::hours( (int) $device['location_id'], time() );
+		$view['issuing'] = $hours['issuing'];
+		$view['opens']   = $hours['opens'];
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
 			return $view;
 		}
@@ -109,6 +116,50 @@ final class Board {
 			'priority' => $waiting['priority'],
 		);
 		return $view;
+	}
+
+	/**
+	 * Whether a location issues tickets at a moment and, when it does not,
+	 * its next opening as a panel prints it: a time today, "tomorrow at" a
+	 * time, or a weekday and a time; empty when none is known.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 * @return array{issuing: bool, opens: string}
+	 */
+	public static function hours( int $location, int $now ): array {
+		if ( OpeningHours::issuing( $location, $now ) ) {
+			return array(
+				'issuing' => true,
+				'opens'   => '',
+			);
+		}
+		$next = OpeningHours::nextOpening( $location, $now );
+		return array(
+			'issuing' => false,
+			'opens'   => null === $next ? '' : self::opening( $next, $now ),
+		);
+	}
+
+	/**
+	 * A next opening in words, in the site's timezone.
+	 *
+	 * @param int $at  The opening, Unix UTC seconds.
+	 * @param int $now The moment, Unix UTC seconds.
+	 */
+	private static function opening( int $at, int $now ): string {
+		$time = (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $at );
+		$day  = (string) wp_date( 'Y-m-d', $at );
+		if ( wp_date( 'Y-m-d', $now ) === $day ) {
+			/* translators: %s: the time a location opens again today. */
+			return sprintf( __( 'at %s', 'waitcast' ), $time );
+		}
+		if ( wp_date( 'Y-m-d', $now + DAY_IN_SECONDS ) === $day ) {
+			/* translators: %s: the time a location opens again tomorrow. */
+			return sprintf( __( 'tomorrow at %s', 'waitcast' ), $time );
+		}
+		/* translators: 1: a weekday's name, 2: the time a location opens again that day. */
+		return sprintf( __( '%1$s at %2$s', 'waitcast' ), (string) wp_date( 'l', $at ), $time );
 	}
 
 	/**
