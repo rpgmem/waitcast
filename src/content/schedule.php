@@ -34,7 +34,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -87,6 +87,50 @@ final class Schedule {
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
 		);
+	}
+
+	/**
+	 * A countdown as the panel draws it (#196): the moment it counts to as a
+	 * Unix instant, read in the site's timezone, so the panel counts on its
+	 * own clock; null once that moment has passed or when it cannot be read.
+	 *
+	 * @param array<string, mixed>                                                  $item   The item.
+	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window Its time window.
+	 * @phpstan-param Item $item
+	 * @return Entry|null
+	 */
+	private static function countdown( array $item, array $window ): ?array {
+		$at = date_create_immutable_from_format( 'Y-m-d H:i:s', (string) $item['countdown_at'], wp_timezone() );
+		if ( false === $at || $at->getTimestamp() <= time() ) {
+			return null;
+		}
+		// Its background, downloaded like any picture and drawn under the count.
+		$sources = array();
+		$chosen  = (int) $item['card_image'];
+		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
+			$sources = Media::sources( $chosen );
+		}
+		$largest = end( $sources );
+		$entry   = array(
+			'id'        => $item['id'],
+			'kind'      => $item['kind'],
+			'url'       => false === $largest ? '' : $largest['url'],
+			'title'     => $item['caption_title'],
+			'bytes'     => false === $largest ? 0 : $largest['bytes'],
+			'version'   => substr( md5( 'countdown|' . $item['countdown_at'] . '|' . $item['countdown_show'] . '|' . $item['caption_title'] . '|' . $item['caption_text'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
+			'seconds'   => Media::seconds( $item ),
+			'reload'    => 0,
+			'same'      => false,
+			'countdown' => array(
+				'target' => $at->getTimestamp(),
+				'show'   => $item['countdown_show'],
+				'text'   => $item['caption_text'],
+			),
+		) + $window;
+		if ( array() !== $sources ) {
+			$entry['sources'] = $sources;
+		}
+		return $entry;
 	}
 
 	/**
@@ -151,6 +195,9 @@ final class Schedule {
 		$window = self::window( $item );
 		if ( ContentItems::KIND_LINK === $item['kind'] ) {
 			return self::link( $item, $window );
+		}
+		if ( ContentItems::KIND_COUNTDOWN === $item['kind'] ) {
+			return self::countdown( $item, $window );
 		}
 		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
 			// The numbers are the board's, live (#186): the entry holds only

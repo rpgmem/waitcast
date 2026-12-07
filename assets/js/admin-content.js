@@ -58,7 +58,7 @@
 	};
 	// A link card's (#180) and today's figures' (#186) rules form name their
 	// columns apart from an image's.
-	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title' ], caption_text: [ 'link_text' ] };
+	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title' ], caption_text: [ 'link_text', 'countdown_caption_text' ] };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -195,6 +195,27 @@
 	}
 
 	/**
+	 * A countdown's fields (#196): its title and text, named with a prefix
+	 * in the rules form, the moment it counts to and what it shows.
+	 *
+	 * @param {HTMLFormElement} form   The form.
+	 * @param {string}          prefix What the title and text's names start with.
+	 * @return {Object} The columns.
+	 */
+	function countdownFields( form, prefix ) {
+		var read = function ( name ) {
+			var el = form.elements.namedItem( name );
+			return el ? String( el.value ).trim() : '';
+		};
+		return {
+			caption_title: read( prefix + 'caption_title' ),
+			caption_text: read( prefix + 'caption_text' ),
+			countdown_at: read( 'countdown_at' ),
+			countdown_show: read( 'countdown_show' ) || 'd',
+		};
+	}
+
+	/**
 	 * The rules a form says, as the REST route takes them.
 	 *
 	 * @param {HTMLFormElement} form The item's rules form.
@@ -225,7 +246,7 @@
 		};
 		// N counts only for "at least N waiting" (#189).
 		data.waiting_min = 'busy' === data.play_when ? Number( value( 'waiting_min' ) ) || 0 : 0;
-		if ( 'image' === kind || 'page' === kind || 'post' === kind || 'link' === kind || 'figures' === kind ) {
+		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown' ].indexOf( kind ) ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
 		if ( 'image' === kind ) {
@@ -250,6 +271,12 @@
 		}
 		if ( 'figures' === kind ) {
 			data.caption_title = value( 'figures_title' );
+		}
+		if ( 'countdown' === kind ) {
+			// A countdown's fields carry their own names in the rules form (#196).
+			Object.assign( data, countdownFields( form, 'countdown_' ) );
+			// Its background; 0 is none.
+			data.card_image = Number( value( 'card_image' ) ) || 0;
 		}
 		if ( 'video' === kind ) {
 			// The music waits while it plays (#188).
@@ -589,12 +616,19 @@
 			if ( 'figures' === item.kind ) {
 				set( 'figures_title', item.caption_title );
 			}
+			if ( 'countdown' === item.kind ) {
+				set( 'countdown_caption_title', item.caption_title );
+				set( 'countdown_caption_text', item.caption_text );
+				// A datetime-local input reads `Y-m-dTH:i`.
+				set( 'countdown_at', item.countdown_at ? String( item.countdown_at ).replace( ' ', 'T' ).slice( 0, 16 ) : '' );
+				set( 'countdown_show', item.countdown_show || 'd' );
+			}
 			if ( 'link' === item.kind ) {
 				set( 'link_url', item.url );
 				set( 'link_title', item.caption_title );
 				set( 'link_text', item.caption_text );
 			}
-			if ( 'page' === item.kind || 'link' === item.kind ) {
+			if ( 'page' === item.kind || 'link' === item.kind || 'countdown' === item.kind ) {
 				picture( form, item.card_image || 0, item.card_image_url || '' );
 			}
 			if ( 'post' === item.kind ) {
@@ -1031,6 +1065,8 @@
 				sent = add( [ body ], form );
 			} else if ( 'figures' === kind ) {
 				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ) } ], form );
+			} else if ( 'countdown' === kind ) {
+				sent = add( [ Object.assign( { kind: kind }, countdownFields( form, '' ) ) ], form );
 			} else {
 				sent = addPosts( form );
 			}

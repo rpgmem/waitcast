@@ -61,26 +61,34 @@ use WP_Error;
  * it plays; off, the video plays muted as every other one. No other kind
  * takes it.
  *
+ * A countdown (#196) counts to `countdown_at`, a wall-clock date and time
+ * in the site's timezone, under its `caption_title` (required), with its
+ * `caption_text` under the count, showing the units `countdown_show` names
+ * (COUNTDOWN_SHOW), over its `card_image` when it has one. No other kind
+ * takes the two columns.
+ *
  * A page's `card_image` is the Media Library image its card shows in place of
  * the page's own picture (#154), NULL for the page's; a link card's is its
- * only picture, NULL for none. No other kind takes one.
+ * only picture, NULL for none; a countdown's is its background, NULL for
+ * none. No other kind takes one.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int, video_sound: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string}
  */
 final class ContentItems extends TableRepository {
 
 	protected const TABLE = Schema::CONTENT;
 
-	public const KIND_IMAGE   = 'image';
-	public const KIND_VIDEO   = 'video';
-	public const KIND_PAGE    = 'page';
-	public const KIND_MUSIC   = 'music';
-	public const KIND_POST    = 'post';
-	public const KIND_LINK    = 'link';
-	public const KIND_FIGURES = 'figures';
-	public const KINDS        = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES );
+	public const KIND_IMAGE     = 'image';
+	public const KIND_VIDEO     = 'video';
+	public const KIND_PAGE      = 'page';
+	public const KIND_MUSIC     = 'music';
+	public const KIND_POST      = 'post';
+	public const KIND_LINK      = 'link';
+	public const KIND_FIGURES   = 'figures';
+	public const KIND_COUNTDOWN = 'countdown';
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN );
 
 	public const POST_COUNT_MAX = 10;
 
@@ -114,6 +122,19 @@ final class ContentItems extends TableRepository {
 	public const PLAY_WHEN   = array( self::PLAY_ALWAYS, self::PLAY_OPEN, self::PLAY_EMPTY, self::PLAY_BUSY, self::PLAY_BEFORE, self::PLAY_AFTER, self::PLAY_CLOSED );
 
 	public const WAITING_MAX = 99;
+
+	/**
+	 * What a countdown shows (#196): days; days and hours; days, hours and
+	 * minutes; days to seconds; hours, minutes and seconds with the days
+	 * turned into hours. Under a day every choice with days shows hours,
+	 * minutes and seconds.
+	 */
+	public const COUNTDOWN_DAYS    = 'd';
+	public const COUNTDOWN_HOURS   = 'dh';
+	public const COUNTDOWN_MINUTES = 'dhm';
+	public const COUNTDOWN_SECONDS = 'dhms';
+	public const COUNTDOWN_CLOCK   = 'hms';
+	public const COUNTDOWN_SHOW    = array( self::COUNTDOWN_DAYS, self::COUNTDOWN_HOURS, self::COUNTDOWN_MINUTES, self::COUNTDOWN_SECONDS, self::COUNTDOWN_CLOCK );
 
 	public const RELOAD_MAX = 86400;
 
@@ -252,6 +273,16 @@ final class ContentItems extends TableRepository {
 		'video_sound'     => array(
 			'type'    => 'bool',
 			'default' => 0,
+		),
+		'countdown_at'    => array(
+			'type'    => 'datetime',
+			'null'    => true,
+			'default' => null,
+		),
+		'countdown_show'  => array(
+			'type'    => 'enum',
+			'values'  => self::COUNTDOWN_SHOW,
+			'default' => self::COUNTDOWN_DAYS,
 		),
 	);
 
@@ -392,13 +423,18 @@ final class ContentItems extends TableRepository {
 		$link  = self::KIND_LINK === $row['kind'];
 		// Today's figures (#186): no file, no address, an optional title.
 		$figures = self::KIND_FIGURES === $row['kind'];
-		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
+		// A countdown (#196): no file, no address, a title and a moment.
+		$countdown = self::KIND_COUNTDOWN === $row['kind'];
+		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
+			return self::invalid( 'countdown_at' );
+		}
+		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK, self::KIND_COUNTDOWN ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
 		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
+		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ! $countdown && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
 		if ( 0 !== (int) $row['video_sound'] && self::KIND_VIDEO !== $row['kind'] ) {
@@ -415,9 +451,15 @@ final class ContentItems extends TableRepository {
 			if ( null !== $error ) {
 				return $error;
 			}
-		} elseif ( $figures ) {
+		} elseif ( $figures || $countdown ) {
 			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
 				return self::invalid( 'attachment_id' );
+			}
+			if ( $countdown && '' === trim( (string) $row['caption_title'] ) ) {
+				return self::invalid( 'caption_title' );
+			}
+			if ( $countdown && null === $row['countdown_at'] ) {
+				return self::invalid( 'countdown_at' );
 			}
 		} elseif ( self::KIND_PAGE === $row['kind'] || $link ) {
 			$url = (string) $row['url'];

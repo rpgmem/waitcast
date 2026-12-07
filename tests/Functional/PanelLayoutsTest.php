@@ -144,6 +144,16 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		self::assertSame( 'a', Config::of( (array) Devices::find( $panel ) )['layout'] );
 	}
 
+	public function test_a_countdown_has_its_part_with_every_unit_named(): void {
+		self::assertSame( 1, preg_match( '#<template data-waitcast-countdown>(.*?)</template>#s', Layouts::templates(), $part ) );
+		foreach ( array( 'title', 'parts', 'text' ) as $region ) {
+			self::assertStringContainsString( 'data-wc-countdown="' . $region . '"', $part[1], $region );
+		}
+		foreach ( array( 'day', 'days', 'hour', 'hours', 'minute', 'minutes', 'second', 'seconds' ) as $unit ) {
+			self::assertSame( 1, preg_match( '/data-unit-' . $unit . '="[^"]+"/', $part[1] ), $unit );
+		}
+	}
+
 	public function test_the_device_page_carries_the_panel_app(): void {
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		update_option( 'blogname', 'Escola Municipal' );
