@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The music list can play shuffled too** (#194). The music card has a Play order of its own, In order or Shuffled, drawing the tracks anew each round under the same rule as the screen list.
 - **A panel can count down to a date** (#196). A countdown item on the screen list shows its title, the time left in days, hours, minutes or seconds as chosen, and an optional line under it, over an optional background image; under a day it counts hours, minutes and seconds, and it leaves the list once its moment has passed.
 - **An item can play more or less often than its turn** (#198). Frequency, in an item's rules, brings it back every N other items (2–20) or plays it in one round out of N (2–10), in order and shuffled, never twice in a row; the music keeps its own order. Recommended from four items on.
+- **Holidays close every location at once** (#200). WaitCast → Locations keeps holidays and optional holidays, named apart, and both close the queue beside each location's own closed days. With Free Form Certificate active, its global holidays are the list, shown read-only with where to edit them.
 
 ### Changed
 

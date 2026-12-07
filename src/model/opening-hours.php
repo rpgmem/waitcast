@@ -59,7 +59,7 @@ final class OpeningHours extends TableRepository {
 	/**
 	 * Whether a location issues tickets at a moment.
 	 *
-	 * A closure that day closes it. A location with no hours configured is
+	 * A closure or a holiday that day closes it. A location with no hours configured is
 	 * always open, so a new one works before anyone sets them; once any day
 	 * has hours, a weekday without a row is closed. Inside an open day, a
 	 * ticket is issued from `opens` up to, not including, `last_issue`.
@@ -68,12 +68,7 @@ final class OpeningHours extends TableRepository {
 	 * @param int $now      The moment, Unix UTC seconds.
 	 */
 	public static function issuing( int $location, int $now ): bool {
-		if ( Closures::where(
-			array(
-				'location_id' => $location,
-				'day'         => wp_date( 'Y-m-d', $now ),
-			)
-		) ) {
+		if ( self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
 			return false;
 		}
 		$hours = self::where( array( 'location_id' => $location ) );
@@ -93,8 +88,8 @@ final class OpeningHours extends TableRepository {
 	/**
 	 * When a location next starts issuing after a moment, within two weeks.
 	 *
-	 * Skips the days it is closed and those without hours; today counts while
-	 * `opens` is still ahead. A location with no hours configured never stops
+	 * Skips its closed days, the holidays and the days without hours; today
+	 * counts while `opens` is still ahead. A location with no hours configured never stops
 	 * issuing, so it has no next opening.
 	 *
 	 * @param int $location Location id.
@@ -109,8 +104,13 @@ final class OpeningHours extends TableRepository {
 		if ( ! $hours ) {
 			return null;
 		}
-		$closed = array_flip( array_map( 'strval', array_column( Closures::where( array( 'location_id' => $location ) ), 'day' ) ) );
 		$today  = new DateTimeImmutable( (string) wp_date( 'Y-m-d', $now ), wp_timezone() );
+		$closed = array_flip(
+			array_merge(
+				array_map( 'strval', array_column( Closures::where( array( 'location_id' => $location ) ), 'day' ) ),
+				array_column( Holidays::from( $today->format( 'Y-m-d' ) ), 'day' )
+			)
+		);
 		for ( $offset = 0; $offset < self::LOOKAHEAD_DAYS; $offset++ ) {
 			$date    = $today->add( new DateInterval( 'P' . $offset . 'D' ) );
 			$weekday = (int) $date->format( 'w' );
@@ -160,12 +160,7 @@ final class OpeningHours extends TableRepository {
 	 */
 	private static function lastIssue( int $location, int $now ): ?int {
 		$day = (string) wp_date( 'Y-m-d', $now );
-		if ( Closures::where(
-			array(
-				'location_id' => $location,
-				'day'         => $day,
-			)
-		) ) {
+		if ( self::closed( $location, $day ) ) {
 			return null;
 		}
 		$weekday = (int) wp_date( 'w', $now );
@@ -176,6 +171,22 @@ final class OpeningHours extends TableRepository {
 			}
 		}
 		return null;
+	}
+
+	/**
+	 * Whether a location is closed on a day: its own closure, or a holiday of
+	 * either kind (#200).
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 */
+	public static function closed( int $location, string $day ): bool {
+		return Holidays::closes( $day ) || array() !== Closures::where(
+			array(
+				'location_id' => $location,
+				'day'         => $day,
+			)
+		);
 	}
 
 	/**

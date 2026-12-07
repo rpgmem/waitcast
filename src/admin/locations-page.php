@@ -12,6 +12,7 @@ namespace WaitCast\Admin;
 use WaitCast\Access\Roles;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
+use WaitCast\Model\Holidays;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
@@ -23,7 +24,8 @@ use WP_Error;
  * The locations and, per location, its general settings, opening hours and
  * closed days (#44), queues, services and desks ({@see LocationStructure},
  * #46), as #1's "Admin · Local" mockup lays them out: a list, then an edit
- * page with tabs.
+ * page with tabs. The list also holds the holidays that close every location
+ * ({@see Holidays}, #200), read-only while Free Form Certificate keeps them.
  *
  * Printed on the server with no script. Every form posts back to this screen
  * and is handled on its `load-` hook, before any output: a success redirects
@@ -47,6 +49,16 @@ final class LocationsPage {
 	public const TAB_QUEUES  = 'queues';
 	public const TAB_DESKS   = 'desks';
 	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS );
+
+	/**
+	 * The forms of the list that belong to no location.
+	 */
+	public const LIST_ACTIONS = array( 'add_location', 'add_holiday', 'delete_holiday' );
+
+	/**
+	 * Free Form Certificate's screen that keeps its global holidays.
+	 */
+	public const FFC_HOLIDAYS_PAGE = 'admin.php?page=ffc-scheduling-settings&tab=general';
 
 	/**
 	 * The time a weekday offers when it opens for the first time.
@@ -103,7 +115,7 @@ final class LocationsPage {
 
 		$location = self::int( $post['location'] ?? 0 );
 		$action   = is_string( $post['waitcast_action'] ?? null ) ? $post['waitcast_action'] : '';
-		if ( 'add_location' !== $action && null === Locations::find( $location ) ) {
+		if ( ! in_array( $action, self::LIST_ACTIONS, true ) && null === Locations::find( $location ) ) {
 			self::$errors['form'] = __( 'This location no longer exists.', 'waitcast' );
 			return null;
 		}
@@ -118,6 +130,8 @@ final class LocationsPage {
 			'save_hours'      => self::saveHours( $location, $post ),
 			'add_closure'     => self::addClosure( $location, $post ),
 			'delete_closure'  => self::deleteClosure( $location, $post ),
+			'add_holiday'     => self::addHoliday( $post ),
+			'delete_holiday'  => self::deleteHoliday( $post ),
 			default           => null,
 		};
 	}
@@ -140,6 +154,7 @@ final class LocationsPage {
 
 		if ( 0 === $id ) {
 			$locations = self::summaries();
+			$holidays  = self::holidays();
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
@@ -148,6 +163,7 @@ final class LocationsPage {
 			$notice    = '';
 			$errors    = array( 'form' => __( 'This location no longer exists.', 'waitcast' ) );
 			$locations = self::summaries();
+			$holidays  = self::holidays();
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
@@ -277,6 +293,32 @@ final class LocationsPage {
 			}
 		}
 		return $rows;
+	}
+
+	/**
+	 * The holidays as the list shows them: those from today on, where they
+	 * come from, and the address of FFC's screen when the list is FFC's.
+	 *
+	 * @return array{list: list<array{day: string, kind: string, label: string}>, ffc: bool, ffc_url: string}
+	 */
+	public static function holidays(): array {
+		$ffc = Holidays::fromFfc();
+		return array(
+			'list'    => Holidays::from( (string) wp_date( 'Y-m-d' ) ),
+			'ffc'     => $ffc,
+			'ffc_url' => $ffc ? admin_url( self::FFC_HOLIDAYS_PAGE ) : '',
+		);
+	}
+
+	/**
+	 * A holiday's kind as the screens name it.
+	 *
+	 * @param string $kind One of {@see Holidays::KINDS}.
+	 */
+	public static function holidayKind( string $kind ): string {
+		return Holidays::KIND_OPTIONAL === $kind
+			? __( 'Optional holiday', 'waitcast' )
+			: __( 'Holiday', 'waitcast' );
 	}
 
 	/**
@@ -438,6 +480,46 @@ final class LocationsPage {
 	}
 
 	/**
+	 * Add a holiday to the plugin's own list.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 */
+	private static function addHoliday( array $post ): ?string {
+		$saved = Holidays::add(
+			self::text( $post['day'] ?? '' ),
+			self::text( $post['kind'] ?? '' ),
+			self::text( $post['label'] ?? '' )
+		);
+		if ( $saved instanceof WP_Error ) {
+			$data  = $saved->get_error_data();
+			$field = is_array( $data ) ? (string) ( $data['field'] ?? 'form' ) : 'form';
+			self::$errors[ 'form' === $field ? 'form' : 'holiday.' . $field ] = match ( $saved->get_error_code() ) {
+				'waitcast_holidays_ffc'   => __( 'The holidays are kept in Free Form Certificate while it is active.', 'waitcast' ),
+				'waitcast_holiday_taken'  => __( 'This day is already a holiday.', 'waitcast' ),
+				'waitcast_holiday_kind'   => __( 'Choose a holiday or an optional holiday.', 'waitcast' ),
+				'waitcast_holiday_label'  => __( 'Use up to 100 characters.', 'waitcast' ),
+				default                   => __( 'Choose a date.', 'waitcast' ),
+			};
+			return null;
+		}
+		return self::url( 0, '', array( 'done' => 'holiday-added' ) );
+	}
+
+	/**
+	 * Remove a holiday from the plugin's own list.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 */
+	private static function deleteHoliday( array $post ): ?string {
+		if ( Holidays::fromFfc() ) {
+			self::$errors['form'] = __( 'The holidays are kept in Free Form Certificate while it is active.', 'waitcast' );
+			return null;
+		}
+		Holidays::remove( self::text( $post['day'] ?? '' ) );
+		return self::url( 0, '', array( 'done' => 'holiday-deleted' ) );
+	}
+
+	/**
 	 * The reason a day's hours were refused, by the field the model named.
 	 *
 	 * @param WP_Error $error The model's error.
@@ -463,6 +545,8 @@ final class LocationsPage {
 			'hours'           => __( 'Opening hours saved.', 'waitcast' ),
 			'closure-added'   => __( 'Closed day added.', 'waitcast' ),
 			'closure-deleted' => __( 'Closed day removed.', 'waitcast' ),
+			'holiday-added'   => __( 'Holiday added. Every location is closed that day.', 'waitcast' ),
+			'holiday-deleted' => __( 'Holiday removed.', 'waitcast' ),
 			'queues'          => __( 'Queues and services saved.', 'waitcast' ),
 			'queue-added'     => __( 'Queue added.', 'waitcast' ),
 			'queue-deleted'   => __( 'Queue deleted.', 'waitcast' ),

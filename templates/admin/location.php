@@ -189,7 +189,7 @@ $waitcast_error  = static function ( string $key, string $id ) use ( $errors ): 
 						<?php echo $waitcast_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php esc_html_e( 'Closed days', 'waitcast' ); ?></span>
 					</h2>
-					<p class="description"><?php esc_html_e( 'Holidays and any other day the location issues no ticket, whatever its hours say.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Any other day this location issues no ticket, whatever its hours say. The holidays close every location and are kept on the list of locations.', 'waitcast' ); ?> <a href="<?php echo esc_url( LocationsPage::url() . '#waitcast-holidays-title' ); ?>"><?php esc_html_e( 'See the holidays', 'waitcast' ); ?></a></p>
 					<?php if ( array() === $closures ) : ?>
 						<p class="wc-closures-empty"><?php esc_html_e( 'No closed day ahead.', 'waitcast' ); ?></p>
 					<?php else : ?>
