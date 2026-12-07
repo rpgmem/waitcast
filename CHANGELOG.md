@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Panel media no longer blinks between turns** (#232). The same image, video or page on the next turn stays on screen (a video starts again), and a new image, video or card with an image replaces what shows only once it can be drawn, so a change never passes through an empty frame.
+
 ## [1.1.0] (2026-12-07) — `3b80ecf`
 
 ### Added

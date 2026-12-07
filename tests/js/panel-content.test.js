@@ -19,6 +19,7 @@ const {
 	MANIFEST_EVERY,
 	IDLE_CHECK,
 	VIDEO_SLACK,
+	VIDEO_WAIT,
 	MUSIC_HOLD,
 	MANIFEST_KEY,
 } = require( path );
@@ -401,6 +402,27 @@ describe( 'a post\'s card', () => {
 		content.stop();
 	} );
 
+	it( 'draws a card with an image only once its image can be drawn', async () => {
+		const items = [ entry( 1, 'image' ), postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } ) ];
+		const { content, media } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const img = media.querySelector( 'img.wc-panel-image' );
+		expect( img ).not.toBe( null );
+		let release;
+		HTMLImageElement.prototype.decode = () => new Promise( ( resolve ) => {
+			release = resolve;
+		} );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( '.wc-post' ) ).toBe( null );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).toBe( img );
+		release();
+		await flush();
+		expect( media.querySelector( '.wc-post [data-wc-post="image"] img' ) ).not.toBe( null );
+		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
 	it( 'lays an image\'s text over it as text, fills the screen when asked, and lifts it above the dots (#176)', async () => {
 		const items = [
 			entry( 1, 'image', { fit: 'cover', caption: { title: '<b>Enrolment</b>', text: 'Until Friday.', place: 'top' } } ),
@@ -606,7 +628,11 @@ describe( 'the sequence', () => {
 		expect( page.hasAttribute( 'allow' ) ).toBe( false );
 		await vi.advanceTimersByTimeAsync( 30 * 1000 );
 		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		// jsdom never loads the video, so the image stays for VIDEO_WAIT.
 		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( 'video' ) ).toBe( null );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( VIDEO_WAIT );
 		const video = media.querySelector( 'video.wc-panel-video' );
 		expect( video.muted ).toBe( true );
 		expect( video.hasAttribute( 'playsinline' ) ).toBe( true );
@@ -626,11 +652,131 @@ describe( 'the sequence', () => {
 		content.stop();
 	} );
 
+	it( 'keeps a lone image on screen from one turn to the next instead of drawing it again', async () => {
+		const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const img = media.querySelector( 'img.wc-panel-image' );
+		expect( img ).not.toBe( null );
+		const made = env.URL.createObjectURL.mock.calls.length;
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).toBe( img );
+		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
+		expect( env.URL.revokeObjectURL ).not.toHaveBeenCalled();
+		content.stop();
+	} );
+
+	it( 'draws the image again when its fit or caption changed between turns', async () => {
+		let fit = 'contain';
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image', { fit } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const img = media.querySelector( 'img.wc-panel-image' );
+		fit = 'cover';
+		await content.poll();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		await flush();
+		const next = media.querySelector( 'img.wc-panel-image' );
+		expect( next ).not.toBe( img );
+		expect( next.className ).toBe( 'wc-panel-image is-cover' );
+		content.stop();
+	} );
+
+	it( 'leaves the old image until the new one is decoded', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 2, 'image' ) ], music: [] } ) ) } );
+		let release;
+		// jsdom has no decode(); the browser's is stood in for here.
+		HTMLImageElement.prototype.decode = () => new Promise( ( resolve ) => {
+			release = resolve;
+		} );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img' ) ).toBe( null );
+		release();
+		await flush();
+		const first = media.querySelector( 'img.wc-panel-image' );
+		expect( first ).not.toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).toBe( first );
+		release();
+		await flush();
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( first );
+		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
+	it( 'places the image even when the browser cannot decode it ahead', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		HTMLImageElement.prototype.decode = () => Promise.reject( new Error( 'decode' ) );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
+	it( 'plays a lone video again from the start instead of drawing it again', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		const made = env.URL.createObjectURL.mock.calls.length;
+		video.currentTime = 12;
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( media.querySelector( 'video.wc-panel-video' ) ).toBe( video );
+		expect( video.currentTime ).toBe( 0 );
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
+		expect( env.URL.revokeObjectURL ).not.toHaveBeenCalled();
+		content.stop();
+		play.mockRestore();
+	} );
+
+	it( 'leaves the old item until a new video has its first frame', async () => {
+		const made = [];
+		const create = document.createElement.bind( document );
+		const spy = vi.spyOn( document, 'createElement' ).mockImplementation( ( name ) => {
+			const el = create( name );
+			if ( 'video' === name ) {
+				made.push( el );
+			}
+			return el;
+		} );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 2, 'video' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const img = media.querySelector( 'img.wc-panel-image' );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( made ).toHaveLength( 1 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).toBe( img );
+		made[ 0 ].dispatchEvent( new Event( 'loadeddata' ) );
+		await flush();
+		expect( media.querySelector( 'video.wc-panel-video' ) ).toBe( made[ 0 ] );
+		expect( media.querySelector( 'img' ) ).toBe( null );
+		content.stop();
+		spy.mockRestore();
+	} );
+
+	it( 'keeps a lone page on screen, still reloading it, instead of loading it again', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30, reload: 20 } ) ], music: [] } ) ) } );
+		await content.start();
+		const page = media.querySelector( 'iframe.wc-panel-page' );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).toBe( page );
+		page.src = 'about:blank';
+		await vi.advanceTimersByTimeAsync( 20 * 1000 );
+		expect( page.src ).toBe( 'https://news.test/' );
+		content.stop();
+	} );
+
 	it( 'revokes the address of what it stops showing', async () => {
 		const { content, env } = setup();
 		await content.start();
 		await flush();
-		await vi.advanceTimersByTimeAsync( 40 * 1000 );
+		await vi.advanceTimersByTimeAsync( 40 * 1000 + VIDEO_WAIT );
 		expect( env.URL.revokeObjectURL ).toHaveBeenCalled();
 		content.stop();
 	} );
