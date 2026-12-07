@@ -25,7 +25,8 @@ use WaitCast\Model\ContentItems;
  * of them, so the total is what a panel could download at most. A posts
  * item is one entry per post, of kind `post`, with its `post` id and the
  * `card` it draws ({@see Posts}). An image also carries its `fit` and, when
- * it has text, its `caption` (#176); neither enters the file's version.
+ * it has text, its `caption` (#176); neither enters the file's version. A
+ * link card (#180) plays as a card entry too, like a refused page's.
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Source from Media
@@ -130,6 +131,9 @@ final class Schedule {
 	 */
 	private static function entry( array $item, string $day ): ?array {
 		$window = self::window( $item );
+		if ( ContentItems::KIND_LINK === $item['kind'] ) {
+			return self::link( $item, $window );
+		}
 		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
 			$preview = PagePreview::get( $item['id'], $item['url'] );
 			if ( null !== $preview && true === $preview['refused'] && '' !== $preview['embed'] ) {
@@ -254,6 +258,51 @@ final class Schedule {
 			'bytes'   => false === $largest ? 0 : $largest['bytes'],
 			// The card's text and picture, so a page that changed them is
 			// shown anew.
+			'version' => substr( md5( $item['url'] . '|' . $card['title'] . '|' . (string) $card['excerpt'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
+			'seconds' => Media::seconds( $item ),
+			'reload'  => 0,
+			'same'    => false,
+			'card'    => $card,
+		) + $window;
+		if ( array() !== $sources ) {
+			$entry['sources'] = $sources;
+		}
+		return $entry;
+	}
+
+	/**
+	 * A link card (#180): the manager's title and text, the address's QR and
+	 * the picture chosen for it, or none, which the panel draws as a card of
+	 * text alone.
+	 *
+	 * @param array<string, mixed>                      $item   The item.
+	 * @param array{from: string|null, to: string|null} $window The item's time window.
+	 * @phpstan-param Item $item
+	 * @return Entry
+	 */
+	private static function link( array $item, array $window ): array {
+		$sources = array();
+		$chosen  = (int) $item['card_image'];
+		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
+			$sources = Media::sources( $chosen );
+		}
+		$largest = end( $sources );
+		$card    = array(
+			'title'    => $item['caption_title'],
+			'excerpt'  => '' === $item['caption_text'] ? null : $item['caption_text'],
+			'date'     => null,
+			'category' => null,
+			'link'     => $item['url'],
+			'address'  => Posts::address( $item['url'] ),
+		);
+		$entry   = array(
+			'id'      => $item['id'],
+			'post'    => 0,
+			'kind'    => ContentItems::KIND_POST,
+			'url'     => false === $largest ? '' : $largest['url'],
+			'title'   => $card['title'],
+			'bytes'   => false === $largest ? 0 : $largest['bytes'],
+			// The card's text and picture, so an edited card is shown anew.
 			'version' => substr( md5( $item['url'] . '|' . $card['title'] . '|' . (string) $card['excerpt'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
 			'seconds' => Media::seconds( $item ),
 			'reload'  => 0,

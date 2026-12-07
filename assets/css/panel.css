@@ -179,6 +179,29 @@
 	grid-template-columns: minmax(0, 1fr);
 }
 
+/* A card without a picture (a link card's, #180) fills the stage with its
+   text and a larger code, centred rather than pinned to the top. */
+.wc-post.is-text .wc-post-body {
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 2);
+}
+
+.wc-post.is-text .wc-post-title {
+	font-size: clamp(calc(var(--wc-p-unit) * 3), 11cqh, calc(var(--wc-p-unit) * 5.5));
+}
+
+.wc-post.is-text .wc-post-excerpt {
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
+}
+
+.wc-post.is-text .wc-post-foot {
+	margin-top: calc(var(--wc-p-unit) * 1.5);
+}
+
+.wc-post.is-text .wc-post-qr {
+	width: clamp(calc(var(--wc-p-unit) * 9), 34cqh, calc(var(--wc-p-unit) * 20));
+}
+
 .wc-post-image {
 	overflow: hidden;
 	min-height: 0;
