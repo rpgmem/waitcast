@@ -242,6 +242,11 @@
 		if ( 'figures' === kind ) {
 			data.caption_title = value( 'figures_title' );
 		}
+		if ( 'video' === kind ) {
+			// The music waits while it plays (#188).
+			var sound = form.elements.namedItem( 'video_sound' );
+			data.video_sound = sound && sound.checked ? 1 : 0;
+		}
 		if ( 'post' === kind ) {
 			Object.assign( data, postFields( form ) );
 		}
@@ -566,6 +571,10 @@
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
 			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
 			set( 'play_when', item.play_when || 'always' );
+			var sound = form.elements.namedItem( 'video_sound' );
+			if ( sound ) {
+				sound.checked = 1 === Number( item.video_sound );
+			}
 			set( 'waiting_min', item.waiting_min || '' );
 			waitingField( form );
 			if ( 'figures' === item.kind ) {

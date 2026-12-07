@@ -1124,3 +1124,109 @@ describe( 'the play rule (#189)', () => {
 		delete window.Audio;
 	} );
 } );
+
+describe( 'a video with its sound (#188)', () => {
+	let played;
+	let paused;
+	let refuse;
+	beforeEach( () => {
+		played = [];
+		paused = [];
+		refuse = false;
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+			played.push( this.muted );
+			return refuse && ! this.muted ? Promise.reject( new Error( 'NotAllowedError' ) ) : Promise.resolve();
+		} );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( function () {
+			paused.push( this );
+		} );
+	} );
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	const start = async ( sound ) => {
+		const ctx = setup( {
+			caches: false,
+			request: () => answer( manifest( {
+				items: [ entry( 2, 'video', { sound } ), entry( 1, 'image' ) ],
+				music: [ entry( 4, 'music' ) ],
+			} ) ),
+		} );
+		await ctx.content.start();
+		await flush();
+		return ctx;
+	};
+
+	it( 'pauses the music while it plays and gives the sound back when it ends', async () => {
+		const { content, media } = await start( true );
+		const video = media.querySelector( 'video' );
+		expect( video.muted ).toBe( false );
+		expect( video.hasAttribute( 'muted' ) ).toBe( false );
+		expect( played ).toEqual( [ false ] );
+		expect( content.state().voiced ).toBe( true );
+		expect( FakeAudio.last.paused ).toBe( true );
+
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		expect( content.state().voiced ).toBe( false );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'leaves the music alone under a muted video', async () => {
+		const { content, media } = await start( false );
+		const video = media.querySelector( 'video' );
+		expect( video.muted ).toBe( true );
+		expect( played ).toEqual( [] );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.hold();
+		expect( paused ).toEqual( [], 'A muted video plays through a call.' );
+		content.release();
+		content.stop();
+	} );
+
+	it( 'waits with the music through a call, its time held, and both go on after the voice', async () => {
+		const { content, media } = await start( true );
+		const video = media.querySelector( 'video' );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		content.hold();
+		expect( paused ).toEqual( [ video ] );
+		await vi.advanceTimersByTimeAsync( 25 * 1000 );
+		expect( media.querySelector( 'video' ) ).toBe( video, 'The paused video keeps its place.' );
+		content.release();
+		expect( played ).toEqual( [ false, false ] );
+		expect( FakeAudio.last.paused ).toBe( true, 'The music still waits for the video.' );
+		await vi.advanceTimersByTimeAsync( 14 * 1000 );
+		expect( media.querySelector( 'video' ) ).toBe( video );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( media.querySelector( 'img' ) ).not.toBe( null, 'The rest of its time, then the next item.' );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'plays muted with the music where the browser refuses its sound', async () => {
+		refuse = true;
+		const { content, media } = await start( true );
+		const video = media.querySelector( 'video' );
+		expect( video.muted ).toBe( true );
+		expect( video.hasAttribute( 'muted' ) ).toBe( true );
+		expect( played ).toEqual( [ false, true ] );
+		expect( content.state().voiced ).toBe( false );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'gives the next item the sound after a panel message', async () => {
+		const { content, media } = await start( true );
+		content.quiet( true );
+		expect( FakeAudio.last.paused ).toBe( true );
+		content.quiet( false );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		expect( content.state().voiced ).toBe( false );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+} );

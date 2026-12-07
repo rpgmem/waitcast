@@ -78,6 +78,7 @@ const MARKUP = `
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
 			<label data-wc-for="image page post link figures"><input type="number" name="duration"></label>
 			<fieldset data-wc-for="figures"><input type="text" name="figures_title"></fieldset>
+			<fieldset data-wc-for="video"><input type="checkbox" name="video_sound" value="1"></fieldset>
 			<fieldset data-wc-for="link"><input type="url" name="link_url"><input type="text" name="link_title"><input type="text" name="link_text"></fieldset>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
 			<fieldset data-wc-for="image">
@@ -653,7 +654,7 @@ describe( 'an item', () => {
 		document.body.innerHTML = MARKUP;
 		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
 		form.elements.namedItem( 'duration' ).value = '';
-		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0 } );
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, video_sound: 0 } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
 		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );
@@ -661,6 +662,25 @@ describe( 'an item', () => {
 		const bare = document.createElement( 'form' );
 		expect( rules( bare, 'music' ).starts_on ).toBe( '' );
 		expect( rules( bare, 'music' ).play_when ).toBe( 'always' );
+	} );
+
+	it( 'turns a video\'s sound on and off, and offers it on videos only (#188)', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'video', { video_sound: 1 } ), item( 2, 'image' ) ] } );
+		await screen.start();
+		const [ video, image ] = rows( 'screen' );
+		const form = video.querySelector( '[data-wc-rules]' );
+		const box = form.elements.namedItem( 'video_sound' );
+		expect( box.checked ).toBe( true );
+		expect( box.disabled ).toBe( false );
+		expect( image.querySelector( '[data-wc-rules]' ).elements.namedItem( 'video_sound' ).disabled ).toBe( true );
+		box.checked = false;
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( item( 1, 'video' ), form );
+		expect( fetch.body( 1 ) ).toMatchObject( { video_sound: 0 } );
+		box.checked = true;
+		expect( rules( form, 'video' ).video_sound ).toBe( 1 );
+		expect( rules( form, 'image' ) ).not.toHaveProperty( 'video_sound' );
+		expect( rules( document.createElement( 'form' ), 'video' ).video_sound ).toBe( 0 );
 	} );
 
 	it( 'edits when an item plays, with N only for "at least N waiting" (#189)', async () => {

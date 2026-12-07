@@ -57,13 +57,17 @@ use WP_Error;
  * hours, and `closed` whenever it does not issue. The panel's player
  * decides, from the board's `phase` and `waiting`.
  *
+ * A video's `video_sound` plays its sound (#188), pausing the music while
+ * it plays; off, the video plays muted as every other one. No other kind
+ * takes it.
+ *
  * A page's `card_image` is the Media Library image its card shows in place of
  * the page's own picture (#154), NULL for the page's; a link card's is its
  * only picture, NULL for none. No other kind takes one.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int, video_sound: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -245,6 +249,10 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::WAITING_MAX ),
 			'default' => 0,
 		),
+		'video_sound'     => array(
+			'type'    => 'bool',
+			'default' => 0,
+		),
 	);
 
 	/**
@@ -392,6 +400,9 @@ final class ContentItems extends TableRepository {
 		}
 		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
+		}
+		if ( 0 !== (int) $row['video_sound'] && self::KIND_VIDEO !== $row['kind'] ) {
+			return self::invalid( 'video_sound' );
 		}
 		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
 			return self::invalid( 'waiting_min' );

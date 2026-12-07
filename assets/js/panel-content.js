@@ -29,6 +29,13 @@
  * (`waitcast:speaking` false), or MUSIC_HOLD at most, resumes it. Sound a
  * browser blocks until someone touches the screen starts at the first touch.
  *
+ * A video whose item plays its sound (`sound`, #188) takes the sound from
+ * the music, which pauses where it is and goes on when the video ends, is
+ * skipped or fails; a call pauses that video with the music and resumes
+ * both after the voice, its time held, while a muted video plays through.
+ * Where the browser refuses sound until a touch, the video plays muted
+ * and the music goes on.
+ *
  * A panel message (`waitcast:message`, #88) pauses both while it shows: the
  * video and the music stop where they are, no item advances, and when it
  * leaves the next item plays and the music goes on, unless a call holds it.
@@ -259,6 +266,11 @@
 		var held = false;
 		var quiet = false;
 		var waitingTouch = false;
+		// A video playing its sound holds the music (#188).
+		var voiced = false;
+		// What a voiced video had left of its time when a call paused it.
+		var videoLeft = 0;
+		var videoEnds = 0;
 		var clockFormat = null;
 
 		function clear( name ) {
@@ -469,7 +481,45 @@
 			}
 		}
 
+		/**
+		 * Whether the music may play: no call, no message, no video's sound.
+		 *
+		 * @return {boolean} Whether it may.
+		 */
+		function musicMay() {
+			return ! held && ! quiet && ! voiced;
+		}
+
+		/**
+		 * Give the sound to a video, or back to the music.
+		 *
+		 * @param {boolean} on Whether a video plays its sound.
+		 */
+		function voice( on ) {
+			if ( on === voiced ) {
+				return;
+			}
+			voiced = on;
+			if ( on ) {
+				if ( audio ) {
+					audio.pause();
+				}
+			} else if ( musicMay() ) {
+				play();
+			}
+		}
+
+		/**
+		 * The video on the stage while it plays its sound.
+		 *
+		 * @return {?HTMLVideoElement} The video, or null.
+		 */
+		function voicedVideo() {
+			return voiced && media ? media.querySelector( 'video' ) : null;
+		}
+
 		function idle() {
+			voice( false );
 			clear( 'item' );
 			clear( 'reload' );
 			shown = null;
@@ -517,6 +567,8 @@
 			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
 			var token = {};
 			shown = Object.assign( {}, entry, { token: token } );
+			// The music pauses for a video with sound and goes on after it.
+			voice( 'video' === entry.kind && true === entry.sound );
 			if ( 'page' === entry.kind ) {
 				var frame = doc.createElement( 'iframe' );
 				frame.className = 'wc-panel-page';
@@ -566,17 +618,24 @@
 				}
 				if ( 'video' === entry.kind ) {
 					var video = doc.createElement( 'video' );
+					var sound = true === entry.sound;
 					video.className = 'wc-panel-video';
-					video.muted = true;
-					video.autoplay = true;
+					video.muted = ! sound;
+					video.autoplay = ! sound;
 					video.playsInline = true;
-					video.setAttribute( 'muted', '' );
+					if ( ! sound ) {
+						video.setAttribute( 'muted', '' );
+					}
 					video.setAttribute( 'playsinline', '' );
 					video.addEventListener( 'ended', advance );
 					video.addEventListener( 'error', advance );
 					video.src = url;
 					place( video, url );
+					videoEnds = Date.now() + seconds + VIDEO_SLACK;
 					timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
+					if ( sound ) {
+						speakVideo( video, token );
+					}
 					return;
 				}
 				var img = doc.createElement( 'img' );
@@ -590,6 +649,32 @@
 					inset();
 				}
 				timers.item = win.setTimeout( advance, seconds );
+			} );
+		}
+
+		/**
+		 * Start a video with its sound; where the browser refuses sound
+		 * until a touch, play it muted and give the sound back to the music.
+		 *
+		 * @param {HTMLVideoElement} video The video.
+		 * @param {Object}           token The show it belongs to.
+		 */
+		function speakVideo( video, token ) {
+			var started = video.play();
+			if ( ! started || 'function' !== typeof started.catch ) {
+				return;
+			}
+			started.catch( function () {
+				if ( ! shown || shown.token !== token ) {
+					return;
+				}
+				video.muted = true;
+				video.setAttribute( 'muted', '' );
+				var again = video.play();
+				if ( again && 'function' === typeof again.catch ) {
+					again.catch( function () {} );
+				}
+				voice( false );
 			} );
 		}
 
@@ -844,7 +929,7 @@
 				trackUrl = url;
 				audio.src = url;
 				name( label( entry ) );
-				if ( ! held && ! quiet ) {
+				if ( musicMay() ) {
 					play();
 				}
 			} );
@@ -925,7 +1010,7 @@
 						doc.removeEventListener( 'pointerdown', touched );
 						waitingTouch = false;
 						soundButton( false );
-						if ( ! held && ! quiet ) {
+						if ( musicMay() ) {
 							play();
 						}
 					} );
@@ -946,6 +1031,13 @@
 		}
 
 		function hold() {
+			var video = voicedVideo();
+			if ( video && ! held ) {
+				// The call takes the sound: the video waits where it is (#188).
+				video.pause();
+				videoLeft = Math.max( 0, videoEnds - Date.now() );
+				clear( 'item' );
+			}
 			held = true;
 			if ( audio ) {
 				audio.pause();
@@ -960,7 +1052,16 @@
 				return;
 			}
 			held = false;
-			if ( ! quiet ) {
+			var video = voicedVideo();
+			if ( video && ! quiet ) {
+				videoEnds = Date.now() + videoLeft;
+				timers.item = win.setTimeout( advance, videoLeft );
+				var resumed = video.play();
+				if ( resumed && 'function' === typeof resumed.catch ) {
+					resumed.catch( function () {} );
+				}
+			}
+			if ( musicMay() ) {
 				play();
 			}
 		}
@@ -988,10 +1089,12 @@
 				}
 				return;
 			}
-			if ( ! held ) {
+			// The next item decides whether the sound is a video's (#188).
+			voiced = false;
+			advance();
+			if ( musicMay() ) {
 				play();
 			}
-			advance();
 		}
 
 		/**
@@ -1117,6 +1220,7 @@
 		function stop() {
 			running = false;
 			held = false;
+			voiced = false;
 			stopMusic();
 			idle();
 			Object.keys( timers ).forEach( clear );
@@ -1148,6 +1252,7 @@
 					track: track,
 					held: held,
 					quiet: quiet,
+					voiced: voiced,
 					offline: offline,
 					figures: figures,
 					status: status,
