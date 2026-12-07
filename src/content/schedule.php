@@ -26,13 +26,14 @@ use WaitCast\Model\ContentItems;
  * item is one entry per post, of kind `post`, with its `post` id and the
  * `card` it draws ({@see Posts}). An image also carries its `fit` and, when
  * it has text, its `caption` (#176); neither enters the file's version. A
- * link card (#180) plays as a card entry too, like a refused page's.
+ * link card (#180) plays as a card entry too, like a refused page's. A
+ * video says whether it plays its `sound` (#188).
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, caption?: array{title: string, text: string, place: string}}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -231,6 +232,10 @@ final class Schedule {
 					'place' => $item['caption_place'],
 				);
 			}
+		}
+		if ( ContentItems::KIND_VIDEO === $item['kind'] ) {
+			// Its sound plays, and the music waits for it (#188).
+			$entry['sound'] = 1 === (int) $item['video_sound'];
 		}
 		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
 			// What the playlist may add to the name, as the panel chooses (#121).

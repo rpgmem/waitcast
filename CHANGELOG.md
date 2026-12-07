@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A link card shows a QR code for any address** (#180). A new item on the screen list: a title, a short text and the QR of a survey, a form or any other address, with an optional picture, drawn like a post's card.
 - **A panel can show today's figures** (#186). A new item on the screen list shows the tickets served today and the average wait, live from the panel's own board, never a name; it is skipped until the first ticket is served.
 - **An item plays by the opening hours and the queue** (#189). Play when keeps an item, music included, to the hours, to an empty or a long queue, to the hour before opening or after closing, or to the closed time, where the most specific rule replaces the general one.
+- **A video can play its sound** (#188). A video item may play its sound: the music pauses while it plays and goes on after it, and a call pauses both; a muted video keeps playing under the music and through a call.
 
 ### Changed
 

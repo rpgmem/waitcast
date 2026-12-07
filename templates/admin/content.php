@@ -447,6 +447,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure.', 'waitcast' ); ?></p>
 				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="video">
+					<legend><?php esc_html_e( 'Sound', 'waitcast' ); ?></legend>
+					<label><input type="checkbox" name="video_sound" value="1"> <?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></label>
+					<p class="description"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
+				</fieldset>
 				<div class="wc-content-grid">
 					<label data-wc-for="image page post link figures">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>

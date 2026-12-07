@@ -662,6 +662,26 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'closed', $changed->get_data()['play_when'] );
 	}
 
+	public function test_a_video_may_play_its_sound_and_nothing_else_may(): void {
+		$device = (array) Devices::find( $this->panel );
+		$muted  = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video ) );
+		$loud   = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video, 'video_sound' => true ) );
+		$image  = $this->item( array( 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $this->image ) );
+		$items  = array_column( Schedule::manifest( $device, self::MONDAY )['items'], null, 'id' );
+		self::assertFalse( $items[ $muted ]['sound'], 'A video plays muted unless told otherwise.' );
+		self::assertTrue( $items[ $loud ]['sound'] );
+		self::assertArrayNotHasKey( 'sound', $items[ $image ] );
+
+		$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $this->image, 'video_sound' => 1 ) );
+		self::assertWPError( $error );
+		self::assertSame( 'video_sound', $error->get_error_data()['column'] ?? '' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$changed = $this->call( 'POST', '/content/' . $muted, array( 'video_sound' => 1 ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 1, (int) $changed->get_data()['video_sound'] );
+	}
+
 	public function test_the_panel_route_answers_its_manifest_and_304(): void {
 		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		$first = $this->manifest( $this->token );

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 07:14+0000\n"
+"POT-Creation-Date: 2026-12-07 07:19+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -376,7 +376,7 @@ msgstr "Geral"
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/menu.php:179 templates/admin/content.php:602
+#: src/admin/menu.php:179 templates/admin/content.php:607
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr "Painéis"
@@ -1476,8 +1476,8 @@ msgstr "Categoria"
 msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
 msgstr "Ainda não há local. O conteúdo pertence a um local e é exibido nos seus painéis; quando houver um local, o conteúdo dele é definido aqui."
 
-#: templates/admin/content.php:93 templates/admin/content.php:523
-#: templates/admin/content.php:532
+#: templates/admin/content.php:93 templates/admin/content.php:528
+#: templates/admin/content.php:537
 msgid "On screen"
 msgstr "Na tela"
 
@@ -1633,7 +1633,7 @@ msgstr "Cancelar"
 msgid "New today's figures"
 msgstr "Novos Números do dia"
 
-#: templates/admin/content.php:264 templates/admin/content.php:526
+#: templates/admin/content.php:264 templates/admin/content.php:531
 msgid "Title (empty for \"Today at this reception\")"
 msgstr "Título (vazio para \"Hoje neste local\")"
 
@@ -1641,16 +1641,16 @@ msgstr "Título (vazio para \"Hoje neste local\")"
 msgid "New link card"
 msgstr "Novo cartão de link"
 
-#: templates/admin/content.php:292 templates/admin/content.php:509
+#: templates/admin/content.php:292 templates/admin/content.php:514
 msgid "Address for the QR code"
 msgstr "Endereço do QR code"
 
-#: templates/admin/content.php:296 templates/admin/content.php:513
+#: templates/admin/content.php:296 templates/admin/content.php:518
 #: templates/admin/panel-messages.php:90
 msgid "Title"
 msgstr "Título"
 
-#: templates/admin/content.php:300 templates/admin/content.php:517
+#: templates/admin/content.php:300 templates/admin/content.php:522
 #: templates/admin/panel-messages.php:94
 msgid "Text"
 msgstr "Texto"
@@ -1663,23 +1663,23 @@ msgstr "Novo: os posts mais recentes"
 msgid "New: one post or page"
 msgstr "Novo: um post ou página"
 
-#: templates/admin/content.php:333 templates/admin/content.php:460
+#: templates/admin/content.php:333 templates/admin/content.php:465
 msgid "How many"
 msgstr "Quantos"
 
-#: templates/admin/content.php:337 templates/admin/content.php:464
+#: templates/admin/content.php:337 templates/admin/content.php:469
 msgid "Skip the newest"
 msgstr "Pular os mais recentes"
 
-#: templates/admin/content.php:341 templates/admin/content.php:468
+#: templates/admin/content.php:341 templates/admin/content.php:473
 msgid "Only the last days (0 for any age)"
 msgstr "Só os últimos dias (0 para qualquer data)"
 
-#: templates/admin/content.php:347 templates/admin/content.php:586
+#: templates/admin/content.php:347 templates/admin/content.php:591
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:349 templates/admin/content.php:588
+#: templates/admin/content.php:349 templates/admin/content.php:593
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
@@ -1695,7 +1695,7 @@ msgstr "Post ou página"
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:364 templates/admin/content.php:592
+#: templates/admin/content.php:364 templates/admin/content.php:597
 msgid "The card shows"
 msgstr "O cartão mostra"
 
@@ -1771,164 +1771,176 @@ msgstr "Álbum"
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr "Salvos na Biblioteca de Mídia, então o arquivo mostra os dados corrigidos onde quer que seja usado. Cada painel escolhe quais deles mostra, em Aparelhos → Configurar."
 
+#: templates/admin/content.php:451
+msgid "Sound"
+msgstr "Som"
+
 #: templates/admin/content.php:452
+msgid "Play the video's sound"
+msgstr "Tocar o áudio do vídeo"
+
+#: templates/admin/content.php:453
+msgid "The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music."
+msgstr "A música pausa enquanto o vídeo toca e continua depois dele. Uma chamada pausa os dois. Sem isso, o vídeo toca mudo sob a música."
+
+#: templates/admin/content.php:457
 msgid "Seconds on screen"
 msgstr "Segundos na tela"
 
-#: templates/admin/content.php:456
+#: templates/admin/content.php:461
 msgid "Reload every (seconds, 0 for never)"
 msgstr "Recarregar a cada (segundos, 0 para nunca)"
 
-#: templates/admin/content.php:472
+#: templates/admin/content.php:477
 msgid "From the date"
 msgstr "A partir da data"
 
-#: templates/admin/content.php:476
+#: templates/admin/content.php:481
 msgid "Until the date"
 msgstr "Até a data"
 
-#: templates/admin/content.php:480
+#: templates/admin/content.php:485
 msgid "From the time"
 msgstr "A partir do horário"
 
-#: templates/admin/content.php:484
+#: templates/admin/content.php:489
 msgid "Until the time"
 msgstr "Até o horário"
 
-#: templates/admin/content.php:488
+#: templates/admin/content.php:493
 msgid "Play when"
 msgstr "Tocar quando"
 
-#: templates/admin/content.php:490
+#: templates/admin/content.php:495
 msgid "Always"
 msgstr "Sempre"
 
-#: templates/admin/content.php:491
+#: templates/admin/content.php:496
 msgid "During opening hours"
 msgstr "Dentro do horário"
 
-#: templates/admin/content.php:492
+#: templates/admin/content.php:497
 msgid "During opening hours, nobody waiting"
 msgstr "Dentro do horário, ninguém aguardando"
 
-#: templates/admin/content.php:493
+#: templates/admin/content.php:498
 msgid "During opening hours, at least N waiting"
 msgstr "Dentro do horário, pelo menos N aguardando"
 
-#: templates/admin/content.php:494
+#: templates/admin/content.php:499
 msgid "Before opening (the hour before)"
 msgstr "Antes de abrir (a hora anterior)"
 
-#: templates/admin/content.php:495
+#: templates/admin/content.php:500
 msgid "After closing (the hour after)"
 msgstr "Depois de fechar (a hora seguinte)"
 
-#: templates/admin/content.php:496
+#: templates/admin/content.php:501
 msgid "Outside opening hours"
 msgstr "Fora do horário"
 
-#: templates/admin/content.php:500
+#: templates/admin/content.php:505
 msgid "N, people waiting"
 msgstr "N, pessoas aguardando"
 
-#: templates/admin/content.php:504
+#: templates/admin/content.php:509
 msgid "Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play."
 msgstr "Fora do horário, os itens marcados antes de abrir ou depois de fechar substituem, na sua hora, os marcados fora do horário, e estes substituem os que tocam sempre."
 
-#: templates/admin/content.php:506
+#: templates/admin/content.php:511
 msgid "The card"
 msgstr "O cartão"
 
-#: templates/admin/content.php:535
+#: templates/admin/content.php:540
 msgid "Fit"
 msgstr "Encaixe"
 
-#: templates/admin/content.php:537
+#: templates/admin/content.php:542
 msgid "Whole image"
 msgstr "Imagem inteira"
 
-#: templates/admin/content.php:538
+#: templates/admin/content.php:543
 msgid "Fill the screen"
 msgstr "Preencher a tela"
 
-#: templates/admin/content.php:542
+#: templates/admin/content.php:547
 msgid "Text position"
 msgstr "Posição do texto"
 
-#: templates/admin/content.php:544
+#: templates/admin/content.php:549
 msgid "Top"
 msgstr "Em cima"
 
-#: templates/admin/content.php:545
+#: templates/admin/content.php:550
 msgid "Centre"
 msgstr "No centro"
 
-#: templates/admin/content.php:546
+#: templates/admin/content.php:551
 msgid "Bottom"
 msgstr "Embaixo"
 
-#: templates/admin/content.php:550
+#: templates/admin/content.php:555
 msgid "Title over the image"
 msgstr "Título sobre a imagem"
 
-#: templates/admin/content.php:554
+#: templates/admin/content.php:559
 msgid "Text over the image"
 msgstr "Texto sobre a imagem"
 
-#: templates/admin/content.php:558
+#: templates/admin/content.php:563
 msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
 msgstr "Imagem inteira mostra tudo, com faixas onde o formato difere da tela; Preencher a tela corta a imagem. O título e o texto são simples e ficam sobre uma faixa nas cores do painel, assim a mesma imagem pode levar mensagens diferentes."
 
-#: templates/admin/content.php:561
+#: templates/admin/content.php:566
 msgid "Card picture"
 msgstr "Imagem do cartão"
 
-#: templates/admin/content.php:564
+#: templates/admin/content.php:569
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr "A imagem que a própria página oferece, ou a do WaitCast quando ela não oferece nenhuma."
 
-#: templates/admin/content.php:565
+#: templates/admin/content.php:570
 msgid "No picture: the card shows the text and the QR code alone."
 msgstr "Sem imagem: o cartão mostra só o texto e o QR code."
 
-#: templates/admin/content.php:566
+#: templates/admin/content.php:571
 msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
-#: templates/admin/content.php:570 templates/admin/settings.php:143
+#: templates/admin/content.php:575 templates/admin/settings.php:143
 #: templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
-#: templates/admin/content.php:574
+#: templates/admin/content.php:579
 msgid "Capture the page"
 msgstr "Capturar a página"
 
-#: templates/admin/content.php:578
+#: templates/admin/content.php:583
 msgid "Use the page's picture"
 msgstr "Usar a imagem da página"
 
-#: templates/admin/content.php:579
+#: templates/admin/content.php:584
 msgid "Remove the picture"
 msgstr "Remover a imagem"
 
-#: templates/admin/content.php:582
+#: templates/admin/content.php:587
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr "Os painéis mostram o cartão quando a página recusa ser exibida no quadro deles. Para capturar, abra antes a página em outra aba e escolha essa aba quando o navegador perguntar o que compartilhar. A imagem passa a valer quando as regras forem salvas."
 
-#: templates/admin/content.php:596
+#: templates/admin/content.php:601
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:604
+#: templates/admin/content.php:609
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:606
+#: templates/admin/content.php:611
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:610
+#: templates/admin/content.php:615
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -3227,27 +3239,31 @@ msgid "Today's figures show the tickets served today at the panel's location and
 msgstr "Os Números do dia mostram as senhas atendidas hoje no local do painel e a espera média, da emissão à chamada, como \"cerca de N min\". Os números chegam ao vivo com as chamadas, nunca um nome; a média aparece depois de três senhas chamadas, e o item é pulado até a primeira senha ser atendida, ou enquanto o painel está sem conexão. Suas regras definem o Título (vazio para \"Hoje neste local\") e os segundos na tela, 15 se não disserem outro valor."
 
 #: templates/docs/content.php:42
+msgid "A video plays muted under the music unless its rules tick Play the video's sound. Then the music pauses where it is while the video plays, and goes on from the same point when the video ends, is skipped or fails. A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call. Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
+msgstr "Um vídeo toca mudo sob a música, a menos que suas regras marquem Tocar o áudio do vídeo. Nesse caso a música pausa onde está enquanto o vídeo toca e continua do mesmo ponto quando o vídeo termina, é pulado ou falha. Uma chamada pausa esse vídeo e a música para a voz, e os dois continuam depois dela; um vídeo mudo segue tocando durante a chamada. Onde o navegador ainda não foi liberado para tocar som, o vídeo toca mudo e a música continua."
+
+#: templates/docs/content.php:43
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
 msgstr "O navegador só toca som depois que alguém toca na tela. Quando ele bloqueia a música, o painel mostra \"Toque para ligar o som\"; um toque inicia a música e a voz. Uma faixa que o aparelho não consegue tocar é pulada, e o nome dela não aparece."
 
-#: templates/docs/content.php:43
+#: templates/docs/content.php:44
 msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
 msgstr "Dados e regras, numa música, corrige o nome, o artista e o álbum. Eles são salvos na Biblioteca de Mídia, então o arquivo os mostra onde quer que seja usado, e salvá-los exige permissão para editar aquele arquivo lá. Cada painel escolhe quais dos três mostra, em Aparelhos → Configurar."
 
-#: templates/docs/content.php:44
+#: templates/docs/content.php:45
 msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr "Sem regra, um item toca todos os dias em todos os painéis do seu local. As regras avançadas o limitam a um intervalo de datas, um horário, alguns dias da semana ou alguns painéis. Um item limitado a alguns painéis é marcado na lista com uma barra ao lado e Só em, seguido dos nomes deles; um item sem painel marcado não leva marca, porque toca em todos."
 
-#: templates/docs/content.php:45
+#: templates/docs/content.php:46
 msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing in the hour after its last ticket is issued, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
 msgstr "Tocar quando liga um item, músicas inclusive, ao horário de funcionamento do local. Sempre é o padrão. Dentro do horário toca enquanto o local emite senhas, e duas opções o restringem pela fila: ninguém aguardando, ou pelo menos N aguardando (N de 1 a 99). Antes de abrir toca na hora anterior à abertura do local, Depois de fechar na hora seguinte à emissão da última senha, e Fora do horário sempre que nenhuma senha é emitida. Um local sem horário de funcionamento está sempre aberto, então as três opções de fora do horário nunca tocam nele."
 
-#: templates/docs/content.php:46
+#: templates/docs/content.php:47
 msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
 msgstr "Dentro do horário as opções se somam: Sempre, Dentro do horário e as opções de fila que valem no momento tocam juntas. Fora dele a opção mais específica substitui a geral: na hora antes de abrir, os itens marcados Antes de abrir tocam sozinhos; sem nenhum, os marcados Fora do horário; sem estes, os marcados Sempre. A hora depois de fechar funciona do mesmo jeito com Depois de fechar, e o resto do tempo fechado com Fora do horário e depois Sempre. Sem nada para tocar, o painel mostra o nome do local. A opção é lida quando o próximo item ou faixa começa, nunca no meio de um; enquanto o painel está sem conexão ele mantém o último estado que conhecia e pula as opções de fila."
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:52
+#: templates/docs/content.php:53
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
