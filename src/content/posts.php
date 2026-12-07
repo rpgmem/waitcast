@@ -67,7 +67,8 @@ final class Posts {
 	/**
 	 * The posts an item names: its one post while it can show, or the latest
 	 * published posts of its categories, newest first, after the newest
-	 * `post_offset` of them (#174).
+	 * `post_offset` of them (#174), and only those published in the last
+	 * `post_days` when it is set (#178).
 	 *
 	 * @param array<string, mixed> $item The item.
 	 * @phpstan-param Item $item
@@ -93,6 +94,17 @@ final class Posts {
 		$categories = ContentItems::categoryIds( $item );
 		if ( array() !== $categories ) {
 			$args['category__in'] = $categories;
+		}
+		$days = max( 0, min( ContentItems::POST_DAYS_MAX, $item['post_days'] ) );
+		if ( $days > 0 ) {
+			// GMT, so the window does not move with the site's timezone.
+			$args['date_query'] = array(
+				array(
+					'column'    => 'post_date_gmt',
+					'after'     => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ),
+					'inclusive' => true,
+				),
+			);
 		}
 		$query = new WP_Query( $args );
 		return array_values( array_filter( (array) $query->posts, static fn( mixed $post ): bool => $post instanceof WP_Post ) );

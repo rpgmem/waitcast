@@ -38,7 +38,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -435,12 +435,19 @@ final class ContentController {
 		}
 		$count  = (int) $item['post_count'];
 		$offset = (int) ( $item['post_offset'] ?? 0 );
+		$days   = (int) ( $item['post_days'] ?? 0 );
 		if ( $offset > 0 ) {
 			/* translators: 1: how many posts play, 2: how many of the newest are skipped. */
-			return sprintf( _n( 'The latest %1$d post, after the %2$d newest', 'The latest %1$d posts, after the %2$d newest', $count, 'waitcast' ), $count, $offset );
+			$title = sprintf( _n( 'The latest %1$d post, after the %2$d newest', 'The latest %1$d posts, after the %2$d newest', $count, 'waitcast' ), $count, $offset );
+		} else {
+			/* translators: %d: how many of the latest posts play. */
+			$title = sprintf( _n( 'The latest %d post', 'The latest %d posts', $count, 'waitcast' ), $count );
 		}
-		/* translators: %d: how many of the latest posts play. */
-		return sprintf( _n( 'The latest %d post', 'The latest %d posts', $count, 'waitcast' ), $count );
+		if ( $days < 1 ) {
+			return $title;
+		}
+		/* translators: 1: the latest posts the item plays, 2: how many days back they may be published. */
+		return sprintf( _n( '%1$s, of the last %2$d day', '%1$s, of the last %2$d days', $days, 'waitcast' ), $title, $days );
 	}
 
 	/**
