@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, finished: int, absent: int, wait_mean: int|null, devices: int}> $locations
+ * @var list<array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int}> $locations
  * @var list<array{text: string, url: string}> $attention
  * @var int $steps
  * @var list<array{title: string, icon: string, url: string}> $links
@@ -92,7 +92,18 @@ $waitcast_docs = Documentation::link( Menu::DOCS );
 												</small>
 											<?php endif; ?>
 										</td>
-										<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( $waitcast_location['desks'] ) ); ?></td>
+										<td class="wc-reports-number">
+											<?php echo esc_html( number_format_i18n( $waitcast_location['desks'] ) ); ?>
+											<?php if ( $waitcast_location['paused'] > 0 ) : ?>
+												<br>
+												<small>
+													<?php
+													/* translators: %s: how many operators are on a pause. */
+													echo esc_html( sprintf( _n( '%s operator on a pause', '%s operators on a pause', $waitcast_location['paused'], 'waitcast' ), number_format_i18n( $waitcast_location['paused'] ) ) );
+													?>
+												</small>
+											<?php endif; ?>
+										</td>
 										<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( $waitcast_location['finished'] ) ); ?></td>
 										<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( $waitcast_location['absent'] ) ); ?></td>
 										<td class="wc-reports-number"><?php echo esc_html( ReportsPage::duration( $waitcast_location['wait_mean'] ) ); ?></td>

@@ -441,6 +441,32 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertNull( Desks::find( $desk ) );
 	}
 
+	public function test_a_desk_left_for_a_pause_reads_free_with_who_why_and_since_when(): void {
+		$desk     = (int) Desks::insert(
+			array(
+				'location_id' => $this->location,
+				'label'       => 'Desk 1',
+			)
+		);
+		$operator = self::factory()->user->create(
+			array(
+				'role'         => Roles::OPERATOR,
+				'display_name' => 'Ana',
+			)
+		);
+		$now      = time();
+		self::assertIsArray( Shift::choose( $operator, $desk, $now ) );
+		self::assertIsArray( Shift::pause( $operator, $now, 'lunch' ) );
+		$rows = LocationStructure::desks( $this->location, array(), $now );
+		self::assertSame( '', $rows[0]['held_by'] );
+		self::assertSame( array( 'name' => 'Ana', 'label' => 'Lunch', 'since' => $now ), $rows[0]['pause'] );
+		self::assertStringContainsString( 'Ana on a pause: Lunch, since ' . wp_date( (string) get_option( 'time_format' ), $now ), $this->render( LocationsPage::TAB_DESKS ) );
+
+		$colleague = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+		self::assertIsArray( Shift::choose( $colleague, $desk, $now ) );
+		self::assertNull( LocationStructure::desks( $this->location, array(), $now )[0]['pause'], 'A desk taken again shows its new holder alone.' );
+	}
+
 	public function test_the_tabs_print_their_forms_and_escape_names(): void {
 		Services::update( $this->service, array( 'name' => 'Enrol <i>now</i>' ) );
 		$html = $this->render( LocationsPage::TAB_QUEUES );

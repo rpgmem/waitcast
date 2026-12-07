@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 19;
+	public const REVISION = 20;
 
 	public const LOCATIONS   = 'waitcast_locations';
 	public const HOURS       = 'waitcast_location_hours';
@@ -44,7 +44,8 @@ final class Schema {
 	public const DEVICES     = 'waitcast_devices';
 	public const PAIRINGS    = 'waitcast_device_pairings';
 	public const CONTENT     = 'waitcast_content_items';
-	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT );
+	public const PAUSES      = 'waitcast_pauses';
+	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -274,6 +275,20 @@ frequency varchar(6) NOT NULL DEFAULT 'normal',
 frequency_every tinyint(3) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::PAUSES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+user_id bigint(20) unsigned NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+desk_id bigint(20) unsigned NOT NULL,
+reason varchar(20) NOT NULL DEFAULT '',
+reason_label varchar(40) NOT NULL DEFAULT '',
+started_at bigint(20) unsigned NOT NULL,
+ended_at bigint(20) unsigned DEFAULT NULL,
+PRIMARY KEY  (id),
+KEY user_open (user_id,ended_at),
+KEY desk_open (desk_id,ended_at),
+KEY started_at (started_at)
 ) $collate;",
 		);
 	}

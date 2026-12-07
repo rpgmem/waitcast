@@ -155,6 +155,11 @@ final class Shortcode {
 			'signedOut'    => __( 'Your session has ended. Sign in again to go on.', 'waitcast' ),
 			/* translators: %s: a ticket's code. */
 			'notifyTitle'  => __( 'Ticket %s is waiting', 'waitcast' ),
+			'paused'       => __( 'Paused', 'waitcast' ),
+			/* translators: 1: a time of day, 2: a duration. */
+			'pausedSince'  => __( 'Since %1$s (%2$s)', 'waitcast' ),
+			/* translators: %s: a desk's name. */
+			'pausedDesk'   => __( 'Left %s free', 'waitcast' ),
 		);
 	}
 

@@ -81,7 +81,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		foreach ( array( 0, $editor ) as $user ) {
 			wp_set_current_user( $user );
 			foreach ( $routes as $route ) {
-				self::assertContains( $this->call( $route[0], $route[1], array( 'desk' => 1, 'ticket' => 1, 'service' => 1, 'type' => 'general' ) )->get_status(), array( 401, 403 ), "{$route[0]} /console{$route[1]} for user {$user}" );
+				self::assertContains( $this->call( $route[0], $route[1], array( 'desk' => 1, 'ticket' => 1, 'service' => 1, 'type' => 'general', 'reason' => 'break' ) )->get_status(), array( 401, 403 ), "{$route[0]} /console{$route[1]} for user {$user}" );
 			}
 		}
 	}
@@ -161,12 +161,20 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 
 	public function test_pause_resume_and_release(): void {
 		wp_set_current_user( $this->operator );
-		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/pause' ) ) );
+		$break = array( 'reason' => 'break' );
+		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/pause', $break ) ) );
 		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
-		self::assertFalse( $this->call( 'POST', '/pause' )->get_data()['desk']['open'] );
+		self::assertSame( 400, $this->call( 'POST', '/pause' )->get_status(), 'A pause names its reason.' );
+		self::assertSame( 'waitcast_pause_reason', $this->errorCode( $this->call( 'POST', '/pause', array( 'reason' => 'nap' ) ) ) );
+		$paused = $this->call( 'POST', '/pause', $break )->get_data();
+		self::assertFalse( $paused['desk']['open'], 'The desk is left free for another operator to take.' );
+		self::assertSame( 'Break', $paused['pause']['label'] );
+		self::assertSame( 'waitcast_paused', $this->errorCode( $this->call( 'POST', '/pause', $break ) ) );
 		$this->waiting();
-		self::assertSame( 'waitcast_desk_closed', $this->errorCode( $this->call( 'POST', '/call' ) ), 'A paused desk calls nothing.' );
-		self::assertTrue( $this->call( 'POST', '/resume' )->get_data()['desk']['open'] );
+		self::assertSame( 'waitcast_desk_closed', $this->errorCode( $this->call( 'POST', '/call' ) ), 'A paused operator calls nothing.' );
+		$resumed = $this->call( 'POST', '/resume' )->get_data();
+		self::assertTrue( $resumed['desk']['open'] );
+		self::assertNull( $resumed['pause'] );
 		$released = $this->call( 'POST', '/release' );
 		self::assertSame( 200, $released->get_status() );
 		self::assertNull( $released->get_data()['desk'] );

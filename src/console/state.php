@@ -17,6 +17,7 @@ use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
+use WaitCast\Settings;
 
 /**
  * The console's whole state for one operator, answered by every console route
@@ -26,14 +27,19 @@ use WaitCast\Queue\TicketService;
  * (the operator role only calls tickets), and whether it is priority, which
  * the screen draws as the issuer's icon beside the code. `rule` is how the
  * desk's queues order priority tickets against general ones (#82): all
- * `always`, all one ratio, or `mixed` when they differ.
+ * `always`, all one ratio, or `mixed` when they differ. `pause` is the
+ * operator's pause (#202): its reason, since when, the desk it left and
+ * whether that desk is still theirs to resume at; a desk closed before pauses
+ * had reasons reads as a pause without one. `reasons` lists what a pause may
+ * be for.
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool}
  * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>}
+ * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
 final class State {
 
@@ -64,7 +70,9 @@ final class State {
 			}
 		}
 
-		$mine = Shift::desk( $user, $now );
+		$mine    = Shift::desk( $user, $now );
+		$pause   = self::pause( $user, $since, $mine );
+		$reasons = Settings::pauseReasons();
 		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
 			return array(
 				'now'           => $now,
@@ -81,6 +89,8 @@ final class State {
 				'rule'          => null,
 				'services'      => array(),
 				'session_until' => null,
+				'pause'         => $pause,
+				'reasons'       => $reasons,
 			);
 		}
 
@@ -132,6 +142,41 @@ final class State {
 			'rule'          => self::rule( $queues ),
 			'services'      => $services,
 			'session_until' => Session::until( $now ),
+			'pause'         => $pause,
+			'reasons'       => $reasons,
+		);
+	}
+
+	/**
+	 * The operator's pause as the console shows it, or null when they are
+	 * not on one.
+	 *
+	 * @param int                       $user  The operator.
+	 * @param int                       $since The start of the day.
+	 * @param array<string, mixed>|null $mine  The desk they hold, open or closed.
+	 * @return PauseView|null
+	 */
+	private static function pause( int $user, int $since, ?array $mine ): ?array {
+		$open = Pauses::open( $user, $since );
+		if ( null === $open ) {
+			if ( null === $mine || $mine['is_open'] ) {
+				return null;
+			}
+			return array(
+				'reason' => '',
+				'label'  => '',
+				'since'  => null,
+				'desk'   => (string) $mine['label'],
+				'back'   => true,
+			);
+		}
+		$left = Desks::find( $open['desk_id'] );
+		return array(
+			'reason' => $open['reason'],
+			'label'  => $open['reason_label'],
+			'since'  => $open['started_at'],
+			'desk'   => null === $left ? '' : (string) $left['label'],
+			'back'   => null !== $mine && (int) $mine['id'] === $open['desk_id'],
 		);
 	}
 

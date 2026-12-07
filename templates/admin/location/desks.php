@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string}> $desks
+ * @var list<array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}> $desks
  * @var list<array{id: int, name: string}> $queues
  * @var array<int, string> $services
  * @var int $waitcast_id
@@ -115,6 +115,15 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 											: sprintf( __( 'Held by %s', 'waitcast' ), $waitcast_desk['held_by'] )
 									);
 									?>
+									<?php if ( null !== $waitcast_desk['pause'] ) : ?>
+										<br>
+										<small>
+											<?php
+											/* translators: 1: the operator's display name, 2: the pause's reason, 3: a time of day. */
+											echo esc_html( sprintf( __( '%1$s on a pause: %2$s, since %3$s', 'waitcast' ), $waitcast_desk['pause']['name'], $waitcast_desk['pause']['label'], wp_date( (string) get_option( 'time_format' ), $waitcast_desk['pause']['since'] ) ) );
+											?>
+										</small>
+									<?php endif; ?>
 								</td>
 								<td>
 									<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-delete-desk-<?php echo esc_attr( (string) $waitcast_did ); ?>">

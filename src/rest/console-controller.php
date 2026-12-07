@@ -69,7 +69,17 @@ final class ConsoleController {
 					),
 				),
 			),
-			'/pause'   => array( WP_REST_Server::CREATABLE, 'pause', array() ),
+			'/pause'   => array(
+				WP_REST_Server::CREATABLE,
+				'pause',
+				array(
+					'reason' => array(
+						'type'      => 'string',
+						'maxLength' => 20,
+						'required'  => true,
+					),
+				),
+			),
 			'/resume'  => array( WP_REST_Server::CREATABLE, 'resume', array() ),
 			'/release' => array( WP_REST_Server::CREATABLE, 'release', array() ),
 			'/call'    => array( WP_REST_Server::CREATABLE, 'call', array() ),
@@ -156,14 +166,17 @@ final class ConsoleController {
 	}
 
 	/**
-	 * Close the desk for a break.
+	 * Pause for one of the listed reasons; the desk is free meanwhile (#202).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
-	public static function pause(): WP_REST_Response|WP_Error {
-		return self::answer( Shift::pause( get_current_user_id(), time() ) );
+	public static function pause( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::answer( Shift::pause( get_current_user_id(), time(), (string) $request->get_param( 'reason' ) ) );
 	}
 
 	/**
-	 * Open the desk again.
+	 * End the pause, back at the desk while nobody took it.
 	 */
 	public static function resume(): WP_REST_Response|WP_Error {
 		return self::answer( Shift::resume( get_current_user_id(), time() ) );
