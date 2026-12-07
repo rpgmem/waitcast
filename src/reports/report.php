@@ -12,11 +12,16 @@ namespace WaitCast\Reports;
 use DateInterval;
 use DateTimeImmutable;
 use WaitCast\Database\Schema;
+use WaitCast\Follow\Survey;
+use WaitCast\Privacy\Encryption;
 
 /**
  * Reads the figures {@see Consolidation} writes once a day is closed (#42,
  * #206): per day, location and service, per hour of issue, per operator and
- * desk, and pauses per operator and reason. Never a ticket's name.
+ * desk, and pauses per operator and reason. Never a ticket's name. The
+ * satisfaction scores (#222) are read from `waitcast_ratings` itself, which
+ * keeps one row per answer and never a name, so an answer counts the moment
+ * it is given.
  *
  * A filter is checked here, whatever sent it: a period of
  * {@see MAX_DAYS} at most, ending yesterday by default, one location and one
@@ -33,6 +38,8 @@ use WaitCast\Database\Schema;
  * @phpstan-type OperatorRow array{user_id: int, called: int, served: int, absent: int, service_seconds: int, service_count: int, pauses: int, pause_seconds: int}
  * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
  * @phpstan-type PauseRow array{user_id: int, reason: string, reason_label: string, pauses: int, seconds: int}
+ * @phpstan-type ScoreRow array{location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, user_id: int, answers: int, total: int, scores: array<int, int>}
+ * @phpstan-type CommentRow array{day: string, created_at: int, location_id: int, location: string, service_id: int, service: string, desk_id: int, desk: string, score: int, comment: string}
  */
 final class Report {
 
@@ -53,7 +60,9 @@ final class Report {
 	public const GROUP_OPERATOR = 'operator';
 	public const GROUP_DESK     = 'desk';
 	public const GROUP_PAUSES   = 'pauses';
-	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES );
+	public const GROUP_SCORES   = 'scores';
+	public const GROUP_COMMENTS = 'comments';
+	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES, self::GROUP_SCORES, self::GROUP_COMMENTS );
 
 	/**
 	 * The groupings read from `waitcast_daily_stats`; the others have a table
@@ -258,6 +267,113 @@ final class Report {
 			);
 		}
 		return $rows;
+	}
+
+	/**
+	 * The filter's satisfaction scores per location, service, desk and
+	 * operator: how many answers, their summed score and how many gave each
+	 * score. Desk 0 and operator 0 hold the answers with none. In order of
+	 * location, service, desk and operator.
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<ScoreRow>
+	 */
+	public static function scores( array $filter ): array {
+		global $wpdb;
+		list( $where, $args ) = self::ratingsWhere( $filter );
+		$counts               = array();
+		foreach ( range( Survey::SCORE_MIN, Survey::SCORE_MAX ) as $score ) {
+			$counts[] = 'SUM(r.score = ' . $score . ') AS s' . $score;
+		}
+		$sql = 'SELECT r.location_id, COALESCE(l.name, \'\') AS location, r.service_id, COALESCE(v.name, \'\') AS service, COALESCE(r.desk_id, 0) AS desk_id, COALESCE(d.label, \'\') AS desk, COALESCE(r.user_id, 0) AS user_id, COUNT(*) AS answers, SUM(r.score) AS total, ' . implode( ', ', $counts )
+			. ' FROM %i r LEFT JOIN %i l ON l.id = r.location_id LEFT JOIN %i v ON v.id = r.service_id LEFT JOIN %i d ON d.id = r.desk_id WHERE ' . $where
+			. ' GROUP BY r.location_id, r.service_id, desk_id, user_id ORDER BY r.location_id, r.service_id, desk_id, user_id';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own tables, read once per screen; the SQL is built from fixed pieces, and every value is a placeholder.
+		$found = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		$rows  = array();
+		foreach ( is_array( $found ) ? $found : array() as $row ) {
+			$scores = array();
+			foreach ( range( Survey::SCORE_MIN, Survey::SCORE_MAX ) as $score ) {
+				$scores[ $score ] = (int) $row[ 's' . $score ];
+			}
+			$rows[] = array(
+				'location_id' => (int) $row['location_id'],
+				'location'    => (string) $row['location'],
+				'service_id'  => (int) $row['service_id'],
+				'service'     => (string) $row['service'],
+				'desk_id'     => (int) $row['desk_id'],
+				'desk'        => (string) $row['desk'],
+				'user_id'     => (int) $row['user_id'],
+				'answers'     => (int) $row['answers'],
+				'total'       => (int) $row['total'],
+				'scores'      => $scores,
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * The filter's comments still kept ({@see Survey::COMMENT_DAYS}),
+	 * newest first, decrypted; one that no longer decrypts is left out.
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<CommentRow>
+	 */
+	public static function comments( array $filter ): array {
+		global $wpdb;
+		list( $where, $args ) = self::ratingsWhere( $filter );
+		$sql                  = 'SELECT r.day, r.created_at, r.location_id, COALESCE(l.name, \'\') AS location, r.service_id, COALESCE(v.name, \'\') AS service, COALESCE(r.desk_id, 0) AS desk_id, COALESCE(d.label, \'\') AS desk, r.score, r.comment_encrypted'
+			. ' FROM %i r LEFT JOIN %i l ON l.id = r.location_id LEFT JOIN %i v ON v.id = r.service_id LEFT JOIN %i d ON d.id = r.desk_id WHERE ' . $where
+			. " AND r.comment_encrypted <> '' ORDER BY r.created_at DESC, r.id DESC";
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own tables, read once per screen; the SQL is built from fixed pieces, and every value is a placeholder.
+		$found = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		$rows  = array();
+		foreach ( is_array( $found ) ? $found : array() as $row ) {
+			$comment = Encryption::decrypt( (string) $row['comment_encrypted'] );
+			if ( null === $comment || '' === $comment ) {
+				continue;
+			}
+			$rows[] = array(
+				'day'         => (string) $row['day'],
+				'created_at'  => (int) $row['created_at'],
+				'location_id' => (int) $row['location_id'],
+				'location'    => (string) $row['location'],
+				'service_id'  => (int) $row['service_id'],
+				'service'     => (string) $row['service'],
+				'desk_id'     => (int) $row['desk_id'],
+				'desk'        => (string) $row['desk'],
+				'score'       => (int) $row['score'],
+				'comment'     => $comment,
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * The filter's condition on the ratings table, and its values: the four
+	 * tables the readers join, in order, then the period, the location and
+	 * the service.
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return array{0: string, 1: list<string|int>}
+	 */
+	private static function ratingsWhere( array $filter ): array {
+		$where = 'r.day BETWEEN %s AND %s';
+		$args  = array( Schema::table( Schema::RATINGS ), Schema::table( Schema::LOCATIONS ), Schema::table( Schema::SERVICES ), Schema::table( Schema::DESKS ), $filter['from'], $filter['to'] );
+		if ( $filter['location'] > 0 ) {
+			$where .= ' AND r.location_id = %d';
+			$args[] = $filter['location'];
+		}
+		if ( $filter['service'] > 0 ) {
+			$where .= ' AND r.service_id = %d';
+			$args[] = $filter['service'];
+		}
+		return array( $where, $args );
 	}
 
 	/**

@@ -1427,6 +1427,11 @@
 	color: var(--wc-admin-warning);
 }
 
+.wc-overview-low {
+	color: var(--wc-admin-warning);
+	font-weight: 600;
+}
+
 .wc-device-state.is-closed {
 	color: var(--wc-admin-muted);
 }

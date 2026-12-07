@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
+use WaitCast\Follow\Survey;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
@@ -28,8 +29,9 @@ use WaitCast\Reports\Report;
  * Every grouping is one table (#206), built once by {@see table()} for the
  * screen and the CSV alike: a header of labels and kinds, rows of typed
  * cells and a total. A cell's kind decides how it is written: a count, a
- * duration (`m:ss` on the screen, seconds in the CSV), a share (a percentage)
- * or text.
+ * duration (`m:ss` on the screen, seconds in the CSV), a share (a percentage),
+ * a mean score (one decimal on the screen, two in the CSV) or text. A table
+ * with no total, such as the comments, prints none.
  *
  * @phpstan-import-type Filter from Report
  * @phpstan-import-type Row from Report
@@ -59,6 +61,7 @@ final class ReportsPage {
 	public const COUNT   = 'count';
 	public const SECONDS = 'seconds';
 	public const SHARE   = 'share';
+	public const SCORE   = 'score';
 
 	/**
 	 * Hook the CSV download on its `admin_post_` action, which WordPress
@@ -134,6 +137,8 @@ final class ReportsPage {
 			Report::GROUP_OPERATOR => self::operatorTable( $filter ),
 			Report::GROUP_DESK     => self::deskTable( $filter ),
 			Report::GROUP_PAUSES   => self::pauseTable( $filter ),
+			Report::GROUP_SCORES   => self::scoreTable( $filter ),
+			Report::GROUP_COMMENTS => self::commentTable( $filter ),
 			default                => self::dailyTable( $filter ),
 		};
 	}
@@ -148,6 +153,7 @@ final class ReportsPage {
 			self::COUNT   => number_format_i18n( (int) $cell[1] ),
 			self::SECONDS => self::duration( null === $cell[1] ? null : (int) $cell[1] ),
 			self::SHARE   => null === $cell[1] ? '—' : number_format_i18n( (float) $cell[1] * 100 ) . '%',
+			self::SCORE   => null === $cell[1] ? '—' : number_format_i18n( (float) $cell[1], 1 ),
 			default       => (string) $cell[1],
 		};
 	}
@@ -162,7 +168,11 @@ final class ReportsPage {
 		if ( null === $cell[1] ) {
 			return '';
 		}
-		return self::SHARE === $cell[0] ? (string) (int) round( (float) $cell[1] * 100 ) : (string) $cell[1];
+		return match ( $cell[0] ) {
+			self::SHARE => (string) (int) round( (float) $cell[1] * 100 ),
+			self::SCORE => number_format( (float) $cell[1], 2, '.', '' ),
+			default     => (string) $cell[1],
+		};
 	}
 
 	/**
@@ -382,6 +392,101 @@ final class ReportsPage {
 			),
 			'rows'  => $rows,
 			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * Satisfaction scores by location, service, desk and operator (#222):
+	 * the answers, their mean and the share of each score.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function scoreTable( array $filter ): array {
+		$labels  = Survey::labels();
+		$sum     = array(
+			'answers' => 0,
+			'total'   => 0,
+			'scores'  => array_fill_keys( array_keys( $labels ), 0 ),
+		);
+		$figures = static function ( array $f ) use ( $labels ): array {
+			$cells = array(
+				array( self::COUNT, $f['answers'] ),
+				array( self::SCORE, $f['answers'] > 0 ? $f['total'] / $f['answers'] : null ),
+			);
+			foreach ( array_keys( $labels ) as $score ) {
+				$cells[] = array( self::SHARE, Report::share( (int) ( $f['scores'][ $score ] ?? 0 ), $f['answers'] ) );
+			}
+			return $cells;
+		};
+		$rows    = array();
+		foreach ( Report::scores( $filter ) as $row ) {
+			$rows[]          = array_merge(
+				array(
+					array( self::TEXT, self::name( $row['location'], $row['location_id'] ) ),
+					array( self::TEXT, self::name( $row['service'], $row['service_id'] ) ),
+					array( self::TEXT, 0 === $row['desk_id'] ? __( 'No desk', 'waitcast' ) : self::name( $row['desk'], $row['desk_id'] ) ),
+					array( self::TEXT, 0 === $row['user_id'] ? __( 'No operator', 'waitcast' ) : self::operator( $row['user_id'] ) ),
+				),
+				$figures( $row )
+			);
+			$sum['answers'] += $row['answers'];
+			$sum['total']   += $row['total'];
+			foreach ( $row['scores'] as $score => $count ) {
+				$sum['scores'][ $score ] += $count;
+			}
+		}
+		$head = array(
+			self::column( __( 'Location', 'waitcast' ) ),
+			self::column( __( 'Service', 'waitcast' ) ),
+			self::column( __( 'Desk', 'waitcast' ) ),
+			self::column( __( 'Operator', 'waitcast' ) ),
+			self::column( __( 'Answers', 'waitcast' ), self::COUNT ),
+			self::column( __( 'Mean score', 'waitcast' ), self::SCORE ),
+		);
+		foreach ( $labels as $score => $label ) {
+			/* translators: 1: a score, 2: what it means, such as "Very bad". */
+			$name   = sprintf( __( '%1$d · %2$s', 'waitcast' ), $score, $label );
+			$head[] = array( $name, sprintf( '%s (%%)', $name ), self::SHARE );
+		}
+		return array(
+			'head'  => $head,
+			'rows'  => $rows,
+			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * The comments still kept, newest first, with no total.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function commentTable( array $filter ): array {
+		$rows = array();
+		foreach ( Report::comments( $filter ) as $row ) {
+			$rows[] = array(
+				array( self::TEXT, $row['day'] ),
+				array( self::TEXT, self::name( $row['location'], $row['location_id'] ) ),
+				array( self::TEXT, self::name( $row['service'], $row['service_id'] ) ),
+				array( self::TEXT, 0 === $row['desk_id'] ? __( 'No desk', 'waitcast' ) : self::name( $row['desk'], $row['desk_id'] ) ),
+				array( self::TEXT, $row['comment'] ),
+				array( self::COUNT, $row['score'] ),
+			);
+		}
+		return array(
+			'head'  => array(
+				self::column( __( 'Day', 'waitcast' ) ),
+				self::column( __( 'Location', 'waitcast' ) ),
+				self::column( __( 'Service', 'waitcast' ) ),
+				self::column( __( 'Desk', 'waitcast' ) ),
+				self::column( __( 'Comment', 'waitcast' ) ),
+				self::column( __( 'Score', 'waitcast' ), self::COUNT ),
+			),
+			'rows'  => $rows,
+			'total' => array(),
 		);
 	}
 

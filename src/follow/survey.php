@@ -11,6 +11,7 @@ namespace WaitCast\Follow;
 
 use WaitCast\Database\Schema;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Push\LowScore;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -135,6 +136,9 @@ final class Survey {
 		if ( 1 !== $done ) {
 			return new WP_Error( 'waitcast_survey_sent', __( 'This ticket was already rated. Thank you.', 'waitcast' ), array( 'status' => 409 ) );
 		}
+		if ( LowScore::low( $score ) ) {
+			LowScore::send( (int) $wpdb->insert_id, $ticket['location_id'], $ticket['service_id'], (int) $ticket['desk_id'], $score, $ticket['day'] );
+		}
 		return true;
 	}
 
@@ -152,6 +156,26 @@ final class Survey {
 			wp_cache_set( self::cacheKey( $ticket ), $found, self::CACHE_GROUP, HOUR_IN_SECONDS );
 		}
 		return 'yes' === $found;
+	}
+
+	/**
+	 * A location's answers of a day, for the Overview: how many, their mean
+	 * and how many were low ({@see LowScore::LOW_MAX} or less).
+	 *
+	 * @param int    $location The location's id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return array{count: int, mean: float|null, low: int}
+	 */
+	public static function day( int $location, string $day ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, read once per Overview refresh, which must show an answer given a minute ago.
+		$row   = $wpdb->get_row( $wpdb->prepare( 'SELECT COUNT(*) AS answers, COALESCE(SUM(score), 0) AS total, COALESCE(SUM(score <= %d), 0) AS low FROM %i WHERE location_id = %d AND day = %s', LowScore::LOW_MAX, self::table(), $location, $day ), ARRAY_A );
+		$count = (int) ( $row['answers'] ?? 0 );
+		return array(
+			'count' => $count,
+			'mean'  => $count > 0 ? (int) ( $row['total'] ?? 0 ) / $count : null,
+			'low'   => (int) ( $row['low'] ?? 0 ),
+		);
 	}
 
 	/**

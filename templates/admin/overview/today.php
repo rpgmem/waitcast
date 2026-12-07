@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 use WaitCast\Admin\OverviewPage;
 use WaitCast\Admin\ReportsPage;
+use WaitCast\Push\LowScore;
+use WaitCast\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -21,9 +23,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, queues: list<array{name: string, waiting: int, priority: int, longest: int|null}>, desk_list: list<array{label: string, state: string, operator: string, reason: string, since: int|null, serving: string, serving_since: int|null}>}> $locations
+ * @var list<array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, survey: array{count: int, mean: float|null, low: int}, queues: list<array{name: string, waiting: int, priority: int, longest: int|null}>, desk_list: list<array{label: string, state: string, operator: string, reason: string, since: int|null, serving: string, serving_since: int|null}>}> $locations
  * @var int $now
  */
+$waitcast_survey = Settings::survey();
 ?>
 <?php if ( array() === $locations ) : ?>
 	<p><?php esc_html_e( 'No active location yet. Add one on WaitCast → Locations.', 'waitcast' ); ?></p>
@@ -39,6 +42,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Served', 'waitcast' ); ?></th>
 					<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Absent', 'waitcast' ); ?></th>
 					<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Mean wait', 'waitcast' ); ?></th>
+					<?php if ( $waitcast_survey ) : ?>
+						<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Mean score', 'waitcast' ); ?></th>
+					<?php endif; ?>
 				</tr>
 			</thead>
 			<tbody>
@@ -88,6 +94,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( $waitcast_location['finished'] ) ); ?></td>
 						<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( $waitcast_location['absent'] ) ); ?></td>
 						<td class="wc-reports-number"><?php echo esc_html( ReportsPage::duration( $waitcast_location['wait_mean'] ) ); ?></td>
+						<?php if ( $waitcast_survey ) : ?>
+							<td class="wc-reports-number">
+								<?php echo esc_html( null === $waitcast_location['survey']['mean'] ? '—' : number_format_i18n( $waitcast_location['survey']['mean'], 1 ) ); ?>
+								<?php if ( $waitcast_location['survey']['count'] > 0 ) : ?>
+									<br>
+									<small>
+										<?php
+										/* translators: %s: how many people answered the satisfaction survey today. */
+										echo esc_html( sprintf( _n( '%s answer', '%s answers', $waitcast_location['survey']['count'], 'waitcast' ), number_format_i18n( $waitcast_location['survey']['count'] ) ) );
+										?>
+									</small>
+								<?php endif; ?>
+								<?php if ( $waitcast_location['survey']['low'] > 0 ) : ?>
+									<br>
+									<small class="wc-overview-low">
+										<?php
+										/* translators: 1: how many low scores today, 2: the highest score counted as low. */
+										echo esc_html( sprintf( _n( '%1$s score of %2$d or less', '%1$s scores of %2$d or less', $waitcast_location['survey']['low'], 'waitcast' ), number_format_i18n( $waitcast_location['survey']['low'] ), LowScore::LOW_MAX ) );
+										?>
+									</small>
+								<?php endif; ?>
+							</td>
+						<?php endif; ?>
 					</tr>
 				<?php endforeach; ?>
 			</tbody>
