@@ -11,6 +11,7 @@ const {
 	inWindow,
 	byRule,
 	draw,
+	plan,
 	countdownParts,
 	pick,
 	fit,
@@ -1443,3 +1444,61 @@ describe( 'a countdown (#196)', () => {
 	} );
 } );
 
+
+describe( 'the frequency of an item (#198)', () => {
+	const page = ( id, frequency ) => entry( id, 'page', { url: 'https://news.test/' + id, bytes: 0, seconds: 10, frequency } );
+	const MORE = { mode: 'more', every: 2 };
+	const LESS = { mode: 'less', every: 2 };
+	const ids = ( list ) => list.map( ( item ) => item.id );
+
+	it( 'keeps a less-often item to its own rounds and the more-often ones apart', () => {
+		const list = [ page( 1 ), page( 9, MORE ), page( 6, LESS ), page( 7, { mode: 'less', every: 3 } ) ];
+		expect( ids( plan( list, 0 ).base ) ).toEqual( [ 1, 6 ] );
+		expect( ids( plan( list, 0 ).more ) ).toEqual( [ 9 ] );
+		expect( ids( plan( list, 1 ).base ) ).toEqual( [ 1 ] );
+		expect( ids( plan( list, 2 ).base ) ).toEqual( [ 1, 6, 7 ], 'each item from its own start' );
+		expect( ids( plan( [ page( 1 ), page( 2, { mode: 'odd' } ) ], 0 ).base ) ).toEqual( [ 1, 2 ], 'an unknown rule is normal' );
+		const alone = plan( [ page( 9, MORE ), page( 6, LESS ) ], 1 );
+		expect( [ ids( alone.base ), alone.more ] ).toEqual( [ [ 9, 6 ], [] ], 'with nothing taking a turn, every item plays as a normal one' );
+	} );
+
+	const run = async ( items, extra, count ) => {
+		const { content } = setup( { caches: false, random: () => 0.99, request: () => answer( manifest( Object.assign( { items, music: [] }, extra ) ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const seen = [ content.state().shown.id ];
+		for ( let i = 1; i < count; i++ ) {
+			await vi.advanceTimersByTimeAsync( 10 * 1000 );
+			seen.push( content.state().shown.id );
+		}
+		content.stop();
+		window.localStorage.clear();
+		return seen;
+	};
+
+	it( 'slots a more-often item every N others and skips a less-often one out of its rounds, in order', async () => {
+		const items = [ page( 1 ), page( 2 ), page( 3 ), page( 4 ), page( 9, MORE ), page( 6, LESS ) ];
+		expect( await run( items, {}, 16 ) ).toEqual( [ 1, 2, 9, 3, 4, 9, 6, 1, 9, 2, 3, 9, 4, 1, 9, 2 ] );
+	} );
+
+	it( 'does the same shuffled, never playing an item twice in a row', async () => {
+		const items = [ page( 1 ), page( 2 ), page( 3 ), page( 4 ), page( 9, MORE ) ];
+		const seen = await run( items, { order: 'random' }, 24 );
+		seen.forEach( ( id, at ) => {
+			if ( at > 0 ) {
+				expect( id ).not.toBe( seen[ at - 1 ] );
+			}
+		} );
+		const nines = seen.map( ( id, at ) => ( 9 === id ? at : -1 ) ).filter( ( at ) => at >= 0 );
+		expect( nines.length ).toBe( 8 );
+		nines.slice( 1 ).forEach( ( at, i ) => expect( at - nines[ i ] ).toBe( 3, 'two others between' ) );
+		const others = seen.filter( ( id ) => 9 !== id );
+		for ( let start = 0; start + 4 <= others.length; start += 4 ) {
+			expect( [ ...others.slice( start, start + 4 ) ].sort() ).toEqual( [ 1, 2, 3, 4 ], 'each round plays everyone once' );
+		}
+	} );
+
+	it( 'alternates more-often items with each other when nothing else plays', async () => {
+		expect( await run( [ page( 8, MORE ), page( 9, MORE ) ], {}, 4 ) ).toEqual( [ 8, 9, 8, 9 ] );
+	} );
+} );

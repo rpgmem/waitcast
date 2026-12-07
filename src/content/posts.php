@@ -31,6 +31,7 @@ use WP_Query;
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Entry from Schedule
+ * @phpstan-import-type Window from Schedule
  * @phpstan-import-type Source from Media
  * @phpstan-type Card array{title: string, excerpt: string|null, date: string|null, category: string|null, link: string, address: string}
  */
@@ -50,8 +51,9 @@ final class Posts {
 	/**
 	 * A posts item's entries, in order: its post, or its latest posts.
 	 *
-	 * @param array<string, mixed>                                                  $item   The item.
-	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window Its time window.
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window Its time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @return list<Entry>
 	 */
@@ -136,9 +138,10 @@ final class Posts {
 	/**
 	 * One post as the device takes it.
 	 *
-	 * @param array<string, mixed>                                                  $item  The item.
-	 * @param WP_Post                                                               $post  The post.
-	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window The item's time window.
+	 * @param array<string, mixed> $item  The item.
+	 * @param WP_Post              $post  The post.
+	 * @param array<string, mixed> $window The item's time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @return Entry
 	 */
@@ -160,23 +163,24 @@ final class Posts {
 			'address'  => self::address( $link ),
 		);
 		$entry   = array(
-			'id'      => $item['id'],
-			'post'    => $post->ID,
-			'kind'    => ContentItems::KIND_POST,
-			'url'     => false === $largest ? '' : $largest['url'],
-			'title'   => $card['title'],
-			'bytes'   => false === $largest ? 0 : $largest['bytes'],
+			'id'        => $item['id'],
+			'post'      => $post->ID,
+			'kind'      => ContentItems::KIND_POST,
+			'url'       => false === $largest ? '' : $largest['url'],
+			'title'     => $card['title'],
+			'bytes'     => false === $largest ? 0 : $largest['bytes'],
 			// The image's address and the post's last change, so an edited
 			// post or another featured image is downloaded again.
-			'version' => substr( md5( $post->post_modified_gmt . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
-			'seconds' => Media::seconds( $item ),
-			'reload'  => 0,
-			'same'    => false,
-			'card'    => $card,
-			'from'    => $window['from'],
-			'to'      => $window['to'],
-			'when'    => $window['when'],
-			'waiting' => $window['waiting'],
+			'version'   => substr( md5( $post->post_modified_gmt . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
+			'seconds'   => Media::seconds( $item ),
+			'reload'    => 0,
+			'same'      => false,
+			'card'      => $card,
+			'from'      => $window['from'],
+			'to'        => $window['to'],
+			'when'      => $window['when'],
+			'waiting'   => $window['waiting'],
+			'frequency' => $window['frequency'],
 		);
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;

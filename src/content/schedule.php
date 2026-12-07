@@ -34,7 +34,8 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}}
+ * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -94,8 +95,9 @@ final class Schedule {
 	 * Unix instant, read in the site's timezone, so the panel counts on its
 	 * own clock; null once that moment has passed or when it cannot be read.
 	 *
-	 * @param array<string, mixed>                                                  $item   The item.
-	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window Its time window.
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window Its time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @return Entry|null
 	 */
@@ -168,18 +170,23 @@ final class Schedule {
 
 	/**
 	 * An item's time window as the device reads it, `HH:MM` or null, and
-	 * its play rule (#189): `when` and the `waiting` count `busy` needs.
+	 * its play rule (#189): `when` and the `waiting` count `busy` needs, and
+	 * its frequency (#198), which the player reads on the screen list only.
 	 *
 	 * @param array<string, mixed> $item The item.
 	 * @phpstan-param Item $item
-	 * @return array{from: string|null, to: string|null, when: string, waiting: int}
+	 * @return Window
 	 */
 	private static function window( array $item ): array {
 		return array(
-			'from'    => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
-			'to'      => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
-			'when'    => $item['play_when'],
-			'waiting' => $item['waiting_min'],
+			'from'      => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
+			'to'        => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
+			'when'      => $item['play_when'],
+			'waiting'   => $item['waiting_min'],
+			'frequency' => array(
+				'mode'  => $item['frequency'],
+				'every' => $item['frequency_every'],
+			),
 		);
 	}
 
@@ -313,9 +320,10 @@ final class Schedule {
 	 * to this site (else the default post image) and a QR of the page, played
 	 * the way a post plays (#52).
 	 *
-	 * @param array<string, mixed>                                                  $item    The item.
-	 * @param array<string, mixed>                                                  $preview The page's preview.
-	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window  The item's time window.
+	 * @param array<string, mixed> $item    The item.
+	 * @param array<string, mixed> $preview The page's preview.
+	 * @param array<string, mixed> $window  The item's time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @phpstan-param Preview $preview
 	 * @return Entry
@@ -359,8 +367,9 @@ final class Schedule {
 	 * the picture chosen for it, or none, which the panel draws as a card of
 	 * text alone.
 	 *
-	 * @param array<string, mixed>                                                  $item   The item.
-	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window The item's time window.
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window The item's time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @return Entry
 	 */

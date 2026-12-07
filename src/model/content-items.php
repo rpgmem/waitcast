@@ -67,6 +67,12 @@ use WP_Error;
  * (COUNTDOWN_SHOW), over its `card_image` when it has one. No other kind
  * takes the two columns.
  *
+ * `frequency` (#198) plays an item of the screen list more often than its
+ * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
+ * often, in one round out of `frequency_every` (FREQUENCY_LESS_RANGE);
+ * `normal` keeps it to once a round with `frequency_every` 0. The music
+ * takes no frequency. The panel's player builds the rounds.
+ *
  * A page's `card_image` is the Media Library image its card shows in place of
  * the page's own picture (#154), NULL for the page's; a link card's is its
  * only picture, NULL for none; a countdown's is its background, NULL for
@@ -74,7 +80,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -122,6 +128,13 @@ final class ContentItems extends TableRepository {
 	public const PLAY_WHEN   = array( self::PLAY_ALWAYS, self::PLAY_OPEN, self::PLAY_EMPTY, self::PLAY_BUSY, self::PLAY_BEFORE, self::PLAY_AFTER, self::PLAY_CLOSED );
 
 	public const WAITING_MAX = 99;
+
+	public const FREQUENCY_NORMAL     = 'normal';
+	public const FREQUENCY_MORE       = 'more';
+	public const FREQUENCY_LESS       = 'less';
+	public const FREQUENCIES          = array( self::FREQUENCY_NORMAL, self::FREQUENCY_MORE, self::FREQUENCY_LESS );
+	public const FREQUENCY_MORE_RANGE = array( 2, 20 );
+	public const FREQUENCY_LESS_RANGE = array( 2, 10 );
 
 	/**
 	 * What a countdown shows (#196): days; days and hours; days, hours and
@@ -284,6 +297,16 @@ final class ContentItems extends TableRepository {
 			'values'  => self::COUNTDOWN_SHOW,
 			'default' => self::COUNTDOWN_DAYS,
 		),
+		'frequency'       => array(
+			'type'    => 'enum',
+			'values'  => self::FREQUENCIES,
+			'default' => self::FREQUENCY_NORMAL,
+		),
+		'frequency_every' => array(
+			'type'    => 'int',
+			'range'   => array( 0, 20 ),
+			'default' => 0,
+		),
 	);
 
 	/**
@@ -410,6 +433,24 @@ final class ContentItems extends TableRepository {
 	}
 
 	/**
+	 * Why an item's frequency (#198) cannot be stored, or null: N within its
+	 * mode's range, 0 for normal, and nothing on the music.
+	 *
+	 * @param array<string, mixed> $row The row as it would be stored.
+	 */
+	private static function checkFrequency( array $row ): ?string {
+		$every = (int) $row['frequency_every'];
+		if ( self::FREQUENCY_NORMAL === $row['frequency'] ) {
+			return 0 === $every ? null : 'normal';
+		}
+		if ( self::KIND_MUSIC === $row['kind'] ) {
+			return 'music';
+		}
+		$range = self::FREQUENCY_MORE === $row['frequency'] ? self::FREQUENCY_MORE_RANGE : self::FREQUENCY_LESS_RANGE;
+		return $every >= $range[0] && $every <= $range[1] ? null : 'range';
+	}
+
+	/**
 	 * The rules across columns: a page has an address and no file, a file
 	 * item has a file that fits its kind, the dates and times are in order,
 	 * and the panels are panels of the item's location.
@@ -439,6 +480,10 @@ final class ContentItems extends TableRepository {
 		}
 		if ( 0 !== (int) $row['video_sound'] && self::KIND_VIDEO !== $row['kind'] ) {
 			return self::invalid( 'video_sound' );
+		}
+		$frequency = self::checkFrequency( $row );
+		if ( null !== $frequency ) {
+			return self::invalid( 'music' === $frequency ? 'frequency' : 'frequency_every' );
 		}
 		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
 			return self::invalid( 'waiting_min' );
