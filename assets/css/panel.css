@@ -864,13 +864,16 @@
 }
 
 /*
- * An emergency notice (#215) takes the whole screen over any layout, in its
- * own colours rather than the panel's, so it never reads as an ordinary
- * message. It sits outside the panel's root, which each board redraws.
+ * An emergency notice (#215) takes the whole screen over any layout, in the
+ * colours of its level on the Civil Defence scale (#217) rather than the
+ * panel's, so it never reads as an ordinary message; every pair reaches
+ * 6.5:1. It sits outside the panel's root, which each board redraws.
  */
 
 .wc-panel-emergency {
 	--wc-e-unit: min(1vw, 1.6vh);
+	--wc-e-bg: #a50e0e;
+	--wc-e-ink: #fff;
 
 	position: fixed;
 	z-index: 5;
@@ -882,9 +885,9 @@
 	justify-content: center;
 	gap: calc(var(--wc-e-unit) * 2);
 	padding: calc(var(--wc-e-unit) * 4);
-	border: calc(var(--wc-e-unit) * 1.5) solid #fff;
-	background: #a50e0e;
-	color: #fff;
+	border: calc(var(--wc-e-unit) * 1.5) solid var(--wc-e-ink);
+	background: var(--wc-e-bg);
+	color: var(--wc-e-ink);
 	font-family: var(--wc-font);
 	text-align: center;
 	overflow-wrap: anywhere;
@@ -892,6 +895,36 @@
 
 .wc-panel-emergency[hidden] {
 	display: none;
+}
+
+.wc-panel-emergency.is-level-green {
+	--wc-e-bg: #1e6b30;
+	--wc-e-ink: #fff;
+}
+
+.wc-panel-emergency.is-level-yellow {
+	--wc-e-bg: #ffd400;
+	--wc-e-ink: #000;
+}
+
+.wc-panel-emergency.is-level-orange {
+	--wc-e-bg: #f07c00;
+	--wc-e-ink: #000;
+}
+
+.wc-panel-emergency.is-level-purple {
+	--wc-e-bg: #5b1f8f;
+	--wc-e-ink: #fff;
+}
+
+.wc-panel-emergency-level {
+	padding: calc(var(--wc-e-unit) * 0.6) calc(var(--wc-e-unit) * 2);
+	border: calc(var(--wc-e-unit) * 0.3) solid currentcolor;
+	border-radius: calc(var(--wc-e-unit) * 0.8);
+	font-size: calc(var(--wc-e-unit) * 2.4);
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
 }
 
 .wc-panel-emergency p {

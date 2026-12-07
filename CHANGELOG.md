@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Operators can be limited to their locations** (#210). A location's Desks tab lists the accounts that may call tickets; an operator ticked there chooses only among the desks of their locations on the console, and the server refuses any other. Ticked nowhere means every location, as before.
 - **The Overview shows each queue and desk live** (#213). Under each location, every queue's waiting tickets and longest wait, and every desk's operator, pause or the ticket it serves and for how long; Today and Needs a look refresh themselves every 30 seconds while the screen is in view.
 - **An emergency notice takes every panel of a location** (#215). WaitCast → Emergency notice sends a title and text, for 1–240 minutes, to every panel of a location or of every location; it covers the whole screen in red, chimes every minute and keeps calls quiet. A new capability, held by the Manager role, sends it.
+- **Emergency notices follow the Civil Defence colour scale** (#217). The sender picks green, yellow, orange, red or purple, each explained on the form; the panel shows its colour and name. Green and yellow chime once, orange every minute, and red and purple also keep calls quiet.
 
 ### Changed
 

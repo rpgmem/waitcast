@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 12:23+0000\n"
+"POT-Creation-Date: 2026-12-07 12:57+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -207,16 +207,16 @@ msgstr "Imagens, vídeos, páginas e músicas. Um painel sem conteúdo mostra o 
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr "Você não tem permissão para ler a documentação do WaitCast."
 
-#: src/admin/emergency-form.php:102
+#: src/admin/emergency-form.php:103
 msgid "Sent. The panels of that place show it within a few seconds."
 msgstr "Enviado. Os painéis desse lugar o mostram em poucos segundos."
 
-#: src/admin/emergency-form.php:103
+#: src/admin/emergency-form.php:104
 msgid "The notice left the panels."
 msgstr "O alerta saiu dos painéis."
 
-#: src/admin/emergency-form.php:123 templates/admin/devices.php:113
-#: templates/admin/emergency.php:99
+#: src/admin/emergency-form.php:124 templates/admin/devices.php:113
+#: templates/admin/emergency.php:100
 msgid "Every location"
 msgstr "Todos os locais"
 
@@ -1248,23 +1248,67 @@ msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha 
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
 
-#: src/panel/emergency.php:92
+#: src/panel/emergency.php:64
+msgid "Observation"
+msgstr "Observação"
+
+#: src/panel/emergency.php:65
+msgid "Normal, or under observation: the risk is low and monitoring goes on. The chime plays once and calls go on."
+msgstr "Normalidade ou observação: o risco é baixo e o monitoramento continua. O sinal sonoro toca uma vez e as chamadas continuam."
+
+#: src/panel/emergency.php:70
+msgid "Attention"
+msgstr "Atenção"
+
+#: src/panel/emergency.php:71
+msgid "Moderate risk: follow the official bulletins and watch for changes. The chime plays once and calls go on."
+msgstr "Risco moderado: acompanhe os boletins oficiais e fique atento a mudanças. O sinal sonoro toca uma vez e as chamadas continuam."
+
+#: src/panel/emergency.php:76
+msgid "Alert"
+msgstr "Alerta"
+
+#: src/panel/emergency.php:77
+msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. The chime plays every minute and calls go on."
+msgstr "Risco alto: prepare-se, mude a rotina e evite áreas vulneráveis; quem está em área de risco deve estar pronto para sair. O sinal sonoro toca a cada minuto e as chamadas continuam."
+
+#: src/panel/emergency.php:82
+msgid "Emergency"
+msgstr "Emergência"
+
+#: src/panel/emergency.php:83
+msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. The chime plays every minute and calls go quiet."
+msgstr "Risco muito alto, perigo forte: siga as orientações das autoridades e procure um local seguro imediatamente. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
+
+#: src/panel/emergency.php:88
+msgid "Extreme risk"
+msgstr "Risco extremo"
+
+#: src/panel/emergency.php:89
+msgid "Severe threat: act at once to leave risk areas and preserve life. The chime plays every minute and calls go quiet."
+msgstr "Ameaça severa: aja imediatamente para sair das áreas de risco e preservar a vida. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
+
+#: src/panel/emergency.php:149
 msgid "You do not have permission to send an emergency notice."
 msgstr "Você não tem permissão para enviar um alerta de emergência."
 
-#: src/panel/emergency.php:93
+#: src/panel/emergency.php:150
 msgid "Give the notice a title."
 msgstr "Dê um título ao alerta."
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/emergency.php:95
+#: src/panel/emergency.php:152
 #, php-format
 msgid "A notice shows for %1$d to %2$d minutes."
 msgstr "Um alerta fica de %1$d a %2$d minutos na tela."
 
-#: src/panel/emergency.php:96
+#: src/panel/emergency.php:153
 msgid "Choose a location, or every location."
 msgstr "Escolha um local, ou todos os locais."
+
+#: src/panel/emergency.php:154
+msgid "Choose the level of the notice."
+msgstr "Escolha o nível do alerta."
 
 #: src/panel/messages.php:200
 msgid "You do not have permission to send messages to panels."
@@ -1699,7 +1743,7 @@ msgid "Hours, minutes and seconds"
 msgstr "Horas, minutos e segundos"
 
 #: templates/admin/content.php:54 templates/admin/content.php:374
-#: templates/admin/content.php:617 templates/admin/emergency.php:106
+#: templates/admin/content.php:617 templates/admin/emergency.php:118
 #: templates/admin/panel-messages.php:90
 msgid "Title"
 msgstr "Título"
@@ -1929,7 +1973,7 @@ msgid "Address for the QR code"
 msgstr "Endereço do QR code"
 
 #: templates/admin/content.php:378 templates/admin/content.php:621
-#: templates/admin/emergency.php:110 templates/admin/panel-messages.php:94
+#: templates/admin/emergency.php:122 templates/admin/panel-messages.php:94
 msgid "Text"
 msgstr "Texto"
 
@@ -2486,40 +2530,48 @@ msgid "Showing now"
 msgstr "Na tela agora"
 
 #. translators: 1: where a notice shows (a location, or every location), 2: its title, 3: a time.
-#: templates/admin/emergency.php:64
+#: templates/admin/emergency.php:65
 #, php-format
 msgid "%1$s: \"%2$s\" until %3$s"
 msgstr "%1$s: \"%2$s\" até %3$s"
 
-#: templates/admin/emergency.php:73 templates/admin/panel-messages.php:82
+#: templates/admin/emergency.php:74 templates/admin/panel-messages.php:82
 msgid "End now"
 msgstr "Encerrar agora"
 
-#: templates/admin/emergency.php:85
+#: templates/admin/emergency.php:86
 msgid "Send a notice"
 msgstr "Enviar um alerta"
 
-#: templates/admin/emergency.php:87
-msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set. The chime plays at once and again every minute; calls go quiet on the panels, though operators keep calling, and the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
-msgstr "Um alerta de emergência ocupa a tela inteira de todos os painéis do local, inclusive os pareados enquanto ele durar, pelos minutos que você definir. O sinal sonoro toca na hora e de novo a cada minuto; as chamadas ficam em silêncio nos painéis, embora os operadores continuem chamando, e as mídias e a música pausam. Um novo alerta substitui o do mesmo lugar. É uma tela pública: não escreva nomes."
+#: templates/admin/emergency.php:88
+msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set, in the colour of its level; the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
+msgstr "Um alerta de emergência ocupa a tela inteira de todos os painéis do local, inclusive os pareados enquanto ele durar, pelos minutos que você definir, na cor do seu nível; as mídias e a música pausam. Um novo alerta substitui o do mesmo lugar. É uma tela pública: não escreva nomes."
 
-#: templates/admin/emergency.php:90
+#: templates/admin/emergency.php:91
 msgid "No location is active yet."
 msgstr "Nenhum local está ativo ainda."
 
-#: templates/admin/emergency.php:96
+#: templates/admin/emergency.php:97
 msgid "Where"
 msgstr "Onde"
 
-#: templates/admin/emergency.php:98
+#: templates/admin/emergency.php:99
 msgid "Choose…"
 msgstr "Escolha…"
 
-#: templates/admin/emergency.php:114 templates/admin/panel-messages.php:98
+#: templates/admin/emergency.php:107
+msgid "Level"
+msgstr "Nível"
+
+#: templates/admin/emergency.php:108
+msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides whether the chime repeats and whether calls go quiet."
+msgstr "Os níveis seguem a escala de cores da Defesa Civil, que as pessoas já reconhecem como risco. Escolha o que corresponde ao que está acontecendo: a cor e o nome aparecem nos painéis, e o nível decide se o sinal sonoro se repete e se as chamadas ficam em silêncio."
+
+#: templates/admin/emergency.php:126 templates/admin/panel-messages.php:98
 msgid "Minutes on screen"
 msgstr "Minutos na tela"
 
-#: templates/admin/emergency.php:120
+#: templates/admin/emergency.php:132
 msgid "Send the emergency notice"
 msgstr "Enviar o alerta de emergência"
 
@@ -3637,7 +3689,7 @@ msgstr "Limpar"
 msgid "Pair"
 msgstr "Parear"
 
-#: templates/device.php:84
+#: templates/device.php:85
 msgid "Tap to turn on the sound"
 msgstr "Toque para ligar o som"
 
@@ -3858,14 +3910,18 @@ msgid "The panel follows the location's opening hours, by the same rule as the i
 msgstr "O painel segue o horário de funcionamento do local, pela mesma regra do Emissor. Fora dele, depois da última emissão ou num dia fechado, um painel sem ninguém aguardando mostra \"Atendimento encerrado\" e quando o local reabre, em vez de pedir que retirem uma senha; enquanto ainda há pessoas aguardando, continua pedindo que aguardem ser chamadas. Um local sem horário definido está sempre aberto."
 
 #: templates/docs/emergency.php:16
-msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too. It shows in red, whatever the panel's colours and layout."
-msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram. Ele aparece em vermelho, sejam quais forem as cores e o layout do painel."
+msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too."
+msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram."
 
 #: templates/docs/emergency.php:17
-msgid "While it shows, the chime plays at once and again every minute, the media and the music pause, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
-msgstr "Enquanto ele está na tela, o sinal sonoro toca na hora e de novo a cada minuto, as mídias e a música pausam e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca nem fala nenhuma chamada. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
+msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) chime once and calls go on; orange (Alert) chimes again every minute and calls go on; red (Emergency) and purple (Extreme risk) chime every minute and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
+msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o sinal sonoro uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) e roxo (Risco extremo) tocam a cada minuto e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca nem fala nenhuma chamada."
 
 #: templates/docs/emergency.php:18
+msgid "At every level the media and the music pause while it shows. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
+msgstr "Em todos os níveis, as mídias e a música pausam enquanto ele está na tela. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
+
+#: templates/docs/emergency.php:19
 msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end a notice: managing content is not enough. It is a public screen: write no names."
 msgstr "Só uma conta com o papel WaitCast - Manager, ou um administrador, pode enviar ou encerrar um alerta: gerenciar conteúdo não basta. É uma tela pública: não escreva nomes."
 
@@ -4334,6 +4390,15 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set. The chime plays at once and again every minute; calls go quiet on the panels, though operators keep calling, and the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
+#~ msgstr "Um alerta de emergência ocupa a tela inteira de todos os painéis do local, inclusive os pareados enquanto ele durar, pelos minutos que você definir. O sinal sonoro toca na hora e de novo a cada minuto; as chamadas ficam em silêncio nos painéis, embora os operadores continuem chamando, e as mídias e a música pausam. Um novo alerta substitui o do mesmo lugar. É uma tela pública: não escreva nomes."
+
+#~ msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too. It shows in red, whatever the panel's colours and layout."
+#~ msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram. Ele aparece em vermelho, sejam quais forem as cores e o layout do painel."
+
+#~ msgid "While it shows, the chime plays at once and again every minute, the media and the music pause, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
+#~ msgstr "Enquanto ele está na tela, o sinal sonoro toca na hora e de novo a cada minuto, as mídias e a música pausam e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca nem fala nenhuma chamada. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
 
 #~ msgid "The day so far, read when this screen was opened. Reload it to see it again; the reports hold the closed days."
 #~ msgstr "O dia até agora, lido quando esta tela foi aberta. Recarregue-a para ver de novo; os relatórios guardam os dias encerrados."

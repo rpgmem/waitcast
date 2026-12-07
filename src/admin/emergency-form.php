@@ -80,6 +80,7 @@ final class EmergencyForm {
 		$location = is_numeric( $post['location'] ?? null ) ? absint( $post['location'] ) : -1;
 		$sent     = Emergency::send(
 			$location,
+			is_string( $post['level'] ?? null ) ? sanitize_key( $post['level'] ) : '',
 			is_string( $post['title'] ?? null ) ? sanitize_text_field( $post['title'] ) : '',
 			is_string( $post['body'] ?? null ) ? sanitize_textarea_field( $post['body'] ) : '',
 			absint( $post['minutes'] ?? 0 ),
@@ -114,7 +115,7 @@ final class EmergencyForm {
 	 * The notices showing now, with where they show, every location first.
 	 *
 	 * @param int $now Unix UTC timestamp.
-	 * @return list<array{scope: int, where: string, title: string, until: int}>
+	 * @return list<array{scope: int, where: string, level: string, label: string, title: string, until: int}>
 	 */
 	public static function rows( int $now ): array {
 		$names = Emergency::locations();
@@ -127,6 +128,8 @@ final class EmergencyForm {
 			$rows[] = array(
 				'scope' => $scope,
 				'where' => $where,
+				'level' => $notice['level'],
+				'label' => Emergency::levels()[ $notice['level'] ]['label'],
 				'title' => $notice['title'],
 				'until' => $notice['until'],
 			);

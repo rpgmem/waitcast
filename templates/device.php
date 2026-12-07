@@ -76,6 +76,7 @@ wp_styles()->do_items();
 	<section class="wc-panel" data-wc-panel="root" hidden></section>
 	<section class="wc-panel-emergency" data-wc-panel="emergency" role="alert" hidden>
 		<?php echo Icons::svg( 'warning', 'wc-panel-emergency-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<p class="wc-panel-emergency-level" data-wc-emergency="label"></p>
 		<p class="wc-panel-emergency-title" data-wc-emergency="title"></p>
 		<p class="wc-panel-emergency-body" data-wc-emergency="body" hidden></p>
 	</section>

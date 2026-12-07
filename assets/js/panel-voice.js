@@ -21,10 +21,11 @@
  * nothing; a message that was already showing before a reload, or that
  * arrives while the panel is offline, plays nothing.
  *
- * An emergency notice (`waitcast:emergency`, #215) cancels what was left of
- * a call, plays the chime when it arrives fresh and again every
- * EMERGENCY_EVERY while it shows, and keeps every call quiet until it
- * leaves: the console still calls, the panel neither chimes nor speaks.
+ * An emergency notice (`waitcast:emergency`, #215) plays the chime when it
+ * arrives fresh; by its level (#217), again every EMERGENCY_EVERY while it
+ * shows (`repeat`), and keeping calls quiet until it leaves (`quiet`): it
+ * cuts what was left of a call, the console still calls, and the panel
+ * neither chimes nor speaks.
  */
 ( function ( root ) {
 	'use strict';
@@ -91,6 +92,8 @@
 		var offline = false;
 		var timers = [];
 		var urgent = null;
+		var hushed = false;
+		var alarm = false;
 
 		function later( ms ) {
 			return new Promise( function ( resolve ) {
@@ -273,7 +276,7 @@
 		 * @return {Promise} Settles when it is done.
 		 */
 		function announce( call ) {
-			if ( ! call || ! call.code || null !== urgent ) {
+			if ( ! call || ! call.code || hushed ) {
 				return Promise.resolve();
 			}
 			cancel();
@@ -319,7 +322,7 @@
 			}
 			var call = waiting;
 			waiting = null;
-			if ( null !== urgent ) {
+			if ( hushed || ( ! call && alarm ) ) {
 				return ring();
 			}
 			if ( ! call ) {
@@ -357,8 +360,9 @@
 		}
 
 		/**
-		 * Start or stop an emergency notice: quiet the calls, and chime now
-		 * when it is fresh and every EMERGENCY_EVERY while it shows.
+		 * Start or stop an emergency notice: chime now when it is fresh, and
+		 * by its level every EMERGENCY_EVERY while it shows and with calls
+		 * quiet.
 		 *
 		 * @param {?Object} notice The notice, or null when it leaves.
 		 * @return {Promise<void>} Settles when the first chime ends.
@@ -368,13 +372,19 @@
 				win.clearInterval( urgent );
 				urgent = null;
 			}
+			alarm = !! notice;
+			hushed = !! ( notice && notice.quiet );
 			if ( ! notice ) {
 				return Promise.resolve();
 			}
-			cancel();
-			waiting = null;
-			tell( false );
-			urgent = win.setInterval( ring, EMERGENCY_EVERY );
+			if ( hushed ) {
+				cancel();
+				waiting = null;
+				tell( false );
+			}
+			if ( notice.repeat ) {
+				urgent = win.setInterval( ring, EMERGENCY_EVERY );
+			}
 			return notice.fresh ? ring() : Promise.resolve();
 		}
 
@@ -413,7 +423,7 @@
 			unlock: unlock,
 			offline: setOffline,
 			state: function () {
-				return { waiting: waiting, offline: offline, generation: generation, urgent: null !== urgent };
+				return { waiting: waiting, offline: offline, generation: generation, urgent: null !== urgent, hushed: hushed };
 			},
 		};
 	}

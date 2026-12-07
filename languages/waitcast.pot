@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 12:23+0000\n"
+"POT-Creation-Date: 2026-12-07 12:57+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -209,16 +209,16 @@ msgstr ""
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr ""
 
-#: src/admin/emergency-form.php:102
+#: src/admin/emergency-form.php:103
 msgid "Sent. The panels of that place show it within a few seconds."
 msgstr ""
 
-#: src/admin/emergency-form.php:103
+#: src/admin/emergency-form.php:104
 msgid "The notice left the panels."
 msgstr ""
 
-#: src/admin/emergency-form.php:123 templates/admin/devices.php:113
-#: templates/admin/emergency.php:99
+#: src/admin/emergency-form.php:124 templates/admin/devices.php:113
+#: templates/admin/emergency.php:100
 msgid "Every location"
 msgstr ""
 
@@ -1250,22 +1250,66 @@ msgstr ""
 msgid "The panel setting \"%s\" is not valid."
 msgstr ""
 
-#: src/panel/emergency.php:92
+#: src/panel/emergency.php:64
+msgid "Observation"
+msgstr ""
+
+#: src/panel/emergency.php:65
+msgid "Normal, or under observation: the risk is low and monitoring goes on. The chime plays once and calls go on."
+msgstr ""
+
+#: src/panel/emergency.php:70
+msgid "Attention"
+msgstr ""
+
+#: src/panel/emergency.php:71
+msgid "Moderate risk: follow the official bulletins and watch for changes. The chime plays once and calls go on."
+msgstr ""
+
+#: src/panel/emergency.php:76
+msgid "Alert"
+msgstr ""
+
+#: src/panel/emergency.php:77
+msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. The chime plays every minute and calls go on."
+msgstr ""
+
+#: src/panel/emergency.php:82
+msgid "Emergency"
+msgstr ""
+
+#: src/panel/emergency.php:83
+msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. The chime plays every minute and calls go quiet."
+msgstr ""
+
+#: src/panel/emergency.php:88
+msgid "Extreme risk"
+msgstr ""
+
+#: src/panel/emergency.php:89
+msgid "Severe threat: act at once to leave risk areas and preserve life. The chime plays every minute and calls go quiet."
+msgstr ""
+
+#: src/panel/emergency.php:149
 msgid "You do not have permission to send an emergency notice."
 msgstr ""
 
-#: src/panel/emergency.php:93
+#: src/panel/emergency.php:150
 msgid "Give the notice a title."
 msgstr ""
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/emergency.php:95
+#: src/panel/emergency.php:152
 #, php-format
 msgid "A notice shows for %1$d to %2$d minutes."
 msgstr ""
 
-#: src/panel/emergency.php:96
+#: src/panel/emergency.php:153
 msgid "Choose a location, or every location."
+msgstr ""
+
+#: src/panel/emergency.php:154
+msgid "Choose the level of the notice."
 msgstr ""
 
 #: src/panel/messages.php:200
@@ -1701,7 +1745,7 @@ msgid "Hours, minutes and seconds"
 msgstr ""
 
 #: templates/admin/content.php:54 templates/admin/content.php:374
-#: templates/admin/content.php:617 templates/admin/emergency.php:106
+#: templates/admin/content.php:617 templates/admin/emergency.php:118
 #: templates/admin/panel-messages.php:90
 msgid "Title"
 msgstr ""
@@ -1931,7 +1975,7 @@ msgid "Address for the QR code"
 msgstr ""
 
 #: templates/admin/content.php:378 templates/admin/content.php:621
-#: templates/admin/emergency.php:110 templates/admin/panel-messages.php:94
+#: templates/admin/emergency.php:122 templates/admin/panel-messages.php:94
 msgid "Text"
 msgstr ""
 
@@ -2488,40 +2532,48 @@ msgid "Showing now"
 msgstr ""
 
 #. translators: 1: where a notice shows (a location, or every location), 2: its title, 3: a time.
-#: templates/admin/emergency.php:64
+#: templates/admin/emergency.php:65
 #, php-format
 msgid "%1$s: \"%2$s\" until %3$s"
 msgstr ""
 
-#: templates/admin/emergency.php:73 templates/admin/panel-messages.php:82
+#: templates/admin/emergency.php:74 templates/admin/panel-messages.php:82
 msgid "End now"
 msgstr ""
 
-#: templates/admin/emergency.php:85
+#: templates/admin/emergency.php:86
 msgid "Send a notice"
 msgstr ""
 
-#: templates/admin/emergency.php:87
-msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set. The chime plays at once and again every minute; calls go quiet on the panels, though operators keep calling, and the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
+#: templates/admin/emergency.php:88
+msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set, in the colour of its level; the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
 msgstr ""
 
-#: templates/admin/emergency.php:90
+#: templates/admin/emergency.php:91
 msgid "No location is active yet."
 msgstr ""
 
-#: templates/admin/emergency.php:96
+#: templates/admin/emergency.php:97
 msgid "Where"
 msgstr ""
 
-#: templates/admin/emergency.php:98
+#: templates/admin/emergency.php:99
 msgid "Choose…"
 msgstr ""
 
-#: templates/admin/emergency.php:114 templates/admin/panel-messages.php:98
+#: templates/admin/emergency.php:107
+msgid "Level"
+msgstr ""
+
+#: templates/admin/emergency.php:108
+msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides whether the chime repeats and whether calls go quiet."
+msgstr ""
+
+#: templates/admin/emergency.php:126 templates/admin/panel-messages.php:98
 msgid "Minutes on screen"
 msgstr ""
 
-#: templates/admin/emergency.php:120
+#: templates/admin/emergency.php:132
 msgid "Send the emergency notice"
 msgstr ""
 
@@ -3639,7 +3691,7 @@ msgstr ""
 msgid "Pair"
 msgstr ""
 
-#: templates/device.php:84
+#: templates/device.php:85
 msgid "Tap to turn on the sound"
 msgstr ""
 
@@ -3860,14 +3912,18 @@ msgid "The panel follows the location's opening hours, by the same rule as the i
 msgstr ""
 
 #: templates/docs/emergency.php:16
-msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too. It shows in red, whatever the panel's colours and layout."
+msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too."
 msgstr ""
 
 #: templates/docs/emergency.php:17
-msgid "While it shows, the chime plays at once and again every minute, the media and the music pause, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
+msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) chime once and calls go on; orange (Alert) chimes again every minute and calls go on; red (Emergency) and purple (Extreme risk) chime every minute and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
 msgstr ""
 
 #: templates/docs/emergency.php:18
+msgid "At every level the media and the music pause while it shows. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
+msgstr ""
+
+#: templates/docs/emergency.php:19
 msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end a notice: managing content is not enough. It is a public screen: write no names."
 msgstr ""
 

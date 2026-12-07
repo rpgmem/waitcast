@@ -86,7 +86,7 @@ final class EmergencyTest extends WP_UnitTestCase {
 
 	public function test_a_notice_reaches_its_location_as_plain_text_until_its_time(): void {
 		$now    = time();
-		$notice = Emergency::send( $this->location, " <b>Leave</b>\n now ", "By the\tstairs <script>x</script>", 10, $now );
+		$notice = Emergency::send( $this->location, 'red', " <b>Leave</b>\n now ", "By the\tstairs <script>x</script>", 10, $now );
 		self::assertIsArray( $notice );
 		self::assertSame( 'Leave now', $notice['title'] );
 		self::assertSame( 'By the stairs', $notice['body'] );
@@ -95,6 +95,10 @@ final class EmergencyTest extends WP_UnitTestCase {
 		self::assertSame(
 			array(
 				'id'      => $notice['id'],
+				'level'   => 'red',
+				'label'   => 'Emergency',
+				'repeat'  => true,
+				'quiet'   => true,
 				'title'   => 'Leave now',
 				'body'    => 'By the stairs',
 				'seconds' => 600,
@@ -108,8 +112,8 @@ final class EmergencyTest extends WP_UnitTestCase {
 
 	public function test_every_location_and_the_newer_one_wins(): void {
 		$now   = time();
-		$local = Emergency::send( $this->location, 'Local', '', 30, $now );
-		$all   = Emergency::send( Emergency::EVERYWHERE, 'Everyone', '', 5, $now + 1 );
+		$local = Emergency::send( $this->location, 'red', 'Local', '', 30, $now );
+		$all   = Emergency::send( Emergency::EVERYWHERE, 'red', 'Everyone', '', 5, $now + 1 );
 		self::assertIsArray( $local );
 		self::assertIsArray( $all );
 		self::assertSame( 'Everyone', Emergency::current( $this->location, $now + 1 )['title'] ?? '' );
@@ -125,29 +129,53 @@ final class EmergencyTest extends WP_UnitTestCase {
 
 	public function test_a_new_notice_replaces_its_scope_and_an_expired_one_is_dropped(): void {
 		$now = time();
-		self::assertIsArray( Emergency::send( $this->location, 'First', '', 1, $now ) );
-		self::assertIsArray( Emergency::send( $this->annex, 'Annex', '', 5, $now ) );
-		self::assertIsArray( Emergency::send( $this->location, 'Second', '', 5, $now ) );
+		self::assertIsArray( Emergency::send( $this->location, 'red', 'First', '', 1, $now ) );
+		self::assertIsArray( Emergency::send( $this->annex, 'red', 'Annex', '', 5, $now ) );
+		self::assertIsArray( Emergency::send( $this->location, 'red', 'Second', '', 5, $now ) );
 		self::assertSame( 'Second', Emergency::current( $this->location, $now )['title'] ?? '' );
 
-		self::assertIsArray( Emergency::send( Emergency::EVERYWHERE, 'All', '', 5, $now + 400 ) );
+		self::assertIsArray( Emergency::send( Emergency::EVERYWHERE, 'red', 'All', '', 5, $now + 400 ) );
 		self::assertSame( array( Emergency::EVERYWHERE ), array_keys( (array) get_option( Emergency::OPTION ) ), 'The expired ones went with the write.' );
 	}
 
 	public function test_what_is_refused(): void {
 		$now = time();
-		self::assertSame( 'waitcast_emergency_title', $this->code( Emergency::send( $this->location, '  <b></b> ', '', 5, $now ) ) );
-		self::assertSame( 'waitcast_emergency_minutes', $this->code( Emergency::send( $this->location, 'T', '', 0, $now ) ) );
-		self::assertSame( 'waitcast_emergency_minutes', $this->code( Emergency::send( $this->location, 'T', '', Messages::MINUTES_MAX + 1, $now ) ) );
-		self::assertSame( 'waitcast_emergency_location', $this->code( Emergency::send( 9999, 'T', '', 5, $now ) ) );
-		self::assertSame( 'waitcast_emergency_location', $this->code( Emergency::send( -1, 'T', '', 5, $now ) ) );
+		self::assertSame( 'waitcast_emergency_title', $this->code( Emergency::send( $this->location, 'red', '  <b></b> ', '', 5, $now ) ) );
+		self::assertSame( 'waitcast_emergency_minutes', $this->code( Emergency::send( $this->location, 'red', 'T', '', 0, $now ) ) );
+		self::assertSame( 'waitcast_emergency_minutes', $this->code( Emergency::send( $this->location, 'red', 'T', '', Messages::MINUTES_MAX + 1, $now ) ) );
+		self::assertSame( 'waitcast_emergency_location', $this->code( Emergency::send( 9999, 'red', 'T', '', 5, $now ) ) );
+		self::assertSame( 'waitcast_emergency_location', $this->code( Emergency::send( -1, 'red', 'T', '', 5, $now ) ) );
 		Locations::update( $this->annex, array( 'active' => false ) );
-		self::assertSame( 'waitcast_emergency_location', $this->code( Emergency::send( $this->annex, 'T', '', 5, $now ) ), 'An inactive location is not offered.' );
+		self::assertSame( 'waitcast_emergency_location', $this->code( Emergency::send( $this->annex, 'red', 'T', '', 5, $now ) ), 'An inactive location is not offered.' );
 
-		$long = Emergency::send( $this->location, str_repeat( 'a', 200 ), str_repeat( 'b', 400 ), 5, $now );
+		$long = Emergency::send( $this->location, 'red', str_repeat( 'a', 200 ), str_repeat( 'b', 400 ), 5, $now );
 		self::assertIsArray( $long );
 		self::assertSame( Messages::TITLE_MAX, mb_strlen( $long['title'] ) );
 		self::assertSame( Messages::BODY_MAX, mb_strlen( $long['body'] ) );
+	}
+
+	public function test_each_level_sets_its_name_its_chime_and_the_calls(): void {
+		$now      = time();
+		$expected = array(
+			'green'  => array( false, false ),
+			'yellow' => array( false, false ),
+			'orange' => array( true, false ),
+			'red'    => array( true, true ),
+			'purple' => array( true, true ),
+		);
+		self::assertSame( array_keys( $expected ), array_keys( Emergency::levels() ), 'Mildest first.' );
+		foreach ( $expected as $level => [ $repeat, $quiet ] ) {
+			self::assertIsArray( Emergency::send( $this->location, $level, 'T', '', 5, $now ) );
+			$view = Emergency::current( $this->location, $now );
+			self::assertIsArray( $view );
+			self::assertSame( $level, $view['level'] );
+			self::assertSame( Emergency::levels()[ $level ]['label'], $view['label'] );
+			self::assertSame( $repeat, $view['repeat'], $level . ' repeat' );
+			self::assertSame( $quiet, $view['quiet'], $level . ' quiet' );
+			self::assertNotSame( '', Emergency::levels()[ $level ]['meaning'] );
+		}
+		self::assertSame( 'waitcast_emergency_level', $this->code( Emergency::send( $this->location, 'blue', 'T', '', 5, $now ) ) );
+		self::assertSame( 'waitcast_emergency_level', $this->code( Emergency::send( $this->location, '', 'T', '', 5, $now ) ) );
 	}
 
 	public function test_only_who_holds_the_capability_sends_it(): void {
@@ -157,7 +185,7 @@ final class EmergencyTest extends WP_UnitTestCase {
 		$content = self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		get_userdata( $content )->add_cap( Roles::MANAGE_CONTENT );
 		wp_set_current_user( $content );
-		$refused = Emergency::send( $this->location, 'T', '', 5, time() );
+		$refused = Emergency::send( $this->location, 'red', 'T', '', 5, time() );
 		self::assertSame( 'waitcast_emergency_forbidden', $this->code( $refused ), 'Managing content is not enough.' );
 		self::assertSame( 403, $refused instanceof WP_Error ? $refused->get_error_data()['status'] : 0 );
 		self::assertFalse( get_option( Emergency::OPTION, false ) );
@@ -187,6 +215,7 @@ final class EmergencyTest extends WP_UnitTestCase {
 		);
 		self::assertSame( array( 0 ), array_keys( Emergency::live( $now ) ) );
 		self::assertSame( 'All', Emergency::current( $this->location, $now )['title'] ?? '' );
+		self::assertSame( Emergency::DEFAULT_LEVEL, Emergency::current( $this->location, $now )['level'] ?? '', 'A notice stored before levels reads as red.' );
 	}
 
 	public function test_the_board_carries_it_and_the_tag_follows_it(): void {
@@ -197,7 +226,7 @@ final class EmergencyTest extends WP_UnitTestCase {
 		$etag = (string) $this->poll()->get_headers()['ETag'];
 		self::assertSame( 304, $this->poll( $etag )->get_status() );
 
-		self::assertIsArray( Emergency::send( Emergency::EVERYWHERE, 'Leave', 'Now', 5, time() ) );
+		self::assertIsArray( Emergency::send( Emergency::EVERYWHERE, 'red', 'Leave', 'Now', 5, time() ) );
 		$moved = $this->poll( $etag );
 		self::assertSame( 200, $moved->get_status(), 'A notice changes the tag.' );
 		self::assertSame( 'Leave', $moved->get_data()['emergency']['title'] );
@@ -220,6 +249,7 @@ final class EmergencyTest extends WP_UnitTestCase {
 			EmergencyForm::process(
 				array(
 					'location' => (string) $this->annex,
+					'level'    => 'yellow',
 					'title'    => 'Fire drill',
 					'body'     => "Line one\nline two",
 					'minutes'  => '15',
@@ -228,9 +258,10 @@ final class EmergencyTest extends WP_UnitTestCase {
 			)
 		);
 		self::assertSame( 'Line one line two', Emergency::current( $this->annex, $now )['body'] ?? '' );
-		self::assertSame( array( 'wc_emergency' => 'sent' ), EmergencyForm::process( array( 'location' => '0', 'title' => 'All', 'minutes' => '5' ), $now ) );
-		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_location' ), EmergencyForm::process( array( 'location' => '', 'title' => 'T', 'minutes' => '5' ), $now ), 'Where must be chosen.' );
-		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_title' ), EmergencyForm::process( array( 'location' => '0', 'minutes' => '5' ), $now ) );
+		self::assertSame( array( 'wc_emergency' => 'sent' ), EmergencyForm::process( array( 'location' => '0', 'level' => 'purple', 'title' => 'All', 'minutes' => '5' ), $now ) );
+		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_level' ), EmergencyForm::process( array( 'location' => '0', 'title' => 'All', 'minutes' => '5' ), $now ), 'The level must be chosen.' );
+		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_location' ), EmergencyForm::process( array( 'location' => '', 'level' => 'red', 'title' => 'T', 'minutes' => '5' ), $now ), 'Where must be chosen.' );
+		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_title' ), EmergencyForm::process( array( 'location' => '0', 'level' => 'red', 'minutes' => '5' ), $now ) );
 
 		$rows = EmergencyForm::rows( $now );
 		self::assertSame( array( 'Every location', 'Annex' ), array_column( $rows, 'where' ), 'Every location first.' );
@@ -258,7 +289,7 @@ final class EmergencyTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_section_prints_escaped(): void {
-		self::assertIsArray( Emergency::send( $this->location, 'Say "hi" & <go>', '', 5, time() ) );
+		self::assertIsArray( Emergency::send( $this->location, 'red', 'Say "hi" & <go>', '', 5, time() ) );
 		$_GET = array( 'wc_emergency_error' => 'waitcast_emergency_title' );
 		ob_start();
 		EmergencyForm::render();
@@ -269,6 +300,9 @@ final class EmergencyTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="action" value="' . EmergencyForm::END_ACTION . '"', $html );
 		self::assertStringContainsString( 'name="scope" value="' . $this->location . '"', $html );
 		self::assertStringContainsString( '<option value="0">Every location</option>', $html );
+		self::assertSame( 5, substr_count( $html, 'name="level"' ), 'Every level is offered.' );
+		self::assertStringContainsString( 'is-level-purple">Extreme risk</span>', $html );
+		self::assertStringContainsString( 'is-level-red">Emergency</span>', $html, 'Showing now names the level.' );
 		self::assertStringContainsString( '>Annex</option>', $html );
 		self::assertStringContainsString( 'Give the notice a title.', $html );
 		self::assertStringContainsString( 'Say &quot;hi&quot; &amp;', $html );

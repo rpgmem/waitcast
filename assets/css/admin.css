@@ -1456,6 +1456,85 @@
 	gap: 4px;
 }
 
+/*
+ * The Emergency notice section (#215): each level wears its colours on the
+ * Civil Defence scale (#217), the same pairs the panel shows, solid in both
+ * themes.
+ */
+
+.wc-emergency-level {
+	display: inline-block;
+	min-width: 7em;
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: #a50e0e;
+	color: #fff;
+	font-weight: 600;
+	text-align: center;
+}
+
+.wc-emergency-level.is-level-green {
+	background: #1e6b30;
+	color: #fff;
+}
+
+.wc-emergency-level.is-level-yellow {
+	background: #ffd400;
+	color: #000;
+}
+
+.wc-emergency-level.is-level-orange {
+	background: #f07c00;
+	color: #000;
+}
+
+.wc-emergency-level.is-level-purple {
+	background: #5b1f8f;
+	color: #fff;
+}
+
+.wc-emergency-levels {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.wc-emergency-levels legend {
+	margin-bottom: 4px;
+	padding: 0;
+	font-weight: 600;
+}
+
+.wc-emergency-choice {
+	display: grid;
+	grid-template-columns: auto auto 1fr;
+	align-items: start;
+	gap: 4px 10px;
+	padding: 6px 0;
+}
+
+.wc-emergency-meaning {
+	color: var(--wc-admin-muted);
+}
+
+.wc-emergency-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-emergency-list li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	padding: 6px 0;
+}
+
+.wc-emergency-list form {
+	margin: 0;
+}
+
 /* The Message on panels card of the content screen (#88). */
 
 .wc-panel-messages {
