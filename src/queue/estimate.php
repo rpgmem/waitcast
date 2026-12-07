@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Queue;
 
+use DateTimeImmutable;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Desks;
 
@@ -56,7 +57,7 @@ final class Estimate {
 		$mean = self::meanSeconds( $service['location_id'], $service['id'], $day );
 		return array(
 			'ahead'   => $ahead,
-			'minutes' => null === $mean ? null : (int) ceil( $ahead * $mean / self::desks( $service, $type ) / MINUTE_IN_SECONDS ),
+			'minutes' => null === $mean ? null : (int) ceil( $ahead * $mean / self::desks( $service, $type, $now ) / MINUTE_IN_SECONDS ),
 		);
 	}
 
@@ -80,12 +81,16 @@ final class Estimate {
 
 	/**
 	 * The open desks that may call a ticket of a service and type; at least
-	 * one, so a wait before the first desk opens still reads as a wait.
+	 * one, so a wait before the first desk opens still reads as a wait. A desk
+	 * opened on an earlier day is a shift nobody ended, so it does not count
+	 * (#209).
 	 *
 	 * @param array{id: int, location_id: int, queue_id: int} $service The service.
 	 * @param string                                          $type    `general` or `priority`.
+	 * @param int                                             $now     The moment, Unix UTC seconds.
 	 */
-	public static function desks( array $service, string $type ): int {
+	public static function desks( array $service, string $type, int $now ): int {
+		$since = ( new DateTimeImmutable( (string) wp_date( 'Y-m-d', $now ) . ' 00:00:00', wp_timezone() ) )->getTimestamp();
 		$count = 0;
 		foreach ( Desks::where(
 			array(
@@ -93,6 +98,9 @@ final class Estimate {
 				'is_open'     => true,
 			)
 		) as $desk ) {
+			if ( (int) $desk['opened_at'] < $since ) {
+				continue;
+			}
 			$queues = Desks::queues( (int) $desk['id'] );
 			if ( $queues && ! in_array( $service['queue_id'], $queues, true ) ) {
 				continue;

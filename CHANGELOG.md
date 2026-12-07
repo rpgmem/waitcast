@@ -29,6 +29,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A panel follows the opening hours** (#184). With nobody waiting outside the hours or on a closed day, the call's place reads "Service closed" and when the location reopens, instead of asking for a ticket the issuer refuses.
 - **The console shows whom it called and asks for a name** (#204). The ticket being served shows the person's full name, the rest staying abbreviated, and a ticket issued from the console needs a full name, as at the issuer.
 
+### Fixed
+
+- **A desk left open overnight no longer shortens the wait estimate** (#209). A shift nobody ended already lapsed at midnight, but its desk stayed open and the estimate counted it; the daily job now closes it and the estimate counts only desks opened today.
+
 ## [1.0.0] (2026-12-07) — `8cbfaaf`
 
 ### Added

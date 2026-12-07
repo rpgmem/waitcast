@@ -159,6 +159,21 @@ final class Desks extends TableRepository {
 	}
 
 	/**
+	 * Close every desk opened before a moment: a shift nobody ended lapses
+	 * with its day, and a desk left open would still count as staffed.
+	 *
+	 * @param int $since The start of the day, Unix UTC seconds.
+	 * @return int How many desks were closed.
+	 */
+	public static function closeStale( int $since ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE is_open = 1 AND ( opened_at IS NULL OR opened_at < %d )', Schema::table( self::TABLE ), $since ) );
+		self::changed();
+		return $done;
+	}
+
+	/**
 	 * Close a desk, only if the operator holds it.
 	 *
 	 * @param int $desk Desk id.
