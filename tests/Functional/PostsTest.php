@@ -384,6 +384,6 @@ final class PostsTest extends WP_UnitTestCase {
 		foreach ( array( 'image', 'meta', 'category', 'date', 'title', 'excerpt', 'qr', 'address', 'dots' ) as $part ) {
 			self::assertStringContainsString( 'data-wc-post="' . $part . '"', $html );
 		}
-		self::assertStringContainsString( 'Read on your phone', $html );
+		self::assertStringContainsString( 'Open on your phone', $html );
 	}
 }

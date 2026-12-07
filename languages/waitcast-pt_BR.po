@@ -3585,8 +3585,8 @@ msgid "No connection — tell the operator"
 msgstr "Sem conexão — avise o operador"
 
 #: templates/panel/part-post.php:26
-msgid "Read on your phone"
-msgstr "Leia no celular"
+msgid "Open on your phone"
+msgstr "Abra no celular"
 
 #: templates/panel/part-post.php:27
 msgid "Point the camera at the code"

@@ -269,7 +269,7 @@ const POST_TEMPLATE = '<template data-waitcast-post><article class="wc-post">'
 	+ '<div class="wc-post-image" data-wc-post="image"></div><div class="wc-post-body">'
 	+ '<p class="wc-post-meta" data-wc-post="meta"><span data-wc-post="category"></span><span data-wc-post="date"></span></p>'
 	+ '<h2 data-wc-post="title"></h2><p data-wc-post="excerpt"></p>'
-	+ '<div><div data-wc-post="qr"></div><div><strong>Read on your phone</strong><span data-wc-post="address"></span></div>'
+	+ '<div><div data-wc-post="qr"></div><div><strong>Open on your phone</strong><span data-wc-post="address"></span></div>'
 	+ '<ol data-wc-post="dots"></ol></div></div></article></template>';
 
 function postEntry( id, post, card, extra ) {

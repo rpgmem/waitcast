@@ -12,6 +12,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A latest-posts item can leave out old posts** (#178). Only the last days, 0 to 365, plays only posts published in that window, so a site that publishes little does not keep old news on the panels; with none that recent the item plays nothing and the panel moves on.
 - **A link card shows a QR code for any address** (#180). A new item on the screen list: a title, a short text and the QR of a survey, a form or any other address, with an optional picture, drawn like a post's card.
 
+### Changed
+
+- **Every panel card says Open on your phone** (#182). The line beside the QR code read "Read on your phone", which fits a post but not a link card that opens a form or a survey.
+
 ## [1.0.0] (2026-12-07) — `8cbfaaf`
 
 ### Added
