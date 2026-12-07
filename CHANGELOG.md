@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Music changes tracks without a pause** (#234). The panel reads the next track before the one playing ends and fades it in over its last seconds (a share of the track, 1–4 s); where the volume cannot be set (iOS) the change is still gapless.
+
 ### Fixed
 
 - **Panel media no longer blinks between turns** (#232). The same image, video or page on the next turn stays on screen (a video starts again), and a new image, video or card with an image replaces what shows only once it can be drawn, so a change never passes through an empty frame.
