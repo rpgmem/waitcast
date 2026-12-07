@@ -33,6 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array{issuing: bool, next: int|null} $now
  * @var list<array<string, mixed>> $queues
  * @var list<array<string, mixed>> $desks
+ * @var list<array{id: int, name: string, here: bool, elsewhere: bool}> $operators
  * @var array<int, string> $services
  * @var array<string, string> $calendars
  * @var string $notice

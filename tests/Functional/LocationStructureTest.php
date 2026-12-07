@@ -8,6 +8,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationStructure;
+use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -21,6 +22,7 @@ use WP_UnitTestCase;
  * deletions the models refuse so today's tickets and desks stay whole.
  *
  * @covers \WaitCast\Admin\LocationStructure
+ * @covers \WaitCast\Console\OperatorLocations
  * @covers \WaitCast\Admin\LocationsPage
  * @covers \WaitCast\Model\Queues
  * @covers \WaitCast\Model\Services
@@ -497,5 +499,35 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'No desk yet.', $html );
 		self::assertStringContainsString( 'name="waitcast_action" value="add_desk"', $html );
 		self::assertSame( array( $this->service => 'Enrol now' ), LocationStructure::serviceNames( $this->location ), 'The model strips tags on write.' );
+	}
+
+	public function test_the_operators_of_a_location_are_ticked_on_its_desks_tab(): void {
+		$ana    = self::factory()->user->create(
+			array(
+				'role'         => Roles::OPERATOR,
+				'display_name' => 'Ana',
+			)
+		);
+		$reader = self::factory()->user->create( array( 'display_name' => 'Not an operator' ) );
+		$branch = (int) Locations::insert( array( 'name' => 'Branch' ) );
+		update_user_meta( $ana, OperatorLocations::META, array( $branch ) );
+
+		$html = $this->render( LocationsPage::TAB_DESKS );
+		self::assertStringContainsString( 'Operators of this location', $html );
+		self::assertStringContainsString( '<span>Ana</span>', $html );
+		self::assertStringContainsString( 'also at other locations', $html );
+		self::assertStringNotContainsString( 'Not an operator', $html, 'Only accounts that may call tickets are listed.' );
+
+		self::assertStringContainsString( 'done=operators', (string) $this->post( 'save_operators', array( 'operators' => array( (string) $ana, (string) $reader ) ) ) );
+		self::assertSame( array( $branch, $this->location ), OperatorLocations::of( $ana ) );
+		self::assertSame( '', get_user_meta( $reader, OperatorLocations::META, true ), 'An account that may not call tickets is left alone.' );
+
+		$this->post( 'save_operators' );
+		self::assertSame( array( $branch ), OperatorLocations::of( $ana ), 'Unticked here, kept at the branch.' );
+
+		Locations::delete( $branch );
+		self::assertSame( array(), OperatorLocations::of( $ana ), 'A deleted location no longer limits anyone.' );
+		$this->post( 'save_operators' );
+		self::assertSame( '', get_user_meta( $ana, OperatorLocations::META, true ) );
 	}
 }

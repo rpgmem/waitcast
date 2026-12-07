@@ -66,7 +66,7 @@ final class State {
 
 		$desks = array();
 		foreach ( Desks::where( array(), 'position' ) as $desk ) {
-			if ( isset( $locations[ (int) $desk['location_id'] ] ) ) {
+			if ( isset( $locations[ (int) $desk['location_id'] ] ) && OperatorLocations::allows( $user, (int) $desk['location_id'] ) ) {
 				$desks[] = self::desk( $desk, $locations, $user, $since );
 			}
 		}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
@@ -19,6 +20,7 @@ use WP_UnitTestCase;
  * The desk an operator chooses at the start of the shift, which is theirs
  * until the end of the day, and the console's state built around it.
  *
+ * @covers \WaitCast\Console\OperatorLocations
  * @covers \WaitCast\Console\Shift
  * @covers \WaitCast\Console\State
  * @covers \WaitCast\Model\Desks
@@ -218,5 +220,17 @@ final class ShiftTest extends WP_UnitTestCase {
 		Shift::choose( $this->ana, $this->desk, self::NOW );
 		self::assertSame( array( 'total' => 1, 'priority' => 1 ), State::forUser( $this->ana, self::NOW )['waiting'] );
 		self::assertSame( array( 'total' => 0, 'priority' => 0 ), \WaitCast\Queue\Tickets::waitingFor( array(), '2026-12-07', array() ) );
+	}
+
+	public function test_an_operator_limited_to_other_locations_neither_sees_nor_takes_this_desk(): void {
+		$branch = (int) Locations::insert( array( 'name' => 'Branch' ) );
+		$there  = (int) Desks::insert( array( 'location_id' => $branch, 'label' => 'Desk B' ) );
+		update_user_meta( $this->ana, OperatorLocations::META, array( $branch ) );
+
+		self::assertSame( array( $there ), array_column( State::forUser( $this->ana, self::NOW )['desks'], 'id' ) );
+		self::assertSame( 'waitcast_desk_elsewhere', $this->errorCode( Shift::choose( $this->ana, $this->desk, self::NOW ) ) );
+		self::assertFalse( Desks::find( $this->desk )['is_open'] ?? true );
+		self::assertIsArray( Shift::choose( $this->ana, $there, self::NOW ) );
+		self::assertCount( 2, State::forUser( $this->bia, self::NOW )['desks'], 'An operator limited to no location chooses anywhere.' );
 	}
 }
