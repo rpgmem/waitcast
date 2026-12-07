@@ -96,11 +96,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				<p class="description"><?php esc_html_e( 'Images, videos, web pages and posts play in this order on every panel of the location, every day, all day. Open an item\'s rules to narrow it by date, weekday, time or panel.', 'waitcast' ); ?></p>
 				<div class="wc-admin-field wc-content-order">
 					<label for="waitcast-content-order"><?php esc_html_e( 'Play order', 'waitcast' ); ?></label>
-					<select id="waitcast-content-order" data-wc-play-order>
+					<select id="waitcast-content-order" data-wc-play-order="screen">
 						<option value="<?php echo esc_attr( Locations::ORDER_SEQUENTIAL ); ?>"><?php esc_html_e( 'In order', 'waitcast' ); ?></option>
 						<option value="<?php echo esc_attr( Locations::ORDER_RANDOM ); ?>"><?php esc_html_e( 'Shuffled', 'waitcast' ); ?></option>
 					</select>
-					<p class="description"><?php esc_html_e( 'Shuffled draws the list anew each round: nothing plays twice before every item that can play has played once. The music keeps its own order.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Shuffled draws the list anew each round: nothing plays twice before every item that can play has played once.', 'waitcast' ); ?></p>
 				</div>
 				<ol class="wc-content-list" data-wc-list="screen"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-drafts></ol>
@@ -187,6 +187,13 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					);
 					?>
 				</p>
+				<div class="wc-admin-field wc-content-order">
+					<label for="waitcast-music-order"><?php esc_html_e( 'Play order', 'waitcast' ); ?></label>
+					<select id="waitcast-music-order" data-wc-play-order="music">
+						<option value="<?php echo esc_attr( Locations::ORDER_SEQUENTIAL ); ?>"><?php esc_html_e( 'In order', 'waitcast' ); ?></option>
+						<option value="<?php echo esc_attr( Locations::ORDER_RANDOM ); ?>"><?php esc_html_e( 'Shuffled', 'waitcast' ); ?></option>
+					</select>
+				</div>
 				<ol class="wc-content-list" data-wc-list="music"></ol>
 				<p class="wc-content-empty" data-wc-empty="music"><?php esc_html_e( 'No music.', 'waitcast' ); ?></p>
 				<div class="wc-admin-actions">

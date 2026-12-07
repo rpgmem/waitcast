@@ -77,6 +77,7 @@ final class ContentPage {
 				'id'     => $location['id'],
 				'name'   => (string) $location['name'],
 				'order'  => (string) $location['play_order'],
+				'music'  => (string) $location['music_order'],
 				'panels' => $panels,
 			);
 		}

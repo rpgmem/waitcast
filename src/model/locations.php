@@ -31,21 +31,27 @@ final class Locations extends TableRepository {
 	public const ORDER_RANDOM = 'random';
 
 	/**
-	 * The play orders of a location's screen list.
+	 * The play orders of a location's screen list and, apart, of its music
+	 * list (#194).
 	 */
 	public const ORDERS = array( self::ORDER_SEQUENTIAL, self::ORDER_RANDOM );
 
 	protected const COLUMNS = array(
-		'name'       => array(
+		'name'        => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'active'     => array(
+		'active'      => array(
 			'type'    => 'bool',
 			'default' => true,
 		),
-		'play_order' => array(
+		'play_order'  => array(
+			'type'    => 'enum',
+			'values'  => self::ORDERS,
+			'default' => self::ORDER_SEQUENTIAL,
+		),
+		'music_order' => array(
 			'type'    => 'enum',
 			'values'  => self::ORDERS,
 			'default' => self::ORDER_SEQUENTIAL,

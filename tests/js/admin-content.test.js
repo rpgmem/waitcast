@@ -32,7 +32,8 @@ const MARKUP = `
 		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
 		<button type="button" data-wc-add="music" data-wc-frame-title="Music" data-wc-frame-button="Add music">Add music</button>
 		<div data-wc-location-field><select data-wc-location></select></div>
-		<select data-wc-play-order><option value="sequential">In order</option><option value="random">Shuffled</option></select>
+		<select data-wc-play-order="screen"><option value="sequential">In order</option><option value="random">Shuffled</option></select>
+		<select data-wc-play-order="music"><option value="sequential">In order</option><option value="random">Shuffled</option></select>
 		<p data-wc-usage> {{used}} of {{limit}} </p>
 		<div><span data-wc-meter></span></div>
 		<div data-wc-over hidden></div>
@@ -312,29 +313,38 @@ describe( 'the screen', () => {
 		expect( screen.state().location ).toBe( 2 );
 	} );
 
-	it( 'shows and saves each location\'s play order, putting it back when refused (#192)', async () => {
-		const locations = [ { id: 1, name: 'Reception', order: 'random', panels: [] }, { id: 2, name: 'Library', order: 'sequential', panels: [] } ];
+	it( 'shows and saves each list\'s play order per location, putting it back when refused (#192, #194)', async () => {
+		const locations = [ { id: 1, name: 'Reception', order: 'random', music: 'sequential', panels: [] }, { id: 2, name: 'Library', order: 'sequential', music: 'random', panels: [] } ];
 		const { screen, fetch } = setup( { config: { locations } } );
 		await screen.start();
-		const order = q( '[data-wc-play-order]' );
-		expect( order.value ).toBe( 'random' );
+		const order = q( '[data-wc-play-order="screen"]' );
+		const music = q( '[data-wc-play-order="music"]' );
+		expect( [ order.value, music.value ] ).toEqual( [ 'random', 'sequential' ] );
 
-		fetch.answers.push( () => ( { status: 200, body: { play_order: 'sequential' } } ) );
+		fetch.answers.push( () => ( { status: 200, body: { play_order: 'sequential', music_order: 'sequential' } } ) );
 		order.value = 'sequential';
 		order.dispatchEvent( new Event( 'change' ) );
 		await flush();
-		const sent = fetch.mock.calls.length - 1;
+		let sent = fetch.mock.calls.length - 1;
 		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/play-order' );
 		expect( fetch.body( sent ) ).toEqual( { location_id: 1, play_order: 'sequential' } );
 		expect( locations[ 0 ].order ).toBe( 'sequential' );
 
+		fetch.answers.push( () => ( { status: 200, body: { play_order: 'sequential', music_order: 'random' } } ) );
+		music.value = 'random';
+		music.dispatchEvent( new Event( 'change' ) );
+		await flush();
+		sent = fetch.mock.calls.length - 1;
+		expect( fetch.body( sent ) ).toEqual( { location_id: 1, music_order: 'random' } );
+		expect( locations[ 0 ].music ).toBe( 'random' );
+
 		await screen.choose( 2 );
-		expect( order.value ).toBe( 'sequential' );
+		expect( [ order.value, music.value ] ).toEqual( [ 'sequential', 'random' ] );
 		fetch.answers.push( () => ( { status: 400, body: { code: 'rest_invalid_param', message: 'Refused.' } } ) );
-		order.value = 'random';
-		await screen.playOrder( 'random' );
-		expect( order.value ).toBe( 'sequential' );
-		expect( locations[ 1 ].order ).toBe( 'sequential' );
+		music.value = 'sequential';
+		await screen.playOrder( 'music', 'sequential' );
+		expect( music.value ).toBe( 'random' );
+		expect( locations[ 1 ].music ).toBe( 'random' );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Refused.' );
 	} );
 
