@@ -3,8 +3,9 @@
  * WaitCast → Reports.
  *
  * Printed by Admin\ReportsPage::render(), which hands it the checked
- * `$filter`, its `$rows` and `$totals`, the `$locations` and `$services` to
- * filter by and the `$csv` address of the download.
+ * `$filter`, the grouping's `$table` (ReportsPage::table()), the
+ * `$locations` and `$services` to filter by and the `$csv` address of the
+ * download.
  *
  * @package WaitCast
  */
@@ -13,6 +14,7 @@ declare(strict_types=1);
 
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
+use WaitCast\Follow\Survey;
 use WaitCast\Icons;
 use WaitCast\Reports\Report;
 
@@ -24,25 +26,32 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var array{from: string, to: string, location: int, service: int, group: string} $filter
- * @var list<array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null}> $rows
- * @var array{issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null} $totals
+ * @var array{head: list<array{0: string, 1: string, 2: string}>, rows: list<list<array{0: string, 1: string|int|float|null}>>, total: list<array{0: string, 1: string|int|float|null}>} $table
  * @var list<array<string, mixed>> $locations
  * @var list<array<string, mixed>> $services
  * @var string $csv
  */
-$waitcast_icon       = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_by_day     = Report::GROUP_SERVICE !== $filter['group'];
-$waitcast_by_service = Report::GROUP_DAY !== $filter['group'];
-$waitcast_location   = array();
+$waitcast_icon     = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_location = array();
 foreach ( $locations as $waitcast_row ) {
 	$waitcast_location[ (int) $waitcast_row['id'] ] = (string) $waitcast_row['name'];
 }
-$waitcast_figures = static function ( array $figures ): void {
-	foreach ( array( 'issued', 'served', 'absent', 'unattended' ) as $waitcast_key ) {
-		echo '<td class="wc-reports-number">' . esc_html( number_format_i18n( (int) $figures[ $waitcast_key ] ) ) . '</td>';
-	}
-	echo '<td class="wc-reports-number">' . esc_html( ReportsPage::duration( $figures['wait'] ) ) . '</td>';
-	echo '<td class="wc-reports-number">' . esc_html( ReportsPage::duration( $figures['service_time'] ) ) . '</td>';
+$waitcast_groups = array(
+	Report::GROUP_DAY      => __( 'Day', 'waitcast' ),
+	Report::GROUP_SERVICE  => __( 'Service', 'waitcast' ),
+	Report::GROUP_BOTH     => __( 'Day and service', 'waitcast' ),
+	Report::GROUP_HOUR     => __( 'Hour of issue', 'waitcast' ),
+	Report::GROUP_OPERATOR => __( 'Operator', 'waitcast' ),
+	Report::GROUP_DESK     => __( 'Desk', 'waitcast' ),
+	Report::GROUP_PAUSES   => __( 'Pauses by reason', 'waitcast' ),
+	Report::GROUP_SCORES   => __( 'Satisfaction scores', 'waitcast' ),
+	Report::GROUP_COMMENTS => __( 'Satisfaction comments', 'waitcast' ),
+);
+// The leading text columns are the row's label; the total spans them.
+$waitcast_labels = count( array_filter( $table['head'], static fn( array $column ): bool => ReportsPage::TEXT === $column[2] ) );
+$waitcast_cell   = static function ( array $cell ): void {
+	$waitcast_class = ReportsPage::numeric( $cell[0] ) ? ' class="wc-reports-number"' : '';
+	echo '<td' . $waitcast_class . '>' . esc_html( ReportsPage::screenCell( $cell ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the class is a fixed attribute.
 };
 ?>
 <div class="wc-section wc-reports">
@@ -94,9 +103,9 @@ $waitcast_figures = static function ( array $figures ): void {
 			<label>
 				<span><?php esc_html_e( 'Group by', 'waitcast' ); ?></span>
 				<select name="group">
-					<option value="<?php echo esc_attr( Report::GROUP_DAY ); ?>" <?php selected( $filter['group'], Report::GROUP_DAY ); ?>><?php esc_html_e( 'Day', 'waitcast' ); ?></option>
-					<option value="<?php echo esc_attr( Report::GROUP_SERVICE ); ?>" <?php selected( $filter['group'], Report::GROUP_SERVICE ); ?>><?php esc_html_e( 'Service', 'waitcast' ); ?></option>
-					<option value="<?php echo esc_attr( Report::GROUP_BOTH ); ?>" <?php selected( $filter['group'], Report::GROUP_BOTH ); ?>><?php esc_html_e( 'Day and service', 'waitcast' ); ?></option>
+					<?php foreach ( $waitcast_groups as $waitcast_value => $waitcast_label ) : ?>
+						<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $filter['group'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_label ); ?></option>
+					<?php endforeach; ?>
 				</select>
 			</label>
 		</div>
@@ -128,51 +137,46 @@ $waitcast_figures = static function ( array $figures ): void {
 				?>
 			</span>
 		</h2>
-		<?php if ( array() === $rows ) : ?>
+		<?php if ( array() === $table['rows'] ) : ?>
 			<p class="wc-reports-empty"><?php esc_html_e( 'No figures for this period.', 'waitcast' ); ?></p>
 		<?php else : ?>
 			<div class="wc-reports-scroll">
 				<table class="widefat striped wc-reports-table">
 					<thead>
 						<tr>
-							<?php if ( $waitcast_by_day ) : ?>
-								<th scope="col"><?php esc_html_e( 'Day', 'waitcast' ); ?></th>
-							<?php endif; ?>
-							<th scope="col"><?php esc_html_e( 'Location', 'waitcast' ); ?></th>
-							<?php if ( $waitcast_by_service ) : ?>
-								<th scope="col"><?php esc_html_e( 'Service', 'waitcast' ); ?></th>
-							<?php endif; ?>
-							<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Issued', 'waitcast' ); ?></th>
-							<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Served', 'waitcast' ); ?></th>
-							<th scope="col" class="wc-reports-number"><?php echo esc_html_x( 'Absent', 'tickets counted', 'waitcast' ); ?></th>
-							<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Unattended', 'waitcast' ); ?></th>
-							<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Mean wait', 'waitcast' ); ?></th>
-							<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Mean service', 'waitcast' ); ?></th>
+							<?php foreach ( $table['head'] as $waitcast_column ) : ?>
+								<th scope="col"<?php echo ReportsPage::numeric( $waitcast_column[2] ) ? ' class="wc-reports-number"' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>><?php echo esc_html( $waitcast_column[0] ); ?></th>
+							<?php endforeach; ?>
 						</tr>
 					</thead>
 					<tbody>
-						<?php foreach ( $rows as $waitcast_row ) : ?>
+						<?php foreach ( $table['rows'] as $waitcast_row ) : ?>
 							<tr>
-								<?php if ( $waitcast_by_day ) : ?>
-									<td><?php echo esc_html( ReportsPage::day( $waitcast_row['day'] ) ); ?></td>
-								<?php endif; ?>
-								<td><?php echo esc_html( ReportsPage::name( $waitcast_row['location'], $waitcast_row['location_id'] ) ); ?></td>
-								<?php if ( $waitcast_by_service ) : ?>
-									<td><?php echo esc_html( ReportsPage::name( $waitcast_row['service'], $waitcast_row['service_id'] ) ); ?></td>
-								<?php endif; ?>
-								<?php $waitcast_figures( $waitcast_row ); ?>
+								<?php array_map( $waitcast_cell, $waitcast_row ); ?>
 							</tr>
 						<?php endforeach; ?>
 					</tbody>
-					<tfoot>
-						<tr>
-							<th scope="row" colspan="<?php echo esc_attr( (string) ( 1 + (int) $waitcast_by_day + (int) $waitcast_by_service ) ); ?>"><?php esc_html_e( 'Total', 'waitcast' ); ?></th>
-							<?php $waitcast_figures( $totals ); ?>
-						</tr>
-					</tfoot>
+					<?php if ( array() !== $table['total'] ) : ?>
+						<tfoot>
+							<tr>
+								<th scope="row" colspan="<?php echo esc_attr( (string) $waitcast_labels ); ?>"><?php esc_html_e( 'Total', 'waitcast' ); ?></th>
+								<?php array_map( $waitcast_cell, $table['total'] ); ?>
+							</tr>
+						</tfoot>
+					<?php endif; ?>
 				</table>
 			</div>
-			<p class="description"><?php esc_html_e( 'The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike.', 'waitcast' ); ?></p>
+			<?php if ( in_array( $filter['group'], array( Report::GROUP_SCORES, Report::GROUP_COMMENTS ), true ) ) : ?>
+				<p class="description">
+					<?php
+					/* translators: %d: how many days a survey comment is kept. */
+					echo esc_html( sprintf( __( 'The scores come from the satisfaction survey on the follow page and count as soon as they are given. Each answer is tied to the service, the desk and the operator who called the ticket, never to a name. Comments are kept for %d days, scores for good.', 'waitcast' ), Survey::COMMENT_DAYS ) );
+					?>
+				</p>
+			<?php else : ?>
+				<p class="description"><?php esc_html_e( 'The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Within target counts the tickets called within their service\'s wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ); ?></p>
+			<?php endif; ?>
 		<?php endif; ?>
 	</section>
 </div>

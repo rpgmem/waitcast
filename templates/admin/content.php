@@ -16,6 +16,7 @@ declare(strict_types=1);
 use WaitCast\Content\Media;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
+use WaitCast\Model\Locations;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -29,15 +30,49 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array{notice: string, error: string} $panel_feedback
  * @var list<array{id: int, name: string}> $categories
  */
-$waitcast_icon  = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_kinds = array(
-	ContentItems::KIND_IMAGE => array( 'logo', __( 'Image', 'waitcast' ) ),
-	ContentItems::KIND_VIDEO => array( 'monitor', __( 'Video', 'waitcast' ) ),
-	ContentItems::KIND_PAGE  => array( 'globe', __( 'Web page', 'waitcast' ) ),
-	ContentItems::KIND_MUSIC => array( 'music-track', __( 'Music', 'waitcast' ) ),
-	ContentItems::KIND_POST  => array( 'file', __( 'Posts', 'waitcast' ) ),
+$waitcast_icon             = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_kinds            = array(
+	ContentItems::KIND_IMAGE     => array( 'logo', __( 'Image', 'waitcast' ) ),
+	ContentItems::KIND_VIDEO     => array( 'monitor', __( 'Video', 'waitcast' ) ),
+	ContentItems::KIND_PAGE      => array( 'globe', __( 'Web page', 'waitcast' ) ),
+	ContentItems::KIND_MUSIC     => array( 'music-track', __( 'Music', 'waitcast' ) ),
+	ContentItems::KIND_POST      => array( 'file', __( 'Posts', 'waitcast' ) ),
+	ContentItems::KIND_LINK      => array( 'qr', __( 'Link card', 'waitcast' ) ),
+	ContentItems::KIND_FIGURES   => array( 'gauge', __( 'Today\'s figures', 'waitcast' ) ),
+	ContentItems::KIND_COUNTDOWN => array( 'clock', __( 'Countdown', 'waitcast' ) ),
 );
-$waitcast_shows = array(
+$waitcast_countdown_shows  = array(
+	ContentItems::COUNTDOWN_DAYS    => __( 'Days', 'waitcast' ),
+	ContentItems::COUNTDOWN_HOURS   => __( 'Days and hours', 'waitcast' ),
+	ContentItems::COUNTDOWN_MINUTES => __( 'Days, hours and minutes', 'waitcast' ),
+	ContentItems::COUNTDOWN_SECONDS => __( 'Days, hours, minutes and seconds', 'waitcast' ),
+	ContentItems::COUNTDOWN_CLOCK   => __( 'Hours, minutes and seconds', 'waitcast' ),
+);
+$waitcast_countdown_fields = static function ( string $prefix ) use ( $waitcast_countdown_shows ): void {
+	?>
+	<label>
+		<span><?php esc_html_e( 'Title', 'waitcast' ); ?></span>
+		<input type="text" class="regular-text" name="<?php echo esc_attr( $prefix ); ?>caption_title" required maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+	</label>
+	<label>
+		<span><?php esc_html_e( 'Count down to', 'waitcast' ); ?></span>
+		<input type="datetime-local" name="countdown_at" required step="60">
+	</label>
+	<label>
+		<span><?php esc_html_e( 'Show', 'waitcast' ); ?></span>
+		<select name="countdown_show">
+			<?php foreach ( $waitcast_countdown_shows as $waitcast_value => $waitcast_label ) : ?>
+				<option value="<?php echo esc_attr( $waitcast_value ); ?>"><?php echo esc_html( $waitcast_label ); ?></option>
+			<?php endforeach; ?>
+		</select>
+	</label>
+	<label class="wc-content-wide">
+		<span><?php esc_html_e( 'Text under the count (optional)', 'waitcast' ); ?></span>
+		<input type="text" class="regular-text" name="<?php echo esc_attr( $prefix ); ?>caption_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
+	</label>
+	<?php
+};
+$waitcast_shows            = array(
 	ContentItems::SHOW_EXCERPT  => __( 'Excerpt', 'waitcast' ),
 	ContentItems::SHOW_DATE     => __( 'Date', 'waitcast' ),
 	ContentItems::SHOW_CATEGORY => __( 'Category', 'waitcast' ),
@@ -91,6 +126,14 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<span><?php esc_html_e( 'On screen', 'waitcast' ); ?></span>
 				</h2>
 				<p class="description"><?php esc_html_e( 'Images, videos, web pages and posts play in this order on every panel of the location, every day, all day. Open an item\'s rules to narrow it by date, weekday, time or panel.', 'waitcast' ); ?></p>
+				<div class="wc-admin-field wc-content-order">
+					<label for="waitcast-content-order"><?php esc_html_e( 'Play order', 'waitcast' ); ?></label>
+					<select id="waitcast-content-order" data-wc-play-order="screen">
+						<option value="<?php echo esc_attr( Locations::ORDER_SEQUENTIAL ); ?>"><?php esc_html_e( 'In order', 'waitcast' ); ?></option>
+						<option value="<?php echo esc_attr( Locations::ORDER_RANDOM ); ?>"><?php esc_html_e( 'Shuffled', 'waitcast' ); ?></option>
+					</select>
+					<p class="description"><?php esc_html_e( 'Shuffled draws the list anew each round: nothing plays twice before every item that can play has played once.', 'waitcast' ); ?></p>
+				</div>
 				<ol class="wc-content-list" data-wc-list="screen"></ol>
 				<ol class="wc-content-list wc-content-drafts" data-wc-drafts></ol>
 				<p class="wc-content-empty" data-wc-empty="screen"><?php esc_html_e( 'Nothing plays on screen yet.', 'waitcast' ); ?></p>
@@ -115,6 +158,18 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<button type="button" class="wc-content-add-option" data-wc-draft="one">
 							<?php echo $waitcast_icon( 'file' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'One post or page', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="link">
+							<?php echo $waitcast_icon( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Link card', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="figures">
+							<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Today\'s figures', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="countdown">
+							<?php echo $waitcast_icon( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Countdown', 'waitcast' ); ?></span>
 						</button>
 					</div>
 				</div>
@@ -146,6 +201,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</p>
 					<p class="description"><?php esc_html_e( 'A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page.', 'waitcast' ); ?></p>
 					<p class="description"><?php esc_html_e( 'A post plays as a card with its featured image, title and a QR code of its short link, which a person reads with a phone to take the post along. Only a published post without a password plays; one taken back leaves the panels.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'A link card shows a title, a short text and a QR code of any address, such as a survey or a form, with a picture of your own if you choose one.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Today\'s figures show the tickets served today at the location and the average wait, live, never a name. They are skipped until the first ticket is served.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'A countdown counts to a date and time under its title, with a text under the count if you write one. The panel counts on its own clock, offline too, and the countdown leaves the list once its moment has passed.', 'waitcast' ); ?></p>
 				</details>
 			</section>
 
@@ -166,6 +224,13 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					);
 					?>
 				</p>
+				<div class="wc-admin-field wc-content-order">
+					<label for="waitcast-music-order"><?php esc_html_e( 'Play order', 'waitcast' ); ?></label>
+					<select id="waitcast-music-order" data-wc-play-order="music">
+						<option value="<?php echo esc_attr( Locations::ORDER_SEQUENTIAL ); ?>"><?php esc_html_e( 'In order', 'waitcast' ); ?></option>
+						<option value="<?php echo esc_attr( Locations::ORDER_RANDOM ); ?>"><?php esc_html_e( 'Shuffled', 'waitcast' ); ?></option>
+					</select>
+				</div>
 				<ol class="wc-content-list" data-wc-list="music"></ol>
 				<p class="wc-content-empty" data-wc-empty="music"><?php esc_html_e( 'No music.', 'waitcast' ); ?></p>
 				<div class="wc-admin-actions">
@@ -239,6 +304,95 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 		</li>
 	</template>
 
+	<template data-wc-draft-template="figures">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="figures">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New today\'s figures', 'waitcast' ); ?></strong>
+				</p>
+				<div class="wc-content-grid">
+					<label class="wc-content-wide">
+						<span><?php esc_html_e( 'Title (empty for "Today at this reception")', 'waitcast' ); ?></span>
+						<input type="text" class="regular-text" name="caption_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+					</label>
+				</div>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
+	<template data-wc-draft-template="countdown">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="countdown">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New countdown', 'waitcast' ); ?></strong>
+				</p>
+				<div class="wc-content-grid">
+					<?php $waitcast_countdown_fields( '' ); ?>
+				</div>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
+	<template data-wc-draft-template="link">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="link">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New link card', 'waitcast' ); ?></strong>
+				</p>
+				<div class="wc-content-grid">
+					<label>
+						<span><?php esc_html_e( 'Address for the QR code', 'waitcast' ); ?></span>
+						<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Title', 'waitcast' ); ?></span>
+						<input type="text" class="regular-text" name="caption_title" required maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+					</label>
+					<label class="wc-content-wide">
+						<span><?php esc_html_e( 'Text', 'waitcast' ); ?></span>
+						<input type="text" class="regular-text" name="caption_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
+					</label>
+				</div>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
 	<template data-wc-draft-template="post">
 		<li class="wc-content-item is-draft">
 			<form class="wc-content-draft" data-wc-draft-form>
@@ -256,6 +410,14 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<label>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1" value="3">
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1" value="0">
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Only the last days (0 for any age)', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_days" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_DAYS_MAX ); ?>" step="1" value="0">
 					</label>
 				</div>
 				<?php if ( array() !== $categories ) : ?>
@@ -363,8 +525,13 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure.', 'waitcast' ); ?></p>
 				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="video">
+					<legend><?php esc_html_e( 'Sound', 'waitcast' ); ?></legend>
+					<label><input type="checkbox" name="video_sound" value="1"> <?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></label>
+					<p class="description"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
+				</fieldset>
 				<div class="wc-content-grid">
-					<label data-wc-for="image page post">
+					<label data-wc-for="image page post link figures countdown">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="duration" min="1" max="<?php echo esc_attr( (string) ContentItems::DURATION_MAX ); ?>" step="1">
 					</label>
@@ -375,6 +542,14 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<label data-wc-for="post" data-wc-latest>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1">
+					</label>
+					<label data-wc-for="post" data-wc-latest>
+						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1">
+					</label>
+					<label data-wc-for="post" data-wc-latest>
+						<span><?php esc_html_e( 'Only the last days (0 for any age)', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_days" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_DAYS_MAX ); ?>" step="1">
 					</label>
 					<label>
 						<span><?php esc_html_e( 'From the date', 'waitcast' ); ?></span>
@@ -392,12 +567,113 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span><?php esc_html_e( 'Until the time', 'waitcast' ); ?></span>
 						<input type="time" name="time_to">
 					</label>
+					<label>
+						<span><?php esc_html_e( 'Play when', 'waitcast' ); ?></span>
+						<select name="play_when" data-wc-play-when>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_ALWAYS ); ?>"><?php esc_html_e( 'Always', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_OPEN ); ?>"><?php esc_html_e( 'During opening hours', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_EMPTY ); ?>"><?php esc_html_e( 'During opening hours, nobody waiting', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_BUSY ); ?>"><?php esc_html_e( 'During opening hours, at least N waiting', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_BEFORE ); ?>"><?php esc_html_e( 'Before opening (the hour before)', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_AFTER ); ?>"><?php esc_html_e( 'After closing (the hour after)', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_CLOSED ); ?>"><?php esc_html_e( 'Outside opening hours', 'waitcast' ); ?></option>
+						</select>
+					</label>
+					<label data-wc-waiting-field hidden>
+						<span><?php esc_html_e( 'N, people waiting', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="waiting_min" required min="1" max="<?php echo esc_attr( (string) ContentItems::WAITING_MAX ); ?>" step="1" disabled>
+					</label>
 				</div>
-				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page" data-wc-picture>
-					<legend><?php esc_html_e( 'Card picture', 'waitcast' ); ?></legend>
+				<p class="description"><?php esc_html_e( 'Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play.', 'waitcast' ); ?></p>
+				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown">
+					<legend><?php esc_html_e( 'Frequency', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<label>
+							<span><?php esc_html_e( 'Plays', 'waitcast' ); ?></span>
+							<select name="frequency" data-wc-frequency>
+								<option value="<?php echo esc_attr( ContentItems::FREQUENCY_NORMAL ); ?>"><?php esc_html_e( 'Once a round (normal)', 'waitcast' ); ?></option>
+								<option value="<?php echo esc_attr( ContentItems::FREQUENCY_MORE ); ?>"><?php esc_html_e( 'More often, every N items', 'waitcast' ); ?></option>
+								<option value="<?php echo esc_attr( ContentItems::FREQUENCY_LESS ); ?>"><?php esc_html_e( 'Less often, once every N rounds', 'waitcast' ); ?></option>
+							</select>
+						</label>
+						<label data-wc-frequency-field hidden
+							data-max-more="<?php echo esc_attr( (string) ContentItems::FREQUENCY_MORE_RANGE[1] ); ?>"
+							data-max-less="<?php echo esc_attr( (string) ContentItems::FREQUENCY_LESS_RANGE[1] ); ?>">
+							<span data-wc-frequency-label="more"><?php esc_html_e( 'N, other items between', 'waitcast' ); ?></span>
+							<span data-wc-frequency-label="less"><?php esc_html_e( 'N, rounds', 'waitcast' ); ?></span>
+							<input type="number" class="small-text" name="frequency_every" required min="2" max="<?php echo esc_attr( (string) ContentItems::FREQUENCY_MORE_RANGE[1] ); ?>" step="1" disabled>
+						</label>
+					</div>
+					<p class="description"><?php esc_html_e( 'Recommended only when the screen list has at least four items: with fewer, every item already comes round about as often. More often brings the item back after every N other items (2 to 20), never twice in a row; less often plays it in one round out of N (2 to 10). Music always plays in its own order.', 'waitcast' ); ?></p>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="link">
+					<legend><?php esc_html_e( 'The card', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<label>
+							<span><?php esc_html_e( 'Address for the QR code', 'waitcast' ); ?></span>
+							<input type="url" class="regular-text" name="link_url" required placeholder="https://" maxlength="500">
+						</label>
+						<label>
+							<span><?php esc_html_e( 'Title', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="link_title" required maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+						</label>
+						<label class="wc-content-wide">
+							<span><?php esc_html_e( 'Text', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="link_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
+						</label>
+					</div>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="countdown">
+					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<?php $waitcast_countdown_fields( 'countdown_' ); ?>
+					</div>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="figures">
+					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<label class="wc-content-wide">
+							<span><?php esc_html_e( 'Title (empty for "Today at this reception")', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="figures_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+						</label>
+					</div>
+				</fieldset>
+				<fieldset class="wc-content-choices wc-content-caption" data-wc-for="image">
+					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Fit', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="image_fit" value="contain"><span class="wc-segmented-label"><?php esc_html_e( 'Whole image', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="image_fit" value="cover"><span class="wc-segmented-label"><?php esc_html_e( 'Fill the screen', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Text position', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="caption_place" value="top"><span class="wc-segmented-label"><?php esc_html_e( 'Top', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="caption_place" value="middle"><span class="wc-segmented-label"><?php esc_html_e( 'Centre', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="caption_place" value="bottom"><span class="wc-segmented-label"><?php esc_html_e( 'Bottom', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<label>
+							<span><?php esc_html_e( 'Title over the image', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="caption_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+						</label>
+						<label class="wc-content-wide">
+							<span><?php esc_html_e( 'Text over the image', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="caption_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
+						</label>
+					</div>
+					<p class="description"><?php esc_html_e( 'Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel\'s colours, so the same picture can carry different messages.', 'waitcast' ); ?></p>
+				</fieldset>
+				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page link countdown" data-wc-picture>
+					<legend><span data-wc-for="page link"><?php esc_html_e( 'Card picture', 'waitcast' ); ?></span><span data-wc-for="countdown"><?php esc_html_e( 'Background image', 'waitcast' ); ?></span></legend>
 					<input type="hidden" name="card_image" value="">
 					<img src="" alt="" data-wc-picture-preview hidden>
 					<p class="description" data-wc-picture-label="page"><?php esc_html_e( 'The picture the page itself offers, or WaitCast\'s own when it offers none.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-picture-label="link"><?php esc_html_e( 'No picture: the card shows the text and the QR code alone.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-picture-label="countdown"><?php esc_html_e( 'No background: the count lies on the panel\'s colours.', 'waitcast' ); ?></p>
 					<p class="description" data-wc-picture-label="chosen" hidden><?php esc_html_e( 'A picture of your own, from the Media Library.', 'waitcast' ); ?></p>
 					<div class="wc-admin-actions">
 						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-picture-choose>
@@ -410,10 +686,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</button>
 						<button type="button" class="wc-btn wc-btn-caution wc-btn-inline" data-wc-picture-reset hidden>
 							<?php echo $waitcast_icon( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Use the page\'s picture', 'waitcast' ); ?></span>
+							<span data-wc-for="page"><?php esc_html_e( 'Use the page\'s picture', 'waitcast' ); ?></span>
+							<span data-wc-for="link countdown"><?php esc_html_e( 'Remove the picture', 'waitcast' ); ?></span>
 						</button>
 					</div>
-					<p class="description"><?php esc_html_e( 'Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-for="page"><?php esc_html_e( 'Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved.', 'waitcast' ); ?></p>
 				</fieldset>
 				<?php if ( array() !== $categories ) : ?>
 					<fieldset class="wc-content-choices" data-wc-for="post" data-wc-latest>

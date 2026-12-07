@@ -11,8 +11,12 @@ namespace WaitCast\Queue;
 
 use DateInterval;
 use DateTimeImmutable;
+use WaitCast\Console\Pauses;
 use WaitCast\Database\Schema;
+use WaitCast\Follow\Survey;
+use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
+use WaitCast\Reports\Consolidation;
 use WaitCast\Settings;
 
 /**
@@ -20,9 +24,11 @@ use WaitCast\Settings;
  *
  * Once a day, in this order:
  * 1. a ticket of a past day still issued or called becomes unattended;
- * 2. every past day still in the ticket table is consolidated into
- *    `waitcast_daily_stats`, recomputed whole, so a run that repeats or a day
- *    that was missed changes nothing but what it should;
+ * 2. an operator's pause left open on a past day ends at the last second of
+ *    that day (#202), a desk opened on a past day is closed (#209), and every past day still in the ticket and pause
+ *    tables is counted again whole into the report figures
+ *    ({@see Consolidation}), so a run that repeats or a day that was missed
+ *    changes nothing but what it should;
  * 3. tickets older than {@see RETENTION_DAYS} are deleted, with them the
  *    names, and the counters of past days;
  * 4. a device not seen for {@see Settings::revokeIdle()} days is revoked,
@@ -30,11 +36,15 @@ use WaitCast\Settings;
  *    its pairing;
  * 5. a device revoked more than {@see REVOKED_DAYS} ago is deleted, with its
  *    health report (#76). WaitCast → Devices shows each revoked device the
- *    date it leaves.
+ *    date it leaves;
+ * 6. pauses older than {@see RETENTION_DAYS} are deleted, as tickets are;
+ * 7. a satisfaction comment older than {@see Survey::COMMENT_DAYS} is
+ *    cleared (#221); its score stays.
  *
  * Step 2 always runs before step 3, so a day is consolidated before its
  * tickets go even when the job did not run for weeks. The figures hold no
- * personal data: counts and seconds per day, location and service.
+ * ticket's name: counts and seconds per day, location, service, hour,
+ * operator and desk.
  */
 final class DailyJob {
 
@@ -100,10 +110,10 @@ final class DailyJob {
 	}
 
 	/**
-	 * Run the five steps for a moment.
+	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int} What changed.
+	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -122,27 +132,15 @@ final class DailyJob {
 			)
 		);
 
-		// GREATEST keeps an unsigned subtraction from going below zero, which
-		// MySQL refuses rather than wraps.
-		$consolidated = (int) $wpdb->query(
-			$wpdb->prepare(
-				"REPLACE INTO %i (day, location_id, service_id, issued, served, absent, unattended, wait_seconds, wait_count, service_seconds, service_count)
-				SELECT day, location_id, service_id,
-					COUNT(*),
-					SUM(status = 'finished'),
-					SUM(status = 'absent'),
-					SUM(status = 'unattended'),
-					COALESCE(SUM(IF(called_at IS NULL, 0, GREATEST(called_at, issued_at) - issued_at)), 0),
-					SUM(called_at IS NOT NULL),
-					COALESCE(SUM(IF(status = 'finished' AND called_at IS NOT NULL AND finished_at IS NOT NULL, GREATEST(finished_at, called_at) - called_at, 0)), 0),
-					SUM(status = 'finished' AND called_at IS NOT NULL AND finished_at IS NOT NULL)
-				FROM %i WHERE day < %s GROUP BY day, location_id, service_id",
-				Schema::table( Schema::DAILY_STATS ),
-				$tickets,
-				$today
-			)
-		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
+		// A pause nobody resumed ends with its day (#202), before the day is counted.
+		$midnight     = $local->setTime( 0, 0 );
+		$ended        = Pauses::endStale( $midnight->getTimestamp() );
+		$desks        = Desks::closeStale( $midnight->getTimestamp() );
+		$consolidated = Consolidation::run( $today, $midnight->getTimestamp() );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables, written in bulk; nothing here is read from or kept in a cache.
 		$deleted = 0;
 		do {
 			$batch    = (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s ORDER BY id LIMIT %d', $tickets, $cutoff, self::DELETE_BATCH ) );
@@ -157,12 +155,21 @@ final class DailyJob {
 		$idle    = Devices::revokeIdle( $now - Settings::revokeIdle() * DAY_IN_SECONDS, $now );
 		$devices = Devices::purgeRevoked( self::revokedCutoff( $now ) );
 
+		// Pauses live as long as tickets (#202).
+		$purged = Pauses::purge( $midnight->sub( new DateInterval( 'P' . self::RETENTION_DAYS . 'D' ) )->getTimestamp() );
+
+		$comments = Survey::clearComments( $now );
+
 		return array(
-			'unattended'   => $unattended,
-			'consolidated' => $consolidated,
-			'deleted'      => $deleted,
-			'idle'         => $idle,
-			'devices'      => $devices,
+			'unattended'       => $unattended,
+			'consolidated'     => $consolidated,
+			'deleted'          => $deleted,
+			'idle'             => $idle,
+			'devices'          => $devices,
+			'pauses_ended'     => $ended,
+			'pauses_deleted'   => $purged,
+			'desks_closed'     => $desks,
+			'comments_cleared' => $comments,
 		);
 	}
 

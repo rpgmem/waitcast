@@ -13,6 +13,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\DeviceHealth;
 use WaitCast\Devices\Pairing;
+use WaitCast\Devices\Transport;
 use WaitCast\Model\Devices;
 use WP_Error;
 use WP_REST_Request;
@@ -26,7 +27,9 @@ use WP_REST_Server;
  * A manager's routes go through WordPress's cookie authentication, which
  * requires the REST nonce, and a capability check. A device has no account:
  * claiming is public and bounded by the pairing lockout, and every other
- * device route carries the token in {@see DeviceAuth::HEADER}.
+ * device route carries the token in {@see DeviceAuth::HEADER}. Claiming and
+ * every device route refuse a request that is not secure
+ * ({@see Transport}, #219).
  *
  * @phpstan-import-type Device from Devices
  */
@@ -208,6 +211,10 @@ final class DevicesController {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function pair( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$insecure = Transport::refusal();
+		if ( null !== $insecure ) {
+			return $insecure;
+		}
 		$claim = Pairing::claim( (string) $request['code'], self::address(), time() );
 		if ( $claim instanceof WP_Error ) {
 			return $claim;
@@ -252,13 +259,17 @@ final class DevicesController {
 
 	/**
 	 * The device a request's token names, recorded as seen. For every device
-	 * route.
+	 * route; a request that is not secure is refused before the token is read.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 * @return array{device: Device, next: string|null}|WP_Error
 	 */
 	public static function device( WP_REST_Request $request ): array|WP_Error {
+		$insecure = Transport::refusal();
+		if ( null !== $insecure ) {
+			return $insecure;
+		}
 		$now  = time();
 		$auth = DeviceAuth::authenticate( (string) $request->get_header( DeviceAuth::HEADER ), $now );
 		if ( ! $auth instanceof WP_Error ) {

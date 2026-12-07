@@ -17,6 +17,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
+use WP_REST_Request;
 use WP_UnitTestCase;
 
 /**
@@ -24,6 +25,7 @@ use WP_UnitTestCase;
  * reaches it.
  *
  * @covers \WaitCast\Admin\OverviewPage
+ * @covers \WaitCast\Rest\OverviewController
  */
 final class OverviewPageTest extends WP_UnitTestCase {
 
@@ -92,6 +94,16 @@ final class OverviewPageTest extends WP_UnitTestCase {
 
 		self::assertTrue( Desks::take( $this->desk, get_current_user_id(), $now, Shift::dayStart( $now ) ) );
 		self::assertSame( 1, OverviewPage::locations( $now )[0]['desks'] );
+	}
+
+	public function test_operators_on_a_pause_are_counted_beside_the_open_desks(): void {
+		$now = time();
+		self::assertSame( 0, OverviewPage::locations( $now )[0]['paused'] );
+		self::assertIsArray( Shift::choose( get_current_user_id(), $this->desk, $now ) );
+		self::assertIsArray( Shift::pause( get_current_user_id(), $now, 'break' ) );
+		$row = OverviewPage::locations( $now )[0];
+		self::assertSame( array( 0, 1 ), array( $row['desks'], $row['paused'] ) );
+		self::assertStringContainsString( '1 operator on a pause', $this->render() );
 	}
 
 	public function test_a_desk_left_open_on_an_earlier_day_does_not_count(): void {
@@ -167,4 +179,85 @@ final class OverviewPageTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_now_shows_each_queue_s_longest_wait_and_what_each_desk_does(): void {
+		$now   = time();
+		$other = (int) Desks::insert(
+			array(
+				'location_id' => $this->location,
+				'label'       => 'Desk 2',
+			)
+		);
+		$third = (int) Desks::insert(
+			array(
+				'location_id' => $this->location,
+				'label'       => 'Desk 3',
+			)
+		);
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Lima', TicketService::SOURCE_CONSOLE, array(), $now - 600 ) );
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Bia Souza', TicketService::SOURCE_CONSOLE, array(), $now - 300 ) );
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Caio Dias', TicketService::SOURCE_CONSOLE, array(), $now - 120 ) );
+
+		$ana = self::factory()->user->create(
+			array(
+				'role'         => Roles::OPERATOR,
+				'display_name' => 'Operator Ana',
+			)
+		);
+		$bia = self::factory()->user->create(
+			array(
+				'role'         => Roles::OPERATOR,
+				'display_name' => 'Operator Bia',
+			)
+		);
+		self::assertIsArray( Shift::choose( $ana, $this->desk, $now - 60 ) );
+		$called = TicketService::callNext( $this->desk, $ana, $now - 60 );
+		self::assertIsArray( $called );
+		self::assertIsArray( Shift::choose( $bia, $other, $now - 30 ) );
+		self::assertIsArray( Shift::pause( $bia, $now - 30, 'break' ) );
+
+		$row = OverviewPage::locations( $now )[0];
+		self::assertSame(
+			array(
+				array(
+					'name'     => 'Main',
+					'waiting'  => 2,
+					'priority' => 0,
+					'longest'  => 600,
+				),
+			),
+			$row['queues'],
+			'The priority ticket went first; the oldest left waits since 600 seconds ago.'
+		);
+		self::assertSame( array( 'Desk 1', 'Desk 2', 'Desk 3' ), array_column( $row['desk_list'], 'label' ) );
+		self::assertSame( array( OverviewPage::DESK_OPEN, 'Operator Ana', $called['code'], $now - 60 ), array( $row['desk_list'][0]['state'], $row['desk_list'][0]['operator'], $row['desk_list'][0]['serving'], $row['desk_list'][0]['serving_since'] ) );
+		self::assertSame( array( OverviewPage::DESK_PAUSED, 'Operator Bia', $now - 30, '' ), array( $row['desk_list'][1]['state'], $row['desk_list'][1]['operator'], $row['desk_list'][1]['since'], $row['desk_list'][1]['serving'] ) );
+		self::assertSame( OverviewPage::DESK_CLOSED, $row['desk_list'][2]['state'] );
+
+		$html = $this->render();
+		self::assertStringContainsString( 'Now at Reception', $html );
+		self::assertMatchesRegularExpression( '~<td class="wc-reports-number">10:0[01]</td>~', $html, 'render() reads the clock again, so a second may pass since $now.' );
+		self::assertStringContainsString( '<strong>' . $called['code'] . '</strong>', $html );
+		self::assertStringContainsString( 'On a pause', $html );
+		self::assertStringNotContainsString( 'Caio Dias', $html, 'A ticket shows by its code, never a name.' );
+		self::assertStringContainsString( 'data-waitcast-live-url="' . esc_url( rest_url( 'waitcast/v1/overview' ) ) . '"', $html );
+	}
+
+	public function test_a_queue_with_nobody_waiting_has_no_longest_wait(): void {
+		self::assertSame( array( 0, 0, null ), array_values( array_diff_key( OverviewPage::locations( time() )[0]['queues'][0], array( 'name' => 0 ) ) ) );
+	}
+
+	public function test_the_refresh_route_prints_both_cards_for_a_reader_of_reports_only(): void {
+		$request  = new WP_REST_Request( 'GET', '/waitcast/v1/overview' );
+		$response = rest_get_server()->dispatch( $request );
+		self::assertSame( 200, $response->get_status() );
+		$data = $response->get_data();
+		self::assertIsArray( $data );
+		self::assertStringContainsString( 'Now at Reception', $data['today'] );
+		self::assertStringContainsString( 'Setup:', $data['attention'] );
+		self::assertIsInt( $data['at'] );
+		self::assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? '' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		self::assertSame( 403, rest_get_server()->dispatch( $request )->get_status() );
+	}
 }

@@ -88,6 +88,11 @@ final class Documentation {
 				'icon'   => 'megaphone',
 				'screen' => Menu::MESSAGES,
 			),
+			'emergency'    => array(
+				'title'  => __( 'Emergency notice', 'waitcast' ),
+				'icon'   => 'warning',
+				'screen' => Menu::EMERGENCY,
+			),
 			'settings'     => array(
 				'title'  => __( 'Settings', 'waitcast' ),
 				'icon'   => 'settings',

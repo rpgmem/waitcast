@@ -61,7 +61,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertFalse( $registered[ Settings::OPTION ]['show_in_rest'] );
 
 		// The save options.php performs once its nonce and capability pass.
-		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'other' => 'x' ) );
+		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'wait_target' => '999', 'survey' => '1', 'other' => 'x' ) );
 		self::assertSame(
 			array(
 				'seen_interval' => Settings::SEEN_INTERVAL_MIN,
@@ -75,6 +75,10 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'dark_mode'     => 'off',
 				'logo'          => 0,
 				'logo_source'   => Settings::LOGO_SITE,
+				'pause_reasons' => Settings::defaultPauseReasons(),
+				'wait_target'   => Settings::WAIT_TARGET_MAX,
+				'survey'          => true,
+				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -336,6 +340,11 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( '[call_desk]', $devices );
 		self::assertStringNotContainsString( 'data-wc-key-line', $devices );
 
+		$general = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertStringContainsString( '[wait_target]', $general, 'The wait target sits beside the pause reasons (#206).' );
+		self::assertStringContainsString( 'max="' . Settings::WAIT_TARGET_MAX . '"', $general );
+		self::assertStringNotContainsString( '[wait_target]', $devices );
+
 		$panels = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( '[panel_names]', $panels );
 		self::assertStringContainsString( '[chime]', $panels );
@@ -397,5 +406,30 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( 600, $devices['seen_interval'] );
 		self::assertTrue( $devices['panel_names'] );
 		self::assertSame( 'Senha {{ticket}}, {{counter}}', $devices['call_desk'] );
+	}
+
+	public function test_pause_reasons_are_saved_one_per_line_keeping_their_ids(): void {
+		$saved = SettingsPage::sanitize( array( 'pause_reasons' => "Lunch\r\n  Break \n\n<b>Doctor</b>\nLunch\n" . str_repeat( 'x', 60 ) ) );
+		$ids   = array_column( $saved['pause_reasons'], 'id' );
+		self::assertSame( array( 'Lunch', 'Break', 'Doctor', str_repeat( 'x', Settings::PAUSE_REASON_MAX ) ), array_column( $saved['pause_reasons'], 'label' ), 'Trimmed, plain, cut and without a repeat.' );
+		self::assertSame( array( 'lunch', 'break' ), array_slice( $ids, 0, 2 ), 'An unchanged label keeps its id, so the reports keep counting it.' );
+		self::assertMatchesRegularExpression( '/^[a-z0-9]{8}$/', $ids[2] );
+
+		$many = SettingsPage::sanitize( array( 'pause_reasons' => implode( "\n", array_map( static fn( int $n ): string => 'Reason ' . $n, range( 1, 20 ) ) ) ) );
+		self::assertCount( Settings::PAUSE_REASONS_MAX, $many['pause_reasons'] );
+	}
+
+	public function test_an_empty_list_of_pause_reasons_keeps_the_stored_one(): void {
+		Settings::update( array( 'pause_reasons' => array( array( 'id' => 'mass', 'label' => 'Mass' ) ) ) );
+		self::assertSame( array( array( 'id' => 'mass', 'label' => 'Mass' ) ), SettingsPage::sanitize( array( 'pause_reasons' => " \n " ) )['pause_reasons'] );
+		self::assertSame( 'waitcast_pause_reasons', get_settings_errors( Settings::OPTION )[0]['code'] ?? '' );
+		self::assertSame( 'Mass', Settings::pauseReasons()[0]['label'] );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		self::assertStringContainsString( '>Mass</textarea>', $this->screen( SettingsPage::TAB_GENERAL ) );
+	}
+
+	public function test_a_stored_list_out_of_shape_reads_as_the_defaults(): void {
+		Settings::update( array( 'pause_reasons' => array( array( 'id' => 'Bad Id', 'label' => 'x' ), 'loose' ) ) );
+		self::assertSame( Settings::defaultPauseReasons(), Settings::pauseReasons() );
 	}
 }

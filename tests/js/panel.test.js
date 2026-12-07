@@ -12,7 +12,7 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
-	<span class="w" data-waitcast-unless="ticket"><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="we" data-waitcast-unless="queued">Take a ticket</span></span>
+	<span class="w" data-waitcast-unless="ticket"><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open">Take a ticket</span></span>
 </section>`;
 const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
@@ -25,11 +25,14 @@ const QUEUE = `${ CALL }
 <div data-waitcast-panel="offline" hidden>No connection</div>`;
 const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-media hidden></div><div data-waitcast-panel="playlist" hidden></div>' +
 	'<div data-waitcast-panel="message" hidden><p class="mt">{{title}}</p><p class="mb" data-waitcast-if="body">{{body}}</p></div>';
-const HEAD = '<div data-waitcast-panel="logo"></div><time data-waitcast-panel="clock"></time>';
+const HEAD = '<div data-waitcast-panel="logo"></div><div data-waitcast-panel="weather" hidden>' +
+	'<span data-waitcast-weather="clear-sky" hidden></span><span data-waitcast-weather="rain" hidden></span>' +
+	'<span class="wn">{{temperature}}°</span><span class="wr">↑ {{high}}° ↓ {{low}}°</span></div><time data-waitcast-panel="clock"></time>';
 
 const MARKUP = `
 <div data-wc-part="paired"></div>
 <section data-wc-panel="root" hidden></section>
+<section data-wc-panel="emergency" hidden><p data-wc-emergency="label"></p><p data-wc-emergency="title"></p><p data-wc-emergency="body" hidden></p></section>
 <template data-waitcast-layout="a"><div class="layout-a">${ STAGE }<aside>${ HEAD }${ QUEUE }</aside></div></template>
 <template data-waitcast-layout="b"><div class="layout-b">${ STAGE }<footer>${ HEAD }${ QUEUE }</footer></div></template>
 <template data-waitcast-layout="d"><div class="layout-d">${ STAGE }<footer>${ HEAD }</footer></div></template>`;
@@ -233,6 +236,51 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
 	} );
 
+	it( 'hands each board\'s figures to the content player (#186)', async () => {
+		const seen = [];
+		const hear = ( event ) => seen.push( event.detail );
+		document.addEventListener( 'waitcast:figures', hear );
+		device.answers.push( ok( board( { figures: { served: 3, wait: 6 } } ) ) );
+		await panel.start();
+		panel.draw( board() );
+		document.removeEventListener( 'waitcast:figures', hear );
+		expect( seen ).toEqual( [ { served: 3, wait: 6 }, null ] );
+	} );
+
+	it( 'hands the location\'s phase and queue to the content player (#189)', async () => {
+		const seen = [];
+		const hear = ( event ) => seen.push( event.detail );
+		document.addEventListener( 'waitcast:status', hear );
+		device.answers.push( ok( board( { phase: 'after', waiting: { total: 4, general: 3, priority: 1 } } ) ) );
+		await panel.start();
+		panel.draw( board( { phase: 'open', waiting: null } ) );
+		panel.draw( board() );
+		document.removeEventListener( 'waitcast:status', hear );
+		expect( seen ).toEqual( [ { phase: 'after', waiting: 4 }, { phase: 'open', waiting: 0 }, null ] );
+	} );
+
+	it( 'says the service is closed outside the hours, unless people still wait (#184)', async () => {
+		const empty = { current: null, previous: null, next: [], more: 0, waiting: { total: 0, general: 0, priority: 0 } };
+		device.answers.push( ok( board( { ...empty, issuing: false, opens: 'tomorrow at 08:00' } ) ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wo' ).textContent ).toBe( 'Reopens tomorrow at 08:00' );
+		expect( q( '[data-waitcast-panel="call"] .we' ).hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .wq' ).hidden ).toBe( true );
+
+		panel.draw( board( { ...empty, issuing: false, opens: '' } ) );
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wo' ).hidden ).toBe( true );
+
+		panel.draw( board( { ...empty, issuing: false, opens: 'at 13:00', waiting: { total: 2, general: 2, priority: 0 } } ) );
+		expect( q( '[data-waitcast-panel="call"] .wq' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( true );
+
+		panel.draw( board( { ...empty, issuing: true, opens: '' } ) );
+		expect( q( '[data-waitcast-panel="call"] .we' ).hidden ).toBe( false );
+		expect( q( '[data-waitcast-panel="call"] .wc' ).hidden ).toBe( true );
+	} );
+
 	it( 'asks people to wait while nobody is served, then announces the next call (#144)', async () => {
 		device.answers.push( ok( board() ) );
 		await panel.start();
@@ -277,6 +325,28 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { logo: false, clock: false } ) } ) );
 		expect( q( '[data-waitcast-panel="logo"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="clock"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows the weather with its icon, and hides it without a forecast or when the panel says so (#225)', async () => {
+		device.answers.push( ok( board( { weather: { icon: 'rain', temperature: 21, high: 24, low: 17, fetched_at: 1 } } ) ) );
+		await panel.start();
+		const shown = q( '[data-waitcast-panel="weather"]' );
+		expect( shown.hidden ).toBe( false );
+		expect( shown.querySelector( '.wn' ).textContent ).toBe( '21°' );
+		expect( shown.querySelector( '.wr' ).textContent ).toBe( '↑ 24° ↓ 17°' );
+		expect( shown.querySelector( '[data-waitcast-weather="rain"]' ).hidden ).toBe( false );
+		expect( shown.querySelector( '[data-waitcast-weather="clear-sky"]' ).hidden ).toBe( true );
+
+		panel.draw( board( { weather: { icon: 'clear-sky', temperature: 0, high: 3, low: -2, fetched_at: 2 } } ) );
+		expect( shown.querySelector( '.wn' ).textContent ).toBe( '0°' );
+		expect( shown.querySelector( '[data-waitcast-weather="clear-sky"]' ).hidden ).toBe( false );
+		expect( shown.querySelector( '[data-waitcast-weather="rain"]' ).hidden ).toBe( true );
+
+		panel.draw( board( { weather: { icon: 'rain', temperature: 21, high: 24, low: 17, fetched_at: 1 }, config: options( { weather: false } ) } ) );
+		expect( shown.hidden ).toBe( true );
+
+		panel.draw( board() );
+		expect( shown.hidden ).toBe( true );
 	} );
 
 	it( 'sends the last ETag, and a 304 changes nothing', async () => {
@@ -440,6 +510,41 @@ describe( 'the panel', () => {
 		expect( q( '.layout-b .mt' ).textContent ).toBe( 'T' );
 		panel.draw( board( { message: { id: 'm3', title: 'Late', body: '', seconds: 0 } } ) );
 		expect( root().classList.contains( 'has-message' ) ).toBe( false );
+	} );
+
+	it( 'shows an emergency notice over the whole screen for its seconds, and says each change', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:emergency', heard );
+		const el = () => q( '[data-wc-panel="emergency"]' );
+		const part = ( name ) => q( `[data-wc-emergency="${ name }"]` );
+		device.answers.push( ok( board( { emergency: { id: 'e1', level: 'yellow', label: 'Attention', title: 'Was showing', body: '', seconds: 30 } } ) ) );
+		await panel.start();
+		expect( el().hidden ).toBe( false );
+		expect( part( 'title' ).textContent ).toBe( 'Was showing' );
+		expect( part( 'body' ).hidden ).toBe( true );
+		expect( root().classList.contains( 'has-emergency' ) ).toBe( true );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail.fresh ).toBe( false );
+		expect( part( 'label' ).textContent ).toBe( 'Attention' );
+		expect( el().classList.contains( 'is-level-yellow' ) ).toBe( true );
+
+		device.answers.push( ok( board( { config: options( { layout: 'b' } ), emergency: { id: 'e2', level: 'Red!', label: 'Emergency', title: '<b>Leave</b>', body: 'By the stairs', seconds: 10 } } ), '"v2"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( part( 'title' ).textContent ).toBe( '<b>Leave</b>' );
+		expect( q( '[data-wc-emergency="title"] b' ) ).toBeNull();
+		expect( part( 'body' ).textContent ).toBe( 'By the stairs' );
+		expect( part( 'body' ).hidden ).toBe( false );
+		expect( root().classList.contains( 'has-emergency' ) ).toBe( true );
+		expect( heard.mock.calls[ 1 ][ 0 ].detail ).toMatchObject( { id: 'e2', fresh: true } );
+		expect( panel.state().emergency ).toBe( 'e2' );
+		expect( part( 'label' ).textContent ).toBe( 'Emergency' );
+		expect( el().className ).not.toMatch( /is-level-/ );
+
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( el().hidden ).toBe( true );
+		expect( root().classList.contains( 'has-emergency' ) ).toBe( false );
+		expect( heard.mock.calls[ heard.mock.calls.length - 1 ][ 0 ].detail ).toBeNull();
+		document.removeEventListener( 'waitcast:emergency', heard );
 	} );
 
 	it( 'keeps the offline class across a redraw', async () => {

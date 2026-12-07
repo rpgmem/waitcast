@@ -20,17 +20,107 @@ final class Locations extends TableRepository {
 
 	protected const TABLE = Schema::LOCATIONS;
 
+	/**
+	 * The screen list plays in its `position` order.
+	 */
+	public const ORDER_SEQUENTIAL = 'sequential';
+
+	/**
+	 * The screen list is drawn anew each round (#192).
+	 */
+	public const ORDER_RANDOM = 'random';
+
+	/**
+	 * The play orders of a location's screen list and, apart, of its music
+	 * list (#194).
+	 */
+	public const ORDERS = array( self::ORDER_SEQUENTIAL, self::ORDER_RANDOM );
+
 	protected const COLUMNS = array(
-		'name'   => array(
+		'name'        => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'active' => array(
+		'active'      => array(
 			'type'    => 'bool',
 			'default' => true,
 		),
+		'play_order'  => array(
+			'type'    => 'enum',
+			'values'  => self::ORDERS,
+			'default' => self::ORDER_SEQUENTIAL,
+		),
+		'music_order' => array(
+			'type'    => 'enum',
+			'values'  => self::ORDERS,
+			'default' => self::ORDER_SEQUENTIAL,
+		),
+		'latitude'    => array(
+			'type'    => 'string',
+			'max'     => 12,
+			'pattern' => self::COORDINATE,
+			'default' => '',
+		),
+		'longitude'   => array(
+			'type'    => 'string',
+			'max'     => 12,
+			'pattern' => self::COORDINATE,
+			'default' => '',
+		),
+		'place'       => array(
+			'type'    => 'string',
+			'max'     => 150,
+			'default' => '',
+		),
 	);
+
+	/**
+	 * A coordinate in decimal degrees, up to six decimals, or empty for none.
+	 * The range is checked in {@see self::check()}.
+	 */
+	public const COORDINATE = '/^(?:-?\d{1,3}(?:\.\d{1,6})?)?$/';
+
+	/**
+	 * The coordinates go together, each within its range: a location without
+	 * them shows no weather (#225).
+	 *
+	 * @param array<string, mixed> $row The row as it would be stored.
+	 * @param int|null             $id  The row's id, null on insert.
+	 */
+	protected static function check( array $row, ?int $id ): ?WP_Error {
+		unset( $id );
+		$latitude  = (string) ( $row['latitude'] ?? '' );
+		$longitude = (string) ( $row['longitude'] ?? '' );
+		if ( '' === $latitude && '' === $longitude ) {
+			return null;
+		}
+		if ( '' === $latitude || abs( (float) $latitude ) > 90 ) {
+			return self::invalid( 'latitude' );
+		}
+		if ( '' === $longitude || abs( (float) $longitude ) > 180 ) {
+			return self::invalid( 'longitude' );
+		}
+		return null;
+	}
+
+	/**
+	 * A location's coordinates, or null when it has none.
+	 *
+	 * @param array<string, mixed>|null $location The location.
+	 * @return array{latitude: float, longitude: float}|null
+	 */
+	public static function coordinates( ?array $location ): ?array {
+		$latitude  = (string) ( $location['latitude'] ?? '' );
+		$longitude = (string) ( $location['longitude'] ?? '' );
+		if ( '' === $latitude || '' === $longitude ) {
+			return null;
+		}
+		return array(
+			'latitude'  => (float) $latitude,
+			'longitude' => (float) $longitude,
+		);
+	}
 
 	/**
 	 * Delete a location with its configuration: hours, closures, queues,

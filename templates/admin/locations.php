@@ -3,8 +3,9 @@
  * WaitCast → Locations: the list.
  *
  * Printed by Admin\LocationsPage::render(), which hands it `$locations` (the
- * summaries), `$notice` (a redirect's message), `$errors` (field => reason of
- * a refused form) and `$old` (what that form posted).
+ * summaries), `$holidays` (the holidays ahead and their source), `$notice`
+ * (a redirect's message), `$errors` (field => reason of a refused form) and
+ * `$old` (what that form posted).
  *
  * @package WaitCast
  */
@@ -12,6 +13,8 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Admin\ReportsPage;
+use WaitCast\Model\Holidays;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -22,12 +25,25 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var list<array{id: int, name: string, active: bool, days: int, services: int, desks: int, closures: int}> $locations
+ * @var array{list: list<array{day: string, kind: string, label: string}>, ffc: bool, ffc_url: string} $holidays
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
  */
 $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_name = 'add_location' === ( $old['waitcast_action'] ?? '' ) && is_string( $old['name'] ?? null ) ? $old['name'] : '';
+$waitcast_hold = 'add_holiday' === ( $old['waitcast_action'] ?? '' );
+$waitcast_hday = $waitcast_hold && is_string( $old['day'] ?? null ) ? $old['day'] : '';
+$waitcast_hkey = $waitcast_hold && is_string( $old['kind'] ?? null ) ? $old['kind'] : Holidays::KIND_HOLIDAY;
+$waitcast_hlab = $waitcast_hold && is_string( $old['label'] ?? null ) ? $old['label'] : '';
+$waitcast_herr = static function ( string $key, string $id ) use ( $errors ): void {
+	if ( isset( $errors[ 'holiday.' . $key ] ) ) {
+		printf( '<p id="%1$s" class="wc-field-error">%2$s</p>', esc_attr( $id ), esc_html( $errors[ 'holiday.' . $key ] ) );
+	}
+};
+$waitcast_hinv = static function ( string $key, string $id ) use ( $errors ): string {
+	return isset( $errors[ 'holiday.' . $key ] ) ? 'aria-invalid="true" aria-describedby="' . esc_attr( $id ) . '"' : '';
+};
 ?>
 <div class="wc-section wc-locations">
 	<h2 class="wc-admin-title wc-section-title">
@@ -80,6 +96,77 @@ $waitcast_name = 'add_location' === ( $old['waitcast_action'] ?? '' ) && is_stri
 							<?php endforeach; ?>
 						</tbody>
 					</table>
+				<?php endif; ?>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-holidays-title">
+				<h2 id="waitcast-holidays-title">
+					<?php echo $waitcast_icon( 'flag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Holidays', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'Days every location is closed, beside each location\'s own closed days. A holiday and an optional holiday both close the queue; the kind only names the day.', 'waitcast' ); ?></p>
+				<?php if ( $holidays['ffc'] ) : ?>
+					<div class="wc-admin-state is-info wc-holidays-ffc">
+						<?php echo $waitcast_icon( 'info' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<div>
+							<p class="wc-admin-state-title"><?php esc_html_e( 'Kept in Free Form Certificate', 'waitcast' ); ?></p>
+							<p><?php esc_html_e( 'Free Form Certificate is active and already keeps a list of global holidays for its calendars, so WaitCast follows that list instead of keeping a second one. Edit it in Free Form Certificate under Scheduling → Settings → General. WaitCast\'s own list is kept and applies again if Free Form Certificate is deactivated.', 'waitcast' ); ?></p>
+							<p><a href="<?php echo esc_url( $holidays['ffc_url'] ); ?>"><?php esc_html_e( 'Open the holidays in Free Form Certificate', 'waitcast' ); ?></a></p>
+						</div>
+					</div>
+				<?php endif; ?>
+				<?php if ( array() === $holidays['list'] ) : ?>
+					<p class="wc-closures-empty"><?php esc_html_e( 'No holiday ahead.', 'waitcast' ); ?></p>
+				<?php else : ?>
+					<ul class="wc-closures wc-holidays">
+						<?php foreach ( $holidays['list'] as $waitcast_holiday ) : ?>
+							<li>
+								<span class="wc-closures-day"><?php echo esc_html( ReportsPage::day( $waitcast_holiday['day'] ) ); ?></span>
+								<span class="wc-holiday-kind is-<?php echo esc_attr( $waitcast_holiday['kind'] ); ?>"><?php echo esc_html( LocationsPage::holidayKind( $waitcast_holiday['kind'] ) ); ?></span>
+								<span class="wc-closures-label"><?php echo esc_html( $waitcast_holiday['label'] ); ?></span>
+								<?php if ( ! $holidays['ffc'] ) : ?>
+									<form method="post" action="<?php echo esc_url( LocationsPage::url() ); ?>">
+										<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+										<input type="hidden" name="waitcast_action" value="delete_holiday">
+										<input type="hidden" name="day" value="<?php echo esc_attr( $waitcast_holiday['day'] ); ?>">
+										<button type="submit" class="wc-btn wc-btn-caution">
+											<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+											<span><?php esc_html_e( 'Remove', 'waitcast' ); ?></span>
+										</button>
+									</form>
+								<?php endif; ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+				<?php if ( ! $holidays['ffc'] ) : ?>
+					<form class="wc-closures-add" method="post" action="<?php echo esc_url( LocationsPage::url() ); ?>">
+						<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+						<input type="hidden" name="waitcast_action" value="add_holiday">
+						<label>
+							<span><?php esc_html_e( 'Date', 'waitcast' ); ?></span>
+							<input type="date" name="day" required value="<?php echo esc_attr( $waitcast_hday ); ?>" <?php echo $waitcast_hinv( 'day', 'waitcast-holiday-day-error' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- attributes escaped where built. ?>>
+						</label>
+						<label>
+							<span><?php esc_html_e( 'Kind', 'waitcast' ); ?></span>
+							<select name="kind" <?php echo $waitcast_hinv( 'kind', 'waitcast-holiday-kind-error' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- attributes escaped where built. ?>>
+								<?php foreach ( Holidays::KINDS as $waitcast_kind ) : ?>
+									<option value="<?php echo esc_attr( $waitcast_kind ); ?>" <?php selected( $waitcast_hkey, $waitcast_kind ); ?>><?php echo esc_html( LocationsPage::holidayKind( $waitcast_kind ) ); ?></option>
+								<?php endforeach; ?>
+							</select>
+						</label>
+						<label>
+							<span><?php esc_html_e( 'Name (optional)', 'waitcast' ); ?></span>
+							<input type="text" name="label" maxlength="100" value="<?php echo esc_attr( $waitcast_hlab ); ?>" <?php echo $waitcast_hinv( 'label', 'waitcast-holiday-label-error' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- attributes escaped where built. ?>>
+						</label>
+						<button type="submit" class="wc-btn wc-btn-create">
+							<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Add holiday', 'waitcast' ); ?></span>
+						</button>
+					</form>
+					<?php $waitcast_herr( 'day', 'waitcast-holiday-day-error' ); ?>
+					<?php $waitcast_herr( 'kind', 'waitcast-holiday-kind-error' ); ?>
+					<?php $waitcast_herr( 'label', 'waitcast-holiday-label-error' ); ?>
 				<?php endif; ?>
 			</section>
 		</div>

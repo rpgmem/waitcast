@@ -203,17 +203,17 @@ final class ReportsTest extends WP_UnitTestCase {
 		$csv = $this->csv( array( 'group' => Report::GROUP_BOTH ) );
 		self::assertStringStartsWith( "\xEF\xBB\xBF", $csv, 'A byte-order mark, so a spreadsheet reads the accents.' );
 		$lines = explode( "\n", trim( substr( $csv, 3 ) ) );
-		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)"', $lines[0] );
-		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;300;150', $lines[1] );
+		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
+		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;300;150;0;50', $lines[1] );
 		self::assertStringContainsString( ";\"'=HYPERLINK(\"\"https://example.test\"\")\";", $lines[2], 'A name that opens like a formula is neutralised.' );
-		self::assertStringEndsWith( ';1;0;1;0;;', $lines[4], 'A mean that measured nothing is an empty cell.' );
+		self::assertStringEndsWith( ';1;0;1;0;;;0;', $lines[4], 'A mean or a rate that measured nothing is an empty cell.' );
 
 		$by_day = explode( "\n", trim( substr( $this->csv(), 3 ) ) );
-		self::assertSame( 'Day;Location;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)"', $by_day[0] );
-		self::assertSame( '2026-11-02;Reception;5;3;1;1;220;130', $by_day[1] );
+		self::assertSame( 'Day;Location;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_day[0] );
+		self::assertSame( '2026-11-02;Reception;5;3;1;1;220;130;0;33', $by_day[1] );
 
 		$by_service = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_SERVICE ) ), 3 ) ) );
-		self::assertSame( 'Location;Service;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)"', $by_service[0] );
+		self::assertSame( 'Location;Service;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_service[0] );
 	}
 
 	public function test_a_cell_and_a_duration(): void {
@@ -304,4 +304,127 @@ final class ReportsTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( '<table', $html );
 	}
 
+	/**
+	 * Write one row of a figures table, as the daily job would.
+	 *
+	 * @param string               $table  One of the Schema stats tables.
+	 * @param array<string, mixed> $values The row.
+	 */
+	private function row( string $table, array $values ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- a fixture row in the plugin's own table.
+		$wpdb->insert( Schema::table( $table ), $values + array( 'location_id' => $this->location ) );
+	}
+
+	public function test_the_daily_rows_carry_the_share_within_target_and_the_absent_rate(): void {
+		$this->stat( '2026-11-02', $this->enrolment, array( 'issued' => 4, 'absent' => 1, 'wait_count' => 3, 'within_target' => 3 ) );
+		$row = Report::rows( $this->filter() )[0];
+		self::assertSame( 0.75, $row['within'], 'Over the tickets issued, so one never called counts against it.' );
+		self::assertSame( 1 / 3, $row['absent_rate'], 'Over the tickets called.' );
+		self::assertNull( Report::totals( $this->filter( array( 'from' => '2025-01-01', 'to' => '2025-01-02' ) ) )['within'] );
+		self::assertSame( '75%', ReportsPage::screenCell( array( ReportsPage::SHARE, 0.75 ) ) );
+		self::assertSame( '—', ReportsPage::screenCell( array( ReportsPage::SHARE, null ) ) );
+		self::assertSame( '33', ReportsPage::csvCell( array( ReportsPage::SHARE, 1 / 3 ) ) );
+	}
+
+	public function test_by_hour_sums_the_days_and_the_services_of_each_hour(): void {
+		$this->row( Schema::HOURLY_STATS, array( 'day' => '2026-11-02', 'service_id' => $this->enrolment, 'hour' => 9, 'issued' => 4, 'served' => 3, 'absent' => 1, 'wait_seconds' => 400, 'wait_count' => 4, 'within_target' => 2 ) );
+		$this->row( Schema::HOURLY_STATS, array( 'day' => '2026-11-03', 'service_id' => $this->records, 'hour' => 9, 'issued' => 2, 'served' => 2, 'wait_seconds' => 200, 'wait_count' => 2, 'within_target' => 2 ) );
+		$this->row( Schema::HOURLY_STATS, array( 'day' => '2026-11-03', 'service_id' => $this->records, 'hour' => 14, 'issued' => 1 ) );
+		$this->row( Schema::HOURLY_STATS, array( 'day' => '2026-10-31', 'service_id' => $this->records, 'hour' => 8, 'issued' => 9 ) );
+
+		$hours = Report::hours( $this->filter() );
+		self::assertSame( array( 9, 14 ), array_column( $hours, 'hour' ), 'Only the period, by hour.' );
+		self::assertSame( array( 6, 5, 1, 600, 6, 4 ), array( $hours[0]['issued'], $hours[0]['served'], $hours[0]['absent'], $hours[0]['wait_seconds'], $hours[0]['wait_count'], $hours[0]['within_target'] ) );
+		self::assertSame( 4, Report::hours( $this->filter( array( 'service' => $this->enrolment ) ) )[0]['issued'] );
+
+		$lines = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_HOUR ) ), 3 ) ) );
+		self::assertSame( '"Hour of issue";Issued;Served;Absent;"Mean wait (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
+		self::assertSame( '09:00–09:59;6;5;1;100;67;17', $lines[1] );
+		self::assertSame( '14:00–14:59;1;0;0;;0;', $lines[2] );
+	}
+
+	public function test_by_operator_lists_the_calls_and_the_pauses_and_names_a_removed_account(): void {
+		$ana = self::factory()->user->create( array( 'display_name' => 'Ana Lima' ) );
+		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-02', 'user_id' => $ana, 'desk_id' => 3, 'service_id' => $this->enrolment, 'called' => 4, 'served' => 3, 'absent' => 1, 'service_seconds' => 900, 'service_count' => 3 ) );
+		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-03', 'user_id' => $ana, 'desk_id' => 4, 'service_id' => $this->records, 'called' => 1, 'served' => 1, 'service_seconds' => 100, 'service_count' => 1 ) );
+		$this->row( Schema::PAUSE_STATS, array( 'day' => '2026-11-02', 'user_id' => $ana, 'desk_id' => 3, 'reason' => 'break', 'reason_label' => 'Break', 'pauses' => 2, 'seconds' => 600 ) );
+		$this->row( Schema::PAUSE_STATS, array( 'day' => '2026-11-03', 'user_id' => 999999, 'desk_id' => 3, 'reason' => 'lunch', 'reason_label' => 'Lunch', 'pauses' => 1, 'seconds' => 3600 ) );
+
+		$rows = Report::operators( $this->filter() );
+		self::assertSame( array( $ana, 999999 ), array_column( $rows, 'user_id' ), 'An operator who only paused is listed too.' );
+		self::assertSame( array( 5, 4, 1, 1000, 4, 2, 600 ), array( $rows[0]['called'], $rows[0]['served'], $rows[0]['absent'], $rows[0]['service_seconds'], $rows[0]['service_count'], $rows[0]['pauses'], $rows[0]['pause_seconds'] ) );
+		self::assertSame( 4, Report::operators( $this->filter( array( 'service' => $this->enrolment ) ) )[0]['called'] );
+		self::assertSame( 2, Report::operators( $this->filter( array( 'service' => $this->enrolment ) ) )[0]['pauses'], 'A pause belongs to no service.' );
+		self::assertSame( 'Removed operator (#999999)', ReportsPage::operator( 999999 ) );
+
+		$lines = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_OPERATOR ) ), 3 ) ) );
+		self::assertSame( 'Operator;Called;Served;Absent;"Mean service (seconds)";"Absent rate (%)";Pauses;"Time paused (seconds)"', $lines[0] );
+		self::assertSame( '"Ana Lima";5;4;1;250;20;2;600', $lines[1] );
+		self::assertSame( '"Removed operator (#999999)";0;0;0;;;1;3600', $lines[2] );
+	}
+
+	public function test_by_desk_names_the_desk_and_the_calls_without_one(): void {
+		global $wpdb;
+		$wpdb->insert(
+			Schema::table( Schema::DESKS ),
+			array(
+				'id'          => 3,
+				'location_id' => $this->location,
+				'label'       => 'Desk 1',
+			)
+		);
+		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-02', 'user_id' => 7, 'desk_id' => 3, 'service_id' => $this->enrolment, 'called' => 2, 'served' => 2, 'service_seconds' => 200, 'service_count' => 2 ) );
+		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-02', 'user_id' => 8, 'desk_id' => 3, 'service_id' => $this->enrolment, 'called' => 1, 'absent' => 1 ) );
+		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-02', 'user_id' => 8, 'desk_id' => 0, 'service_id' => $this->enrolment, 'called' => 1, 'absent' => 1 ) );
+		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-02', 'user_id' => 8, 'desk_id' => 77, 'service_id' => $this->enrolment, 'called' => 1, 'served' => 1 ) );
+
+		$rows = Report::desks( $this->filter() );
+		self::assertSame( array( 0, 3, 77 ), array_column( $rows, 'desk_id' ) );
+		self::assertSame( array( 3, 2, 1 ), array( $rows[1]['called'], $rows[1]['served'], $rows[1]['absent'] ) );
+
+		$lines = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_DESK ) ), 3 ) ) );
+		self::assertSame( 'Location;Desk;Called;Served;Absent;"Mean service (seconds)";"Absent rate (%)"', $lines[0] );
+		self::assertSame( 'Reception;"No desk";1;0;1;;100', $lines[1] );
+		self::assertSame( 'Reception;"Desk 1";3;2;1;100;33', $lines[2] );
+		self::assertSame( 'Reception;"Deleted (#77)";1;1;0;;0', $lines[3] );
+	}
+
+	public function test_pauses_by_reason_take_the_latest_name_in_the_period(): void {
+		$ana = self::factory()->user->create( array( 'display_name' => 'Ana Lima' ) );
+		$this->row( Schema::PAUSE_STATS, array( 'day' => '2026-11-02', 'user_id' => $ana, 'desk_id' => 3, 'reason' => 'break', 'reason_label' => 'Break', 'pauses' => 2, 'seconds' => 600 ) );
+		$this->row( Schema::PAUSE_STATS, array( 'day' => '2026-11-05', 'user_id' => $ana, 'desk_id' => 4, 'reason' => 'break', 'reason_label' => 'Coffee', 'pauses' => 1, 'seconds' => 300 ) );
+		$this->row( Schema::PAUSE_STATS, array( 'day' => '2026-12-01', 'user_id' => $ana, 'desk_id' => 4, 'reason' => 'break', 'reason_label' => 'Later', 'pauses' => 1, 'seconds' => 300 ) );
+
+		$rows = Report::pauses( $this->filter() );
+		self::assertCount( 1, $rows );
+		self::assertSame( array( 'Coffee', 3, 900 ), array( $rows[0]['reason_label'], $rows[0]['pauses'], $rows[0]['seconds'] ) );
+
+		$lines = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_PAUSES ) ), 3 ) ) );
+		self::assertSame( 'Operator;Reason;Pauses;"Time paused (seconds)";"Mean pause (seconds)"', $lines[0] );
+		self::assertSame( '"Ana Lima";Coffee;3;900;300', $lines[1] );
+	}
+
+	public function test_each_grouping_prints_its_table_with_the_total(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$ana = self::factory()->user->create( array( 'display_name' => 'Ana Lima' ) );
+		$this->row( Schema::OPERATOR_STATS, array( 'day' => '2026-11-02', 'user_id' => $ana, 'desk_id' => 3, 'service_id' => $this->enrolment, 'called' => 4, 'served' => 3, 'absent' => 1, 'service_seconds' => 900, 'service_count' => 3 ) );
+		$_GET = array(
+			'from'  => '2026-11-01',
+			'to'    => '2026-11-30',
+			'group' => Report::GROUP_OPERATOR,
+		);
+		ob_start();
+		ReportsPage::render();
+		$html = (string) ob_get_clean();
+		$_GET = array();
+
+		self::assertStringContainsString( '<td>Ana Lima</td>', $html );
+		self::assertStringContainsString( '<td class="wc-reports-number">5:00</td>', $html, 'The mean service, 900 / 3.' );
+		self::assertStringContainsString( '<td class="wc-reports-number">25%</td>', $html );
+		self::assertStringContainsString( '<th scope="row" colspan="1">', $html );
+		foreach ( Report::GROUPS as $group ) {
+			self::assertStringContainsString( 'value="' . $group . '"', $html );
+		}
+	}
 }

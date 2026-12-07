@@ -38,21 +38,50 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p class="wc-console-muted" data-wc-console="no-desks" hidden><?php esc_html_e( 'No desk is set up yet. Ask a manager to add one.', 'waitcast' ); ?></p>
 	</section>
 
+	<section class="wc-console-paused" data-wc-screen="paused" hidden>
+		<h2>
+			<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'On a pause', 'waitcast' ); ?></span>
+		</h2>
+		<p class="wc-console-pause-reason" data-wc-field="pause-reason"></p>
+		<p class="wc-console-muted" data-wc-field="pause-since"></p>
+		<p class="wc-console-muted" data-wc-console="pause-taken" hidden><?php esc_html_e( 'Another operator took your desk meanwhile. Resume to choose a desk.', 'waitcast' ); ?></p>
+		<div class="wc-console-actions">
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-action="resume">
+				<?php echo Icons::svg( 'user-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Resume', 'waitcast' ); ?></span>
+			</button>
+			<button type="button" class="wc-btn wc-btn-neutral wc-console-end" data-wc-action="end">
+				<?php echo Icons::svg( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'End shift', 'waitcast' ); ?></span>
+			</button>
+		</div>
+	</section>
+
 	<section class="wc-console-work" data-wc-screen="work" hidden>
 		<header class="wc-console-bar">
 			<span class="wc-console-desk" data-wc-field="desk"></span>
 			<span class="wc-console-muted" data-wc-field="location"></span>
 			<span class="wc-console-muted wc-console-session" data-wc-field="session" hidden></span>
-			<label class="wc-console-switch">
-				<input type="checkbox" role="switch" data-wc-action="active">
-				<span class="wc-console-switch-track" aria-hidden="true"></span>
-				<span><?php esc_html_e( 'Desk active', 'waitcast' ); ?></span>
-			</label>
+			<button type="button" class="wc-btn wc-btn-neutral wc-console-pause-open" data-wc-action="pause-open" aria-expanded="false">
+				<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Pause', 'waitcast' ); ?></span>
+			</button>
 			<button type="button" class="wc-btn wc-btn-neutral wc-console-end" data-wc-action="end">
 				<?php echo Icons::svg( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'End shift', 'waitcast' ); ?></span>
 			</button>
 		</header>
+
+		<div class="wc-console-pause" data-wc-console="pause" hidden>
+			<p class="wc-console-label"><?php esc_html_e( 'Why are you pausing?', 'waitcast' ); ?></p>
+			<p class="wc-console-muted"><?php esc_html_e( 'The desk is left free for another operator until you resume.', 'waitcast' ); ?></p>
+			<div class="wc-console-reasons" data-wc-console="reasons"></div>
+			<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="pause-close">
+				<?php echo Icons::svg( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+			</button>
+		</div>
 
 		<div class="wc-console-body">
 			<div class="wc-console-main">
@@ -61,7 +90,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<span class="wc-console-badge is-free"><?php esc_html_e( 'Desk free', 'waitcast' ); ?></span>
 						<span class="wc-console-muted" data-wc-field="last"></span>
 					</div>
-					<p class="wc-console-paused" data-wc-console="paused" hidden><?php esc_html_e( 'The desk is paused. Switch it on to call the next ticket.', 'waitcast' ); ?></p>
 					<button type="button" class="wc-btn wc-btn-primary wc-console-call" data-wc-action="call">
 						<?php echo Icons::svg( 'user-call' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php esc_html_e( 'Call next', 'waitcast' ); ?></span>
@@ -136,8 +164,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_GENERAL ); ?>" checked> <?php esc_html_e( 'General', 'waitcast' ); ?></label>
 						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_PRIORITY ); ?>"> <?php esc_html_e( 'Priority', 'waitcast' ); ?></label>
 					</fieldset>
-					<label for="wc-console-issue-name"><?php esc_html_e( 'Full name (optional)', 'waitcast' ); ?></label>
-					<input id="wc-console-issue-name" type="text" name="name" maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off">
+					<label for="wc-console-issue-name"><?php esc_html_e( 'Full name', 'waitcast' ); ?></label>
+					<input id="wc-console-issue-name" type="text" name="name" required maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off">
 					<div class="wc-console-actions">
 						<button type="submit" class="wc-btn wc-btn-primary"><?php esc_html_e( 'Issue', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="issue-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>

@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var string $notice
@@ -48,6 +48,7 @@ $waitcast_names   = array(
 $waitcast_shows   = array(
 	'logo'         => __( 'The site\'s logo', 'waitcast' ),
 	'clock'        => __( 'The clock', 'waitcast' ),
+	'weather'      => __( 'The weather, where the location has its coordinates', 'waitcast' ),
 	'track_title'  => __( 'The playing track\'s name', 'waitcast' ),
 	'track_artist' => __( 'The playing track\'s artist', 'waitcast' ),
 	'track_album'  => __( 'The playing track\'s album', 'waitcast' ),

@@ -34,29 +34,73 @@ use WP_Error;
  *
  * A posts item names one published post (`post_id`), or asks for the latest
  * `post_count` posts, 1 to POST_COUNT_MAX, of the categories in
- * `post_categories` (empty for every category); `post_show` is a bitmask of
+ * `post_categories` (empty for every category), after skipping the newest
+ * `post_offset`, 0 to POST_OFFSET_MAX, so items in one list can follow on
+ * from each other (#174), and published in the last `post_days`, 1 to
+ * POST_DAYS_MAX, 0 for any age (#178); `post_show` is a bitmask of
  * what the card shows besides the title and the QR: SHOW_EXCERPT (on by
  * default), SHOW_DATE and SHOW_CATEGORY. `duration` is each post's time.
  *
+ * An image's `image_fit` is `contain` (whole, with bars) or `cover` (fills
+ * the screen, cropped), and its `caption_title` and `caption_text`, plain,
+ * lie over it at `caption_place`, so one background carries different
+ * messages (#176); every other kind keeps their defaults.
+ *
+ * A link card (#180) is an address of any site (`url`), shown as a card with
+ * a title (`caption_title`, required) and a text (`caption_text`) and the
+ * address's QR; it reuses an image's text columns rather than adding its own.
+ *
+ * `play_when` ties an item to its location's state (#189): `always`, or
+ * `open` while it issues tickets, `empty` and `busy` while it does with
+ * nobody waiting or with at least `waiting_min` (1 to WAITING_MAX, 0 for
+ * every other rule) waiting, `before` and `after` in the hour around the
+ * hours, and `closed` whenever it does not issue. The panel's player
+ * decides, from the board's `phase` and `waiting`.
+ *
+ * A video's `video_sound` plays its sound (#188), pausing the music while
+ * it plays; off, the video plays muted as every other one. No other kind
+ * takes it.
+ *
+ * A countdown (#196) counts to `countdown_at`, a wall-clock date and time
+ * in the site's timezone, under its `caption_title` (required), with its
+ * `caption_text` under the count, showing the units `countdown_show` names
+ * (COUNTDOWN_SHOW), over its `card_image` when it has one. No other kind
+ * takes the two columns.
+ *
+ * `frequency` (#198) plays an item of the screen list more often than its
+ * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
+ * often, in one round out of `frequency_every` (FREQUENCY_LESS_RANGE);
+ * `normal` keeps it to once a round with `frequency_every` 0. The music
+ * takes no frequency. The panel's player builds the rounds.
+ *
  * A page's `card_image` is the Media Library image its card shows in place of
- * the page's own picture (#154), NULL for the page's; only a page takes one.
+ * the page's own picture (#154), NULL for the page's; a link card's is its
+ * only picture, NULL for none; a countdown's is its background, NULL for
+ * none. No other kind takes one.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_categories: string, post_show: int, card_image: int|null}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int}
  */
 final class ContentItems extends TableRepository {
 
 	protected const TABLE = Schema::CONTENT;
 
-	public const KIND_IMAGE = 'image';
-	public const KIND_VIDEO = 'video';
-	public const KIND_PAGE  = 'page';
-	public const KIND_MUSIC = 'music';
-	public const KIND_POST  = 'post';
-	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST );
+	public const KIND_IMAGE     = 'image';
+	public const KIND_VIDEO     = 'video';
+	public const KIND_PAGE      = 'page';
+	public const KIND_MUSIC     = 'music';
+	public const KIND_POST      = 'post';
+	public const KIND_LINK      = 'link';
+	public const KIND_FIGURES   = 'figures';
+	public const KIND_COUNTDOWN = 'countdown';
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN );
 
 	public const POST_COUNT_MAX = 10;
+
+	public const POST_OFFSET_MAX = 30;
+
+	public const POST_DAYS_MAX = 365;
 
 	public const SHOW_EXCERPT  = 1;
 	public const SHOW_DATE     = 2;
@@ -64,7 +108,46 @@ final class ContentItems extends TableRepository {
 
 	public const EVERY_DAY = 127;
 
+	public const FIT_CONTAIN = 'contain';
+	public const FIT_COVER   = 'cover';
+
+	public const PLACES = array( 'top', 'middle', 'bottom' );
+
+	public const CAPTION_TITLE_MAX = 80;
+	public const CAPTION_TEXT_MAX  = 240;
+
 	public const DURATION_MAX = 3600;
+
+	public const PLAY_ALWAYS = 'always';
+	public const PLAY_OPEN   = 'open';
+	public const PLAY_EMPTY  = 'empty';
+	public const PLAY_BUSY   = 'busy';
+	public const PLAY_BEFORE = 'before';
+	public const PLAY_AFTER  = 'after';
+	public const PLAY_CLOSED = 'closed';
+	public const PLAY_WHEN   = array( self::PLAY_ALWAYS, self::PLAY_OPEN, self::PLAY_EMPTY, self::PLAY_BUSY, self::PLAY_BEFORE, self::PLAY_AFTER, self::PLAY_CLOSED );
+
+	public const WAITING_MAX = 99;
+
+	public const FREQUENCY_NORMAL     = 'normal';
+	public const FREQUENCY_MORE       = 'more';
+	public const FREQUENCY_LESS       = 'less';
+	public const FREQUENCIES          = array( self::FREQUENCY_NORMAL, self::FREQUENCY_MORE, self::FREQUENCY_LESS );
+	public const FREQUENCY_MORE_RANGE = array( 2, 20 );
+	public const FREQUENCY_LESS_RANGE = array( 2, 10 );
+
+	/**
+	 * What a countdown shows (#196): days; days and hours; days, hours and
+	 * minutes; days to seconds; hours, minutes and seconds with the days
+	 * turned into hours. Under a day every choice with days shows hours,
+	 * minutes and seconds.
+	 */
+	public const COUNTDOWN_DAYS    = 'd';
+	public const COUNTDOWN_HOURS   = 'dh';
+	public const COUNTDOWN_MINUTES = 'dhm';
+	public const COUNTDOWN_SECONDS = 'dhms';
+	public const COUNTDOWN_CLOCK   = 'hms';
+	public const COUNTDOWN_SHOW    = array( self::COUNTDOWN_DAYS, self::COUNTDOWN_HOURS, self::COUNTDOWN_MINUTES, self::COUNTDOWN_SECONDS, self::COUNTDOWN_CLOCK );
 
 	public const RELOAD_MAX = 86400;
 
@@ -144,6 +227,16 @@ final class ContentItems extends TableRepository {
 			'range'   => array( 0, self::POST_COUNT_MAX ),
 			'default' => 0,
 		),
+		'post_offset'     => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::POST_OFFSET_MAX ),
+			'default' => 0,
+		),
+		'post_days'       => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::POST_DAYS_MAX ),
+			'default' => 0,
+		),
 		'post_categories' => array(
 			'type'    => 'string',
 			'max'     => 255,
@@ -159,6 +252,60 @@ final class ContentItems extends TableRepository {
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
+		),
+		'image_fit'       => array(
+			'type'    => 'enum',
+			'values'  => array( self::FIT_CONTAIN, self::FIT_COVER ),
+			'default' => self::FIT_CONTAIN,
+		),
+		'caption_title'   => array(
+			'type'    => 'string',
+			'max'     => self::CAPTION_TITLE_MAX,
+			'default' => '',
+		),
+		'caption_text'    => array(
+			'type'    => 'string',
+			'max'     => self::CAPTION_TEXT_MAX,
+			'default' => '',
+		),
+		'caption_place'   => array(
+			'type'    => 'enum',
+			'values'  => self::PLACES,
+			'default' => 'bottom',
+		),
+		'play_when'       => array(
+			'type'    => 'enum',
+			'values'  => self::PLAY_WHEN,
+			'default' => self::PLAY_ALWAYS,
+		),
+		'waiting_min'     => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::WAITING_MAX ),
+			'default' => 0,
+		),
+		'video_sound'     => array(
+			'type'    => 'bool',
+			'default' => 0,
+		),
+		'countdown_at'    => array(
+			'type'    => 'datetime',
+			'null'    => true,
+			'default' => null,
+		),
+		'countdown_show'  => array(
+			'type'    => 'enum',
+			'values'  => self::COUNTDOWN_SHOW,
+			'default' => self::COUNTDOWN_DAYS,
+		),
+		'frequency'       => array(
+			'type'    => 'enum',
+			'values'  => self::FREQUENCIES,
+			'default' => self::FREQUENCY_NORMAL,
+		),
+		'frequency_every' => array(
+			'type'    => 'int',
+			'range'   => array( 0, 20 ),
+			'default' => 0,
 		),
 	);
 
@@ -286,6 +433,24 @@ final class ContentItems extends TableRepository {
 	}
 
 	/**
+	 * Why an item's frequency (#198) cannot be stored, or null: N within its
+	 * mode's range, 0 for normal, and nothing on the music.
+	 *
+	 * @param array<string, mixed> $row The row as it would be stored.
+	 */
+	private static function checkFrequency( array $row ): ?string {
+		$every = (int) $row['frequency_every'];
+		if ( self::FREQUENCY_NORMAL === $row['frequency'] ) {
+			return 0 === $every ? null : 'normal';
+		}
+		if ( self::KIND_MUSIC === $row['kind'] ) {
+			return 'music';
+		}
+		$range = self::FREQUENCY_MORE === $row['frequency'] ? self::FREQUENCY_MORE_RANGE : self::FREQUENCY_LESS_RANGE;
+		return $every >= $range[0] && $every <= $range[1] ? null : 'range';
+	}
+
+	/**
 	 * The rules across columns: a page has an address and no file, a file
 	 * item has a file that fits its kind, the dates and times are in order,
 	 * and the panels are panels of the item's location.
@@ -296,10 +461,34 @@ final class ContentItems extends TableRepository {
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
 		$posts = self::KIND_POST === $row['kind'];
-		if ( null !== $row['card_image'] && ( self::KIND_PAGE !== $row['kind'] || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
+		$link  = self::KIND_LINK === $row['kind'];
+		// Today's figures (#186): no file, no address, an optional title.
+		$figures = self::KIND_FIGURES === $row['kind'];
+		// A countdown (#196): no file, no address, a title and a moment.
+		$countdown = self::KIND_COUNTDOWN === $row['kind'];
+		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
+			return self::invalid( 'countdown_at' );
+		}
+		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK, self::KIND_COUNTDOWN ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
-		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || '' !== $row['post_categories'] ) ) {
+		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] ) ) {
+			return self::invalid( 'image_fit' );
+		}
+		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ! $countdown && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
+			return self::invalid( 'image_fit' );
+		}
+		if ( 0 !== (int) $row['video_sound'] && self::KIND_VIDEO !== $row['kind'] ) {
+			return self::invalid( 'video_sound' );
+		}
+		$frequency = self::checkFrequency( $row );
+		if ( null !== $frequency ) {
+			return self::invalid( 'music' === $frequency ? 'frequency' : 'frequency_every' );
+		}
+		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
+			return self::invalid( 'waiting_min' );
+		}
+		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );
 		}
 		if ( $posts ) {
@@ -307,10 +496,23 @@ final class ContentItems extends TableRepository {
 			if ( null !== $error ) {
 				return $error;
 			}
-		} elseif ( self::KIND_PAGE === $row['kind'] ) {
+		} elseif ( $figures || $countdown ) {
+			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
+				return self::invalid( 'attachment_id' );
+			}
+			if ( $countdown && '' === trim( (string) $row['caption_title'] ) ) {
+				return self::invalid( 'caption_title' );
+			}
+			if ( $countdown && null === $row['countdown_at'] ) {
+				return self::invalid( 'countdown_at' );
+			}
+		} elseif ( self::KIND_PAGE === $row['kind'] || $link ) {
 			$url = (string) $row['url'];
 			if ( null !== $row['attachment_id'] || '' === $url || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
 				return self::invalid( 'url' );
+			}
+			if ( $link && '' === trim( (string) $row['caption_title'] ) ) {
+				return self::invalid( 'caption_title' );
 			}
 		} else {
 			if ( '' !== $row['url'] || null === $row['attachment_id'] ) {
@@ -347,7 +549,7 @@ final class ContentItems extends TableRepository {
 			return self::invalid( 'attachment_id' );
 		}
 		if ( null !== $row['post_id'] ) {
-			if ( 0 !== $row['post_count'] || '' !== $row['post_categories'] || ! self::showable( (int) $row['post_id'] ) ) {
+			if ( 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] || ! self::showable( (int) $row['post_id'] ) ) {
 				return self::invalid( 'post_id' );
 			}
 			return null;

@@ -88,12 +88,19 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string}
+	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
 		if ( ! is_array( $values ) ) {
 			return $stored;
+		}
+		if ( is_string( $values['pause_reasons'] ?? null ) ) {
+			$reasons = Settings::reasonsFromText( $values['pause_reasons'], $stored['pause_reasons'] );
+			if ( null === $reasons ) {
+				add_settings_error( Settings::OPTION, 'waitcast_pause_reasons', __( 'Keep at least one pause reason. The previous list was kept.', 'waitcast' ) );
+			}
+			$values['pause_reasons'] = $reasons ?? $stored['pause_reasons'];
 		}
 		$clean   = Settings::sanitize( array_merge( $stored, $values ) );
 		$refused = array();

@@ -297,6 +297,14 @@ abstract class TableRepository {
 					return new WP_Error( 'date' );
 				}
 				return $value;
+			case 'datetime':
+				// A wall-clock date and time a person picks (#196), `T` or a
+				// space between them, stored as `Y-m-d H:i:s`.
+				if ( ! is_string( $value ) || 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})[T ]([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/', $value, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
+					return new WP_Error( 'datetime' );
+				}
+				$seconds = $m[6] ?? '';
+				return sprintf( '%s-%s-%s %s:%s:%s', $m[1], $m[2], $m[3], $m[4], $m[5], '' === $seconds ? '00' : $seconds );
 			default:
 				if ( ! is_string( $value ) ) {
 					return new WP_Error( 'string' );

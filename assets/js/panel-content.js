@@ -29,12 +29,31 @@
  * (`waitcast:speaking` false), or MUSIC_HOLD at most, resumes it. Sound a
  * browser blocks until someone touches the screen starts at the first touch.
  *
+ * A video whose item plays its sound (`sound`, #188) takes the sound from
+ * the music, which pauses where it is and goes on when the video ends, is
+ * skipped or fails; a call pauses that video with the music and resumes
+ * both after the voice, its time held, while a muted video plays through.
+ * Where the browser refuses sound until a touch, the video plays muted
+ * and the music goes on.
+ *
  * A panel message (`waitcast:message`, #88) pauses both while it shows: the
  * video and the music stop where they are, no item advances, and when it
  * leaves the next item plays and the music goes on, unless a call holds it.
+ * An emergency notice (`waitcast:emergency`, #215) does the same for as long
+ * as it shows.
  *
  * A posts item (#100) is one entry per post, drawn as a card from the
  * page's post template, with its image downloaded like an image's.
+ *
+ * Today's figures (#186) are drawn from the page's figures template with the
+ * numbers the panel's board brought last (`waitcast:figures`), and follow
+ * them while they show; the item is skipped with nothing served yet, and
+ * while the panel is offline, since the numbers would be stale.
+ *
+ * Each entry carries its play rule (#189): `when` and the `waiting` count,
+ * read against the location's phase and queue the board brought last
+ * (`waitcast:status`) when the next item or track is picked
+ * ({@link byRule}); the music has its own rotation under the same rules.
  *
  * Dots show where the entry on screen stands among every entry that plays
  * now, media and posts counted together (#119). The panel's configuration
@@ -167,6 +186,163 @@
 	 * @param {Function} [env.qr]    `WaitCast.qr()`, which draws a post's code.
 	 * @return {Object} The player.
 	 */
+	/**
+	 * The precedence outside the hours (#189): the first rule with an entry
+	 * that can play wins, so a specific programme replaces the general one.
+	 */
+	var TIERS = {
+		before: [ 'before', 'closed', 'always' ],
+		after: [ 'after', 'closed', 'always' ],
+		closed: [ 'closed', 'always' ],
+	};
+
+	/**
+	 * The entries an item's play rule lets through (#189), out of those
+	 * that can play now. During the hours the rules add up: always, open,
+	 * and the queue rules when the count holds, never offline, since the
+	 * count is stale. Outside them the most specific rule with an entry
+	 * wins ({@link TIERS}). Before the first board only `always` plays.
+	 *
+	 * @param {Object[]}    list    The entries that can play now.
+	 * @param {Object|null} status  `{phase, waiting}` from the board.
+	 * @param {boolean}     offline Whether the board stopped answering.
+	 * @return {Object[]} The entries that play.
+	 */
+	function byRule( list, status, offline ) {
+		function when( entry ) {
+			return entry.when || 'always';
+		}
+		var phase = status ? status.phase : '';
+		if ( 'open' === phase ) {
+			var waiting = Number( status.waiting ) || 0;
+			return list.filter( function ( entry ) {
+				var rule = when( entry );
+				if ( 'empty' === rule ) {
+					return ! offline && 0 === waiting;
+				}
+				if ( 'busy' === rule ) {
+					return ! offline && waiting >= ( Number( entry.waiting ) || 1 );
+				}
+				return 'always' === rule || 'open' === rule;
+			} );
+		}
+		var tiers = TIERS[ phase ] || [ 'always' ];
+		for ( var i = 0; i < tiers.length; i++ ) {
+			var tier = list.filter( function ( entry ) {
+				return when( entry ) === tiers[ i ];
+			} );
+			if ( tier.length ) {
+				return tier;
+			}
+		}
+		return [];
+	}
+
+	/**
+	 * The key of a screen entry: a posts item is one entry per post.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {string} The key.
+	 */
+	function entryKey( entry ) {
+		return entry.id + ':' + ( entry.post || 0 );
+	}
+
+	/**
+	 * The next entry of a shuffled round (#192). Nothing plays twice before
+	 * every entry that can play now has played once; a new round never opens
+	 * with the entry that closed the last one, unless it is the only one.
+	 *
+	 * @param {Object[]}    list   The entries that can play now.
+	 * @param {string[]}    round  The keys played in this round.
+	 * @param {Object|null} last   The entry shown last.
+	 * @param {Function}    random A number in [0, 1).
+	 * @return {{entry: Object, round: string[], index: number}} The entry,
+	 *     the round with it, and its place in the round for the dots.
+	 */
+	function draw( list, round, last, random ) {
+		var keys = list.map( entryKey );
+		var played = round.filter( function ( key ) {
+			return keys.indexOf( key ) >= 0;
+		} );
+		var left = list.filter( function ( entry ) {
+			return played.indexOf( entryKey( entry ) ) < 0;
+		} );
+		if ( 0 === left.length ) {
+			played = [];
+			left = list.filter( function ( entry ) {
+				return list.length < 2 || ! last || entryKey( entry ) !== entryKey( last );
+			} );
+		}
+		var at = Math.min( left.length - 1, Math.floor( Math.max( 0, Number( random() ) || 0 ) * left.length ) );
+		var entry = left[ at ];
+		played = played.concat( [ entryKey( entry ) ] );
+		return { entry: entry, round: played, index: played.length - 1 };
+	}
+
+	/**
+	 * An entry's frequency (#198): `normal`, `more` or `less`, and its N.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {{mode: string, every: number}} The rule.
+	 */
+	function frequencyOf( entry ) {
+		var rule = entry.frequency || {};
+		var mode = 'more' === rule.mode || 'less' === rule.mode ? rule.mode : 'normal';
+		return { mode: mode, every: Math.max( 2, Number( rule.every ) || 2 ) };
+	}
+
+	/**
+	 * A round of the screen list by frequency (#198): `base` holds the
+	 * entries that take their turn, the less-often ones only in their own
+	 * round (one out of N, each item from its own start), and `more` the
+	 * ones slotted in every N other entries. With nothing to take a turn,
+	 * every entry plays as a normal one.
+	 *
+	 * @param {Object[]} list   The entries that can play now.
+	 * @param {number}   rounds The rounds completed.
+	 * @return {{base: Object[], more: Object[]}} The two lists.
+	 */
+	function plan( list, rounds ) {
+		var more = list.filter( function ( entry ) {
+			return 'more' === frequencyOf( entry ).mode;
+		} );
+		var base = list.filter( function ( entry ) {
+			var rule = frequencyOf( entry );
+			return 'more' !== rule.mode && ( 'less' !== rule.mode || 0 === ( rounds + Number( entry.id ) ) % rule.every );
+		} );
+		return base.length ? { base: base, more: more } : { base: list, more: [] };
+	}
+
+	/**
+	 * What a countdown shows (#196), by its choice and the seconds left:
+	 * `d`, `dh`, `dhm`, `dhms`, or `hms` with the days turned into hours.
+	 * Under a day every choice with days shows hours, minutes and seconds.
+	 *
+	 * @param {number} left Seconds left.
+	 * @param {string} show The item's choice.
+	 * @return {Array<{unit: string, value: number}>} The parts, largest first.
+	 */
+	function countdownParts( left, show ) {
+		var rest = Math.max( 0, Math.floor( Number( left ) || 0 ) );
+		var days = Math.floor( rest / 86400 );
+		var hours = Math.floor( ( rest % 86400 ) / 3600 );
+		var minutes = Math.floor( ( rest % 3600 ) / 60 );
+		var seconds = rest % 60;
+		var units = { d: [ 'day' ], dh: [ 'day', 'hour' ], dhm: [ 'day', 'hour', 'minute' ], dhms: [ 'day', 'hour', 'minute', 'second' ] }[ show ];
+		if ( 'hms' === show || days < 1 ) {
+			return [
+				{ unit: 'hour', value: Math.floor( rest / 3600 ) },
+				{ unit: 'minute', value: minutes },
+				{ unit: 'second', value: seconds },
+			];
+		}
+		var values = { day: days, hour: hours, minute: minutes, second: seconds };
+		return ( units || [ 'day' ] ).map( function ( unit ) {
+			return { unit: unit, value: values[ unit ] };
+		} );
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
@@ -180,6 +356,8 @@
 		var syncing = null;
 		var again = false;
 		var offline = false;
+		var figures = null;
+		var status = null;
 		var running = false;
 		var media = null;
 		var playlist = null;
@@ -188,13 +366,29 @@
 		var dots = { media: true, posts: true };
 		var naming = { title: true, artist: true, album: false };
 		var rotation = { index: 0, count: 0 };
-		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
+		var round = [];
+		// The frequency's state (#198): rounds completed, other entries since
+		// each more-often item played, the last entry that took its turn and
+		// the last entry of each more-often item.
+		var rounds = 0;
+		var since = {};
+		var lastBase = null;
+		var lastMore = {};
+		var tracks = [];
+		var last = null;
+		var random = 'function' === typeof env.random ? env.random : Math.random;
+		var timers = { manifest: null, item: null, reload: null, music: null, hold: null, tick: null };
 		var audio = null;
 		var track = null;
 		var trackUrl = '';
 		var held = false;
 		var quiet = false;
 		var waitingTouch = false;
+		// A video playing its sound holds the music (#188).
+		var voiced = false;
+		// What a voiced video had left of its time when a call paused it.
+		var videoLeft = 0;
+		var videoEnds = 0;
 		var clockFormat = null;
 
 		function clear( name ) {
@@ -368,6 +562,13 @@
 				// A card without an image needs neither a file nor a connection.
 				return true;
 			}
+			if ( 'figures' === entry.kind ) {
+				return ! offline && !! figures && figures.served > 0;
+			}
+			if ( 'countdown' === entry.kind ) {
+				// It counts on the panel's clock, offline too, until its moment.
+				return !! entry.countdown && left( entry ) > 0;
+			}
 			if ( 'page' === entry.kind || ! caches ) {
 				return ! offline;
 			}
@@ -402,7 +603,45 @@
 			}
 		}
 
+		/**
+		 * Whether the music may play: no call, no message, no video's sound.
+		 *
+		 * @return {boolean} Whether it may.
+		 */
+		function musicMay() {
+			return ! held && ! quiet && ! voiced;
+		}
+
+		/**
+		 * Give the sound to a video, or back to the music.
+		 *
+		 * @param {boolean} on Whether a video plays its sound.
+		 */
+		function voice( on ) {
+			if ( on === voiced ) {
+				return;
+			}
+			voiced = on;
+			if ( on ) {
+				if ( audio ) {
+					audio.pause();
+				}
+			} else if ( musicMay() ) {
+				play();
+			}
+		}
+
+		/**
+		 * The video on the stage while it plays its sound.
+		 *
+		 * @return {?HTMLVideoElement} The video, or null.
+		 */
+		function voicedVideo() {
+			return voiced && media ? media.querySelector( 'video' ) : null;
+		}
+
 		function idle() {
+			voice( false );
 			clear( 'item' );
 			clear( 'reload' );
 			shown = null;
@@ -421,24 +660,114 @@
 		function advance() {
 			clear( 'item' );
 			clear( 'reload' );
+			clear( 'tick' );
 			if ( ! running || ! media || ! manifest || quiet ) {
 				return;
 			}
 			var time = now().time;
-			var list = manifest.items.filter( function ( entry ) {
+			var list = byRule( manifest.items.filter( function ( entry ) {
 				return playable( entry, time );
-			} );
+			} ), status, offline );
 			if ( 0 === list.length ) {
 				idle();
 				return;
 			}
-			// A posts item is one entry per post, which share the item's id.
-			var at = shown ? list.findIndex( function ( entry ) {
-				return entry.id === shown.id && ( entry.post || 0 ) === ( shown.post || 0 );
-			} ) : -1;
-			var next = ( at + 1 ) % list.length;
-			rotation = { index: next, count: list.length };
-			show( list[ next ] );
+			var planned = plan( list, rounds );
+			var groups = moreGroups( planned.more );
+			var due = dueGroup( groups );
+			if ( due ) {
+				since[ due.id ] = 0;
+				var entries = due.entries;
+				var after = entries.findIndex( function ( entry ) {
+					return entryKey( entry ) === lastMore[ due.id ];
+				} );
+				var pick = entries[ ( after + 1 ) % entries.length ];
+				lastMore[ due.id ] = entryKey( pick );
+				rotation = { index: planned.base.length + groups.indexOf( due ), count: planned.base.length + groups.length };
+				show( pick );
+				return;
+			}
+			var base = planned.base;
+			var chosen;
+			var index;
+			if ( 'random' === manifest.order ) {
+				var complete = round.length > 0 && base.every( function ( entry ) {
+					return round.indexOf( entryKey( entry ) ) >= 0;
+				} );
+				var drawRound = round;
+				if ( complete ) {
+					// A new round: draw() starts it, never with the entry that closed the last.
+					rounds++;
+					base = plan( list, rounds ).base;
+					drawRound = base.map( entryKey );
+				}
+				var drawn = draw( base, drawRound, lastBase, random );
+				round = drawn.round;
+				chosen = drawn.entry;
+				index = drawn.index;
+			} else {
+				round = [];
+				// A posts item is one entry per post, which share the item's id.
+				var at = lastBase ? base.findIndex( function ( entry ) {
+					return entryKey( entry ) === entryKey( lastBase );
+				} ) : -1;
+				index = at + 1;
+				if ( index >= base.length ) {
+					rounds++;
+					base = plan( list, rounds ).base;
+					index = 0;
+				}
+				chosen = base[ index ];
+			}
+			groups.forEach( function ( group ) {
+				since[ group.id ] = ( since[ group.id ] || 0 ) + 1;
+			} );
+			lastBase = chosen;
+			rotation = { index: index, count: base.length + groups.length };
+			show( chosen );
+		}
+
+		/**
+		 * The more-often items (#198), one group per item, in list order: a
+		 * posts item is one entry per post.
+		 *
+		 * @param {Object[]} more The more-often entries.
+		 * @return {Array<{id: number, every: number, entries: Object[]}>} The groups.
+		 */
+		function moreGroups( more ) {
+			var groups = [];
+			more.forEach( function ( entry ) {
+				var group = groups.find( function ( item ) {
+					return item.id === entry.id;
+				} );
+				if ( ! group ) {
+					group = { id: entry.id, every: frequencyOf( entry ).every, entries: [] };
+					groups.push( group );
+				}
+				group.entries.push( entry );
+			} );
+			return groups;
+		}
+
+		/**
+		 * The more-often item whose turn it is (#198): the one longest past
+		 * its N other entries, never the one on screen.
+		 *
+		 * @param {Array} groups From {@link moreGroups}.
+		 * @return {Object|null} The group, or null.
+		 */
+		function dueGroup( groups ) {
+			var due = null;
+			groups.forEach( function ( group ) {
+				var over = ( since[ group.id ] || 0 ) - group.every;
+				if ( over < 0 || ( shown && shown.id === group.id ) ) {
+					return;
+				}
+				if ( ! due || over > ( since[ due.id ] || 0 ) - due.every ) {
+					due = group;
+				}
+			} );
+			return due;
 		}
 
 		/**
@@ -450,6 +779,8 @@
 			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
 			var token = {};
 			shown = Object.assign( {}, entry, { token: token } );
+			// The music pauses for a video with sound and goes on after it.
+			voice( 'video' === entry.kind && true === entry.sound );
 			if ( 'page' === entry.kind ) {
 				var frame = doc.createElement( 'iframe' );
 				frame.className = 'wc-panel-page';
@@ -478,6 +809,26 @@
 				post( entry, '', seconds );
 				return;
 			}
+			if ( 'figures' === entry.kind ) {
+				figuresCard( entry, seconds );
+				return;
+			}
+			if ( 'countdown' === entry.kind ) {
+				// Its background is drawn once at hand; the count never waits for it.
+				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline );
+				if ( ! ready ) {
+					countdownCard( entry, seconds, '' );
+					return;
+				}
+				source( entry ).then( function ( url ) {
+					if ( ! shown || shown.token !== token ) {
+						revoke( url );
+						return;
+					}
+					countdownCard( entry, seconds, url );
+				} );
+				return;
+			}
 			source( entry ).then( function ( url ) {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
@@ -495,25 +846,63 @@
 				}
 				if ( 'video' === entry.kind ) {
 					var video = doc.createElement( 'video' );
+					var sound = true === entry.sound;
 					video.className = 'wc-panel-video';
-					video.muted = true;
-					video.autoplay = true;
+					video.muted = ! sound;
+					video.autoplay = ! sound;
 					video.playsInline = true;
-					video.setAttribute( 'muted', '' );
+					if ( ! sound ) {
+						video.setAttribute( 'muted', '' );
+					}
 					video.setAttribute( 'playsinline', '' );
 					video.addEventListener( 'ended', advance );
 					video.addEventListener( 'error', advance );
 					video.src = url;
 					place( video, url );
+					videoEnds = Date.now() + seconds + VIDEO_SLACK;
 					timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
+					if ( sound ) {
+						speakVideo( video, token );
+					}
 					return;
 				}
 				var img = doc.createElement( 'img' );
-				img.className = 'wc-panel-image';
+				img.className = 'cover' === entry.fit ? 'wc-panel-image is-cover' : 'wc-panel-image';
 				img.alt = '';
 				img.src = url;
 				place( img, url );
+				var text = caption( entry.caption );
+				if ( text ) {
+					media.insertBefore( text, img.nextSibling );
+					inset();
+				}
 				timers.item = win.setTimeout( advance, seconds );
+			} );
+		}
+
+		/**
+		 * Start a video with its sound; where the browser refuses sound
+		 * until a touch, play it muted and give the sound back to the music.
+		 *
+		 * @param {HTMLVideoElement} video The video.
+		 * @param {Object}           token The show it belongs to.
+		 */
+		function speakVideo( video, token ) {
+			var started = video.play();
+			if ( ! started || 'function' !== typeof started.catch ) {
+				return;
+			}
+			started.catch( function () {
+				if ( ! shown || shown.token !== token ) {
+					return;
+				}
+				video.muted = true;
+				video.setAttribute( 'muted', '' );
+				var again = video.play();
+				if ( again && 'function' === typeof again.catch ) {
+					again.catch( function () {} );
+				}
+				voice( false );
 			} );
 		}
 
@@ -588,6 +977,169 @@
 		}
 
 		/**
+		 * Draw today's figures (#186) from the page's `<template
+		 * data-waitcast-figures>`, which holds every string; the entry's
+		 * title replaces the default one, and the wait leaves with no mean.
+		 *
+		 * @param {Object} entry   The figures entry.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function figuresCard( entry, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-figures]' );
+			if ( ! template ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = template.content.firstElementChild.cloneNode( true );
+			var title = root.querySelector( '[data-wc-figures="title"]' );
+			if ( title && entry.title ) {
+				title.textContent = entry.title;
+			}
+			fillFigures( root );
+			inset();
+			place( root, '' );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * The seconds left to a countdown's moment, on the panel's clock.
+		 *
+		 * @param {Object} entry A countdown entry.
+		 * @return {number} Seconds, negative once it passed.
+		 */
+		function left( entry ) {
+			return Number( entry.countdown.target ) - Date.now() / 1000;
+		}
+
+		/**
+		 * Draw a countdown from its template, over its background when it has
+		 * one, and count every second; it moves on at its time on screen, or
+		 * when the count reaches zero.
+		 *
+		 * @param {Object} entry   A countdown entry.
+		 * @param {number} seconds Its time on screen, in milliseconds.
+		 * @param {string} url     Its background's address, empty for none.
+		 */
+		function countdownCard( entry, seconds, url ) {
+			var template = doc.querySelector( 'template[data-waitcast-countdown]' );
+			if ( ! template ) {
+				revoke( url );
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = template.content.firstElementChild.cloneNode( true );
+			if ( url ) {
+				var image = doc.createElement( 'img' );
+				image.className = 'wc-countdown-image';
+				image.alt = '';
+				image.src = url;
+				root.insertBefore( image, root.firstChild );
+				root.classList.add( 'has-image' );
+			}
+			root.querySelector( '[data-wc-countdown="title"]' ).textContent = entry.title || '';
+			var text = root.querySelector( '[data-wc-countdown="text"]' );
+			text.textContent = entry.countdown.text || '';
+			text.hidden = ! entry.countdown.text;
+			var parts = root.querySelector( '[data-wc-countdown="parts"]' );
+			var tick = function () {
+				var rest = left( entry );
+				if ( rest <= 0 ) {
+					advance();
+					return;
+				}
+				fillCountdown( parts, countdownParts( Math.ceil( rest ), entry.countdown.show ) );
+			};
+			tick();
+			inset();
+			place( root, url );
+			timers.tick = win.setInterval( tick, 1000 );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Write a countdown's parts: each a number and its unit's name, one or
+		 * many, from the list's own attributes; every part after the first
+		 * keeps two digits.
+		 *
+		 * @param {Element} list  The parts list.
+		 * @param {Array}   parts From {@link countdownParts}.
+		 */
+		function fillCountdown( list, parts ) {
+			list.replaceChildren.apply( list, parts.map( function ( part, index ) {
+				var li = doc.createElement( 'li' );
+				li.className = 'wc-countdown-part';
+				var number = doc.createElement( 'strong' );
+				number.className = 'wc-countdown-number';
+				number.textContent = index > 0 && part.value < 10 ? '0' + part.value : String( part.value );
+				var unit = doc.createElement( 'span' );
+				unit.className = 'wc-countdown-unit';
+				unit.textContent = list.getAttribute( 'data-unit-' + part.unit + ( 1 === part.value ? '' : 's' ) ) || '';
+				li.appendChild( number );
+				li.appendChild( unit );
+				return li;
+			} ) );
+		}
+
+		/**
+		 * Put the last numbers in a figures card.
+		 *
+		 * @param {Element} root The card.
+		 */
+		function fillFigures( root ) {
+			var served = root.querySelector( '[data-wc-figures="served"]' );
+			var wait = root.querySelector( '[data-wc-figures="wait"]' );
+			var block = root.querySelector( '[data-wc-figures="wait-block"]' );
+			if ( served ) {
+				served.textContent = String( figures ? figures.served : 0 );
+			}
+			var minutes = figures && null !== figures.wait && undefined !== figures.wait ? figures.wait : null;
+			if ( wait ) {
+				wait.textContent = null === minutes ? '' : String( minutes );
+			}
+			if ( block ) {
+				block.hidden = null === minutes;
+			}
+		}
+
+		/**
+		 * Take the numbers the board brought, and redraw a figures card on
+		 * screen with them.
+		 *
+		 * @param {?Object} value `{ served, wait }`, or null.
+		 */
+		function setFigures( value ) {
+			figures = value && 'object' === typeof value ? { served: Number( value.served ) || 0, wait: null === value.wait || undefined === value.wait ? null : Number( value.wait ) } : null;
+			if ( shown && 'figures' === shown.kind && media && media.firstElementChild ) {
+				fillFigures( media.firstElementChild );
+			}
+		}
+
+		/**
+		 * The text an image carries over it (#176), as text, never markup;
+		 * null without any.
+		 *
+		 * @param {?Object} data The entry's caption: title, text and place.
+		 * @return {?Element} The caption.
+		 */
+		function caption( data ) {
+			if ( ! data || ( ! data.title && ! data.text ) ) {
+				return null;
+			}
+			var box = doc.createElement( 'div' );
+			var place = -1 !== [ 'top', 'middle', 'bottom' ].indexOf( data.place ) ? data.place : 'bottom';
+			box.className = 'wc-panel-caption is-' + place;
+			[ [ 'title', 'wc-panel-caption-title' ], [ 'text', 'wc-panel-caption-text' ] ].forEach( function ( part ) {
+				if ( data[ part[ 0 ] ] ) {
+					var line = doc.createElement( 'p' );
+					line.className = part[ 1 ];
+					line.textContent = String( data[ part[ 0 ] ] );
+					box.appendChild( line );
+				}
+			} );
+			return box;
+		}
+
+		/**
 		 * Keep a card clear of what a layout lays over the media: in layout
 		 * C the head and the band cover its top and bottom.
 		 */
@@ -607,9 +1159,12 @@
 			var marks = doc.createElement( 'ol' );
 			marks.className = 'wc-content-dots';
 			marks.setAttribute( 'aria-hidden', 'true' );
-			if ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) ) {
+			var marked = !! ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) );
+			if ( marked ) {
 				media.appendChild( marks );
 			}
+			// A caption at the bottom rises above the dots (#176).
+			media.classList.toggle( 'has-dots', marked );
 			media.hidden = false;
 		}
 
@@ -643,18 +1198,28 @@
 				return;
 			}
 			var time = now().time;
-			var list = ( manifest.music || [] ).filter( function ( entry ) {
+			var list = byRule( ( manifest.music || [] ).filter( function ( entry ) {
 				return playable( entry, time );
-			} );
+			} ), status, offline );
 			if ( 0 === list.length ) {
 				stopMusic();
 				timers.music = win.setTimeout( music, IDLE_CHECK );
 				return;
 			}
-			var at = track ? list.findIndex( function ( entry ) {
-				return entry.id === track.id;
-			} ) : -1;
-			var entry = list[ ( at + 1 ) % list.length ];
+			var entry;
+			if ( 'random' === manifest.music_order ) {
+				// The music shuffles by its own rounds (#194).
+				var drawn = draw( list, tracks, last, random );
+				tracks = drawn.round;
+				entry = drawn.entry;
+				last = entry;
+			} else {
+				tracks = [];
+				var at = track ? list.findIndex( function ( item ) {
+					return item.id === track.id;
+				} ) : -1;
+				entry = list[ ( at + 1 ) % list.length ];
+			}
 			var token = {};
 			track = Object.assign( {}, entry, { token: token } );
 			source( entry ).then( function ( url ) {
@@ -681,7 +1246,7 @@
 				trackUrl = url;
 				audio.src = url;
 				name( label( entry ) );
-				if ( ! held && ! quiet ) {
+				if ( musicMay() ) {
 					play();
 				}
 			} );
@@ -762,7 +1327,7 @@
 						doc.removeEventListener( 'pointerdown', touched );
 						waitingTouch = false;
 						soundButton( false );
-						if ( ! held && ! quiet ) {
+						if ( musicMay() ) {
 							play();
 						}
 					} );
@@ -783,6 +1348,13 @@
 		}
 
 		function hold() {
+			var video = voicedVideo();
+			if ( video && ! held ) {
+				// The call takes the sound: the video waits where it is (#188).
+				video.pause();
+				videoLeft = Math.max( 0, videoEnds - Date.now() );
+				clear( 'item' );
+			}
 			held = true;
 			if ( audio ) {
 				audio.pause();
@@ -797,7 +1369,16 @@
 				return;
 			}
 			held = false;
-			if ( ! quiet ) {
+			var video = voicedVideo();
+			if ( video && ! quiet ) {
+				videoEnds = Date.now() + videoLeft;
+				timers.item = win.setTimeout( advance, videoLeft );
+				var resumed = video.play();
+				if ( resumed && 'function' === typeof resumed.catch ) {
+					resumed.catch( function () {} );
+				}
+			}
+			if ( musicMay() ) {
 				play();
 			}
 		}
@@ -825,10 +1406,12 @@
 				}
 				return;
 			}
-			if ( ! held ) {
+			// The next item decides whether the sound is a video's (#188).
+			voiced = false;
+			advance();
+			if ( musicMay() ) {
 				play();
 			}
-			advance();
 		}
 
 		/**
@@ -954,6 +1537,14 @@
 		function stop() {
 			running = false;
 			held = false;
+			voiced = false;
+			round = [];
+			rounds = 0;
+			since = {};
+			lastBase = null;
+			lastMore = {};
+			tracks = [];
+			last = null;
 			stopMusic();
 			idle();
 			Object.keys( timers ).forEach( clear );
@@ -968,6 +1559,11 @@
 			advance: advance,
 			report: report,
 			offline: setOffline,
+			figures: setFigures,
+			status: function ( value ) {
+				// Read when the next item is picked, never mid-item (#189).
+				status = value && 'object' === typeof value && value.phase ? { phase: String( value.phase ), waiting: Number( value.waiting ) || 0 } : null;
+			},
 			hold: hold,
 			release: release,
 			quiet: setQuiet,
@@ -980,7 +1576,10 @@
 					track: track,
 					held: held,
 					quiet: quiet,
+					voiced: voiced,
 					offline: offline,
+					figures: figures,
+					status: status,
 					running: running,
 				};
 			},
@@ -991,6 +1590,10 @@
 		createContent: createContent,
 		keyOf: keyOf,
 		inWindow: inWindow,
+		byRule: byRule,
+		draw: draw,
+		plan: plan,
+		countdownParts: countdownParts,
 		pick: pick,
 		fit: fit,
 		files: files,
@@ -1032,7 +1635,9 @@
 		if ( stage ) {
 			content.attach( stage );
 		}
-		content.quiet( messaging );
+		content.quiet( messaging || alarming );
+		content.figures( numbers );
+		content.status( standing );
 		content.start();
 	}
 	var doc = root.document;
@@ -1057,12 +1662,35 @@
 			content.release();
 		}
 	} );
+	// Kept, so a player made after the board arrived has its figures (#186).
+	var numbers = null;
+	doc.addEventListener( 'waitcast:figures', function ( event ) {
+		numbers = event.detail || null;
+		if ( content ) {
+			content.figures( numbers );
+		}
+	} );
+	// Kept, so a player made after the board arrived follows its rules (#189).
+	var standing = null;
+	doc.addEventListener( 'waitcast:status', function ( event ) {
+		standing = event.detail || null;
+		if ( content ) {
+			content.status( standing );
+		}
+	} );
 	// Kept, so a player made after the message arrived starts paused.
 	var messaging = false;
+	var alarming = false;
 	doc.addEventListener( 'waitcast:message', function ( event ) {
 		messaging = !! event.detail;
 		if ( content ) {
-			content.quiet( messaging );
+			content.quiet( messaging || alarming );
+		}
+	} );
+	doc.addEventListener( 'waitcast:emergency', function ( event ) {
+		alarming = !! event.detail;
+		if ( content ) {
+			content.quiet( messaging || alarming );
 		}
 	} );
 	doc.addEventListener( 'waitcast:device', function ( event ) {

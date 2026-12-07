@@ -5,7 +5,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.0.0] (2026-12-07)
+## [1.1.0] (2026-12-07)
+
+### Added
+
+- **A latest-posts item can skip the newest posts** (#174). Skip the newest, 0 to 30, makes the item start further down its categories, so two latest-posts items in one list follow on from each other instead of repeating the same news.
+- **An image can carry text and fill the screen** (#176). Its rules add a title and a text laid over the picture, at the top, centre or bottom, so one background serves several messages, and Fit chooses the whole image or filling the screen, cropped.
+- **A latest-posts item can leave out old posts** (#178). Only the last days, 0 to 365, plays only posts published in that window, so a site that publishes little does not keep old news on the panels; with none that recent the item plays nothing and the panel moves on.
+- **A link card shows a QR code for any address** (#180). A new item on the screen list: a title, a short text and the QR of a survey, a form or any other address, with an optional picture, drawn like a post's card.
+- **A panel can show today's figures** (#186). A new item on the screen list shows the tickets served today and the average wait, live from the panel's own board, never a name; it is skipped until the first ticket is served.
+- **An item plays by the opening hours and the queue** (#189). Play when keeps an item, music included, to the hours, to an empty or a long queue, to the hour before opening or after closing, or to the closed time, where the most specific rule replaces the general one.
+- **A video can play its sound** (#188). A video item may play its sound: the music pauses while it plays and goes on after it, and a call pauses both; a muted video keeps playing under the music and through a call.
+- **A location's screen list can play shuffled** (#192). Play order, on the content screen, keeps the list in order or draws it anew each round, playing every item once before any repeats and never opening a round with the one that closed the last.
+- **The music list can play shuffled too** (#194). The music card has a Play order of its own, In order or Shuffled, drawing the tracks anew each round under the same rule as the screen list.
+- **A panel can count down to a date** (#196). A countdown item on the screen list shows its title, the time left in days, hours, minutes or seconds as chosen, and an optional line under it, over an optional background image; under a day it counts hours, minutes and seconds, and it leaves the list once its moment has passed.
+- **An item can play more or less often than its turn** (#198). Frequency, in an item's rules, brings it back every N other items (2–20) or plays it in one round out of N (2–10), in order and shuffled, never twice in a row; the music keeps its own order. Recommended from four items on.
+- **Holidays close every location at once** (#200). WaitCast → Locations keeps holidays and optional holidays, named apart, and both close the queue beside each location's own closed days. With Free Form Certificate active, its global holidays are the list, shown read-only with where to edit them.
+- **An operator can pause without ending the shift** (#202). Pause on the console asks for a reason from a list set in Settings → General and leaves the desk free for another operator; Resume takes it back while free. Each pause is kept 30 days with its reason and length, for the operator reports.
+- **The daily job keeps the figures the operator reports need** (#206). Each closed day is now counted per hour of issue, per operator and desk, and pauses per reason. A wait target, global or per service, says how many tickets were called in time; none of it holds a ticket's name.
+- **Reports group by hour, operator, desk and pause reason** (#206). WaitCast → Reports adds those groupings, and every table shows the share of tickets called within the wait target and the absent rate; a deleted operator keeps their figures under their account number.
+- **Operators can be limited to their locations** (#210). A location's Desks tab lists the accounts that may call tickets; an operator ticked there chooses only among the desks of their locations on the console, and the server refuses any other. Ticked nowhere means every location, as before.
+- **The Overview shows each queue and desk live** (#213). Under each location, every queue's waiting tickets and longest wait, and every desk's operator, pause or the ticket it serves and for how long; Today and Needs a look refresh themselves every 30 seconds while the screen is in view.
+- **An emergency notice takes every panel of a location** (#215). WaitCast → Emergency notice sends a title and text, for 1–240 minutes, to every panel of a location or of every location; it covers the whole screen in red, chimes every minute and keeps calls quiet. A new capability, held by the Manager role, sends it.
+- **Emergency notices follow the Civil Defence colour scale** (#217). The sender picks green, yellow, orange, red or purple, each explained on the form; the panel shows its colour and name. Green and yellow chime once, orange every minute, and red and purple also keep calls quiet.
+- **A satisfaction survey on the follow page** (#221). Off by default; when on, a finished ticket's page asks once, on its day, for a score from 1 to 5 and an optional comment. No name is kept: the comment is encrypted and cleared after 90 days, the score stays.
+- **Satisfaction scores in the reports, on the Overview and as a notice** (#222). Reports group the scores by service, desk and operator and list the kept comments, in the CSV too; the Overview shows today's mean and low scores; a score of 2 or less sends one push to whoever views reports, never with the comment.
+- **The weather on the panels** (#225). Beside the clock, a panel shows an icon, the temperature and today's range from Open-Meteo, for coordinates a location finds by searching a place. The site keeps the forecast 10–180 minutes (30 by default) and refreshes it in the background; each panel can turn it off.
+
+### Changed
+
+- **Every panel card says Open on your phone** (#182). The line beside the QR code read "Read on your phone", which fits a post but not a link card that opens a form or a survey.
+- **A panel follows the opening hours** (#184). With nobody waiting outside the hours or on a closed day, the call's place reads "Service closed" and when the location reopens, instead of asking for a ticket the issuer refuses.
+- **The console shows whom it called and asks for a name** (#204). The ticket being served shows the person's full name, the rest staying abbreviated, and a ticket issued from the console needs a full name, as at the issuer.
+
+### Fixed
+
+- **A desk left open overnight no longer shortens the wait estimate** (#209). A shift nobody ended already lapsed at midnight, but its desk stayed open and the estimate counted it; the daily job now closes it and the estimate counts only desks opened today.
+
+### Security
+
+- **Devices talk to the site over HTTPS only** (#219). ⚠ On a site without HTTPS, pairing and every panel and issuer are refused, so nobody on the network can copy a device's key or put a forged notice on a panel; Devices and Overview warn. Devices reconnect by themselves once HTTPS is on.
+
+## [1.0.0] (2026-12-07) — `8cbfaaf`
 
 ### Added
 

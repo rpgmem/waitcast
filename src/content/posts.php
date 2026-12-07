@@ -31,6 +31,7 @@ use WP_Query;
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Entry from Schedule
+ * @phpstan-import-type Window from Schedule
  * @phpstan-import-type Source from Media
  * @phpstan-type Card array{title: string, excerpt: string|null, date: string|null, category: string|null, link: string, address: string}
  */
@@ -50,8 +51,9 @@ final class Posts {
 	/**
 	 * A posts item's entries, in order: its post, or its latest posts.
 	 *
-	 * @param array<string, mixed>                      $item   The item.
-	 * @param array{from: string|null, to: string|null} $window Its time window.
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window Its time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @return list<Entry>
 	 */
@@ -66,7 +68,9 @@ final class Posts {
 
 	/**
 	 * The posts an item names: its one post while it can show, or the latest
-	 * published posts of its categories, newest first.
+	 * published posts of its categories, newest first, after the newest
+	 * `post_offset` of them (#174), and only those published in the last
+	 * `post_days` when it is set (#178).
 	 *
 	 * @param array<string, mixed> $item The item.
 	 * @phpstan-param Item $item
@@ -82,6 +86,7 @@ final class Posts {
 			'post_status'         => 'publish',
 			'has_password'        => false,
 			'posts_per_page'      => max( 1, min( ContentItems::POST_COUNT_MAX, $item['post_count'] ) ),
+			'offset'              => max( 0, min( ContentItems::POST_OFFSET_MAX, $item['post_offset'] ) ),
 			'orderby'             => 'date',
 			'order'               => 'DESC',
 			'ignore_sticky_posts' => true,
@@ -91,6 +96,17 @@ final class Posts {
 		$categories = ContentItems::categoryIds( $item );
 		if ( array() !== $categories ) {
 			$args['category__in'] = $categories;
+		}
+		$days = max( 0, min( ContentItems::POST_DAYS_MAX, $item['post_days'] ) );
+		if ( $days > 0 ) {
+			// GMT, so the window does not move with the site's timezone.
+			$args['date_query'] = array(
+				array(
+					'column'    => 'post_date_gmt',
+					'after'     => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ),
+					'inclusive' => true,
+				),
+			);
 		}
 		$query = new WP_Query( $args );
 		return array_values( array_filter( (array) $query->posts, static fn( mixed $post ): bool => $post instanceof WP_Post ) );
@@ -122,9 +138,10 @@ final class Posts {
 	/**
 	 * One post as the device takes it.
 	 *
-	 * @param array<string, mixed>                      $item  The item.
-	 * @param WP_Post                                   $post  The post.
-	 * @param array{from: string|null, to: string|null} $window The item's time window.
+	 * @param array<string, mixed> $item  The item.
+	 * @param WP_Post              $post  The post.
+	 * @param array<string, mixed> $window The item's time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @return Entry
 	 */
@@ -146,21 +163,24 @@ final class Posts {
 			'address'  => self::address( $link ),
 		);
 		$entry   = array(
-			'id'      => $item['id'],
-			'post'    => $post->ID,
-			'kind'    => ContentItems::KIND_POST,
-			'url'     => false === $largest ? '' : $largest['url'],
-			'title'   => $card['title'],
-			'bytes'   => false === $largest ? 0 : $largest['bytes'],
+			'id'        => $item['id'],
+			'post'      => $post->ID,
+			'kind'      => ContentItems::KIND_POST,
+			'url'       => false === $largest ? '' : $largest['url'],
+			'title'     => $card['title'],
+			'bytes'     => false === $largest ? 0 : $largest['bytes'],
 			// The image's address and the post's last change, so an edited
 			// post or another featured image is downloaded again.
-			'version' => substr( md5( $post->post_modified_gmt . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
-			'seconds' => Media::seconds( $item ),
-			'reload'  => 0,
-			'same'    => false,
-			'card'    => $card,
-			'from'    => $window['from'],
-			'to'      => $window['to'],
+			'version'   => substr( md5( $post->post_modified_gmt . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
+			'seconds'   => Media::seconds( $item ),
+			'reload'    => 0,
+			'same'      => false,
+			'card'      => $card,
+			'from'      => $window['from'],
+			'to'        => $window['to'],
+			'when'      => $window['when'],
+			'waiting'   => $window['waiting'],
+			'frequency' => $window['frequency'],
 		);
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;

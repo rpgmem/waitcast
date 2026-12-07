@@ -9,6 +9,8 @@
 
 declare(strict_types=1);
 
+use WaitCast\Follow\Survey;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -16,8 +18,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 <p><?php esc_html_e( 'The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: General, Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'General, Appearance: Dark Mode turns the WaitCast screens of the WordPress admin dark (On), keeps them light (Off), or follows the device\'s preference (Auto). When Free Form Certificate is active, the field shows Controlled by Free Form Certificate and WaitCast follows the Dark Mode set in FFC Settings → General, so both plugins look alike.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'General, Logo: the logo panels and issuers show. The site\'s logo is the theme\'s logo, or else the site icon; with neither, panels and issuers show no logo. Custom shows an image chosen with Choose an image, a JPG, PNG or WebP from the Media Library. Switching back to the site\'s logo keeps the custom image, so Custom brings it back without choosing it again. A panel or an issuer reads the logo when it loads its page.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'General, Pause reasons: the reasons an operator picks on Pause at the console, one per line, in the order the console shows them. A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name; an empty list is refused and the previous one kept.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'General, Wait target: how many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location\'s Queues and services tab, where 0 follows this one. The daily job counts each closed day with the targets in force, and counts again the days whose tickets are still kept.', 'waitcast' ); ?></p>
+<p>
+	<?php
+	printf(
+		/* translators: %d: how many days a survey comment is kept. */
+		esc_html__( 'General, Satisfaction survey: off by default. When on, the follow page of a finished ticket asks, on the day it was issued, for a score from 1 (very bad) to 5 (very good) and an optional comment, once per ticket. The answer carries no name and is tied to the service, the desk and the operator who called the ticket. The comment is stored encrypted and the daily job deletes it after %d days; the score is kept.', 'waitcast' ),
+		(int) Survey::COMMENT_DAYS
+	);
+	?>
+</p>
 <p><?php esc_html_e( 'Devices and issuing: how often a device\'s visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by default: how long the site keeps a location\'s forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown.', 'waitcast' ); ?></p>
 <p>
 	<?php
 	printf(

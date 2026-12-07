@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
+use WaitCast\Admin\ContentPage;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Devices\DeviceAuth;
@@ -31,6 +32,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Model\ContentItems
  * @covers \WaitCast\Rest\ContentController
  * @covers \WaitCast\Model\Locations
+ * @covers \WaitCast\Admin\ContentPage
  */
 final class ContentTest extends WP_UnitTestCase {
 
@@ -395,6 +397,472 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertNotSame( $before, Schedule::manifest( $device, self::MONDAY )['items'][0]['version'] );
 	}
 
+	public function test_an_image_carries_its_fit_and_text(): void {
+		$plain = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		$found = ContentItems::find( $plain );
+		self::assertSame( 'contain', $found['image_fit'] ?? null, 'Whole by default: what panels did before.' );
+		self::assertSame( 'bottom', $found['caption_place'] ?? null );
+
+		$device = (array) Devices::find( $this->panel );
+		$before = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( 'contain', $before['fit'] );
+		self::assertArrayNotHasKey( 'caption', $before, 'No text, no caption.' );
+
+		ContentItems::update(
+			$plain,
+			array(
+				'image_fit'     => 'cover',
+				'caption_title' => 'Enrolment is <b>open</b>',
+				'caption_text'  => 'Bring an ID & proof of address.',
+				'caption_place' => 'top',
+			)
+		);
+		$after = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( 'cover', $after['fit'] );
+		self::assertSame(
+			array(
+				'title' => 'Enrolment is open',
+				'text'  => 'Bring an ID & proof of address.',
+				'place' => 'top',
+			),
+			$after['caption'],
+			'Plain text: tags are stripped on the way in.'
+		);
+		self::assertSame( $before['version'], $after['version'], 'The file did not change, so nothing downloads again.' );
+
+		// The same background, reused with another message, keeps its own text.
+		$again = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'caption_text' => 'Closed on Friday.' ) );
+		$items = Schedule::manifest( $device, self::MONDAY )['items'];
+		self::assertSame( array( 'title' => '', 'text' => 'Closed on Friday.', 'place' => 'bottom' ), $items[1]['caption'] );
+		self::assertSame( $again, $items[1]['id'] );
+
+		$refusals = array(
+			array( 'image_fit' => 'stretch' ),
+			array( 'caption_place' => 'left' ),
+			array( 'caption_title' => str_repeat( 'a', ContentItems::CAPTION_TITLE_MAX + 1 ) ),
+			array( 'caption_text' => str_repeat( 'a', ContentItems::CAPTION_TEXT_MAX + 1 ) ),
+		);
+		foreach ( $refusals as $case ) {
+			self::assertWPError( ContentItems::update( $plain, $case ), (string) wp_json_encode( $case ) );
+		}
+		$others = array(
+			array( 'kind' => 'video', 'attachment_id' => $this->video, 'caption_title' => 'Hello' ),
+			array( 'kind' => 'video', 'attachment_id' => $this->video, 'image_fit' => 'cover' ),
+			array( 'kind' => 'page', 'url' => 'https://example.org/', 'caption_place' => 'top' ),
+		);
+		foreach ( $others as $case ) {
+			$error = ContentItems::insert( array( 'location_id' => $this->location ) + $case );
+			self::assertWPError( $error, 'Only an image carries them: ' . wp_json_encode( $case ) );
+			self::assertSame( 'image_fit', $error->get_error_data()['column'] ?? '' );
+		}
+	}
+
+	public function test_a_manager_names_an_image_by_its_caption_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id'   => $this->location,
+				'kind'          => 'image',
+				'attachment_id' => $this->image,
+				'image_fit'     => 'cover',
+				'caption_title' => 'Enrolment',
+				'caption_text'  => 'Until Friday.',
+				'caption_place' => 'middle',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( 'middle', $data['caption_place'] );
+		self::assertSame( get_the_title( $this->image ) . ' — Enrolment', $data['title'] );
+	}
+
+	public function test_a_link_card_plays_its_text_and_the_qr_of_its_address(): void {
+		$device = (array) Devices::find( $this->panel );
+		$card   = $this->item(
+			array(
+				'kind'          => ContentItems::KIND_LINK,
+				'url'           => 'https://forms.example.org/survey?id=7',
+				'caption_title' => 'How was <i>your</i> visit?',
+				'caption_text'  => 'Two questions, one minute.',
+			)
+		);
+		$entry  = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( $card, $entry['id'] );
+		self::assertSame( 'post', $entry['kind'], 'Played like a post\'s card, so the panel needs nothing new.' );
+		self::assertSame( 0, $entry['post'] );
+		self::assertSame( '', $entry['url'], 'No picture: a card of text alone.' );
+		self::assertSame( 0, $entry['bytes'] );
+		self::assertArrayNotHasKey( 'sources', $entry );
+		self::assertSame( Media::POST_SECONDS, $entry['seconds'] );
+		self::assertSame(
+			array(
+				'title'    => 'How was your visit?',
+				'excerpt'  => 'Two questions, one minute.',
+				'date'     => null,
+				'category' => null,
+				'link'     => 'https://forms.example.org/survey?id=7',
+				'address'  => 'forms.example.org/survey?id=7',
+			),
+			$entry['card']
+		);
+
+		ContentItems::update( $card, array( 'card_image' => $this->image, 'caption_text' => '' ) );
+		$pictured = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertNotSame( '', $pictured['url'] );
+		self::assertNotEmpty( $pictured['sources'] );
+		self::assertNull( $pictured['card']['excerpt'], 'No text, no excerpt.' );
+		self::assertNotSame( $entry['version'], $pictured['version'], 'Another picture or text is shown anew.' );
+
+		$refusals = array(
+			'url'           => array(
+				array( 'caption_title' => 'Survey' ),
+				array( 'caption_title' => 'Survey', 'url' => 'ftp://example.org/' ),
+				array( 'caption_title' => 'Survey', 'url' => 'https://example.org/', 'attachment_id' => $this->image ),
+			),
+			'caption_title' => array(
+				array( 'url' => 'https://example.org/' ),
+				array( 'url' => 'https://example.org/', 'caption_title' => '   ' ),
+			),
+			'image_fit'     => array(
+				array( 'url' => 'https://example.org/', 'caption_title' => 'Survey', 'image_fit' => 'cover' ),
+				array( 'url' => 'https://example.org/', 'caption_title' => 'Survey', 'caption_place' => 'top' ),
+			),
+			'card_image'    => array(
+				array( 'url' => 'https://example.org/', 'caption_title' => 'Survey', 'card_image' => $this->video ),
+			),
+		);
+		foreach ( $refusals as $column => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_LINK ) + $case );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+		$picture = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => 'image', 'attachment_id' => $this->image, 'card_image' => $this->image ) );
+		self::assertWPError( $picture, 'An image takes no card picture.' );
+	}
+
+	public function test_a_manager_adds_a_link_card_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id'   => $this->location,
+				'kind'          => 'link',
+				'url'           => 'https://example.org/wifi',
+				'caption_title' => 'Free Wi-Fi',
+				'caption_text'  => 'Scan to join.',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( 'Free Wi-Fi', $data['title'], 'The list names it by its title.' );
+		self::assertSame( Media::POST_SECONDS, $data['seconds'] );
+		self::assertFalse( $data['card'], 'Not a page shown as a card.' );
+
+		$changed = $this->call( 'POST', '/content/' . $data['id'], array( 'url' => 'https://example.org/wifi-guest', 'caption_title' => 'Guest Wi-Fi', 'card_image' => $this->image ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 'Guest Wi-Fi', $changed->get_data()['title'] );
+		self::assertNotSame( '', $changed->get_data()['card_image_url'] );
+
+		$empty = $this->call( 'POST', '/content/' . $data['id'], array( 'caption_title' => '' ) );
+		self::assertSame( 400, $empty->get_status() );
+		self::assertSame( 'caption_title', $empty->get_data()['data']['column'] ?? '' );
+	}
+
+	public function test_todays_figures_play_their_title_and_nothing_else(): void {
+		$device  = (array) Devices::find( $this->panel );
+		$figures = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );
+		$entry   = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( $figures, $entry['id'] );
+		self::assertSame( 'figures', $entry['kind'] );
+		self::assertSame( '', $entry['url'], 'The numbers come with the board, not a file.' );
+		self::assertSame( '', $entry['title'] );
+		self::assertSame( 0, $entry['bytes'] );
+		self::assertSame( Media::POST_SECONDS, $entry['seconds'] );
+		self::assertArrayNotHasKey( 'card', $entry );
+
+		ContentItems::update( $figures, array( 'caption_title' => 'Our day so far' ) );
+		$titled = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( 'Our day so far', $titled['title'] );
+		self::assertNotSame( $entry['version'], $titled['version'], 'A new title is shown anew.' );
+
+		$refusals = array(
+			'attachment_id' => array(
+				array( 'url' => 'https://example.org/' ),
+				array( 'attachment_id' => $this->image ),
+			),
+			'image_fit'     => array(
+				array( 'caption_text' => 'More' ),
+				array( 'image_fit' => 'cover' ),
+			),
+			'card_image'    => array(
+				array( 'card_image' => $this->image ),
+			),
+			'post_id'       => array(
+				array( 'post_count' => 3 ),
+			),
+		);
+		foreach ( $refusals as $column => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES ) + $case );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+	}
+
+	public function test_a_manager_adds_todays_figures_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id' => $this->location,
+				'kind'        => 'figures',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( "Today's figures", $data['title'], 'Untitled, the list names it by its kind.' );
+		self::assertSame( Media::POST_SECONDS, $data['seconds'] );
+
+		$changed = $this->call( 'POST', '/content/' . $data['id'], array( 'caption_title' => 'Our day' ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 'Our day', $changed->get_data()['title'] );
+	}
+
+	public function test_a_countdown_counts_to_a_wall_clock_moment_and_then_leaves(): void {
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		$device    = (array) Devices::find( $this->panel );
+		$countdown = $this->item(
+			array(
+				'kind'           => ContentItems::KIND_COUNTDOWN,
+				'caption_title'  => 'Enrolment opens',
+				'caption_text'   => 'Bring your documents.',
+				'countdown_at'   => '2099-01-10T08:00',
+				'countdown_show' => ContentItems::COUNTDOWN_MINUTES,
+			)
+		);
+		self::assertSame( '2099-01-10 08:00:00', ContentItems::find( $countdown )['countdown_at'] ?? null, 'Stored as the wall clock a person picked.' );
+
+		$entry = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( $countdown, $entry['id'] );
+		self::assertSame( 'countdown', $entry['kind'] );
+		self::assertSame( '', $entry['url'] );
+		self::assertSame( 'Enrolment opens', $entry['title'] );
+		self::assertSame( 0, $entry['bytes'] );
+		self::assertSame( Media::POST_SECONDS, $entry['seconds'] );
+		$target = ( new \DateTimeImmutable( '2099-01-10 08:00:00', new \DateTimeZone( 'America/Sao_Paulo' ) ) )->getTimestamp();
+		self::assertSame(
+			array(
+				'target' => $target,
+				'show'   => 'dhm',
+				'text'   => 'Bring your documents.',
+			),
+			$entry['countdown'],
+			'The target is the instant of that wall clock in the site\'s timezone.'
+		);
+
+		self::assertArrayNotHasKey( 'sources', $entry, 'No background, nothing to download.' );
+
+		ContentItems::update( $countdown, array( 'countdown_show' => ContentItems::COUNTDOWN_CLOCK ) );
+		$clock = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertNotSame( $entry['version'], $clock['version'], 'A new choice is drawn anew.' );
+
+		self::assertTrue( ContentItems::update( $countdown, array( 'card_image' => $this->image ) ) );
+		$pictured = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		$sources  = Media::sources( $this->image );
+		self::assertNotSame( array(), $sources );
+		self::assertSame( $sources, $pictured['sources'], 'Its background is downloaded like any picture.' );
+		$largest = end( $sources );
+		self::assertSame( array( $largest['url'], $largest['bytes'] ), array( $pictured['url'], $pictured['bytes'] ) );
+		self::assertNotSame( $clock['version'], $pictured['version'], 'A new background is drawn anew.' );
+		self::assertSame( 'countdown', $pictured['kind'] );
+
+		ContentItems::update( $countdown, array( 'countdown_at' => '2020-01-01 00:00' ) );
+		self::assertSame( array(), Schedule::manifest( $device, self::MONDAY )['items'], 'Once its moment has passed it leaves the list.' );
+
+		$base     = array(
+			'location_id'   => $this->location,
+			'kind'          => ContentItems::KIND_COUNTDOWN,
+			'caption_title' => 'Enrolment',
+			'countdown_at'  => '2099-01-10 08:00',
+		);
+		$refusals = array(
+			'caption_title'  => array( array( 'caption_title' => '' ) ),
+			'countdown_at'   => array( array( 'countdown_at' => null ), array( 'countdown_at' => '2099-02-30 08:00' ), array( 'countdown_at' => '2099-01-10 24:00' ), array( 'countdown_at' => 'tomorrow' ) ),
+			'countdown_show' => array( array( 'countdown_show' => 'weeks' ) ),
+			'card_image'     => array( array( 'card_image' => $this->video ) ),
+			'attachment_id'  => array( array( 'url' => 'https://example.org/' ), array( 'attachment_id' => $this->image ) ),
+		);
+		foreach ( $refusals as $column => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = ContentItems::insert( array_merge( $base, $case ) );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+
+		$figures = ContentItems::insert(
+			array(
+				'location_id'  => $this->location,
+				'kind'         => ContentItems::KIND_FIGURES,
+				'countdown_at' => '2099-01-10 08:00',
+			)
+		);
+		self::assertWPError( $figures, 'Nothing but a countdown carries a moment.' );
+		self::assertSame( 'countdown_at', $figures->get_error_data()['column'] ?? '' );
+		$shown = ContentItems::insert(
+			array(
+				'location_id'    => $this->location,
+				'kind'           => ContentItems::KIND_FIGURES,
+				'countdown_show' => ContentItems::COUNTDOWN_SECONDS,
+			)
+		);
+		self::assertWPError( $shown, 'Nor a choice of units.' );
+	}
+
+	public function test_a_manager_adds_a_countdown_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id'    => $this->location,
+				'kind'           => 'countdown',
+				'caption_title'  => 'Enrolment',
+				'countdown_at'   => '2099-01-10T08:00',
+				'countdown_show' => 'hms',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( 'Enrolment', $data['title'], 'The list names it by its title.' );
+		self::assertSame( '2099-01-10 08:00:00', $data['countdown_at'] );
+		self::assertSame( 'hms', $data['countdown_show'] );
+
+		$refused = $this->call( 'POST', '/content/' . $data['id'], array( 'countdown_at' => '2099-13-01T08:00' ) );
+		self::assertSame( 400, $refused->get_status() );
+		self::assertSame( 'countdown_at', $refused->get_data()['data']['column'] ?? '' );
+	}
+
+	public function test_an_item_carries_its_play_rule_to_the_panel(): void {
+		$device = (array) Devices::find( $this->panel );
+		$plain  = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );
+		$busy   = $this->item(
+			array(
+				'kind'        => ContentItems::KIND_FIGURES,
+				'play_when'   => ContentItems::PLAY_BUSY,
+				'waiting_min' => 5,
+			)
+		);
+		$items  = array_column( Schedule::manifest( $device, self::MONDAY )['items'], null, 'id' );
+		self::assertSame( 'always', $items[ $plain ]['when'], 'An item plays always unless told otherwise.' );
+		self::assertSame( 0, $items[ $plain ]['waiting'] );
+		self::assertSame( 'busy', $items[ $busy ]['when'] );
+		self::assertSame( 5, $items[ $busy ]['waiting'] );
+
+		foreach ( array( array( 'play_when' => ContentItems::PLAY_BUSY ), array( 'waiting_min' => 3 ), array( 'play_when' => ContentItems::PLAY_OPEN, 'waiting_min' => 3 ), array( 'play_when' => ContentItems::PLAY_BUSY, 'waiting_min' => 100 ) ) as $case ) {
+			$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES ) + $case );
+			self::assertWPError( $error, (string) wp_json_encode( $case ) );
+			self::assertSame( 'waiting_min', $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+		}
+		self::assertWPError( ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES, 'play_when' => 'sometimes' ) ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$changed = $this->call( 'POST', '/content/' . $plain, array( 'play_when' => 'closed' ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 'closed', $changed->get_data()['play_when'] );
+	}
+
+	public function test_an_item_carries_its_frequency_to_the_panel_and_the_music_takes_none(): void {
+		$device = (array) Devices::find( $this->panel );
+		$plain  = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );
+		$often  = $this->item(
+			array(
+				'kind'            => ContentItems::KIND_IMAGE,
+				'attachment_id'   => $this->image,
+				'frequency'       => ContentItems::FREQUENCY_MORE,
+				'frequency_every' => 20,
+			)
+		);
+		$post   = self::factory()->post->create( array( 'post_title' => 'News' ) );
+		$posts  = $this->item(
+			array(
+				'kind'            => ContentItems::KIND_POST,
+				'post_id'         => $post,
+				'frequency'       => ContentItems::FREQUENCY_LESS,
+				'frequency_every' => 10,
+			)
+		);
+		$items  = array_column( Schedule::manifest( $device, self::MONDAY )['items'], null, 'id' );
+		self::assertSame( array( 'mode' => 'normal', 'every' => 0 ), $items[ $plain ]['frequency'], 'Once a round unless told otherwise.' );
+		self::assertSame( array( 'mode' => 'more', 'every' => 20 ), $items[ $often ]['frequency'] );
+		self::assertSame( array( 'mode' => 'less', 'every' => 10 ), $items[ $posts ]['frequency'], 'A post carries its item\'s rule.' );
+
+		$music  = $this->attachment( 'audio/mpeg', Media::MB );
+		$cases  = array(
+			'frequency_every' => array(
+				array( 'frequency_every' => 3 ),
+				array( 'frequency' => ContentItems::FREQUENCY_MORE ),
+				array( 'frequency' => ContentItems::FREQUENCY_MORE, 'frequency_every' => 1 ),
+				array( 'frequency' => ContentItems::FREQUENCY_LESS, 'frequency_every' => 11 ),
+				array( 'frequency' => ContentItems::FREQUENCY_MORE, 'frequency_every' => 21 ),
+			),
+			'frequency'       => array(
+				array( 'frequency' => 'sometimes', 'frequency_every' => 3 ),
+				array( 'kind' => ContentItems::KIND_MUSIC, 'attachment_id' => $music, 'frequency' => ContentItems::FREQUENCY_LESS, 'frequency_every' => 3 ),
+			),
+		);
+		foreach ( $cases as $column => $list ) {
+			foreach ( $list as $case ) {
+				$error = ContentItems::insert( array_merge( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES ), $case ) );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+		self::assertIsInt( $this->item( array( 'kind' => ContentItems::KIND_MUSIC, 'attachment_id' => $music ) ), 'Music stays once a round.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$changed = $this->call(
+			'POST',
+			'/content/' . $plain,
+			array(
+				'frequency'       => 'less',
+				'frequency_every' => 4,
+			)
+		);
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( array( 'less', 4 ), array( $changed->get_data()['frequency'], $changed->get_data()['frequency_every'] ) );
+		$refused = $this->call( 'POST', '/content/' . $plain, array( 'frequency_every' => 15 ) );
+		self::assertSame( 400, $refused->get_status(), 'Less often stops at ten rounds.' );
+		self::assertSame( 'frequency_every', $refused->get_data()['data']['column'] ?? '' );
+	}
+
+	public function test_a_video_may_play_its_sound_and_nothing_else_may(): void {
+		$device = (array) Devices::find( $this->panel );
+		$muted  = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video ) );
+		$loud   = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video, 'video_sound' => true ) );
+		$image  = $this->item( array( 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $this->image ) );
+		$items  = array_column( Schedule::manifest( $device, self::MONDAY )['items'], null, 'id' );
+		self::assertFalse( $items[ $muted ]['sound'], 'A video plays muted unless told otherwise.' );
+		self::assertTrue( $items[ $loud ]['sound'] );
+		self::assertArrayNotHasKey( 'sound', $items[ $image ] );
+
+		$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $this->image, 'video_sound' => 1 ) );
+		self::assertWPError( $error );
+		self::assertSame( 'video_sound', $error->get_error_data()['column'] ?? '' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$changed = $this->call( 'POST', '/content/' . $muted, array( 'video_sound' => 1 ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 1, (int) $changed->get_data()['video_sound'] );
+	}
+
 	public function test_the_panel_route_answers_its_manifest_and_304(): void {
 		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		$first = $this->manifest( $this->token );
@@ -458,6 +926,53 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 404, $this->call( 'DELETE', '/content/' . $a['id'] )->get_status() );
 		self::assertSame( 404, $this->call( 'PATCH', '/content/' . $a['id'], array( 'duration' => 5 ) )->get_status() );
 		self::assertNotNull( get_post( $this->image ), 'The file stays in the Media Library.' );
+	}
+
+	public function test_a_location_s_play_orders_are_saved_and_carried_to_its_panels(): void {
+		$device   = (array) Devices::find( $this->panel );
+		$manifest = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( Locations::ORDER_SEQUENTIAL, Locations::ORDER_SEQUENTIAL ), array( $manifest['order'], $manifest['music_order'] ), 'A location plays both lists in order by default.' );
+		self::assertSame( Locations::ORDER_SEQUENTIAL, ContentPage::data()['locations'][0]['order'] );
+		self::assertSame( Locations::ORDER_SEQUENTIAL, ContentPage::data()['locations'][0]['music'] );
+
+		$body = array(
+			'location_id' => $this->location,
+			'play_order'  => Locations::ORDER_RANDOM,
+		);
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		self::assertSame( 403, $this->call( 'POST', '/content/play-order', $body )->get_status(), 'An operator does not set what plays.' );
+		self::assertSame( Locations::ORDER_SEQUENTIAL, Locations::find( $this->location )['play_order'] ?? null );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$saved = $this->call( 'POST', '/content/play-order', $body );
+		self::assertSame( 200, $saved->get_status(), (string) wp_json_encode( $saved->get_data() ) );
+		self::assertSame(
+			array(
+				'play_order'  => Locations::ORDER_RANDOM,
+				'music_order' => Locations::ORDER_SEQUENTIAL,
+			),
+			$saved->get_data(),
+			'The screen list changes alone.'
+		);
+		$music = $this->call(
+			'POST',
+			'/content/play-order',
+			array(
+				'location_id' => $this->location,
+				'music_order' => Locations::ORDER_RANDOM,
+			)
+		);
+		self::assertSame( 200, $music->get_status() );
+		self::assertSame( Locations::ORDER_RANDOM, $music->get_data()['music_order'] );
+		$manifest = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( Locations::ORDER_RANDOM, Locations::ORDER_RANDOM ), array( $manifest['order'], $manifest['music_order'] ) );
+		self::assertSame( Locations::ORDER_RANDOM, ContentPage::data()['locations'][0]['music'] );
+
+		self::assertSame( 400, $this->call( 'POST', '/content/play-order', array_merge( $body, array( 'play_order' => 'backwards' ) ) )->get_status() );
+		self::assertSame( 400, $this->call( 'POST', '/content/play-order', array( 'location_id' => $this->location ) )->get_status(), 'A request names at least one list.' );
+		self::assertSame( 404, $this->call( 'POST', '/content/play-order', array_merge( $body, array( 'location_id' => 999999 ) ) )->get_status() );
+		self::assertSame( Locations::ORDER_RANDOM, Locations::find( $this->location )['play_order'] ?? null, 'A refused value saves nothing.' );
+		self::assertInstanceOf( WP_Error::class, Locations::update( $this->location, array( 'music_order' => 'backwards' ) ) );
 	}
 
 	public function test_a_track_s_name_artist_and_album_are_corrected_in_the_media_library(): void {

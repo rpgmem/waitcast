@@ -9,6 +9,7 @@ use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Closures;
+use WaitCast\Model\Holidays;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
@@ -29,6 +30,7 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		Roles::sync();
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		update_option( 'start_of_week', 1 );
+		delete_option( Holidays::OPTION );
 		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
@@ -367,6 +369,88 @@ final class LocationsPageTest extends WP_UnitTestCase {
 			)
 		);
 		self::assertSame( array(), LocationsPage::upcomingClosures( $this->location ) );
+	}
+
+	public function test_holidays_are_added_and_removed_from_the_list_with_their_kind_shown(): void {
+		$day      = gmdate( 'Y-m-d', time() + 40 * DAY_IN_SECONDS );
+		$optional = gmdate( 'Y-m-d', time() + 50 * DAY_IN_SECONDS );
+		$redirect = LocationsPage::process(
+			array(
+				'waitcast_action' => 'add_holiday',
+				'day'             => $day,
+				'kind'            => Holidays::KIND_HOLIDAY,
+				'label'           => '<i>Founding</i> day',
+			)
+		);
+		self::assertSame( LocationsPage::url( 0, '', array( 'done' => 'holiday-added' ) ), $redirect, 'A holiday belongs to no location.' );
+		LocationsPage::process(
+			array(
+				'waitcast_action' => 'add_holiday',
+				'day'             => $optional,
+				'kind'            => Holidays::KIND_OPTIONAL,
+			)
+		);
+		Holidays::add( '2020-01-01', Holidays::KIND_HOLIDAY, 'Past' );
+
+		$html = $this->render( array( 'done' => 'holiday-added' ) );
+		self::assertStringContainsString( 'Holiday added. Every location is closed that day.', $html );
+		self::assertStringContainsString( '<span class="wc-holiday-kind is-holiday">Holiday</span>', $html );
+		self::assertStringContainsString( '<span class="wc-holiday-kind is-optional">Optional holiday</span>', $html );
+		self::assertStringContainsString( 'Founding day', $html );
+		self::assertStringNotContainsString( 'Past', $html, 'Only the holidays ahead are listed.' );
+		self::assertStringContainsString( 'name="waitcast_action" value="add_holiday"', $html );
+		self::assertStringContainsString( 'name="waitcast_action" value="delete_holiday"', $html );
+		self::assertStringNotContainsString( 'Kept in Free Form Certificate', $html );
+
+		self::assertNull(
+			LocationsPage::process(
+				array(
+					'waitcast_action' => 'add_holiday',
+					'day'             => $day,
+					'kind'            => Holidays::KIND_OPTIONAL,
+					'label'           => 'Again',
+				)
+			)
+		);
+		$html = $this->render();
+		self::assertStringContainsString( 'This day is already a holiday.', $html );
+		self::assertStringContainsString( 'value="Again"', $html, 'A refused holiday keeps what was typed.' );
+		self::assertMatchesRegularExpression( '/<option value="optional"\s+selected/', $html );
+
+		$this->resetState();
+		self::assertNull(
+			LocationsPage::process(
+				array(
+					'waitcast_action' => 'add_holiday',
+					'day'             => gmdate( 'Y-m-d', time() + 60 * DAY_IN_SECONDS ),
+					'kind'            => 'bank',
+				)
+			)
+		);
+		self::assertStringContainsString( 'Choose a holiday or an optional holiday.', $this->render() );
+
+		$redirect = LocationsPage::process(
+			array(
+				'waitcast_action' => 'delete_holiday',
+				'day'             => $optional,
+			)
+		);
+		self::assertSame( LocationsPage::url( 0, '', array( 'done' => 'holiday-deleted' ) ), $redirect );
+		self::assertSame( array( '2020-01-01', $day ), array_column( Holidays::own(), 'day' ) );
+	}
+
+	public function test_a_location_points_to_the_holidays_and_closes_on_them(): void {
+		$html = $this->render(
+			array(
+				'location' => (string) $this->location,
+				'tab'      => LocationsPage::TAB_HOURS,
+			)
+		);
+		self::assertStringContainsString( 'The holidays close every location and are kept on the list of locations.', $html );
+		self::assertStringContainsString( esc_url( LocationsPage::url() . '#waitcast-holidays-title' ), $html );
+
+		Holidays::add( (string) wp_date( 'Y-m-d' ), Holidays::KIND_OPTIONAL, '' );
+		self::assertStringContainsString( 'Closed, and no opening in the next two weeks.', $this->render( array( 'location' => (string) $this->location ) ), 'With no hours set the location would issue; the holiday closes it.' );
 	}
 
 	public function test_the_list_summarises_each_location_and_escapes_names(): void {

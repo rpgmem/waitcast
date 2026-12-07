@@ -3,7 +3,7 @@
  * WaitCast → Locations → a location → Desks (#46).
  *
  * Included by templates/admin/location.php, which defines `$desks`,
- * `$queues`, `$services`, `$waitcast_id`, `$waitcast_icon`, `$errors` and
+ * `$queues`, `$services`, `$operators`, `$waitcast_id`, `$waitcast_icon`, `$errors` and
  * `$old`. One form saves every desk; the delete buttons name forms of their
  * own, printed after it.
  *
@@ -22,9 +22,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string}> $desks
+ * @var list<array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}> $desks
  * @var list<array{id: int, name: string}> $queues
  * @var array<int, string> $services
+ * @var list<array{id: int, name: string, here: bool, elsewhere: bool}> $operators
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
  * @var array<string, string> $errors
@@ -115,6 +116,15 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 											: sprintf( __( 'Held by %s', 'waitcast' ), $waitcast_desk['held_by'] )
 									);
 									?>
+									<?php if ( null !== $waitcast_desk['pause'] ) : ?>
+										<br>
+										<small>
+											<?php
+											/* translators: 1: the operator's display name, 2: the pause's reason, 3: a time of day. */
+											echo esc_html( sprintf( __( '%1$s on a pause: %2$s, since %3$s', 'waitcast' ), $waitcast_desk['pause']['name'], $waitcast_desk['pause']['label'], wp_date( (string) get_option( 'time_format' ), $waitcast_desk['pause']['since'] ) ) );
+											?>
+										</small>
+									<?php endif; ?>
 								</td>
 								<td>
 									<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-delete-desk-<?php echo esc_attr( (string) $waitcast_did ); ?>">
@@ -162,4 +172,37 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 		</button>
 	</div>
 	<?php $waitcast_reasons( 'new_desk.' ); ?>
+</form>
+
+<form class="wc-admin-card" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
+	<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+	<input type="hidden" name="waitcast_action" value="save_operators">
+	<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+	<h2>
+		<?php echo $waitcast_icon( 'users' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php esc_html_e( 'Operators of this location', 'waitcast' ); ?></span>
+	</h2>
+	<p class="description"><?php esc_html_e( 'A ticked operator chooses only among the desks of the locations they are ticked at. An operator ticked at no location may choose a desk at any location.', 'waitcast' ); ?></p>
+	<?php if ( array() === $operators ) : ?>
+		<p class="wc-structure-empty"><?php esc_html_e( 'No account may call tickets yet. Give the WaitCast - Operator role to the people who work at the desks.', 'waitcast' ); ?></p>
+	<?php else : ?>
+		<fieldset class="wc-operators">
+			<legend class="screen-reader-text"><?php esc_html_e( 'Operators of this location', 'waitcast' ); ?></legend>
+			<?php foreach ( $operators as $waitcast_operator ) : ?>
+				<label>
+					<input type="checkbox" name="operators[]" value="<?php echo esc_attr( (string) $waitcast_operator['id'] ); ?>" <?php checked( $waitcast_operator['here'] ); ?>>
+					<span><?php echo esc_html( $waitcast_operator['name'] ); ?></span>
+					<?php if ( $waitcast_operator['elsewhere'] ) : ?>
+						<small><?php esc_html_e( 'also at other locations', 'waitcast' ); ?></small>
+					<?php endif; ?>
+				</label>
+			<?php endforeach; ?>
+		</fieldset>
+		<div class="wc-admin-actions">
+			<button type="submit" class="wc-btn wc-btn-primary">
+				<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Save operators', 'waitcast' ); ?></span>
+			</button>
+		</div>
+	<?php endif; ?>
 </form>

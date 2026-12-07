@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Queue\Tickets;
+use WaitCast\Settings;
 use WP_Error;
 
 /**
@@ -22,10 +23,12 @@ use WP_Error;
  * The choice is kept on the account as `{desk, day}` in {@see META}, and the
  * desk's own `opened_by` says who holds it: a desk is the operator's while
  * both agree. Choosing opens it, unless another operator opened it today and
- * has not closed it; a pause closes it and leaves it theirs, and a resume
- * opens it again for them only, so a desk another operator took during the
- * pause is no longer theirs. Releasing it (End shift) closes it and forgets
- * the choice. None of these is allowed while a ticket is being served at the
+ * has not closed it. A pause (#202) closes it with a reason, which
+ * {@see Pauses} records: the desk is free for another operator meanwhile,
+ * and a resume opens it again only while nobody took it, otherwise the
+ * operator chooses a desk. Resuming, choosing a desk and releasing it (End
+ * shift) end the pause; releasing also closes the desk and forgets the
+ * choice. None of these is allowed while a ticket is being served at the
  * desk, so a ticket never changes hands with it.
  *
  * Every method takes the moment as `$now` (Unix UTC seconds).
@@ -76,9 +79,13 @@ final class Shift {
 		if ( null === $row || null === $location || ! $location['active'] ) {
 			return new WP_Error( 'waitcast_desk_unavailable', __( 'This desk is not available.', 'waitcast' ), array( 'status' => 404 ) );
 		}
+		if ( ! OperatorLocations::allows( $user, (int) $row['location_id'] ) ) {
+			return new WP_Error( 'waitcast_desk_elsewhere', __( 'This desk belongs to a location you do not work at.', 'waitcast' ), array( 'status' => 403 ) );
+		}
 		if ( ! Desks::take( $desk, $user, $now, self::dayStart( $now ) ) ) {
 			return new WP_Error( 'waitcast_desk_taken', __( 'Another operator is at this desk today. Choose another one.', 'waitcast' ), array( 'status' => 409 ) );
 		}
+		Pauses::end( $user, $now );
 		update_user_meta(
 			$user,
 			self::META,
@@ -91,13 +98,20 @@ final class Shift {
 	}
 
 	/**
-	 * Close the operator's desk for a break; it stays theirs.
+	 * Pause: close the operator's desk, which another operator may then take,
+	 * and record why. Refused for a reason the settings do not list, without a
+	 * desk, while a ticket is being served there, or while already paused.
 	 *
-	 * @param int $user The operator.
-	 * @param int $now  The moment.
+	 * @param int    $user   The operator.
+	 * @param int    $now    The moment.
+	 * @param string $reason The reason's id, one of {@see Settings::pauseReasons()}.
 	 * @return array<string, mixed>|WP_Error The desk.
 	 */
-	public static function pause( int $user, int $now ): array|WP_Error {
+	public static function pause( int $user, int $now, string $reason ): array|WP_Error {
+		$label = self::reason( $reason );
+		if ( null === $label ) {
+			return new WP_Error( 'waitcast_pause_reason', __( 'Choose why you are pausing.', 'waitcast' ), array( 'status' => 400 ) );
+		}
 		$current = self::held( $user, $now );
 		if ( $current instanceof WP_Error ) {
 			return $current;
@@ -106,26 +120,47 @@ final class Shift {
 		if ( null !== $busy ) {
 			return $busy;
 		}
+		if ( null !== Pauses::open( $user, self::dayStart( $now ) ) ) {
+			return new WP_Error( 'waitcast_paused', __( 'You are already on a pause.', 'waitcast' ), array( 'status' => 409 ) );
+		}
 		Desks::release( (int) $current['id'], $user );
+		Pauses::start( $user, (int) $current['location_id'], (int) $current['id'], $reason, $label, $now );
 		return Desks::find( (int) $current['id'] ) ?? $current;
 	}
 
 	/**
-	 * Open the operator's desk again after a break.
+	 * End the operator's pause and open their desk again while nobody took
+	 * it; when someone did, the operator has no desk and chooses one.
 	 *
 	 * @param int $user The operator.
 	 * @param int $now  The moment.
-	 * @return array<string, mixed>|WP_Error The desk.
+	 * @return array<string, mixed>|true|WP_Error The desk, true when the
+	 *                                            operator now chooses one.
 	 */
-	public static function resume( int $user, int $now ): array|WP_Error {
-		$current = self::held( $user, $now );
-		if ( $current instanceof WP_Error ) {
-			return $current;
+	public static function resume( int $user, int $now ): array|true|WP_Error {
+		$ended   = Pauses::end( $user, $now );
+		$current = self::desk( $user, $now );
+		if ( null === $current ) {
+			return $ended ? true : self::noDesk();
 		}
 		if ( ! Desks::take( (int) $current['id'], $user, $now, self::dayStart( $now ) ) ) {
-			return self::noDesk();
+			return true;
 		}
 		return Desks::find( (int) $current['id'] ) ?? $current;
+	}
+
+	/**
+	 * A pause reason's text, or null when the settings do not list it.
+	 *
+	 * @param string $reason The reason's id.
+	 */
+	public static function reason( string $reason ): ?string {
+		foreach ( Settings::pauseReasons() as $listed ) {
+			if ( $listed['id'] === $reason ) {
+				return $listed['label'];
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -145,6 +180,7 @@ final class Shift {
 			}
 			Desks::release( (int) $current['id'], $user );
 		}
+		Pauses::end( $user, $now );
 		delete_user_meta( $user, self::META );
 		return true;
 	}

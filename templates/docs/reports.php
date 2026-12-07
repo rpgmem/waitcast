@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 ?>
 <?php
+use WaitCast\Follow\Survey;
 use WaitCast\Reports\Report;
 ?>
 <p><?php esc_html_e( 'WaitCast → Reports counts, per day, location and service, the tickets issued, served, absent and unattended, with the mean wait and the mean service time.', 'waitcast' ); ?></p>
@@ -22,10 +23,23 @@ use WaitCast\Reports\Report;
 	echo esc_html(
 		sprintf(
 			/* translators: %d: the most days a report covers. */
-			__( 'Filter by dates, up to %d days, by location and by service, and group by day, by service or both. A day appears once the daily job closes it, shortly after midnight, so today is never shown.', 'waitcast' ),
+			__( 'Filter by dates, up to %d days, by location and by service, and group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, or the satisfaction scores and comments. A day appears once the daily job closes it, shortly after midnight, so today is never shown.', 'waitcast' ),
 			Report::MAX_DAYS
 		)
 	);
 	?>
 </p>
-<p><?php esc_html_e( 'The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns; the means are in seconds. The figures keep no name, so they stay after the tickets are deleted.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Within target is the share of the tickets issued that were called within their service\'s wait target (set per service under Queues and services, with a default under Settings), so a ticket never called counts against it. The absent rate is the share of the tickets called that were marked absent.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'An operator whose account was deleted keeps their figures under their account number. Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ); ?></p>
+<p>
+	<?php
+	echo esc_html(
+		sprintf(
+			/* translators: %d: how many days a survey comment is kept. */
+			__( 'Satisfaction scores counts the answers to the survey on the follow page, by location, service, desk and operator, with the mean score and the share of each score from 1 (Very bad) to 5 (Very good). Satisfaction comments lists the comments still kept, newest first, with their day, service, desk and score; a comment is deleted after %d days and its score stays. Both read the answers as they are given, so today appears once the period holds it; neither carries a name.', 'waitcast' ),
+			Survey::COMMENT_DAYS
+		)
+	);
+	?>
+</p>
+<p><?php esc_html_e( 'The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns; the means are in seconds and the shares in percent. The figures keep no name, so they stay after the tickets are deleted.', 'waitcast' ); ?></p>

@@ -29,22 +29,27 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 10;
+	public const REVISION = 23;
 
-	public const LOCATIONS   = 'waitcast_locations';
-	public const HOURS       = 'waitcast_location_hours';
-	public const CLOSURES    = 'waitcast_closures';
-	public const QUEUES      = 'waitcast_queues';
-	public const SERVICES    = 'waitcast_services';
-	public const DESKS       = 'waitcast_desks';
-	public const DESK_QUEUES = 'waitcast_desk_queues';
-	public const SEQUENCES   = 'waitcast_sequences';
-	public const TICKETS     = 'waitcast_tickets';
-	public const DAILY_STATS = 'waitcast_daily_stats';
-	public const DEVICES     = 'waitcast_devices';
-	public const PAIRINGS    = 'waitcast_device_pairings';
-	public const CONTENT     = 'waitcast_content_items';
-	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT );
+	public const LOCATIONS      = 'waitcast_locations';
+	public const HOURS          = 'waitcast_location_hours';
+	public const CLOSURES       = 'waitcast_closures';
+	public const QUEUES         = 'waitcast_queues';
+	public const SERVICES       = 'waitcast_services';
+	public const DESKS          = 'waitcast_desks';
+	public const DESK_QUEUES    = 'waitcast_desk_queues';
+	public const SEQUENCES      = 'waitcast_sequences';
+	public const TICKETS        = 'waitcast_tickets';
+	public const DAILY_STATS    = 'waitcast_daily_stats';
+	public const DEVICES        = 'waitcast_devices';
+	public const PAIRINGS       = 'waitcast_device_pairings';
+	public const CONTENT        = 'waitcast_content_items';
+	public const PAUSES         = 'waitcast_pauses';
+	public const HOURLY_STATS   = 'waitcast_hourly_stats';
+	public const OPERATOR_STATS = 'waitcast_operator_stats';
+	public const PAUSE_STATS    = 'waitcast_pause_stats';
+	public const RATINGS        = 'waitcast_ratings';
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -73,16 +78,18 @@ final class Schema {
 	 * @return list<string>
 	 */
 	public static function sql( string $collate ): array {
-		$t = array();
-		foreach ( self::ALL as $table ) {
-			$t[ $table ] = self::table( $table );
-		}
+		$t = array_combine( self::ALL, array_map( array( self::class, 'table' ), self::ALL ) );
 
 		return array(
 			"CREATE TABLE {$t[self::LOCATIONS]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 name varchar(100) NOT NULL DEFAULT '',
 active tinyint(1) NOT NULL DEFAULT 1,
+play_order varchar(10) NOT NULL DEFAULT 'sequential',
+music_order varchar(10) NOT NULL DEFAULT 'sequential',
+latitude varchar(12) NOT NULL DEFAULT '',
+longitude varchar(12) NOT NULL DEFAULT '',
+place varchar(150) NOT NULL DEFAULT '',
 PRIMARY KEY  (id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURS]} (
@@ -123,6 +130,7 @@ prefix_priority varchar(3) NOT NULL DEFAULT 'P',
 position smallint(5) unsigned NOT NULL DEFAULT 0,
 active tinyint(1) NOT NULL DEFAULT 1,
 booking_calendar varchar(61) NOT NULL DEFAULT '',
+wait_target smallint(5) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 KEY location_id (location_id),
 KEY queue_id (queue_id)
@@ -198,7 +206,47 @@ wait_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 wait_count int(10) unsigned NOT NULL DEFAULT 0,
 service_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 service_count int(10) unsigned NOT NULL DEFAULT 0,
+within_target int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id)
+) $collate;",
+			"CREATE TABLE {$t[self::HOURLY_STATS]} (
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+hour tinyint(3) unsigned NOT NULL,
+issued int(10) unsigned NOT NULL DEFAULT 0,
+served int(10) unsigned NOT NULL DEFAULT 0,
+absent int(10) unsigned NOT NULL DEFAULT 0,
+wait_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
+wait_count int(10) unsigned NOT NULL DEFAULT 0,
+within_target int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (day,location_id,service_id,hour)
+) $collate;",
+			"CREATE TABLE {$t[self::OPERATOR_STATS]} (
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+user_id bigint(20) unsigned NOT NULL,
+desk_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+called int(10) unsigned NOT NULL DEFAULT 0,
+served int(10) unsigned NOT NULL DEFAULT 0,
+absent int(10) unsigned NOT NULL DEFAULT 0,
+service_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
+service_count int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (day,location_id,user_id,desk_id,service_id),
+KEY user_id (user_id)
+) $collate;",
+			"CREATE TABLE {$t[self::PAUSE_STATS]} (
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+user_id bigint(20) unsigned NOT NULL,
+desk_id bigint(20) unsigned NOT NULL,
+reason varchar(20) NOT NULL DEFAULT '',
+reason_label varchar(40) NOT NULL DEFAULT '',
+pauses int(10) unsigned NOT NULL DEFAULT 0,
+seconds bigint(20) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (day,location_id,user_id,desk_id,reason),
+KEY user_id (user_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::DEVICES]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -254,11 +302,54 @@ time_to time DEFAULT NULL,
 panels varchar(255) NOT NULL DEFAULT '',
 post_id bigint(20) unsigned DEFAULT NULL,
 post_count tinyint(3) unsigned NOT NULL DEFAULT 0,
+post_offset tinyint(3) unsigned NOT NULL DEFAULT 0,
+post_days smallint(5) unsigned NOT NULL DEFAULT 0,
 post_categories varchar(255) NOT NULL DEFAULT '',
 post_show tinyint(3) unsigned NOT NULL DEFAULT 1,
 card_image bigint(20) unsigned DEFAULT NULL,
+image_fit varchar(7) NOT NULL DEFAULT 'contain',
+caption_title varchar(80) NOT NULL DEFAULT '',
+caption_text varchar(240) NOT NULL DEFAULT '',
+caption_place varchar(6) NOT NULL DEFAULT 'bottom',
+play_when varchar(6) NOT NULL DEFAULT 'always',
+waiting_min tinyint(3) unsigned NOT NULL DEFAULT 0,
+video_sound tinyint(1) unsigned NOT NULL DEFAULT 0,
+countdown_at datetime DEFAULT NULL,
+countdown_show varchar(4) NOT NULL DEFAULT 'd',
+frequency varchar(6) NOT NULL DEFAULT 'normal',
+frequency_every tinyint(3) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::PAUSES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+user_id bigint(20) unsigned NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+desk_id bigint(20) unsigned NOT NULL,
+reason varchar(20) NOT NULL DEFAULT '',
+reason_label varchar(40) NOT NULL DEFAULT '',
+started_at bigint(20) unsigned NOT NULL,
+ended_at bigint(20) unsigned DEFAULT NULL,
+PRIMARY KEY  (id),
+KEY user_open (user_id,ended_at),
+KEY desk_open (desk_id,ended_at),
+KEY started_at (started_at)
+) $collate;",
+			"CREATE TABLE {$t[self::RATINGS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+ticket_id bigint(20) unsigned NOT NULL,
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+desk_id bigint(20) unsigned DEFAULT NULL,
+user_id bigint(20) unsigned DEFAULT NULL,
+score tinyint(3) unsigned NOT NULL,
+comment_encrypted text NOT NULL,
+created_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY ticket_id (ticket_id),
+KEY location_day (location_id,day),
+KEY created_at (created_at)
 ) $collate;",
 		);
 	}

@@ -205,7 +205,7 @@ final class FollowTest extends WP_UnitTestCase {
 			array(
 				'service' => $this->service,
 				'type'    => TicketService::TYPE_GENERAL,
-				'name'    => '',
+				'name'    => 'Rui Lima',
 			)
 		);
 		$response = rest_get_server()->dispatch( $request );

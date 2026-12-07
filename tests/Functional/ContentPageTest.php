@@ -74,6 +74,8 @@ final class ContentPageTest extends WP_UnitTestCase {
 				array(
 					'id'     => $first,
 					'name'   => 'Reception',
+					'order'  => 'sequential',
+					'music'  => 'sequential',
 					'panels' => array(
 						array(
 							'id'    => (int) $claimed['device']['id'],
@@ -84,6 +86,8 @@ final class ContentPageTest extends WP_UnitTestCase {
 				array(
 					'id'     => $second,
 					'name'   => 'Library',
+					'order'  => 'sequential',
+					'music'  => 'sequential',
 					'panels' => array(),
 				),
 			),

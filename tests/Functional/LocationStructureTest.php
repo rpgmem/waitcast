@@ -8,6 +8,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationStructure;
+use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -21,6 +22,7 @@ use WP_UnitTestCase;
  * deletions the models refuse so today's tickets and desks stay whole.
  *
  * @covers \WaitCast\Admin\LocationStructure
+ * @covers \WaitCast\Console\OperatorLocations
  * @covers \WaitCast\Admin\LocationsPage
  * @covers \WaitCast\Model\Queues
  * @covers \WaitCast\Model\Services
@@ -165,6 +167,21 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertSame( $annex, $service['queue_id'] );
 		self::assertSame( 'MA', $service['prefix_general'], 'A prefix is upper-cased before it is checked.' );
 		self::assertFalse( (bool) $service['active'] );
+	}
+
+	public function test_a_service_s_wait_target_saves_and_a_form_without_it_keeps_it(): void {
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'wait_target' => '20' ) ) ) ) );
+		self::assertSame( 20, Services::find( $this->service )['wait_target'] ?? null );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow() ) ) );
+		self::assertSame( 20, Services::find( $this->service )['wait_target'] ?? null, 'A form printed before the column keeps the stored target.' );
+
+		self::assertNull( $this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'wait_target' => '999' ) ) ) ) ) );
+		self::assertSame( 20, Services::find( $this->service )['wait_target'] ?? null );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( '[wait_target]', $html );
+		self::assertStringContainsString( 'value="999"', $html, 'A refused target keeps what was typed.' );
+		self::assertStringContainsString( 'now 15 minutes', $html, 'The tab names the global target 0 follows.' );
 	}
 
 	public function test_a_refused_row_keeps_what_was_typed_and_the_valid_rows_save(): void {
@@ -441,6 +458,32 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertNull( Desks::find( $desk ) );
 	}
 
+	public function test_a_desk_left_for_a_pause_reads_free_with_who_why_and_since_when(): void {
+		$desk     = (int) Desks::insert(
+			array(
+				'location_id' => $this->location,
+				'label'       => 'Desk 1',
+			)
+		);
+		$operator = self::factory()->user->create(
+			array(
+				'role'         => Roles::OPERATOR,
+				'display_name' => 'Ana',
+			)
+		);
+		$now      = time();
+		self::assertIsArray( Shift::choose( $operator, $desk, $now ) );
+		self::assertIsArray( Shift::pause( $operator, $now, 'lunch' ) );
+		$rows = LocationStructure::desks( $this->location, array(), $now );
+		self::assertSame( '', $rows[0]['held_by'] );
+		self::assertSame( array( 'name' => 'Ana', 'label' => 'Lunch', 'since' => $now ), $rows[0]['pause'] );
+		self::assertStringContainsString( 'Ana on a pause: Lunch, since ' . wp_date( (string) get_option( 'time_format' ), $now ), $this->render( LocationsPage::TAB_DESKS ) );
+
+		$colleague = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+		self::assertIsArray( Shift::choose( $colleague, $desk, $now ) );
+		self::assertNull( LocationStructure::desks( $this->location, array(), $now )[0]['pause'], 'A desk taken again shows its new holder alone.' );
+	}
+
 	public function test_the_tabs_print_their_forms_and_escape_names(): void {
 		Services::update( $this->service, array( 'name' => 'Enrol <i>now</i>' ) );
 		$html = $this->render( LocationsPage::TAB_QUEUES );
@@ -456,5 +499,35 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'No desk yet.', $html );
 		self::assertStringContainsString( 'name="waitcast_action" value="add_desk"', $html );
 		self::assertSame( array( $this->service => 'Enrol now' ), LocationStructure::serviceNames( $this->location ), 'The model strips tags on write.' );
+	}
+
+	public function test_the_operators_of_a_location_are_ticked_on_its_desks_tab(): void {
+		$ana    = self::factory()->user->create(
+			array(
+				'role'         => Roles::OPERATOR,
+				'display_name' => 'Ana',
+			)
+		);
+		$reader = self::factory()->user->create( array( 'display_name' => 'Not an operator' ) );
+		$branch = (int) Locations::insert( array( 'name' => 'Branch' ) );
+		update_user_meta( $ana, OperatorLocations::META, array( $branch ) );
+
+		$html = $this->render( LocationsPage::TAB_DESKS );
+		self::assertStringContainsString( 'Operators of this location', $html );
+		self::assertStringContainsString( '<span>Ana</span>', $html );
+		self::assertStringContainsString( 'also at other locations', $html );
+		self::assertStringNotContainsString( 'Not an operator', $html, 'Only accounts that may call tickets are listed.' );
+
+		self::assertStringContainsString( 'done=operators', (string) $this->post( 'save_operators', array( 'operators' => array( (string) $ana, (string) $reader ) ) ) );
+		self::assertSame( array( $branch, $this->location ), OperatorLocations::of( $ana ) );
+		self::assertSame( '', get_user_meta( $reader, OperatorLocations::META, true ), 'An account that may not call tickets is left alone.' );
+
+		$this->post( 'save_operators' );
+		self::assertSame( array( $branch ), OperatorLocations::of( $ana ), 'Unticked here, kept at the branch.' );
+
+		Locations::delete( $branch );
+		self::assertSame( array(), OperatorLocations::of( $ana ), 'A deleted location no longer limits anyone.' );
+		$this->post( 'save_operators' );
+		self::assertSame( '', get_user_meta( $ana, OperatorLocations::META, true ) );
 	}
 }

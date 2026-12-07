@@ -64,6 +64,7 @@ final class Plugin {
 		Queue\DailyJob::register();
 		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
 		register_deactivation_hook( $file, array( Push\DeviceAlert::class, 'unschedule' ) );
+		register_deactivation_hook( $file, array( Panel\Weather::class, 'unschedule' ) );
 
 		// The roles, synced beside the schema, and every capability for a
 		// manage_options holder.
@@ -81,6 +82,8 @@ final class Plugin {
 		// A page that refuses a panel's frame is asked again each day (#52).
 		Content\PagePreview::register();
 		Rest\FollowController::register();
+		Rest\OverviewController::register();
+		Rest\WeatherController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
 		// The console as an app screen, when Site PWA asks (#66).
@@ -88,6 +91,8 @@ final class Plugin {
 		// The app's notices for a ticket tied to an account (#68).
 		Push\Reinforcement::register();
 		Push\DeviceAlert::register();
+		Push\LowScore::register();
+		Panel\Weather::register();
 		Privacy\PersonalData::register();
 		Privacy\Policy::register();
 
@@ -103,6 +108,7 @@ final class Plugin {
 			Admin\Menu::register();
 			Admin\SettingsPage::register();
 			Admin\PanelMessagesForm::register();
+			Admin\EmergencyForm::register();
 			Admin\ReportsPage::register();
 		}
 

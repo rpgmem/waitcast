@@ -382,7 +382,8 @@
 			var session = field( rootEl, 'session' );
 			session.hidden = ! state.session_until;
 			session.textContent = state.session_until ? format( strings.sessionUntil, [ timeOf( state.session_until, config ) ] ) : '';
-			rootEl.querySelector( '[data-wc-action="active"]' ).checked = desk.open;
+			rootEl.querySelector( '[data-wc-action="pause-open"]' ).disabled = !! state.serving;
+			renderReasons();
 
 			var serving = state.serving;
 			var free = rootEl.querySelector( '[data-wc-state="free"]' );
@@ -399,7 +400,6 @@
 				part( 'forward' ).hidden = true;
 				var last = state.last;
 				setText( free, 'last', last ? format( last.absent ? strings.lastAbsent : strings.lastFinished, [ last.code, timeOf( last.finished_at || last.called_at || state.now, config ) ] ) : '' );
-				part( 'paused' ).hidden = desk.open;
 				var next = state.next;
 				part( 'next' ).hidden = ! next;
 				part( 'empty' ).hidden = !! next;
@@ -434,8 +434,34 @@
 			tick();
 		}
 
+		function renderReasons() {
+			var list = part( 'reasons' );
+			list.textContent = '';
+			( state.reasons || [] ).forEach( function ( reason ) {
+				var button = doc.createElement( 'button' );
+				button.type = 'button';
+				button.className = 'wc-btn wc-btn-neutral';
+				button.textContent = reason.label;
+				button.setAttribute( 'data-wc-reason', reason.id );
+				list.appendChild( button );
+			} );
+		}
+
+		function renderPaused() {
+			var pause = state.pause;
+			setText( rootEl, 'pause-reason', pause.label || strings.paused );
+			part( 'pause-taken' ).hidden = pause.back;
+			toggle( 'pause', 'pause-open', false );
+		}
+
 		function render() {
 			if ( ! state ) {
+				return;
+			}
+			if ( state.pause ) {
+				show( 'paused' );
+				renderPaused();
+				tick();
 				return;
 			}
 			if ( ! state.desk ) {
@@ -448,6 +474,13 @@
 		}
 
 		function tick() {
+			if ( state && state.pause ) {
+				var pause = state.pause;
+				var where = pause.desk ? format( strings.pausedDesk, [ pause.desk ] ) : '';
+				var when = pause.since ? format( strings.pausedSince, [ timeOf( pause.since, config ), since( pause.since ) ] ) : '';
+				setText( rootEl, 'pause-since', [ when, where ].filter( Boolean ).join( ' · ' ) );
+				return;
+			}
 			if ( ! state || ! state.desk ) {
 				return;
 			}
@@ -536,6 +569,17 @@
 				toggle( 'issue', 'issue-open', part( 'issue' ).hidden );
 				return Promise.resolve( null );
 			},
+			'pause-open': function () {
+				toggle( 'pause', 'pause-open', part( 'pause' ).hidden );
+				return Promise.resolve( null );
+			},
+			'pause-close': function () {
+				toggle( 'pause', 'pause-open', false );
+				return Promise.resolve( null );
+			},
+			resume: function () {
+				return act( 'POST', '/resume' );
+			},
 			'issue-close': function () {
 				toggle( 'issue', 'issue-open', false );
 				return Promise.resolve( null );
@@ -553,8 +597,12 @@
 		};
 
 		rootEl.addEventListener( 'click', function ( event ) {
-			var target = event.target.closest( '[data-wc-action], [data-wc-desk]' );
+			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason]' );
 			if ( ! target || target.disabled ) {
+				return;
+			}
+			if ( target.hasAttribute( 'data-wc-reason' ) ) {
+				act( 'POST', '/pause', { reason: target.getAttribute( 'data-wc-reason' ) } );
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-desk' ) ) {
@@ -565,10 +613,6 @@
 			if ( action ) {
 				action();
 			}
-		} );
-
-		rootEl.querySelector( '[data-wc-action="active"]' ).addEventListener( 'change', function ( event ) {
-			act( 'POST', event.target.checked ? '/resume' : '/pause' );
 		} );
 
 		part( 'issue' ).addEventListener( 'submit', function ( event ) {

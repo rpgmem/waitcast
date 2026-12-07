@@ -18,7 +18,8 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int}
+ * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
 
@@ -70,23 +71,81 @@ final class Settings {
 	public const REVOKE_IDLE_DEFAULT = 7;
 
 	/**
+	 * The most pause reasons the list holds, and the longest a reason's text
+	 * may be (#202).
+	 */
+	public const PAUSE_REASONS_MAX = 12;
+	public const PAUSE_REASON_MAX  = 40;
+
+	/**
+	 * Bounds and default of the wait target, in minutes: how long a ticket
+	 * may wait for its call and count as within target in the reports
+	 * (#206). A service may name its own.
+	 */
+	public const WAIT_TARGET_MIN     = 1;
+	public const WAIT_TARGET_MAX     = 240;
+	public const WAIT_TARGET_DEFAULT = 15;
+
+	/**
+	 * Bounds and default of the minutes a panel's weather is kept before the
+	 * site asks Open-Meteo again (#225).
+	 */
+	public const WEATHER_MINUTES_MIN     = 10;
+	public const WEATHER_MINUTES_MAX     = 180;
+	public const WEATHER_MINUTES_DEFAULT = 30;
+
+	/**
 	 * The default value of each setting.
 	 *
 	 * @return Values
 	 */
 	public static function defaults(): array {
 		return array(
-			'seen_interval' => self::SEEN_INTERVAL_MIN,
-			'issue_rate'    => self::ISSUE_RATE_DEFAULT,
-			'revoke_idle'   => self::REVOKE_IDLE_DEFAULT,
-			'panel_names'   => false,
-			'call_desk'     => '',
-			'call_alone'    => '',
-			'chime'         => '',
-			'post_image'    => 0,
-			'dark_mode'     => 'off',
-			'logo'          => 0,
-			'logo_source'   => self::LOGO_SITE,
+			'seen_interval'   => self::SEEN_INTERVAL_MIN,
+			'issue_rate'      => self::ISSUE_RATE_DEFAULT,
+			'revoke_idle'     => self::REVOKE_IDLE_DEFAULT,
+			'panel_names'     => false,
+			'call_desk'       => '',
+			'call_alone'      => '',
+			'chime'           => '',
+			'post_image'      => 0,
+			'dark_mode'       => 'off',
+			'logo'            => 0,
+			'logo_source'     => self::LOGO_SITE,
+			'pause_reasons'   => self::defaultPauseReasons(),
+			'wait_target'     => self::WAIT_TARGET_DEFAULT,
+			'survey'          => false,
+			'weather_minutes' => self::WEATHER_MINUTES_DEFAULT,
+		);
+	}
+
+	/**
+	 * The pause reasons a site starts with, in the site's language.
+	 *
+	 * @return list<array{id: string, label: string}>
+	 */
+	public static function defaultPauseReasons(): array {
+		return array(
+			array(
+				'id'    => 'break',
+				'label' => __( 'Break', 'waitcast' ),
+			),
+			array(
+				'id'    => 'lunch',
+				'label' => __( 'Lunch', 'waitcast' ),
+			),
+			array(
+				'id'    => 'meeting',
+				'label' => __( 'Meeting', 'waitcast' ),
+			),
+			array(
+				'id'    => 'training',
+				'label' => __( 'Training', 'waitcast' ),
+			),
+			array(
+				'id'    => 'other',
+				'label' => __( 'Other', 'waitcast' ),
+			),
 		);
 	}
 
@@ -119,18 +178,119 @@ final class Settings {
 	public static function sanitize( array $values ): array {
 		$defaults = self::defaults();
 		return array(
-			'seen_interval' => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
-			'issue_rate'    => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
-			'revoke_idle'   => self::clamp( $values['revoke_idle'] ?? null, self::REVOKE_IDLE_MIN, self::REVOKE_IDLE_MAX, $defaults['revoke_idle'] ),
-			'panel_names'   => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
-			'call_desk'     => Voice::phrase( $values['call_desk'] ?? '' ),
-			'call_alone'    => Voice::phrase( $values['call_alone'] ?? '' ),
-			'chime'         => Voice::local( $values['chime'] ?? '' ),
-			'post_image'    => self::image( $values['post_image'] ?? 0 ),
-			'dark_mode'     => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
-			'logo'          => self::image( $values['logo'] ?? 0 ),
-			'logo_source'   => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
+			'seen_interval'   => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
+			'issue_rate'      => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
+			'revoke_idle'     => self::clamp( $values['revoke_idle'] ?? null, self::REVOKE_IDLE_MIN, self::REVOKE_IDLE_MAX, $defaults['revoke_idle'] ),
+			'panel_names'     => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
+			'call_desk'       => Voice::phrase( $values['call_desk'] ?? '' ),
+			'call_alone'      => Voice::phrase( $values['call_alone'] ?? '' ),
+			'chime'           => Voice::local( $values['chime'] ?? '' ),
+			'post_image'      => self::image( $values['post_image'] ?? 0 ),
+			'dark_mode'       => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
+			'logo'            => self::image( $values['logo'] ?? 0 ),
+			'logo_source'     => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
+			'pause_reasons'   => self::reasons( $values['pause_reasons'] ?? null ) ?? $defaults['pause_reasons'],
+			'wait_target'     => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
+			'survey'          => isset( $values['survey'] ) ? in_array( $values['survey'], array( true, 1, '1', 'on' ), true ) : $defaults['survey'],
+			'weather_minutes' => self::clamp( $values['weather_minutes'] ?? null, self::WEATHER_MINUTES_MIN, self::WEATHER_MINUTES_MAX, $defaults['weather_minutes'] ),
 		);
+	}
+
+	/**
+	 * The pause reasons, in the order the console offers them (#202).
+	 *
+	 * @return list<array{id: string, label: string}>
+	 */
+	public static function pauseReasons(): array {
+		return self::all()['pause_reasons'];
+	}
+
+	/**
+	 * A stored list of pause reasons, or null when nothing in it is usable:
+	 * an entry needs an id of letters and digits and a plain text, an id or
+	 * a text listed twice counts once, and the list stops at
+	 * {@see self::PAUSE_REASONS_MAX}.
+	 *
+	 * @param mixed $value The stored value.
+	 * @return list<array{id: string, label: string}>|null
+	 */
+	public static function reasons( mixed $value ): ?array {
+		if ( ! is_array( $value ) ) {
+			return null;
+		}
+		$reasons = array();
+		$labels  = array();
+		foreach ( $value as $row ) {
+			$id    = is_array( $row ) && is_string( $row['id'] ?? null ) ? $row['id'] : '';
+			$label = is_array( $row ) && is_string( $row['label'] ?? null ) ? self::reasonText( $row['label'] ) : '';
+			if ( 1 !== preg_match( '/^[a-z0-9]{1,20}$/', $id ) || '' === $label || isset( $reasons[ $id ] ) || isset( $labels[ $label ] ) ) {
+				continue;
+			}
+			$reasons[ $id ]   = array(
+				'id'    => $id,
+				'label' => $label,
+			);
+			$labels[ $label ] = true;
+			if ( count( $reasons ) === self::PAUSE_REASONS_MAX ) {
+				break;
+			}
+		}
+		return array() === $reasons ? null : array_values( $reasons );
+	}
+
+	/**
+	 * The pause reasons typed one per line, as a list to store: a line whose
+	 * text a current reason has keeps that reason's id, so its pauses stay
+	 * together in the reports; any other line is a new reason with a new id.
+	 * Blank lines are dropped; null when no line is left.
+	 *
+	 * @param string                                 $text    What was typed.
+	 * @param list<array{id: string, label: string}> $current The reasons stored now.
+	 * @return list<array{id: string, label: string}>|null
+	 */
+	public static function reasonsFromText( string $text, array $current ): ?array {
+		$ids = array();
+		foreach ( $current as $reason ) {
+			$ids[ $reason['label'] ] = $reason['id'];
+		}
+		$rows  = array();
+		$lines = preg_split( '/\R/', $text );
+		foreach ( false === $lines ? array() : $lines as $line ) {
+			$label = self::reasonText( $line );
+			if ( '' === $label ) {
+				continue;
+			}
+			$rows[] = array(
+				'id'    => $ids[ $label ] ?? strtolower( wp_generate_password( 8, false ) ),
+				'label' => $label,
+			);
+		}
+		return self::reasons( $rows );
+	}
+
+	/**
+	 * A reason's text: plain, on one line, at most
+	 * {@see self::PAUSE_REASON_MAX} characters.
+	 *
+	 * @param string $text The text.
+	 */
+	private static function reasonText( string $text ): string {
+		return trim( mb_substr( sanitize_text_field( $text ), 0, self::PAUSE_REASON_MAX ) );
+	}
+
+	/**
+	 * The global wait target, in minutes (#206).
+	 */
+	public static function waitTarget(): int {
+		return self::all()['wait_target'];
+	}
+
+	/**
+	 * Whether the follow page asks for a satisfaction score (#221). Off until
+	 * a manager turns it on.
+	 */
+	public static function survey(): bool {
+		return self::all()['survey'];
 	}
 
 	/**
@@ -159,6 +319,13 @@ final class Settings {
 	 */
 	public static function revokeIdle(): int {
 		return self::all()['revoke_idle'];
+	}
+
+	/**
+	 * Minutes a panel's weather is kept before it is asked again (#225).
+	 */
+	public static function weatherMinutes(): int {
+		return self::all()['weather_minutes'];
 	}
 
 	/**

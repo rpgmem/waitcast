@@ -265,6 +265,20 @@ describe( 'the device page', () => {
 		expect( part( 'app' ).hidden ).toBe( false );
 	} );
 
+	it( 'says why when the site is not on HTTPS, keeps its token and asks again (#219)', async () => {
+		vi.useFakeTimers();
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [
+			() => ( { status: 426, body: { code: 'waitcast_device_insecure', message: 'Turn HTTPS on.' } } ),
+			() => ( { status: 200, body: DEVICE } ),
+		] );
+		await device( fetch ).boot();
+		expect( part( 'boot' ).textContent ).toBe( 'Turn HTTPS on.' );
+		expect( localStorage.getItem( TOKEN_KEY ) ).toBe( 'fake-token-1' );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		expect( part( 'app' ).hidden ).toBe( false );
+	} );
+
 	it( 'reports its health every few minutes until it is revoked', async () => {
 		vi.useFakeTimers();
 		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );

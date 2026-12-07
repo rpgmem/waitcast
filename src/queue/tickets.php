@@ -260,6 +260,35 @@ final class Tickets {
 	}
 
 	/**
+	 * Per queue, the tickets waiting, the priority ones among them and when
+	 * the oldest was issued: the Overview's "now" detail (#213). A queue with
+	 * nobody waiting is absent.
+	 *
+	 * @param int[]  $queues Queue ids.
+	 * @param string $day    The day, `Y-m-d`.
+	 * @phpstan-param list<int> $queues
+	 * @return array<int, array{waiting: int, priority: int, oldest: int}> By queue id.
+	 */
+	public static function queueWaits( array $queues, string $day ): array {
+		global $wpdb;
+		if ( ! $queues ) {
+			return array();
+		}
+		$sql = "SELECT queue_id, COUNT(*) AS waiting, COALESCE(SUM(type = 'priority'), 0) AS priority, MIN(issued_at) AS oldest FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') GROUP BY queue_id';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$rows  = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table(), $day ), $queues ) ), ARRAY_A );
+		$waits = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$waits[ (int) $row['queue_id'] ] = array(
+				'waiting'  => (int) $row['waiting'],
+				'priority' => (int) $row['priority'],
+				'oldest'   => (int) $row['oldest'],
+			);
+		}
+		return $waits;
+	}
+
+	/**
 	 * The tickets waiting in a desk's queues, forwarded ones first, then the
 	 * oldest: the console's list. It is the order of arrival, not a promise of
 	 * the order of call, which also weighs priority.

@@ -18,7 +18,15 @@ const MARKUP = `
 			<p data-wc-follow="estimate" data-about="Estimated wait: about %d min" data-none="There is no estimate yet."></p>
 		</div>
 		<div data-wc-state="called" hidden><p data-wc-follow="counter" data-at="Go to %s" data-none="Go to the service desk"></p></div>
-		<div data-wc-state="done" hidden>Done</div>
+		<div data-wc-state="done" hidden>Done
+			<form data-wc-follow="survey" hidden>
+				<input type="radio" name="score" value="1"><input type="radio" name="score" value="5">
+				<textarea name="comment"></textarea>
+				<p data-wc-follow="survey-error" hidden data-failed="Could not send"></p>
+				<button type="submit">Send</button>
+			</form>
+			<p data-wc-follow="survey-sent" hidden>Thanks</p>
+		</div>
 		<div data-wc-state="closed" hidden>Closed</div>
 	</section>
 	<section data-wc-follow="calling" hidden><ul data-wc-follow="calls"></ul></section>
@@ -74,7 +82,7 @@ describe( 'follow page', () => {
 				return next instanceof Error ? Promise.reject( next ) : Promise.resolve( next );
 			} ),
 		}, extra || {} );
-		return createFollow( { document, window: win, config: { rest: 'https://example.org/wp-json/waitcast/v1/follow', header: 'X-WaitCast-Ticket' } } );
+		return createFollow( { document, window: win, config: { rest: 'https://example.org/wp-json/waitcast/v1/follow', header: 'X-WaitCast-Ticket', rating: 'https://example.org/wp-json/waitcast/v1/follow/rating' } } );
 	}
 
 	beforeEach( () => {
@@ -260,5 +268,76 @@ describe( 'follow page', () => {
 		document.dispatchEvent( new Event( 'visibilitychange' ) );
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'shows the survey only while it is open, and the thank-you once sent', () => {
+		const follow = setup();
+		follow.draw( state( { status: 'done', survey: '' } ) );
+		expect( part( 'survey' ).hidden ).toBe( true );
+		expect( part( 'survey-sent' ).hidden ).toBe( true );
+
+		follow.draw( state( { status: 'done', survey: 'open' } ) );
+		expect( part( 'survey' ).hidden ).toBe( false );
+		expect( part( 'survey-sent' ).hidden ).toBe( true );
+
+		follow.draw( state( { status: 'done', survey: 'sent' } ) );
+		expect( part( 'survey' ).hidden ).toBe( true );
+		expect( part( 'survey-sent' ).hidden ).toBe( false );
+	} );
+
+	it( 'sends the score and the comment with the token, and a redraw does not ask again', async () => {
+		const follow = setup();
+		follow.draw( state( { status: 'done', survey: 'open' } ) );
+		const event = { preventDefault: vi.fn() };
+
+		await follow.rate( event );
+		expect( win.fetch ).not.toHaveBeenCalled();
+
+		part( 'survey' ).querySelector( 'input[value="5"]' ).checked = true;
+		part( 'survey' ).querySelector( 'textarea' ).value = 'Fast';
+		answers.push( reply( 201, { survey: 'sent' } ) );
+		await follow.rate( event );
+
+		expect( event.preventDefault ).toHaveBeenCalled();
+		const [ url, init ] = win.fetch.mock.calls[ 0 ];
+		expect( url ).toBe( 'https://example.org/wp-json/waitcast/v1/follow/rating' );
+		expect( init.method ).toBe( 'POST' );
+		expect( init.credentials ).toBe( 'omit' );
+		expect( init.headers[ 'X-WaitCast-Ticket' ] ).toBe( TOKEN );
+		expect( JSON.parse( init.body ) ).toEqual( { score: 5, comment: 'Fast' } );
+		expect( part( 'survey' ).hidden ).toBe( true );
+		expect( part( 'survey-sent' ).hidden ).toBe( false );
+
+		follow.draw( state( { status: 'done', survey: 'open' } ) );
+		expect( part( 'survey' ).hidden ).toBe( true );
+		expect( part( 'survey-sent' ).hidden ).toBe( false );
+	} );
+
+	it( 'reads a 409 as already sent', async () => {
+		const follow = setup();
+		follow.draw( state( { status: 'done', survey: 'open' } ) );
+		part( 'survey' ).querySelector( 'input[value="1"]' ).checked = true;
+		answers.push( reply( 409, {} ) );
+		await follow.rate( { preventDefault: () => {} } );
+		expect( part( 'survey-sent' ).hidden ).toBe( false );
+	} );
+
+	it( 'says when the answer could not be sent, and lets it be sent again', async () => {
+		const follow = setup();
+		follow.draw( state( { status: 'done', survey: 'open' } ) );
+		part( 'survey' ).querySelector( 'input[value="1"]' ).checked = true;
+		answers.push( reply( 500, {} ), new Error( 'offline' ), reply( 201, { survey: 'sent' } ) );
+
+		await follow.rate( { preventDefault: () => {} } );
+		expect( part( 'survey-error' ).hidden ).toBe( false );
+		expect( part( 'survey-error' ).textContent ).toBe( 'Could not send' );
+		expect( part( 'survey' ).querySelector( 'button' ).disabled ).toBe( false );
+
+		await follow.rate( { preventDefault: () => {} } );
+		expect( part( 'survey-error' ).hidden ).toBe( false );
+
+		await follow.rate( { preventDefault: () => {} } );
+		expect( part( 'survey-error' ).hidden ).toBe( true );
+		expect( part( 'survey-sent' ).hidden ).toBe( false );
 	} );
 } );

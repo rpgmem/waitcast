@@ -213,53 +213,38 @@
 	font-weight: 700;
 }
 
-.wc-console-switch {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
+.wc-console-pause-open {
 	margin-left: auto;
-	font-weight: 600;
-	cursor: pointer;
 }
 
-.wc-console-switch input {
-	position: absolute;
-	opacity: 0;
-	pointer-events: none;
+.wc-console-pause {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-bottom: 16px;
+	padding: 14px;
+	border-radius: 8px;
+	background: var(--wc-c-caution);
+	color: var(--wc-c-caution-ink);
 }
 
-.wc-console-switch-track {
-	position: relative;
-	width: 44px;
-	height: 24px;
-	border-radius: 999px;
-	background: var(--wc-c-line);
-	transition: background-color 0.15s;
+.wc-console-pause p {
+	margin: 0;
 }
 
-.wc-console-switch-track::after {
-	position: absolute;
-	top: 3px;
-	left: 3px;
-	width: 18px;
-	height: 18px;
-	border-radius: 50%;
-	background: var(--wc-c-surface);
-	content: "";
-	transition: transform 0.15s;
+.wc-console-pause .wc-console-label,
+.wc-console-pause .wc-console-muted {
+	color: inherit;
 }
 
-.wc-console-switch input:checked + .wc-console-switch-track {
-	background: var(--wc-c-create);
+.wc-console-reasons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
 }
 
-.wc-console-switch input:checked + .wc-console-switch-track::after {
-	transform: translateX(20px);
-}
-
-.wc-console-switch input:focus-visible + .wc-console-switch-track {
-	outline: 3px solid var(--wc-c-primary);
-	outline-offset: 2px;
+.wc-console-pause > .wc-btn {
+	align-self: flex-start;
 }
 
 /* Body */
@@ -318,10 +303,18 @@
 }
 
 .wc-console-paused {
-	padding: 10px 14px;
-	border-radius: 8px;
-	background: var(--wc-c-caution);
-	color: var(--wc-c-caution-ink);
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.wc-console-paused p {
+	margin: 0;
+}
+
+.wc-console-pause-reason {
+	font-size: 1.4rem;
+	font-weight: 700;
 }
 
 .waitcast-console .wc-console-call {
@@ -575,7 +568,7 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.wc-console-switch {
+	.wc-console-pause-open {
 		margin-left: 0;
 	}
 }

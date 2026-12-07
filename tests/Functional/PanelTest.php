@@ -11,11 +11,14 @@ use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
+use WaitCast\Model\Closures;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
+use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
@@ -247,7 +250,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertNull( $content['previous'] );
 		self::assertSame( array(), $content['next'] );
 		self::assertSame( 0, $content['more'] );
-		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0 ), $content['waiting'] );
+		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0 ), $content['waiting'], 'A content-only panel counts who waits, for the play rules (#189).' );
 	}
 
 	public function test_the_call_leaves_when_nobody_is_served(): void {
@@ -338,6 +341,104 @@ final class PanelTest extends WP_UnitTestCase {
 		$etag = (string) $this->poll( $this->token )->get_headers()['ETag'];
 		Settings::update( array( 'panel_names' => true ) );
 		self::assertSame( 200, $this->poll( $this->token, $etag )->get_status(), 'The global names setting changes the tag.' );
+	}
+
+	public function test_the_board_carries_todays_figures_and_a_mean_only_from_enough_calls(): void {
+		$day  = (string) wp_date( 'Y-m-d' );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( 'served' => 0, 'wait' => null ), $view['figures'] );
+
+		global $wpdb;
+		for ( $i = 0; $i < 3; $i++ ) {
+			$ticket = $this->issue();
+			$wpdb->update( Schema::table( Schema::TICKETS ), array( 'issued_at' => time() - 600 ), array( 'id' => $ticket['id'] ) );
+			self::assertIsArray( TicketService::callNext( $this->desk, $this->operator ) );
+			if ( $i < 2 ) {
+				self::assertNull( Board::figures( $this->location, $day )['wait'], 'Fewer than ' . Estimate::MIN_SAMPLE . ' calls tell no mean.' );
+			}
+			self::assertIsArray( TicketService::finish( (int) $ticket['id'], $this->desk ) );
+		}
+		$figures = Board::view( (array) Devices::find( $this->panel ), $day )['figures'];
+		self::assertSame( 3, $figures['served'] );
+		self::assertSame( 10, $figures['wait'], 'Ten minutes from issue to call.' );
+		self::assertSame( $figures, Board::view( (array) Devices::find( $this->panel ), $day )['figures'] );
+	}
+
+	public function test_a_location_without_hours_is_always_issuing(): void {
+		$view = Board::view( (array) Devices::find( $this->panel ), (string) wp_date( 'Y-m-d' ) );
+		self::assertTrue( $view['issuing'] );
+		self::assertSame( '', $view['opens'] );
+	}
+
+	public function test_a_closed_location_says_so_and_its_tag_follows_the_hours(): void {
+		$now     = time();
+		$today   = (string) wp_date( 'Y-m-d', $now );
+		$weekday = (int) wp_date( 'w', $now );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => $weekday, 'opens' => '00:00', 'closes' => '23:59', 'last_issue' => '23:59' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => ( $weekday + 2 ) % 7, 'opens' => '08:30', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+		$open = $this->poll( $this->token );
+		self::assertTrue( $open->get_data()['issuing'] );
+		$etag = (string) $open->get_headers()['ETag'];
+
+		Closures::insert( array( 'location_id' => $this->location, 'day' => $today ) );
+		$closed = $this->poll( $this->token, $etag );
+		self::assertSame( 200, $closed->get_status(), 'Closing changes the tag with no ticket changing.' );
+		self::assertFalse( $closed->get_data()['issuing'] );
+		$opens = ( new \DateTimeImmutable( $today . ' 08:30:00', wp_timezone() ) )->modify( '+2 days' )->getTimestamp();
+		self::assertSame( wp_date( 'l', $opens ) . ' at ' . wp_date( (string) get_option( 'time_format' ), $opens ), $closed->get_data()['opens'] );
+	}
+
+	public function test_the_next_opening_reads_today_tomorrow_or_a_weekday(): void {
+		$monday = (int) strtotime( '2026-12-07 07:00:00 UTC' );
+		$time   = static fn( string $at ): string => (string) wp_date( (string) get_option( 'time_format' ), (int) strtotime( $at ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 2, 'opens' => '09:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+
+		self::assertSame( array( 'issuing' => false, 'opens' => 'at ' . $time( '2026-12-07 08:00:00 UTC' ), 'phase' => 'before' ), Board::hours( $this->location, $monday ) );
+		self::assertSame( 'tomorrow at ' . $time( '2026-12-08 09:00:00 UTC' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS )['opens'] );
+		self::assertTrue( Board::hours( $this->location, $monday + 2 * HOUR_IN_SECONDS )['issuing'] );
+
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-08' ) );
+		self::assertSame( 'Monday at ' . $time( '2026-12-14 08:00:00 UTC' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS )['opens'] );
+
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-14' ) );
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-15' ) );
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-21' ) );
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-22' ) );
+		self::assertSame( array( 'issuing' => false, 'opens' => '', 'phase' => 'closed' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS + 7 * DAY_IN_SECONDS ), 'No opening in the look-ahead leaves it empty.' );
+	}
+
+	public function test_the_phase_marks_the_hour_before_and_the_hour_after(): void {
+		$at = static fn( string $when ): int => ( new \DateTimeImmutable( $when, wp_timezone() ) )->getTimestamp();
+		// Monday 08:00 to a last issue at 16:00; Tuesday from 09:00.
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 2, 'opens' => '09:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-07 06:59:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-07 07:00:00' ) ), 'An hour before the opening is before.' );
+		self::assertSame( OpeningHours::PHASE_OPEN, OpeningHours::phase( $this->location, $at( '2026-12-07 08:00:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 16:00:00' ) ), 'After starts at the last issue, as the closed call card does.' );
+		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 16:59:59' ) ) );
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-07 17:00:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-08 08:30:00' ) ) );
+
+		// Windows that meet: before wins.
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 3, 'opens' => '08:00', 'closes' => '23:00', 'last_issue' => '22:30' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 4, 'opens' => '00:00', 'closes' => '12:00', 'last_issue' => '11:00' ) );
+		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-09 23:10:00' ) ), 'Before wins when the windows meet.' );
+
+		// A closed day has no hour after.
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-14' ) );
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-14 16:30:00' ) ) );
+	}
+
+	public function test_a_content_only_panel_still_counts_who_waits(): void {
+		self::assertIsArray( Config::save( $this->panel, array( 'layout' => Config::LAYOUT_CONTENT_ONLY ) ) );
+		$this->issue();
+		$view = Board::view( Devices::find( $this->panel ) ?? array(), (string) wp_date( 'Y-m-d' ) );
+		self::assertSame( 1, $view['waiting']['total'] );
+		self::assertNull( $view['current'] );
+		self::assertSame( OpeningHours::PHASE_OPEN, $view['phase'] );
 	}
 
 	public function test_the_route_refuses_anything_but_a_paired_panel(): void {

@@ -54,6 +54,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 		<span><?php esc_html_e( 'Devices', 'waitcast' ); ?></span>
 	</h2>
 
+	<?php require __DIR__ . '/partials/insecure.php'; ?>
 	<?php require __DIR__ . '/partials/notices.php'; ?>
 
 	<div class="wc-admin-layout">

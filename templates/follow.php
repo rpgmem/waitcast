@@ -11,6 +11,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Follow\Survey;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -71,6 +72,27 @@ wp_styles()->do_items();
 
 		<div class="wc-follow-state" data-wc-state="done" hidden>
 			<p><?php esc_html_e( 'Your service is finished. Thank you.', 'waitcast' ); ?></p>
+
+			<form class="wc-follow-survey" data-wc-follow="survey" hidden>
+				<fieldset class="wc-follow-scores">
+					<legend><?php esc_html_e( 'How was your service?', 'waitcast' ); ?></legend>
+					<?php foreach ( Survey::labels() as $waitcast_score => $waitcast_label ) : ?>
+						<label class="wc-follow-score">
+							<input type="radio" name="score" value="<?php echo esc_attr( (string) $waitcast_score ); ?>" required>
+							<span class="wc-follow-score-number"><?php echo esc_html( (string) $waitcast_score ); ?></span>
+							<span class="wc-follow-score-label"><?php echo esc_html( $waitcast_label ); ?></span>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+				<label class="wc-follow-comment-label" for="waitcast-survey-comment"><?php esc_html_e( 'Anything to add? (optional)', 'waitcast' ); ?></label>
+				<textarea id="waitcast-survey-comment" name="comment" rows="3" maxlength="<?php echo esc_attr( (string) Survey::COMMENT_MAX ); ?>"></textarea>
+				<p class="wc-follow-muted"><?php esc_html_e( 'Your answer is anonymous. Please do not write names or personal details.', 'waitcast' ); ?></p>
+				<p class="wc-follow-error" data-wc-follow="survey-error" role="alert" hidden
+					data-failed="<?php esc_attr_e( 'Your answer could not be sent. Try again.', 'waitcast' ); ?>"></p>
+				<button type="submit" class="wc-follow-send"><?php esc_html_e( 'Send', 'waitcast' ); ?></button>
+			</form>
+
+			<p class="wc-follow-thanks" data-wc-follow="survey-sent" hidden><?php esc_html_e( 'Thank you for your answer.', 'waitcast' ); ?></p>
 		</div>
 
 		<div class="wc-follow-state" data-wc-state="closed" hidden>

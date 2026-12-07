@@ -17,6 +17,7 @@ use WaitCast\Content\PagePreview;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -38,7 +39,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_categories', 'post_show', 'card_image' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -88,6 +89,26 @@ final class ContentController {
 						'type'     => 'array',
 						'items'    => array( 'type' => 'integer' ),
 						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/play-order',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'playOrder' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'location_id' => $location,
+					'play_order'  => array(
+						'type' => 'string',
+						'enum' => Locations::ORDERS,
+					),
+					'music_order' => array(
+						'type' => 'string',
+						'enum' => Locations::ORDERS,
 					),
 				),
 			)
@@ -346,6 +367,35 @@ final class ContentController {
 	}
 
 	/**
+	 * Set how a location's screen list (#192) and music list (#194) play;
+	 * the request names one or both.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function playOrder( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$location = (int) $request['location_id'];
+		$found    = Locations::find( $location );
+		if ( null === $found ) {
+			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$changes = array();
+		foreach ( array( 'play_order', 'music_order' ) as $key ) {
+			if ( null !== $request[ $key ] ) {
+				$changes[ $key ] = (string) $request[ $key ];
+			}
+		}
+		if ( array() === $changes ) {
+			return new WP_Error( 'waitcast_invalid', __( 'Choose a play order.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		$done = Locations::update( $location, $changes );
+		if ( $done instanceof WP_Error ) {
+			return DevicesController::badRequest( $done );
+		}
+		return DevicesController::private( array_merge( array_intersect_key( $found, array_flip( array( 'play_order', 'music_order' ) ) ), $changes ) );
+	}
+
+	/**
 	 * A panel's manifest for today, or 304 when it did not change.
 	 *
 	 * @param WP_REST_Request $request The request.
@@ -389,7 +439,7 @@ final class ContentController {
 			);
 		}
 		return $item + array(
-			'title'          => ContentItems::KIND_POST === $item['kind'] ? self::postsTitle( $item ) : ( $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'] ),
+			'title'          => self::title( $item, $attachment ),
 			'mime'           => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
 			'bytes'          => $attachment > 0 ? Media::bytes( $attachment ) : 0,
 			'seconds'        => Media::seconds( $item ),
@@ -403,6 +453,34 @@ final class ContentController {
 	}
 
 	/**
+	 * What the manager's list calls an item: a posts item by its posts, a
+	 * file by its title, with an image's caption title after it so one
+	 * background reused with different text tells its rows apart (#176),
+	 * a link card or a countdown by its title (#180, #196), today's figures by theirs or by
+	 * the kind (#186), and a page by its address.
+	 *
+	 * @param array<string, mixed> $item       The item.
+	 * @param int                  $attachment Its attachment, 0 for none.
+	 */
+	private static function title( array $item, int $attachment ): string {
+		if ( ContentItems::KIND_POST === $item['kind'] ) {
+			return self::postsTitle( $item );
+		}
+		if ( in_array( $item['kind'], array( ContentItems::KIND_LINK, ContentItems::KIND_COUNTDOWN ), true ) ) {
+			return (string) $item['caption_title'];
+		}
+		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
+			return '' === $item['caption_title'] ? __( 'Today\'s figures', 'waitcast' ) : (string) $item['caption_title'];
+		}
+		if ( $attachment < 1 ) {
+			return (string) $item['url'];
+		}
+		$title   = get_the_title( $attachment );
+		$caption = (string) ( $item['caption_title'] ?? '' );
+		return '' === $caption ? $title : $title . ' — ' . $caption;
+	}
+
+	/**
 	 * What the manager's list calls a posts item: its post's title, or the
 	 * latest posts it plays (#100).
 	 *
@@ -412,9 +490,21 @@ final class ContentController {
 		if ( null !== $item['post_id'] ) {
 			return html_entity_decode( get_the_title( (int) $item['post_id'] ), ENT_QUOTES, 'UTF-8' );
 		}
-		$count = (int) $item['post_count'];
-		/* translators: %d: how many of the latest posts play. */
-		return sprintf( _n( 'The latest %d post', 'The latest %d posts', $count, 'waitcast' ), $count );
+		$count  = (int) $item['post_count'];
+		$offset = (int) ( $item['post_offset'] ?? 0 );
+		$days   = (int) ( $item['post_days'] ?? 0 );
+		if ( $offset > 0 ) {
+			/* translators: 1: how many posts play, 2: how many of the newest are skipped. */
+			$title = sprintf( _n( 'The latest %1$d post, after the %2$d newest', 'The latest %1$d posts, after the %2$d newest', $count, 'waitcast' ), $count, $offset );
+		} else {
+			/* translators: %d: how many of the latest posts play. */
+			$title = sprintf( _n( 'The latest %d post', 'The latest %d posts', $count, 'waitcast' ), $count );
+		}
+		if ( $days < 1 ) {
+			return $title;
+		}
+		/* translators: 1: the latest posts the item plays, 2: how many days back they may be published. */
+		return sprintf( _n( '%1$s, of the last %2$d day', '%1$s, of the last %2$d days', $days, 'waitcast' ), $title, $days );
 	}
 
 	/**

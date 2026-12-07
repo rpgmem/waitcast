@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Content;
 
 use WaitCast\Model\ContentItems;
+use WaitCast\Model\Locations;
 
 /**
  * A panel's content manifest (#32): the items of its location that play on a
@@ -24,14 +25,18 @@ use WaitCast\Model\ContentItems;
  * its versions in `sources` (#98), and its `url` and `bytes` are the largest
  * of them, so the total is what a panel could download at most. A posts
  * item is one entry per post, of kind `post`, with its `post` id and the
- * `card` it draws ({@see Posts}).
+ * `card` it draws ({@see Posts}). An image also carries its `fit` and, when
+ * it has text, its `caption` (#176); neither enters the file's version. A
+ * link card (#180) plays as a card entry too, like a refused page's. A
+ * video says whether it plays its `sound` (#188).
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string}
- * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
+ * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
 
@@ -71,14 +76,72 @@ final class Schedule {
 				$visual[] = $entry;
 			}
 		}
+		$location = Locations::find( (int) $device['location_id'] );
 		return array(
-			'day'        => $day,
-			'items'      => $visual,
-			'music'      => $music,
-			'bytes'      => $bytes,
-			'limit'      => self::LIMIT_BYTES,
-			'over_limit' => $bytes > self::LIMIT_BYTES,
+			'day'         => $day,
+			// How the screen list (#192) and the music list (#194) play.
+			'order'       => self::order( $location['play_order'] ?? null ),
+			'music_order' => self::order( $location['music_order'] ?? null ),
+			'items'       => $visual,
+			'music'       => $music,
+			'bytes'       => $bytes,
+			'limit'       => self::LIMIT_BYTES,
+			'over_limit'  => $bytes > self::LIMIT_BYTES,
 		);
+	}
+
+	/**
+	 * A countdown as the panel draws it (#196): the moment it counts to as a
+	 * Unix instant, read in the site's timezone, so the panel counts on its
+	 * own clock; null once that moment has passed or when it cannot be read.
+	 *
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window Its time window.
+	 * @phpstan-param Window $window
+	 * @phpstan-param Item $item
+	 * @return Entry|null
+	 */
+	private static function countdown( array $item, array $window ): ?array {
+		$at = date_create_immutable_from_format( 'Y-m-d H:i:s', (string) $item['countdown_at'], wp_timezone() );
+		if ( false === $at || $at->getTimestamp() <= time() ) {
+			return null;
+		}
+		// Its background, downloaded like any picture and drawn under the count.
+		$sources = array();
+		$chosen  = (int) $item['card_image'];
+		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
+			$sources = Media::sources( $chosen );
+		}
+		$largest = end( $sources );
+		$entry   = array(
+			'id'        => $item['id'],
+			'kind'      => $item['kind'],
+			'url'       => false === $largest ? '' : $largest['url'],
+			'title'     => $item['caption_title'],
+			'bytes'     => false === $largest ? 0 : $largest['bytes'],
+			'version'   => substr( md5( 'countdown|' . $item['countdown_at'] . '|' . $item['countdown_show'] . '|' . $item['caption_title'] . '|' . $item['caption_text'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
+			'seconds'   => Media::seconds( $item ),
+			'reload'    => 0,
+			'same'      => false,
+			'countdown' => array(
+				'target' => $at->getTimestamp(),
+				'show'   => $item['countdown_show'],
+				'text'   => $item['caption_text'],
+			),
+		) + $window;
+		if ( array() !== $sources ) {
+			$entry['sources'] = $sources;
+		}
+		return $entry;
+	}
+
+	/**
+	 * A stored play order as the panel reads it: random, else sequential.
+	 *
+	 * @param mixed $stored The column's value.
+	 */
+	private static function order( mixed $stored ): string {
+		return Locations::ORDER_RANDOM === $stored ? Locations::ORDER_RANDOM : Locations::ORDER_SEQUENTIAL;
 	}
 
 	/**
@@ -106,16 +169,24 @@ final class Schedule {
 	}
 
 	/**
-	 * An item's time window as the device reads it, `HH:MM` or null.
+	 * An item's time window as the device reads it, `HH:MM` or null, and
+	 * its play rule (#189): `when` and the `waiting` count `busy` needs, and
+	 * its frequency (#198), which the player reads on the screen list only.
 	 *
 	 * @param array<string, mixed> $item The item.
 	 * @phpstan-param Item $item
-	 * @return array{from: string|null, to: string|null}
+	 * @return Window
 	 */
 	private static function window( array $item ): array {
 		return array(
-			'from' => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
-			'to'   => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
+			'from'      => null === $item['time_from'] ? null : substr( $item['time_from'], 0, 5 ),
+			'to'        => null === $item['time_to'] ? null : substr( $item['time_to'], 0, 5 ),
+			'when'      => $item['play_when'],
+			'waiting'   => $item['waiting_min'],
+			'frequency' => array(
+				'mode'  => $item['frequency'],
+				'every' => $item['frequency_every'],
+			),
 		);
 	}
 
@@ -129,6 +200,27 @@ final class Schedule {
 	 */
 	private static function entry( array $item, string $day ): ?array {
 		$window = self::window( $item );
+		if ( ContentItems::KIND_LINK === $item['kind'] ) {
+			return self::link( $item, $window );
+		}
+		if ( ContentItems::KIND_COUNTDOWN === $item['kind'] ) {
+			return self::countdown( $item, $window );
+		}
+		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
+			// The numbers are the board's, live (#186): the entry holds only
+			// what the card says above them.
+			return array(
+				'id'      => $item['id'],
+				'kind'    => $item['kind'],
+				'url'     => '',
+				'title'   => $item['caption_title'],
+				'bytes'   => 0,
+				'version' => substr( md5( 'figures|' . $item['caption_title'] ), 0, 12 ),
+				'seconds' => Media::seconds( $item ),
+				'reload'  => 0,
+				'same'    => false,
+			) + $window;
+		}
 		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
 			$preview = PagePreview::get( $item['id'], $item['url'] );
 			if ( null !== $preview && true === $preview['refused'] && '' !== $preview['embed'] ) {
@@ -200,6 +292,18 @@ final class Schedule {
 		) + $window;
 		if ( null !== $sources ) {
 			$entry['sources'] = $sources;
+			$entry['fit']     = $item['image_fit'];
+			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
+				$entry['caption'] = array(
+					'title' => $item['caption_title'],
+					'text'  => $item['caption_text'],
+					'place' => $item['caption_place'],
+				);
+			}
+		}
+		if ( ContentItems::KIND_VIDEO === $item['kind'] ) {
+			// Its sound plays, and the music waits for it (#188).
+			$entry['sound'] = 1 === (int) $item['video_sound'];
 		}
 		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
 			// What the playlist may add to the name, as the panel chooses (#121).
@@ -216,9 +320,10 @@ final class Schedule {
 	 * to this site (else the default post image) and a QR of the page, played
 	 * the way a post plays (#52).
 	 *
-	 * @param array<string, mixed>                      $item    The item.
-	 * @param array<string, mixed>                      $preview The page's preview.
-	 * @param array{from: string|null, to: string|null} $window  The item's time window.
+	 * @param array<string, mixed> $item    The item.
+	 * @param array<string, mixed> $preview The page's preview.
+	 * @param array<string, mixed> $window  The item's time window.
+	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @phpstan-param Preview $preview
 	 * @return Entry
@@ -245,6 +350,52 @@ final class Schedule {
 			'bytes'   => false === $largest ? 0 : $largest['bytes'],
 			// The card's text and picture, so a page that changed them is
 			// shown anew.
+			'version' => substr( md5( $item['url'] . '|' . $card['title'] . '|' . (string) $card['excerpt'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
+			'seconds' => Media::seconds( $item ),
+			'reload'  => 0,
+			'same'    => false,
+			'card'    => $card,
+		) + $window;
+		if ( array() !== $sources ) {
+			$entry['sources'] = $sources;
+		}
+		return $entry;
+	}
+
+	/**
+	 * A link card (#180): the manager's title and text, the address's QR and
+	 * the picture chosen for it, or none, which the panel draws as a card of
+	 * text alone.
+	 *
+	 * @param array<string, mixed> $item   The item.
+	 * @param array<string, mixed> $window The item's time window.
+	 * @phpstan-param Window $window
+	 * @phpstan-param Item $item
+	 * @return Entry
+	 */
+	private static function link( array $item, array $window ): array {
+		$sources = array();
+		$chosen  = (int) $item['card_image'];
+		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
+			$sources = Media::sources( $chosen );
+		}
+		$largest = end( $sources );
+		$card    = array(
+			'title'    => $item['caption_title'],
+			'excerpt'  => '' === $item['caption_text'] ? null : $item['caption_text'],
+			'date'     => null,
+			'category' => null,
+			'link'     => $item['url'],
+			'address'  => Posts::address( $item['url'] ),
+		);
+		$entry   = array(
+			'id'      => $item['id'],
+			'post'    => 0,
+			'kind'    => ContentItems::KIND_POST,
+			'url'     => false === $largest ? '' : $largest['url'],
+			'title'   => $card['title'],
+			'bytes'   => false === $largest ? 0 : $largest['bytes'],
+			// The card's text and picture, so an edited card is shown anew.
 			'version' => substr( md5( $item['url'] . '|' . $card['title'] . '|' . (string) $card['excerpt'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
 			'seconds' => Media::seconds( $item ),
 			'reload'  => 0,

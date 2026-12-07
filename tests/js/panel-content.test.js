@@ -9,6 +9,10 @@ const {
 	createContent,
 	keyOf,
 	inWindow,
+	byRule,
+	draw,
+	plan,
+	countdownParts,
 	pick,
 	fit,
 	files,
@@ -131,7 +135,7 @@ function setup( options ) {
 	const env = win( caches );
 	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ) };
 	const fetch = vi.fn( opts.fetch || ( async () => ( { ok: true } ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -269,7 +273,7 @@ const POST_TEMPLATE = '<template data-waitcast-post><article class="wc-post">'
 	+ '<div class="wc-post-image" data-wc-post="image"></div><div class="wc-post-body">'
 	+ '<p class="wc-post-meta" data-wc-post="meta"><span data-wc-post="category"></span><span data-wc-post="date"></span></p>'
 	+ '<h2 data-wc-post="title"></h2><p data-wc-post="excerpt"></p>'
-	+ '<div><div data-wc-post="qr"></div><div><strong>Read on your phone</strong><span data-wc-post="address"></span></div>'
+	+ '<div><div data-wc-post="qr"></div><div><strong>Open on your phone</strong><span data-wc-post="address"></span></div>'
 	+ '<ol data-wc-post="dots"></ol></div></div></article></template>';
 
 function postEntry( id, post, card, extra ) {
@@ -395,6 +399,44 @@ describe( 'a post\'s card', () => {
 		expect( card.classList.contains( 'is-text' ) ).toBe( false );
 		expect( card.querySelector( '[data-wc-post="image"] img' ).src ).toMatch( /^blob:wc-/ );
 		content.stop();
+	} );
+
+	it( 'lays an image\'s text over it as text, fills the screen when asked, and lifts it above the dots (#176)', async () => {
+		const items = [
+			entry( 1, 'image', { fit: 'cover', caption: { title: '<b>Enrolment</b>', text: 'Until Friday.', place: 'top' } } ),
+			entry( 2, 'image', { caption: { title: '', text: 'Closed on Monday.', place: 'nowhere' } } ),
+			entry( 3, 'image', { caption: { title: '', text: '', place: 'top' } } ),
+		];
+		const { content, media } = setup( { caches: false, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img' ).className ).toBe( 'wc-panel-image is-cover' );
+		const box = media.querySelector( '.wc-panel-caption' );
+		expect( box.className ).toBe( 'wc-panel-caption is-top' );
+		expect( box.querySelector( '.wc-panel-caption-title' ).textContent ).toBe( '<b>Enrolment</b>' );
+		expect( box.querySelector( 'b' ) ).toBe( null );
+		expect( box.querySelector( '.wc-panel-caption-text' ).textContent ).toBe( 'Until Friday.' );
+		expect( media.classList.contains( 'has-dots' ) ).toBe( true );
+		expect( box.nextElementSibling.className ).toBe( 'wc-content-dots' );
+
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( 'img' ).className ).toBe( 'wc-panel-image' );
+		const second = media.querySelector( '.wc-panel-caption' );
+		expect( second.className ).toBe( 'wc-panel-caption is-bottom' );
+		expect( second.querySelector( '.wc-panel-caption-title' ) ).toBe( null );
+
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( '.wc-panel-caption' ) ).toBe( null );
+		content.stop();
+
+		// Another panel, so the first one's kept list does not play first.
+		window.localStorage.clear();
+		const alone = setup( { caches: false, request: () => answer( manifest( { items: [ items[ 0 ] ], music: [] } ), 200, '"e1"' ) } );
+		await alone.content.start();
+		await flush();
+		expect( alone.media.querySelector( '.wc-panel-caption' ) ).not.toBe( null );
+		expect( alone.media.classList.contains( 'has-dots' ) ).toBe( false );
+		alone.content.stop();
 	} );
 
 	it( 'keeps clear of the head and the band in layout C, and of nothing elsewhere', async () => {
@@ -914,5 +956,558 @@ describe( 'wiring', () => {
 		expect( audio.paused ).toBe( true );
 		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: null } ) );
 		expect( audio.paused ).toBe( false );
+
+		// An emergency (#215) holds it too, through a message that leaves.
+		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: { id: 'e1' } } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: { id: 'm2' } } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: null } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: null } ) );
+		expect( audio.paused ).toBe( false );
+	} );
+} );
+
+const FIGURES_TEMPLATE = '<template data-waitcast-figures><article class="wc-figures">'
+	+ '<h2 data-wc-figures="title">Today at this reception</h2>'
+	+ '<div><strong data-wc-figures="served"></strong><span>tickets served</span></div>'
+	+ '<div data-wc-figures="wait-block"><small>about</small> <strong data-wc-figures="wait"></strong> <small>min</small></div>'
+	+ '</article></template>';
+
+describe( 'today\'s figures (#186)', () => {
+	beforeEach( () => {
+		document.body.innerHTML = FIGURES_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	const figures = ( extra ) => entry( 5, 'figures', Object.assign( { url: '', bytes: 0, seconds: 15, title: '' }, extra || {} ) );
+
+	it( 'waits for the board\'s numbers, then draws them live and keeps the default title', async () => {
+		const { content, media, fetch } = setup( { request: () => answer( manifest( { items: [ figures() ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		expect( media.querySelector( '.wc-figures' ) ).toBe( null );
+
+		content.figures( { served: 0, wait: null } );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		expect( media.querySelector( '.wc-figures' ) ).toBe( null );
+
+		content.figures( { served: 4, wait: null } );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		const card = media.querySelector( '.wc-figures' );
+		expect( card ).not.toBe( null );
+		expect( card.querySelector( '[data-wc-figures="title"]' ).textContent ).toBe( 'Today at this reception' );
+		expect( card.querySelector( '[data-wc-figures="served"]' ).textContent ).toBe( '4' );
+		expect( card.querySelector( '[data-wc-figures="wait-block"]' ).hidden ).toBe( true );
+
+		content.figures( { served: 5, wait: 7 } );
+		expect( card.querySelector( '[data-wc-figures="served"]' ).textContent ).toBe( '5' );
+		expect( card.querySelector( '[data-wc-figures="wait"]' ).textContent ).toBe( '7' );
+		expect( card.querySelector( '[data-wc-figures="wait-block"]' ).hidden ).toBe( false );
+		expect( content.state().figures ).toEqual( { served: 5, wait: 7 } );
+		content.stop();
+	} );
+
+	it( 'takes its own title, and is skipped offline or without a template', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ figures( { title: 'Our day' } ) ], music: [] } ), 200, '"e1"' ) } );
+		content.figures( { served: 2, wait: 3 } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '[data-wc-figures="title"]' ).textContent ).toBe( 'Our day' );
+
+		content.offline( true );
+		await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		expect( media.querySelector( '.wc-figures' ) ).toBe( null );
+		content.offline( false );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		expect( media.querySelector( '.wc-figures' ) ).not.toBe( null );
+
+		content.figures( null );
+		expect( content.state().figures ).toBe( null );
+		content.stop();
+
+		document.body.innerHTML = '';
+		const bare = setup( { request: () => answer( manifest( { items: [ figures(), entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		bare.content.figures( { served: 2, wait: null } );
+		await bare.content.start();
+		await flush();
+		await flush();
+		expect( bare.media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		bare.content.stop();
+	} );
+
+	it( 'leaves the figures out of the files', () => {
+		expect( files( manifest( { items: [ figures() ], music: [] } ) ) ).toEqual( [] );
+	} );
+} );
+
+describe( 'the play rule (#189)', () => {
+	const rule = ( id, when, waiting ) => entry( id, 'image', { when, waiting: waiting || 0 } );
+	const ids = ( list ) => list.map( ( item ) => item.id );
+	const all = [
+		rule( 1, 'always' ),
+		rule( 2, 'open' ),
+		rule( 3, 'empty' ),
+		rule( 4, 'busy', 3 ),
+		rule( 5, 'before' ),
+		rule( 6, 'after' ),
+		rule( 7, 'closed' ),
+	];
+
+	it( 'adds up the rules during the hours, the queue ones by the count', () => {
+		expect( ids( byRule( all, { phase: 'open', waiting: 0 }, false ) ) ).toEqual( [ 1, 2, 3 ] );
+		expect( ids( byRule( all, { phase: 'open', waiting: 2 }, false ) ) ).toEqual( [ 1, 2 ] );
+		expect( ids( byRule( all, { phase: 'open', waiting: 3 }, false ) ) ).toEqual( [ 1, 2, 4 ] );
+		expect( ids( byRule( all, { phase: 'open', waiting: 0 }, true ) ) ).toEqual( [ 1, 2 ], 'Offline, the count is stale.' );
+	} );
+
+	it( 'lets the most specific rule win outside the hours', () => {
+		expect( ids( byRule( all, { phase: 'before', waiting: 0 }, false ) ) ).toEqual( [ 5 ] );
+		expect( ids( byRule( all, { phase: 'after', waiting: 0 }, false ) ) ).toEqual( [ 6 ] );
+		expect( ids( byRule( all, { phase: 'closed', waiting: 0 }, false ) ) ).toEqual( [ 7 ] );
+		const general = all.filter( ( item ) => 'before' !== item.when && 'after' !== item.when );
+		expect( ids( byRule( general, { phase: 'before', waiting: 0 }, false ) ) ).toEqual( [ 7 ] );
+		const plain = [ rule( 1, 'always' ), rule( 2, 'open' ), rule( 9 ) ];
+		expect( ids( byRule( plain, { phase: 'after', waiting: 0 }, true ) ) ).toEqual( [ 1, 9 ], 'With nothing specific, always plays; no rule is always.' );
+		expect( byRule( [ rule( 2, 'open' ) ], { phase: 'closed', waiting: 0 }, false ) ).toEqual( [] );
+	} );
+
+	it( 'plays only what always plays before the first board', () => {
+		expect( ids( byRule( all, null, false ) ) ).toEqual( [ 1 ] );
+		expect( ids( byRule( all, { phase: 'unknown' }, false ) ) ).toEqual( [ 1 ] );
+	} );
+
+	it( 'applies the rule when the next item or track is picked, never in the middle of one', async () => {
+		const { content, media, playlist } = setup( {
+			request: () => answer( manifest( {
+				items: [ entry( 1, 'image', { when: 'open' } ), entry( 2, 'image', { when: 'closed' } ) ],
+				music: [ entry( 4, 'music', { when: 'open' } ), entry( 5, 'music', { when: 'closed' } ) ],
+			} ) ),
+		} );
+		content.status( { phase: 'open', waiting: 1 } );
+		await content.start();
+		await flush();
+		expect( content.state().shown.id ).toBe( 1 );
+		expect( playlist.textContent ).toBe( 'Item 4' );
+
+		content.status( { phase: 'closed', waiting: 0 } );
+		expect( content.state().shown.id ).toBe( 1, 'What shows keeps its time.' );
+		expect( content.state().status ).toEqual( { phase: 'closed', waiting: 0 } );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( content.state().shown.id ).toBe( 2 );
+		FakeAudio.last.emit( 'ended' );
+		await flush();
+		expect( playlist.textContent ).toBe( 'Item 5' );
+
+		content.status( null );
+		expect( content.state().status ).toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.hidden ).toBe( true, 'Before a board, only always plays.' );
+		content.stop();
+	} );
+
+	it( 'follows the panel\'s status event, kept for a player made after it', async () => {
+		window.Audio = FakeAudio;
+		window.waitcastPanel = { timezone: 'America/Sao_Paulo' };
+		window.fetch = vi.fn( async () => ( { ok: true } ) );
+		const items = [ entry( 1, 'image', { when: 'closed', url: '', bytes: 0 } ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30, when: 'closed' } ) ];
+		window.WaitCast = {
+			device: {
+				device: () => null,
+				request: vi.fn( () => answer( manifest( { items: [ items[ 1 ] ], music: [] } ), 200, '"s"' ) ),
+			},
+		};
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: { phase: 'closed', waiting: 0 } } ) );
+		const media = document.createElement( 'div' );
+		document.dispatchEvent( new CustomEvent( 'waitcast:stage', { detail: { media, playlist: null } } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'panel' } } ) );
+		await flush();
+		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: null } ) );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( media.hidden ).toBe( true );
+		delete window.WaitCast;
+		delete window.waitcastPanel;
+		delete window.Audio;
+	} );
+} );
+
+describe( 'a video with its sound (#188)', () => {
+	let played;
+	let paused;
+	let refuse;
+	beforeEach( () => {
+		played = [];
+		paused = [];
+		refuse = false;
+		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+			played.push( this.muted );
+			return refuse && ! this.muted ? Promise.reject( new Error( 'NotAllowedError' ) ) : Promise.resolve();
+		} );
+		vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( function () {
+			paused.push( this );
+		} );
+	} );
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	const start = async ( sound ) => {
+		const ctx = setup( {
+			caches: false,
+			request: () => answer( manifest( {
+				items: [ entry( 2, 'video', { sound } ), entry( 1, 'image' ) ],
+				music: [ entry( 4, 'music' ) ],
+			} ) ),
+		} );
+		await ctx.content.start();
+		await flush();
+		return ctx;
+	};
+
+	it( 'pauses the music while it plays and gives the sound back when it ends', async () => {
+		const { content, media } = await start( true );
+		const video = media.querySelector( 'video' );
+		expect( video.muted ).toBe( false );
+		expect( video.hasAttribute( 'muted' ) ).toBe( false );
+		expect( played ).toEqual( [ false ] );
+		expect( content.state().voiced ).toBe( true );
+		expect( FakeAudio.last.paused ).toBe( true );
+
+		video.dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		expect( content.state().voiced ).toBe( false );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'leaves the music alone under a muted video', async () => {
+		const { content, media } = await start( false );
+		const video = media.querySelector( 'video' );
+		expect( video.muted ).toBe( true );
+		expect( played ).toEqual( [] );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.hold();
+		expect( paused ).toEqual( [], 'A muted video plays through a call.' );
+		content.release();
+		content.stop();
+	} );
+
+	it( 'waits with the music through a call, its time held, and both go on after the voice', async () => {
+		const { content, media } = await start( true );
+		const video = media.querySelector( 'video' );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		content.hold();
+		expect( paused ).toEqual( [ video ] );
+		await vi.advanceTimersByTimeAsync( 25 * 1000 );
+		expect( media.querySelector( 'video' ) ).toBe( video, 'The paused video keeps its place.' );
+		content.release();
+		expect( played ).toEqual( [ false, false ] );
+		expect( FakeAudio.last.paused ).toBe( true, 'The music still waits for the video.' );
+		await vi.advanceTimersByTimeAsync( 14 * 1000 );
+		expect( media.querySelector( 'video' ) ).toBe( video );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( media.querySelector( 'img' ) ).not.toBe( null, 'The rest of its time, then the next item.' );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'plays muted with the music where the browser refuses its sound', async () => {
+		refuse = true;
+		const { content, media } = await start( true );
+		const video = media.querySelector( 'video' );
+		expect( video.muted ).toBe( true );
+		expect( video.hasAttribute( 'muted' ) ).toBe( true );
+		expect( played ).toEqual( [ false, true ] );
+		expect( content.state().voiced ).toBe( false );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'gives the next item the sound after a panel message', async () => {
+		const { content, media } = await start( true );
+		content.quiet( true );
+		expect( FakeAudio.last.paused ).toBe( true );
+		content.quiet( false );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		expect( content.state().voiced ).toBe( false );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+} );
+
+describe( 'a shuffled screen list (#192)', () => {
+	const list = [ entry( 1, 'image' ), entry( 2, 'image' ), entry( 3, 'image' ) ];
+	const ids = ( round ) => round.map( ( key ) => Number( key.split( ':' )[ 0 ] ) );
+
+	it( 'plays every entry once before any plays again', () => {
+		let round = [];
+		let last = null;
+		const seen = [];
+		const values = [ 0.5, 0.9, 0.1, 0.4, 0.7, 0.2 ];
+		values.forEach( ( value ) => {
+			const drawn = draw( list, round, last, () => value );
+			round = drawn.round;
+			last = drawn.entry;
+			seen.push( drawn.entry.id );
+			expect( drawn.index ).toBe( round.length - 1 );
+		} );
+		expect( [ ...seen.slice( 0, 3 ) ].sort() ).toEqual( [ 1, 2, 3 ] );
+		expect( [ ...seen.slice( 3 ) ].sort() ).toEqual( [ 1, 2, 3 ] );
+	} );
+
+	it( 'never opens a round with the entry that closed the last one', () => {
+		for ( const value of [ 0, 0.5, 0.99 ] ) {
+			const drawn = draw( list, [ '1:0', '2:0', '3:0' ], list[ 2 ], () => value );
+			expect( drawn.entry.id ).not.toBe( 3 );
+			expect( drawn.round ).toEqual( [ drawn.entry.id + ':0' ] );
+			expect( drawn.index ).toBe( 0 );
+		}
+		const alone = draw( [ list[ 0 ] ], [ '1:0' ], list[ 0 ], () => 0.3 );
+		expect( alone.entry.id ).toBe( 1, 'The only entry plays again.' );
+	} );
+
+	it( 'forgets what can no longer play and counts a post as its own entry', () => {
+		const posts = [ entry( 7, 'post', { post: 70 } ), entry( 7, 'post', { post: 71 } ) ];
+		const first = draw( posts, [ '4:0' ], null, () => 0 );
+		expect( first.round ).toEqual( [ '7:70' ] );
+		const second = draw( posts, first.round, first.entry, () => 0 );
+		expect( second.entry.post ).toBe( 71 );
+		expect( ids( second.round ) ).toEqual( [ 7, 7 ] );
+		expect( draw( list, [], null, () => 1 ).entry.id ).toBe( 3, 'A random of one stays in range.' );
+		expect( draw( list, [], null, () => NaN ).entry.id ).toBe( 1 );
+	} );
+
+	it( 'shuffles the player only when the manifest asks, and keeps the dots on the round', async () => {
+		const marks = ( root ) => Array.from( root.querySelectorAll( 'li' ) ).map( ( li ) => li.className );
+		const { content, media } = setup( {
+			caches: false,
+			random: () => 0.99,
+			request: () => answer( manifest( { order: 'random', items: list, music: [] } ), 200, '"e1"' ),
+		} );
+		await content.start();
+		await flush();
+		const seen = [ content.state().shown.id ];
+		expect( marks( media.querySelector( '.wc-content-dots' ) ) ).toEqual( [ 'is-current', '', '' ] );
+		for ( let i = 0; i < 5; i++ ) {
+			await vi.advanceTimersByTimeAsync( 10 * 1000 );
+			seen.push( content.state().shown.id );
+		}
+		expect( seen ).toEqual( [ 3, 2, 1, 3, 2, 1 ] );
+		expect( marks( media.querySelector( '.wc-content-dots' ) ) ).toEqual( [ '', '', 'is-current' ] );
+		content.stop();
+		window.localStorage.clear();
+
+		const plain = setup( {
+			caches: false,
+			random: () => 0.99,
+			request: () => answer( manifest( { items: list, music: [] } ), 200, '"e1"' ),
+		} );
+		await plain.content.start();
+		await flush();
+		expect( plain.content.state().shown.id ).toBe( 1, 'In order stays as it was.' );
+		plain.content.stop();
+	} );
+
+	it( 'shuffles the music by its own order, apart from the screen list (#194)', async () => {
+		const music = [ entry( 4, 'music' ), entry( 5, 'music' ), entry( 6, 'music' ) ];
+		const { content, playlist } = setup( {
+			caches: false,
+			random: () => 0.99,
+			request: () => answer( manifest( { music_order: 'random', items: list, music } ), 200, '"e1"' ),
+		} );
+		await content.start();
+		await flush();
+		expect( content.state().shown.id ).toBe( 1, 'The screen list stays in order.' );
+		const heard = [ playlist.textContent ];
+		for ( let i = 0; i < 5; i++ ) {
+			FakeAudio.last.emit( 'ended' );
+			await flush();
+			heard.push( playlist.textContent );
+		}
+		expect( heard ).toEqual( [ 'Item 6', 'Item 5', 'Item 4', 'Item 6', 'Item 5', 'Item 4' ] );
+		content.stop();
+	} );
+} );
+
+const COUNTDOWN_TEMPLATE = '<template data-waitcast-countdown><article class="wc-countdown">'
+	+ '<h2 data-wc-countdown="title"></h2>'
+	+ '<ol data-wc-countdown="parts" data-unit-day="day" data-unit-days="days" data-unit-hour="hour" data-unit-hours="hours"'
+	+ ' data-unit-minute="minute" data-unit-minutes="minutes" data-unit-second="second" data-unit-seconds="seconds"></ol>'
+	+ '<p data-wc-countdown="text" hidden></p>'
+	+ '</article></template>';
+
+describe( 'a countdown (#196)', () => {
+	const parts = ( left, show ) => countdownParts( left, show ).map( ( part ) => part.value + ' ' + part.unit ).join( ', ' );
+	const DAY = 86400;
+	const left = 5 * DAY + 3 * 3600 + 4 * 60 + 9;
+
+	it( 'shows the units its choice names, and hours to seconds under a day', () => {
+		expect( parts( left, 'd' ) ).toBe( '5 day' );
+		expect( parts( left, 'dh' ) ).toBe( '5 day, 3 hour' );
+		expect( parts( left, 'dhm' ) ).toBe( '5 day, 3 hour, 4 minute' );
+		expect( parts( left, 'dhms' ) ).toBe( '5 day, 3 hour, 4 minute, 9 second' );
+		expect( parts( left, 'hms' ) ).toBe( '123 hour, 4 minute, 9 second', 'The days turn into hours.' );
+		for ( const show of [ 'd', 'dh', 'dhm', 'dhms', 'hms' ] ) {
+			expect( parts( 3 * 3600 + 5, show ) ).toBe( '3 hour, 0 minute, 5 second' );
+		}
+		expect( parts( DAY, 'd' ) ).toBe( '1 day' );
+		expect( parts( -5, 'dh' ) ).toBe( '0 hour, 0 minute, 0 second' );
+		expect( parts( left, 'unknown' ) ).toBe( '5 day' );
+	} );
+
+	describe( 'on the panel', () => {
+		beforeEach( () => {
+			document.body.innerHTML = COUNTDOWN_TEMPLATE;
+		} );
+
+		afterEach( () => {
+			document.body.innerHTML = '';
+		} );
+
+		const countdown = ( target, show, text ) => entry( 6, 'countdown', { url: '', bytes: 0, seconds: 15, title: 'Enrolment', countdown: { target, show, text } } );
+		const now = () => Math.floor( Date.now() / 1000 );
+		const read = ( media ) => Array.from( media.querySelectorAll( 'li' ) ).filter( ( li ) => li.querySelector( 'strong' ) ).map( ( li ) => li.textContent.replace( /\s+/g, ' ' ).trim() ).join( ' | ' );
+
+		it( 'draws the title, the text and the count, ticking every second', async () => {
+			const target = now() + 3600 + 61;
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( target, 'dhms', 'Bring your documents.' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			const card = media.querySelector( '.wc-countdown' );
+			expect( card.querySelector( '[data-wc-countdown="title"]' ).textContent ).toBe( 'Enrolment' );
+			const text = card.querySelector( '[data-wc-countdown="text"]' );
+			expect( [ text.hidden, text.textContent ] ).toEqual( [ false, 'Bring your documents.' ] );
+			expect( read( card ) ).toBe( '1hour | 01minute | 01second' );
+			await vi.advanceTimersByTimeAsync( 1000 );
+			expect( read( card ) ).toBe( '1hour | 01minute | 00seconds' );
+			await vi.advanceTimersByTimeAsync( 1000 );
+			expect( read( card ) ).toBe( '1hour | 00minutes | 59seconds' );
+			content.stop();
+		} );
+
+		it( 'leaves no text line without a text, and moves on when the count reaches zero', async () => {
+			const target = now() + 3;
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( target, 'd', '' ), entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			expect( content.state().shown.id ).toBe( 6 );
+			expect( media.querySelector( '[data-wc-countdown="text"]' ).hidden ).toBe( true );
+			expect( read( media ) ).toBe( '0hours | 00minutes | 03seconds', 'Under a day, Days shows hours to seconds.' );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			expect( content.state().shown.id ).toBe( 1 );
+			await vi.advanceTimersByTimeAsync( 10 * 1000 );
+			expect( content.state().shown.id ).toBe( 1, 'A countdown whose moment passed is not drawn again.' );
+			content.stop();
+		} );
+
+		it( 'draws its background under the count, and counts without it until it is at hand', async () => {
+			const withImage = ( id ) => entry( id, 'countdown', { url: 'https://site.test/wp-content/uploads/bg.jpg', bytes: 10, seconds: 15, title: 'Enrolment', countdown: { target: now() + 7200, show: 'd', text: '' } } );
+			const online = setup( { caches: false, request: () => answer( manifest( { items: [ withImage( 6 ) ], music: [] } ), 200, '"e1"' ) } );
+			await online.content.start();
+			await flush();
+			const card = online.media.querySelector( '.wc-countdown' );
+			expect( card.classList.contains( 'has-image' ) ).toBe( true );
+			expect( card.querySelector( '.wc-countdown-image' ).src ).toBe( 'https://site.test/wp-content/uploads/bg.jpg' );
+			expect( read( card ) ).toBe( '2hours | 00minutes | 00seconds' );
+			online.content.stop();
+			window.localStorage.clear();
+
+			const waiting = setup( { fetch: async () => ( { ok: false } ), request: () => answer( manifest( { items: [ withImage( 7 ) ], music: [] } ), 200, '"e1"' ) } );
+			await waiting.content.start();
+			await flush();
+			expect( waiting.content.state().shown.id ).toBe( 7, 'a picture not downloaded never holds the count' );
+			const bare = waiting.media.querySelector( '.wc-countdown' );
+			expect( bare.classList.contains( 'has-image' ) ).toBe( false );
+			expect( bare.querySelector( 'img' ) ).toBe( null );
+			waiting.content.stop();
+			window.localStorage.clear();
+
+			const kept = setup( { request: () => answer( manifest( { items: [ withImage( 8 ) ], music: [] } ), 200, '"e1"' ) } );
+			kept.caches.store.set( 'https://site.test/wp-content/uploads/bg.jpg?waitcast-v=v8', {} );
+			await kept.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( 15 * 1000 );
+			expect( kept.content.state().shown.id ).toBe( 8 );
+			expect( kept.media.querySelector( '.wc-countdown-image' ).src ).toMatch( /^blob:wc-/, 'offline-ready, from the cache' );
+			kept.content.stop();
+		} );
+
+		it( 'plays offline, on the panel\'s own clock', async () => {
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( now() + 2 * 86400 + 30, 'dh', '' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			content.offline( true );
+			await vi.advanceTimersByTimeAsync( 15 * 1000 );
+			expect( content.state().shown.id ).toBe( 6 );
+			expect( read( media ) ).toBe( '2days | 00hours' );
+			content.stop();
+		} );
+	} );
+} );
+
+
+describe( 'the frequency of an item (#198)', () => {
+	const page = ( id, frequency ) => entry( id, 'page', { url: 'https://news.test/' + id, bytes: 0, seconds: 10, frequency } );
+	const MORE = { mode: 'more', every: 2 };
+	const LESS = { mode: 'less', every: 2 };
+	const ids = ( list ) => list.map( ( item ) => item.id );
+
+	it( 'keeps a less-often item to its own rounds and the more-often ones apart', () => {
+		const list = [ page( 1 ), page( 9, MORE ), page( 6, LESS ), page( 7, { mode: 'less', every: 3 } ) ];
+		expect( ids( plan( list, 0 ).base ) ).toEqual( [ 1, 6 ] );
+		expect( ids( plan( list, 0 ).more ) ).toEqual( [ 9 ] );
+		expect( ids( plan( list, 1 ).base ) ).toEqual( [ 1 ] );
+		expect( ids( plan( list, 2 ).base ) ).toEqual( [ 1, 6, 7 ], 'each item from its own start' );
+		expect( ids( plan( [ page( 1 ), page( 2, { mode: 'odd' } ) ], 0 ).base ) ).toEqual( [ 1, 2 ], 'an unknown rule is normal' );
+		const alone = plan( [ page( 9, MORE ), page( 6, LESS ) ], 1 );
+		expect( [ ids( alone.base ), alone.more ] ).toEqual( [ [ 9, 6 ], [] ], 'with nothing taking a turn, every item plays as a normal one' );
+	} );
+
+	const run = async ( items, extra, count ) => {
+		const { content } = setup( { caches: false, random: () => 0.99, request: () => answer( manifest( Object.assign( { items, music: [] }, extra ) ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const seen = [ content.state().shown.id ];
+		for ( let i = 1; i < count; i++ ) {
+			await vi.advanceTimersByTimeAsync( 10 * 1000 );
+			seen.push( content.state().shown.id );
+		}
+		content.stop();
+		window.localStorage.clear();
+		return seen;
+	};
+
+	it( 'slots a more-often item every N others and skips a less-often one out of its rounds, in order', async () => {
+		const items = [ page( 1 ), page( 2 ), page( 3 ), page( 4 ), page( 9, MORE ), page( 6, LESS ) ];
+		expect( await run( items, {}, 16 ) ).toEqual( [ 1, 2, 9, 3, 4, 9, 6, 1, 9, 2, 3, 9, 4, 1, 9, 2 ] );
+	} );
+
+	it( 'does the same shuffled, never playing an item twice in a row', async () => {
+		const items = [ page( 1 ), page( 2 ), page( 3 ), page( 4 ), page( 9, MORE ) ];
+		const seen = await run( items, { order: 'random' }, 24 );
+		seen.forEach( ( id, at ) => {
+			if ( at > 0 ) {
+				expect( id ).not.toBe( seen[ at - 1 ] );
+			}
+		} );
+		const nines = seen.map( ( id, at ) => ( 9 === id ? at : -1 ) ).filter( ( at ) => at >= 0 );
+		expect( nines.length ).toBe( 8 );
+		nines.slice( 1 ).forEach( ( at, i ) => expect( at - nines[ i ] ).toBe( 3, 'two others between' ) );
+		const others = seen.filter( ( id ) => 9 !== id );
+		for ( let start = 0; start + 4 <= others.length; start += 4 ) {
+			expect( [ ...others.slice( start, start + 4 ) ].sort() ).toEqual( [ 1, 2, 3, 4 ], 'each round plays everyone once' );
+		}
+	} );
+
+	it( 'alternates more-often items with each other when nothing else plays', async () => {
+		expect( await run( [ page( 8, MORE ), page( 9, MORE ) ], {}, 4 ) ).toEqual( [ 8, 9, 8, 9 ] );
 	} );
 } );

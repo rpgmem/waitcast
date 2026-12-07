@@ -28,6 +28,9 @@ const STRINGS = {
 	failed: 'The site did not answer.',
 	signedOut: 'Your session has ended.',
 	notifyTitle: 'Ticket %s is waiting',
+	paused: 'Paused',
+	pausedSince: 'Since %1$s (%2$s)',
+	pausedDesk: 'Left %s free',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', logout: 'https://example.test/logout', locale: 'pt-BR', timezone: 'UTC', poll: 10, strings: STRINGS };
@@ -38,13 +41,17 @@ const MARKUP = `
 	<div data-wc-console="notice" hidden><span data-wc-console="notice-text"></span><a data-wc-console="notice-link" href="" hidden>Sign in again</a></div>
 	<p data-wc-screen="loading">Loading</p>
 	<section data-wc-screen="choose" hidden><div data-wc-console="desks"></div><p data-wc-console="no-desks" hidden>None</p></section>
+	<section data-wc-screen="paused" hidden>
+		<p data-wc-field="pause-reason"></p><p data-wc-field="pause-since"></p><p data-wc-console="pause-taken" hidden></p>
+		<button type="button" data-wc-action="resume">Resume</button>
+	</section>
 	<section data-wc-screen="work" hidden>
 		<span data-wc-field="desk"></span><span data-wc-field="location"></span><span data-wc-field="session" hidden></span>
-		<input type="checkbox" data-wc-action="active">
+		<button type="button" data-wc-action="pause-open" aria-expanded="false">Pause</button>
+		<div data-wc-console="pause" hidden><div data-wc-console="reasons"></div><button type="button" data-wc-action="pause-close">Cancel</button></div>
 		<button type="button" data-wc-action="end">End shift</button>
 		<div data-wc-state="free" hidden>
 			<span data-wc-field="last"></span>
-			<p data-wc-console="paused" hidden></p>
 			<button type="button" data-wc-action="call">Call next</button>
 			<div data-wc-console="next" hidden><span data-wc-field="next-code"></span><span data-wc-field="next-text"></span><span data-wc-field="next-wait"></span></div>
 			<p data-wc-console="empty" hidden></p>
@@ -97,6 +104,8 @@ function state( extra = {} ) {
 		open_desks: 2,
 		rule: { order: 'always', ratio: 0 },
 		services: [ { id: 1, name: 'Enrolment' }, { id: 2, name: 'Documents' } ],
+		pause: null,
+		reasons: [ { id: 'break', label: 'Break' }, { id: 'lunch', label: 'Lunch' } ],
 		...extra,
 	};
 }
@@ -165,7 +174,8 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-screen="work"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-screen="loading"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-field="desk"]' ).textContent ).toBe( 'Desk 1' );
-		expect( el( '[data-wc-action="active"]' ).checked ).toBe( true );
+		expect( el( '[data-wc-action="pause-open"]' ).disabled ).toBe( false );
+		expect( el( '[data-wc-screen="paused"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-field="last"]' ).textContent ).toMatch( /^Last: G003 finished at \d{2}:\d{2}$/ );
@@ -208,11 +218,9 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="next-wait"]' ).textContent ).toBe( 'waiting 17 min' );
 	} );
 
-	it( 'draws a paused desk and an empty queue', async () => {
-		const desk = { ...state().desk, open: false };
-		start( [ reply( 200, state( { desk, next: null, queue: [], last: { code: 'G003', absent: true, called_at: NOW - 60, finished_at: null } } ) ) ] );
+	it( 'draws an empty queue', async () => {
+		start( [ reply( 200, state( { next: null, queue: [], last: { code: 'G003', absent: true, called_at: NOW - 60, finished_at: null } } ) ) ] );
 		await app.refresh();
-		expect( el( '[data-wc-console="paused"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-console="next"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-console="empty"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-field="last"]' ).textContent ).toMatch( /^Last: G003 absent at/ );
@@ -284,20 +292,51 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-console="forward"]' ).hidden ).toBe( true );
 	} );
 
-	it( 'pauses and resumes from the switch, and calls the next ticket', async () => {
-		start( [ reply( 200, state() ) ] );
+	it( 'pauses for a chosen reason, resumes and calls the next ticket (#202)', async () => {
+		const pause = { reason: 'lunch', label: 'Lunch', since: NOW - 600, desk: 'Desk 1', back: true };
+		start( [ reply( 200, state() ), reply( 200, state( { desk: null, pause } ) ), reply( 200, state() ) ] );
 		await app.refresh();
-		const toggle = el( '[data-wc-action="active"]' );
-		toggle.checked = false;
-		toggle.dispatchEvent( new Event( 'change' ) );
+		const open = el( '[data-wc-action="pause-open"]' );
+		open.click();
+		expect( el( '[data-wc-console="pause"]' ).hidden ).toBe( false );
+		expect( open.getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+		const reasons = root.querySelectorAll( '[data-wc-reason]' );
+		expect( [ ...reasons ].map( ( button ) => button.textContent ) ).toEqual( [ 'Break', 'Lunch' ] );
+		el( '[data-wc-action="pause-close"]' ).click();
+		expect( el( '[data-wc-console="pause"]' ).hidden ).toBe( true );
+
+		open.click();
+		reasons[ 1 ].click();
 		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/pause' ) );
-		await vi.waitFor( () => expect( toggle.disabled ).toBe( false ) );
-		toggle.checked = true;
-		toggle.dispatchEvent( new Event( 'change' ) );
+		expect( lastCall().body ).toEqual( { reason: 'lunch' } );
+		await vi.waitFor( () => expect( el( '[data-wc-screen="paused"]' ).hidden ).toBe( false ) );
+		expect( el( '[data-wc-screen="work"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-field="pause-reason"]' ).textContent ).toBe( 'Lunch' );
+		expect( el( '[data-wc-field="pause-since"]' ).textContent ).toMatch( /^Since \d{2}:\d{2} \(10 min\) · Left Desk 1 free$/ );
+		expect( el( '[data-wc-console="pause-taken"]' ).hidden ).toBe( true );
+		clock += 300_000;
+		app.tick();
+		expect( el( '[data-wc-field="pause-since"]' ).textContent ).toMatch( /\(15 min\)/ );
+
+		el( '[data-wc-action="resume"]' ).click();
 		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/resume' ) );
-		await vi.waitFor( () => expect( toggle.disabled ).toBe( false ) );
+		await vi.waitFor( () => expect( el( '[data-wc-screen="work"]' ).hidden ).toBe( false ) );
 		el( '[data-wc-action="call"]' ).click();
 		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/call' ) );
+	} );
+
+	it( 'says when the desk was taken meanwhile, and names an old pause without a reason', async () => {
+		start( [ reply( 200, state( { desk: null, pause: { reason: '', label: '', since: null, desk: '', back: false } } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-field="pause-reason"]' ).textContent ).toBe( 'Paused' );
+		expect( el( '[data-wc-field="pause-since"]' ).textContent ).toBe( '' );
+		expect( el( '[data-wc-console="pause-taken"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'offers no pause while a ticket is served', async () => {
+		start( [ reply( 200, state( { serving: ticket( { called_at: NOW - 60 } ) } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-action="pause-open"]' ).disabled ).toBe( true );
 	} );
 
 	it( 'polls quietly: no control disabled, nothing redrawn when only the clock moved (#142)', async () => {

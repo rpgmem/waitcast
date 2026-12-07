@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
+use WaitCast\Follow\Survey;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
@@ -25,8 +26,18 @@ use WaitCast\Reports\Report;
  * screen and the download both check {@see Roles::VIEW_REPORTS}; the
  * download also checks its nonce, through `admin-post.php`.
  *
+ * Every grouping is one table (#206), built once by {@see table()} for the
+ * screen and the CSV alike: a header of labels and kinds, rows of typed
+ * cells and a total. A cell's kind decides how it is written: a count, a
+ * duration (`m:ss` on the screen, seconds in the CSV), a share (a percentage),
+ * a mean score (one decimal on the screen, two in the CSV) or text. A table
+ * with no total, such as the comments, prints none.
+ *
  * @phpstan-import-type Filter from Report
  * @phpstan-import-type Row from Report
+ * @phpstan-type Cell array{0: string, 1: string|int|float|null}
+ * @phpstan-type Column array{0: string, 1: string, 2: string}
+ * @phpstan-type Table array{head: list<Column>, rows: list<list<Cell>>, total: list<Cell>}
  */
 final class ReportsPage {
 
@@ -44,6 +55,15 @@ final class ReportsPage {
 	public const CSV_SEPARATOR = ';';
 
 	/**
+	 * The kinds of a cell.
+	 */
+	public const TEXT    = 'text';
+	public const COUNT   = 'count';
+	public const SECONDS = 'seconds';
+	public const SHARE   = 'share';
+	public const SCORE   = 'score';
+
+	/**
 	 * Hook the CSV download on its `admin_post_` action, which WordPress
 	 * fires only for a signed-in user.
 	 */
@@ -59,8 +79,7 @@ final class ReportsPage {
 			wp_die( esc_html__( 'You do not have permission to view reports.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
 		$filter    = self::requested();
-		$rows      = Report::rows( $filter );
-		$totals    = Report::totals( $filter );
+		$table     = self::table( $filter );
 		$locations = Locations::where( array(), 'name' );
 		$services  = Services::where( array(), 'name' );
 		$csv       = self::csvUrl( $filter );
@@ -97,41 +116,415 @@ final class ReportsPage {
 	 * @phpstan-param Filter $filter
 	 */
 	public static function csv( $out, array $filter ): void {
+		$table = self::table( $filter );
+		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- a stream handed in, php://output in use.
+		self::line( $out, array_map( static fn( array $column ): string => $column[1], $table['head'] ) );
+		foreach ( $table['rows'] as $row ) {
+			self::line( $out, array_map( array( self::class, 'csvCell' ), $row ) );
+		}
+	}
+
+	/**
+	 * A grouping's table: its header, one row per group and the total.
+	 *
+	 * @param array<string, mixed> $filter A filter from Report::filter().
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	public static function table( array $filter ): array {
+		return match ( $filter['group'] ) {
+			Report::GROUP_HOUR     => self::hourTable( $filter ),
+			Report::GROUP_OPERATOR => self::operatorTable( $filter ),
+			Report::GROUP_DESK     => self::deskTable( $filter ),
+			Report::GROUP_PAUSES   => self::pauseTable( $filter ),
+			Report::GROUP_SCORES   => self::scoreTable( $filter ),
+			Report::GROUP_COMMENTS => self::commentTable( $filter ),
+			default                => self::dailyTable( $filter ),
+		};
+	}
+
+	/**
+	 * A cell for the screen.
+	 *
+	 * @param array{0: string, 1: string|int|float|null} $cell A cell.
+	 */
+	public static function screenCell( array $cell ): string {
+		return match ( $cell[0] ) {
+			self::COUNT   => number_format_i18n( (int) $cell[1] ),
+			self::SECONDS => self::duration( null === $cell[1] ? null : (int) $cell[1] ),
+			self::SHARE   => null === $cell[1] ? '—' : number_format_i18n( (float) $cell[1] * 100 ) . '%',
+			self::SCORE   => null === $cell[1] ? '—' : number_format_i18n( (float) $cell[1], 1 ),
+			default       => (string) $cell[1],
+		};
+	}
+
+	/**
+	 * A cell for the CSV: a duration in whole seconds, a share in whole
+	 * percent, and an empty cell where nothing was measured.
+	 *
+	 * @param array{0: string, 1: string|int|float|null} $cell A cell.
+	 */
+	public static function csvCell( array $cell ): string {
+		if ( null === $cell[1] ) {
+			return '';
+		}
+		return match ( $cell[0] ) {
+			self::SHARE => (string) (int) round( (float) $cell[1] * 100 ),
+			self::SCORE => number_format( (float) $cell[1], 2, '.', '' ),
+			default     => (string) $cell[1],
+		};
+	}
+
+	/**
+	 * Whether a column holds figures, aligned to the right.
+	 *
+	 * @param string $kind A cell's kind.
+	 */
+	public static function numeric( string $kind ): bool {
+		return self::TEXT !== $kind;
+	}
+
+	/**
+	 * By day, by service or both, from the daily totals.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function dailyTable( array $filter ): array {
 		$by_day     = Report::GROUP_SERVICE !== $filter['group'];
 		$by_service = Report::GROUP_DAY !== $filter['group'];
-		fwrite( $out, "\xEF\xBB\xBF" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite -- a stream handed in, php://output in use.
-		$header = array_merge(
-			$by_day ? array( __( 'Day', 'waitcast' ) ) : array(),
-			array( __( 'Location', 'waitcast' ) ),
-			$by_service ? array( __( 'Service', 'waitcast' ) ) : array(),
+		$head       = array_merge(
+			$by_day ? array( self::column( __( 'Day', 'waitcast' ) ) ) : array(),
+			array( self::column( __( 'Location', 'waitcast' ) ) ),
+			$by_service ? array( self::column( __( 'Service', 'waitcast' ) ) ) : array(),
 			array(
-				__( 'Issued', 'waitcast' ),
-				__( 'Served', 'waitcast' ),
-				_x( 'Absent', 'tickets counted', 'waitcast' ),
-				__( 'Unattended', 'waitcast' ),
-				__( 'Mean wait (seconds)', 'waitcast' ),
-				__( 'Mean service (seconds)', 'waitcast' ),
+				self::column( __( 'Issued', 'waitcast' ), self::COUNT ),
+				self::column( __( 'Served', 'waitcast' ), self::COUNT ),
+				self::column( _x( 'Absent', 'tickets counted', 'waitcast' ), self::COUNT ),
+				self::column( __( 'Unattended', 'waitcast' ), self::COUNT ),
+				array( __( 'Mean wait', 'waitcast' ), __( 'Mean wait (seconds)', 'waitcast' ), self::SECONDS ),
+				array( __( 'Mean service', 'waitcast' ), __( 'Mean service (seconds)', 'waitcast' ), self::SECONDS ),
+				array( __( 'Within target', 'waitcast' ), __( 'Within target (%)', 'waitcast' ), self::SHARE ),
+				array( __( 'Absent rate', 'waitcast' ), __( 'Absent rate (%)', 'waitcast' ), self::SHARE ),
 			)
 		);
-		self::line( $out, $header );
+		$figures    = static fn( array $f ): array => array(
+			array( self::COUNT, $f['issued'] ),
+			array( self::COUNT, $f['served'] ),
+			array( self::COUNT, $f['absent'] ),
+			array( self::COUNT, $f['unattended'] ),
+			array( self::SECONDS, $f['wait'] ),
+			array( self::SECONDS, $f['service_time'] ),
+			array( self::SHARE, $f['within'] ),
+			array( self::SHARE, $f['absent_rate'] ),
+		);
+		$rows       = array();
 		foreach ( Report::rows( $filter ) as $row ) {
-			self::line(
-				$out,
-				array_merge(
-					$by_day ? array( $row['day'] ) : array(),
-					array( self::name( $row['location'], $row['location_id'] ) ),
-					$by_service ? array( self::name( $row['service'], $row['service_id'] ) ) : array(),
-					array(
-						(string) $row['issued'],
-						(string) $row['served'],
-						(string) $row['absent'],
-						(string) $row['unattended'],
-						null === $row['wait'] ? '' : (string) $row['wait'],
-						null === $row['service_time'] ? '' : (string) $row['service_time'],
-					)
-				)
+			$rows[] = array_merge(
+				$by_day ? array( array( self::TEXT, $row['day'] ) ) : array(),
+				array( array( self::TEXT, self::name( $row['location'], $row['location_id'] ) ) ),
+				$by_service ? array( array( self::TEXT, self::name( $row['service'], $row['service_id'] ) ) ) : array(),
+				$figures( $row )
 			);
 		}
+		return array(
+			'head'  => $head,
+			'rows'  => $rows,
+			'total' => $figures( Report::totals( $filter ) ),
+		);
+	}
+
+	/**
+	 * By hour of issue, the peak hours.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function hourTable( array $filter ): array {
+		$sum     = array_fill_keys( array( 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target' ), 0 );
+		$figures = static fn( array $f ): array => array(
+			array( self::COUNT, $f['issued'] ),
+			array( self::COUNT, $f['served'] ),
+			array( self::COUNT, $f['absent'] ),
+			array( self::SECONDS, Report::mean( $f['wait_seconds'], $f['wait_count'] ) ),
+			array( self::SHARE, Report::share( $f['within_target'], $f['issued'] ) ),
+			array( self::SHARE, Report::share( $f['absent'], $f['wait_count'] ) ),
+		);
+		$rows    = array();
+		foreach ( Report::hours( $filter ) as $row ) {
+			$rows[] = array_merge( array( array( self::TEXT, sprintf( '%02d:00–%02d:59', $row['hour'], $row['hour'] ) ) ), $figures( $row ) );
+			$sum    = self::add( $sum, $row );
+		}
+		return array(
+			'head'  => array(
+				self::column( __( 'Hour of issue', 'waitcast' ) ),
+				self::column( __( 'Issued', 'waitcast' ), self::COUNT ),
+				self::column( __( 'Served', 'waitcast' ), self::COUNT ),
+				self::column( _x( 'Absent', 'tickets counted', 'waitcast' ), self::COUNT ),
+				array( __( 'Mean wait', 'waitcast' ), __( 'Mean wait (seconds)', 'waitcast' ), self::SECONDS ),
+				array( __( 'Within target', 'waitcast' ), __( 'Within target (%)', 'waitcast' ), self::SHARE ),
+				array( __( 'Absent rate', 'waitcast' ), __( 'Absent rate (%)', 'waitcast' ), self::SHARE ),
+			),
+			'rows'  => $rows,
+			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * By operator, with their pauses.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function operatorTable( array $filter ): array {
+		$sum     = array_fill_keys( array( 'called', 'served', 'absent', 'service_seconds', 'service_count', 'pauses', 'pause_seconds' ), 0 );
+		$figures = static fn( array $f ): array => array(
+			array( self::COUNT, $f['called'] ),
+			array( self::COUNT, $f['served'] ),
+			array( self::COUNT, $f['absent'] ),
+			array( self::SECONDS, Report::mean( $f['service_seconds'], $f['service_count'] ) ),
+			array( self::SHARE, Report::share( $f['absent'], $f['called'] ) ),
+			array( self::COUNT, $f['pauses'] ),
+			array( self::SECONDS, $f['pause_seconds'] ),
+		);
+		$rows    = array();
+		foreach ( Report::operators( $filter ) as $row ) {
+			$rows[] = array_merge( array( array( self::TEXT, self::operator( $row['user_id'] ) ) ), $figures( $row ) );
+			$sum    = self::add( $sum, $row );
+		}
+		return array(
+			'head'  => array(
+				self::column( __( 'Operator', 'waitcast' ) ),
+				self::column( _x( 'Called', 'a report column: the tickets called', 'waitcast' ), self::COUNT ),
+				self::column( __( 'Served', 'waitcast' ), self::COUNT ),
+				self::column( _x( 'Absent', 'tickets counted', 'waitcast' ), self::COUNT ),
+				array( __( 'Mean service', 'waitcast' ), __( 'Mean service (seconds)', 'waitcast' ), self::SECONDS ),
+				array( __( 'Absent rate', 'waitcast' ), __( 'Absent rate (%)', 'waitcast' ), self::SHARE ),
+				self::column( __( 'Pauses', 'waitcast' ), self::COUNT ),
+				array( __( 'Time paused', 'waitcast' ), __( 'Time paused (seconds)', 'waitcast' ), self::SECONDS ),
+			),
+			'rows'  => $rows,
+			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * By desk.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function deskTable( array $filter ): array {
+		$sum     = array_fill_keys( array( 'called', 'served', 'absent', 'service_seconds', 'service_count' ), 0 );
+		$figures = static fn( array $f ): array => array(
+			array( self::COUNT, $f['called'] ),
+			array( self::COUNT, $f['served'] ),
+			array( self::COUNT, $f['absent'] ),
+			array( self::SECONDS, Report::mean( $f['service_seconds'], $f['service_count'] ) ),
+			array( self::SHARE, Report::share( $f['absent'], $f['called'] ) ),
+		);
+		$rows    = array();
+		foreach ( Report::desks( $filter ) as $row ) {
+			$desk   = 0 === $row['desk_id'] ? __( 'No desk', 'waitcast' ) : self::name( $row['desk'], $row['desk_id'] );
+			$rows[] = array_merge(
+				array(
+					array( self::TEXT, self::name( $row['location'], $row['location_id'] ) ),
+					array( self::TEXT, $desk ),
+				),
+				$figures( $row )
+			);
+			$sum    = self::add( $sum, $row );
+		}
+		return array(
+			'head'  => array(
+				self::column( __( 'Location', 'waitcast' ) ),
+				self::column( __( 'Desk', 'waitcast' ) ),
+				self::column( _x( 'Called', 'a report column: the tickets called', 'waitcast' ), self::COUNT ),
+				self::column( __( 'Served', 'waitcast' ), self::COUNT ),
+				self::column( _x( 'Absent', 'tickets counted', 'waitcast' ), self::COUNT ),
+				array( __( 'Mean service', 'waitcast' ), __( 'Mean service (seconds)', 'waitcast' ), self::SECONDS ),
+				array( __( 'Absent rate', 'waitcast' ), __( 'Absent rate (%)', 'waitcast' ), self::SHARE ),
+			),
+			'rows'  => $rows,
+			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * Pauses by operator and reason.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function pauseTable( array $filter ): array {
+		$sum     = array(
+			'pauses'  => 0,
+			'seconds' => 0,
+		);
+		$figures = static fn( array $f ): array => array(
+			array( self::COUNT, $f['pauses'] ),
+			array( self::SECONDS, $f['seconds'] ),
+			array( self::SECONDS, Report::mean( $f['seconds'], $f['pauses'] ) ),
+		);
+		$rows    = array();
+		foreach ( Report::pauses( $filter ) as $row ) {
+			$rows[] = array_merge(
+				array(
+					array( self::TEXT, self::operator( $row['user_id'] ) ),
+					array( self::TEXT, '' !== $row['reason_label'] ? $row['reason_label'] : $row['reason'] ),
+				),
+				$figures( $row )
+			);
+			$sum    = self::add( $sum, $row );
+		}
+		return array(
+			'head'  => array(
+				self::column( __( 'Operator', 'waitcast' ) ),
+				self::column( __( 'Reason', 'waitcast' ) ),
+				self::column( __( 'Pauses', 'waitcast' ), self::COUNT ),
+				array( __( 'Time paused', 'waitcast' ), __( 'Time paused (seconds)', 'waitcast' ), self::SECONDS ),
+				array( __( 'Mean pause', 'waitcast' ), __( 'Mean pause (seconds)', 'waitcast' ), self::SECONDS ),
+			),
+			'rows'  => $rows,
+			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * Satisfaction scores by location, service, desk and operator (#222):
+	 * the answers, their mean and the share of each score.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function scoreTable( array $filter ): array {
+		$labels  = Survey::labels();
+		$sum     = array(
+			'answers' => 0,
+			'total'   => 0,
+			'scores'  => array_fill_keys( array_keys( $labels ), 0 ),
+		);
+		$figures = static function ( array $f ) use ( $labels ): array {
+			$cells = array(
+				array( self::COUNT, $f['answers'] ),
+				array( self::SCORE, $f['answers'] > 0 ? $f['total'] / $f['answers'] : null ),
+			);
+			foreach ( array_keys( $labels ) as $score ) {
+				$cells[] = array( self::SHARE, Report::share( (int) ( $f['scores'][ $score ] ?? 0 ), $f['answers'] ) );
+			}
+			return $cells;
+		};
+		$rows    = array();
+		foreach ( Report::scores( $filter ) as $row ) {
+			$rows[]          = array_merge(
+				array(
+					array( self::TEXT, self::name( $row['location'], $row['location_id'] ) ),
+					array( self::TEXT, self::name( $row['service'], $row['service_id'] ) ),
+					array( self::TEXT, 0 === $row['desk_id'] ? __( 'No desk', 'waitcast' ) : self::name( $row['desk'], $row['desk_id'] ) ),
+					array( self::TEXT, 0 === $row['user_id'] ? __( 'No operator', 'waitcast' ) : self::operator( $row['user_id'] ) ),
+				),
+				$figures( $row )
+			);
+			$sum['answers'] += $row['answers'];
+			$sum['total']   += $row['total'];
+			foreach ( $row['scores'] as $score => $count ) {
+				$sum['scores'][ $score ] += $count;
+			}
+		}
+		$head = array(
+			self::column( __( 'Location', 'waitcast' ) ),
+			self::column( __( 'Service', 'waitcast' ) ),
+			self::column( __( 'Desk', 'waitcast' ) ),
+			self::column( __( 'Operator', 'waitcast' ) ),
+			self::column( __( 'Answers', 'waitcast' ), self::COUNT ),
+			self::column( __( 'Mean score', 'waitcast' ), self::SCORE ),
+		);
+		foreach ( $labels as $score => $label ) {
+			/* translators: 1: a score, 2: what it means, such as "Very bad". */
+			$name   = sprintf( __( '%1$d · %2$s', 'waitcast' ), $score, $label );
+			$head[] = array( $name, sprintf( '%s (%%)', $name ), self::SHARE );
+		}
+		return array(
+			'head'  => $head,
+			'rows'  => $rows,
+			'total' => $figures( $sum ),
+		);
+	}
+
+	/**
+	 * The comments still kept, newest first, with no total.
+	 *
+	 * @param array<string, mixed> $filter A filter.
+	 * @phpstan-param Filter $filter
+	 * @return Table
+	 */
+	private static function commentTable( array $filter ): array {
+		$rows = array();
+		foreach ( Report::comments( $filter ) as $row ) {
+			$rows[] = array(
+				array( self::TEXT, $row['day'] ),
+				array( self::TEXT, self::name( $row['location'], $row['location_id'] ) ),
+				array( self::TEXT, self::name( $row['service'], $row['service_id'] ) ),
+				array( self::TEXT, 0 === $row['desk_id'] ? __( 'No desk', 'waitcast' ) : self::name( $row['desk'], $row['desk_id'] ) ),
+				array( self::TEXT, $row['comment'] ),
+				array( self::COUNT, $row['score'] ),
+			);
+		}
+		return array(
+			'head'  => array(
+				self::column( __( 'Day', 'waitcast' ) ),
+				self::column( __( 'Location', 'waitcast' ) ),
+				self::column( __( 'Service', 'waitcast' ) ),
+				self::column( __( 'Desk', 'waitcast' ) ),
+				self::column( __( 'Comment', 'waitcast' ) ),
+				self::column( __( 'Score', 'waitcast' ), self::COUNT ),
+			),
+			'rows'  => $rows,
+			'total' => array(),
+		);
+	}
+
+	/**
+	 * A column whose screen and CSV labels are the same.
+	 *
+	 * @param string $label The label.
+	 * @param string $kind  Its cells' kind.
+	 * @return Column
+	 */
+	private static function column( string $label, string $kind = self::TEXT ): array {
+		return array( $label, $label, $kind );
+	}
+
+	/**
+	 * Add a row's figures to a running sum, key by key.
+	 *
+	 * @param array<string, int>   $sum The sum so far.
+	 * @param array<string, mixed> $row A row.
+	 * @return array<string, int>
+	 */
+	private static function add( array $sum, array $row ): array {
+		foreach ( array_keys( $sum ) as $key ) {
+			$sum[ $key ] += (int) ( $row[ $key ] ?? 0 );
+		}
+		return $sum;
+	}
+
+	/**
+	 * An operator's name, or a note naming the id of an account deleted
+	 * since. The figures are staff's, shown to who reads reports.
+	 *
+	 * @param int $user The account id.
+	 */
+	public static function operator( int $user ): string {
+		$account = get_userdata( $user );
+		/* translators: %d: the id of an operator's account that no longer exists. */
+		return false !== $account ? $account->display_name : sprintf( __( 'Removed operator (#%d)', 'waitcast' ), $user );
 	}
 
 	/**

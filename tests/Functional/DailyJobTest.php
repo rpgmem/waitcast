@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Database\Schema;
+use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
 use WaitCast\Model\Sequences;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
@@ -99,6 +101,7 @@ final class DailyJobTest extends WP_UnitTestCase {
 				'wait_count'      => '3',
 				'service_seconds' => '300',
 				'service_count'   => '1',
+				'within_target'   => '3',
 			),
 			$this->stats( $day )
 		);
@@ -121,7 +124,17 @@ final class DailyJobTest extends WP_UnitTestCase {
 	public function test_the_figures_hold_no_personal_data(): void {
 		global $wpdb;
 		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( Schema::DAILY_STATS ) ) );
-		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count' ), $columns );
+		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target' ), $columns );
+
+		// The operator's account id is staff's, never a ticket's (#206).
+		$expected = array(
+			Schema::HOURLY_STATS   => array( 'day', 'location_id', 'service_id', 'hour', 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target' ),
+			Schema::OPERATOR_STATS => array( 'day', 'location_id', 'user_id', 'desk_id', 'service_id', 'called', 'served', 'absent', 'service_seconds', 'service_count' ),
+			Schema::PAUSE_STATS    => array( 'day', 'location_id', 'user_id', 'desk_id', 'reason', 'reason_label', 'pauses', 'seconds' ),
+		);
+		foreach ( $expected as $table => $list ) {
+			self::assertSame( $list, $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( $table ) ) ), $table );
+		}
 	}
 
 	public function test_tickets_past_the_retention_go_and_their_figures_stay(): void {
@@ -268,5 +281,26 @@ final class DailyJobTest extends WP_UnitTestCase {
 		self::assertSame( (string) ( self::NOW - DAY_IN_SECONDS ), $row( $revoked )['revoked_at'], 'An earlier revocation keeps its moment and revoker.' );
 		self::assertSame( '5', $row( $revoked )['revoked_by'] );
 		self::assertSame( 0, DailyJob::run( self::NOW )['idle'] );
+	}
+
+	public function test_a_desk_left_open_on_an_earlier_day_is_closed(): void {
+		$midnight  = ( new \DateTimeImmutable( '@' . self::NOW ) )->setTimezone( wp_timezone() )->setTime( 0, 0 )->getTimestamp();
+		$location  = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$desk      = static fn( int $opened ): int => (int) Desks::insert(
+			array(
+				'location_id' => $location,
+				'label'       => 'Desk',
+				'is_open'     => true,
+				'opened_by'   => 7,
+				'opened_at'   => $opened,
+			)
+		);
+		$yesterday = $desk( $midnight - 60 );
+		$today     = $desk( $midnight + 60 );
+
+		self::assertSame( 1, DailyJob::run( self::NOW )['desks_closed'] );
+		self::assertFalse( Desks::find( $yesterday )['is_open'] ?? true, 'A shift nobody ended lapses with its day (#209).' );
+		self::assertTrue( Desks::find( $today )['is_open'] ?? false );
+		self::assertSame( 0, DailyJob::run( self::NOW )['desks_closed'] );
 	}
 }

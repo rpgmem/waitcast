@@ -10,6 +10,8 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Bookings\Sources;
+use WaitCast\Console\OperatorLocations;
+use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Queues;
@@ -32,15 +34,16 @@ if ( ! defined( 'ABSPATH' ) ) {
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
  * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<ServiceView>}
- * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string}
- * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string}
+ * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string, wait_target: string}
+ * @phpstan-import-type Pause from Pauses as PauseRow
+ * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
 final class LocationStructure {
 
 	/**
 	 * The actions this class handles.
 	 */
-	public const ACTIONS = array( 'save_queues', 'add_queue', 'delete_queue', 'add_service', 'delete_service', 'save_desks', 'add_desk', 'delete_desk' );
+	public const ACTIONS = array( 'save_queues', 'add_queue', 'delete_queue', 'add_service', 'delete_service', 'save_desks', 'add_desk', 'delete_desk', 'save_operators' );
 
 	/**
 	 * Run one of {@see ACTIONS} for a location that exists.
@@ -61,6 +64,7 @@ final class LocationStructure {
 			'save_desks'     => self::saveDesks( $location, $post, $errors ),
 			'add_desk'       => self::addDesk( $location, $post, $errors ),
 			'delete_desk'    => self::deleteDesk( $location, $post, $errors ),
+			'save_operators' => self::saveOperators( $location, $post ),
 			default          => null,
 		};
 	}
@@ -91,6 +95,7 @@ final class LocationStructure {
 				'position'         => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
 				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
+				'wait_target'      => null !== $input ? LocationsPage::text( $input['wait_target'] ?? '' ) : (string) $row['wait_target'],
 			);
 			// A refused move shows the service under the queue it was stored in.
 			$services[ (int) $row['queue_id'] ][] = $view;
@@ -123,6 +128,10 @@ final class LocationStructure {
 	public static function desks( int $location, array $old, int $now ): array {
 		$posted = 'save_desks' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['desks'] ?? null ) ? $old['desks'] : array();
 		$desks  = array();
+		$pauses = array();
+		foreach ( Pauses::openAt( $location, Shift::dayStart( $now ) ) as $pause ) {
+			$pauses[ $pause['desk_id'] ] = $pause;
+		}
 		foreach ( self::ordered( Desks::where( array( 'location_id' => $location ) ) ) as $row ) {
 			$id      = (int) $row['id'];
 			$input   = is_array( $posted[ $id ] ?? null ) ? $posted[ $id ] : null;
@@ -135,9 +144,26 @@ final class LocationStructure {
 				'position'   => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'queues'     => null !== $input ? self::ids( $input['queues'] ?? array() ) : Desks::queues( $id ),
 				'held_by'    => false !== $holder ? $holder->display_name : '',
+				'pause'      => false === $holder && isset( $pauses[ $id ] ) ? self::pause( $pauses[ $id ] ) : null,
 			);
 		}
 		return $desks;
+	}
+
+	/**
+	 * Who left a free desk for a pause, why and since when (#202).
+	 *
+	 * @param array<string, int|string|null> $pause An open pause.
+	 * @phpstan-param PauseRow $pause
+	 * @return array{name: string, label: string, since: int}
+	 */
+	private static function pause( array $pause ): array {
+		$user = get_userdata( $pause['user_id'] );
+		return array(
+			'name'  => false !== $user ? $user->display_name : '',
+			'label' => $pause['reason_label'],
+			'since' => $pause['started_at'],
+		);
 	}
 
 	/**
@@ -252,6 +278,10 @@ final class LocationStructure {
 				'position'        => LocationsPage::text( $input['position'] ?? '' ),
 				'active'          => ! empty( $input['active'] ),
 			);
+			// A form printed before the column existed keeps the stored target.
+			if ( isset( $input['wait_target'] ) ) {
+				$data['wait_target'] = LocationsPage::text( $input['wait_target'] );
+			}
 			// The select is printed only while a source offers calendars; a
 			// form without it keeps the stored link.
 			if ( isset( $input['booking_calendar'] ) ) {
@@ -370,6 +400,18 @@ final class LocationStructure {
 			return null;
 		}
 		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'desk-added' ) );
+	}
+
+	/**
+	 * Save which operators work at the location (#210).
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveOperators( int $location, array $post ): string {
+		$ticked = is_array( $post['operators'] ?? null ) ? array_values( array_map( array( LocationsPage::class, 'int' ), $post['operators'] ) ) : array();
+		OperatorLocations::assign( $location, $ticked );
+		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'operators' ) );
 	}
 
 	/**

@@ -34,4 +34,8 @@ tests_add_filter(
 	}
 );
 
+// The test site is http://example.org: let devices talk to it, as a local
+// site would. TransportTest takes the filter off to see the refusal (#219).
+tests_add_filter( 'waitcast_devices_require_https', '__return_false' );
+
 require $tests_dir . '/includes/bootstrap.php';

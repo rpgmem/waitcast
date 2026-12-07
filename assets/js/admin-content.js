@@ -30,6 +30,12 @@
  * to `content/capture`, which keeps it in the Media Library. Either replaces
  * the picture the page offers once the rules are saved; nothing outside this
  * site is asked to draw the page.
+ *
+ * A link card (#180) takes an address, a title and a text, and the same
+ * picture from the Media Library as a page's card, with no capture.
+ *
+ * Today's figures (#186) take an optional title and the duration; the
+ * numbers are the panel's own.
  */
 ( function ( root ) {
 	'use strict';
@@ -41,6 +47,18 @@
 	var CAPTURE_WIDTH = 1280;
 	var CAPTURE_QUALITY = 0.85;
 	var PICTURE_TYPES = [ 'image/jpeg', 'image/png', 'image/webp' ];
+
+	/**
+	 * Each list's play order: the field the route takes and the key of the
+	 * page's location data.
+	 */
+	var ORDER_KEYS = {
+		screen: { field: 'play_order', data: 'order' },
+		music: { field: 'music_order', data: 'music' },
+	};
+	// A link card's (#180) and today's figures' (#186) rules form name their
+	// columns apart from an image's.
+	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title' ], caption_text: [ 'link_text', 'countdown_caption_text' ] };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -117,7 +135,8 @@
 	 * the latest posts.
 	 *
 	 * @param {Element} form The form.
-	 * @return {Object} post_show, and post_count with post_categories.
+	 * @return {Object} post_show, and post_count with post_offset, post_days
+	 * and post_categories.
 	 */
 	function postFields( form ) {
 		var data = {
@@ -128,6 +147,10 @@
 		var count = form.querySelector( 'input[name="post_count"]' );
 		if ( count && ! count.disabled ) {
 			data.post_count = Number( count.value ) || 0;
+			var offset = form.querySelector( 'input[name="post_offset"]' );
+			data.post_offset = offset ? Number( offset.value ) || 0 : 0;
+			var days = form.querySelector( 'input[name="post_days"]' );
+			data.post_days = days ? Number( days.value ) || 0 : 0;
 			data.post_categories = ticked( form, 'post_categories' );
 		}
 		return data;
@@ -151,6 +174,8 @@
 	 */
 	function ruled( item ) {
 		return !! ( item.starts_on || item.ends_on || item.time_from || item.time_to || item.panels ) ||
+			( item.play_when && 'always' !== item.play_when ) ||
+			( item.frequency && 'normal' !== item.frequency ) ||
 			( Number( item.weekdays ) || EVERY_DAY ) !== EVERY_DAY;
 	}
 
@@ -168,6 +193,27 @@
 		} catch {
 			return value.toFixed( 1 ) + ' MB';
 		}
+	}
+
+	/**
+	 * A countdown's fields (#196): its title and text, named with a prefix
+	 * in the rules form, the moment it counts to and what it shows.
+	 *
+	 * @param {HTMLFormElement} form   The form.
+	 * @param {string}          prefix What the title and text's names start with.
+	 * @return {Object} The columns.
+	 */
+	function countdownFields( form, prefix ) {
+		var read = function ( name ) {
+			var el = form.elements.namedItem( name );
+			return el ? String( el.value ).trim() : '';
+		};
+		return {
+			caption_title: read( prefix + 'caption_title' ),
+			caption_text: read( prefix + 'caption_text' ),
+			countdown_at: read( 'countdown_at' ),
+			countdown_show: read( 'countdown_show' ) || 'd',
+		};
 	}
 
 	/**
@@ -197,14 +243,51 @@
 			time_to: value( 'time_to' ),
 			weekdays: weekdays || EVERY_DAY,
 			panels: panels.join( ',' ),
+			play_when: value( 'play_when' ) || 'always',
 		};
-		if ( 'image' === kind || 'page' === kind || 'post' === kind ) {
+		// N counts only for "at least N waiting" (#189).
+		data.waiting_min = 'busy' === data.play_when ? Number( value( 'waiting_min' ) ) || 0 : 0;
+		if ( 'music' !== kind ) {
+			// N counts only off normal (#198); the music takes no frequency.
+			data.frequency = value( 'frequency' ) || 'normal';
+			data.frequency_every = 'normal' === data.frequency ? 0 : Number( value( 'frequency_every' ) ) || 0;
+		}
+		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown' ].indexOf( kind ) ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
+		}
+		if ( 'image' === kind ) {
+			// What lies over the picture, and how it fits the screen (#176).
+			data.image_fit = value( 'image_fit' ) || 'contain';
+			data.caption_title = value( 'caption_title' );
+			data.caption_text = value( 'caption_text' );
+			data.caption_place = value( 'caption_place' ) || 'bottom';
 		}
 		if ( 'page' === kind ) {
 			data.reload = Number( value( 'reload' ) ) || 0;
 			// 0 is the page's own picture (#154).
 			data.card_image = Number( value( 'card_image' ) ) || 0;
+		}
+		if ( 'link' === kind ) {
+			// A link card's fields carry their own names in the rules form,
+			// apart from an image's text (#180); 0 is no picture.
+			data.url = value( 'link_url' );
+			data.caption_title = value( 'link_title' );
+			data.caption_text = value( 'link_text' );
+			data.card_image = Number( value( 'card_image' ) ) || 0;
+		}
+		if ( 'figures' === kind ) {
+			data.caption_title = value( 'figures_title' );
+		}
+		if ( 'countdown' === kind ) {
+			// A countdown's fields carry their own names in the rules form (#196).
+			Object.assign( data, countdownFields( form, 'countdown_' ) );
+			// Its background; 0 is none.
+			data.card_image = Number( value( 'card_image' ) ) || 0;
+		}
+		if ( 'video' === kind ) {
+			// The music waits while it plays (#188).
+			var sound = form.elements.namedItem( 'video_sound' );
+			data.video_sound = sound && sound.checked ? 1 : 0;
 		}
 		if ( 'post' === kind ) {
 			Object.assign( data, postFields( form ) );
@@ -306,6 +389,14 @@
 			var column = answer.data && answer.data.data ? answer.data.data.column : '';
 			if ( form && column ) {
 				var field = form.elements.namedItem( column );
+				( ALIASES[ column ] || [] ).forEach( function ( name ) {
+					// A link card's and the figures' rules name their columns
+					// apart (#180, #186): the one in use is the one enabled.
+					var alias = form.elements.namedItem( name );
+					if ( ( ! field || field.disabled ) && alias && ! alias.disabled ) {
+						field = alias;
+					}
+				} );
 				if ( field && field.setAttribute ) {
 					field.setAttribute( 'aria-invalid', 'true' );
 					field.focus();
@@ -405,6 +496,12 @@
 
 			var form = li.querySelector( '[data-wc-rules]' );
 			fillRules( form, item );
+			form.querySelector( '[data-wc-frequency]' ).addEventListener( 'change', function () {
+				frequencyField( form );
+			} );
+			form.querySelector( '[data-wc-play-when]' ).addEventListener( 'change', function () {
+				waitingField( form );
+			} );
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
 			} );
@@ -441,7 +538,8 @@
 			choose.addEventListener( 'click', function () {
 				choosePicture( form, choose );
 			} );
-			capture.hidden = ! canCapture( win );
+			// Only a page has something to capture.
+			capture.hidden = ! canCapture( win ) || 'page' !== item.kind;
 			capture.addEventListener( 'click', function () {
 				capturePicture( item, form );
 			} );
@@ -474,7 +572,44 @@
 			return names;
 		}
 
+		/**
+		 * Show the N field only for "at least N waiting" (#189).
+		 *
+		 * @param {HTMLFormElement} form The item's rules form.
+		 */
+		function waitingField( form ) {
+			var field = form.querySelector( '[data-wc-waiting-field]' );
+			var select = form.querySelector( '[data-wc-play-when]' );
+			if ( ! field || ! select ) {
+				return;
+			}
+			field.hidden = 'busy' !== select.value;
+			field.querySelector( 'input' ).disabled = field.hidden;
+		}
+
+		/**
+		 * Show N only off normal, named and bounded by the mode (#198).
+		 *
+		 * @param {HTMLFormElement} form The item's rules form.
+		 */
+		function frequencyField( form ) {
+			var field = form.querySelector( '[data-wc-frequency-field]' );
+			var select = form.querySelector( '[data-wc-frequency]' );
+			if ( ! field || ! select ) {
+				return;
+			}
+			var mode = select.value;
+			var input = field.querySelector( 'input' );
+			field.hidden = 'normal' === mode || 'music' === form.getAttribute( 'data-wc-item-kind' );
+			input.disabled = field.hidden;
+			input.max = field.getAttribute( 'less' === mode ? 'data-max-less' : 'data-max-more' ) || '';
+			field.querySelectorAll( '[data-wc-frequency-label]' ).forEach( function ( label ) {
+				label.hidden = label.getAttribute( 'data-wc-frequency-label' ) !== mode;
+			} );
+		}
+
 		function fillRules( form, item ) {
+			form.setAttribute( 'data-wc-item-kind', item.kind );
 			form.querySelectorAll( '[data-wc-for]' ).forEach( function ( el ) {
 				var shown = el.getAttribute( 'data-wc-for' ).split( ' ' ).indexOf( item.kind ) !== -1;
 				el.hidden = ! shown;
@@ -493,11 +628,40 @@
 			set( 'track_artist', item.track_artist );
 			set( 'track_album', item.track_album );
 			set( 'reload', item.reload || 0 );
+			set( 'image_fit', item.image_fit || 'contain' );
+			set( 'caption_title', item.caption_title );
+			set( 'caption_text', item.caption_text );
+			set( 'caption_place', item.caption_place || 'bottom' );
 			set( 'starts_on', item.starts_on );
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
 			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
-			if ( 'page' === item.kind ) {
+			set( 'play_when', item.play_when || 'always' );
+			var sound = form.elements.namedItem( 'video_sound' );
+			if ( sound ) {
+				sound.checked = 1 === Number( item.video_sound );
+			}
+			set( 'waiting_min', item.waiting_min || '' );
+			waitingField( form );
+			set( 'frequency', item.frequency || 'normal' );
+			set( 'frequency_every', item.frequency_every || '' );
+			frequencyField( form );
+			if ( 'figures' === item.kind ) {
+				set( 'figures_title', item.caption_title );
+			}
+			if ( 'countdown' === item.kind ) {
+				set( 'countdown_caption_title', item.caption_title );
+				set( 'countdown_caption_text', item.caption_text );
+				// A datetime-local input reads `Y-m-dTH:i`.
+				set( 'countdown_at', item.countdown_at ? String( item.countdown_at ).replace( ' ', 'T' ).slice( 0, 16 ) : '' );
+				set( 'countdown_show', item.countdown_show || 'd' );
+			}
+			if ( 'link' === item.kind ) {
+				set( 'link_url', item.url );
+				set( 'link_title', item.caption_title );
+				set( 'link_text', item.caption_text );
+			}
+			if ( 'page' === item.kind || 'link' === item.kind || 'countdown' === item.kind ) {
 				picture( form, item.card_image || 0, item.card_image_url || '' );
 			}
 			if ( 'post' === item.kind ) {
@@ -509,6 +673,8 @@
 					} );
 				} );
 				set( 'post_count', item.post_count || '' );
+				set( 'post_offset', item.post_offset || 0 );
+				set( 'post_days', item.post_days || 0 );
 				var categories = String( item.post_categories || '' ).split( ',' ).filter( Boolean ).map( Number );
 				form.querySelectorAll( 'input[name="post_categories"]' ).forEach( function ( box ) {
 					box.checked = categories.indexOf( Number( box.value ) ) !== -1;
@@ -554,8 +720,10 @@
 			var preview = form.querySelector( '[data-wc-picture-preview]' );
 			preview.hidden = ! ( chosen && url );
 			preview.src = chosen && url ? url : '';
+			var kind = form.getAttribute( 'data-wc-item-kind' ) || 'page';
 			form.querySelectorAll( '[data-wc-picture-label]' ).forEach( function ( el ) {
-				el.hidden = ( 'chosen' === el.getAttribute( 'data-wc-picture-label' ) ) !== chosen;
+				var label = el.getAttribute( 'data-wc-picture-label' );
+				el.hidden = 'chosen' === label ? ! chosen : chosen || label !== kind;
 			} );
 			form.querySelector( '[data-wc-picture-reset]' ).hidden = ! chosen;
 		}
@@ -866,11 +1034,12 @@
 		/**
 		 * Put a new item at the end of the screen list, open with its fields.
 		 *
-		 * @param {string} type `page`, `latest` or `one`.
+		 * @param {string} type `page`, `link`, `figures`, `latest` or `one`.
 		 * @return {?Element} The new item's form.
 		 */
 		function draft( type ) {
-			var template = q( 'template[data-wc-draft-template="' + ( 'page' === type ? 'page' : 'post' ) + '"]' );
+			var posts = 'latest' === type || 'one' === type;
+			var template = q( 'template[data-wc-draft-template="' + ( posts ? 'post' : type ) + '"]' );
 			if ( ! template ) {
 				return null;
 			}
@@ -882,7 +1051,7 @@
 			place.replaceChildren( li );
 			empty();
 			li.querySelector( '[data-wc-draft-cancel]' ).addEventListener( 'click', cancel );
-			if ( 'page' !== type ) {
+			if ( posts ) {
 				form.elements.namedItem( 'source' ).value = type;
 				var timer = null;
 				form.querySelector( '[data-wc-post-search]' ).addEventListener( 'input', function ( event ) {
@@ -914,11 +1083,23 @@
 		function submitDraft( form ) {
 			var kind = form.elements.namedItem( 'kind' ).value;
 			var sent;
-			if ( 'page' === kind ) {
+			var field = function ( name ) {
+				return String( form.elements.namedItem( name ).value ).trim();
+			};
+			if ( 'page' === kind || 'link' === kind ) {
 				form.querySelectorAll( '[aria-invalid]' ).forEach( function ( el ) {
 					el.removeAttribute( 'aria-invalid' );
 				} );
-				sent = add( [ { kind: 'page', url: String( form.elements.namedItem( 'url' ).value ).trim() } ], form );
+				var body = { kind: kind, url: field( 'url' ) };
+				if ( 'link' === kind ) {
+					body.caption_title = field( 'caption_title' );
+					body.caption_text = field( 'caption_text' );
+				}
+				sent = add( [ body ], form );
+			} else if ( 'figures' === kind ) {
+				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ) } ], form );
+			} else if ( 'countdown' === kind ) {
+				sent = add( [ Object.assign( { kind: kind }, countdownFields( form, '' ) ) ], form );
 			} else {
 				sent = addPosts( form );
 			}
@@ -948,7 +1129,48 @@
 		function choose( id ) {
 			location = id;
 			error( '' );
+			[ 'screen', 'music' ].forEach( function ( list ) {
+				var order = q( '[data-wc-play-order="' + list + '"]' );
+				if ( order ) {
+					order.value = 'random' === here()[ ORDER_KEYS[ list ].data ] ? 'random' : 'sequential';
+				}
+			} );
 			return load();
+		}
+
+		/**
+		 * The chosen location's entry of the page's data.
+		 *
+		 * @return {Object} The location, or an empty object.
+		 */
+		function here() {
+			return ( config.locations || [] ).find( function ( entry ) {
+				return entry.id === location;
+			} ) || {};
+		}
+
+		/**
+		 * Save how one of the location's lists plays, the screen list (#192)
+		 * or the music (#194); a refusal puts the stored value back.
+		 *
+		 * @param {string} list  `screen` or `music`.
+		 * @param {string} value `sequential` or `random`.
+		 * @return {Promise<void>} Settles when saved.
+		 */
+		function playOrder( list, value ) {
+			var keys = ORDER_KEYS[ list ];
+			var entry = here();
+			var order = q( '[data-wc-play-order="' + list + '"]' );
+			var body = { location_id: location };
+			body[ keys.field ] = value;
+			error( '' );
+			return api( 'content/play-order', { method: 'POST', body: body } ).then( function ( answer ) {
+				if ( refused( answer, null ) ) {
+					order.value = 'random' === entry[ keys.data ] ? 'random' : 'sequential';
+					return;
+				}
+				entry[ keys.data ] = value;
+			} );
 		}
 
 		/**
@@ -977,6 +1199,11 @@
 			q( '[data-wc-location-field]' ).hidden = locations.length < 2;
 			select.addEventListener( 'change', function () {
 				choose( Number( select.value ) );
+			} );
+			rootEl.querySelectorAll( '[data-wc-play-order]' ).forEach( function ( order ) {
+				order.addEventListener( 'change', function () {
+					playOrder( order.getAttribute( 'data-wc-play-order' ), order.value );
+				} );
 			} );
 			rootEl.querySelectorAll( '[data-wc-add]' ).forEach( function ( button ) {
 				button.addEventListener( 'click', function () {
@@ -1012,6 +1239,7 @@
 		return {
 			start: start,
 			choose: choose,
+			playOrder: playOrder,
 			load: load,
 			add: add,
 			move: move,

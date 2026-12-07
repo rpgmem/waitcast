@@ -86,6 +86,63 @@
 	object-fit: contain;
 }
 
+/* An image that fills the screen, cropped, instead of showing whole (#176). */
+.wc-panel-image.is-cover {
+	object-fit: cover;
+}
+
+/*
+ * The text an image carries (#176): a band in the panel's own colours, whose
+ * contrast the panel's settings already hold, translucent where the browser
+ * mixes colours. It keeps clear of layout C's head and band, like a card.
+ */
+.wc-panel-caption {
+	position: absolute;
+	right: var(--wc-p-gap);
+	left: var(--wc-p-gap);
+	padding: calc(var(--wc-p-unit) * 1.2) calc(var(--wc-p-unit) * 2);
+	border-radius: calc(var(--wc-p-unit) * 0.8);
+	background: var(--wc-p-bg);
+	background: color-mix(in srgb, var(--wc-p-bg) 82%, transparent);
+	color: var(--wc-p-bg-ink);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.wc-panel-caption.is-top {
+	top: calc(var(--wc-p-gap) + var(--wc-post-top, 0px));
+}
+
+.wc-panel-caption.is-middle {
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.wc-panel-caption.is-bottom {
+	bottom: calc(var(--wc-p-gap) + var(--wc-post-bottom, 0px));
+}
+
+.has-dots .wc-panel-caption.is-bottom {
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + var(--wc-post-bottom, 0px));
+}
+
+.wc-panel-caption-title {
+	margin: 0;
+	font-size: min(5cqw, 9cqh);
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.wc-panel-caption-text {
+	margin: 0;
+	font-size: min(2.8cqw, 5cqh);
+	line-height: 1.3;
+}
+
+.wc-panel-caption-title + .wc-panel-caption-text {
+	margin-top: calc(var(--wc-p-unit) * 0.6);
+}
+
 .wc-panel-page {
 	width: 100%;
 	height: 100%;
@@ -120,6 +177,186 @@
 
 .wc-post.is-text {
 	grid-template-columns: minmax(0, 1fr);
+}
+
+/* A card without a picture (a link card's, #180) fills the stage with its
+   text and a larger code, centred rather than pinned to the top. */
+.wc-post.is-text .wc-post-body {
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 2);
+}
+
+.wc-post.is-text .wc-post-title {
+	font-size: clamp(calc(var(--wc-p-unit) * 3), 11cqh, calc(var(--wc-p-unit) * 5.5));
+}
+
+.wc-post.is-text .wc-post-excerpt {
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
+}
+
+.wc-post.is-text .wc-post-foot {
+	margin-top: calc(var(--wc-p-unit) * 1.5);
+}
+
+.wc-post.is-text .wc-post-qr {
+	width: clamp(calc(var(--wc-p-unit) * 9), 34cqh, calc(var(--wc-p-unit) * 20));
+}
+
+/* Today's figures (#186): two numbers centred on the stage. */
+.wc-figures {
+	position: absolute;
+	top: calc(var(--wc-p-gap) + var(--wc-post-top, 0px));
+	right: var(--wc-p-gap);
+	bottom: calc(var(--wc-p-gap) + var(--wc-post-bottom, 0px));
+	left: var(--wc-p-gap);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 3);
+	color: var(--wc-p-bg-ink);
+	text-align: center;
+	container: wc-figures / size;
+}
+
+.wc-figures-title {
+	margin: 0;
+	font-family: var(--wc-font-display);
+	font-size: clamp(calc(var(--wc-p-unit) * 2.4), 9cqh, calc(var(--wc-p-unit) * 4.5));
+	line-height: 1.1;
+}
+
+.wc-figures-grid {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 3) calc(var(--wc-p-unit) * 6);
+}
+
+.wc-figures-figure {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.8);
+}
+
+.wc-figures-figure[hidden] {
+	display: none;
+}
+
+.wc-figures-figure svg {
+	width: clamp(calc(var(--wc-p-unit) * 3), 10cqh, calc(var(--wc-p-unit) * 6));
+	height: auto;
+	color: var(--wc-p-accent);
+}
+
+.wc-figures-number {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 0.12em;
+	font-family: var(--wc-font-display);
+	font-size: clamp(calc(var(--wc-p-unit) * 5), 26cqh, calc(var(--wc-p-unit) * 13));
+	font-weight: 700;
+	line-height: 1;
+}
+
+.wc-figures-number small {
+	font-size: 0.22em;
+	font-weight: 600;
+}
+
+.wc-figures-label {
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
+	opacity: 0.85;
+}
+
+/* A countdown (#196): the title, the count by unit, a smaller text. */
+.wc-countdown {
+	position: absolute;
+	top: calc(var(--wc-p-gap) + var(--wc-post-top, 0px));
+	right: var(--wc-p-gap);
+	bottom: calc(var(--wc-p-gap) + var(--wc-post-bottom, 0px));
+	left: var(--wc-p-gap);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 3);
+	color: var(--wc-p-bg-ink);
+	text-align: center;
+	container: wc-countdown / size;
+}
+
+/* Its background fills the card under a veil of the panel's colour, so the count keeps its contrast. */
+.wc-countdown.has-image {
+	isolation: isolate;
+	overflow: hidden;
+}
+
+.wc-countdown.has-image::before {
+	position: absolute;
+	z-index: -1;
+	background: var(--wc-p-bg);
+	content: "";
+	inset: 0;
+	opacity: 0.55;
+}
+
+.wc-countdown-image {
+	position: absolute;
+	z-index: -2;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	inset: 0;
+}
+
+.wc-countdown-title {
+	margin: 0;
+	font-family: var(--wc-font-display);
+	font-size: clamp(calc(var(--wc-p-unit) * 2.4), 9cqh, calc(var(--wc-p-unit) * 4.5));
+	line-height: 1.1;
+}
+
+.wc-countdown-parts {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 2) calc(var(--wc-p-unit) * 4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-countdown-part {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.6);
+}
+
+.wc-countdown-number {
+	font-family: var(--wc-font-display);
+	font-size: clamp(calc(var(--wc-p-unit) * 5), 26cqh, calc(var(--wc-p-unit) * 13));
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.wc-countdown-unit {
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
+	opacity: 0.85;
+}
+
+.wc-countdown-text {
+	max-width: 40em;
+	margin: 0;
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
+	line-height: 1.3;
+}
+
+.wc-countdown-text[hidden] {
+	display: none;
 }
 
 .wc-post-image {
@@ -432,6 +669,45 @@
 	white-space: nowrap;
 }
 
+/* The weather and the clock, side by side (#225). */
+.wc-panel-now {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 2);
+}
+
+.wc-panel-weather {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.8);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.wc-panel-weather[hidden],
+.wc-panel-weather-icon[hidden] {
+	display: none;
+}
+
+.wc-panel-weather-icon .waitcast-icon {
+	display: block;
+	width: 1.6em;
+	height: 1.6em;
+}
+
+.wc-panel-weather-now {
+	font-size: 1.2em;
+	font-weight: 700;
+}
+
+.wc-panel-weather-range {
+	display: flex;
+	flex-direction: column;
+	font-size: 0.8em;
+	line-height: 1.1;
+	opacity: 0.8;
+}
+
 .wc-panel-label {
 	font-size: 0.8em;
 	font-weight: 700;
@@ -626,6 +902,100 @@
 	transform: translateX(-50%);
 }
 
+/*
+ * An emergency notice (#215) takes the whole screen over any layout, in the
+ * colours of its level on the Civil Defence scale (#217) rather than the
+ * panel's, so it never reads as an ordinary message; every pair reaches
+ * 6.5:1. It sits outside the panel's root, which each board redraws.
+ */
+
+.wc-panel-emergency {
+	--wc-e-unit: min(1vw, 1.6vh);
+	--wc-e-bg: #a50e0e;
+	--wc-e-ink: #fff;
+
+	position: fixed;
+	z-index: 5;
+	display: flex;
+	box-sizing: border-box;
+	flex-direction: column;
+	inset: 0;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--wc-e-unit) * 2);
+	padding: calc(var(--wc-e-unit) * 4);
+	border: calc(var(--wc-e-unit) * 1.5) solid var(--wc-e-ink);
+	background: var(--wc-e-bg);
+	color: var(--wc-e-ink);
+	font-family: var(--wc-font);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.wc-panel-emergency[hidden] {
+	display: none;
+}
+
+.wc-panel-emergency.is-level-green {
+	--wc-e-bg: #1e6b30;
+	--wc-e-ink: #fff;
+}
+
+.wc-panel-emergency.is-level-yellow {
+	--wc-e-bg: #ffd400;
+	--wc-e-ink: #000;
+}
+
+.wc-panel-emergency.is-level-orange {
+	--wc-e-bg: #f07c00;
+	--wc-e-ink: #000;
+}
+
+.wc-panel-emergency.is-level-purple {
+	--wc-e-bg: #5b1f8f;
+	--wc-e-ink: #fff;
+}
+
+.wc-panel-emergency-level {
+	padding: calc(var(--wc-e-unit) * 0.6) calc(var(--wc-e-unit) * 2);
+	border: calc(var(--wc-e-unit) * 0.3) solid currentcolor;
+	border-radius: calc(var(--wc-e-unit) * 0.8);
+	font-size: calc(var(--wc-e-unit) * 2.4);
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.wc-panel-emergency p {
+	max-width: 40ch;
+	margin: 0;
+}
+
+.wc-panel-emergency-icon {
+	width: calc(var(--wc-e-unit) * 12);
+	height: calc(var(--wc-e-unit) * 12);
+	animation: wc-panel-emergency-pulse 2s ease-in-out infinite;
+}
+
+.wc-panel-emergency-title {
+	font-family: var(--wc-font-display);
+	font-size: calc(var(--wc-e-unit) * 5);
+	font-weight: 700;
+	line-height: 1.1;
+}
+
+.wc-panel-emergency-body {
+	font-size: calc(var(--wc-e-unit) * 2.6);
+	line-height: 1.35;
+}
+
+@keyframes wc-panel-emergency-pulse {
+
+	50% {
+		opacity: 0.4;
+	}
+}
+
 /* A new call flashes; layout B gives it the screen instead. */
 
 .wc-panel.is-calling .wc-panel-call {
@@ -648,6 +1018,21 @@
 
 .wc-panel-a .wc-panel-queue {
 	flex-direction: column;
+}
+
+/* The logo on a line of its own, the weather and the clock on the next
+   (#225): the queue column is too narrow for the three side by side. */
+.wc-panel-a .wc-panel-head {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.wc-panel-a .wc-panel-now {
+	justify-content: space-between;
+}
+
+.wc-panel-a .wc-panel-clock {
+	margin-left: auto;
 }
 
 .wc-panel-a .wc-panel-call {
@@ -732,7 +1117,7 @@
 	font-size: calc(var(--wc-p-unit) * 3);
 }
 
-.wc-panel-b .wc-panel-clock {
+.wc-panel-b .wc-panel-now {
 	margin-left: auto;
 }
 

@@ -18,6 +18,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Admin\Theme;
 use WaitCast\Content\Posts;
 use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Follow\Survey;
 use WaitCast\Icons;
 use WaitCast\Panel\Voice;
 use WaitCast\Privacy\Encryption;
@@ -31,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -146,6 +147,63 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 					<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. Panels and issuers read it when they load their page.', 'waitcast' ); ?></p>
 				</div>
 			</section>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Pause reasons', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-admin-field">
+					<label for="waitcast-pause-reasons"><?php esc_html_e( 'Reasons an operator picks on Pause', 'waitcast' ); ?></label>
+					<textarea id="waitcast-pause-reasons" class="large-text" rows="6" required name="<?php echo esc_attr( $waitcast_name ); ?>[pause_reasons]"><?php echo esc_textarea( implode( "\n", array_column( $settings['pause_reasons'], 'label' ) ) ); ?></textarea>
+					<p class="description">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: how many reasons at most, 2: how many characters at most. */
+								__( 'One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name.', 'waitcast' ),
+								Settings::PAUSE_REASONS_MAX,
+								Settings::PAUSE_REASON_MAX
+							)
+						);
+						?>
+					</p>
+				</div>
+			</section>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'chart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Wait target', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-admin-field">
+					<label for="waitcast-wait-target"><?php esc_html_e( 'Wait target (minutes)', 'waitcast' ); ?></label>
+					<input id="waitcast-wait-target" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[wait_target]" value="<?php echo esc_attr( (string) $settings['wait_target'] ); ?>" min="<?php echo esc_attr( (string) Settings::WAIT_TARGET_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::WAIT_TARGET_MAX ); ?>" step="1">
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value. */
+						echo esc_html( sprintf( __( 'A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location\'s Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d.', 'waitcast' ), Settings::WAIT_TARGET_MIN, Settings::WAIT_TARGET_MAX ) );
+						?>
+					</p>
+				</div>
+			</section>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'award' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Satisfaction survey', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-admin-field">
+					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[survey]" value="0">
+					<label for="waitcast-survey">
+						<input id="waitcast-survey" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[survey]" value="1" <?php checked( $settings['survey'] ); ?>>
+						<?php esc_html_e( 'Ask for a score on the follow page once the service is finished', 'waitcast' ); ?>
+					</label>
+					<p class="description">
+						<?php
+						/* translators: %d: days a comment is kept. */
+						echo esc_html( sprintf( __( 'A score from 1 (very bad) to 5 (very good), with an optional comment, given once per ticket on the day it was issued. It carries no name; it is tied to the service, the desk and the operator who called the ticket. Comments are kept for %d days, scores for good.', 'waitcast' ), Survey::COMMENT_DAYS ) );
+						?>
+					</p>
+				</div>
+			</section>
 			<?php elseif ( SettingsPage::TAB_DEVICES === $tab ) : ?>
 			<section class="wc-admin-card">
 				<h2>
@@ -196,6 +254,16 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						<?php esc_html_e( 'Show names on panels', 'waitcast' ); ?>
 					</label>
 					<p class="description"><?php esc_html_e( 'Panels show the ticket only. On, they also show the first name and the initials of the surnames ("Maria S. O."). Each panel can say otherwise.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-weather-minutes"><?php esc_html_e( 'Keep the weather for (minutes)', 'waitcast' ); ?></label>
+					<input id="waitcast-weather-minutes" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[weather_minutes]" value="<?php echo esc_attr( (string) $settings['weather_minutes'] ); ?>" min="<?php echo esc_attr( (string) Settings::WEATHER_MINUTES_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::WEATHER_MINUTES_MAX ); ?>" step="1">
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value. */
+						echo esc_html( sprintf( __( 'Panels show the weather of their location\'s coordinates (Locations → General → Weather), and each panel can turn it off. The site keeps the forecast this long before asking Open-Meteo again, in the background; a forecast twice as old, and at least three hours old, is no longer shown. From %1$d to %2$d.', 'waitcast' ), Settings::WEATHER_MINUTES_MIN, Settings::WEATHER_MINUTES_MAX ) );
+						?>
+					</p>
 				</div>
 			</section>
 			<section class="wc-admin-card">
