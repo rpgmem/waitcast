@@ -123,6 +123,11 @@
 	color: var(--wc-admin-warning);
 }
 
+.wc-admin-state.is-info {
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-ink);
+}
+
 /* The badge beside a card's title: what the card's state comes to (#62). */
 .wc-admin-badge {
 	margin-left: auto;
@@ -867,6 +872,28 @@
 
 .wc-closures-add label > span {
 	font-weight: 600;
+}
+
+/* The holidays (#200): the kind is named apart, both close the queue. */
+.wc-holiday-kind {
+	padding: 2px 10px;
+	border: 1px solid currentcolor;
+	border-radius: 999px;
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-accent-hover);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.6;
+	white-space: nowrap;
+}
+
+.wc-holiday-kind.is-optional {
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-warning);
+}
+
+.wc-holidays-ffc {
+	margin-bottom: 16px;
 }
 
 /* A location's queues, services and desks (#46). */

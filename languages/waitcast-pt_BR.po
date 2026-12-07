@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 10:06+0000\n"
+"POT-Creation-Date: 2026-12-07 10:26+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -244,95 +244,123 @@ msgstr "Escolha uma das opções."
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
-#: src/admin/locations-page.php:98 src/admin/locations-page.php:130
+#: src/admin/locations-page.php:110 src/admin/locations-page.php:144
 msgid "You do not have permission to manage locations."
 msgstr "Você não tem permissão para gerenciar locais."
 
-#: src/admin/locations-page.php:107 src/admin/locations-page.php:149
+#: src/admin/locations-page.php:119 src/admin/locations-page.php:164
 msgid "This location no longer exists."
 msgstr "Este local não existe mais."
 
-#: src/admin/locations-page.php:305 src/admin/locations-page.php:333
+#: src/admin/locations-page.php:320
+msgid "Optional holiday"
+msgstr "Ponto facultativo"
+
+#: src/admin/locations-page.php:321
+msgid "Holiday"
+msgstr "Feriado"
+
+#: src/admin/locations-page.php:347 src/admin/locations-page.php:375
 msgid "Give the location a name, up to 100 characters."
 msgstr "Dê um nome ao local, com até 100 caracteres."
 
-#: src/admin/locations-page.php:312
+#: src/admin/locations-page.php:354
 msgid "Main queue"
 msgstr "Fila principal"
 
-#: src/admin/locations-page.php:404
+#: src/admin/locations-page.php:446
 msgid "This day is already closed."
 msgstr "Este dia já está fechado."
 
-#: src/admin/locations-page.php:417
+#: src/admin/locations-page.php:459 src/admin/locations-page.php:500
 msgid "Use up to 100 characters."
 msgstr "Use até 100 caracteres."
 
-#: src/admin/locations-page.php:419
+#: src/admin/locations-page.php:461 src/admin/locations-page.php:501
 msgid "Choose a date."
 msgstr "Escolha uma data."
 
-#: src/admin/locations-page.php:449
+#: src/admin/locations-page.php:497 src/admin/locations-page.php:515
+msgid "The holidays are kept in Free Form Certificate while it is active."
+msgstr "Os feriados ficam no Free Form Certificate enquanto ele estiver ativo."
+
+#: src/admin/locations-page.php:498
+msgid "This day is already a holiday."
+msgstr "Este dia já é feriado."
+
+#: src/admin/locations-page.php:499
+msgid "Choose a holiday or an optional holiday."
+msgstr "Escolha feriado ou ponto facultativo."
+
+#: src/admin/locations-page.php:531
 msgid "The last issue must come after opening and no later than closing."
 msgstr "A última emissão deve vir depois da abertura e não depois do fechamento."
 
-#: src/admin/locations-page.php:450
+#: src/admin/locations-page.php:532
 msgid "Use times such as 08:00."
 msgstr "Use horários como 08:00."
 
-#: src/admin/locations-page.php:460
+#: src/admin/locations-page.php:542
 msgid "Location added, with one queue. Set its hours next."
 msgstr "Local adicionado, com uma fila. Agora defina o horário."
 
-#: src/admin/locations-page.php:461
+#: src/admin/locations-page.php:543
 msgid "Location saved."
 msgstr "Local salvo."
 
-#: src/admin/locations-page.php:462
+#: src/admin/locations-page.php:544
 msgid "Location deleted. Its figures stay in the reports."
 msgstr "Local excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:463
+#: src/admin/locations-page.php:545
 msgid "Opening hours saved."
 msgstr "Horário de funcionamento salvo."
 
-#: src/admin/locations-page.php:464
+#: src/admin/locations-page.php:546
 msgid "Closed day added."
 msgstr "Dia fechado adicionado."
 
-#: src/admin/locations-page.php:465
+#: src/admin/locations-page.php:547
 msgid "Closed day removed."
 msgstr "Dia fechado removido."
 
-#: src/admin/locations-page.php:466
+#: src/admin/locations-page.php:548
+msgid "Holiday added. Every location is closed that day."
+msgstr "Feriado adicionado. Todos os locais ficam fechados nesse dia."
+
+#: src/admin/locations-page.php:549
+msgid "Holiday removed."
+msgstr "Feriado removido."
+
+#: src/admin/locations-page.php:550
 msgid "Queues and services saved."
 msgstr "Filas e serviços salvos."
 
-#: src/admin/locations-page.php:467
+#: src/admin/locations-page.php:551
 msgid "Queue added."
 msgstr "Fila adicionada."
 
-#: src/admin/locations-page.php:468
+#: src/admin/locations-page.php:552
 msgid "Queue deleted."
 msgstr "Fila excluída."
 
-#: src/admin/locations-page.php:469
+#: src/admin/locations-page.php:553
 msgid "Service added. The issuer offers it at once."
 msgstr "Serviço adicionado. O emissor já o oferece."
 
-#: src/admin/locations-page.php:470
+#: src/admin/locations-page.php:554
 msgid "Service deleted. Its figures stay in the reports."
 msgstr "Serviço excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:471
+#: src/admin/locations-page.php:555
 msgid "Desks saved."
 msgstr "Guichês salvos."
 
-#: src/admin/locations-page.php:472
+#: src/admin/locations-page.php:556
 msgid "Desk added. An operator can choose it on the console."
 msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
 
-#: src/admin/locations-page.php:473
+#: src/admin/locations-page.php:557
 msgid "Desk deleted."
 msgstr "Guichê excluído."
 
@@ -354,7 +382,7 @@ msgid "Screens"
 msgstr "Telas"
 
 #: src/admin/menu.php:130 templates/admin/console.php:122
-#: templates/admin/locations.php:35
+#: templates/admin/locations.php:51
 msgid "Locations"
 msgstr "Locais"
 
@@ -467,7 +495,7 @@ msgstr "Dia"
 
 #: src/admin/reports-page.php:105 templates/admin/content.php:248
 #: templates/admin/devices.php:111 templates/admin/devices.php:139
-#: templates/admin/devices.php:261 templates/admin/locations.php:53
+#: templates/admin/devices.php:261 templates/admin/locations.php:69
 #: templates/admin/overview.php:54 templates/admin/reports.php:71
 #: templates/admin/reports.php:141 templates/admin/tickets.php:64
 msgid "Location"
@@ -1127,7 +1155,8 @@ msgid "General service"
 msgstr "Atendimento geral"
 
 #: src/privacy/personal-data.php:106 templates/admin/devices.php:138
-#: templates/admin/devices.php:253 templates/admin/tickets.php:134
+#: templates/admin/devices.php:253 templates/admin/locations.php:151
+#: templates/admin/tickets.php:134
 msgid "Kind"
 msgstr "Tipo"
 
@@ -1139,7 +1168,7 @@ msgstr "Atendimento prioritário"
 #: templates/admin/devices.php:270 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
-#: templates/admin/location/queues.php:221 templates/admin/locations.php:96
+#: templates/admin/location/queues.php:221 templates/admin/locations.php:183
 #: templates/admin/tickets.php:132
 msgid "Name"
 msgstr "Nome"
@@ -1512,6 +1541,7 @@ msgid "Excerpt"
 msgstr "Resumo"
 
 #: templates/admin/content.php:77 templates/admin/location.php:220
+#: templates/admin/locations.php:147
 msgid "Date"
 msgstr "Data"
 
@@ -1819,6 +1849,7 @@ msgid "Details and rules"
 msgstr "Dados e regras"
 
 #: templates/admin/content.php:505 templates/admin/location.php:208
+#: templates/admin/locations.php:134
 msgid "Remove"
 msgstr "Remover"
 
@@ -2106,7 +2137,7 @@ msgstr "Nenhum aparelho pareado ainda. Gere um código de pareamento ao lado des
 msgid "Device"
 msgstr "Aparelho"
 
-#: templates/admin/devices.php:140 templates/admin/locations.php:54
+#: templates/admin/devices.php:140 templates/admin/locations.php:70
 msgid "State"
 msgstr "Situação"
 
@@ -2281,7 +2312,7 @@ msgid "Queues and services"
 msgstr "Filas e serviços"
 
 #: templates/admin/location.php:53 templates/admin/location/desks.php:57
-#: templates/admin/locations.php:57
+#: templates/admin/locations.php:73
 msgid "Desks"
 msgstr "Guichês"
 
@@ -2291,7 +2322,7 @@ msgstr "Guichês"
 msgid "Edit location: %s"
 msgstr "Editar local: %s"
 
-#: templates/admin/location.php:75 templates/admin/locations.php:45
+#: templates/admin/location.php:75 templates/admin/locations.php:61
 #: templates/admin/reports.php:73 templates/admin/tickets.php:66
 msgid "All locations"
 msgstr "Todos os locais"
@@ -2304,7 +2335,7 @@ msgstr "Seções do local"
 msgid "Shown on the panels, the issuer and the page that follows a ticket."
 msgstr "Aparece nos painéis, no emissor e na página que acompanha a senha."
 
-#: templates/admin/location.php:110 templates/admin/locations.php:65
+#: templates/admin/location.php:110 templates/admin/locations.php:81
 msgid "Active"
 msgstr "Ativo"
 
@@ -2332,7 +2363,7 @@ msgstr "Entendo que isso não pode ser desfeito."
 msgid "Delete location"
 msgstr "Excluir local"
 
-#: templates/admin/location.php:146 templates/admin/locations.php:55
+#: templates/admin/location.php:146 templates/admin/locations.php:71
 msgid "Opening hours"
 msgstr "Horário de funcionamento"
 
@@ -2357,8 +2388,12 @@ msgid "Closed days"
 msgstr "Dias fechados"
 
 #: templates/admin/location.php:192
-msgid "Holidays and any other day the location issues no ticket, whatever its hours say."
-msgstr "Feriados e qualquer outro dia em que o local não emite senhas, seja qual for o horário."
+msgid "Any other day this location issues no ticket, whatever its hours say. The holidays close every location and are kept on the list of locations."
+msgstr "Qualquer outro dia em que este local não emite senha, seja qual for o horário. Os feriados fecham todos os locais e ficam na lista de locais."
+
+#: templates/admin/location.php:192
+msgid "See the holidays"
+msgstr "Ver os feriados"
 
 #: templates/admin/location.php:194
 msgid "No closed day ahead."
@@ -2572,43 +2607,75 @@ msgstr "O que a pessoa escolhe no emissor. As senhas são numeradas pelo prefixo
 msgid "Add service"
 msgstr "Adicionar serviço"
 
-#: templates/admin/locations.php:48
+#: templates/admin/locations.php:64
 msgid "There is no location yet. A location has its own hours, queues, services, desks and screens; add the first one beside this list."
 msgstr "Ainda não há local. Um local tem seu próprio horário, filas, serviços, guichês e telas; adicione o primeiro ao lado desta lista."
 
-#: templates/admin/locations.php:56
+#: templates/admin/locations.php:72
 msgid "Services"
 msgstr "Serviços"
 
-#: templates/admin/locations.php:58
+#: templates/admin/locations.php:74
 msgid "Closed days ahead"
 msgstr "Dias fechados à frente"
 
-#: templates/admin/locations.php:65 templates/admin/settings.php:65
+#: templates/admin/locations.php:81 templates/admin/settings.php:65
 msgid "Off"
 msgstr "Desligado"
 
-#: templates/admin/locations.php:70
+#: templates/admin/locations.php:86
 msgid "No hours set: issues at any time"
 msgstr "Sem horário definido: emite a qualquer hora"
 
 #. translators: %d: how many weekdays the location opens.
-#: templates/admin/locations.php:72
+#: templates/admin/locations.php:88
 #, php-format
 msgid "Open %d day a week"
 msgid_plural "Open %d days a week"
 msgstr[0] "Aberto %d dia por semana"
 msgstr[1] "Aberto %d dias por semana"
 
-#: templates/admin/locations.php:93
+#: templates/admin/locations.php:105
+msgid "Holidays"
+msgstr "Feriados"
+
+#: templates/admin/locations.php:107
+msgid "Days every location is closed, beside each location's own closed days. A holiday and an optional holiday both close the queue; the kind only names the day."
+msgstr "Dias em que todos os locais ficam fechados, além dos dias fechados de cada local. Feriado e ponto facultativo fecham a fila do mesmo jeito; o tipo só dá nome ao dia."
+
+#: templates/admin/locations.php:112
+msgid "Kept in Free Form Certificate"
+msgstr "Mantidos no Free Form Certificate"
+
+#: templates/admin/locations.php:113
+msgid "Free Form Certificate is active and already keeps a list of global holidays for its calendars, so WaitCast follows that list instead of keeping a second one. Edit it in Free Form Certificate under Scheduling → Settings → General. WaitCast's own list is kept and applies again if Free Form Certificate is deactivated."
+msgstr "O Free Form Certificate está ativo e já mantém uma lista de feriados globais para as suas agendas, então o WaitCast segue essa lista em vez de manter uma segunda. Edite-a no Free Form Certificate, em Agendamento → Configurações → Geral. A lista própria do WaitCast fica guardada e volta a valer se o Free Form Certificate for desativado."
+
+#: templates/admin/locations.php:114
+msgid "Open the holidays in Free Form Certificate"
+msgstr "Abrir os feriados no Free Form Certificate"
+
+#: templates/admin/locations.php:119
+msgid "No holiday ahead."
+msgstr "Nenhum feriado pela frente."
+
+#: templates/admin/locations.php:159
+msgid "Name (optional)"
+msgstr "Nome (opcional)"
+
+#: templates/admin/locations.php:164
+msgid "Add holiday"
+msgstr "Adicionar feriado"
+
+#: templates/admin/locations.php:180
 msgid "Add a location"
 msgstr "Adicionar um local"
 
-#: templates/admin/locations.php:102
+#: templates/admin/locations.php:189
 msgid "It starts with one queue for every service, as most receptions need."
 msgstr "Começa com uma fila para todos os serviços, como a maioria dos atendimentos precisa."
 
-#: templates/admin/locations.php:106
+#: templates/admin/locations.php:193
 msgid "Add location"
 msgstr "Adicionar local"
 
@@ -3502,18 +3569,26 @@ msgid "A location's name is shown on the panels, the issuer and the page that fo
 msgstr "O nome de um local aparece nos painéis, no emissor e na página que acompanha a senha. Um local desligado mantém as configurações e os números, mas não emite senhas."
 
 #: templates/docs/locations.php:18
-msgid "Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. Closed days take a date, such as a holiday."
-msgstr "O horário de funcionamento é definido por dia da semana: quando o local abre, quando sai a última senha e quando fecha, o que deixa tempo para a fila esvaziar. Um local sem horário fica sempre aberto; quando um dia tem horário, o dia da semana sem horário fica fechado. Os dias fechados recebem uma data, como um feriado."
+msgid "Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. A location's closed days take a date on which only it issues no ticket."
+msgstr "O horário de funcionamento é definido por dia da semana: quando o local abre, quando sai a última senha e quando fecha, o que deixa tempo para a fila esvaziar. Um local sem horário fica sempre aberto; quando um dia tem horário, o dia da semana sem horário fica fechado. Os dias fechados de um local recebem uma data em que só ele não emite senha."
 
 #: templates/docs/locations.php:19
+msgid "Holidays, below the list of locations, close every location at once. Each takes a date, a kind and an optional name: a holiday or an optional holiday. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed."
+msgstr "Os feriados, abaixo da lista de locais, fecham todos os locais de uma vez. Cada um recebe uma data, um tipo e um nome opcional: feriado ou ponto facultativo. A lista mostra os dois tipos separados, e os dois fecham a fila: o emissor recusa senhas e os painéis dizem que o atendimento está encerrado."
+
+#: templates/docs/locations.php:20
+msgid "When Free Form Certificate is active, its global holidays are WaitCast's holidays, so a site keeps one list: the Holidays card shows them without the add and remove buttons, and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast's own list is kept meanwhile and applies again if Free Form Certificate is deactivated."
+msgstr "Com o Free Form Certificate ativo, os feriados globais dele são os feriados do WaitCast, para o site manter uma só lista: o card Feriados os mostra sem os botões de adicionar e remover, e diz para editá-los no Free Form Certificate, em Agendamento → Configurações → Geral. A lista própria do WaitCast fica guardada nesse meio-tempo e volta a valer se o Free Form Certificate for desativado."
+
+#: templates/docs/locations.php:21
 msgid "A queue groups services and decides how priority tickets are ordered against general ones: always first, or one after a number of general tickets. A service is what a person comes for, and its prefix starts the ticket's code. A desk serves the queues it is given: all their tickets, priority ones only, or one service."
 msgstr "Uma fila agrupa serviços e decide como as senhas prioritárias se ordenam diante das gerais: sempre primeiro, ou uma a cada tantas gerais. Um serviço é aquilo que a pessoa veio buscar, e o seu prefixo inicia o código da senha. Um guichê atende as filas que recebe: todas as senhas delas, só as prioritárias ou um serviço."
 
-#: templates/docs/locations.php:20
+#: templates/docs/locations.php:22
 msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today."
 msgstr "Uma exclusão que atrapalharia o dia é recusada: uma fila com serviços ou senhas aguardando, um serviço ao qual um guichê está restrito ou cujas senhas aguardam, e um guichê que um operador ocupa hoje."
 
-#: templates/docs/locations.php:21
+#: templates/docs/locations.php:23
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um Calendário de agendamento. No emissor, Tenho agendamento lê o código com um leitor de mão, ou com a câmera do aparelho quando o Site PWA pode usá-la; depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar o nome; sem serviço vinculado, ou com vários, a pessoa escolhe um. Finalizar essa senha num guichê marca o agendamento como comparecido; Ausente não registra nada."
 
@@ -3894,6 +3969,12 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Holidays and any other day the location issues no ticket, whatever its hours say."
+#~ msgstr "Feriados e qualquer outro dia em que o local não emite senhas, seja qual for o horário."
+
+#~ msgid "Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. Closed days take a date, such as a holiday."
+#~ msgstr "O horário de funcionamento é definido por dia da semana: quando o local abre, quando sai a última senha e quando fecha, o que deixa tempo para a fila esvaziar. Um local sem horário fica sempre aberto; quando um dia tem horário, o dia da semana sem horário fica fechado. Os dias fechados recebem uma data, como um feriado."
 
 #~ msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
 #~ msgstr "Uma contagem regressiva mostra o Título, o tempo que falta até a data e hora de Contar até, pelo relógio do site, e o Texto abaixo da contagem quando houver. Mostrar escolhe as unidades: Dias, Dias e horas, Dias, horas e minutos, ou Dias, horas, minutos e segundos, cada uma passando a horas, minutos e segundos quando falta menos de um dia; Horas, minutos e segundos converte os dias em horas. O painel conta sozinho, também sem conexão, segue para o próximo item quando a contagem chega a zero e deixa o item de fora depois que o momento passa."
