@@ -1304,4 +1304,24 @@ describe( 'a shuffled screen list (#192)', () => {
 		expect( plain.content.state().shown.id ).toBe( 1, 'In order stays as it was.' );
 		plain.content.stop();
 	} );
+
+	it( 'shuffles the music by its own order, apart from the screen list (#194)', async () => {
+		const music = [ entry( 4, 'music' ), entry( 5, 'music' ), entry( 6, 'music' ) ];
+		const { content, playlist } = setup( {
+			caches: false,
+			random: () => 0.99,
+			request: () => answer( manifest( { music_order: 'random', items: list, music } ), 200, '"e1"' ),
+		} );
+		await content.start();
+		await flush();
+		expect( content.state().shown.id ).toBe( 1, 'The screen list stays in order.' );
+		const heard = [ playlist.textContent ];
+		for ( let i = 0; i < 5; i++ ) {
+			FakeAudio.last.emit( 'ended' );
+			await flush();
+			heard.push( playlist.textContent );
+		}
+		expect( heard ).toEqual( [ 'Item 6', 'Item 5', 'Item 4', 'Item 6', 'Item 5', 'Item 4' ] );
+		content.stop();
+	} );
 } );

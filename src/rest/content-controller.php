@@ -103,9 +103,12 @@ final class ContentController {
 				'args'                => array(
 					'location_id' => $location,
 					'play_order'  => array(
-						'type'     => 'string',
-						'enum'     => Locations::ORDERS,
-						'required' => true,
+						'type' => 'string',
+						'enum' => Locations::ORDERS,
+					),
+					'music_order' => array(
+						'type' => 'string',
+						'enum' => Locations::ORDERS,
 					),
 				),
 			)
@@ -364,21 +367,32 @@ final class ContentController {
 	}
 
 	/**
-	 * Set how a location's screen list plays (#192).
+	 * Set how a location's screen list (#192) and music list (#194) play;
+	 * the request names one or both.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function playOrder( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$location = (int) $request['location_id'];
-		if ( null === Locations::find( $location ) ) {
+		$found    = Locations::find( $location );
+		if ( null === $found ) {
 			return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
 		}
-		$done = Locations::update( $location, array( 'play_order' => (string) $request['play_order'] ) );
+		$changes = array();
+		foreach ( array( 'play_order', 'music_order' ) as $key ) {
+			if ( null !== $request[ $key ] ) {
+				$changes[ $key ] = (string) $request[ $key ];
+			}
+		}
+		if ( array() === $changes ) {
+			return new WP_Error( 'waitcast_invalid', __( 'Choose a play order.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		$done = Locations::update( $location, $changes );
 		if ( $done instanceof WP_Error ) {
 			return DevicesController::badRequest( $done );
 		}
-		return DevicesController::private( array( 'play_order' => (string) $request['play_order'] ) );
+		return DevicesController::private( array_merge( array_intersect_key( $found, array_flip( array( 'play_order', 'music_order' ) ) ), $changes ) );
 	}
 
 	/**

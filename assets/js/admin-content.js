@@ -47,6 +47,15 @@
 	var CAPTURE_WIDTH = 1280;
 	var CAPTURE_QUALITY = 0.85;
 	var PICTURE_TYPES = [ 'image/jpeg', 'image/png', 'image/webp' ];
+
+	/**
+	 * Each list's play order: the field the route takes and the key of the
+	 * page's location data.
+	 */
+	var ORDER_KEYS = {
+		screen: { field: 'play_order', data: 'order' },
+		music: { field: 'music_order', data: 'music' },
+	};
 	// A link card's (#180) and today's figures' (#186) rules form name their
 	// columns apart from an image's.
 	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title' ], caption_text: [ 'link_text' ] };
@@ -1051,10 +1060,12 @@
 		function choose( id ) {
 			location = id;
 			error( '' );
-			var order = q( '[data-wc-play-order]' );
-			if ( order ) {
-				order.value = 'random' === here().order ? 'random' : 'sequential';
-			}
+			[ 'screen', 'music' ].forEach( function ( list ) {
+				var order = q( '[data-wc-play-order="' + list + '"]' );
+				if ( order ) {
+					order.value = 'random' === here()[ ORDER_KEYS[ list ].data ] ? 'random' : 'sequential';
+				}
+			} );
 			return load();
 		}
 
@@ -1070,22 +1081,26 @@
 		}
 
 		/**
-		 * Save how the location's screen list plays (#192); a refusal puts the
-		 * stored value back.
+		 * Save how one of the location's lists plays, the screen list (#192)
+		 * or the music (#194); a refusal puts the stored value back.
 		 *
+		 * @param {string} list  `screen` or `music`.
 		 * @param {string} value `sequential` or `random`.
 		 * @return {Promise<void>} Settles when saved.
 		 */
-		function playOrder( value ) {
+		function playOrder( list, value ) {
+			var keys = ORDER_KEYS[ list ];
 			var entry = here();
-			var order = q( '[data-wc-play-order]' );
+			var order = q( '[data-wc-play-order="' + list + '"]' );
+			var body = { location_id: location };
+			body[ keys.field ] = value;
 			error( '' );
-			return api( 'content/play-order', { method: 'POST', body: { location_id: location, play_order: value } } ).then( function ( answer ) {
+			return api( 'content/play-order', { method: 'POST', body: body } ).then( function ( answer ) {
 				if ( refused( answer, null ) ) {
-					order.value = 'random' === entry.order ? 'random' : 'sequential';
+					order.value = 'random' === entry[ keys.data ] ? 'random' : 'sequential';
 					return;
 				}
-				entry.order = value;
+				entry[ keys.data ] = value;
 			} );
 		}
 
@@ -1116,12 +1131,11 @@
 			select.addEventListener( 'change', function () {
 				choose( Number( select.value ) );
 			} );
-			var order = q( '[data-wc-play-order]' );
-			if ( order ) {
+			rootEl.querySelectorAll( '[data-wc-play-order]' ).forEach( function ( order ) {
 				order.addEventListener( 'change', function () {
-					playOrder( order.value );
+					playOrder( order.getAttribute( 'data-wc-play-order' ), order.value );
 				} );
-			}
+			} );
 			rootEl.querySelectorAll( '[data-wc-add]' ).forEach( function ( button ) {
 				button.addEventListener( 'click', function () {
 					menu( false );

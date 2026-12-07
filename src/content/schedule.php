@@ -35,7 +35,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}}
- * @phpstan-type Manifest array{day: string, order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
 
@@ -77,15 +77,25 @@ final class Schedule {
 		}
 		$location = Locations::find( (int) $device['location_id'] );
 		return array(
-			'day'        => $day,
-			// How the screen list plays (#192); the music keeps its own order.
-			'order'      => Locations::ORDER_RANDOM === ( $location['play_order'] ?? null ) ? Locations::ORDER_RANDOM : Locations::ORDER_SEQUENTIAL,
-			'items'      => $visual,
-			'music'      => $music,
-			'bytes'      => $bytes,
-			'limit'      => self::LIMIT_BYTES,
-			'over_limit' => $bytes > self::LIMIT_BYTES,
+			'day'         => $day,
+			// How the screen list (#192) and the music list (#194) play.
+			'order'       => self::order( $location['play_order'] ?? null ),
+			'music_order' => self::order( $location['music_order'] ?? null ),
+			'items'       => $visual,
+			'music'       => $music,
+			'bytes'       => $bytes,
+			'limit'       => self::LIMIT_BYTES,
+			'over_limit'  => $bytes > self::LIMIT_BYTES,
 		);
+	}
+
+	/**
+	 * A stored play order as the panel reads it: random, else sequential.
+	 *
+	 * @param mixed $stored The column's value.
+	 */
+	private static function order( mixed $stored ): string {
+		return Locations::ORDER_RANDOM === $stored ? Locations::ORDER_RANDOM : Locations::ORDER_SEQUENTIAL;
 	}
 
 	/**

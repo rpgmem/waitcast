@@ -749,10 +749,12 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertNotNull( get_post( $this->image ), 'The file stays in the Media Library.' );
 	}
 
-	public function test_a_location_s_play_order_is_saved_and_carried_to_its_panels(): void {
-		$device = (array) Devices::find( $this->panel );
-		self::assertSame( Locations::ORDER_SEQUENTIAL, Schedule::manifest( $device, self::MONDAY )['order'], 'A location plays in order by default.' );
+	public function test_a_location_s_play_orders_are_saved_and_carried_to_its_panels(): void {
+		$device   = (array) Devices::find( $this->panel );
+		$manifest = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( Locations::ORDER_SEQUENTIAL, Locations::ORDER_SEQUENTIAL ), array( $manifest['order'], $manifest['music_order'] ), 'A location plays both lists in order by default.' );
 		self::assertSame( Locations::ORDER_SEQUENTIAL, ContentPage::data()['locations'][0]['order'] );
+		self::assertSame( Locations::ORDER_SEQUENTIAL, ContentPage::data()['locations'][0]['music'] );
 
 		$body = array(
 			'location_id' => $this->location,
@@ -765,14 +767,33 @@ final class ContentTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 		$saved = $this->call( 'POST', '/content/play-order', $body );
 		self::assertSame( 200, $saved->get_status(), (string) wp_json_encode( $saved->get_data() ) );
-		self::assertSame( array( 'play_order' => Locations::ORDER_RANDOM ), $saved->get_data() );
-		self::assertSame( Locations::ORDER_RANDOM, Schedule::manifest( $device, self::MONDAY )['order'] );
-		self::assertSame( Locations::ORDER_RANDOM, ContentPage::data()['locations'][0]['order'] );
+		self::assertSame(
+			array(
+				'play_order'  => Locations::ORDER_RANDOM,
+				'music_order' => Locations::ORDER_SEQUENTIAL,
+			),
+			$saved->get_data(),
+			'The screen list changes alone.'
+		);
+		$music = $this->call(
+			'POST',
+			'/content/play-order',
+			array(
+				'location_id' => $this->location,
+				'music_order' => Locations::ORDER_RANDOM,
+			)
+		);
+		self::assertSame( 200, $music->get_status() );
+		self::assertSame( Locations::ORDER_RANDOM, $music->get_data()['music_order'] );
+		$manifest = Schedule::manifest( $device, self::MONDAY );
+		self::assertSame( array( Locations::ORDER_RANDOM, Locations::ORDER_RANDOM ), array( $manifest['order'], $manifest['music_order'] ) );
+		self::assertSame( Locations::ORDER_RANDOM, ContentPage::data()['locations'][0]['music'] );
 
 		self::assertSame( 400, $this->call( 'POST', '/content/play-order', array_merge( $body, array( 'play_order' => 'backwards' ) ) )->get_status() );
-		self::assertGreaterThanOrEqual( 400, $this->call( 'POST', '/content/play-order', array_merge( $body, array( 'location_id' => 999999 ) ) )->get_status() );
+		self::assertSame( 400, $this->call( 'POST', '/content/play-order', array( 'location_id' => $this->location ) )->get_status(), 'A request names at least one list.' );
+		self::assertSame( 404, $this->call( 'POST', '/content/play-order', array_merge( $body, array( 'location_id' => 999999 ) ) )->get_status() );
 		self::assertSame( Locations::ORDER_RANDOM, Locations::find( $this->location )['play_order'] ?? null, 'A refused value saves nothing.' );
-		self::assertInstanceOf( WP_Error::class, Locations::update( $this->location, array( 'play_order' => 'backwards' ) ) );
+		self::assertInstanceOf( WP_Error::class, Locations::update( $this->location, array( 'music_order' => 'backwards' ) ) );
 	}
 
 	public function test_a_track_s_name_artist_and_album_are_corrected_in_the_media_library(): void {

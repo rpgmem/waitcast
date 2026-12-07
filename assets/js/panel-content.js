@@ -302,6 +302,8 @@
 		var naming = { title: true, artist: true, album: false };
 		var rotation = { index: 0, count: 0 };
 		var round = [];
+		var tracks = [];
+		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
 		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
 		var audio = null;
@@ -951,10 +953,20 @@
 				timers.music = win.setTimeout( music, IDLE_CHECK );
 				return;
 			}
-			var at = track ? list.findIndex( function ( entry ) {
-				return entry.id === track.id;
-			} ) : -1;
-			var entry = list[ ( at + 1 ) % list.length ];
+			var entry;
+			if ( 'random' === manifest.music_order ) {
+				// The music shuffles by its own rounds (#194).
+				var drawn = draw( list, tracks, last, random );
+				tracks = drawn.round;
+				entry = drawn.entry;
+				last = entry;
+			} else {
+				tracks = [];
+				var at = track ? list.findIndex( function ( item ) {
+					return item.id === track.id;
+				} ) : -1;
+				entry = list[ ( at + 1 ) % list.length ];
+			}
 			var token = {};
 			track = Object.assign( {}, entry, { token: token } );
 			source( entry ).then( function ( url ) {
@@ -1274,6 +1286,8 @@
 			held = false;
 			voiced = false;
 			round = [];
+			tracks = [];
+			last = null;
 			stopMusic();
 			idle();
 			Object.keys( timers ).forEach( clear );
