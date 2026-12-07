@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 01:38+0000\n"
+"POT-Creation-Date: 2026-12-07 01:43+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -376,7 +376,7 @@ msgstr "Geral"
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/menu.php:179 templates/admin/content.php:473
+#: src/admin/menu.php:179 templates/admin/content.php:481
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr "Painéis"
@@ -859,7 +859,7 @@ msgid "A video can be up to 1080p (1920×1080 or 1080×1920)."
 msgstr "Um vídeo pode ter até 1080p (1920×1080 ou 1080×1920)."
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
-#: src/model/desks.php:187 src/rest/content-controller.php:480
+#: src/model/desks.php:187 src/rest/content-controller.php:487
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -1116,7 +1116,7 @@ msgstr "Tipo"
 msgid "Priority service"
 msgstr "Atendimento prioritário"
 
-#: src/privacy/personal-data.php:107 templates/admin/content.php:356
+#: src/privacy/personal-data.php:107 templates/admin/content.php:360
 #: templates/admin/devices.php:270 templates/admin/location.php:102
 #: templates/admin/location/queues.php:75
 #: templates/admin/location/queues.php:198
@@ -1304,7 +1304,7 @@ msgid "You may not edit this file in the Media Library."
 msgstr "Você não pode editar este arquivo na Biblioteca de Mídia."
 
 #. translators: 1: how many posts play, 2: how many of the newest are skipped.
-#: src/rest/content-controller.php:440
+#: src/rest/content-controller.php:441
 #, php-format
 msgid "The latest %1$d post, after the %2$d newest"
 msgid_plural "The latest %1$d posts, after the %2$d newest"
@@ -1312,12 +1312,20 @@ msgstr[0] "Post mais recente: %1$d, depois dos %2$d mais novos"
 msgstr[1] "Posts mais recentes: %1$d, depois dos %2$d mais novos"
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:443
+#: src/rest/content-controller.php:444
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
 msgstr[0] "Post mais recente: %d"
 msgstr[1] "Posts mais recentes: %d"
+
+#. translators: 1: the latest posts the item plays, 2: how many days back they may be published.
+#: src/rest/content-controller.php:450
+#, php-format
+msgid "%1$s, of the last %2$d day"
+msgid_plural "%1$s, of the last %2$d days"
+msgstr[0] "%1$s, do último %2$d dia"
+msgstr[1] "%1$s, dos últimos %2$d dias"
 
 #: src/rest/follow-controller.php:68
 msgid "This ticket can no longer be followed. A ticket is followed on the day it was issued."
@@ -1441,7 +1449,7 @@ msgstr "Categoria"
 msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
 msgstr "Ainda não há local. O conteúdo pertence a um local e é exibido nos seus painéis; quando houver um local, o conteúdo dele é definido aqui."
 
-#: templates/admin/content.php:91 templates/admin/content.php:405
+#: templates/admin/content.php:91 templates/admin/content.php:413
 msgid "On screen"
 msgstr "Na tela"
 
@@ -1454,7 +1462,7 @@ msgid "Nothing plays on screen yet."
 msgstr "Nada é exibido na tela ainda."
 
 #: templates/admin/content.php:100 templates/admin/content.php:231
-#: templates/admin/content.php:290
+#: templates/admin/content.php:294
 msgid "Add"
 msgstr "Adicionar"
 
@@ -1578,7 +1586,7 @@ msgstr "Nova página da web"
 msgid "Web page address"
 msgstr "Endereço da página da web"
 
-#: templates/admin/content.php:235 templates/admin/content.php:294
+#: templates/admin/content.php:235 templates/admin/content.php:298
 #: templates/console.php:113 templates/console.php:143
 msgid "Cancel"
 msgstr "Cancelar"
@@ -1591,216 +1599,220 @@ msgstr "Novo: os posts mais recentes"
 msgid "New: one post or page"
 msgstr "Novo: um post ou página"
 
-#: templates/admin/content.php:257 templates/admin/content.php:380
+#: templates/admin/content.php:257 templates/admin/content.php:384
 msgid "How many"
 msgstr "Quantos"
 
-#: templates/admin/content.php:261 templates/admin/content.php:384
+#: templates/admin/content.php:261 templates/admin/content.php:388
 msgid "Skip the newest"
 msgstr "Pular os mais recentes"
 
-#: templates/admin/content.php:267 templates/admin/content.php:457
+#: templates/admin/content.php:265 templates/admin/content.php:392
+msgid "Only the last days (0 for any age)"
+msgstr "Só os últimos dias (0 para qualquer data)"
+
+#: templates/admin/content.php:271 templates/admin/content.php:465
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:269 templates/admin/content.php:459
+#: templates/admin/content.php:273 templates/admin/content.php:467
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
-#: templates/admin/content.php:274
+#: templates/admin/content.php:278
 msgid "Search posts and pages"
 msgstr "Buscar posts e páginas"
 
-#: templates/admin/content.php:278
+#: templates/admin/content.php:282
 msgid "Post or page"
 msgstr "Post ou página"
 
-#: templates/admin/content.php:282
+#: templates/admin/content.php:286
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:284 templates/admin/content.php:463
+#: templates/admin/content.php:288 templates/admin/content.php:471
 msgid "The card shows"
 msgstr "O cartão mostra"
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:316
+#: templates/admin/content.php:320
 #, php-format
 msgid "%s s"
 msgstr "%s s"
 
-#: templates/admin/content.php:320
+#: templates/admin/content.php:324
 msgid "With rules"
 msgstr "Com regras"
 
-#: templates/admin/content.php:321
+#: templates/admin/content.php:325
 msgid "Shown as a card"
 msgstr "Exibida como cartão"
 
-#: templates/admin/content.php:321
+#: templates/admin/content.php:325
 msgid "The page refuses to be shown inside a frame, so panels show its card: its title, picture and description, with a code to open it on a phone."
 msgstr "A página se recusa a ser exibida dentro de um quadro, então os painéis mostram o cartão dela: título, imagem e descrição, com um código para abrir no celular."
 
-#: templates/admin/content.php:322
+#: templates/admin/content.php:326
 msgid "Shown embedded"
 msgstr "Exibida incorporada"
 
-#: templates/admin/content.php:322
+#: templates/admin/content.php:326
 msgid "The page refuses to be shown inside a frame, so panels show its embeddable version, such as a video's player, which the site that publishes it allows."
 msgstr "A página recusa ser mostrada dentro de um quadro, então os painéis mostram a versão incorporável dela, como o player de um vídeo, que o site que a publica permite."
 
-#: templates/admin/content.php:323
+#: templates/admin/content.php:327
 msgid "a removed panel"
 msgstr "um painel removido"
 
 #. translators: %s: the names of the panels an item plays on, separated by commas.
-#: templates/admin/content.php:326
+#: templates/admin/content.php:330
 #, php-format
 msgid "Only on: %s"
 msgstr "Só em: %s"
 
-#: templates/admin/content.php:334
+#: templates/admin/content.php:338
 msgid "Move up"
 msgstr "Mover para cima"
 
-#: templates/admin/content.php:338
+#: templates/admin/content.php:342
 msgid "Move down"
 msgstr "Mover para baixo"
 
-#: templates/admin/content.php:342
+#: templates/admin/content.php:346
 msgid "Rules"
 msgstr "Regras"
 
-#: templates/admin/content.php:343
+#: templates/admin/content.php:347
 msgid "Details and rules"
 msgstr "Dados e regras"
 
-#: templates/admin/content.php:347 templates/admin/location.php:208
+#: templates/admin/content.php:351 templates/admin/location.php:208
 msgid "Remove"
 msgstr "Remover"
 
-#: templates/admin/content.php:353
+#: templates/admin/content.php:357
 msgid "The track"
 msgstr "A faixa"
 
-#: templates/admin/content.php:360
+#: templates/admin/content.php:364
 msgid "Artist"
 msgstr "Artista"
 
-#: templates/admin/content.php:364
+#: templates/admin/content.php:368
 msgid "Album"
 msgstr "Álbum"
 
-#: templates/admin/content.php:368
+#: templates/admin/content.php:372
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr "Salvos na Biblioteca de Mídia, então o arquivo mostra os dados corrigidos onde quer que seja usado. Cada painel escolhe quais deles mostra, em Aparelhos → Configurar."
 
-#: templates/admin/content.php:372
+#: templates/admin/content.php:376
 msgid "Seconds on screen"
 msgstr "Segundos na tela"
 
-#: templates/admin/content.php:376
+#: templates/admin/content.php:380
 msgid "Reload every (seconds, 0 for never)"
 msgstr "Recarregar a cada (segundos, 0 para nunca)"
 
-#: templates/admin/content.php:388
+#: templates/admin/content.php:396
 msgid "From the date"
 msgstr "A partir da data"
 
-#: templates/admin/content.php:392
+#: templates/admin/content.php:400
 msgid "Until the date"
 msgstr "Até a data"
 
-#: templates/admin/content.php:396
+#: templates/admin/content.php:404
 msgid "From the time"
 msgstr "A partir do horário"
 
-#: templates/admin/content.php:400
+#: templates/admin/content.php:408
 msgid "Until the time"
 msgstr "Até o horário"
 
-#: templates/admin/content.php:408
+#: templates/admin/content.php:416
 msgid "Fit"
 msgstr "Encaixe"
 
-#: templates/admin/content.php:410
+#: templates/admin/content.php:418
 msgid "Whole image"
 msgstr "Imagem inteira"
 
-#: templates/admin/content.php:411
+#: templates/admin/content.php:419
 msgid "Fill the screen"
 msgstr "Preencher a tela"
 
-#: templates/admin/content.php:415
+#: templates/admin/content.php:423
 msgid "Text position"
 msgstr "Posição do texto"
 
-#: templates/admin/content.php:417
+#: templates/admin/content.php:425
 msgid "Top"
 msgstr "Em cima"
 
-#: templates/admin/content.php:418
+#: templates/admin/content.php:426
 msgid "Centre"
 msgstr "No centro"
 
-#: templates/admin/content.php:419
+#: templates/admin/content.php:427
 msgid "Bottom"
 msgstr "Embaixo"
 
-#: templates/admin/content.php:423
+#: templates/admin/content.php:431
 msgid "Title over the image"
 msgstr "Título sobre a imagem"
 
-#: templates/admin/content.php:427
+#: templates/admin/content.php:435
 msgid "Text over the image"
 msgstr "Texto sobre a imagem"
 
-#: templates/admin/content.php:431
+#: templates/admin/content.php:439
 msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
 msgstr "Imagem inteira mostra tudo, com faixas onde o formato difere da tela; Preencher a tela corta a imagem. O título e o texto são simples e ficam sobre uma faixa nas cores do painel, assim a mesma imagem pode levar mensagens diferentes."
 
-#: templates/admin/content.php:434
+#: templates/admin/content.php:442
 msgid "Card picture"
 msgstr "Imagem do cartão"
 
-#: templates/admin/content.php:437
+#: templates/admin/content.php:445
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr "A imagem que a própria página oferece, ou a do WaitCast quando ela não oferece nenhuma."
 
-#: templates/admin/content.php:438
+#: templates/admin/content.php:446
 msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
-#: templates/admin/content.php:442 templates/admin/settings.php:143
+#: templates/admin/content.php:450 templates/admin/settings.php:143
 #: templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
-#: templates/admin/content.php:446
+#: templates/admin/content.php:454
 msgid "Capture the page"
 msgstr "Capturar a página"
 
-#: templates/admin/content.php:450
+#: templates/admin/content.php:458
 msgid "Use the page's picture"
 msgstr "Usar a imagem da página"
 
-#: templates/admin/content.php:453
+#: templates/admin/content.php:461
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr "Os painéis mostram o cartão quando a página recusa ser exibida no quadro deles. Para capturar, abra antes a página em outra aba e escolha essa aba quando o navegador perguntar o que compartilhar. A imagem passa a valer quando as regras forem salvas."
 
-#: templates/admin/content.php:467
+#: templates/admin/content.php:475
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:475
+#: templates/admin/content.php:483
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:477
+#: templates/admin/content.php:485
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:481
+#: templates/admin/content.php:489
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -3095,8 +3107,8 @@ msgid "Before the card, a refusing page is asked for its embeddable version, the
 msgstr "Antes do cartão, a página que recusa o quadro é consultada sobre a versão incorporável, a que o site oferece para compartilhamento (oEmbed), como o player de um vídeo num site de vídeos. Quando existe e o site dela deixa este site mostrá-la, a lista marca a página como Exibida incorporada e os painéis tocam essa versão no lugar da página; um vídeo começa sem som, porque o painel toca sem toque na tela. Só o endereço desse quadro é guardado, nunca o código do site, e uma página sem essa versão, ou cuja versão incorporável também recusa, continua com o cartão."
 
 #: templates/docs/content.php:39
-msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category), and Skip the newest to start further down: with 2 the item plays from the third post, so a second latest-posts item placed later in the list can follow on from the first instead of repeating it; with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many, how many to skip and which categories."
-msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, as categorias (nenhuma marcada é todas) e Pular os mais recentes para começar mais abaixo: com 2, o item começa no terceiro post, e assim um segundo item de posts mais recentes, colocado depois na lista, continua de onde o primeiro parou em vez de repeti-lo; em Um post ou página, encontre-o em Buscar posts e páginas; e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Painéis, em Configurações. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos, quantos pular e quais categorias."
+msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category), and Skip the newest to start further down: with 2 the item plays from the third post, so a second latest-posts item placed later in the list can follow on from the first instead of repeating it; and Only the last days to leave out older posts: with 30, only posts published in the last 30 days play, and when none is that recent the item plays nothing and the panel moves on (0 is any age); with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories."
+msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, as categorias (nenhuma marcada é todas) e Pular os mais recentes para começar mais abaixo: com 2, o item começa no terceiro post, e assim um segundo item de posts mais recentes, colocado depois na lista, continua de onde o primeiro parou em vez de repeti-lo; e Só os últimos dias para deixar de fora os posts antigos: com 30, só aparecem posts publicados nos últimos 30 dias, e quando nenhum é tão recente o item não mostra nada e o painel segue em frente (0 é qualquer data); em Um post ou página, encontre-o em Buscar posts e páginas; e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Painéis, em Configurações. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos, quantos pular, quão recentes e quais categorias."
 
 #: templates/docs/content.php:40
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
@@ -3552,6 +3564,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category), and Skip the newest to start further down: with 2 the item plays from the third post, so a second latest-posts item placed later in the list can follow on from the first instead of repeating it; with One post or page, find it by Search posts and pages; and tick what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many, how many to skip and which categories."
+#~ msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, as categorias (nenhuma marcada é todas) e Pular os mais recentes para começar mais abaixo: com 2, o item começa no terceiro post, e assim um segundo item de posts mais recentes, colocado depois na lista, continua de onde o primeiro parou em vez de repeti-lo; em Um post ou página, encontre-o em Buscar posts e páginas; e marque o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Painéis, em Configurações. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos, quantos pular e quais categorias."
 
 #~ msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift."
 #~ msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para que o logout forçado de um plugin de segurança não interrompa o turno."

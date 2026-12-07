@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A latest-posts item can skip the newest posts** (#174). Skip the newest, 0 to 30, makes the item start further down its categories, so two latest-posts items in one list follow on from each other instead of repeating the same news.
 - **An image can carry text and fill the screen** (#176). Its rules add a title and a text laid over the picture, at the top, centre or bottom, so one background serves several messages, and Fit chooses the whole image or filling the screen, cropped.
+- **A latest-posts item can leave out old posts** (#178). Only the last days, 0 to 365, plays only posts published in that window, so a site that publishes little does not keep old news on the panels; with none that recent the item plays nothing and the panel moves on.
 
 ## [1.0.0] (2026-12-07) — `8cbfaaf`
 

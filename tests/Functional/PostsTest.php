@@ -104,6 +104,7 @@ final class PostsTest extends WP_UnitTestCase {
 				array( 'post_id' => self::factory()->attachment->create() ),
 				array( 'post_id' => $post, 'post_count' => 2 ),
 				array( 'post_id' => $post, 'post_offset' => 1 ),
+				array( 'post_id' => $post, 'post_days' => 7 ),
 			),
 			'post_count'      => array(
 				array(),
@@ -123,6 +124,10 @@ final class PostsTest extends WP_UnitTestCase {
 				array( 'post_count' => 2, 'post_offset' => ContentItems::POST_OFFSET_MAX + 1 ),
 				array( 'post_count' => 2, 'post_offset' => -1 ),
 			),
+			'post_days'       => array(
+				array( 'post_count' => 2, 'post_days' => ContentItems::POST_DAYS_MAX + 1 ),
+				array( 'post_count' => 2, 'post_days' => -1 ),
+			),
 		);
 		foreach ( $refusals as $field => $cases ) {
 			foreach ( $cases as $case ) {
@@ -137,6 +142,29 @@ final class PostsTest extends WP_UnitTestCase {
 		self::assertWPError( $wrong, 'Another kind carries no post fields.' );
 		$skips = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $image, 'post_offset' => 1 ) );
 		self::assertWPError( $skips, 'Nor a skip.' );
+		$recent = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $image, 'post_days' => 7 ) );
+		self::assertWPError( $recent, 'Nor an age.' );
+	}
+
+	public function test_a_latest_posts_item_leaves_out_posts_older_than_its_days(): void {
+		$week  = $this->post( 6, array( 'post_category' => array( $this->news ) ) );
+		$today = $this->post( 0, array( 'post_category' => array( $this->news ) ) );
+		$this->post( 40, array( 'post_category' => array( $this->news ) ) );
+		$item = $this->item( array( 'post_count' => 5, 'post_days' => 30, 'post_categories' => (string) $this->news ) );
+		self::assertIsInt( $item );
+		self::assertSame( 30, ContentItems::find( $item )['post_days'] ?? null );
+		self::assertSame( array( $today, $week ), array_column( $this->entries(), 'post' ), 'Only the posts of the last 30 days.' );
+
+		ContentItems::update( $item, array( 'post_days' => 1 ) );
+		self::assertSame( array( $today ), array_column( $this->entries(), 'post' ) );
+
+		ContentItems::update( $item, array( 'post_days' => 0 ) );
+		self::assertCount( 3, $this->entries(), '0 is any age.' );
+
+		wp_update_post( array( 'ID' => $today, 'post_status' => 'draft' ) );
+		wp_update_post( array( 'ID' => $week, 'post_status' => 'draft' ) );
+		ContentItems::update( $item, array( 'post_days' => 30 ) );
+		self::assertSame( array(), $this->entries(), 'Nothing that recent: the item plays nothing, and the panel moves on.' );
 	}
 
 	public function test_a_latest_posts_item_skips_the_newest_it_is_told_to(): void {
@@ -202,7 +230,7 @@ final class PostsTest extends WP_UnitTestCase {
 		self::assertSame( wp_date( (string) get_option( 'date_format' ), (int) get_post_timestamp( $post ) ), $card['date'] );
 
 		$bare = $this->post( 1, array( 'post_excerpt' => '', 'post_content' => '' ) );
-		self::assertNull( Posts::entries( array( 'id' => 1, 'post_id' => $bare, 'post_count' => 0, 'post_offset' => 0, 'post_categories' => '', 'post_show' => ContentItems::SHOW_EXCERPT, 'kind' => 'post', 'duration' => null ) + $this->blank(), array( 'from' => null, 'to' => null ) )[0]['card']['excerpt'], 'No excerpt, nothing to show.' );
+		self::assertNull( Posts::entries( array( 'id' => 1, 'post_id' => $bare, 'post_count' => 0, 'post_offset' => 0, 'post_days' => 0, 'post_categories' => '', 'post_show' => ContentItems::SHOW_EXCERPT, 'kind' => 'post', 'duration' => null ) + $this->blank(), array( 'from' => null, 'to' => null ) )[0]['card']['excerpt'], 'No excerpt, nothing to show.' );
 	}
 
 	/**
@@ -327,6 +355,7 @@ final class PostsTest extends WP_UnitTestCase {
 					'post_id'         => '',
 					'post_count'      => 3,
 					'post_offset'     => 2,
+					'post_days'       => 30,
 					'post_categories' => array( $this->news ),
 					'post_show'       => 7,
 				)
@@ -338,7 +367,8 @@ final class PostsTest extends WP_UnitTestCase {
 		self::assertSame( (string) $this->news, $data['post_categories'] );
 		self::assertNull( $data['post_id'] );
 		self::assertSame( 2, $data['post_offset'] );
-		self::assertSame( 'The latest 3 posts, after the 2 newest', $data['title'] );
+		self::assertSame( 30, $data['post_days'] );
+		self::assertSame( 'The latest 3 posts, after the 2 newest, of the last 30 days', $data['title'] );
 
 		$post = $this->post( 1, array( 'post_title' => 'Open &amp; day' ) );
 		$this->item( array( 'post_id' => $post ) );
