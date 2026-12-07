@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 09:49+0000\n"
+"POT-Creation-Date: 2026-12-07 09:54+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -376,7 +376,7 @@ msgstr "Geral"
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/menu.php:179 templates/admin/content.php:691
+#: src/admin/menu.php:179 templates/admin/content.php:692
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr "Painéis"
@@ -865,12 +865,12 @@ msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
 #. translators: %s: the column's name, such as "prefix_general".
-#: src/database/table-repository.php:342
+#: src/database/table-repository.php:343
 #, php-format
 msgid "The value of %s is not valid."
 msgstr "O valor de %s não é válido."
 
-#: src/database/table-repository.php:351 src/queue/ticket-service.php:127
+#: src/database/table-repository.php:352 src/queue/ticket-service.php:127
 msgid "The record could not be saved."
 msgstr "Não foi possível salvar o registro."
 
@@ -1742,11 +1742,11 @@ msgstr "Pular os mais recentes"
 msgid "Only the last days (0 for any age)"
 msgstr "Só os últimos dias (0 para qualquer data)"
 
-#: templates/admin/content.php:425 templates/admin/content.php:675
+#: templates/admin/content.php:425 templates/admin/content.php:676
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:427 templates/admin/content.php:677
+#: templates/admin/content.php:427 templates/admin/content.php:678
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
@@ -1762,7 +1762,7 @@ msgstr "Post ou página"
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:442 templates/admin/content.php:681
+#: templates/admin/content.php:442 templates/admin/content.php:682
 msgid "The card shows"
 msgstr "O cartão mostra"
 
@@ -1959,6 +1959,10 @@ msgid "Whole image keeps all of it, with bars where its shape differs from the s
 msgstr "Imagem inteira mostra tudo, com faixas onde o formato difere da tela; Preencher a tela corta a imagem. O título e o texto são simples e ficam sobre uma faixa nas cores do painel, assim a mesma imagem pode levar mensagens diferentes."
 
 #: templates/admin/content.php:650
+msgid "Background image"
+msgstr "Imagem de fundo"
+
+#: templates/admin/content.php:650
 msgid "Card picture"
 msgstr "Imagem do cartão"
 
@@ -1971,43 +1975,47 @@ msgid "No picture: the card shows the text and the QR code alone."
 msgstr "Sem imagem: o cartão mostra só o texto e o QR code."
 
 #: templates/admin/content.php:655
+msgid "No background: the count lies on the panel's colours."
+msgstr "Sem fundo: a contagem fica sobre as cores do painel."
+
+#: templates/admin/content.php:656
 msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
-#: templates/admin/content.php:659 templates/admin/settings.php:143
+#: templates/admin/content.php:660 templates/admin/settings.php:143
 #: templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
-#: templates/admin/content.php:663
+#: templates/admin/content.php:664
 msgid "Capture the page"
 msgstr "Capturar a página"
 
-#: templates/admin/content.php:667
+#: templates/admin/content.php:668
 msgid "Use the page's picture"
 msgstr "Usar a imagem da página"
 
-#: templates/admin/content.php:668
+#: templates/admin/content.php:669
 msgid "Remove the picture"
 msgstr "Remover a imagem"
 
-#: templates/admin/content.php:671
+#: templates/admin/content.php:672
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr "Os painéis mostram o cartão quando a página recusa ser exibida no quadro deles. Para capturar, abra antes a página em outra aba e escolha essa aba quando o navegador perguntar o que compartilhar. A imagem passa a valer quando as regras forem salvas."
 
-#: templates/admin/content.php:685
+#: templates/admin/content.php:686
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:693
+#: templates/admin/content.php:694
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:695
+#: templates/admin/content.php:696
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:699
+#: templates/admin/content.php:700
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -3302,8 +3310,8 @@ msgid "Today's figures show the tickets served today at the panel's location and
 msgstr "Os Números do dia mostram as senhas atendidas hoje no local do painel e a espera média, da emissão à chamada, como \"cerca de N min\". Os números chegam ao vivo com as chamadas, nunca um nome; a média aparece depois de três senhas chamadas, e o item é pulado até a primeira senha ser atendida, ou enquanto o painel está sem conexão. Suas regras definem o Título (vazio para \"Hoje neste local\") e os segundos na tela, 15 se não disserem outro valor."
 
 #: templates/docs/content.php:42
-msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
-msgstr "Uma contagem regressiva mostra o Título, o tempo que falta até a data e hora de Contar até, pelo relógio do site, e o Texto abaixo da contagem quando houver. Mostrar escolhe as unidades: Dias, Dias e horas, Dias, horas e minutos, ou Dias, horas, minutos e segundos, cada uma passando a horas, minutos e segundos quando falta menos de um dia; Horas, minutos e segundos converte os dias em horas. O painel conta sozinho, também sem conexão, segue para o próximo item quando a contagem chega a zero e deixa o item de fora depois que o momento passa."
+msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one, over the Background image when one is chosen, veiled in the panel's colour so the count stays legible. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
+msgstr "Uma contagem regressiva mostra o Título, o tempo que falta até a data e hora de Contar até, pelo relógio do site, e o Texto abaixo da contagem quando houver, sobre a Imagem de fundo quando uma for escolhida, velada na cor do painel para a contagem continuar legível. Mostrar escolhe as unidades: Dias, Dias e horas, Dias, horas e minutos, ou Dias, horas, minutos e segundos, cada uma passando a horas, minutos e segundos quando falta menos de um dia; Horas, minutos e segundos converte os dias em horas. O painel conta sozinho, também sem conexão, segue para o próximo item quando a contagem chega a zero e deixa o item de fora depois que o momento passa."
 
 #: templates/docs/content.php:43
 msgid "A video plays muted under the music unless its rules tick Play the video's sound. Then the music pauses where it is while the video plays, and goes on from the same point when the video ends, is skipped or fails. A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call. Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
@@ -3850,6 +3858,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
+#~ msgstr "Uma contagem regressiva mostra o Título, o tempo que falta até a data e hora de Contar até, pelo relógio do site, e o Texto abaixo da contagem quando houver. Mostrar escolhe as unidades: Dias, Dias e horas, Dias, horas e minutos, ou Dias, horas, minutos e segundos, cada uma passando a horas, minutos e segundos quando falta menos de um dia; Horas, minutos e segundos converte os dias em horas. O painel conta sozinho, também sem conexão, segue para o próximo item quando a contagem chega a zero e deixa o item de fora depois que o momento passa."
 
 #~ msgid "Shuffled draws the list anew each round: nothing plays twice before every item that can play has played once. The music keeps its own order."
 #~ msgstr "Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar terem tocado uma vez. As músicas seguem a própria ordem."

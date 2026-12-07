@@ -690,7 +690,19 @@
 				return;
 			}
 			if ( 'countdown' === entry.kind ) {
-				countdownCard( entry, seconds );
+				// Its background is drawn once at hand; the count never waits for it.
+				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline );
+				if ( ! ready ) {
+					countdownCard( entry, seconds, '' );
+					return;
+				}
+				source( entry ).then( function ( url ) {
+					if ( ! shown || shown.token !== token ) {
+						revoke( url );
+						return;
+					}
+					countdownCard( entry, seconds, url );
+				} );
 				return;
 			}
 			source( entry ).then( function ( url ) {
@@ -876,19 +888,30 @@
 		}
 
 		/**
-		 * Draw a countdown from its template and count every second; it moves
-		 * on at its time on screen, or when the count reaches zero.
+		 * Draw a countdown from its template, over its background when it has
+		 * one, and count every second; it moves on at its time on screen, or
+		 * when the count reaches zero.
 		 *
 		 * @param {Object} entry   A countdown entry.
 		 * @param {number} seconds Its time on screen, in milliseconds.
+		 * @param {string} url     Its background's address, empty for none.
 		 */
-		function countdownCard( entry, seconds ) {
+		function countdownCard( entry, seconds, url ) {
 			var template = doc.querySelector( 'template[data-waitcast-countdown]' );
 			if ( ! template ) {
+				revoke( url );
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
 			var root = template.content.firstElementChild.cloneNode( true );
+			if ( url ) {
+				var image = doc.createElement( 'img' );
+				image.className = 'wc-countdown-image';
+				image.alt = '';
+				image.src = url;
+				root.insertBefore( image, root.firstChild );
+				root.classList.add( 'has-image' );
+			}
 			root.querySelector( '[data-wc-countdown="title"]' ).textContent = entry.title || '';
 			var text = root.querySelector( '[data-wc-countdown="text"]' );
 			text.textContent = entry.countdown.text || '';
@@ -904,7 +927,7 @@
 			};
 			tick();
 			inset();
-			place( root, '' );
+			place( root, url );
 			timers.tick = win.setInterval( tick, 1000 );
 			timers.item = win.setTimeout( advance, seconds );
 		}

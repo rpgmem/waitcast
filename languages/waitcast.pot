@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 09:50+0000\n"
+"POT-Creation-Date: 2026-12-07 09:54+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -378,7 +378,7 @@ msgstr ""
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/menu.php:179 templates/admin/content.php:691
+#: src/admin/menu.php:179 templates/admin/content.php:692
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr ""
@@ -867,12 +867,12 @@ msgid "The record no longer exists."
 msgstr ""
 
 #. translators: %s: the column's name, such as "prefix_general".
-#: src/database/table-repository.php:342
+#: src/database/table-repository.php:343
 #, php-format
 msgid "The value of %s is not valid."
 msgstr ""
 
-#: src/database/table-repository.php:351 src/queue/ticket-service.php:127
+#: src/database/table-repository.php:352 src/queue/ticket-service.php:127
 msgid "The record could not be saved."
 msgstr ""
 
@@ -1744,11 +1744,11 @@ msgstr ""
 msgid "Only the last days (0 for any age)"
 msgstr ""
 
-#: templates/admin/content.php:425 templates/admin/content.php:675
+#: templates/admin/content.php:425 templates/admin/content.php:676
 msgid "Categories"
 msgstr ""
 
-#: templates/admin/content.php:427 templates/admin/content.php:677
+#: templates/admin/content.php:427 templates/admin/content.php:678
 msgid "None ticked: every category."
 msgstr ""
 
@@ -1764,7 +1764,7 @@ msgstr ""
 msgid "Nothing found."
 msgstr ""
 
-#: templates/admin/content.php:442 templates/admin/content.php:681
+#: templates/admin/content.php:442 templates/admin/content.php:682
 msgid "The card shows"
 msgstr ""
 
@@ -1961,6 +1961,10 @@ msgid "Whole image keeps all of it, with bars where its shape differs from the s
 msgstr ""
 
 #: templates/admin/content.php:650
+msgid "Background image"
+msgstr ""
+
+#: templates/admin/content.php:650
 msgid "Card picture"
 msgstr ""
 
@@ -1973,43 +1977,47 @@ msgid "No picture: the card shows the text and the QR code alone."
 msgstr ""
 
 #: templates/admin/content.php:655
+msgid "No background: the count lies on the panel's colours."
+msgstr ""
+
+#: templates/admin/content.php:656
 msgid "A picture of your own, from the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:659 templates/admin/settings.php:143
+#: templates/admin/content.php:660 templates/admin/settings.php:143
 #: templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr ""
 
-#: templates/admin/content.php:663
+#: templates/admin/content.php:664
 msgid "Capture the page"
 msgstr ""
 
-#: templates/admin/content.php:667
+#: templates/admin/content.php:668
 msgid "Use the page's picture"
 msgstr ""
 
-#: templates/admin/content.php:668
+#: templates/admin/content.php:669
 msgid "Remove the picture"
 msgstr ""
 
-#: templates/admin/content.php:671
+#: templates/admin/content.php:672
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr ""
 
-#: templates/admin/content.php:685
+#: templates/admin/content.php:686
 msgid "Weekdays"
 msgstr ""
 
-#: templates/admin/content.php:693
+#: templates/admin/content.php:694
 msgid "None ticked: every panel of the location."
 msgstr ""
 
-#: templates/admin/content.php:695
+#: templates/admin/content.php:696
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr ""
 
-#: templates/admin/content.php:699
+#: templates/admin/content.php:700
 msgid "Save rules"
 msgstr ""
 
@@ -3304,7 +3312,7 @@ msgid "Today's figures show the tickets served today at the panel's location and
 msgstr ""
 
 #: templates/docs/content.php:42
-msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
+msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one, over the Background image when one is chosen, veiled in the panel's colour so the count stays legible. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
 msgstr ""
 
 #: templates/docs/content.php:43

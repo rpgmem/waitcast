@@ -646,12 +646,13 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel\'s colours, so the same picture can carry different messages.', 'waitcast' ); ?></p>
 				</fieldset>
-				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page link" data-wc-picture>
-					<legend><?php esc_html_e( 'Card picture', 'waitcast' ); ?></legend>
+				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page link countdown" data-wc-picture>
+					<legend><span data-wc-for="page link"><?php esc_html_e( 'Card picture', 'waitcast' ); ?></span><span data-wc-for="countdown"><?php esc_html_e( 'Background image', 'waitcast' ); ?></span></legend>
 					<input type="hidden" name="card_image" value="">
 					<img src="" alt="" data-wc-picture-preview hidden>
 					<p class="description" data-wc-picture-label="page"><?php esc_html_e( 'The picture the page itself offers, or WaitCast\'s own when it offers none.', 'waitcast' ); ?></p>
 					<p class="description" data-wc-picture-label="link"><?php esc_html_e( 'No picture: the card shows the text and the QR code alone.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-picture-label="countdown"><?php esc_html_e( 'No background: the count lies on the panel\'s colours.', 'waitcast' ); ?></p>
 					<p class="description" data-wc-picture-label="chosen" hidden><?php esc_html_e( 'A picture of your own, from the Media Library.', 'waitcast' ); ?></p>
 					<div class="wc-admin-actions">
 						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-picture-choose>
@@ -665,7 +666,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<button type="button" class="wc-btn wc-btn-caution wc-btn-inline" data-wc-picture-reset hidden>
 							<?php echo $waitcast_icon( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span data-wc-for="page"><?php esc_html_e( 'Use the page\'s picture', 'waitcast' ); ?></span>
-							<span data-wc-for="link"><?php esc_html_e( 'Remove the picture', 'waitcast' ); ?></span>
+							<span data-wc-for="link countdown"><?php esc_html_e( 'Remove the picture', 'waitcast' ); ?></span>
 						</button>
 					</div>
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved.', 'waitcast' ); ?></p>

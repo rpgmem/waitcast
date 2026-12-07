@@ -275,6 +275,8 @@
 		if ( 'countdown' === kind ) {
 			// A countdown's fields carry their own names in the rules form (#196).
 			Object.assign( data, countdownFields( form, 'countdown_' ) );
+			// Its background; 0 is none.
+			data.card_image = Number( value( 'card_image' ) ) || 0;
 		}
 		if ( 'video' === kind ) {
 			// The music waits while it plays (#188).
@@ -626,7 +628,7 @@
 				set( 'link_title', item.caption_title );
 				set( 'link_text', item.caption_text );
 			}
-			if ( 'page' === item.kind || 'link' === item.kind ) {
+			if ( 'page' === item.kind || 'link' === item.kind || 'countdown' === item.kind ) {
 				picture( form, item.card_image || 0, item.card_image_url || '' );
 			}
 			if ( 'post' === item.kind ) {

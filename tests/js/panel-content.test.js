@@ -1398,6 +1398,38 @@ describe( 'a countdown (#196)', () => {
 			content.stop();
 		} );
 
+		it( 'draws its background under the count, and counts without it until it is at hand', async () => {
+			const withImage = ( id ) => entry( id, 'countdown', { url: 'https://site.test/wp-content/uploads/bg.jpg', bytes: 10, seconds: 15, title: 'Enrolment', countdown: { target: now() + 7200, show: 'd', text: '' } } );
+			const online = setup( { caches: false, request: () => answer( manifest( { items: [ withImage( 6 ) ], music: [] } ), 200, '"e1"' ) } );
+			await online.content.start();
+			await flush();
+			const card = online.media.querySelector( '.wc-countdown' );
+			expect( card.classList.contains( 'has-image' ) ).toBe( true );
+			expect( card.querySelector( '.wc-countdown-image' ).src ).toBe( 'https://site.test/wp-content/uploads/bg.jpg' );
+			expect( read( card ) ).toBe( '2hours | 00minutes | 00seconds' );
+			online.content.stop();
+			window.localStorage.clear();
+
+			const waiting = setup( { fetch: async () => ( { ok: false } ), request: () => answer( manifest( { items: [ withImage( 7 ) ], music: [] } ), 200, '"e1"' ) } );
+			await waiting.content.start();
+			await flush();
+			expect( waiting.content.state().shown.id ).toBe( 7, 'a picture not downloaded never holds the count' );
+			const bare = waiting.media.querySelector( '.wc-countdown' );
+			expect( bare.classList.contains( 'has-image' ) ).toBe( false );
+			expect( bare.querySelector( 'img' ) ).toBe( null );
+			waiting.content.stop();
+			window.localStorage.clear();
+
+			const kept = setup( { request: () => answer( manifest( { items: [ withImage( 8 ) ], music: [] } ), 200, '"e1"' ) } );
+			kept.caches.store.set( 'https://site.test/wp-content/uploads/bg.jpg?waitcast-v=v8', {} );
+			await kept.content.start();
+			await flush();
+			await vi.advanceTimersByTimeAsync( 15 * 1000 );
+			expect( kept.content.state().shown.id ).toBe( 8 );
+			expect( kept.media.querySelector( '.wc-countdown-image' ).src ).toMatch( /^blob:wc-/, 'offline-ready, from the cache' );
+			kept.content.stop();
+		} );
+
 		it( 'plays offline, on the panel\'s own clock', async () => {
 			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( now() + 2 * 86400 + 30, 'dh', '' ) ], music: [] } ), 200, '"e1"' ) } );
 			await content.start();

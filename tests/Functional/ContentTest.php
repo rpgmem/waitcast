@@ -667,8 +667,21 @@ final class ContentTest extends WP_UnitTestCase {
 			'The target is the instant of that wall clock in the site\'s timezone.'
 		);
 
+		self::assertArrayNotHasKey( 'sources', $entry, 'No background, nothing to download.' );
+
 		ContentItems::update( $countdown, array( 'countdown_show' => ContentItems::COUNTDOWN_CLOCK ) );
-		self::assertNotSame( $entry['version'], Schedule::manifest( $device, self::MONDAY )['items'][0]['version'], 'A new choice is drawn anew.' );
+		$clock = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertNotSame( $entry['version'], $clock['version'], 'A new choice is drawn anew.' );
+
+		self::assertTrue( ContentItems::update( $countdown, array( 'card_image' => $this->image ) ) );
+		$pictured = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		$sources  = Media::sources( $this->image );
+		self::assertNotSame( array(), $sources );
+		self::assertSame( $sources, $pictured['sources'], 'Its background is downloaded like any picture.' );
+		$largest = end( $sources );
+		self::assertSame( array( $largest['url'], $largest['bytes'] ), array( $pictured['url'], $pictured['bytes'] ) );
+		self::assertNotSame( $clock['version'], $pictured['version'], 'A new background is drawn anew.' );
+		self::assertSame( 'countdown', $pictured['kind'] );
 
 		ContentItems::update( $countdown, array( 'countdown_at' => '2020-01-01 00:00' ) );
 		self::assertSame( array(), Schedule::manifest( $device, self::MONDAY )['items'], 'Once its moment has passed it leaves the list.' );
@@ -683,6 +696,7 @@ final class ContentTest extends WP_UnitTestCase {
 			'caption_title'  => array( array( 'caption_title' => '' ) ),
 			'countdown_at'   => array( array( 'countdown_at' => null ), array( 'countdown_at' => '2099-02-30 08:00' ), array( 'countdown_at' => '2099-01-10 24:00' ), array( 'countdown_at' => 'tomorrow' ) ),
 			'countdown_show' => array( array( 'countdown_show' => 'weeks' ) ),
+			'card_image'     => array( array( 'card_image' => $this->video ) ),
 			'attachment_id'  => array( array( 'url' => 'https://example.org/' ), array( 'attachment_id' => $this->image ) ),
 		);
 		foreach ( $refusals as $column => $cases ) {

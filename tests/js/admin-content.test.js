@@ -96,9 +96,9 @@ const MARKUP = `
 				<input type="radio" name="caption_place" value="top"><input type="radio" name="caption_place" value="middle"><input type="radio" name="caption_place" value="bottom">
 				<input type="text" name="caption_title"><input type="text" name="caption_text">
 			</fieldset>
-			<fieldset data-wc-for="page link" data-wc-picture>
+			<fieldset data-wc-for="page link countdown" data-wc-picture>
 				<input type="hidden" name="card_image" value=""><img src="" alt="" data-wc-picture-preview hidden>
-				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="link">None</p><p data-wc-picture-label="chosen" hidden>Yours</p>
+				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="link">None</p><p data-wc-picture-label="countdown">No background</p><p data-wc-picture-label="chosen" hidden>Yours</p>
 				<button type="button" data-wc-picture-choose>Choose an image</button>
 				<button type="button" data-wc-picture-capture hidden>Capture the page</button>
 				<button type="button" data-wc-picture-reset hidden>Use the page's picture</button>
@@ -1052,6 +1052,9 @@ describe( 'a countdown (#196)', () => {
 		expect( form.elements.namedItem( 'countdown_caption_text' ).value ).toBe( 'Bring your documents.' );
 		expect( form.elements.namedItem( 'countdown_at' ).value ).toBe( '2027-02-01T08:00' );
 		expect( form.elements.namedItem( 'countdown_show' ).value ).toBe( 'dhm' );
+		expect( form.querySelector( '[data-wc-picture]' ).hidden ).toBe( false, 'a countdown takes a background' );
+		expect( form.querySelector( '[data-wc-picture-label="countdown"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-picture-capture]' ).hidden ).toBe( true, 'nothing to capture' );
 		expect( form.elements.namedItem( 'caption_title' ).disabled ).toBe( true, 'an image\'s text is not its' );
 		expect( form.elements.namedItem( 'figures_title' ).disabled ).toBe( true );
 
@@ -1059,7 +1062,7 @@ describe( 'a countdown (#196)', () => {
 		form.elements.namedItem( 'duration' ).value = '20';
 		fetch.answers.push( () => ( { status: 400, body: { message: 'The value of countdown_at is not valid.', data: { column: 'countdown_at' } } } ) );
 		await screen.save( COUNTDOWN, form );
-		expect( fetch.body( 1 ) ).toMatchObject( { caption_title: 'Enrolment opens', caption_text: 'Bring your documents.', countdown_at: '2027-02-01T08:00', countdown_show: 'dhm', duration: 20 } );
+		expect( fetch.body( 1 ) ).toMatchObject( { caption_title: 'Enrolment opens', caption_text: 'Bring your documents.', countdown_at: '2027-02-01T08:00', countdown_show: 'dhm', duration: 20, card_image: 0 } );
 		expect( 'url' in fetch.body( 1 ) ).toBe( false );
 		expect( form.elements.namedItem( 'countdown_at' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
 

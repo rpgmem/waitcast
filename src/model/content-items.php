@@ -64,11 +64,13 @@ use WP_Error;
  * A countdown (#196) counts to `countdown_at`, a wall-clock date and time
  * in the site's timezone, under its `caption_title` (required), with its
  * `caption_text` under the count, showing the units `countdown_show` names
- * (COUNTDOWN_SHOW). No other kind takes the two columns.
+ * (COUNTDOWN_SHOW), over its `card_image` when it has one. No other kind
+ * takes the two columns.
  *
  * A page's `card_image` is the Media Library image its card shows in place of
  * the page's own picture (#154), NULL for the page's; a link card's is its
- * only picture, NULL for none. No other kind takes one.
+ * only picture, NULL for none; a countdown's is its background, NULL for
+ * none. No other kind takes one.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
@@ -426,7 +428,7 @@ final class ContentItems extends TableRepository {
 		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
 			return self::invalid( 'countdown_at' );
 		}
-		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
+		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK, self::KIND_COUNTDOWN ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
 		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] ) ) {

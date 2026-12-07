@@ -104,13 +104,20 @@ final class Schedule {
 		if ( false === $at || $at->getTimestamp() <= time() ) {
 			return null;
 		}
-		return array(
+		// Its background, downloaded like any picture and drawn under the count.
+		$sources = array();
+		$chosen  = (int) $item['card_image'];
+		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
+			$sources = Media::sources( $chosen );
+		}
+		$largest = end( $sources );
+		$entry   = array(
 			'id'        => $item['id'],
 			'kind'      => $item['kind'],
-			'url'       => '',
+			'url'       => false === $largest ? '' : $largest['url'],
 			'title'     => $item['caption_title'],
-			'bytes'     => 0,
-			'version'   => substr( md5( 'countdown|' . $item['countdown_at'] . '|' . $item['countdown_show'] . '|' . $item['caption_title'] . '|' . $item['caption_text'] ), 0, 12 ),
+			'bytes'     => false === $largest ? 0 : $largest['bytes'],
+			'version'   => substr( md5( 'countdown|' . $item['countdown_at'] . '|' . $item['countdown_show'] . '|' . $item['caption_title'] . '|' . $item['caption_text'] . '|' . ( false === $largest ? '' : $largest['url'] . '|' . $largest['bytes'] ) ), 0, 12 ),
 			'seconds'   => Media::seconds( $item ),
 			'reload'    => 0,
 			'same'      => false,
@@ -120,6 +127,10 @@ final class Schedule {
 				'text'   => $item['caption_text'],
 			),
 		) + $window;
+		if ( array() !== $sources ) {
+			$entry['sources'] = $sources;
+		}
+		return $entry;
 	}
 
 	/**
