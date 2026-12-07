@@ -36,6 +36,11 @@
  * A posts item (#100) is one entry per post, drawn as a card from the
  * page's post template, with its image downloaded like an image's.
  *
+ * Today's figures (#186) are drawn from the page's figures template with the
+ * numbers the panel's board brought last (`waitcast:figures`), and follow
+ * them while they show; the item is skipped with nothing served yet, and
+ * while the panel is offline, since the numbers would be stale.
+ *
  * Dots show where the entry on screen stands among every entry that plays
  * now, media and posts counted together (#119). The panel's configuration
  * turns them off for media (images, videos and pages) and for posts apart:
@@ -180,6 +185,7 @@
 		var syncing = null;
 		var again = false;
 		var offline = false;
+		var figures = null;
 		var running = false;
 		var media = null;
 		var playlist = null;
@@ -368,6 +374,9 @@
 				// A card without an image needs neither a file nor a connection.
 				return true;
 			}
+			if ( 'figures' === entry.kind ) {
+				return ! offline && !! figures && figures.served > 0;
+			}
 			if ( 'page' === entry.kind || ! caches ) {
 				return ! offline;
 			}
@@ -476,6 +485,10 @@
 			}
 			if ( 'post' === entry.kind && ! entry.url ) {
 				post( entry, '', seconds );
+				return;
+			}
+			if ( 'figures' === entry.kind ) {
+				figuresCard( entry, seconds );
 				return;
 			}
 			source( entry ).then( function ( url ) {
@@ -590,6 +603,65 @@
 			inset();
 			place( root, url );
 			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Draw today's figures (#186) from the page's `<template
+		 * data-waitcast-figures>`, which holds every string; the entry's
+		 * title replaces the default one, and the wait leaves with no mean.
+		 *
+		 * @param {Object} entry   The figures entry.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function figuresCard( entry, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-figures]' );
+			if ( ! template ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = template.content.firstElementChild.cloneNode( true );
+			var title = root.querySelector( '[data-wc-figures="title"]' );
+			if ( title && entry.title ) {
+				title.textContent = entry.title;
+			}
+			fillFigures( root );
+			inset();
+			place( root, '' );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Put the last numbers in a figures card.
+		 *
+		 * @param {Element} root The card.
+		 */
+		function fillFigures( root ) {
+			var served = root.querySelector( '[data-wc-figures="served"]' );
+			var wait = root.querySelector( '[data-wc-figures="wait"]' );
+			var block = root.querySelector( '[data-wc-figures="wait-block"]' );
+			if ( served ) {
+				served.textContent = String( figures ? figures.served : 0 );
+			}
+			var minutes = figures && null !== figures.wait && undefined !== figures.wait ? figures.wait : null;
+			if ( wait ) {
+				wait.textContent = null === minutes ? '' : String( minutes );
+			}
+			if ( block ) {
+				block.hidden = null === minutes;
+			}
+		}
+
+		/**
+		 * Take the numbers the board brought, and redraw a figures card on
+		 * screen with them.
+		 *
+		 * @param {?Object} value `{ served, wait }`, or null.
+		 */
+		function setFigures( value ) {
+			figures = value && 'object' === typeof value ? { served: Number( value.served ) || 0, wait: null === value.wait || undefined === value.wait ? null : Number( value.wait ) } : null;
+			if ( shown && 'figures' === shown.kind && media && media.firstElementChild ) {
+				fillFigures( media.firstElementChild );
+			}
 		}
 
 		/**
@@ -1001,6 +1073,7 @@
 			advance: advance,
 			report: report,
 			offline: setOffline,
+			figures: setFigures,
 			hold: hold,
 			release: release,
 			quiet: setQuiet,
@@ -1014,6 +1087,7 @@
 					held: held,
 					quiet: quiet,
 					offline: offline,
+					figures: figures,
 					running: running,
 				};
 			},
@@ -1066,6 +1140,7 @@
 			content.attach( stage );
 		}
 		content.quiet( messaging );
+		content.figures( numbers );
 		content.start();
 	}
 	var doc = root.document;
@@ -1088,6 +1163,14 @@
 	doc.addEventListener( 'waitcast:speaking', function ( event ) {
 		if ( content && ! event.detail ) {
 			content.release();
+		}
+	} );
+	// Kept, so a player made after the board arrived has its figures (#186).
+	var numbers = null;
+	doc.addEventListener( 'waitcast:figures', function ( event ) {
+		numbers = event.detail || null;
+		if ( content ) {
+			content.figures( numbers );
 		}
 	} );
 	// Kept, so a player made after the message arrived starts paused.

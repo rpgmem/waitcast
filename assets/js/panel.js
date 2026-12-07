@@ -23,7 +23,8 @@
  * marks the panel `has-message` for the seconds the board gives it, on the
  * panel's own clock, so it leaves without waiting for a poll; a 304 keeps
  * it. `waitcast:message` says each change: the message when one arrives or
- * replaces another, null when it leaves.
+ * replaces another, null when it leaves. `waitcast:figures` hands each
+ * board's figures of the day to the content player (#186).
  */
 ( function ( root ) {
 	'use strict';
@@ -425,6 +426,8 @@
 			fill( 'previous', callValues( data.previous ), !! data.previous );
 			fillNext( data );
 			message( data.message || null );
+			// Today's figures, which a figures item draws (#186).
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
 			announce( data.current, options.repeat );
 			drawn = true;
 		}

@@ -233,6 +233,17 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
 	} );
 
+	it( 'hands each board\'s figures to the content player (#186)', async () => {
+		const seen = [];
+		const hear = ( event ) => seen.push( event.detail );
+		document.addEventListener( 'waitcast:figures', hear );
+		device.answers.push( ok( board( { figures: { served: 3, wait: 6 } } ) ) );
+		await panel.start();
+		panel.draw( board() );
+		document.removeEventListener( 'waitcast:figures', hear );
+		expect( seen ).toEqual( [ { served: 3, wait: 6 }, null ] );
+	} );
+
 	it( 'says the service is closed outside the hours, unless people still wait (#184)', async () => {
 		const empty = { current: null, previous: null, next: [], more: 0, waiting: { total: 0, general: 0, priority: 0 } };
 		device.answers.push( ok( board( { ...empty, issuing: false, opens: 'tomorrow at 08:00' } ) ) );

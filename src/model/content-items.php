@@ -62,13 +62,14 @@ final class ContentItems extends TableRepository {
 
 	protected const TABLE = Schema::CONTENT;
 
-	public const KIND_IMAGE = 'image';
-	public const KIND_VIDEO = 'video';
-	public const KIND_PAGE  = 'page';
-	public const KIND_MUSIC = 'music';
-	public const KIND_POST  = 'post';
-	public const KIND_LINK  = 'link';
-	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK );
+	public const KIND_IMAGE   = 'image';
+	public const KIND_VIDEO   = 'video';
+	public const KIND_PAGE    = 'page';
+	public const KIND_MUSIC   = 'music';
+	public const KIND_POST    = 'post';
+	public const KIND_LINK    = 'link';
+	public const KIND_FIGURES = 'figures';
+	public const KINDS        = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES );
 
 	public const POST_COUNT_MAX = 10;
 
@@ -353,13 +354,15 @@ final class ContentItems extends TableRepository {
 		unset( $id );
 		$posts = self::KIND_POST === $row['kind'];
 		$link  = self::KIND_LINK === $row['kind'];
+		// Today's figures (#186): no file, no address, an optional title.
+		$figures = self::KIND_FIGURES === $row['kind'];
 		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
 		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ( '' !== $row['caption_title'] || '' !== $row['caption_text'] ) ) {
+		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
 		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
@@ -369,6 +372,10 @@ final class ContentItems extends TableRepository {
 			$error = self::checkPosts( $row );
 			if ( null !== $error ) {
 				return $error;
+			}
+		} elseif ( $figures ) {
+			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
+				return self::invalid( 'attachment_id' );
 			}
 		} elseif ( self::KIND_PAGE === $row['kind'] || $link ) {
 			$url = (string) $row['url'];

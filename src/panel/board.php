@@ -16,6 +16,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
 use WaitCast\Queue\Tickets;
 
@@ -37,13 +38,15 @@ use WaitCast\Queue\Tickets;
  * ticket (#144). `issuing` says whether the location issues tickets now,
  * by the issuer's own rule, and `opens` when it next does, as the panel
  * prints it, so an empty queue reads "Service closed" outside the hours
- * instead of asking for a ticket the issuer refuses (#184).
+ * instead of asking for a ticket the issuer refuses (#184). `figures` are
+ * the location's tickets served today and their mean wait in minutes,
+ * which a figures item draws (#186); never a name.
  *
  * @phpstan-import-type Values from Config
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-import-type MessageView from Messages
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, issuing: bool, opens: string}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, issuing: bool, opens: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
 
@@ -82,6 +85,7 @@ final class Board {
 		$hours           = self::hours( (int) $device['location_id'], time() );
 		$view['issuing'] = $hours['issuing'];
 		$view['opens']   = $hours['opens'];
+		$view['figures'] = self::figures( (int) $device['location_id'], $day );
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
 			return $view;
 		}
@@ -116,6 +120,28 @@ final class Board {
 			'priority' => $waiting['priority'],
 		);
 		return $view;
+	}
+
+	/**
+	 * A location's figures of a day so far: the tickets served and their
+	 * mean wait, issue to call, in whole minutes (at least 1), which is null
+	 * until `Estimate::MIN_SAMPLE` tickets were called, so a single early
+	 * call is never shown as the day's wait.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return array{served: int, wait: int|null}
+	 */
+	public static function figures( int $location, string $day ): array {
+		$day_figures = Tickets::dayFigures( $location, $day );
+		$wait        = null;
+		if ( $day_figures['wait_count'] >= Estimate::MIN_SAMPLE ) {
+			$wait = max( 1, (int) round( $day_figures['wait_seconds'] / $day_figures['wait_count'] / MINUTE_IN_SECONDS ) );
+		}
+		return array(
+			'served' => $day_figures['finished'],
+			'wait'   => $wait,
+		);
 	}
 
 	/**
