@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -78,6 +78,15 @@ final class Settings {
 	public const PAUSE_REASON_MAX  = 40;
 
 	/**
+	 * Bounds and default of the wait target, in minutes: how long a ticket
+	 * may wait for its call and count as within target in the reports
+	 * (#206). A service may name its own.
+	 */
+	public const WAIT_TARGET_MIN     = 1;
+	public const WAIT_TARGET_MAX     = 240;
+	public const WAIT_TARGET_DEFAULT = 15;
+
+	/**
 	 * The default value of each setting.
 	 *
 	 * @return Values
@@ -96,6 +105,7 @@ final class Settings {
 			'logo'          => 0,
 			'logo_source'   => self::LOGO_SITE,
 			'pause_reasons' => self::defaultPauseReasons(),
+			'wait_target'   => self::WAIT_TARGET_DEFAULT,
 		);
 	}
 
@@ -170,6 +180,7 @@ final class Settings {
 			'logo'          => self::image( $values['logo'] ?? 0 ),
 			'logo_source'   => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
 			'pause_reasons' => self::reasons( $values['pause_reasons'] ?? null ) ?? $defaults['pause_reasons'],
+			'wait_target'   => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
 		);
 	}
 
@@ -253,6 +264,13 @@ final class Settings {
 	 */
 	private static function reasonText( string $text ): string {
 		return trim( mb_substr( sanitize_text_field( $text ), 0, self::PAUSE_REASON_MAX ) );
+	}
+
+	/**
+	 * The global wait target, in minutes (#206).
+	 */
+	public static function waitTarget(): int {
+		return self::all()['wait_target'];
 	}
 
 	/**

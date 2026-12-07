@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -164,6 +164,22 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 								Settings::PAUSE_REASON_MAX
 							)
 						);
+						?>
+					</p>
+				</div>
+			</section>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'chart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Wait target', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-admin-field">
+					<label for="waitcast-wait-target"><?php esc_html_e( 'Wait target (minutes)', 'waitcast' ); ?></label>
+					<input id="waitcast-wait-target" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[wait_target]" value="<?php echo esc_attr( (string) $settings['wait_target'] ); ?>" min="<?php echo esc_attr( (string) Settings::WAIT_TARGET_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::WAIT_TARGET_MAX ); ?>" step="1">
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value. */
+						echo esc_html( sprintf( __( 'A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location\'s Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d.', 'waitcast' ), Settings::WAIT_TARGET_MIN, Settings::WAIT_TARGET_MAX ) );
 						?>
 					</p>
 				</div>

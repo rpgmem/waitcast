@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Model\Queues;
+use WaitCast\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -22,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string}>}> $queues
+ * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string, wait_target: string}>}> $queues
  * @var array<string, string> $calendars
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
@@ -52,6 +53,14 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 
 	<?php if ( array() === $queues ) : ?>
 		<p class="wc-admin-card"><?php esc_html_e( 'This location has no queue. Add one below; a service waits in a queue.', 'waitcast' ); ?></p>
+	<?php endif; ?>
+	<?php if ( array() !== $queues ) : ?>
+		<p class="description">
+			<?php
+			/* translators: %d: the global wait target, in minutes. */
+			echo esc_html( sprintf( __( 'A service\'s wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes.', 'waitcast' ), Settings::waitTarget() ) );
+			?>
+		</p>
 	<?php endif; ?>
 
 	<?php foreach ( $queues as $waitcast_queue ) : ?>
@@ -112,6 +121,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 								<?php if ( array() !== $calendars ) : ?>
 									<th scope="col"><?php esc_html_e( 'Booking calendar', 'waitcast' ); ?></th>
 								<?php endif; ?>
+								<th scope="col"><?php esc_html_e( 'Wait target (minutes)', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Order', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'On', 'waitcast' ); ?></th>
 								<td></td>
@@ -145,6 +155,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 											</select>
 										</td>
 									<?php endif; ?>
+									<td><input class="wc-order" type="number" min="0" max="<?php echo esc_attr( (string) Settings::WAIT_TARGET_MAX ); ?>" required name="<?php echo esc_attr( $waitcast_sb ); ?>[wait_target]" value="<?php echo esc_attr( $waitcast_service['wait_target'] ); ?>" aria-label="<?php esc_attr_e( 'Wait target (minutes)', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'wait_target' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td><input class="wc-order" type="number" min="0" max="65535" required name="<?php echo esc_attr( $waitcast_sb ); ?>[position]" value="<?php echo esc_attr( $waitcast_service['position'] ); ?>" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'position' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td><input type="checkbox" name="<?php echo esc_attr( $waitcast_sb ); ?>[active]" value="1" aria-label="<?php esc_attr_e( 'On', 'waitcast' ); ?>" <?php checked( $waitcast_service['active'] ); ?>></td>
 									<td>
@@ -155,7 +166,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 									</td>
 								</tr>
 								<?php if ( array() !== array_filter( array_keys( $errors ), static fn( string $key ): bool => str_starts_with( $key, $waitcast_skey ) ) ) : ?>
-									<tr class="wc-structure-error"><td colspan="7"><?php $waitcast_reasons( $waitcast_skey ); ?></td></tr>
+									<tr class="wc-structure-error"><td colspan="9"><?php $waitcast_reasons( $waitcast_skey ); ?></td></tr>
 								<?php endif; ?>
 							<?php endforeach; ?>
 						</tbody>

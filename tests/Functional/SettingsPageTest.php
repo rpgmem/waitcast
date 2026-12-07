@@ -61,7 +61,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertFalse( $registered[ Settings::OPTION ]['show_in_rest'] );
 
 		// The save options.php performs once its nonce and capability pass.
-		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'other' => 'x' ) );
+		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'wait_target' => '999', 'other' => 'x' ) );
 		self::assertSame(
 			array(
 				'seen_interval' => Settings::SEEN_INTERVAL_MIN,
@@ -76,6 +76,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'logo'          => 0,
 				'logo_source'   => Settings::LOGO_SITE,
 				'pause_reasons' => Settings::defaultPauseReasons(),
+				'wait_target'   => Settings::WAIT_TARGET_MAX,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -336,6 +337,11 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( '[panel_names]', $devices );
 		self::assertStringNotContainsString( '[call_desk]', $devices );
 		self::assertStringNotContainsString( 'data-wc-key-line', $devices );
+
+		$general = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertStringContainsString( '[wait_target]', $general, 'The wait target sits beside the pause reasons (#206).' );
+		self::assertStringContainsString( 'max="' . Settings::WAIT_TARGET_MAX . '"', $general );
+		self::assertStringNotContainsString( '[wait_target]', $devices );
 
 		$panels = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( '[panel_names]', $panels );

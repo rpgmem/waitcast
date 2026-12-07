@@ -12,6 +12,7 @@ namespace WaitCast\Model;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WaitCast\Queue\Tickets;
+use WaitCast\Settings;
 use WP_Error;
 
 /**
@@ -63,6 +64,13 @@ final class Services extends TableRepository {
 			'max'     => 61,
 			'pattern' => '/^(?:[a-z0-9_]{1,20}:[A-Za-z0-9_-]{1,40})?$/',
 			'default' => '',
+		),
+		// Minutes a ticket may wait for its call and count as within target
+		// in the reports (#206); 0 follows the global setting.
+		'wait_target'      => array(
+			'type'    => 'int',
+			'range'   => array( 0, Settings::WAIT_TARGET_MAX ),
+			'default' => 0,
 		),
 	);
 
