@@ -50,7 +50,7 @@ const MARKUP = `
 	<template data-wc-draft-template="post"><li><form data-wc-draft-form>
 		<input type="hidden" name="kind" value="post"><input type="hidden" name="source" value="latest">
 		<p data-wc-source="latest">Latest</p><p data-wc-source="one" hidden>One</p>
-		<div data-wc-source="latest"><input type="number" name="post_count" value="3"></div>
+		<div data-wc-source="latest"><input type="number" name="post_count" value="3"><input type="number" name="post_offset" value="0"></div>
 		<fieldset data-wc-source="latest">${ CATEGORIES }</fieldset>
 		<div data-wc-source="one" hidden><input type="search" data-wc-post-search disabled><select name="post_id" data-wc-post-select disabled></select></div>
 		<p data-wc-post-none hidden>Nothing found.</p>
@@ -76,6 +76,7 @@ const MARKUP = `
 				<button type="button" data-wc-picture-reset hidden>Use the page's picture</button>
 			</fieldset>
 			<label data-wc-for="post" data-wc-latest><input type="number" name="post_count"></label>
+			<label data-wc-for="post" data-wc-latest><input type="number" name="post_offset"></label>
 			<fieldset data-wc-for="post" data-wc-latest>${ CATEGORIES }</fieldset>
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
@@ -628,7 +629,7 @@ describe( 'an item', () => {
 
 describe( 'posts', () => {
 	const POSTS = [
-		item( 1, 'post', { attachment_id: null, post_id: null, post_count: 3, post_categories: '9', post_show: 5, title: 'The latest 3 posts', bytes: 0, seconds: 15 } ),
+		item( 1, 'post', { attachment_id: null, post_id: null, post_count: 3, post_offset: 2, post_categories: '9', post_show: 5, title: 'The latest 3 posts', bytes: 0, seconds: 15 } ),
 		item( 2, 'post', { attachment_id: null, post_id: 42, post_count: 0, post_categories: '', post_show: 1, title: 'Spring fair', bytes: 0, seconds: 15 } ),
 	];
 
@@ -641,6 +642,7 @@ describe( 'posts', () => {
 		expect( form.querySelector( '[data-wc-post-select]' ).disabled ).toBe( true );
 		expect( document.activeElement ).toBe( form.elements.namedItem( 'post_count' ) );
 		form.elements.namedItem( 'post_count' ).value = '5';
+		form.elements.namedItem( 'post_offset' ).value = '3';
 		form.querySelector( '[name="post_categories"][value="9"]' ).checked = true;
 		form.querySelector( '[name="post_show"][value="2"]' ).checked = true;
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
@@ -648,7 +650,7 @@ describe( 'posts', () => {
 		await flush();
 		await flush();
 		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
-		expect( fetch.body( 1 ) ).toEqual( { kind: 'post', post_show: 3, post_count: 5, post_categories: [ 9 ] } );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'post', post_show: 3, post_count: 5, post_offset: 3, post_categories: [ 9 ] } );
 		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Saved.' );
 		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
 	} );
@@ -706,6 +708,7 @@ describe( 'posts', () => {
 		expect( latest.querySelector( '[data-wc-kind="post"]' ).hidden ).toBe( false );
 		const form = latest.querySelector( '[data-wc-rules]' );
 		expect( form.elements.namedItem( 'post_count' ).value ).toBe( '3' );
+		expect( form.elements.namedItem( 'post_offset' ).value ).toBe( '2' );
 		expect( form.querySelector( '[name="post_categories"][value="9"]' ).checked ).toBe( true );
 		expect( form.querySelector( '[name="post_categories"][value="3"]' ).checked ).toBe( false );
 		expect( Array.from( form.querySelectorAll( '[name="post_show"]' ) ).map( ( b ) => b.checked ) ).toEqual( [ true, false, true ] );
@@ -713,17 +716,20 @@ describe( 'posts', () => {
 
 		form.querySelector( '[name="post_categories"][value="9"]' ).checked = false;
 		form.elements.namedItem( 'post_count' ).value = '10';
+		form.elements.namedItem( 'post_offset' ).value = '4';
 		fetch.answers.push( () => ( { status: 200, body: {} } ) );
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
-		expect( fetch.body( 1 ) ).toMatchObject( { post_show: 5, post_count: 10, post_categories: [], duration: '' } );
+		expect( fetch.body( 1 ) ).toMatchObject( { post_show: 5, post_count: 10, post_offset: 4, post_categories: [], duration: '' } );
 
 		const own = fixed.querySelector( '[data-wc-rules]' );
 		own.querySelectorAll( '[data-wc-latest]' ).forEach( ( el ) => expect( el.hidden ).toBe( true ) );
 		expect( own.elements.namedItem( 'post_count' ).disabled ).toBe( true );
+		expect( own.elements.namedItem( 'post_offset' ).disabled ).toBe( true );
 		const body = rules( own, 'post' );
 		expect( body.post_show ).toBe( 1 );
 		expect( 'post_count' in body ).toBe( false );
+		expect( 'post_offset' in body ).toBe( false );
 	} );
 
 	it( 'reads the card\'s boxes, leaving out what is switched off', () => {
@@ -731,7 +737,11 @@ describe( 'posts', () => {
 		form.innerHTML = SHOWS( true ) + CATEGORIES + '<input type="number" name="post_count" value="2">';
 		form.querySelector( '[name="post_categories"][value="3"]' ).checked = true;
 		form.querySelector( '[name="post_categories"][value="3"]' ).disabled = true;
-		expect( postFields( form ) ).toEqual( { post_show: 1, post_count: 2, post_categories: [] } );
+		expect( postFields( form ) ).toEqual( { post_show: 1, post_count: 2, post_offset: 0, post_categories: [] } );
+		form.insertAdjacentHTML( 'beforeend', '<input type="number" name="post_offset" value="5">' );
+		expect( postFields( form ).post_offset ).toBe( 5 );
+		form.querySelector( '[name="post_offset"]' ).value = '';
+		expect( postFields( form ).post_offset ).toBe( 0 );
 		form.querySelector( '[name="post_count"]' ).value = 'x';
 		expect( postFields( form ).post_count ).toBe( 0 );
 		expect( postFields( document.createElement( 'form' ) ) ).toEqual( { post_show: 0 } );

@@ -117,7 +117,8 @@
 	 * the latest posts.
 	 *
 	 * @param {Element} form The form.
-	 * @return {Object} post_show, and post_count with post_categories.
+	 * @return {Object} post_show, and post_count with post_offset and
+	 * post_categories.
 	 */
 	function postFields( form ) {
 		var data = {
@@ -128,6 +129,8 @@
 		var count = form.querySelector( 'input[name="post_count"]' );
 		if ( count && ! count.disabled ) {
 			data.post_count = Number( count.value ) || 0;
+			var offset = form.querySelector( 'input[name="post_offset"]' );
+			data.post_offset = offset ? Number( offset.value ) || 0 : 0;
 			data.post_categories = ticked( form, 'post_categories' );
 		}
 		return data;
@@ -509,6 +512,7 @@
 					} );
 				} );
 				set( 'post_count', item.post_count || '' );
+				set( 'post_offset', item.post_offset || 0 );
 				var categories = String( item.post_categories || '' ).split( ',' ).filter( Boolean ).map( Number );
 				form.querySelectorAll( 'input[name="post_categories"]' ).forEach( function ( box ) {
 					box.checked = categories.indexOf( Number( box.value ) ) !== -1;

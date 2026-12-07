@@ -66,7 +66,8 @@ final class Posts {
 
 	/**
 	 * The posts an item names: its one post while it can show, or the latest
-	 * published posts of its categories, newest first.
+	 * published posts of its categories, newest first, after the newest
+	 * `post_offset` of them (#174).
 	 *
 	 * @param array<string, mixed> $item The item.
 	 * @phpstan-param Item $item
@@ -82,6 +83,7 @@ final class Posts {
 			'post_status'         => 'publish',
 			'has_password'        => false,
 			'posts_per_page'      => max( 1, min( ContentItems::POST_COUNT_MAX, $item['post_count'] ) ),
+			'offset'              => max( 0, min( ContentItems::POST_OFFSET_MAX, $item['post_offset'] ) ),
 			'orderby'             => 'date',
 			'order'               => 'DESC',
 			'ignore_sticky_posts' => true,
