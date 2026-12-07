@@ -32,7 +32,9 @@ use WaitCast\Queue\Tickets;
  * call also weighs priority and which desk asks. `waiting` counts every
  * ticket still waiting, general and priority apart, and a call names its
  * kind, as the panel prints them (#81). `message` is the announcement the
- * panel shows now (#88), with the seconds it has left, on every layout.
+ * panel shows now (#88), with the seconds it has left, on every layout;
+ * `emergency` is the location's emergency notice (#215), in the same shape,
+ * which the panel shows over the whole screen.
  * While no desk serves a ticket of its queues there is no call: the last
  * one is the previous, and the panel asks people to wait or to take a
  * ticket (#144). `issuing` says whether the location issues tickets now,
@@ -48,8 +50,9 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type Values from Config
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-import-type MessageView from Messages
+ * @phpstan-import-type NoticeView from Emergency
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, emergency: NoticeView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
 
@@ -64,9 +67,9 @@ final class Board {
 		$config          = Config::of( $device );
 		$location        = Locations::find( (int) $device['location_id'] );
 		$view            = array(
-			'day'      => $day,
-			'location' => null === $location ? '' : (string) $location['name'],
-			'config'   => array_merge(
+			'day'       => $day,
+			'location'  => null === $location ? '' : (string) $location['name'],
+			'config'    => array_merge(
 				$config,
 				array(
 					'accent_ink'     => Config::ink( $config['accent'] ),
@@ -74,16 +77,17 @@ final class Board {
 					'show_name'      => Config::showsName( $config ),
 				)
 			),
-			'current'  => null,
-			'previous' => null,
-			'next'     => array(),
-			'more'     => 0,
-			'waiting'  => array(
+			'current'   => null,
+			'previous'  => null,
+			'next'      => array(),
+			'more'      => 0,
+			'waiting'   => array(
 				'total'    => 0,
 				'general'  => 0,
 				'priority' => 0,
 			),
-			'message'  => Messages::current( (int) $device['id'], time() ),
+			'message'   => Messages::current( (int) $device['id'], time() ),
+			'emergency' => Emergency::current( (int) $device['location_id'], time() ),
 		);
 		$hours           = self::hours( (int) $device['location_id'], time() );
 		$view['issuing'] = $hours['issuing'];

@@ -956,6 +956,15 @@ describe( 'wiring', () => {
 		expect( audio.paused ).toBe( true );
 		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: null } ) );
 		expect( audio.paused ).toBe( false );
+
+		// An emergency (#215) holds it too, through a message that leaves.
+		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: { id: 'e1' } } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: { id: 'm2' } } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:message', { detail: null } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: null } ) );
+		expect( audio.paused ).toBe( false );
 	} );
 } );
 

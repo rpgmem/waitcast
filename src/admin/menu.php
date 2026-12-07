@@ -53,6 +53,8 @@ final class Menu {
 
 	public const MESSAGES = 'messages';
 
+	public const EMERGENCY = 'emergency';
+
 	public const GENERAL = 'general';
 
 	public const ISSUING = 'issuing';
@@ -159,6 +161,13 @@ final class Menu {
 				'icon'  => 'megaphone',
 				'cap'   => Roles::MANAGE_CONTENT,
 				'page'  => PanelMessagesForm::class,
+			),
+			self::EMERGENCY => array(
+				'group' => 'screens',
+				'label' => __( 'Emergency notice', 'waitcast' ),
+				'icon'  => 'warning',
+				'cap'   => Roles::SEND_EMERGENCY,
+				'page'  => EmergencyForm::class,
 			),
 			self::GENERAL   => array(
 				'group' => 'settings',

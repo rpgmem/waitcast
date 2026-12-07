@@ -27,6 +27,12 @@
  * board's figures of the day to the content player (#186), and
  * `waitcast:status` its location's `phase` and the tickets `waiting`, which
  * an item's play rule reads (#189).
+ *
+ * An emergency notice (#215) fills the page's `emergency` element, outside
+ * the layout, over the whole screen, for the seconds the board gives it, on
+ * the same terms as a message; `waitcast:emergency` says each change, which
+ * the voice reads to chime and keep calls quiet, and the content player to
+ * pause.
  */
 ( function ( root ) {
 	'use strict';
@@ -137,8 +143,9 @@
 		var board = null;
 		var failures = 0;
 		var running = false;
-		var timers = { poll: null, clock: null, hold: null, message: null };
+		var timers = { poll: null, clock: null, hold: null, message: null, emergency: null };
 		var messageId = '';
+		var emergencyId = '';
 		var drawn = false;
 		var clockFormat = null;
 		var stageSaid = { media: undefined, playlist: undefined, dots: undefined, track: undefined };
@@ -251,7 +258,7 @@
 		 * @param {Object} options The configuration.
 		 */
 		function style( options ) {
-			var kept = [ 'is-calling', 'is-offline', 'has-message' ].filter( function ( name ) {
+			var kept = [ 'is-calling', 'is-offline', 'has-message', 'has-emergency' ].filter( function ( name ) {
 				return rootEl.classList.contains( name );
 			} );
 			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout,
@@ -398,6 +405,43 @@
 		}
 
 		/**
+		 * Show the board's emergency notice, or take it off. The element
+		 * lives outside the layout, so a redraw never touches it.
+		 *
+		 * @param {?Object} current `{ id, title, body, seconds }`, or null.
+		 */
+		function emergency( current ) {
+			var shown = !! ( current && current.id && current.seconds > 0 );
+			var id = shown ? String( current.id ) : '';
+			if ( id === emergencyId ) {
+				return;
+			}
+			emergencyId = id;
+			clear( 'emergency' );
+			var el = doc.querySelector( '[data-wc-panel="emergency"]' );
+			if ( el ) {
+				var title = el.querySelector( '[data-wc-emergency="title"]' );
+				var body = el.querySelector( '[data-wc-emergency="body"]' );
+				if ( title ) {
+					title.textContent = shown ? String( current.title || '' ) : '';
+				}
+				if ( body ) {
+					body.textContent = shown ? String( current.body || '' ) : '';
+					body.hidden = ! ( shown && current.body );
+				}
+				el.hidden = ! shown;
+			}
+			rootEl.classList.toggle( 'has-emergency', shown );
+			if ( shown ) {
+				timers.emergency = win.setTimeout( function () {
+					timers.emergency = null;
+					emergency( null );
+				}, current.seconds * 1000 );
+			}
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:emergency', { detail: shown ? Object.assign( {}, current, { fresh: drawn } ) : null } ) );
+		}
+
+		/**
 		 * Draw a board.
 		 *
 		 * @param {Object} data The panel route's answer.
@@ -428,6 +472,7 @@
 			fill( 'previous', callValues( data.previous ), !! data.previous );
 			fillNext( data );
 			message( data.message || null );
+			emergency( data.emergency || null );
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
 			// Where the location stands, for the items' play rules (#189).
@@ -522,7 +567,7 @@
 			poll: poll,
 			draw: draw,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, board: board, running: running, message: messageId };
+				return { layout: layout, etag: etag, failures: failures, board: board, running: running, message: messageId, emergency: emergencyId };
 			},
 		};
 	}
