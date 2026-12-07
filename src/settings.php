@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -106,6 +106,7 @@ final class Settings {
 			'logo_source'   => self::LOGO_SITE,
 			'pause_reasons' => self::defaultPauseReasons(),
 			'wait_target'   => self::WAIT_TARGET_DEFAULT,
+			'survey'        => false,
 		);
 	}
 
@@ -181,6 +182,7 @@ final class Settings {
 			'logo_source'   => in_array( $values['logo_source'] ?? null, self::LOGO_SOURCES, true ) ? (string) $values['logo_source'] : $defaults['logo_source'],
 			'pause_reasons' => self::reasons( $values['pause_reasons'] ?? null ) ?? $defaults['pause_reasons'],
 			'wait_target'   => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
+			'survey'        => isset( $values['survey'] ) ? in_array( $values['survey'], array( true, 1, '1', 'on' ), true ) : $defaults['survey'],
 		);
 	}
 
@@ -271,6 +273,14 @@ final class Settings {
 	 */
 	public static function waitTarget(): int {
 		return self::all()['wait_target'];
+	}
+
+	/**
+	 * Whether the follow page asks for a satisfaction score (#221). Off until
+	 * a manager turns it on.
+	 */
+	public static function survey(): bool {
+		return self::all()['survey'];
 	}
 
 	/**

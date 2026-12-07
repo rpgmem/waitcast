@@ -13,6 +13,11 @@
  * phone: through Site PWA's `SitePwa.vibrate()` when the page has its device
  * library, which honours the person's Preferences switch, or the browser's
  * own otherwise. The strings live in the template.
+ *
+ * Once the service is finished, `survey` says whether to ask for a score
+ * (#221): `open` shows the form, which posts to `follow/rating` with the same
+ * header, and `sent` the thank-you. A redraw never resets a form being
+ * filled in; a 409 (already rated) also ends in the thank-you.
  */
 ( function ( root ) {
 	'use strict';
@@ -54,7 +59,7 @@
 	 * @param {Object} env              What it runs against.
 	 * @param {Object} env.document     The document.
 	 * @param {Object} env.window       The window, for the timers, `fetch` and `SitePwa`.
-	 * @param {Object} env.config       `waitcastFollow`: `rest` and `header`.
+	 * @param {Object} env.config       `waitcastFollow`: `rest`, `rating` and `header`.
 	 * @return {Object} Its controls, for the tests.
 	 */
 	function createFollow( env ) {
@@ -67,6 +72,8 @@
 		var lastKey = '';
 		var timer = null;
 		var stopped = false;
+		var sent = false;
+		var sending = false;
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-follow="' + name + '"]' );
@@ -139,6 +146,8 @@
 				counter.textContent = state.counter ? format( counter.dataset.at, state.counter ) : counter.dataset.none;
 			}
 
+			survey( state.survey || '' );
+
 			var root = part( 'root' );
 			if ( root ) {
 				root.classList.toggle( 'is-called', 'called' === state.status );
@@ -163,6 +172,59 @@
 					list.appendChild( item );
 				} );
 			}
+		}
+
+		/**
+		 * Show the survey's form or its thank-you.
+		 *
+		 * @param {string} state `open`, `sent` or ''.
+		 */
+		function survey( state ) {
+			show( 'survey', 'open' === state && ! sent );
+			show( 'survey-sent', 'sent' === state || sent );
+		}
+
+		/**
+		 * Send the score and the comment.
+		 *
+		 * @param {Event} event The form's submit.
+		 * @return {Promise<void>} Settles when the answer is drawn.
+		 */
+		function rate( event ) {
+			event.preventDefault();
+			var form = part( 'survey' );
+			var error = part( 'survey-error' );
+			var chosen = form.querySelector( 'input[name="score"]:checked' );
+			if ( ! chosen || sending ) {
+				return Promise.resolve();
+			}
+			sending = true;
+			var button = form.querySelector( 'button' );
+			button.disabled = true;
+			error.hidden = true;
+			var headers = { 'Content-Type': 'application/json' };
+			headers[ config.header || 'X-WaitCast-Ticket' ] = token;
+			return win.fetch( config.rating, {
+				method: 'POST',
+				headers: headers,
+				credentials: 'omit',
+				cache: 'no-store',
+				body: JSON.stringify( { score: Number( chosen.value ), comment: form.querySelector( 'textarea' ).value } ),
+			} ).then( function ( response ) {
+				if ( response.ok || 409 === response.status ) {
+					sent = true;
+					survey( 'sent' );
+					return;
+				}
+				error.textContent = error.dataset.failed;
+				error.hidden = false;
+			}, function () {
+				error.textContent = error.dataset.failed;
+				error.hidden = false;
+			} ).then( function () {
+				sending = false;
+				button.disabled = false;
+			} );
 		}
 
 		function schedule() {
@@ -214,6 +276,10 @@
 				gone();
 				return Promise.resolve();
 			}
+			var form = part( 'survey' );
+			if ( form ) {
+				form.addEventListener( 'submit', rate );
+			}
 			doc.addEventListener( 'visibilitychange', function () {
 				if ( 'visible' === doc.visibilityState ) {
 					clearTimeout( timer );
@@ -227,6 +293,7 @@
 			start: start,
 			poll: poll,
 			draw: draw,
+			rate: rate,
 		};
 	}
 

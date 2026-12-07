@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Privacy;
 
+use WaitCast\Follow\Survey;
 use WaitCast\Queue\DailyJob;
 
 /**
@@ -52,6 +53,13 @@ final class Policy {
 			) . '</p>',
 			'<p>' . esc_html__( 'The QR code on your ticket opens a page that follows your place in the queue. Its address carries a random code that identifies only the ticket, and the page never shows your name.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html__( 'When a ticket is linked to your account on this site, you may receive a notification when you are called or are next in line. A notification shows the ticket and the desk, never your name. You can ask for a copy of these tickets or for your name to be removed from them through the site\'s privacy request.', 'waitcast' ) . '</p>',
+			'<p>' . esc_html(
+				sprintf(
+					/* translators: %d: how many days a survey comment is kept. */
+					__( 'Where we ask how your service went, the page that follows your ticket asks for a score from 1 to 5 and an optional comment, once per ticket. The answer carries no name; it is tied to the service, the desk and the staff member who served you. The comment is stored encrypted and deleted after %d days; the score is kept to measure our service. Please do not write names or personal details in the comment.', 'waitcast' ),
+					Survey::COMMENT_DAYS
+				)
+			) . '</p>',
 			'<p>' . esc_html__( 'The screens and ticket machines at our reception have no account. They store no address or details of the people who use them; a device keeps only its own access code.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html__( 'For our staff: the account that called each ticket and the desk it served at are recorded with the ticket, and deleted with it.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html(

@@ -18,6 +18,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Admin\Theme;
 use WaitCast\Content\Posts;
 use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Follow\Survey;
 use WaitCast\Icons;
 use WaitCast\Panel\Voice;
 use WaitCast\Privacy\Encryption;
@@ -31,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -180,6 +181,25 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						<?php
 						/* translators: 1: lowest value, 2: highest value. */
 						echo esc_html( sprintf( __( 'A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location\'s Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d.', 'waitcast' ), Settings::WAIT_TARGET_MIN, Settings::WAIT_TARGET_MAX ) );
+						?>
+					</p>
+				</div>
+			</section>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'award' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Satisfaction survey', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-admin-field">
+					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[survey]" value="0">
+					<label for="waitcast-survey">
+						<input id="waitcast-survey" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[survey]" value="1" <?php checked( $settings['survey'] ); ?>>
+						<?php esc_html_e( 'Ask for a score on the follow page once the service is finished', 'waitcast' ); ?>
+					</label>
+					<p class="description">
+						<?php
+						/* translators: %d: days a comment is kept. */
+						echo esc_html( sprintf( __( 'A score from 1 (very bad) to 5 (very good), with an optional comment, given once per ticket on the day it was issued. It carries no name; it is tied to the service, the desk and the operator who called the ticket. Comments are kept for %d days, scores for good.', 'waitcast' ), Survey::COMMENT_DAYS ) );
 						?>
 					</p>
 				</div>

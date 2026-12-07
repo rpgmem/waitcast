@@ -13,6 +13,7 @@ use DateInterval;
 use DateTimeImmutable;
 use WaitCast\Console\Pauses;
 use WaitCast\Database\Schema;
+use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
 use WaitCast\Reports\Consolidation;
@@ -36,7 +37,9 @@ use WaitCast\Settings;
  * 5. a device revoked more than {@see REVOKED_DAYS} ago is deleted, with its
  *    health report (#76). WaitCast → Devices shows each revoked device the
  *    date it leaves;
- * 6. pauses older than {@see RETENTION_DAYS} are deleted, as tickets are.
+ * 6. pauses older than {@see RETENTION_DAYS} are deleted, as tickets are;
+ * 7. a satisfaction comment older than {@see Survey::COMMENT_DAYS} is
+ *    cleared (#221); its score stays.
  *
  * Step 2 always runs before step 3, so a day is consolidated before its
  * tickets go even when the job did not run for weeks. The figures hold no
@@ -110,7 +113,7 @@ final class DailyJob {
 	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int} What changed.
+	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -155,15 +158,18 @@ final class DailyJob {
 		// Pauses live as long as tickets (#202).
 		$purged = Pauses::purge( $midnight->sub( new DateInterval( 'P' . self::RETENTION_DAYS . 'D' ) )->getTimestamp() );
 
+		$comments = Survey::clearComments( $now );
+
 		return array(
-			'unattended'     => $unattended,
-			'consolidated'   => $consolidated,
-			'deleted'        => $deleted,
-			'idle'           => $idle,
-			'devices'        => $devices,
-			'pauses_ended'   => $ended,
-			'pauses_deleted' => $purged,
-			'desks_closed'   => $desks,
+			'unattended'       => $unattended,
+			'consolidated'     => $consolidated,
+			'deleted'          => $deleted,
+			'idle'             => $idle,
+			'devices'          => $devices,
+			'pauses_ended'     => $ended,
+			'pauses_deleted'   => $purged,
+			'desks_closed'     => $desks,
+			'comments_cleared' => $comments,
 		);
 	}
 

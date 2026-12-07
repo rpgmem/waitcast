@@ -196,3 +196,107 @@ body.waitcast-follow {
 	height: 24px;
 	flex: none;
 }
+
+/* The satisfaction survey, once the service is finished (#221). */
+.wc-follow-survey {
+	margin-top: 16px;
+	text-align: left;
+}
+
+.wc-follow-scores {
+	display: grid;
+	grid-template-columns: repeat(5, 1fr);
+	gap: 8px;
+	margin: 0 0 16px;
+	padding: 0;
+	border: 0;
+}
+
+.wc-follow-scores legend {
+	margin-bottom: 8px;
+	padding: 0;
+	font-weight: 600;
+}
+
+.wc-follow-score {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	align-items: center;
+	padding: 8px 4px;
+	border: 2px solid var(--wc-f-line);
+	border-radius: 12px;
+	cursor: pointer;
+	text-align: center;
+}
+
+.wc-follow-score input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.wc-follow-score:has(input:checked) {
+	border-color: var(--wc-f-accent);
+	background: var(--wc-f-bg);
+}
+
+.wc-follow-score:has(input:focus-visible) {
+	outline: 3px solid var(--wc-f-accent);
+	outline-offset: 2px;
+}
+
+.wc-follow-score-number {
+	font-family: var(--wc-f-font-display);
+	font-size: 1.4rem;
+	font-weight: 700;
+}
+
+.wc-follow-score-label {
+	color: var(--wc-f-muted);
+	font-size: 0.75rem;
+	line-height: 1.2;
+}
+
+.wc-follow-comment-label {
+	display: block;
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.wc-follow-survey textarea {
+	box-sizing: border-box;
+	width: 100%;
+	margin-bottom: 8px;
+	padding: 8px;
+	border: 1px solid var(--wc-f-line);
+	border-radius: 8px;
+	font: inherit;
+}
+
+.wc-follow-error {
+	color: var(--wc-f-danger);
+	font-weight: 600;
+}
+
+.wc-follow-send {
+	width: 100%;
+	min-height: 48px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--wc-f-ink);
+	color: var(--wc-f-surface);
+	font: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.wc-follow-send:disabled {
+	opacity: 0.6;
+	cursor: wait;
+}
+
+.wc-follow-thanks {
+	margin-top: 16px;
+	font-weight: 600;
+}
