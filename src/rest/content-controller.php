@@ -406,7 +406,8 @@ final class ContentController {
 	 * What the manager's list calls an item: a posts item by its posts, a
 	 * file by its title, with an image's caption title after it so one
 	 * background reused with different text tells its rows apart (#176),
-	 * a link card by its title (#180), and a page by its address.
+	 * a link card by its title (#180), today's figures by theirs or by
+	 * the kind (#186), and a page by its address.
 	 *
 	 * @param array<string, mixed> $item       The item.
 	 * @param int                  $attachment Its attachment, 0 for none.
@@ -417,6 +418,9 @@ final class ContentController {
 		}
 		if ( ContentItems::KIND_LINK === $item['kind'] ) {
 			return (string) $item['caption_title'];
+		}
+		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
+			return '' === $item['caption_title'] ? __( 'Today\'s figures', 'waitcast' ) : (string) $item['caption_title'];
 		}
 		if ( $attachment < 1 ) {
 			return (string) $item['url'];

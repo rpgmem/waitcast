@@ -134,6 +134,21 @@ final class Schedule {
 		if ( ContentItems::KIND_LINK === $item['kind'] ) {
 			return self::link( $item, $window );
 		}
+		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
+			// The numbers are the board's, live (#186): the entry holds only
+			// what the card says above them.
+			return array(
+				'id'      => $item['id'],
+				'kind'    => $item['kind'],
+				'url'     => '',
+				'title'   => $item['caption_title'],
+				'bytes'   => 0,
+				'version' => substr( md5( 'figures|' . $item['caption_title'] ), 0, 12 ),
+				'seconds' => Media::seconds( $item ),
+				'reload'  => 0,
+				'same'    => false,
+			) + $window;
+		}
 		if ( ContentItems::KIND_PAGE === $item['kind'] ) {
 			$preview = PagePreview::get( $item['id'], $item['url'] );
 			if ( null !== $preview && true === $preview['refused'] && '' !== $preview['embed'] ) {

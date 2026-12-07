@@ -571,6 +571,68 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'caption_title', $empty->get_data()['data']['column'] ?? '' );
 	}
 
+	public function test_todays_figures_play_their_title_and_nothing_else(): void {
+		$device  = (array) Devices::find( $this->panel );
+		$figures = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );
+		$entry   = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( $figures, $entry['id'] );
+		self::assertSame( 'figures', $entry['kind'] );
+		self::assertSame( '', $entry['url'], 'The numbers come with the board, not a file.' );
+		self::assertSame( '', $entry['title'] );
+		self::assertSame( 0, $entry['bytes'] );
+		self::assertSame( Media::POST_SECONDS, $entry['seconds'] );
+		self::assertArrayNotHasKey( 'card', $entry );
+
+		ContentItems::update( $figures, array( 'caption_title' => 'Our day so far' ) );
+		$titled = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( 'Our day so far', $titled['title'] );
+		self::assertNotSame( $entry['version'], $titled['version'], 'A new title is shown anew.' );
+
+		$refusals = array(
+			'attachment_id' => array(
+				array( 'url' => 'https://example.org/' ),
+				array( 'attachment_id' => $this->image ),
+			),
+			'image_fit'     => array(
+				array( 'caption_text' => 'More' ),
+				array( 'image_fit' => 'cover' ),
+			),
+			'card_image'    => array(
+				array( 'card_image' => $this->image ),
+			),
+			'post_id'       => array(
+				array( 'post_count' => 3 ),
+			),
+		);
+		foreach ( $refusals as $column => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES ) + $case );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+	}
+
+	public function test_a_manager_adds_todays_figures_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id' => $this->location,
+				'kind'        => 'figures',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( "Today's figures", $data['title'], 'Untitled, the list names it by its kind.' );
+		self::assertSame( Media::POST_SECONDS, $data['seconds'] );
+
+		$changed = $this->call( 'POST', '/content/' . $data['id'], array( 'caption_title' => 'Our day' ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 'Our day', $changed->get_data()['title'] );
+	}
+
 	public function test_the_panel_route_answers_its_manifest_and_304(): void {
 		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		$first = $this->manifest( $this->token );

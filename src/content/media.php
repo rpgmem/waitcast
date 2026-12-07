@@ -311,9 +311,10 @@ final class Media {
 			return $item['duration'];
 		}
 		return array(
-			ContentItems::KIND_PAGE => self::PAGE_SECONDS,
-			ContentItems::KIND_POST => self::POST_SECONDS,
-			ContentItems::KIND_LINK => self::POST_SECONDS,
+			ContentItems::KIND_PAGE    => self::PAGE_SECONDS,
+			ContentItems::KIND_POST    => self::POST_SECONDS,
+			ContentItems::KIND_LINK    => self::POST_SECONDS,
+			ContentItems::KIND_FIGURES => self::POST_SECONDS,
 		)[ $item['kind'] ] ?? self::IMAGE_SECONDS;
 	}
 

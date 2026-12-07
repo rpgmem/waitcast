@@ -33,6 +33,9 @@
  *
  * A link card (#180) takes an address, a title and a text, and the same
  * picture from the Media Library as a page's card, with no capture.
+ *
+ * Today's figures (#186) take an optional title and the duration; the
+ * numbers are the panel's own.
  */
 ( function ( root ) {
 	'use strict';
@@ -44,8 +47,9 @@
 	var CAPTURE_WIDTH = 1280;
 	var CAPTURE_QUALITY = 0.85;
 	var PICTURE_TYPES = [ 'image/jpeg', 'image/png', 'image/webp' ];
-	// A link card's rules form names its columns apart from an image's (#180).
-	var LINK_FIELDS = { url: 'link_url', caption_title: 'link_title', caption_text: 'link_text' };
+	// A link card's (#180) and today's figures' (#186) rules form name their
+	// columns apart from an image's.
+	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title' ], caption_text: [ 'link_text' ] };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -208,7 +212,7 @@
 			weekdays: weekdays || EVERY_DAY,
 			panels: panels.join( ',' ),
 		};
-		if ( 'image' === kind || 'page' === kind || 'post' === kind || 'link' === kind ) {
+		if ( 'image' === kind || 'page' === kind || 'post' === kind || 'link' === kind || 'figures' === kind ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
 		if ( 'image' === kind ) {
@@ -230,6 +234,9 @@
 			data.caption_title = value( 'link_title' );
 			data.caption_text = value( 'link_text' );
 			data.card_image = Number( value( 'card_image' ) ) || 0;
+		}
+		if ( 'figures' === kind ) {
+			data.caption_title = value( 'figures_title' );
 		}
 		if ( 'post' === kind ) {
 			Object.assign( data, postFields( form ) );
@@ -331,10 +338,14 @@
 			var column = answer.data && answer.data.data ? answer.data.data.column : '';
 			if ( form && column ) {
 				var field = form.elements.namedItem( column );
-				if ( ! field || field.disabled ) {
-					// A link card's rules name its columns apart (#180).
-					field = form.elements.namedItem( LINK_FIELDS[ column ] || column );
-				}
+				( ALIASES[ column ] || [] ).forEach( function ( name ) {
+					// A link card's and the figures' rules name their columns
+					// apart (#180, #186): the one in use is the one enabled.
+					var alias = form.elements.namedItem( name );
+					if ( ( ! field || field.disabled ) && alias && ! alias.disabled ) {
+						field = alias;
+					}
+				} );
 				if ( field && field.setAttribute ) {
 					field.setAttribute( 'aria-invalid', 'true' );
 					field.focus();
@@ -532,6 +543,9 @@
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
 			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
+			if ( 'figures' === item.kind ) {
+				set( 'figures_title', item.caption_title );
+			}
 			if ( 'link' === item.kind ) {
 				set( 'link_url', item.url );
 				set( 'link_title', item.caption_title );
@@ -910,7 +924,7 @@
 		/**
 		 * Put a new item at the end of the screen list, open with its fields.
 		 *
-		 * @param {string} type `page`, `link`, `latest` or `one`.
+		 * @param {string} type `page`, `link`, `figures`, `latest` or `one`.
 		 * @return {?Element} The new item's form.
 		 */
 		function draft( type ) {
@@ -972,6 +986,8 @@
 					body.caption_text = field( 'caption_text' );
 				}
 				sent = add( [ body ], form );
+			} else if ( 'figures' === kind ) {
+				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ) } ], form );
 			} else {
 				sent = addPosts( form );
 			}

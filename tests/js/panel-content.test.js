@@ -954,3 +954,80 @@ describe( 'wiring', () => {
 		expect( audio.paused ).toBe( false );
 	} );
 } );
+
+const FIGURES_TEMPLATE = '<template data-waitcast-figures><article class="wc-figures">'
+	+ '<h2 data-wc-figures="title">Today at this reception</h2>'
+	+ '<div><strong data-wc-figures="served"></strong><span>tickets served</span></div>'
+	+ '<div data-wc-figures="wait-block"><small>about</small> <strong data-wc-figures="wait"></strong> <small>min</small></div>'
+	+ '</article></template>';
+
+describe( 'today\'s figures (#186)', () => {
+	beforeEach( () => {
+		document.body.innerHTML = FIGURES_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	const figures = ( extra ) => entry( 5, 'figures', Object.assign( { url: '', bytes: 0, seconds: 15, title: '' }, extra || {} ) );
+
+	it( 'waits for the board\'s numbers, then draws them live and keeps the default title', async () => {
+		const { content, media, fetch } = setup( { request: () => answer( manifest( { items: [ figures() ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		expect( media.querySelector( '.wc-figures' ) ).toBe( null );
+
+		content.figures( { served: 0, wait: null } );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		expect( media.querySelector( '.wc-figures' ) ).toBe( null );
+
+		content.figures( { served: 4, wait: null } );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		const card = media.querySelector( '.wc-figures' );
+		expect( card ).not.toBe( null );
+		expect( card.querySelector( '[data-wc-figures="title"]' ).textContent ).toBe( 'Today at this reception' );
+		expect( card.querySelector( '[data-wc-figures="served"]' ).textContent ).toBe( '4' );
+		expect( card.querySelector( '[data-wc-figures="wait-block"]' ).hidden ).toBe( true );
+
+		content.figures( { served: 5, wait: 7 } );
+		expect( card.querySelector( '[data-wc-figures="served"]' ).textContent ).toBe( '5' );
+		expect( card.querySelector( '[data-wc-figures="wait"]' ).textContent ).toBe( '7' );
+		expect( card.querySelector( '[data-wc-figures="wait-block"]' ).hidden ).toBe( false );
+		expect( content.state().figures ).toEqual( { served: 5, wait: 7 } );
+		content.stop();
+	} );
+
+	it( 'takes its own title, and is skipped offline or without a template', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ figures( { title: 'Our day' } ) ], music: [] } ), 200, '"e1"' ) } );
+		content.figures( { served: 2, wait: 3 } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '[data-wc-figures="title"]' ).textContent ).toBe( 'Our day' );
+
+		content.offline( true );
+		await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		expect( media.querySelector( '.wc-figures' ) ).toBe( null );
+		content.offline( false );
+		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
+		expect( media.querySelector( '.wc-figures' ) ).not.toBe( null );
+
+		content.figures( null );
+		expect( content.state().figures ).toBe( null );
+		content.stop();
+
+		document.body.innerHTML = '';
+		const bare = setup( { request: () => answer( manifest( { items: [ figures(), entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		bare.content.figures( { served: 2, wait: null } );
+		await bare.content.start();
+		await flush();
+		await flush();
+		expect( bare.media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		bare.content.stop();
+	} );
+
+	it( 'leaves the figures out of the files', () => {
+		expect( files( manifest( { items: [ figures() ], music: [] } ) ) ).toEqual( [] );
+	} );
+} );

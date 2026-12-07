@@ -31,12 +31,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 $waitcast_icon  = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_kinds = array(
-	ContentItems::KIND_IMAGE => array( 'logo', __( 'Image', 'waitcast' ) ),
-	ContentItems::KIND_VIDEO => array( 'monitor', __( 'Video', 'waitcast' ) ),
-	ContentItems::KIND_PAGE  => array( 'globe', __( 'Web page', 'waitcast' ) ),
-	ContentItems::KIND_MUSIC => array( 'music-track', __( 'Music', 'waitcast' ) ),
-	ContentItems::KIND_POST  => array( 'file', __( 'Posts', 'waitcast' ) ),
-	ContentItems::KIND_LINK  => array( 'qr', __( 'Link card', 'waitcast' ) ),
+	ContentItems::KIND_IMAGE   => array( 'logo', __( 'Image', 'waitcast' ) ),
+	ContentItems::KIND_VIDEO   => array( 'monitor', __( 'Video', 'waitcast' ) ),
+	ContentItems::KIND_PAGE    => array( 'globe', __( 'Web page', 'waitcast' ) ),
+	ContentItems::KIND_MUSIC   => array( 'music-track', __( 'Music', 'waitcast' ) ),
+	ContentItems::KIND_POST    => array( 'file', __( 'Posts', 'waitcast' ) ),
+	ContentItems::KIND_LINK    => array( 'qr', __( 'Link card', 'waitcast' ) ),
+	ContentItems::KIND_FIGURES => array( 'gauge', __( 'Today\'s figures', 'waitcast' ) ),
 );
 $waitcast_shows = array(
 	ContentItems::SHOW_EXCERPT  => __( 'Excerpt', 'waitcast' ),
@@ -121,6 +122,10 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							<?php echo $waitcast_icon( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Link card', 'waitcast' ); ?></span>
 						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="figures">
+							<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Today\'s figures', 'waitcast' ); ?></span>
+						</button>
 					</div>
 				</div>
 				<details class="wc-content-formats">
@@ -152,6 +157,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'A web page shows live, so a panel skips it while it has no connection. Some sites do not allow being shown inside another page.', 'waitcast' ); ?></p>
 					<p class="description"><?php esc_html_e( 'A post plays as a card with its featured image, title and a QR code of its short link, which a person reads with a phone to take the post along. Only a published post without a password plays; one taken back leaves the panels.', 'waitcast' ); ?></p>
 					<p class="description"><?php esc_html_e( 'A link card shows a title, a short text and a QR code of any address, such as a survey or a form, with a picture of your own if you choose one.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Today\'s figures show the tickets served today at the location and the average wait, live, never a name. They are skipped until the first ticket is served.', 'waitcast' ); ?></p>
 				</details>
 			</section>
 
@@ -231,6 +237,34 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<span><?php esc_html_e( 'Web page address', 'waitcast' ); ?></span>
 					<input type="url" class="regular-text" name="url" required placeholder="https://" maxlength="500">
 				</label>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
+	<template data-wc-draft-template="figures">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="figures">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New today\'s figures', 'waitcast' ); ?></strong>
+				</p>
+				<div class="wc-content-grid">
+					<label class="wc-content-wide">
+						<span><?php esc_html_e( 'Title (empty for "Today at this reception")', 'waitcast' ); ?></span>
+						<input type="text" class="regular-text" name="caption_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+					</label>
+				</div>
 				<div class="wc-admin-actions">
 					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
 						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -414,7 +448,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure.', 'waitcast' ); ?></p>
 				</fieldset>
 				<div class="wc-content-grid">
-					<label data-wc-for="image page post link">
+					<label data-wc-for="image page post link figures">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="duration" min="1" max="<?php echo esc_attr( (string) ContentItems::DURATION_MAX ); ?>" step="1">
 					</label>
@@ -465,6 +499,15 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<label class="wc-content-wide">
 							<span><?php esc_html_e( 'Text', 'waitcast' ); ?></span>
 							<input type="text" class="regular-text" name="link_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
+						</label>
+					</div>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="figures">
+					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<label class="wc-content-wide">
+							<span><?php esc_html_e( 'Title (empty for "Today at this reception")', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="figures_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
 						</label>
 					</div>
 				</fieldset>

@@ -18,6 +18,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
+use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
@@ -340,6 +341,27 @@ final class PanelTest extends WP_UnitTestCase {
 		$etag = (string) $this->poll( $this->token )->get_headers()['ETag'];
 		Settings::update( array( 'panel_names' => true ) );
 		self::assertSame( 200, $this->poll( $this->token, $etag )->get_status(), 'The global names setting changes the tag.' );
+	}
+
+	public function test_the_board_carries_todays_figures_and_a_mean_only_from_enough_calls(): void {
+		$day  = (string) wp_date( 'Y-m-d' );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( 'served' => 0, 'wait' => null ), $view['figures'] );
+
+		global $wpdb;
+		for ( $i = 0; $i < 3; $i++ ) {
+			$ticket = $this->issue();
+			$wpdb->update( Schema::table( Schema::TICKETS ), array( 'issued_at' => time() - 600 ), array( 'id' => $ticket['id'] ) );
+			self::assertIsArray( TicketService::callNext( $this->desk, $this->operator ) );
+			if ( $i < 2 ) {
+				self::assertNull( Board::figures( $this->location, $day )['wait'], 'Fewer than ' . Estimate::MIN_SAMPLE . ' calls tell no mean.' );
+			}
+			self::assertIsArray( TicketService::finish( (int) $ticket['id'], $this->desk ) );
+		}
+		$figures = Board::view( (array) Devices::find( $this->panel ), $day )['figures'];
+		self::assertSame( 3, $figures['served'] );
+		self::assertSame( 10, $figures['wait'], 'Ten minutes from issue to call.' );
+		self::assertSame( $figures, Board::view( (array) Devices::find( $this->panel ), $day )['figures'] );
 	}
 
 	public function test_a_location_without_hours_is_always_issuing(): void {
