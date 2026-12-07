@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 0.1.0
+Stable tag: 1.0.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -46,5 +46,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 0.1.0 =
-In development: the plugin installs and updates itself from GitHub, and does nothing else yet. See CHANGELOG.md.
+= 1.0.0 =
+The first release: an issuer hands out tickets, panels call them between scheduled media with the device's voice, and operators call the next one from a console. Details in CHANGELOG.md.

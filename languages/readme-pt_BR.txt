@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: fila, senhas, sinalização digital, totem, recepção
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 0.1.0
+Stable tag: 1.0.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -46,5 +46,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 0.1.0 =
-Em desenvolvimento: o plugin se instala e se atualiza pelo GitHub, e ainda não faz mais nada. Veja o CHANGELOG.md.
+= 1.0.0 =
+A primeira versão: um emissor entrega as senhas, os painéis as chamam entre as mídias programadas com a voz do aparelho e os operadores chamam a próxima num controle. Detalhes no CHANGELOG.md.
