@@ -18,6 +18,7 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Plugin;
 use WaitCast\Queue\Tickets;
+use WaitCast\Rest\OverviewController;
 
 /**
  * Today at a glance, per location, and what needs a look (#84): the first
@@ -29,12 +30,30 @@ use WaitCast\Queue\Tickets;
  * {@see Roles::VIEW_REPORTS}; a line that points at another screen links to
  * it only when the user can open that screen.
  *
- * @phpstan-type LocationView array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int}
+ * The Today and Needs a look cards refresh themselves every
+ * {@see REFRESH_SECONDS} through `Rest\OverviewController`, which prints the
+ * same partials (#213).
+ *
+ * @phpstan-type QueueNow array{name: string, waiting: int, priority: int, longest: int|null}
+ * @phpstan-type DeskNow array{label: string, state: string, operator: string, reason: string, since: int|null, serving: string, serving_since: int|null}
+ * @phpstan-type LocationView array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, queues: list<QueueNow>, desk_list: list<DeskNow>}
  * @phpstan-type Attention array{text: string, url: string}
  */
 final class OverviewPage {
 
 	public const CAPABILITY = Roles::VIEW_REPORTS;
+
+	/**
+	 * How often the live cards refresh while the tab is visible.
+	 */
+	public const REFRESH_SECONDS = 30;
+
+	/**
+	 * A desk's state in the "now" detail.
+	 */
+	public const DESK_OPEN   = 'open';
+	public const DESK_PAUSED = 'paused';
+	public const DESK_CLOSED = 'closed';
 
 	/**
 	 * The screen's address.
@@ -50,12 +69,64 @@ final class OverviewPage {
 		if ( ! current_user_can( self::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You do not have permission to view reports.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
-		$now       = time();
+		$partials = self::partials( time() );
+		$links    = self::links();
+		$live     = array(
+			'url'     => rest_url( OverviewController::NAMESPACE . OverviewController::ROUTE ),
+			'nonce'   => wp_create_nonce( 'wp_rest' ),
+			'seconds' => self::REFRESH_SECONDS,
+		);
+		require Plugin::dir() . 'templates/admin/overview.php';
+	}
+
+	/**
+	 * The script that refreshes the live cards.
+	 */
+	public static function enqueue(): void {
+		wp_enqueue_script( 'waitcast-admin-overview', Plugin::asset( 'js/admin-overview.js' ), array(), Plugin::assetVersion( 'js/admin-overview.js' ), true );
+	}
+
+	/**
+	 * The live cards as the screen prints them, for a refresh.
+	 *
+	 * @param int $now Unix UTC timestamp.
+	 * @return array{today: string, attention: string}
+	 */
+	public static function partials( int $now ): array {
 		$locations = self::locations( $now );
 		$attention = self::attention( $locations );
 		$steps     = count( array_filter( array_column( Documentation::steps(), 'done' ), static fn( bool $done ): bool => ! $done ) );
-		$links     = self::links();
-		require Plugin::dir() . 'templates/admin/overview.php';
+		return array(
+			'today'     => self::today( $locations, $now ),
+			'attention' => self::attentionHtml( $attention, $steps ),
+		);
+	}
+
+	/**
+	 * The Today card's content.
+	 *
+	 * @param array<int, array<string, mixed>> $locations From {@see self::locations()}.
+	 * @param int                              $now       Unix UTC timestamp.
+	 * @phpstan-param list<LocationView> $locations
+	 */
+	public static function today( array $locations, int $now ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- both are read by the partial it requires.
+		ob_start();
+		require Plugin::dir() . 'templates/admin/overview/today.php';
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The Needs a look card's content.
+	 *
+	 * @param array<int, array<string, string>> $attention From {@see self::attention()}.
+	 * @param int                               $steps     Setup steps left.
+	 * @phpstan-param list<Attention> $attention
+	 */
+	public static function attentionHtml( array $attention, int $steps ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- both are read by the partial it requires.
+		$docs = Documentation::link( Menu::DOCS );
+		ob_start();
+		require Plugin::dir() . 'templates/admin/overview/attention.php';
+		return (string) ob_get_clean();
 	}
 
 	/**
@@ -99,6 +170,64 @@ final class OverviewPage {
 				'absent'    => $figures['absent'],
 				'wait_mean' => $figures['wait_count'] > 0 ? intdiv( $figures['wait_seconds'], $figures['wait_count'] ) : null,
 				'devices'   => count( $devices ),
+				'queues'    => self::queuesNow( $id, $day, $now ),
+				'desk_list' => self::desksNow( $id, $now ),
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * Each queue of a location, with who waits and for how long the oldest
+	 * ticket has.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @param int    $now      Unix UTC timestamp.
+	 * @return list<QueueNow>
+	 */
+	public static function queuesNow( int $location, string $day, int $now ): array {
+		$queues = Queues::where( array( 'location_id' => $location ), 'position' );
+		$waits  = Tickets::queueWaits( array_values( array_map( static fn( array $queue ): int => (int) $queue['id'], $queues ) ), $day );
+		$rows   = array();
+		foreach ( $queues as $queue ) {
+			$wait   = $waits[ (int) $queue['id'] ] ?? null;
+			$rows[] = array(
+				'name'     => (string) $queue['name'],
+				'waiting'  => null === $wait ? 0 : $wait['waiting'],
+				'priority' => null === $wait ? 0 : $wait['priority'],
+				'longest'  => null === $wait ? null : max( 0, $now - $wait['oldest'] ),
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * Each desk of a location: open with its operator and the ticket served,
+	 * left for a pause, or closed. A ticket shows by its code, never a name.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      Unix UTC timestamp.
+	 * @return list<DeskNow>
+	 */
+	public static function desksNow( int $location, int $now ): array {
+		$rows = array();
+		foreach ( LocationStructure::desks( $location, array(), $now ) as $desk ) {
+			$serving = '' !== $desk['held_by'] ? Tickets::servingAt( $desk['id'] ) : null;
+			$state   = self::DESK_CLOSED;
+			if ( '' !== $desk['held_by'] ) {
+				$state = self::DESK_OPEN;
+			} elseif ( null !== $desk['pause'] ) {
+				$state = self::DESK_PAUSED;
+			}
+			$rows[] = array(
+				'label'         => $desk['label'],
+				'state'         => $state,
+				'operator'      => '' !== $desk['held_by'] ? $desk['held_by'] : ( $desk['pause']['name'] ?? '' ),
+				'reason'        => $desk['pause']['label'] ?? '',
+				'since'         => $desk['pause']['since'] ?? null,
+				'serving'       => null === $serving ? '' : $serving['code'],
+				'serving_since' => null === $serving ? null : $serving['called_at'],
 			);
 		}
 		return $rows;

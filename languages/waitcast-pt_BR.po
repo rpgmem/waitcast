@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 11:59+0000\n"
+"POT-Creation-Date: 2026-12-07 12:13+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -94,7 +94,7 @@ msgid "How WaitCast works"
 msgstr "Como o WaitCast funciona"
 
 #: src/admin/documentation.php:52 src/admin/menu.php:109
-#: templates/admin/overview.php:37
+#: templates/admin/overview.php:33
 msgid "Overview"
 msgstr "Visão geral"
 
@@ -424,13 +424,13 @@ msgstr "Documentação"
 msgid "WaitCast"
 msgstr "WaitCast"
 
-#: src/admin/overview-page.php:51 src/admin/reports-page.php:76
+#: src/admin/overview-page.php:70 src/admin/reports-page.php:76
 #: src/admin/reports-page.php:91
 msgid "You do not have permission to view reports."
 msgstr "Você não tem permissão para ver relatórios."
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:124
+#: src/admin/overview-page.php:253
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
@@ -438,7 +438,7 @@ msgstr[0] "%1$s: %2$d senha aguarda e nenhum guichê está aberto."
 msgstr[1] "%1$s: %2$d senhas aguardam e nenhum guichê está aberto."
 
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:135
+#: src/admin/overview-page.php:264
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
@@ -499,7 +499,7 @@ msgstr "Dia"
 #: src/admin/reports-page.php:189 src/admin/reports-page.php:334
 #: templates/admin/content.php:248 templates/admin/devices.php:111
 #: templates/admin/devices.php:139 templates/admin/devices.php:261
-#: templates/admin/locations.php:69 templates/admin/overview.php:54
+#: templates/admin/locations.php:69 templates/admin/overview/today.php:35
 #: templates/admin/reports.php:77 templates/admin/tickets.php:64
 msgid "Location"
 msgstr "Local"
@@ -511,7 +511,7 @@ msgstr "Emitidas"
 
 #: src/admin/reports-page.php:193 src/admin/reports-page.php:254
 #: src/admin/reports-page.php:292 src/admin/reports-page.php:337
-#: templates/admin/overview.php:58
+#: templates/admin/overview/today.php:39
 msgid "Served"
 msgstr "Atendidas"
 
@@ -526,7 +526,7 @@ msgid "Unattended"
 msgstr "Não atendidas"
 
 #: src/admin/reports-page.php:196 src/admin/reports-page.php:256
-#: templates/admin/overview.php:60 templates/console.php:149
+#: templates/admin/overview/today.php:41 templates/console.php:149
 msgid "Mean wait"
 msgstr "Espera média"
 
@@ -593,8 +593,8 @@ msgid "No desk"
 msgstr "Sem guichê"
 
 #: src/admin/reports-page.php:335 templates/admin/location/desks.php:68
-#: templates/admin/location/desks.php:84 templates/admin/reports.php:44
-#: templates/admin/tickets.php:139
+#: templates/admin/location/desks.php:84 templates/admin/overview/today.php:143
+#: templates/admin/reports.php:44 templates/admin/tickets.php:139
 msgid "Desk"
 msgstr "Guichê"
 
@@ -700,7 +700,8 @@ msgstr "Não configurada"
 msgid "You do not have permission to view tickets."
 msgstr "Você não tem permissão para ver as senhas."
 
-#: src/admin/tickets-page.php:127 templates/admin/overview.php:56
+#: src/admin/tickets-page.php:127 templates/admin/overview/today.php:37
+#: templates/admin/overview/today.php:110
 msgid "Waiting"
 msgstr "Aguardando"
 
@@ -714,7 +715,7 @@ msgstr "Chamada"
 msgid "Finished"
 msgstr "Finalizada"
 
-#: src/admin/tickets-page.php:130 templates/admin/overview.php:59
+#: src/admin/tickets-page.php:130 templates/admin/overview/today.php:40
 #: templates/console.php:134 templates/console.php:148
 msgid "Absent"
 msgstr "Ausente"
@@ -2281,6 +2282,7 @@ msgid "Device"
 msgstr "Aparelho"
 
 #: templates/admin/devices.php:140 templates/admin/locations.php:70
+#: templates/admin/overview/today.php:144
 msgid "State"
 msgstr "Situação"
 
@@ -2288,7 +2290,7 @@ msgstr "Situação"
 msgid "Version"
 msgstr "Versão"
 
-#: templates/admin/devices.php:142 templates/admin/overview.php:124
+#: templates/admin/devices.php:142 templates/admin/overview.php:53
 msgid "Needs a look"
 msgstr "Precisa de atenção"
 
@@ -2611,7 +2613,7 @@ msgstr "Chama de"
 msgid "Order"
 msgstr "Ordem"
 
-#: templates/admin/location/desks.php:72 templates/admin/overview.php:45
+#: templates/admin/location/desks.php:72 templates/admin/overview.php:41
 msgid "Today"
 msgstr "Hoje"
 
@@ -2736,7 +2738,8 @@ msgstr "Prefixo prioritário"
 
 #: templates/admin/location/queues.php:120
 #: templates/admin/location/queues.php:142
-#: templates/admin/location/queues.php:236 templates/console.php:182
+#: templates/admin/location/queues.php:236
+#: templates/admin/overview/today.php:109 templates/console.php:182
 msgid "Queue"
 msgstr "Fila"
 
@@ -2859,65 +2862,101 @@ msgstr "Adicionar local"
 msgid "WaitCast sections"
 msgstr "Seções do WaitCast"
 
-#: templates/admin/overview.php:48
-msgid "No active location yet. Add one on WaitCast → Locations."
-msgstr "Ainda não há local ativo. Adicione um em WaitCast → Locais."
+#: templates/admin/overview.php:64
+msgid "Go to"
+msgstr "Ir para"
 
-#: templates/admin/overview.php:55
-msgid "Issuing"
-msgstr "Emitindo"
-
-#: templates/admin/overview.php:57
-msgid "Open desks"
-msgstr "Guichês abertos"
-
-#: templates/admin/overview.php:69
-msgid "Open"
-msgstr "Aberto"
-
-#: templates/admin/overview.php:71
-msgid "Closed"
-msgstr "Fechado"
-
-#. translators: %s: a date and time.
-#: templates/admin/overview.php:77
-#, php-format
-msgid "Opens %s"
-msgstr "Abre %s"
-
-#. translators: %s: how many priority tickets wait.
-#: templates/admin/overview.php:90
-#, php-format
-msgid "%s priority"
-msgstr "%s preferenciais"
-
-#. translators: %s: how many operators are on a pause.
-#: templates/admin/overview.php:102
-#, php-format
-msgid "%s operator on a pause"
-msgid_plural "%s operators on a pause"
-msgstr[0] "%s operador em pausa"
-msgstr[1] "%s operadores em pausa"
-
-#: templates/admin/overview.php:115
-msgid "The day so far, read when this screen was opened. Reload it to see it again; the reports hold the closed days."
-msgstr "O dia até agora, lido quando esta tela foi aberta. Recarregue-a para ver de novo; os relatórios guardam os dias encerrados."
-
-#: templates/admin/overview.php:127
+#: templates/admin/overview/attention.php:27
 msgid "Nothing right now."
 msgstr "Nada no momento."
 
 #. translators: %d: how many setup steps are still to do.
-#: templates/admin/overview.php:143
+#: templates/admin/overview/attention.php:43
 #, php-format
 msgid "Setup: %d step to go."
 msgid_plural "Setup: %d steps to go."
 msgstr[0] "Configuração: falta %d passo."
 msgstr[1] "Configuração: faltam %d passos."
 
-#: templates/admin/overview.php:160
-msgid "Go to"
-msgstr "Ir para"
+#: templates/admin/overview/today.php:29
+msgid "No active location yet. Add one on WaitCast → Locations."
+msgstr "Ainda não há local ativo. Adicione um em WaitCast → Locais."
+
+#: templates/admin/overview/today.php:36
+msgid "Issuing"
+msgstr "Emitindo"
+
+#: templates/admin/overview/today.php:38
+msgid "Open desks"
+msgstr "Guichês abertos"
+
+#: templates/admin/overview/today.php:50 templates/admin/overview/today.php:154
+msgid "Open"
+msgstr "Aberto"
+
+#: templates/admin/overview/today.php:52 templates/admin/overview/today.php:166
+msgid "Closed"
+msgstr "Fechado"
+
+#. translators: %s: a date and time.
+#: templates/admin/overview/today.php:58
+#, php-format
+msgid "Opens %s"
+msgstr "Abre %s"
+
+#. translators: %s: how many priority tickets wait.
+#: templates/admin/overview/today.php:71 templates/admin/overview/today.php:125
+#, php-format
+msgid "%s priority"
+msgstr "%s preferenciais"
+
+#. translators: %s: how many operators are on a pause.
+#: templates/admin/overview/today.php:83
+#, php-format
+msgid "%s operator on a pause"
+msgid_plural "%s operators on a pause"
+msgstr[0] "%s operador em pausa"
+msgstr[1] "%s operadores em pausa"
+
+#. translators: %s: a location's name.
+#: templates/admin/overview/today.php:101
+#, php-format
+msgid "Now at %s"
+msgstr "Agora em %s"
+
+#: templates/admin/overview/today.php:111
+msgid "Longest wait"
+msgstr "Maior espera"
+
+#: templates/admin/overview/today.php:137
+msgid "No desk yet."
+msgstr "Nenhum guichê ainda."
+
+#: templates/admin/overview/today.php:145 templates/console.php:109
+msgid "Serving"
+msgstr "Atendendo"
+
+#: templates/admin/overview/today.php:157 templates/console.php:44
+msgid "On a pause"
+msgstr "Em pausa"
+
+#. translators: 1: an operator's name, 2: the reason of the pause, 3: how long it has lasted.
+#: templates/admin/overview/today.php:162
+#, php-format
+msgid "%1$s: %2$s, for %3$s"
+msgstr "%1$s: %2$s, há %3$s"
+
+#. translators: %s: how long the ticket has been at the desk.
+#: templates/admin/overview/today.php:178
+#, php-format
+msgid "for %s"
+msgstr "há %s"
+
+#. translators: 1: how often the card refreshes, in seconds, 2: a time.
+#: templates/admin/overview/today.php:195
+#, php-format
+msgid "The day so far, refreshed every %1$d seconds while this screen is open; last read at %2$s. The reports hold the closed days."
+msgstr "O dia até agora, atualizado a cada %1$d segundos enquanto esta tela está aberta; última leitura às %2$s. Os relatórios guardam os dias encerrados."
 
 #: templates/admin/panel-messages.php:40
 msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
@@ -3419,10 +3458,6 @@ msgstr "O guichê fica com você até o fim do dia ou até você encerrar o turn
 msgid "No desk is set up yet. Ask a manager to add one."
 msgstr "Nenhum guichê cadastrado ainda. Peça a um gestor para criar um."
 
-#: templates/console.php:44
-msgid "On a pause"
-msgstr "Em pausa"
-
 #: templates/console.php:48
 msgid "Another operator took your desk meanwhile. Resume to choose a desk."
 msgstr "Outro operador assumiu seu guichê nesse meio-tempo. Retome para escolher um guichê."
@@ -3462,10 +3497,6 @@ msgstr "Nenhuma senha esperando."
 #: templates/console.php:104
 msgid "Once you call, the button turns into Finish. The next ticket follows the queue's rule and the desk's role."
 msgstr "Ao chamar, o botão vira Finalizar. A próxima senha segue a regra da fila e o papel do guichê."
-
-#: templates/console.php:109
-msgid "Serving"
-msgstr "Atendendo"
 
 #: templates/console.php:122
 msgid "Finish"
@@ -3836,8 +3867,12 @@ msgid "Needs a look lists a location where tickets wait and no desk is open, the
 msgstr "Precisa de atenção lista um local onde há senhas aguardando e nenhum guichê aberto, os dispositivos que relatam um aviso (cada linha abre Dispositivos filtrado por esse local e pelos que precisam de atenção) e os passos de configuração que faltam."
 
 #: templates/docs/overview.php:18
-msgid "The figures are read when the screen opens and are not refreshed on their own. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
-msgstr "Os números são lidos quando a tela abre e não se atualizam sozinhos. Quem vê os relatórios vê esta tela; um atalho ou link aparece só para uma tela que a pessoa pode abrir."
+msgid "Under the table, Now at each location lists every queue with the tickets waiting and how long the oldest has waited, and every desk: open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
+msgstr "Abaixo da tabela, Agora em cada local lista cada fila com as senhas aguardando e há quanto tempo a mais antiga espera, e cada guichê: aberto, com o operador e a senha em atendimento e há quanto tempo; em pausa, com quem, por quê e há quanto tempo; ou fechado. Uma senha aparece pelo código, nunca pelo nome."
+
+#: templates/docs/overview.php:19
+msgid "Today and Needs a look refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
+msgstr "Hoje e Precisa de atenção se atualizam sozinhos a cada 30 segundos enquanto a tela está aberta e visível, e logo que você volta a ela. Quem vê os relatórios vê esta tela; um atalho ou link aparece só para uma tela que a pessoa pode abrir."
 
 #: templates/docs/privacy.php:16
 msgid "The only personal data WaitCast keeps is the name on a ticket, encrypted with the site's key, for 30 days. The daily job then deletes the ticket and keeps counts and times per day, location and service, never a name."
@@ -4220,6 +4255,12 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "The day so far, read when this screen was opened. Reload it to see it again; the reports hold the closed days."
+#~ msgstr "O dia até agora, lido quando esta tela foi aberta. Recarregue-a para ver de novo; os relatórios guardam os dias encerrados."
+
+#~ msgid "The figures are read when the screen opens and are not refreshed on their own. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
+#~ msgstr "Os números são lidos quando a tela abre e não se atualizam sozinhos. Quem vê os relatórios vê esta tela; um atalho ou link aparece só para uma tela que a pessoa pode abrir."
 
 #, php-format
 #~ msgid "Filter by dates, up to %d days, by location and by service, and group by day, by service or both. A day appears once the daily job closes it, shortly after midnight, so today is never shown."

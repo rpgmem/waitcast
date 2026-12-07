@@ -1408,6 +1408,29 @@
 	font-weight: 600;
 }
 
+.wc-overview-now {
+	margin-top: 20px;
+}
+
+.wc-overview-now h3 {
+	margin: 0 0 8px;
+}
+
+.wc-overview-now-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+	gap: 12px 16px;
+	align-items: start;
+}
+
+.wc-device-state.is-paused {
+	color: var(--wc-admin-warning);
+}
+
+.wc-device-state.is-closed {
+	color: var(--wc-admin-muted);
+}
+
 .wc-overview-attention {
 	margin: 0;
 	padding-left: 1.2em;

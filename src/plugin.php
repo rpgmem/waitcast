@@ -81,6 +81,7 @@ final class Plugin {
 		// A page that refuses a panel's frame is asked again each day (#52).
 		Content\PagePreview::register();
 		Rest\FollowController::register();
+		Rest\OverviewController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
 		// The console as an app screen, when Site PWA asks (#66).
