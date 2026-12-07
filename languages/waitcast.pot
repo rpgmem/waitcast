@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 02:09+0000\n"
+"POT-Creation-Date: 2026-12-07 07:15+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -378,7 +378,7 @@ msgstr ""
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/menu.php:179 templates/admin/content.php:585
+#: src/admin/menu.php:179 templates/admin/content.php:602
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr ""
@@ -1039,29 +1039,29 @@ msgid "Tickets of this service still wait today. Switch it off now and delete it
 msgstr ""
 
 #. translators: %s: the time a location opens again today.
-#: src/panel/board.php:181
+#: src/panel/board.php:189
 #, php-format
 msgid "at %s"
 msgstr ""
 
 #. translators: %s: the time a location opens again tomorrow.
-#: src/panel/board.php:185
+#: src/panel/board.php:193
 #, php-format
 msgid "tomorrow at %s"
 msgstr ""
 
 #. translators: 1: a weekday's name, 2: the time a location opens again that day.
-#: src/panel/board.php:188
+#: src/panel/board.php:196
 #, php-format
 msgid "%1$s at %2$s"
 msgstr ""
 
-#: src/panel/board.php:241
+#: src/panel/board.php:249
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr ""
 
-#: src/panel/board.php:242
+#: src/panel/board.php:250
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
@@ -1478,8 +1478,8 @@ msgstr ""
 msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
 msgstr ""
 
-#: templates/admin/content.php:93 templates/admin/content.php:506
-#: templates/admin/content.php:515
+#: templates/admin/content.php:93 templates/admin/content.php:523
+#: templates/admin/content.php:532
 msgid "On screen"
 msgstr ""
 
@@ -1635,7 +1635,7 @@ msgstr ""
 msgid "New today's figures"
 msgstr ""
 
-#: templates/admin/content.php:264 templates/admin/content.php:509
+#: templates/admin/content.php:264 templates/admin/content.php:526
 msgid "Title (empty for \"Today at this reception\")"
 msgstr ""
 
@@ -1643,16 +1643,16 @@ msgstr ""
 msgid "New link card"
 msgstr ""
 
-#: templates/admin/content.php:292 templates/admin/content.php:492
+#: templates/admin/content.php:292 templates/admin/content.php:509
 msgid "Address for the QR code"
 msgstr ""
 
-#: templates/admin/content.php:296 templates/admin/content.php:496
+#: templates/admin/content.php:296 templates/admin/content.php:513
 #: templates/admin/panel-messages.php:90
 msgid "Title"
 msgstr ""
 
-#: templates/admin/content.php:300 templates/admin/content.php:500
+#: templates/admin/content.php:300 templates/admin/content.php:517
 #: templates/admin/panel-messages.php:94
 msgid "Text"
 msgstr ""
@@ -1677,11 +1677,11 @@ msgstr ""
 msgid "Only the last days (0 for any age)"
 msgstr ""
 
-#: templates/admin/content.php:347 templates/admin/content.php:569
+#: templates/admin/content.php:347 templates/admin/content.php:586
 msgid "Categories"
 msgstr ""
 
-#: templates/admin/content.php:349 templates/admin/content.php:571
+#: templates/admin/content.php:349 templates/admin/content.php:588
 msgid "None ticked: every category."
 msgstr ""
 
@@ -1697,7 +1697,7 @@ msgstr ""
 msgid "Nothing found."
 msgstr ""
 
-#: templates/admin/content.php:364 templates/admin/content.php:575
+#: templates/admin/content.php:364 templates/admin/content.php:592
 msgid "The card shows"
 msgstr ""
 
@@ -1797,100 +1797,140 @@ msgstr ""
 msgid "Until the time"
 msgstr ""
 
-#: templates/admin/content.php:489
+#: templates/admin/content.php:488
+msgid "Play when"
+msgstr ""
+
+#: templates/admin/content.php:490
+msgid "Always"
+msgstr ""
+
+#: templates/admin/content.php:491
+msgid "During opening hours"
+msgstr ""
+
+#: templates/admin/content.php:492
+msgid "During opening hours, nobody waiting"
+msgstr ""
+
+#: templates/admin/content.php:493
+msgid "During opening hours, at least N waiting"
+msgstr ""
+
+#: templates/admin/content.php:494
+msgid "Before opening (the hour before)"
+msgstr ""
+
+#: templates/admin/content.php:495
+msgid "After closing (the hour after)"
+msgstr ""
+
+#: templates/admin/content.php:496
+msgid "Outside opening hours"
+msgstr ""
+
+#: templates/admin/content.php:500
+msgid "N, people waiting"
+msgstr ""
+
+#: templates/admin/content.php:504
+msgid "Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play."
+msgstr ""
+
+#: templates/admin/content.php:506
 msgid "The card"
 msgstr ""
 
-#: templates/admin/content.php:518
+#: templates/admin/content.php:535
 msgid "Fit"
 msgstr ""
 
-#: templates/admin/content.php:520
+#: templates/admin/content.php:537
 msgid "Whole image"
 msgstr ""
 
-#: templates/admin/content.php:521
+#: templates/admin/content.php:538
 msgid "Fill the screen"
 msgstr ""
 
-#: templates/admin/content.php:525
+#: templates/admin/content.php:542
 msgid "Text position"
 msgstr ""
 
-#: templates/admin/content.php:527
+#: templates/admin/content.php:544
 msgid "Top"
 msgstr ""
 
-#: templates/admin/content.php:528
+#: templates/admin/content.php:545
 msgid "Centre"
 msgstr ""
 
-#: templates/admin/content.php:529
+#: templates/admin/content.php:546
 msgid "Bottom"
 msgstr ""
 
-#: templates/admin/content.php:533
+#: templates/admin/content.php:550
 msgid "Title over the image"
 msgstr ""
 
-#: templates/admin/content.php:537
+#: templates/admin/content.php:554
 msgid "Text over the image"
 msgstr ""
 
-#: templates/admin/content.php:541
+#: templates/admin/content.php:558
 msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
 msgstr ""
 
-#: templates/admin/content.php:544
+#: templates/admin/content.php:561
 msgid "Card picture"
 msgstr ""
 
-#: templates/admin/content.php:547
+#: templates/admin/content.php:564
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr ""
 
-#: templates/admin/content.php:548
+#: templates/admin/content.php:565
 msgid "No picture: the card shows the text and the QR code alone."
 msgstr ""
 
-#: templates/admin/content.php:549
+#: templates/admin/content.php:566
 msgid "A picture of your own, from the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:553 templates/admin/settings.php:143
+#: templates/admin/content.php:570 templates/admin/settings.php:143
 #: templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr ""
 
-#: templates/admin/content.php:557
+#: templates/admin/content.php:574
 msgid "Capture the page"
 msgstr ""
 
-#: templates/admin/content.php:561
+#: templates/admin/content.php:578
 msgid "Use the page's picture"
 msgstr ""
 
-#: templates/admin/content.php:562
+#: templates/admin/content.php:579
 msgid "Remove the picture"
 msgstr ""
 
-#: templates/admin/content.php:565
+#: templates/admin/content.php:582
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr ""
 
-#: templates/admin/content.php:579
+#: templates/admin/content.php:596
 msgid "Weekdays"
 msgstr ""
 
-#: templates/admin/content.php:587
+#: templates/admin/content.php:604
 msgid "None ticked: every panel of the location."
 msgstr ""
 
-#: templates/admin/content.php:589
+#: templates/admin/content.php:606
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr ""
 
-#: templates/admin/content.php:593
+#: templates/admin/content.php:610
 msgid "Save rules"
 msgstr ""
 
@@ -3200,8 +3240,16 @@ msgstr ""
 msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr ""
 
+#: templates/docs/content.php:45
+msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing in the hour after its last ticket is issued, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
+msgstr ""
+
+#: templates/docs/content.php:46
+msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
+msgstr ""
+
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:50
+#: templates/docs/content.php:52
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr ""

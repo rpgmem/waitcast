@@ -633,6 +633,35 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'Our day', $changed->get_data()['title'] );
 	}
 
+	public function test_an_item_carries_its_play_rule_to_the_panel(): void {
+		$device = (array) Devices::find( $this->panel );
+		$plain  = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );
+		$busy   = $this->item(
+			array(
+				'kind'        => ContentItems::KIND_FIGURES,
+				'play_when'   => ContentItems::PLAY_BUSY,
+				'waiting_min' => 5,
+			)
+		);
+		$items  = array_column( Schedule::manifest( $device, self::MONDAY )['items'], null, 'id' );
+		self::assertSame( 'always', $items[ $plain ]['when'], 'An item plays always unless told otherwise.' );
+		self::assertSame( 0, $items[ $plain ]['waiting'] );
+		self::assertSame( 'busy', $items[ $busy ]['when'] );
+		self::assertSame( 5, $items[ $busy ]['waiting'] );
+
+		foreach ( array( array( 'play_when' => ContentItems::PLAY_BUSY ), array( 'waiting_min' => 3 ), array( 'play_when' => ContentItems::PLAY_OPEN, 'waiting_min' => 3 ), array( 'play_when' => ContentItems::PLAY_BUSY, 'waiting_min' => 100 ) ) as $case ) {
+			$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES ) + $case );
+			self::assertWPError( $error, (string) wp_json_encode( $case ) );
+			self::assertSame( 'waiting_min', $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+		}
+		self::assertWPError( ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES, 'play_when' => 'sometimes' ) ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$changed = $this->call( 'POST', '/content/' . $plain, array( 'play_when' => 'closed' ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 'closed', $changed->get_data()['play_when'] );
+	}
+
 	public function test_the_panel_route_answers_its_manifest_and_304(): void {
 		$this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
 		$first = $this->manifest( $this->token );

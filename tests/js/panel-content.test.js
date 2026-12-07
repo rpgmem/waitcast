@@ -9,6 +9,7 @@ const {
 	createContent,
 	keyOf,
 	inWindow,
+	byRule,
 	pick,
 	fit,
 	files,
@@ -1029,5 +1030,97 @@ describe( 'today\'s figures (#186)', () => {
 
 	it( 'leaves the figures out of the files', () => {
 		expect( files( manifest( { items: [ figures() ], music: [] } ) ) ).toEqual( [] );
+	} );
+} );
+
+describe( 'the play rule (#189)', () => {
+	const rule = ( id, when, waiting ) => entry( id, 'image', { when, waiting: waiting || 0 } );
+	const ids = ( list ) => list.map( ( item ) => item.id );
+	const all = [
+		rule( 1, 'always' ),
+		rule( 2, 'open' ),
+		rule( 3, 'empty' ),
+		rule( 4, 'busy', 3 ),
+		rule( 5, 'before' ),
+		rule( 6, 'after' ),
+		rule( 7, 'closed' ),
+	];
+
+	it( 'adds up the rules during the hours, the queue ones by the count', () => {
+		expect( ids( byRule( all, { phase: 'open', waiting: 0 }, false ) ) ).toEqual( [ 1, 2, 3 ] );
+		expect( ids( byRule( all, { phase: 'open', waiting: 2 }, false ) ) ).toEqual( [ 1, 2 ] );
+		expect( ids( byRule( all, { phase: 'open', waiting: 3 }, false ) ) ).toEqual( [ 1, 2, 4 ] );
+		expect( ids( byRule( all, { phase: 'open', waiting: 0 }, true ) ) ).toEqual( [ 1, 2 ], 'Offline, the count is stale.' );
+	} );
+
+	it( 'lets the most specific rule win outside the hours', () => {
+		expect( ids( byRule( all, { phase: 'before', waiting: 0 }, false ) ) ).toEqual( [ 5 ] );
+		expect( ids( byRule( all, { phase: 'after', waiting: 0 }, false ) ) ).toEqual( [ 6 ] );
+		expect( ids( byRule( all, { phase: 'closed', waiting: 0 }, false ) ) ).toEqual( [ 7 ] );
+		const general = all.filter( ( item ) => 'before' !== item.when && 'after' !== item.when );
+		expect( ids( byRule( general, { phase: 'before', waiting: 0 }, false ) ) ).toEqual( [ 7 ] );
+		const plain = [ rule( 1, 'always' ), rule( 2, 'open' ), rule( 9 ) ];
+		expect( ids( byRule( plain, { phase: 'after', waiting: 0 }, true ) ) ).toEqual( [ 1, 9 ], 'With nothing specific, always plays; no rule is always.' );
+		expect( byRule( [ rule( 2, 'open' ) ], { phase: 'closed', waiting: 0 }, false ) ).toEqual( [] );
+	} );
+
+	it( 'plays only what always plays before the first board', () => {
+		expect( ids( byRule( all, null, false ) ) ).toEqual( [ 1 ] );
+		expect( ids( byRule( all, { phase: 'unknown' }, false ) ) ).toEqual( [ 1 ] );
+	} );
+
+	it( 'applies the rule when the next item or track is picked, never in the middle of one', async () => {
+		const { content, media, playlist } = setup( {
+			request: () => answer( manifest( {
+				items: [ entry( 1, 'image', { when: 'open' } ), entry( 2, 'image', { when: 'closed' } ) ],
+				music: [ entry( 4, 'music', { when: 'open' } ), entry( 5, 'music', { when: 'closed' } ) ],
+			} ) ),
+		} );
+		content.status( { phase: 'open', waiting: 1 } );
+		await content.start();
+		await flush();
+		expect( content.state().shown.id ).toBe( 1 );
+		expect( playlist.textContent ).toBe( 'Item 4' );
+
+		content.status( { phase: 'closed', waiting: 0 } );
+		expect( content.state().shown.id ).toBe( 1, 'What shows keeps its time.' );
+		expect( content.state().status ).toEqual( { phase: 'closed', waiting: 0 } );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( content.state().shown.id ).toBe( 2 );
+		FakeAudio.last.emit( 'ended' );
+		await flush();
+		expect( playlist.textContent ).toBe( 'Item 5' );
+
+		content.status( null );
+		expect( content.state().status ).toBe( null );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.hidden ).toBe( true, 'Before a board, only always plays.' );
+		content.stop();
+	} );
+
+	it( 'follows the panel\'s status event, kept for a player made after it', async () => {
+		window.Audio = FakeAudio;
+		window.waitcastPanel = { timezone: 'America/Sao_Paulo' };
+		window.fetch = vi.fn( async () => ( { ok: true } ) );
+		const items = [ entry( 1, 'image', { when: 'closed', url: '', bytes: 0 } ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30, when: 'closed' } ) ];
+		window.WaitCast = {
+			device: {
+				device: () => null,
+				request: vi.fn( () => answer( manifest( { items: [ items[ 1 ] ], music: [] } ), 200, '"s"' ) ),
+			},
+		};
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: { phase: 'closed', waiting: 0 } } ) );
+		const media = document.createElement( 'div' );
+		document.dispatchEvent( new CustomEvent( 'waitcast:stage', { detail: { media, playlist: null } } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'panel' } } ) );
+		await flush();
+		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: null } ) );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( media.hidden ).toBe( true );
+		delete window.WaitCast;
+		delete window.waitcastPanel;
+		delete window.Audio;
 	} );
 } );

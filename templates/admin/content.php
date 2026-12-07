@@ -484,7 +484,24 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span><?php esc_html_e( 'Until the time', 'waitcast' ); ?></span>
 						<input type="time" name="time_to">
 					</label>
+					<label>
+						<span><?php esc_html_e( 'Play when', 'waitcast' ); ?></span>
+						<select name="play_when" data-wc-play-when>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_ALWAYS ); ?>"><?php esc_html_e( 'Always', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_OPEN ); ?>"><?php esc_html_e( 'During opening hours', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_EMPTY ); ?>"><?php esc_html_e( 'During opening hours, nobody waiting', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_BUSY ); ?>"><?php esc_html_e( 'During opening hours, at least N waiting', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_BEFORE ); ?>"><?php esc_html_e( 'Before opening (the hour before)', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_AFTER ); ?>"><?php esc_html_e( 'After closing (the hour after)', 'waitcast' ); ?></option>
+							<option value="<?php echo esc_attr( ContentItems::PLAY_CLOSED ); ?>"><?php esc_html_e( 'Outside opening hours', 'waitcast' ); ?></option>
+						</select>
+					</label>
+					<label data-wc-waiting-field hidden>
+						<span><?php esc_html_e( 'N, people waiting', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="waiting_min" required min="1" max="<?php echo esc_attr( (string) ContentItems::WAITING_MAX ); ?>" step="1" disabled>
+					</label>
 				</div>
+				<p class="description"><?php esc_html_e( 'Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play.', 'waitcast' ); ?></p>
 				<fieldset class="wc-content-choices" data-wc-for="link">
 					<legend><?php esc_html_e( 'The card', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">

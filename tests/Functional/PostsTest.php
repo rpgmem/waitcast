@@ -230,7 +230,7 @@ final class PostsTest extends WP_UnitTestCase {
 		self::assertSame( wp_date( (string) get_option( 'date_format' ), (int) get_post_timestamp( $post ) ), $card['date'] );
 
 		$bare = $this->post( 1, array( 'post_excerpt' => '', 'post_content' => '' ) );
-		self::assertNull( Posts::entries( array( 'id' => 1, 'post_id' => $bare, 'post_count' => 0, 'post_offset' => 0, 'post_days' => 0, 'post_categories' => '', 'post_show' => ContentItems::SHOW_EXCERPT, 'kind' => 'post', 'duration' => null ) + $this->blank(), array( 'from' => null, 'to' => null ) )[0]['card']['excerpt'], 'No excerpt, nothing to show.' );
+		self::assertNull( Posts::entries( array( 'id' => 1, 'post_id' => $bare, 'post_count' => 0, 'post_offset' => 0, 'post_days' => 0, 'post_categories' => '', 'post_show' => ContentItems::SHOW_EXCERPT, 'kind' => 'post', 'duration' => null ) + $this->blank(), array( 'from' => null, 'to' => null, 'when' => 'always', 'waiting' => 0 ) )[0]['card']['excerpt'], 'No excerpt, nothing to show.' );
 	}
 
 	/**

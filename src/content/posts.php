@@ -50,8 +50,8 @@ final class Posts {
 	/**
 	 * A posts item's entries, in order: its post, or its latest posts.
 	 *
-	 * @param array<string, mixed>                      $item   The item.
-	 * @param array{from: string|null, to: string|null} $window Its time window.
+	 * @param array<string, mixed>                                                  $item   The item.
+	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window Its time window.
 	 * @phpstan-param Item $item
 	 * @return list<Entry>
 	 */
@@ -136,9 +136,9 @@ final class Posts {
 	/**
 	 * One post as the device takes it.
 	 *
-	 * @param array<string, mixed>                      $item  The item.
-	 * @param WP_Post                                   $post  The post.
-	 * @param array{from: string|null, to: string|null} $window The item's time window.
+	 * @param array<string, mixed>                                                  $item  The item.
+	 * @param WP_Post                                                               $post  The post.
+	 * @param array{from: string|null, to: string|null, when: string, waiting: int} $window The item's time window.
 	 * @phpstan-param Item $item
 	 * @return Entry
 	 */
@@ -175,6 +175,8 @@ final class Posts {
 			'card'    => $card,
 			'from'    => $window['from'],
 			'to'      => $window['to'],
+			'when'    => $window['when'],
+			'waiting' => $window['waiting'],
 		);
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;

@@ -38,7 +38,10 @@ use WaitCast\Queue\Tickets;
  * ticket (#144). `issuing` says whether the location issues tickets now,
  * by the issuer's own rule, and `opens` when it next does, as the panel
  * prints it, so an empty queue reads "Service closed" outside the hours
- * instead of asking for a ticket the issuer refuses (#184). `figures` are
+ * instead of asking for a ticket the issuer refuses (#184); `phase` tells
+ * the content player whether it is before, during or after them (#189),
+ * and `waiting` is counted for a content-only panel too, for its rules.
+ * `figures` are
  * the location's tickets served today and their mean wait in minutes,
  * which a figures item draws (#186); never a name.
  *
@@ -46,7 +49,7 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-import-type MessageView from Messages
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, issuing: bool, opens: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
 
@@ -85,14 +88,22 @@ final class Board {
 		$hours           = self::hours( (int) $device['location_id'], time() );
 		$view['issuing'] = $hours['issuing'];
 		$view['opens']   = $hours['opens'];
+		$view['phase']   = $hours['phase'];
 		$view['figures'] = self::figures( (int) $device['location_id'], $day );
+		$queues          = self::queues( $config, (int) $device['location_id'] );
+		$waiting         = Tickets::waitingFor( $queues, $day, array() );
+		$view['waiting'] = array(
+			'total'    => $waiting['total'],
+			'general'  => $waiting['total'] - $waiting['priority'],
+			'priority' => $waiting['priority'],
+		);
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
+			// No tickets on screen, but the count still decides what plays (#189).
 			return $view;
 		}
 
-		$queues = self::queues( $config, (int) $device['location_id'] );
-		$names  = Config::showsName( $config );
-		$calls  = Tickets::latestCalls( $queues, $day, 2 );
+		$names = Config::showsName( $config );
+		$calls = Tickets::latestCalls( $queues, $day, 2 );
 		if ( isset( $calls[0] ) && 0 === Tickets::serving( $queues, $day ) ) {
 			// Nobody is being served: the last call is over, so it moves to
 			// Previous and the call's place says what to do (#144).
@@ -112,13 +123,7 @@ final class Board {
 				);
 			}
 		}
-		$waiting         = Tickets::waitingFor( $queues, $day, array() );
-		$view['more']    = max( 0, $waiting['total'] - count( $view['next'] ) );
-		$view['waiting'] = array(
-			'total'    => $waiting['total'],
-			'general'  => $waiting['total'] - $waiting['priority'],
-			'priority' => $waiting['priority'],
-		);
+		$view['more'] = max( 0, $waiting['total'] - count( $view['next'] ) );
 		return $view;
 	}
 
@@ -145,25 +150,28 @@ final class Board {
 	}
 
 	/**
-	 * Whether a location issues tickets at a moment and, when it does not,
-	 * its next opening as a panel prints it: a time today, "tomorrow at" a
+	 * Whether a location issues tickets at a moment, its phase
+	 * ({@see OpeningHours::phase()}) and, when it does not issue, its next
+	 * opening as a panel prints it: a time today, "tomorrow at" a
 	 * time, or a weekday and a time; empty when none is known.
 	 *
 	 * @param int $location Location id.
 	 * @param int $now      The moment, Unix UTC seconds.
-	 * @return array{issuing: bool, opens: string}
+	 * @return array{issuing: bool, opens: string, phase: string}
 	 */
 	public static function hours( int $location, int $now ): array {
 		if ( OpeningHours::issuing( $location, $now ) ) {
 			return array(
 				'issuing' => true,
 				'opens'   => '',
+				'phase'   => OpeningHours::PHASE_OPEN,
 			);
 		}
 		$next = OpeningHours::nextOpening( $location, $now );
 		return array(
 			'issuing' => false,
 			'opens'   => null === $next ? '' : self::opening( $next, $now ),
+			'phase'   => OpeningHours::phase( $location, $now, $next ),
 		);
 	}
 

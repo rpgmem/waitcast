@@ -99,6 +99,8 @@ const MARKUP = `
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
 			<input type="time" name="time_from"><input type="time" name="time_to">
+			<select name="play_when" data-wc-play-when><option value="always">Always</option><option value="open">During</option><option value="busy">Busy</option><option value="closed">Outside</option></select>
+			<label data-wc-waiting-field hidden><input type="number" name="waiting_min" disabled></label>
 			${ DAYS }
 			<fieldset data-wc-panels-field><span data-wc-panels></span></fieldset>
 			<button type="submit">Save rules</button>
@@ -628,6 +630,8 @@ describe( 'an item', () => {
 			time_to: '08:00',
 			weekdays: 2 + 32,
 			panels: '7',
+			play_when: 'always',
+			waiting_min: 0,
 			duration: 45,
 			reload: 600,
 			card_image: 0,
@@ -649,13 +653,42 @@ describe( 'an item', () => {
 		document.body.innerHTML = MARKUP;
 		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
 		form.elements.namedItem( 'duration' ).value = '';
-		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '' } );
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0 } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
 		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );
 		expect( rules( form, 'page' ) ).not.toHaveProperty( 'image_fit' );
 		const bare = document.createElement( 'form' );
 		expect( rules( bare, 'music' ).starts_on ).toBe( '' );
+		expect( rules( bare, 'music' ).play_when ).toBe( 'always' );
+	} );
+
+	it( 'edits when an item plays, with N only for "at least N waiting" (#189)', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image', { play_when: 'busy', waiting_min: 4 } ), item( 2, 'image' ) ] } );
+		await screen.start();
+		const [ busy, plain ] = rows( 'screen' );
+		expect( busy.querySelector( '[data-wc-ruled]' ).hidden ).toBe( false );
+		expect( plain.querySelector( '[data-wc-ruled]' ).hidden ).toBe( true );
+		const form = busy.querySelector( '[data-wc-rules]' );
+		const field = form.querySelector( '[data-wc-waiting-field]' );
+		expect( form.elements.namedItem( 'play_when' ).value ).toBe( 'busy' );
+		expect( form.elements.namedItem( 'waiting_min' ).value ).toBe( '4' );
+		expect( field.hidden ).toBe( false );
+		expect( form.elements.namedItem( 'waiting_min' ).disabled ).toBe( false );
+
+		const select = form.elements.namedItem( 'play_when' );
+		select.value = 'closed';
+		select.dispatchEvent( new Event( 'change' ) );
+		expect( field.hidden ).toBe( true );
+		expect( form.elements.namedItem( 'waiting_min' ).disabled ).toBe( true );
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( item( 1, 'image' ), form );
+		expect( fetch.body( 1 ) ).toMatchObject( { play_when: 'closed', waiting_min: 0 } );
+
+		select.value = 'busy';
+		select.dispatchEvent( new Event( 'change' ) );
+		form.elements.namedItem( 'waiting_min' ).value = '7';
+		expect( rules( form, 'image' ) ).toMatchObject( { play_when: 'busy', waiting_min: 7 } );
 	} );
 
 	it( 'is removed, keeping the file, and a refusal says why', async () => {

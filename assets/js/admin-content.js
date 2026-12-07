@@ -165,6 +165,7 @@
 	 */
 	function ruled( item ) {
 		return !! ( item.starts_on || item.ends_on || item.time_from || item.time_to || item.panels ) ||
+			( item.play_when && 'always' !== item.play_when ) ||
 			( Number( item.weekdays ) || EVERY_DAY ) !== EVERY_DAY;
 	}
 
@@ -211,7 +212,10 @@
 			time_to: value( 'time_to' ),
 			weekdays: weekdays || EVERY_DAY,
 			panels: panels.join( ',' ),
+			play_when: value( 'play_when' ) || 'always',
 		};
+		// N counts only for "at least N waiting" (#189).
+		data.waiting_min = 'busy' === data.play_when ? Number( value( 'waiting_min' ) ) || 0 : 0;
 		if ( 'image' === kind || 'page' === kind || 'post' === kind || 'link' === kind || 'figures' === kind ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
@@ -445,6 +449,9 @@
 
 			var form = li.querySelector( '[data-wc-rules]' );
 			fillRules( form, item );
+			form.querySelector( '[data-wc-play-when]' ).addEventListener( 'change', function () {
+				waitingField( form );
+			} );
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
 			} );
@@ -515,6 +522,21 @@
 			return names;
 		}
 
+		/**
+		 * Show the N field only for "at least N waiting" (#189).
+		 *
+		 * @param {HTMLFormElement} form The item's rules form.
+		 */
+		function waitingField( form ) {
+			var field = form.querySelector( '[data-wc-waiting-field]' );
+			var select = form.querySelector( '[data-wc-play-when]' );
+			if ( ! field || ! select ) {
+				return;
+			}
+			field.hidden = 'busy' !== select.value;
+			field.querySelector( 'input' ).disabled = field.hidden;
+		}
+
 		function fillRules( form, item ) {
 			form.setAttribute( 'data-wc-item-kind', item.kind );
 			form.querySelectorAll( '[data-wc-for]' ).forEach( function ( el ) {
@@ -543,6 +565,9 @@
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
 			set( 'time_to', item.time_to ? String( item.time_to ).slice( 0, 5 ) : '' );
+			set( 'play_when', item.play_when || 'always' );
+			set( 'waiting_min', item.waiting_min || '' );
+			waitingField( form );
 			if ( 'figures' === item.kind ) {
 				set( 'figures_title', item.caption_title );
 			}
