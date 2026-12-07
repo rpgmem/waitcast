@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 01:51+0000\n"
+"POT-Creation-Date: 2026-12-07 02:04+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1036,12 +1036,30 @@ msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou deslig
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
-#: src/panel/board.php:164
+#. translators: %s: the time a location opens again today.
+#: src/panel/board.php:155
+#, php-format
+msgid "at %s"
+msgstr "às %s"
+
+#. translators: %s: the time a location opens again tomorrow.
+#: src/panel/board.php:159
+#, php-format
+msgid "tomorrow at %s"
+msgstr "amanhã às %s"
+
+#. translators: 1: a weekday's name, 2: the time a location opens again that day.
+#: src/panel/board.php:162
+#, php-format
+msgid "%1$s at %2$s"
+msgstr "%1$s às %2$s"
+
+#: src/panel/board.php:215
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr "Prioritária"
 
-#: src/panel/board.php:165
+#: src/panel/board.php:216
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
@@ -3245,6 +3263,10 @@ msgstr "Um painel com senhas mostra o tipo de cada chamada (prioritária ou gera
 msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
 msgstr "Quando nenhum guichê está atendendo uma senha das filas do painel, porque cada operador finalizou ou marcou como ausente a última e ninguém chamou de novo, o painel deixa de mostrar essa senha como chamada: ela passa para Anterior, e o lugar da chamada pede que as pessoas aguardem ser chamadas ou, quando ninguém aguarda, que retirem a senha no emissor. A próxima chamada traz o painel de volta e é anunciada como sempre."
 
+#: templates/docs/devices.php:40
+msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgstr "O painel segue o horário de funcionamento do local, pela mesma regra do Emissor. Fora dele, depois da última emissão ou num dia fechado, um painel sem ninguém aguardando mostra \"Atendimento encerrado\" e quando o local reabre, em vez de pedir que retirem uma senha; enquanto ainda há pessoas aguardando, continua pedindo que aguardem ser chamadas. Um local sem horário definido está sempre aberto."
+
 #: templates/docs/how-it-works.php:16
 msgid "A location is one reception, with its own opening hours, queues, services, desks and screens. People take a ticket on an issuer, a tablet or totem paired to the location. A panel, a screen paired to the same location, calls the ticket aloud, and an operator calls the next one from the console at a desk."
 msgstr "Um local é uma recepção, com o seu próprio horário de funcionamento, filas, serviços, guichês e telas. As pessoas retiram a senha num emissor, um tablet ou totem pareado ao local. Um painel, uma tela pareada ao mesmo local, chama a senha em voz alta, e um operador chama a próxima no controle, num guichê."
@@ -3455,7 +3477,7 @@ msgstr "Seu atendimento foi concluído. Obrigado."
 msgid "This ticket is closed. If you still need service, take a new ticket."
 msgstr "Esta senha foi encerrada. Se ainda precisar de atendimento, retire uma nova senha."
 
-#: templates/follow.php:82 templates/panel/part-call.php:20
+#: templates/follow.php:82 templates/panel/part-call.php:22
 msgid "Now calling"
 msgstr "Chamando agora"
 
@@ -3547,19 +3569,28 @@ msgstr "Aponte a câmera. O link mostra sua posição e o tempo estimado, e vale
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 
-#: templates/panel/part-call.php:26
+#: templates/panel/part-call.php:28
 msgid "Back to the content in a moment"
 msgstr "Volta ao conteúdo em instantes"
 
-#: templates/panel/part-call.php:32
+#: templates/panel/part-call.php:34
 msgid "Please wait to be called"
 msgstr "Aguarde ser chamado"
 
-#: templates/panel/part-call.php:36
+#: templates/panel/part-call.php:38
+msgid "Service closed"
+msgstr "Atendimento encerrado"
+
+#. translators: {{opens}} stays as it is: the panel puts when the location opens again there, such as "tomorrow at 08:00".
+#: templates/panel/part-call.php:42
+msgid "Reopens {{opens}}"
+msgstr "Reabre {{opens}}"
+
+#: templates/panel/part-call.php:48
 msgid "Take a ticket"
 msgstr "Retire sua senha"
 
-#: templates/panel/part-call.php:37
+#: templates/panel/part-call.php:49
 msgid "at the issuer nearby to be served"
 msgstr "no emissor ao lado para ser atendido"
 
