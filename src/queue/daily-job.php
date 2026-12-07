@@ -11,6 +11,7 @@ namespace WaitCast\Queue;
 
 use DateInterval;
 use DateTimeImmutable;
+use WaitCast\Console\Pauses;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Devices;
 use WaitCast\Settings;
@@ -30,7 +31,10 @@ use WaitCast\Settings;
  *    its pairing;
  * 5. a device revoked more than {@see REVOKED_DAYS} ago is deleted, with its
  *    health report (#76). WaitCast → Devices shows each revoked device the
- *    date it leaves.
+ *    date it leaves;
+ * 6. an operator's pause left open on a past day ends at the last second of
+ *    that day (#202);
+ * 7. pauses older than {@see RETENTION_DAYS} are deleted, as tickets are.
  *
  * Step 2 always runs before step 3, so a day is consolidated before its
  * tickets go even when the job did not run for weeks. The figures hold no
@@ -100,10 +104,10 @@ final class DailyJob {
 	}
 
 	/**
-	 * Run the five steps for a moment.
+	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int} What changed.
+	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -157,12 +161,19 @@ final class DailyJob {
 		$idle    = Devices::revokeIdle( $now - Settings::revokeIdle() * DAY_IN_SECONDS, $now );
 		$devices = Devices::purgeRevoked( self::revokedCutoff( $now ) );
 
+		// A pause nobody resumed ends with its day; pauses live as long as tickets (#202).
+		$midnight = $local->setTime( 0, 0 );
+		$ended    = Pauses::endStale( $midnight->getTimestamp() );
+		$purged   = Pauses::purge( $midnight->sub( new DateInterval( 'P' . self::RETENTION_DAYS . 'D' ) )->getTimestamp() );
+
 		return array(
-			'unattended'   => $unattended,
-			'consolidated' => $consolidated,
-			'deleted'      => $deleted,
-			'idle'         => $idle,
-			'devices'      => $devices,
+			'unattended'     => $unattended,
+			'consolidated'   => $consolidated,
+			'deleted'        => $deleted,
+			'idle'           => $idle,
+			'devices'        => $devices,
+			'pauses_ended'   => $ended,
+			'pauses_deleted' => $purged,
 		);
 	}
 

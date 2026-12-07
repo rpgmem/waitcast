@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Bookings\Sources;
+use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Queues;
@@ -33,7 +34,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<ServiceView>}
  * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string}
- * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string}
+ * @phpstan-import-type Pause from Pauses as PauseRow
+ * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
 final class LocationStructure {
 
@@ -123,6 +125,10 @@ final class LocationStructure {
 	public static function desks( int $location, array $old, int $now ): array {
 		$posted = 'save_desks' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['desks'] ?? null ) ? $old['desks'] : array();
 		$desks  = array();
+		$pauses = array();
+		foreach ( Pauses::openAt( $location, Shift::dayStart( $now ) ) as $pause ) {
+			$pauses[ $pause['desk_id'] ] = $pause;
+		}
 		foreach ( self::ordered( Desks::where( array( 'location_id' => $location ) ) ) as $row ) {
 			$id      = (int) $row['id'];
 			$input   = is_array( $posted[ $id ] ?? null ) ? $posted[ $id ] : null;
@@ -135,9 +141,26 @@ final class LocationStructure {
 				'position'   => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'queues'     => null !== $input ? self::ids( $input['queues'] ?? array() ) : Desks::queues( $id ),
 				'held_by'    => false !== $holder ? $holder->display_name : '',
+				'pause'      => false === $holder && isset( $pauses[ $id ] ) ? self::pause( $pauses[ $id ] ) : null,
 			);
 		}
 		return $desks;
+	}
+
+	/**
+	 * Who left a free desk for a pause, why and since when (#202).
+	 *
+	 * @param array<string, int|string|null> $pause An open pause.
+	 * @phpstan-param PauseRow $pause
+	 * @return array{name: string, label: string, since: int}
+	 */
+	private static function pause( array $pause ): array {
+		$user = get_userdata( $pause['user_id'] );
+		return array(
+			'name'  => false !== $user ? $user->display_name : '',
+			'label' => $pause['reason_label'],
+			'since' => $pause['started_at'],
+		);
 	}
 
 	/**

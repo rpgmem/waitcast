@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
+use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -28,7 +29,7 @@ use WaitCast\Queue\Tickets;
  * {@see Roles::VIEW_REPORTS}; a line that points at another screen links to
  * it only when the user can open that screen.
  *
- * @phpstan-type LocationView array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, finished: int, absent: int, wait_mean: int|null, devices: int}
+ * @phpstan-type LocationView array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int}
  * @phpstan-type Attention array{text: string, url: string}
  */
 final class OverviewPage {
@@ -93,6 +94,7 @@ final class OverviewPage {
 				'waiting'   => $waiting['total'],
 				'priority'  => $waiting['priority'],
 				'desks'     => count( $desks ),
+				'paused'    => count( Pauses::openAt( $id, $since ) ),
 				'finished'  => $figures['finished'],
 				'absent'    => $figures['absent'],
 				'wait_mean' => $figures['wait_count'] > 0 ? intdiv( $figures['wait_seconds'], $figures['wait_count'] ) : null,

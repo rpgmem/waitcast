@@ -94,6 +94,16 @@ final class OverviewPageTest extends WP_UnitTestCase {
 		self::assertSame( 1, OverviewPage::locations( $now )[0]['desks'] );
 	}
 
+	public function test_operators_on_a_pause_are_counted_beside_the_open_desks(): void {
+		$now = time();
+		self::assertSame( 0, OverviewPage::locations( $now )[0]['paused'] );
+		self::assertIsArray( Shift::choose( get_current_user_id(), $this->desk, $now ) );
+		self::assertIsArray( Shift::pause( get_current_user_id(), $now, 'break' ) );
+		$row = OverviewPage::locations( $now )[0];
+		self::assertSame( array( 0, 1 ), array( $row['desks'], $row['paused'] ) );
+		self::assertStringContainsString( '1 operator on a pause', $this->render() );
+	}
+
 	public function test_a_desk_left_open_on_an_earlier_day_does_not_count(): void {
 		$now = time();
 		self::assertTrue( Desks::take( $this->desk, get_current_user_id(), Shift::dayStart( $now ) - HOUR_IN_SECONDS, 0 ) );

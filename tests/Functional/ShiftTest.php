@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
 use WaitCast\Model\Desks;
@@ -94,28 +95,77 @@ final class ShiftTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_desk_unavailable', $this->errorCode( Shift::choose( $this->ana, $this->desk, self::NOW ) ) );
 	}
 
-	public function test_a_pause_keeps_the_desk_and_only_its_operator_resumes_it(): void {
+	public function test_a_pause_frees_the_desk_and_resuming_takes_it_back_while_free(): void {
 		Shift::choose( $this->ana, $this->desk, self::NOW );
-		$paused = Shift::pause( $this->ana, self::NOW + 60 );
+		self::assertSame( 'waitcast_pause_reason', $this->errorCode( Shift::pause( $this->ana, self::NOW + 30, 'nap' ) ) );
+		$paused = Shift::pause( $this->ana, self::NOW + 60, 'lunch' );
 		self::assertIsArray( $paused );
-		self::assertFalse( $paused['is_open'] );
-		self::assertSame( $this->desk, Shift::desk( $this->ana, self::NOW + 60 )['id'] ?? null, 'A paused desk is still the operator\'s.' );
+		self::assertFalse( Desks::find( $this->desk )['is_open'] ?? true, 'A pause closes the desk.' );
+		$pause = Pauses::open( $this->ana, Shift::dayStart( self::NOW ) );
+		self::assertIsArray( $pause );
+		self::assertSame( array( 'lunch', 'Lunch', $this->desk, self::NOW + 60, null ), array( $pause['reason'], $pause['reason_label'], $pause['desk_id'], $pause['started_at'], $pause['ended_at'] ) );
+		self::assertSame( 'waitcast_paused', $this->errorCode( Shift::pause( $this->ana, self::NOW + 70, 'break' ) ) );
+
+		$view = State::forUser( $this->ana, self::NOW + 90 )['pause'];
+		self::assertSame( array( 'lunch', 'Lunch', self::NOW + 60, 'Desk 1', true ), array( $view['reason'] ?? '', $view['label'] ?? '', $view['since'] ?? 0, $view['desk'] ?? '', $view['back'] ?? false ) );
+
 		$resumed = Shift::resume( $this->ana, self::NOW + 120 );
 		self::assertIsArray( $resumed );
 		self::assertTrue( $resumed['is_open'] );
+		self::assertNull( Pauses::open( $this->ana, Shift::dayStart( self::NOW ) ) );
+		self::assertNull( State::forUser( $this->ana, self::NOW + 130 )['pause'] );
+	}
 
-		// Another operator takes it during the next break: it is theirs now.
-		Shift::pause( $this->ana, self::NOW + 180 );
-		self::assertIsArray( Shift::choose( $this->bia, $this->desk, self::NOW + 200 ) );
-		self::assertSame( 'waitcast_no_desk', $this->errorCode( Shift::resume( $this->ana, self::NOW + 240 ) ) );
-		self::assertSame( 'waitcast_no_desk', $this->errorCode( Shift::pause( $this->ana, self::NOW + 240 ) ) );
+	public function test_a_desk_taken_during_a_pause_sends_the_operator_to_choose_another(): void {
+		Shift::choose( $this->ana, $this->desk, self::NOW );
+		Shift::pause( $this->ana, self::NOW + 60, 'break' );
+		self::assertIsArray( Shift::choose( $this->bia, $this->desk, self::NOW + 90 ) );
+		self::assertFalse( State::forUser( $this->ana, self::NOW + 100 )['pause']['back'] ?? true );
+
+		self::assertTrue( Shift::resume( $this->ana, self::NOW + 120 ), 'The pause ends; no desk is taken from Bia.' );
+		self::assertNull( Pauses::open( $this->ana, Shift::dayStart( self::NOW ) ) );
+		self::assertSame( $this->bia, (int) ( Desks::find( $this->desk )['opened_by'] ?? 0 ) );
+		$state = State::forUser( $this->ana, self::NOW + 130 );
+		self::assertNull( $state['desk'] );
+		self::assertNull( $state['pause'] );
+		self::assertSame( 'waitcast_no_desk', $this->errorCode( Shift::resume( $this->ana, self::NOW + 140 ) ) );
+		self::assertSame( 'waitcast_no_desk', $this->errorCode( Shift::pause( $this->ana, self::NOW + 140, 'break' ) ) );
+	}
+
+	public function test_choosing_a_desk_or_ending_the_shift_ends_the_pause(): void {
+		$other = (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Desk 2' ) );
+		Shift::choose( $this->ana, $this->desk, self::NOW );
+		Shift::pause( $this->ana, self::NOW + 60, 'break' );
+		self::assertIsArray( Shift::choose( $this->ana, $other, self::NOW + 120 ) );
+		self::assertNull( Pauses::open( $this->ana, Shift::dayStart( self::NOW ) ) );
+
+		Shift::pause( $this->ana, self::NOW + 180, 'meeting' );
+		self::assertTrue( Shift::release( $this->ana, self::NOW + 240 ) );
+		self::assertNull( Pauses::open( $this->ana, Shift::dayStart( self::NOW ) ) );
+		self::assertNull( State::forUser( $this->ana, self::NOW + 250 )['pause'] );
+	}
+
+	public function test_a_desk_closed_before_pauses_had_reasons_reads_as_a_pause(): void {
+		Shift::choose( $this->ana, $this->desk, self::NOW );
+		Desks::update( $this->desk, array( 'is_open' => false ) );
+		$view = State::forUser( $this->ana, self::NOW + 60 )['pause'];
+		self::assertIsArray( $view );
+		self::assertSame( array( '', null, true ), array( $view['label'], $view['since'], $view['back'] ) );
+		self::assertIsArray( Shift::resume( $this->ana, self::NOW + 120 ) );
+		self::assertTrue( Desks::find( $this->desk )['is_open'] ?? false );
+	}
+
+	public function test_the_state_lists_the_pause_reasons(): void {
+		self::assertSame( array( 'break', 'lunch', 'meeting', 'training', 'other' ), array_column( State::forUser( $this->ana, self::NOW )['reasons'], 'id' ) );
+		self::assertSame( 'Lunch', Shift::reason( 'lunch' ) );
+		self::assertNull( Shift::reason( 'nap' ) );
 	}
 
 	public function test_a_desk_serving_a_ticket_cannot_be_paused_left_or_switched(): void {
 		$other = (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Desk 2' ) );
 		Shift::choose( $this->ana, $this->desk, self::NOW );
 		$ticket = $this->serving();
-		self::assertSame( 'waitcast_desk_busy', $this->errorCode( Shift::pause( $this->ana, self::NOW + 90 ) ) );
+		self::assertSame( 'waitcast_desk_busy', $this->errorCode( Shift::pause( $this->ana, self::NOW + 90, 'break' ) ) );
 		self::assertSame( 'waitcast_desk_busy', $this->errorCode( Shift::release( $this->ana, self::NOW + 90 ) ) );
 		self::assertSame( 'waitcast_desk_busy', $this->errorCode( Shift::choose( $this->ana, $other, self::NOW + 90 ) ) );
 

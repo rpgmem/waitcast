@@ -31,7 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -144,6 +144,28 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						</button>
 					</div>
 					<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. Panels and issuers read it when they load their page.', 'waitcast' ); ?></p>
+				</div>
+			</section>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Pause reasons', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-admin-field">
+					<label for="waitcast-pause-reasons"><?php esc_html_e( 'Reasons an operator picks on Pause', 'waitcast' ); ?></label>
+					<textarea id="waitcast-pause-reasons" class="large-text" rows="6" required name="<?php echo esc_attr( $waitcast_name ); ?>[pause_reasons]"><?php echo esc_textarea( implode( "\n", array_column( $settings['pause_reasons'], 'label' ) ) ); ?></textarea>
+					<p class="description">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: how many reasons at most, 2: how many characters at most. */
+								__( 'One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name.', 'waitcast' ),
+								Settings::PAUSE_REASONS_MAX,
+								Settings::PAUSE_REASON_MAX
+							)
+						);
+						?>
+					</p>
 				</div>
 			</section>
 			<?php elseif ( SettingsPage::TAB_DEVICES === $tab ) : ?>
