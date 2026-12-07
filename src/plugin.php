@@ -104,6 +104,7 @@ final class Plugin {
 			Admin\Menu::register();
 			Admin\SettingsPage::register();
 			Admin\PanelMessagesForm::register();
+			Admin\EmergencyForm::register();
 			Admin\ReportsPage::register();
 		}
 

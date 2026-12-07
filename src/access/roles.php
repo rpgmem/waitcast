@@ -54,6 +54,11 @@ final class Roles {
 	 */
 	public const VIEW_TICKETS = 'waitcast_view_tickets';
 
+	/**
+	 * Send and end an emergency notice on panels (#215).
+	 */
+	public const SEND_EMERGENCY = 'waitcast_send_emergency';
+
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
 
@@ -62,7 +67,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 5;
+	public const REVISION = 6;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -86,7 +91,7 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY );
 	}
 
 	/**
@@ -102,7 +107,7 @@ final class Roles {
 			),
 			self::MANAGER  => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS ),
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY ),
 			),
 		);
 	}

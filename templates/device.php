@@ -74,6 +74,11 @@ wp_styles()->do_items();
 	</div>
 	<?php require __DIR__ . '/issuer.php'; ?>
 	<section class="wc-panel" data-wc-panel="root" hidden></section>
+	<section class="wc-panel-emergency" data-wc-panel="emergency" role="alert" hidden>
+		<?php echo Icons::svg( 'warning', 'wc-panel-emergency-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<p class="wc-panel-emergency-title" data-wc-emergency="title"></p>
+		<p class="wc-panel-emergency-body" data-wc-emergency="body" hidden></p>
+	</section>
 	<button type="button" class="wc-btn wc-btn-primary wc-panel-sound" data-wc-panel="sound" hidden>
 		<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Tap to turn on the sound', 'waitcast' ); ?></span>

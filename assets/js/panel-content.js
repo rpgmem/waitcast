@@ -39,6 +39,8 @@
  * A panel message (`waitcast:message`, #88) pauses both while it shows: the
  * video and the music stop where they are, no item advances, and when it
  * leaves the next item plays and the music goes on, unless a call holds it.
+ * An emergency notice (`waitcast:emergency`, #215) does the same for as long
+ * as it shows.
  *
  * A posts item (#100) is one entry per post, drawn as a card from the
  * page's post template, with its image downloaded like an image's.
@@ -1633,7 +1635,7 @@
 		if ( stage ) {
 			content.attach( stage );
 		}
-		content.quiet( messaging );
+		content.quiet( messaging || alarming );
 		content.figures( numbers );
 		content.status( standing );
 		content.start();
@@ -1678,10 +1680,17 @@
 	} );
 	// Kept, so a player made after the message arrived starts paused.
 	var messaging = false;
+	var alarming = false;
 	doc.addEventListener( 'waitcast:message', function ( event ) {
 		messaging = !! event.detail;
 		if ( content ) {
-			content.quiet( messaging );
+			content.quiet( messaging || alarming );
+		}
+	} );
+	doc.addEventListener( 'waitcast:emergency', function ( event ) {
+		alarming = !! event.detail;
+		if ( content ) {
+			content.quiet( messaging || alarming );
 		}
 	} );
 	doc.addEventListener( 'waitcast:device', function ( event ) {

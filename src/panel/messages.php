@@ -297,7 +297,7 @@ final class Messages {
 	 * @param string $text The text.
 	 * @param int    $max  The most characters.
 	 */
-	private static function plain( string $text, int $max ): string {
+	public static function plain( string $text, int $max ): string {
 		$text = trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $text ) ) );
 		return mb_substr( $text, 0, $max );
 	}

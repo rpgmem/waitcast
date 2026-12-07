@@ -20,6 +20,11 @@
  * A panel message (`waitcast:message`, #88) plays the chime once and says
  * nothing; a message that was already showing before a reload, or that
  * arrives while the panel is offline, plays nothing.
+ *
+ * An emergency notice (`waitcast:emergency`, #215) cancels what was left of
+ * a call, plays the chime when it arrives fresh and again every
+ * EMERGENCY_EVERY while it shows, and keeps every call quiet until it
+ * leaves: the console still calls, the panel neither chimes nor speaks.
  */
 ( function ( root ) {
 	'use strict';
@@ -29,6 +34,7 @@
 	var CHIME_LENGTH = 1100;
 	var CHIME_TIMEOUT = 8 * 1000;
 	var RESUME_WAIT = 400;
+	var EMERGENCY_EVERY = 60 * 1000;
 	var CHIME_NOTES = [
 		{ at: 0, frequency: 880 },
 		{ at: 0.3, frequency: 659.25 },
@@ -84,6 +90,7 @@
 		var generation = 0;
 		var offline = false;
 		var timers = [];
+		var urgent = null;
 
 		function later( ms ) {
 			return new Promise( function ( resolve ) {
@@ -266,7 +273,7 @@
 		 * @return {Promise} Settles when it is done.
 		 */
 		function announce( call ) {
-			if ( ! call || ! call.code ) {
+			if ( ! call || ! call.code || null !== urgent ) {
 				return Promise.resolve();
 			}
 			cancel();
@@ -312,6 +319,9 @@
 			}
 			var call = waiting;
 			waiting = null;
+			if ( null !== urgent ) {
+				return ring();
+			}
 			if ( ! call ) {
 				return Promise.resolve();
 			}
@@ -332,6 +342,42 @@
 			return chime().then( function () {} );
 		}
 
+		/**
+		 * The emergency's chime; a blocked one shows the sound button, whose
+		 * tap rings it again.
+		 *
+		 * @return {Promise<void>} Settles when the chime ends.
+		 */
+		function ring() {
+			return chime().then( function ( played ) {
+				if ( ! played ) {
+					blocked( null );
+				}
+			} );
+		}
+
+		/**
+		 * Start or stop an emergency notice: quiet the calls, and chime now
+		 * when it is fresh and every EMERGENCY_EVERY while it shows.
+		 *
+		 * @param {?Object} notice The notice, or null when it leaves.
+		 * @return {Promise<void>} Settles when the first chime ends.
+		 */
+		function emergency( notice ) {
+			if ( null !== urgent ) {
+				win.clearInterval( urgent );
+				urgent = null;
+			}
+			if ( ! notice ) {
+				return Promise.resolve();
+			}
+			cancel();
+			waiting = null;
+			tell( false );
+			urgent = win.setInterval( ring, EMERGENCY_EVERY );
+			return notice.fresh ? ring() : Promise.resolve();
+		}
+
 		function setOffline( shown ) {
 			offline = !! shown;
 			if ( offline ) {
@@ -350,6 +396,9 @@
 			doc.addEventListener( 'waitcast:message', function ( event ) {
 				notice( event.detail );
 			} );
+			doc.addEventListener( 'waitcast:emergency', function ( event ) {
+				emergency( event.detail );
+			} );
 			var el = button();
 			if ( el ) {
 				el.addEventListener( 'click', unlock );
@@ -360,10 +409,11 @@
 			start: start,
 			announce: announce,
 			notice: notice,
+			emergency: emergency,
 			unlock: unlock,
 			offline: setOffline,
 			state: function () {
-				return { waiting: waiting, offline: offline, generation: generation };
+				return { waiting: waiting, offline: offline, generation: generation, urgent: null !== urgent };
 			},
 		};
 	}
@@ -377,6 +427,7 @@
 		CHIME_LENGTH: CHIME_LENGTH,
 		CHIME_TIMEOUT: CHIME_TIMEOUT,
 		RESUME_WAIT: RESUME_WAIT,
+		EMERGENCY_EVERY: EMERGENCY_EVERY,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
