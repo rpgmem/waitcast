@@ -22,7 +22,11 @@
  * `reload` seconds while it shows. With nothing to play the layer hides and
  * the location's name shows through.
  *
- * The music items play one after another on a loop; the playlist region
+ * The music items play one after another on a loop, with no gap: the next
+ * track is read into a second player PREPARE_AHEAD seconds before the end,
+ * and fades in over the last seconds of the one playing ({@link fadeFor});
+ * where the device will not set a volume (iOS) it starts at the end, with no
+ * fade. Anything that pauses the music ends a fade first. The playlist region
  * names the track by what the panel's configuration shows of its name,
  * artist and album (#121). A call
  * (`waitcast:call`) pauses the music, and the voice finishing
@@ -73,6 +77,16 @@
 	// replaces what is on screen all the same.
 	var VIDEO_WAIT = 3 * 1000;
 	var MUSIC_HOLD = 30 * 1000;
+	// The next track is made ready this long before the one playing ends,
+	// so the change never waits on reading a file.
+	var PREPARE_AHEAD = 30;
+	// The crossfade is a share of the track, within these bounds; a track
+	// shorter than MUSIC_FADE_FROM changes without one.
+	var MUSIC_FADE_SHARE = 0.05;
+	var MUSIC_FADE_MIN = 1000;
+	var MUSIC_FADE_MAX = 4000;
+	var MUSIC_FADE_FROM = 20;
+	var MUSIC_FADE_STEP = 100;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 
@@ -346,6 +360,20 @@
 		} );
 	}
 
+	/**
+	 * How long the crossfade into the next track lasts for a track of
+	 * this length: a share of it within bounds, none for a short one.
+	 *
+	 * @param {number} duration The track's length, in seconds.
+	 * @return {number} Milliseconds; 0 for none.
+	 */
+	function fadeFor( duration ) {
+		if ( ! ( duration >= MUSIC_FADE_FROM ) ) {
+			return 0;
+		}
+		return Math.round( Math.min( MUSIC_FADE_MAX, Math.max( MUSIC_FADE_MIN, duration * 1000 * MUSIC_FADE_SHARE ) ) );
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
@@ -383,8 +411,15 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, reload: null, music: null, hold: null, tick: null };
+		var timers = { manifest: null, item: null, reload: null, music: null, hold: null, tick: null, fade: null };
 		var audio = null;
+		// The two players the music alternates between, the next track made
+		// ready in the one not playing, and the crossfade under way.
+		var players = [];
+		var prepared = null;
+		var preparing = null;
+		var fading = null;
+		var volumeWorks = null;
 		var track = null;
 		var trackUrl = '';
 		var held = false;
@@ -629,9 +664,7 @@
 			}
 			voiced = on;
 			if ( on ) {
-				if ( audio ) {
-					audio.pause();
-				}
+				pauseMusic();
 			} else if ( musicMay() ) {
 				play();
 			}
@@ -1391,6 +1424,45 @@
 		}
 
 		/**
+		 * The music tracks that play now.
+		 *
+		 * @return {Array} The entries.
+		 */
+		function musicList() {
+			var time = now().time;
+			return byRule( ( ( manifest && manifest.music ) || [] ).filter( function ( entry ) {
+				return playable( entry, time );
+			} ), status, offline );
+		}
+
+		/**
+		 * Choose the track after the one playing, without taking the turn:
+		 * {@link commit} takes it when the track starts.
+		 *
+		 * @param {Array} list The tracks that play now.
+		 * @return {Object} `{ entry, round }`.
+		 */
+		function choose( list ) {
+			if ( 'random' === manifest.music_order ) {
+				// The music shuffles by its own rounds (#194).
+				return draw( list, tracks, last, random );
+			}
+			var at = track ? list.findIndex( function ( item ) {
+				return item.id === track.id;
+			} ) : -1;
+			return { entry: list[ ( at + 1 ) % list.length ], round: null };
+		}
+
+		function commit( choice ) {
+			if ( 'random' === manifest.music_order ) {
+				tracks = choice.round;
+				last = choice.entry;
+			} else {
+				tracks = [];
+			}
+		}
+
+		/**
 		 * Start the next music track, or stop when none plays now.
 		 */
 		function music() {
@@ -1398,29 +1470,20 @@
 			if ( ! running || ! manifest ) {
 				return;
 			}
-			var time = now().time;
-			var list = byRule( ( manifest.music || [] ).filter( function ( entry ) {
-				return playable( entry, time );
-			} ), status, offline );
+			var list = musicList();
 			if ( 0 === list.length ) {
 				stopMusic();
 				timers.music = win.setTimeout( music, IDLE_CHECK );
 				return;
 			}
-			var entry;
-			if ( 'random' === manifest.music_order ) {
-				// The music shuffles by its own rounds (#194).
-				var drawn = draw( list, tracks, last, random );
-				tracks = drawn.round;
-				entry = drawn.entry;
-				last = entry;
-			} else {
-				tracks = [];
-				var at = track ? list.findIndex( function ( item ) {
-					return item.id === track.id;
-				} ) : -1;
-				entry = list[ ( at + 1 ) % list.length ];
+			var ready = usable( list );
+			if ( ready ) {
+				switchTo( ready, 0 );
+				return;
 			}
+			var choice = choose( list );
+			commit( choice );
+			var entry = choice.entry;
 			var token = {};
 			track = Object.assign( {}, entry, { token: token } );
 			source( entry ).then( function ( url ) {
@@ -1435,17 +1498,13 @@
 					return;
 				}
 				if ( ! audio ) {
-					audio = new win.Audio();
-					audio.addEventListener( 'ended', music );
-					audio.addEventListener( 'error', function () {
-						// A track the device cannot play shows no name (#69).
-						name( '' );
-						timers.music = win.setTimeout( music, IDLE_CHECK );
-					} );
+					audio = player();
 				}
+				finishFade();
 				revoke( trackUrl );
 				trackUrl = url;
 				audio.src = url;
+				audio.volume = 1;
 				name( label( entry ) );
 				if ( musicMay() ) {
 					play();
@@ -1453,7 +1512,240 @@
 			} );
 		}
 
+		/**
+		 * Make a music player, which acts only while it is the one playing
+		 * or the one holding the next track.
+		 *
+		 * @return {HTMLAudioElement} The player.
+		 */
+		function player() {
+			var made = new win.Audio();
+			made.preload = 'auto';
+			made.addEventListener( 'ended', function () {
+				if ( made === audio ) {
+					music();
+				}
+			} );
+			made.addEventListener( 'error', function () {
+				if ( made === audio ) {
+					// A track the device cannot play shows no name (#69).
+					name( '' );
+					timers.music = win.setTimeout( music, IDLE_CHECK );
+					return;
+				}
+				if ( prepared && prepared.player === made ) {
+					// The next track will not load: it is read again at the change.
+					drop();
+				}
+			} );
+			made.addEventListener( 'timeupdate', function () {
+				if ( made === audio ) {
+					near();
+				}
+			} );
+			players.push( made );
+			return made;
+		}
+
+		/**
+		 * The player not playing, made on first need.
+		 *
+		 * @return {HTMLAudioElement} The player.
+		 */
+		function spare() {
+			var other = players.filter( function ( item ) {
+				return item !== audio;
+			} )[ 0 ];
+			return other || player();
+		}
+
+		/**
+		 * Whether the device lets the page set a player's volume; iOS does
+		 * not, and there the tracks change without a crossfade.
+		 *
+		 * @param {HTMLAudioElement} el A player.
+		 * @return {boolean} Whether it does.
+		 */
+		function volumeSettable( el ) {
+			if ( null === volumeWorks ) {
+				var was = el.volume;
+				el.volume = 0.5;
+				volumeWorks = Math.abs( el.volume - 0.5 ) < 0.01;
+				el.volume = 'number' === typeof was && was >= 0 && was <= 1 ? was : 1;
+			}
+			return volumeWorks;
+		}
+
+		/**
+		 * Follow the track playing to its end: make the next one ready in
+		 * time, and start the crossfade when it is due.
+		 */
+		function near() {
+			if ( fading || ! track || ! audio ) {
+				return;
+			}
+			var duration = Number( audio.duration );
+			if ( ! isFinite( duration ) || duration <= 0 ) {
+				return;
+			}
+			var left = duration - ( Number( audio.currentTime ) || 0 );
+			if ( left <= PREPARE_AHEAD ) {
+				prepare();
+			}
+			var fade = volumeSettable( audio ) ? fadeFor( duration ) : 0;
+			if ( fade > 0 && left * 1000 <= fade && musicMay() ) {
+				var ready = usable( musicList() );
+				if ( ready ) {
+					switchTo( ready, Math.max( MUSIC_FADE_STEP, left * 1000 ) );
+				}
+			}
+		}
+
+		/**
+		 * Read the next track into the spare player, once per track.
+		 */
+		function prepare() {
+			if ( prepared || ( preparing && preparing === track.token ) ) {
+				return;
+			}
+			var list = musicList();
+			if ( 0 === list.length ) {
+				return;
+			}
+			var token = track.token;
+			var choice = choose( list );
+			preparing = token;
+			source( choice.entry ).then( function ( url ) {
+				if ( ! track || track.token !== token || ! url ) {
+					revoke( url );
+					return;
+				}
+				var next = spare();
+				next.src = url;
+				prepared = { choice: choice, url: url, player: next, token: token };
+			} );
+		}
+
+		/**
+		 * The prepared track, when it was made ready after the track playing
+		 * and still plays now.
+		 *
+		 * @param {Array} list The tracks that play now.
+		 * @return {?Object} The prepared track, or null.
+		 */
+		function usable( list ) {
+			if ( ! prepared ) {
+				return null;
+			}
+			var entry = prepared.choice.entry;
+			var still = list.some( function ( item ) {
+				return item.id === entry.id && keyOf( item ) === keyOf( entry );
+			} );
+			if ( ! track || prepared.token !== track.token || ! still ) {
+				drop();
+				return null;
+			}
+			return prepared;
+		}
+
+		/**
+		 * Let the prepared track go.
+		 */
+		function drop() {
+			if ( prepared ) {
+				prepared.player.removeAttribute( 'src' );
+				revoke( prepared.url );
+			}
+			prepared = null;
+		}
+
+		/**
+		 * Change to the prepared track: at once, or fading it in over the
+		 * one playing.
+		 *
+		 * @param {Object} ready The prepared track.
+		 * @param {number} fade  The crossfade, in milliseconds; 0 for none.
+		 */
+		function switchTo( ready, fade ) {
+			finishFade();
+			var outgoing = audio;
+			var outUrl = trackUrl;
+			prepared = null;
+			preparing = null;
+			commit( ready.choice );
+			track = Object.assign( {}, ready.choice.entry, { token: {} } );
+			audio = ready.player;
+			trackUrl = ready.url;
+			name( label( track ) );
+			if ( fade > 0 && outgoing && musicMay() ) {
+				audio.volume = 0;
+				fading = { out: outgoing, url: outUrl, start: Date.now(), ms: fade };
+				timers.fade = win.setInterval( step, MUSIC_FADE_STEP );
+			} else {
+				retire( outgoing, outUrl );
+				audio.volume = 1;
+			}
+			if ( musicMay() ) {
+				play();
+			}
+		}
+
+		/**
+		 * One step of the crossfade, on an equal-power curve, so the sum
+		 * sounds as loud as one track.
+		 */
+		function step() {
+			if ( ! fading ) {
+				clear( 'fade' );
+				return;
+			}
+			var share = Math.min( 1, ( Date.now() - fading.start ) / fading.ms );
+			audio.volume = Math.sin( share * Math.PI / 2 );
+			fading.out.volume = Math.cos( share * Math.PI / 2 );
+			if ( share >= 1 ) {
+				finishFade();
+			}
+		}
+
+		/**
+		 * End a crossfade at once: the old track stops, the new one is at
+		 * full volume.
+		 */
+		function finishFade() {
+			clear( 'fade' );
+			if ( ! fading ) {
+				return;
+			}
+			retire( fading.out, fading.url );
+			fading = null;
+			if ( audio ) {
+				audio.volume = 1;
+			}
+		}
+
+		function retire( el, url ) {
+			if ( el ) {
+				el.pause();
+				el.removeAttribute( 'src' );
+				el.volume = 1;
+			}
+			revoke( url );
+		}
+
+		/**
+		 * Pause the music, ending a crossfade first so only one track waits.
+		 */
+		function pauseMusic() {
+			finishFade();
+			if ( audio ) {
+				audio.pause();
+			}
+		}
+
 		function stopMusic() {
+			finishFade();
+			drop();
+			preparing = null;
 			if ( audio ) {
 				audio.pause();
 				audio.removeAttribute( 'src' );
@@ -1557,9 +1849,7 @@
 				clear( 'item' );
 			}
 			held = true;
-			if ( audio ) {
-				audio.pause();
-			}
+			pauseMusic();
 			clear( 'hold' );
 			timers.hold = win.setTimeout( release, MUSIC_HOLD );
 		}
@@ -1598,9 +1888,7 @@
 			if ( quiet ) {
 				clear( 'item' );
 				clear( 'reload' );
-				if ( audio ) {
-					audio.pause();
-				}
+				pauseMusic();
 				var video = media ? media.querySelector( 'video' ) : null;
 				if ( video ) {
 					video.pause();
@@ -1775,6 +2063,8 @@
 					cached: Object.keys( cached ),
 					shown: shown,
 					track: track,
+					fading: !! fading,
+					prepared: prepared ? prepared.choice.entry.id : null,
 					held: held,
 					quiet: quiet,
 					voiced: voiced,
@@ -1798,11 +2088,14 @@
 		pick: pick,
 		fit: fit,
 		files: files,
+		fadeFor: fadeFor,
 		MANIFEST_EVERY: MANIFEST_EVERY,
 		IDLE_CHECK: IDLE_CHECK,
 		VIDEO_SLACK: VIDEO_SLACK,
 		VIDEO_WAIT: VIDEO_WAIT,
 		MUSIC_HOLD: MUSIC_HOLD,
+		PREPARE_AHEAD: PREPARE_AHEAD,
+		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};

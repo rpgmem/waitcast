@@ -21,6 +21,9 @@ const {
 	VIDEO_SLACK,
 	VIDEO_WAIT,
 	MUSIC_HOLD,
+	PREPARE_AHEAD,
+	MUSIC_FADE_STEP,
+	fadeFor,
 	MANIFEST_KEY,
 } = require( path );
 
@@ -74,6 +77,9 @@ class FakeAudio {
 		this.listeners = {};
 		this.paused = true;
 		this.src = '';
+		this.volume = 1;
+		this.duration = NaN;
+		this.currentTime = 0;
 		FakeAudio.last = this;
 	}
 
@@ -1032,6 +1038,160 @@ describe( 'the music', () => {
 		await vi.advanceTimersByTimeAsync( IDLE_CHECK );
 		await flush();
 		expect( content.state().track.id ).toBe( 5 );
+		content.stop();
+	} );
+
+	it( 'fades for a share of the track, within bounds, and not at all under 20 seconds', () => {
+		expect( fadeFor( NaN ) ).toBe( 0 );
+		expect( fadeFor( 19.9 ) ).toBe( 0 );
+		expect( fadeFor( 20 ) ).toBe( 1000 );
+		expect( fadeFor( 60 ) ).toBe( 3000 );
+		expect( fadeFor( 300 ) ).toBe( 4000 );
+	} );
+
+	it( 'makes the next track ready before the end and crossfades into it', async () => {
+		const { content, playlist, env } = setup();
+		await content.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 180 - PREPARE_AHEAD - 1;
+		first.emit( 'timeupdate' );
+		await flush();
+		expect( content.state().prepared ).toBe( null );
+		first.currentTime = 180 - PREPARE_AHEAD;
+		first.emit( 'timeupdate' );
+		await flush();
+		const next = FakeAudio.last;
+		expect( next ).not.toBe( first );
+		expect( next.src ).toMatch( /^blob:wc-/ );
+		expect( next.paused ).toBe( true );
+		expect( content.state().prepared ).toBe( 5 );
+		expect( playlist.textContent ).toBe( 'Item 4' );
+		const made = env.URL.createObjectURL.mock.calls.length;
+		const firstUrl = first.src;
+
+		// 180 s fades for 4 s; with 3.5 s left it fades over what is left.
+		first.currentTime = 176.5;
+		first.emit( 'timeupdate' );
+		expect( content.state().fading ).toBe( true );
+		expect( playlist.textContent ).toBe( 'Item 5' );
+		expect( next.paused ).toBe( false );
+		expect( next.volume ).toBe( 0 );
+		expect( first.paused ).toBe( false );
+		// The old track ending mid-fade starts nothing.
+		first.emit( 'ended' );
+		expect( content.state().track.id ).toBe( 5 );
+		await vi.advanceTimersByTimeAsync( 1750 );
+		expect( next.volume ).toBeCloseTo( Math.SQRT1_2, 1 );
+		expect( first.volume ).toBeCloseTo( Math.SQRT1_2, 1 );
+		await vi.advanceTimersByTimeAsync( 1750 + MUSIC_FADE_STEP );
+		expect( content.state().fading ).toBe( false );
+		expect( first.paused ).toBe( true );
+		expect( first.src ).toBe( '' );
+		expect( next.volume ).toBe( 1 );
+		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( firstUrl );
+		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
+
+		// The order goes on: after 5 comes 4, in the other player.
+		next.duration = 200;
+		next.currentTime = 200 - PREPARE_AHEAD;
+		next.emit( 'timeupdate' );
+		await flush();
+		expect( content.state().prepared ).toBe( 4 );
+		expect( first.src ).toMatch( /^blob:wc-/ );
+		content.stop();
+	} );
+
+	it( 'ends a crossfade at once when a call holds the music', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 178;
+		first.emit( 'timeupdate' );
+		await flush();
+		const next = FakeAudio.last;
+		first.emit( 'timeupdate' );
+		expect( content.state().fading ).toBe( true );
+		content.hold();
+		expect( content.state().fading ).toBe( false );
+		expect( first.paused ).toBe( true );
+		expect( first.src ).toBe( '' );
+		expect( next.paused ).toBe( true );
+		expect( next.volume ).toBe( 1 );
+		content.release();
+		expect( next.paused ).toBe( false );
+		expect( first.paused ).toBe( true );
+		content.stop();
+	} );
+
+	it( 'changes without a gap where the volume cannot be set, and without a fade', async () => {
+		class FixedVolume extends FakeAudio {
+			get volume() {
+				return 1;
+			}
+
+			set volume( value ) {}
+		}
+		const { content, playlist, env } = setup();
+		env.Audio = FixedVolume;
+		await content.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 178;
+		first.emit( 'timeupdate' );
+		await flush();
+		const next = FakeAudio.last;
+		first.emit( 'timeupdate' );
+		expect( content.state().fading ).toBe( false );
+		expect( playlist.textContent ).toBe( 'Item 4' );
+		const made = env.URL.createObjectURL.mock.calls.length;
+		first.emit( 'ended' );
+		expect( playlist.textContent ).toBe( 'Item 5' );
+		expect( next.paused ).toBe( false );
+		expect( first.src ).toBe( '' );
+		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
+		content.stop();
+	} );
+
+	it( 'plays a short track to its end and changes without a fade', async () => {
+		const { content, playlist } = setup();
+		await content.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 15;
+		first.currentTime = 14;
+		first.emit( 'timeupdate' );
+		await flush();
+		first.emit( 'timeupdate' );
+		expect( content.state().fading ).toBe( false );
+		first.emit( 'ended' );
+		expect( playlist.textContent ).toBe( 'Item 5' );
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'reads the next track again when the prepared one no longer plays', async () => {
+		let music = [ entry( 4, 'music' ), entry( 5, 'music' ), entry( 6, 'music' ) ];
+		const { content, playlist } = setup( { request: () => answer( manifest( { items: [], music } ) ) } );
+		await content.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 170;
+		first.emit( 'timeupdate' );
+		await flush();
+		expect( content.state().prepared ).toBe( 5 );
+		music = [ entry( 4, 'music' ), entry( 6, 'music' ) ];
+		await content.poll();
+		await flush();
+		first.emit( 'ended' );
+		await flush();
+		expect( content.state().prepared ).toBe( null );
+		expect( playlist.textContent ).toBe( 'Item 6' );
 		content.stop();
 	} );
 
