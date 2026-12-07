@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
+use WaitCast\Console\OperatorLocations;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
@@ -174,6 +175,7 @@ final class LocationsPage {
 		$now       = self::now( $id, time() );
 		$queues    = LocationStructure::queues( $id, $old );
 		$desks     = LocationStructure::desks( $id, $old, time() );
+		$operators = OperatorLocations::forLocation( $id );
 		$services  = LocationStructure::serviceNames( $id );
 		$calendars = LocationStructure::calendars( $queues );
 		require Plugin::dir() . 'templates/admin/location.php';
@@ -555,6 +557,7 @@ final class LocationsPage {
 			'desks'           => __( 'Desks saved.', 'waitcast' ),
 			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
 			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
+			'operators'       => __( 'Operators saved.', 'waitcast' ),
 			default           => '',
 		};
 	}

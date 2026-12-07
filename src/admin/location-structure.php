@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Bookings\Sources;
+use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
@@ -42,7 +43,7 @@ final class LocationStructure {
 	/**
 	 * The actions this class handles.
 	 */
-	public const ACTIONS = array( 'save_queues', 'add_queue', 'delete_queue', 'add_service', 'delete_service', 'save_desks', 'add_desk', 'delete_desk' );
+	public const ACTIONS = array( 'save_queues', 'add_queue', 'delete_queue', 'add_service', 'delete_service', 'save_desks', 'add_desk', 'delete_desk', 'save_operators' );
 
 	/**
 	 * Run one of {@see ACTIONS} for a location that exists.
@@ -63,6 +64,7 @@ final class LocationStructure {
 			'save_desks'     => self::saveDesks( $location, $post, $errors ),
 			'add_desk'       => self::addDesk( $location, $post, $errors ),
 			'delete_desk'    => self::deleteDesk( $location, $post, $errors ),
+			'save_operators' => self::saveOperators( $location, $post ),
 			default          => null,
 		};
 	}
@@ -398,6 +400,18 @@ final class LocationStructure {
 			return null;
 		}
 		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'desk-added' ) );
+	}
+
+	/**
+	 * Save which operators work at the location (#210).
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveOperators( int $location, array $post ): string {
+		$ticked = is_array( $post['operators'] ?? null ) ? array_values( array_map( array( LocationsPage::class, 'int' ), $post['operators'] ) ) : array();
+		OperatorLocations::assign( $location, $ticked );
+		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'operators' ) );
 	}
 
 	/**

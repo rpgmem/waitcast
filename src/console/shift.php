@@ -79,6 +79,9 @@ final class Shift {
 		if ( null === $row || null === $location || ! $location['active'] ) {
 			return new WP_Error( 'waitcast_desk_unavailable', __( 'This desk is not available.', 'waitcast' ), array( 'status' => 404 ) );
 		}
+		if ( ! OperatorLocations::allows( $user, (int) $row['location_id'] ) ) {
+			return new WP_Error( 'waitcast_desk_elsewhere', __( 'This desk belongs to a location you do not work at.', 'waitcast' ), array( 'status' => 403 ) );
+		}
 		if ( ! Desks::take( $desk, $user, $now, self::dayStart( $now ) ) ) {
 			return new WP_Error( 'waitcast_desk_taken', __( 'Another operator is at this desk today. Choose another one.', 'waitcast' ), array( 'status' => 409 ) );
 		}
