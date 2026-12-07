@@ -1,0 +1,60 @@
+# Changelog
+
+All notable changes to **WaitCast** are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+## [1.0.0] (2026-12-07)
+
+### Added
+
+#### Tickets and queues
+
+- **Locations, queues, services and desks** (#4, #44, #46). A location has weekly hours (opening, last issue, closing) and closed days; its queues order their services' prefixes and priority, and each desk serves all or some queues. Every value is checked before it is written, and a deletion that would strand today's tickets is refused, saying why.
+- **One service issues and calls every ticket** (#4). Tickets are numbered per location and day, inside the opening hours, with the name encrypted by `WAITCAST_ENCRYPTION_KEY` or else the `secure_auth` salt. A desk calls, calls again, finishes, marks absent or forwards, and two desks never take the same ticket.
+- **The daily job** (#4, #76, #78). After midnight a day's leftovers become unattended, each past day is consolidated per location and service with no names, and tickets older than 30 days are deleted. A device unseen for a set number of days (1 to 30, default 7) is revoked, and a revoked one leaves the list 30 days later.
+- **Estimates** (#11). The people ahead and an approximate wait, from the day's service times or the last day that had enough of them; with neither, nothing is shown rather than a guess.
+- **Bookings as a source of tickets** (#56, #60, #111). Another plugin registers through `waitcast_register_booking_sources`. The issuer reads a booking's QR code from a handheld reader or, with Site PWA, the camera, and issues under the booked name and account. Finishing the ticket marks the booking attended.
+
+#### Devices
+
+- **Pairing** (#8, #13, #113). A manager makes an 8-character code, valid 10 minutes and once; the device claims it at `/waitcast/device/` and keeps a token that rotates daily. Wrong codes lock the address out for an hour, and nothing is stored in clear. Pair again gives a listed device a new key and keeps its name and settings.
+- **Device health and alerts** (#8, #162). A device's last contact is written once per interval (60 s to an hour), with its version, voice, fullscreen and media cache, and the list warns of what a manager can fix. With Site PWA, managers are told when a device goes silent during opening hours, and again when it answers.
+
+#### Issuer and follow page
+
+- **The issuer** (#11, #16, #82). It asks how the person will be served, then the service with its estimated wait, then the full name on an on-screen keyboard with accents, and shows the ticket. It issues at most a set number a minute (1 to 60, default 6), and a closed location shows its next opening.
+- **Following a ticket** (#38, #40). The ticket carries an address, also shown as a QR code, where any browser sees the people ahead, the estimate, the desk once called and what each queue is calling. The phone vibrates on the call, and the address works that day only and never shows a name.
+
+#### Panels
+
+- **The panel's screen** (#26, #28, #80, #96, #144, #165). It shows the call, the previous ticket, the next ones and how many wait, in four layouts, landscape or portrait, asking every 2 s and answered with a 304 while nothing changed. When nobody is being served it says to wait or to take a ticket, and it says when the site stops answering. Other plugins add layouts through `waitcast_panel_layouts`.
+- **Each panel's settings** (#26, #50, #119, #121, #133, #155). Each panel sets its layout, orientation, colours (refused below 3:1 contrast), next count, repeats, names (off by default and abbreviated), logo, clock, queues, the track details and "Now playing", and the position dots.
+- **Voice and chime** (#30, #52). A call plays a chime and is spoken by the device's own voice through Site PWA, repeated where the panel says so. The phrases and the chime can be changed in the settings. Sound blocked after a restart shows "Tap to turn on the sound".
+- **The content a location plays** (#32, #34, #69, #98). Images, videos and music from the Media Library, and web pages, in order, narrowed by date, weekday, time and panel; a file that breaks the format rules is refused, saying why. Panels cache today's files within 1 GB and keep playing offline, picking the image version that fits their screen, and music pauses for each call.
+- **Posts and web pages as cards** (#94, #100, #102, #106, #138, #140, #150, #154, #160). A card shows one post or page, or the latest ones of chosen categories, with its image, excerpt and a QR code. A web page that refuses framing plays its embeddable version or a card. A page of this site plays even when the site refuses framing. A card's picture can be uploaded or captured in the manager's browser.
+- **A message on panels** (#88). A title and a short text take chosen panels' content area for 1 to 240 minutes, pausing media and music. Another plugin sends one through two filters (`docs/panel-messages.md`).
+
+#### Console
+
+- **The operator's console** (#20, #22, #142). `[waitcast_console]` puts it on any page. An operator chooses a desk, switches it on or off, and calls, calls again, finishes, forwards, marks absent and issues, beside the queue and the day's figures. Names show abbreviated, and the background refresh does not blink.
+- **A desk for the shift** (#24, #158). On a computer, choosing a desk keeps the session until 23:59, even with All-In-One Security's forced logout, and End shift signs out. Inside the Site PWA app, the app's own sign-in rule holds and End shift only releases the desk.
+- **The console in the Site PWA app** (#66, #74, #134, #136). The same console is a screen under More → Operator and fits the app on a desktop. Out of sight, it notifies the operator when a ticket reaches an empty queue, with the code and the service, never the name.
+- **Push notices for a ticket tied to an account** (#68, #86). With Site PWA, the person is told once when their turn is near and again when called, with the desk and never a name. The call notice is sent at once rather than through WP-Cron.
+
+#### Administration
+
+- **One WaitCast page in Free Form Certificate's look** (#92, #125, #129, #148). Every screen is a section of one page, grouped Operation, Service, Screens and Settings, and listed only to whoever may open it. It takes FFC's cards, menu and buttons, with its own dark mode that FFC's decides while active.
+- **Overview, Tickets and Reports** (#42, #84, #109). Overview shows each location's day and what needs a look. Tickets finds who was served on one of the last 30 days, by exact name. Reports shows the closed days per day and service, with weighted means and a CSV export.
+- **Locations, Devices and Content screens** (#36, #44, #46, #48, #115, #117, #121, #123, #146). They edit a location's hours, closed days, queues, services and desks, and list devices with their state, pairing and revoking them. They order a location's screen items and music, add items through one Add menu, edit track details and fold each item's rules under it.
+- **Settings** (#15, #52, #62, #64, #92, #106, #152). Tabs cover devices and issuing, panels (phrases, chime, the posts' default image) and the logo. An encryption key card shows whether the plugin's key is configured, suggests one made in the browser and lists the rotation steps.
+- **Roles and the operator console section** (#20, #127, #131). "WaitCast - Operator" calls tickets, and "WaitCast - Manager" also configures. Administrators hold every capability without a role. The Operator console section lists where operators open it, with Copy and a QR code, and how to set one up.
+- **Documentation** (#54, #131). WaitCast → Documentation opens with the setup steps, each read from the site and linked to its screen, and explains every screen, the console, privacy and the hooks.
+- **Privacy** (#104). WaitCast suggests its paragraphs for the privacy policy. Export and Erase Personal Data reach the tickets tied to an account: erasing removes the name and the link and keeps the day's totals.
+
+#### Foundation
+
+- **Skeleton, guard tests and CI** (#2, #90). An inline autoloader and the sibling plugins' guards (version, floors, licence, autoloader, suppressions, uninstall, translations). Gates: PHPUnit on PHP 8.3 and 8.4, on the WordPress floor and in reverse order, plus PHPStan, PHPCS, ESLint, Stylelint, Vitest and CodeQL.
+- **Updates from GitHub Releases** (#2). A tag builds the zip and publishes the release. WordPress offers it, checks its SHA-256 before installing, and "View details" shows its readme, in pt_BR where the administrator reads it.
+- **Deploy to testes** (#58). Every merge into `develop` reaches the testes site over SSH, leaving out what the release zip leaves out. A smoke check on the host then verifies the version, the device route and the schema.

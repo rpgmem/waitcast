@@ -1,0 +1,281 @@
+<?php
+/**
+ * The device page.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Devices;
+
+use WaitCast\Follow\Qr;
+use WaitCast\Panel\Voice;
+use WaitCast\Plugin;
+use WaitCast\Rest\DevicesController;
+use WaitCast\Settings;
+
+/**
+ * `/waitcast/device/`: the one address an issuer or a panel opens.
+ *
+ * It is a document of its own, without the theme: the page prints only its
+ * own stylesheet and scripts, so a theme or another plugin cannot restyle a
+ * kiosk nobody watches. Unpaired, it shows the pairing screen; paired, the
+ * script opens the app of the device's kind. The token lives in the browser,
+ * so the page itself is the same for every visitor, holds no data and is
+ * never cached, which keeps the script and the markup of one release.
+ *
+ * Site PWA is optional. When it lends its device library, the page asks for
+ * it, and the script keeps the screen on and enters fullscreen on the first
+ * tap; without it, the page works in a browser window.
+ */
+final class Page {
+
+	/**
+	 * The query variable the rewrite rule sets.
+	 */
+	public const QUERY_VAR = 'waitcast_device';
+
+	/**
+	 * The page's path under the site.
+	 */
+	public const PATH = 'waitcast/device';
+
+	/**
+	 * The revision of every rewrite rule the plugin adds: this page's and the
+	 * follow page's ({@see \WaitCast\Follow\Page}, added just before the flush
+	 * below). Bump it when one changes: an update from GitHub runs no
+	 * activation hook, and the stored revision falling behind is what flushes
+	 * them.
+	 */
+	public const REWRITE_REVISION = 2;
+
+	/**
+	 * The option holding the revision of the rules last flushed.
+	 */
+	public const REWRITE_OPTION = 'waitcast_rewrite_revision';
+
+	/**
+	 * Site PWA's device library contract version this page speaks.
+	 */
+	public const SITE_PWA_API = 1;
+
+	/**
+	 * Hook the rule on `init` (rules are added there, before WordPress parses
+	 * the request), the query variable, and the render on `template_redirect`
+	 * at priority 1, ahead of `redirect_canonical()` at 10, so the page is
+	 * never redirected to a theme URL.
+	 */
+	public static function register(): void {
+		add_action( 'init', array( self::class, 'rules' ) );
+		add_filter( 'query_vars', array( self::class, 'queryVars' ) );
+		add_action( 'template_redirect', array( self::class, 'render' ), 1 );
+	}
+
+	/**
+	 * Add the rewrite rule, and flush the rules once per revision.
+	 */
+	public static function rules(): void {
+		add_rewrite_rule( '^' . self::PATH . '/?$', 'index.php?' . self::QUERY_VAR . '=1', 'top' );
+		if ( (int) get_option( self::REWRITE_OPTION, 0 ) !== self::REWRITE_REVISION ) {
+			flush_rewrite_rules( false );
+			update_option( self::REWRITE_OPTION, self::REWRITE_REVISION, true );
+		}
+	}
+
+	/**
+	 * Declare the query variable.
+	 *
+	 * @param array<int, string> $vars Public query variables.
+	 * @return array<int, string>
+	 */
+	public static function queryVars( array $vars ): array {
+		$vars[] = self::QUERY_VAR;
+		return $vars;
+	}
+
+	/**
+	 * The page's address.
+	 */
+	public static function url(): string {
+		return home_url( '/' . self::PATH . '/' );
+	}
+
+	/**
+	 * Print the page and stop, when the request is for it.
+	 */
+	public static function render(): void {
+		if ( ! self::requested() ) {
+			return;
+		}
+		nocache_headers();
+		header( 'Content-Type: text/html; charset=' . get_option( 'blog_charset' ) );
+		header( 'X-Robots-Tag: noindex, nofollow' );
+		header( 'Referrer-Policy: no-referrer' );
+		echo self::document(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the template escapes every value it prints.
+		exit;
+	}
+
+	/**
+	 * Whether the current request is for the page.
+	 */
+	public static function requested(): bool {
+		return '1' === (string) get_query_var( self::QUERY_VAR );
+	}
+
+	/**
+	 * The page's markup: the template with this page's assets.
+	 */
+	public static function document(): string {
+		self::enqueue();
+		ob_start();
+		require Plugin::dir() . 'templates/device.php';
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Whether Site PWA lends a version of its device library this page speaks.
+	 */
+	public static function sitePwa(): bool {
+		return (int) apply_filters( 'site_pwa_device_api', 0 ) >= self::SITE_PWA_API; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's filter, which answers its contract version.
+	}
+
+	/**
+	 * Register and enqueue the page's stylesheet and script, and Site PWA's
+	 * library first when it is there.
+	 */
+	private static function enqueue(): void {
+		if ( self::sitePwa() ) {
+			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
+		}
+		wp_enqueue_style( 'waitcast-device', Plugin::asset( 'css/device.css' ), array(), Plugin::assetVersion( 'css/device.css' ) );
+		wp_enqueue_script( 'waitcast-device', Plugin::asset( 'js/device.js' ), array(), Plugin::assetVersion( 'js/device.js' ), true );
+		wp_localize_script(
+			'waitcast-device',
+			'waitcastDevice',
+			array(
+				'rest'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/' ) ),
+				'version'  => Plugin::VERSION,
+				'alphabet' => Pairing::ALPHABET,
+				'length'   => Pairing::CODE_LENGTH,
+				'strings'  => array(
+					'pairing'  => __( 'Pairing…', 'waitcast' ),
+					'failed'   => __( 'The site could not be reached. Check the connection and try again.', 'waitcast' ),
+					'short'    => __( 'Type the whole code.', 'waitcast' ),
+					'unpaired' => __( 'This device is no longer paired. Ask a manager for a new code.', 'waitcast' ),
+					'issuer'   => __( 'Ticket issuer', 'waitcast' ),
+					'panel'    => __( 'Panel', 'waitcast' ),
+				),
+			)
+		);
+		self::enqueueIssuer();
+		self::enqueuePanel();
+	}
+
+	/**
+	 * The panel app (#28). Like the issuer's, it loads on every device page
+	 * and starts only for a panel. The logo is the theme's custom logo, or
+	 * the site icon, or none, when the site's name stands in.
+	 */
+	private static function enqueuePanel(): void {
+		wp_enqueue_style( 'waitcast-panel', Plugin::asset( 'css/panel.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/panel.css' ) );
+		wp_enqueue_script( 'waitcast-panel', Plugin::asset( 'js/panel.js' ), array( 'waitcast-device' ), Plugin::assetVersion( 'js/panel.js' ), true );
+		wp_localize_script(
+			'waitcast-panel',
+			'waitcastPanel',
+			array(
+				'locale'   => str_replace( '_', '-', get_locale() ),
+				'timezone' => wp_timezone_string(),
+				'logo'     => esc_url_raw( self::logo() ),
+				'site'     => get_bloginfo( 'name' ),
+			)
+		);
+		// The content player (#34) takes the stage the panel hands over and
+		// reads the site's timezone from `waitcastPanel`; a post's card (#100)
+		// draws its code through the QR script.
+		Qr::register();
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// The voice (#30) follows the panel, whose `waitcast:call` it hears.
+		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+		wp_localize_script(
+			'waitcast-panel-voice',
+			'waitcastVoice',
+			array(
+				'phrases' => Voice::phrases(),
+				'chime'   => Voice::chime(),
+			)
+		);
+	}
+
+	/**
+	 * The address of the logo a panel and an issuer show: the one chosen on
+	 * WaitCast → Settings → General (#152), or the site's own.
+	 */
+	public static function logo(): string {
+		$chosen = Settings::logo();
+		$url    = $chosen > 0 ? wp_get_attachment_image_url( $chosen, 'medium' ) : false;
+		return is_string( $url ) && '' !== $url ? $url : self::siteLogo();
+	}
+
+	/**
+	 * The site's own logo: the theme's custom logo, or the site icon, or empty.
+	 */
+	public static function siteLogo(): string {
+		$custom = (int) get_theme_mod( 'custom_logo' );
+		$url    = $custom > 0 ? wp_get_attachment_image_url( $custom, 'medium' ) : false;
+		return is_string( $url ) && '' !== $url ? $url : get_site_icon_url( 256 );
+	}
+
+	/**
+	 * The issuer app. It loads on every device page, because which kind the
+	 * device is lives in the browser, and it starts only for an issuer.
+	 */
+	private static function enqueueIssuer(): void {
+		wp_enqueue_style( 'waitcast-issuer', Plugin::asset( 'css/issuer.css' ), array( 'waitcast-device' ), Plugin::assetVersion( 'css/issuer.css' ) );
+		// The follow QR (#40) on the ticket screen.
+		Qr::register();
+		wp_enqueue_script( 'waitcast-issuer', Plugin::asset( 'js/issuer.js' ), array( 'waitcast-device', Qr::HANDLE ), Plugin::assetVersion( 'js/issuer.js' ), true );
+		wp_localize_script(
+			'waitcast-issuer',
+			'waitcastIssuer',
+			array(
+				'locale'   => str_replace( '_', '-', get_locale() ),
+				'timezone' => wp_timezone_string(),
+				'logo'     => esc_url_raw( self::logo() ),
+				'site'     => get_bloginfo( 'name' ),
+				'strings'  => array(
+					/* translators: 1: the step's number, 2: the number of steps. */
+					'step'          => __( 'Step %1$d of %2$d', 'waitcast' ),
+					'general'       => __( 'General', 'waitcast' ),
+					'priority'      => __( 'Priority', 'waitcast' ),
+					'noWait'        => __( 'No wait now', 'waitcast' ),
+					/* translators: %d: minutes. */
+					'waitAbout'     => __( 'Estimated wait: about %d min', 'waitcast' ),
+					'aheadNone'     => __( 'You are next', 'waitcast' ),
+					'aheadOne'      => __( '1 person ahead of you', 'waitcast' ),
+					/* translators: %d: people ahead, two or more. */
+					'aheadMany'     => __( '%d people ahead of you', 'waitcast' ),
+					/* translators: %d: minutes. */
+					'estimate'      => __( 'estimated wait of about %d min', 'waitcast' ),
+					/* translators: %s: the day and time tickets are issued again. */
+					'closedAt'      => __( 'Tickets are issued again on %s.', 'waitcast' ),
+					'closedUnknown' => __( 'Tickets are not being issued now.', 'waitcast' ),
+					'noLocation'    => __( 'This issuer has no location. Ask a manager to set one.', 'waitcast' ),
+					'noServices'    => __( 'No service is taking tickets now.', 'waitcast' ),
+					'nameShort'     => __( 'Type your full name, with at least a first and a last name.', 'waitcast' ),
+					'issuing'       => __( 'Issuing…', 'waitcast' ),
+					'rate'          => __( 'Wait a moment before issuing another ticket.', 'waitcast' ),
+					'failed'        => __( 'The ticket could not be issued. Try again.', 'waitcast' ),
+					/* translators: %d: seconds. */
+					'returning'     => __( 'This screen returns to the start in %d s.', 'waitcast' ),
+					'reading'       => __( 'Reading the booking…', 'waitcast' ),
+					'readFailed'    => __( 'The booking could not be read. Try again.', 'waitcast' ),
+					'scanHint'      => __( 'Point the camera at the QR code on your booking.', 'waitcast' ),
+					'cameraFailed'  => __( 'The camera could not be opened. Hold the code to the reader.', 'waitcast' ),
+					/* translators: %s: the booked name, shortened. */
+					'bookingFor'    => __( 'Booking: %s', 'waitcast' ),
+				),
+			)
+		);
+	}
+}

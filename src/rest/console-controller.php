@@ -1,0 +1,303 @@
+<?php
+/**
+ * REST routes for the operator's console.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Rest;
+
+use WaitCast\Access\Roles;
+use WaitCast\Console\Session;
+use WaitCast\Console\Shift;
+use WaitCast\Console\State;
+use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Model\Services;
+use WaitCast\Queue\TicketService;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
+/**
+ * The routes a signed-in operator's console calls (#20).
+ *
+ * They go through WordPress's cookie authentication, which treats a request
+ * without the REST nonce as a visitor's, and every one requires
+ * {@see Roles::CALL}. An action acts only at the operator's own desk
+ * ({@see Shift}); a ticket action names the ticket, so a screen that is a
+ * moment behind cannot finish the next one by mistake. Every route answers
+ * the console's whole state ({@see State}), never cached.
+ */
+final class ConsoleController {
+
+	/**
+	 * Hook the routes on `rest_api_init`, where WordPress expects them;
+	 * default priority.
+	 */
+	public static function register(): void {
+		add_action( 'rest_api_init', array( self::class, 'routes' ) );
+	}
+
+	/**
+	 * Register the routes.
+	 */
+	public static function routes(): void {
+		$ticket = array(
+			'ticket' => array(
+				'type'     => 'integer',
+				'minimum'  => 1,
+				'required' => true,
+			),
+		);
+		$routes = array(
+			''         => array( WP_REST_Server::READABLE, 'state', array() ),
+			'/desk'    => array(
+				WP_REST_Server::CREATABLE,
+				'choose',
+				array(
+					'desk' => array(
+						'type'     => 'integer',
+						'minimum'  => 1,
+						'required' => true,
+					),
+					'app'  => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			),
+			'/pause'   => array( WP_REST_Server::CREATABLE, 'pause', array() ),
+			'/resume'  => array( WP_REST_Server::CREATABLE, 'resume', array() ),
+			'/release' => array( WP_REST_Server::CREATABLE, 'release', array() ),
+			'/call'    => array( WP_REST_Server::CREATABLE, 'call', array() ),
+			'/recall'  => array( WP_REST_Server::CREATABLE, 'recall', $ticket ),
+			'/finish'  => array( WP_REST_Server::CREATABLE, 'finish', $ticket ),
+			'/absent'  => array( WP_REST_Server::CREATABLE, 'absent', $ticket ),
+			'/forward' => array(
+				WP_REST_Server::CREATABLE,
+				'forward',
+				$ticket + array(
+					'service' => array(
+						'type'     => 'integer',
+						'minimum'  => 1,
+						'required' => true,
+					),
+				),
+			),
+			'/tickets' => array(
+				WP_REST_Server::CREATABLE,
+				'issue',
+				array(
+					'service' => array(
+						'type'     => 'integer',
+						'minimum'  => 1,
+						'required' => true,
+					),
+					'type'    => array(
+						'type'     => 'string',
+						'enum'     => array( TicketService::TYPE_GENERAL, TicketService::TYPE_PRIORITY ),
+						'required' => true,
+					),
+					'name'    => array(
+						'type'      => 'string',
+						'maxLength' => 200,
+						'default'   => '',
+					),
+				),
+			),
+		);
+		foreach ( $routes as $path => $route ) {
+			register_rest_route(
+				DevicesController::NAMESPACE,
+				'/console' . $path,
+				array(
+					'methods'             => $route[0],
+					'callback'            => array( self::class, $route[1] ),
+					'permission_callback' => array( self::class, 'canCall' ),
+					'args'                => $route[2],
+				)
+			);
+		}
+	}
+
+	/**
+	 * Whether the current user may work at a console.
+	 */
+	public static function canCall(): bool {
+		return current_user_can( Roles::CALL );
+	}
+
+	/**
+	 * The console's state.
+	 */
+	public static function state(): WP_REST_Response|WP_Error {
+		return self::answer();
+	}
+
+	/**
+	 * Choose the desk for the rest of the day. The sign-in lasts until the
+	 * end of the day too, unless the console runs in the installed app,
+	 * whose own rule keeps it (`app`, or a session the app opened).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function choose( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$user   = get_current_user_id();
+		$now    = time();
+		$chosen = Shift::choose( $user, (int) $request['desk'], $now );
+		if ( ! is_wp_error( $chosen ) && ! $request['app'] ) {
+			Session::keep( $user, $now );
+		}
+		return self::answer( $chosen );
+	}
+
+	/**
+	 * Close the desk for a break.
+	 */
+	public static function pause(): WP_REST_Response|WP_Error {
+		return self::answer( Shift::pause( get_current_user_id(), time() ) );
+	}
+
+	/**
+	 * Open the desk again.
+	 */
+	public static function resume(): WP_REST_Response|WP_Error {
+		return self::answer( Shift::resume( get_current_user_id(), time() ) );
+	}
+
+	/**
+	 * Leave the desk: the end of the shift.
+	 */
+	public static function release(): WP_REST_Response|WP_Error {
+		return self::answer( Shift::release( get_current_user_id(), time() ) );
+	}
+
+	/**
+	 * Call the next ticket. Nothing waiting is not an error: the state says so.
+	 */
+	public static function call(): WP_REST_Response|WP_Error {
+		$user = get_current_user_id();
+		$now  = time();
+		$desk = Shift::held( $user, $now );
+		if ( $desk instanceof WP_Error ) {
+			return $desk;
+		}
+		return self::answer( TicketService::callNext( (int) $desk['id'], $user, $now ) );
+	}
+
+	/**
+	 * Call the ticket being served again.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function recall( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::atDesk( static fn ( int $desk ) => TicketService::recall( (int) $request['ticket'], $desk ) );
+	}
+
+	/**
+	 * Finish the ticket being served.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function finish( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::atDesk( static fn ( int $desk ) => TicketService::finish( (int) $request['ticket'], $desk ) );
+	}
+
+	/**
+	 * Mark absent the ticket being served.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function absent( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::atDesk( static fn ( int $desk ) => TicketService::absent( (int) $request['ticket'], $desk ) );
+	}
+
+	/**
+	 * Send the ticket being served to another service.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function forward( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::atDesk( static fn ( int $desk ) => TicketService::forward( (int) $request['ticket'], $desk, (int) $request['service'] ) );
+	}
+
+	/**
+	 * Issue a ticket from the console, for whoever cannot use the issuer. It
+	 * must be a service of the operator's location; the name is optional.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function issue( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$now  = time();
+		$desk = Shift::held( get_current_user_id(), $now );
+		if ( $desk instanceof WP_Error ) {
+			return $desk;
+		}
+		$service = Services::find( (int) $request['service'] );
+		if ( null === $service || $service['location_id'] !== $desk['location_id'] ) {
+			return self::refused( new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ) ) );
+		}
+		$issued = TicketService::issue( (int) $service['id'], (string) $request['type'], (string) $request['name'], TicketService::SOURCE_CONSOLE, array(), $now );
+		if ( $issued instanceof WP_Error ) {
+			return self::refused( $issued );
+		}
+		return new WP_REST_Response(
+			State::forUser( get_current_user_id(), $now ) + array(
+				'issued' => array(
+					'code'   => $issued['ticket']['code'],
+					'follow' => FollowPage::url( $issued['token'] ),
+				),
+			),
+			201,
+			array( 'Cache-Control' => 'no-store' )
+		);
+	}
+
+	/**
+	 * Run a ticket action at the operator's desk.
+	 *
+	 * @param callable(int): (array<string, mixed>|WP_Error) $action The action, given the desk id.
+	 */
+	private static function atDesk( callable $action ): WP_REST_Response|WP_Error {
+		$desk = Shift::held( get_current_user_id(), time() );
+		if ( $desk instanceof WP_Error ) {
+			return $desk;
+		}
+		return self::answer( $action( (int) $desk['id'] ) );
+	}
+
+	/**
+	 * The state after an action, or the action's error.
+	 *
+	 * @param mixed $result What the action returned.
+	 */
+	private static function answer( mixed $result = null ): WP_REST_Response|WP_Error {
+		if ( $result instanceof WP_Error ) {
+			return self::refused( $result );
+		}
+		return new WP_REST_Response( State::forUser( get_current_user_id(), time() ), 200, array( 'Cache-Control' => 'no-store' ) );
+	}
+
+	/**
+	 * An error with a status: the one it carries, or 409, since a refused
+	 * action is the queue's state disagreeing with the screen's.
+	 *
+	 * @param WP_Error $error The error.
+	 */
+	private static function refused( WP_Error $error ): WP_Error {
+		$data = $error->get_error_data();
+		if ( ! is_array( $data ) || ! isset( $data['status'] ) ) {
+			$error->add_data( array_merge( is_array( $data ) ? $data : array(), array( 'status' => 409 ) ) );
+		}
+		return $error;
+	}
+}

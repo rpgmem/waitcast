@@ -1,0 +1,265 @@
+<?php
+/**
+ * The plugin's tables.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Database;
+
+/**
+ * Declares every table and applies them through `dbDelta()`.
+ *
+ * Times are of two kinds and never mixed: a moment (`issued_at`) is a Unix
+ * UTC timestamp in a `bigint`, and a commitment on the wall clock (opening
+ * hours, the day a ticket belongs to) is a `TIME` or a `DATE` read as written,
+ * in the site's timezone.
+ *
+ * The `CREATE TABLE` text follows what `dbDelta()` compares against: display
+ * widths written out (`bigint(20) unsigned`), two spaces after `PRIMARY KEY`,
+ * no space inside a key's column list. Written otherwise, every run would
+ * find a difference and alter the table again.
+ */
+final class Schema {
+
+	/**
+	 * Revision of the tables below. Bump it in the PR that changes one: an
+	 * install updated from GitHub runs no activation hook, so the migrator
+	 * applies the schema when the stored revision is behind this one.
+	 */
+	public const REVISION = 10;
+
+	public const LOCATIONS   = 'waitcast_locations';
+	public const HOURS       = 'waitcast_location_hours';
+	public const CLOSURES    = 'waitcast_closures';
+	public const QUEUES      = 'waitcast_queues';
+	public const SERVICES    = 'waitcast_services';
+	public const DESKS       = 'waitcast_desks';
+	public const DESK_QUEUES = 'waitcast_desk_queues';
+	public const SEQUENCES   = 'waitcast_sequences';
+	public const TICKETS     = 'waitcast_tickets';
+	public const DAILY_STATS = 'waitcast_daily_stats';
+	public const DEVICES     = 'waitcast_devices';
+	public const PAIRINGS    = 'waitcast_device_pairings';
+	public const CONTENT     = 'waitcast_content_items';
+	public const ALL         = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT );
+
+	/**
+	 * A table's name with the site's prefix.
+	 *
+	 * @param string $table One of the constants above.
+	 */
+	public static function table( string $table ): string {
+		global $wpdb;
+		return $wpdb->prefix . $table;
+	}
+
+	/**
+	 * Create or update every table. Safe to run again: `dbDelta()` only adds
+	 * what is missing.
+	 */
+	public static function install(): void {
+		global $wpdb;
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		dbDelta( self::sql( $wpdb->get_charset_collate() ) );
+	}
+
+	/**
+	 * The `CREATE TABLE` statements.
+	 *
+	 * @param string $collate The charset and collation clause.
+	 * @return list<string>
+	 */
+	public static function sql( string $collate ): array {
+		$t = array();
+		foreach ( self::ALL as $table ) {
+			$t[ $table ] = self::table( $table );
+		}
+
+		return array(
+			"CREATE TABLE {$t[self::LOCATIONS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+name varchar(100) NOT NULL DEFAULT '',
+active tinyint(1) NOT NULL DEFAULT 1,
+PRIMARY KEY  (id)
+) $collate;",
+			"CREATE TABLE {$t[self::HOURS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+weekday tinyint(1) unsigned NOT NULL,
+opens time NOT NULL,
+closes time NOT NULL,
+last_issue time NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY location_weekday (location_id,weekday)
+) $collate;",
+			"CREATE TABLE {$t[self::CLOSURES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+day date NOT NULL,
+label varchar(100) NOT NULL DEFAULT '',
+PRIMARY KEY  (id),
+UNIQUE KEY location_day (location_id,day)
+) $collate;",
+			"CREATE TABLE {$t[self::QUEUES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+name varchar(100) NOT NULL DEFAULT '',
+priority_order varchar(10) NOT NULL DEFAULT 'always',
+priority_ratio tinyint(3) unsigned NOT NULL DEFAULT 2,
+position smallint(5) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (id),
+KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::SERVICES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+queue_id bigint(20) unsigned NOT NULL,
+name varchar(100) NOT NULL DEFAULT '',
+prefix_general varchar(3) NOT NULL DEFAULT 'A',
+prefix_priority varchar(3) NOT NULL DEFAULT 'P',
+position smallint(5) unsigned NOT NULL DEFAULT 0,
+active tinyint(1) NOT NULL DEFAULT 1,
+booking_calendar varchar(61) NOT NULL DEFAULT '',
+PRIMARY KEY  (id),
+KEY location_id (location_id),
+KEY queue_id (queue_id)
+) $collate;",
+			"CREATE TABLE {$t[self::DESKS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+label varchar(50) NOT NULL DEFAULT '',
+serves varchar(10) NOT NULL DEFAULT 'all',
+service_id bigint(20) unsigned DEFAULT NULL,
+is_open tinyint(1) NOT NULL DEFAULT 0,
+opened_by bigint(20) unsigned DEFAULT NULL,
+opened_at bigint(20) unsigned DEFAULT NULL,
+position smallint(5) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (id),
+KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::DESK_QUEUES]} (
+desk_id bigint(20) unsigned NOT NULL,
+queue_id bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (desk_id,queue_id),
+KEY queue_id (queue_id)
+) $collate;",
+			"CREATE TABLE {$t[self::SEQUENCES]} (
+location_id bigint(20) unsigned NOT NULL,
+day date NOT NULL,
+last int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (location_id,day)
+) $collate;",
+			"CREATE TABLE {$t[self::TICKETS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+queue_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+day date NOT NULL,
+number int(10) unsigned NOT NULL,
+code varchar(10) NOT NULL DEFAULT '',
+type varchar(10) NOT NULL DEFAULT 'general',
+status varchar(12) NOT NULL DEFAULT 'issued',
+name_encrypted text NOT NULL,
+name_hash char(64) NOT NULL DEFAULT '',
+user_id bigint(20) unsigned DEFAULT NULL,
+source varchar(10) NOT NULL DEFAULT 'issuer',
+source_ref varchar(64) NOT NULL DEFAULT '',
+token_hash char(64) NOT NULL,
+desk_id bigint(20) unsigned DEFAULT NULL,
+called_by bigint(20) unsigned DEFAULT NULL,
+issued_at bigint(20) unsigned NOT NULL,
+called_at bigint(20) unsigned DEFAULT NULL,
+finished_at bigint(20) unsigned DEFAULT NULL,
+recalled_at bigint(20) unsigned DEFAULT NULL,
+forwarded_from bigint(20) unsigned DEFAULT NULL,
+forwarded tinyint(1) NOT NULL DEFAULT 0,
+near_sent tinyint(1) NOT NULL DEFAULT 0,
+changed_at bigint(20) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (id),
+UNIQUE KEY token_hash (token_hash),
+UNIQUE KEY location_day_number (location_id,day,number),
+KEY waiting (queue_id,status,forwarded,type,issued_at),
+KEY service_name (service_id,name_hash),
+KEY day (day),
+KEY board (location_id,day,changed_at)
+) $collate;",
+			"CREATE TABLE {$t[self::DAILY_STATS]} (
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+issued int(10) unsigned NOT NULL DEFAULT 0,
+served int(10) unsigned NOT NULL DEFAULT 0,
+absent int(10) unsigned NOT NULL DEFAULT 0,
+unattended int(10) unsigned NOT NULL DEFAULT 0,
+wait_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
+wait_count int(10) unsigned NOT NULL DEFAULT 0,
+service_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
+service_count int(10) unsigned NOT NULL DEFAULT 0,
+PRIMARY KEY  (day,location_id,service_id)
+) $collate;",
+			"CREATE TABLE {$t[self::DEVICES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL DEFAULT 'panel',
+label varchar(50) NOT NULL DEFAULT '',
+token_hash char(64) NOT NULL,
+next_token_hash char(64) DEFAULT NULL,
+previous_token_hash char(64) DEFAULT NULL,
+rotated_at bigint(20) unsigned NOT NULL,
+paired_by bigint(20) unsigned DEFAULT NULL,
+paired_at bigint(20) unsigned NOT NULL,
+revoked_at bigint(20) unsigned DEFAULT NULL,
+revoked_by bigint(20) unsigned DEFAULT NULL,
+last_seen_at bigint(20) unsigned DEFAULT NULL,
+health text DEFAULT NULL,
+settings text DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY token_hash (token_hash),
+KEY next_token_hash (next_token_hash),
+KEY previous_token_hash (previous_token_hash),
+KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::PAIRINGS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL DEFAULT 'panel',
+label varchar(50) NOT NULL DEFAULT '',
+code_hash char(64) NOT NULL,
+created_by bigint(20) unsigned DEFAULT NULL,
+created_at bigint(20) unsigned NOT NULL,
+expires_at bigint(20) unsigned NOT NULL,
+used_at bigint(20) unsigned DEFAULT NULL,
+device_id bigint(20) unsigned DEFAULT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY code_hash (code_hash),
+KEY location_id (location_id)
+) $collate;",
+			"CREATE TABLE {$t[self::CONTENT]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+location_id bigint(20) unsigned NOT NULL,
+kind varchar(10) NOT NULL DEFAULT 'image',
+attachment_id bigint(20) unsigned DEFAULT NULL,
+url varchar(500) NOT NULL DEFAULT '',
+position smallint(5) unsigned NOT NULL DEFAULT 0,
+duration smallint(5) unsigned DEFAULT NULL,
+reload int(10) unsigned NOT NULL DEFAULT 0,
+starts_on date DEFAULT NULL,
+ends_on date DEFAULT NULL,
+weekdays tinyint(3) unsigned NOT NULL DEFAULT 127,
+time_from time DEFAULT NULL,
+time_to time DEFAULT NULL,
+panels varchar(255) NOT NULL DEFAULT '',
+post_id bigint(20) unsigned DEFAULT NULL,
+post_count tinyint(3) unsigned NOT NULL DEFAULT 0,
+post_categories varchar(255) NOT NULL DEFAULT '',
+post_show tinyint(3) unsigned NOT NULL DEFAULT 1,
+card_image bigint(20) unsigned DEFAULT NULL,
+PRIMARY KEY  (id),
+KEY location_id (location_id)
+) $collate;",
+		);
+	}
+}

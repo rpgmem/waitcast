@@ -1,0 +1,262 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Console\Shift;
+use WaitCast\Console\State;
+use WaitCast\Database\Schema;
+use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Queue\Tickets;
+use WaitCast\Queue\TicketService;
+use WaitCast\Rest\ConsoleController;
+use WaitCast\Rest\DevicesController;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_UnitTestCase;
+
+/**
+ * The console's routes: who may call them, that every action stays at the
+ * operator's own desk, and what each answers.
+ *
+ * @covers \WaitCast\Rest\ConsoleController
+ * @covers \WaitCast\Console\Shift
+ * @covers \WaitCast\Console\State
+ */
+final class ConsoleRestTest extends WP_UnitTestCase {
+
+	private int $location;
+	private int $service;
+	private int $desk;
+	private int $operator;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		do_action( 'rest_api_init', rest_get_server() );
+		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$queue          = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Main' ) );
+		$this->service  = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $queue, 'name' => 'Enrolment' ) );
+		$this->desk     = (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Desk 1' ) );
+		$this->operator = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+	}
+
+	/**
+	 * Dispatch a request.
+	 *
+	 * @param string               $method Method.
+	 * @param string               $route  Route under `/console`.
+	 * @param array<string, mixed> $params Parameters.
+	 */
+	private function call( string $method, string $route, array $params = array() ): WP_REST_Response {
+		$request = new WP_REST_Request( $method, '/' . DevicesController::NAMESPACE . '/console' . $route );
+		foreach ( $params as $key => $value ) {
+			$request->set_param( $key, $value );
+		}
+		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * The error code of an answer.
+	 */
+	private function errorCode( WP_REST_Response $response ): string {
+		return (string) ( $response->get_data()['code'] ?? '' );
+	}
+
+	/**
+	 * A ticket waiting in the service.
+	 */
+	private function waiting( string $name = 'Maria Silva Oliveira' ): void {
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, $name, TicketService::SOURCE_ISSUER ) );
+	}
+
+	public function test_a_visitor_and_a_user_without_the_role_are_refused_everywhere(): void {
+		$editor = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$routes = array( array( 'GET', '' ), array( 'POST', '/desk' ), array( 'POST', '/pause' ), array( 'POST', '/resume' ), array( 'POST', '/release' ), array( 'POST', '/call' ), array( 'POST', '/recall' ), array( 'POST', '/finish' ), array( 'POST', '/absent' ), array( 'POST', '/forward' ), array( 'POST', '/tickets' ) );
+		foreach ( array( 0, $editor ) as $user ) {
+			wp_set_current_user( $user );
+			foreach ( $routes as $route ) {
+				self::assertContains( $this->call( $route[0], $route[1], array( 'desk' => 1, 'ticket' => 1, 'service' => 1, 'type' => 'general' ) )->get_status(), array( 401, 403 ), "{$route[0]} /console{$route[1]} for user {$user}" );
+			}
+		}
+	}
+
+	public function test_an_operator_chooses_a_desk_calls_recalls_and_finishes(): void {
+		global $wpdb;
+		wp_set_current_user( $this->operator );
+		$this->waiting();
+
+		$state = $this->call( 'GET', '' );
+		self::assertSame( 200, $state->get_status() );
+		self::assertSame( 'no-store', $state->get_headers()['Cache-Control'] ?? '' );
+		self::assertNull( $state->get_data()['desk'] );
+
+		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/call' ) ) );
+		self::assertSame( 409, $this->call( 'POST', '/call' )->get_status() );
+
+		$chosen = $this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		self::assertSame( 200, $chosen->get_status() );
+		self::assertSame( $this->desk, $chosen->get_data()['desk']['id'] );
+		self::assertSame( array( 'total' => 1, 'priority' => 0 ), $chosen->get_data()['waiting'] );
+
+		$called = $this->call( 'POST', '/call' )->get_data();
+		$ticket = (int) $called['serving']['id'];
+		self::assertSame( 'Maria S. O.', $called['serving']['name'] );
+		self::assertSame( 0, $called['waiting']['total'] );
+
+		self::assertSame( 'waitcast_recall_soon', $this->errorCode( $this->call( 'POST', '/recall', array( 'ticket' => $ticket ) ) ) );
+		$wpdb->update( Schema::table( Schema::TICKETS ), array( 'called_at' => time() - 60 ), array( 'id' => $ticket ) );
+		$recalled = $this->call( 'POST', '/recall', array( 'ticket' => $ticket ) );
+		self::assertSame( 200, $recalled->get_status() );
+		self::assertNotNull( $recalled->get_data()['serving']['recalled_at'] );
+
+		$finished = $this->call( 'POST', '/finish', array( 'ticket' => $ticket ) );
+		self::assertSame( 200, $finished->get_status() );
+		self::assertNull( $finished->get_data()['serving'] );
+		self::assertSame( TicketService::STATUS_FINISHED, Tickets::find( $ticket )['status'] ?? null );
+
+		self::assertSame( 200, $this->call( 'POST', '/call' )->get_status(), 'Nothing waiting is not an error.' );
+	}
+
+	public function test_absent_and_forward_act_on_the_ticket_being_served(): void {
+		wp_set_current_user( $this->operator );
+		$this->waiting( 'Ana Souza' );
+		$this->waiting( 'Bia Lima' );
+		$other = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => (int) Services::find( $this->service )['queue_id'], 'name' => 'Records', 'prefix_general' => 'R' ) );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+
+		$first = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		self::assertSame( 200, $this->call( 'POST', '/absent', array( 'ticket' => $first ) )->get_status() );
+		self::assertSame( TicketService::STATUS_ABSENT, Tickets::find( $first )['status'] ?? null );
+		self::assertSame( 'waitcast_not_served', $this->errorCode( $this->call( 'POST', '/finish', array( 'ticket' => $first ) ) ), 'A ticket already closed is not served.' );
+
+		$second    = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		self::assertSame( 'waitcast_unavailable', $this->errorCode( $this->call( 'POST', '/forward', array( 'ticket' => $second, 'service' => 999999 ) ) ) );
+		$forwarded = $this->call( 'POST', '/forward', array( 'ticket' => $second, 'service' => $other ) );
+		self::assertSame( 200, $forwarded->get_status() );
+		self::assertSame( $other, Tickets::find( $second )['service_id'] ?? null );
+	}
+
+	public function test_an_operator_cannot_act_on_another_desks_ticket(): void {
+		$colleague = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+		$desk2     = (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Desk 2' ) );
+		$this->waiting();
+		Shift::choose( $colleague, $desk2, time() );
+		$ticket = TicketService::callNext( $desk2, $colleague );
+		self::assertIsArray( $ticket );
+
+		wp_set_current_user( $this->operator );
+		self::assertSame( 'waitcast_desk_taken', $this->errorCode( $this->call( 'POST', '/desk', array( 'desk' => $desk2 ) ) ) );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		foreach ( array( '/finish', '/absent', '/recall' ) as $route ) {
+			self::assertSame( 'waitcast_not_served', $this->errorCode( $this->call( 'POST', $route, array( 'ticket' => $ticket['id'] ) ) ), $route );
+		}
+		self::assertSame( TicketService::STATUS_CALLED, Tickets::find( $ticket['id'] )['status'] ?? null );
+	}
+
+	public function test_pause_resume_and_release(): void {
+		wp_set_current_user( $this->operator );
+		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/pause' ) ) );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		self::assertFalse( $this->call( 'POST', '/pause' )->get_data()['desk']['open'] );
+		$this->waiting();
+		self::assertSame( 'waitcast_desk_closed', $this->errorCode( $this->call( 'POST', '/call' ) ), 'A paused desk calls nothing.' );
+		self::assertTrue( $this->call( 'POST', '/resume' )->get_data()['desk']['open'] );
+		$released = $this->call( 'POST', '/release' );
+		self::assertSame( 200, $released->get_status() );
+		self::assertNull( $released->get_data()['desk'] );
+	}
+
+	public function test_the_console_issues_a_ticket_of_its_own_location_with_an_optional_name(): void {
+		wp_set_current_user( $this->operator );
+		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority' ) ) ) );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+
+		$issued = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority' ) );
+		self::assertSame( 201, $issued->get_status() );
+		self::assertSame( 'P001', $issued->get_data()['issued']['code'] );
+		self::assertSame( 1, $issued->get_data()['waiting']['priority'] );
+
+		$elsewhere = (int) Locations::insert( array( 'name' => 'Annex' ) );
+		$queue     = (int) Queues::insert( array( 'location_id' => $elsewhere, 'name' => 'Main' ) );
+		$foreign   = (int) Services::insert( array( 'location_id' => $elsewhere, 'queue_id' => $queue, 'name' => 'Other' ) );
+		$refused   = $this->call( 'POST', '/tickets', array( 'service' => $foreign, 'type' => 'general' ) );
+		self::assertSame( 409, $refused->get_status() );
+		self::assertSame( 'waitcast_unavailable', $this->errorCode( $refused ) );
+
+		$named = array( 'service' => $this->service, 'type' => 'general', 'name' => 'Ana Souza' );
+		self::assertSame( 201, $this->call( 'POST', '/tickets', $named )->get_status() );
+		self::assertSame( 'waitcast_duplicate', $this->errorCode( $this->call( 'POST', '/tickets', $named ) ), 'The issuer\'s rule on names holds at the console too.' );
+	}
+
+	public function test_the_rule_says_how_the_desks_queues_order_priority(): void {
+		$first  = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'A', 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 3 ) );
+		$second = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'B', 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 3 ) );
+		$third  = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'C' ) );
+
+		self::assertSame( array( 'order' => Queues::ORDER_RATIO, 'ratio' => 3 ), State::rule( array( $first, $second ) ), 'Queues that agree give their rule.' );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array( $third ) ) );
+		self::assertSame( array( 'order' => 'mixed', 'ratio' => 0 ), State::rule( array( $first, $third ) ) );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array() ), 'No queue reads as the default.' );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array( 999999 ) ), 'A queue gone reads as no queue.' );
+	}
+
+	public function test_the_state_shows_the_next_ticket_the_queue_the_last_one_and_the_day(): void {
+		global $wpdb;
+		wp_set_current_user( $this->operator );
+		$general = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Silva Oliveira', TicketService::SOURCE_ISSUER );
+		$this->waiting( 'João Pedro dos Santos' );
+		$priority = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, '', TicketService::SOURCE_CONSOLE );
+		self::assertIsArray( $general );
+		self::assertIsArray( $priority );
+		$first_general = $general['ticket']['code'];
+
+		$chosen = $this->call( 'POST', '/desk', array( 'desk' => $this->desk ) )->get_data();
+		self::assertSame( $priority['ticket']['code'], $chosen['next']['code'], 'The desk serves priority first by default.' );
+		self::assertTrue( $chosen['next']['priority'] );
+		self::assertCount( 3, $chosen['queue'] );
+		self::assertSame( array( 'total' => 3, 'priority' => 1 ), $chosen['waiting'] );
+		self::assertNull( $chosen['last'] );
+		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
+		self::assertSame( 1, $chosen['open_desks'] );
+		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), $chosen['rule'] );
+		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $chosen['services'] );
+		foreach ( $chosen['queue'] as $ticket ) {
+			self::assertStringNotContainsString( 'Silva', $ticket['name'], 'The queue carries abbreviated names only.' );
+		}
+
+		$first = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		$wpdb->update(
+			Schema::table( Schema::TICKETS ),
+			array(
+				'issued_at' => time() - 600,
+				'called_at' => time() - 300,
+			),
+			array( 'id' => $first )
+		);
+		$after = $this->call( 'POST', '/finish', array( 'ticket' => $first ) )->get_data();
+		self::assertSame( $priority['ticket']['code'], $after['last']['code'] );
+		self::assertFalse( $after['last']['absent'] );
+		self::assertSame( 1, $after['figures']['finished'] );
+		self::assertGreaterThanOrEqual( 300, $after['figures']['wait_mean'] );
+		self::assertNotNull( $after['figures']['service_mean'] );
+		self::assertCount( 2, $after['queue'] );
+		self::assertSame( $first_general, $after['next']['code'] );
+
+		$second = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		$absent = $this->call( 'POST', '/absent', array( 'ticket' => $second ) )->get_data();
+		self::assertSame( $first_general, $absent['last']['code'] );
+		self::assertTrue( $absent['last']['absent'] );
+		self::assertSame( 1, $absent['figures']['absent'] );
+	}
+
+	public function test_the_hooks_are_registered(): void {
+		ConsoleController::register();
+		self::assertSame( 10, has_action( 'rest_api_init', array( ConsoleController::class, 'routes' ) ) );
+	}
+}

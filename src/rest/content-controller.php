@@ -1,0 +1,456 @@
+<?php
+/**
+ * REST routes for a location's content.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Rest;
+
+use WaitCast\Access\Roles;
+use WaitCast\Content\Capture;
+use WaitCast\Content\Frame;
+use WaitCast\Content\Media;
+use WaitCast\Content\PagePreview;
+use WaitCast\Content\Schedule;
+use WaitCast\Model\ContentItems;
+use WaitCast\Model\Devices;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
+/**
+ * A manager adds, changes, orders and removes what a location's panels play
+ * (`waitcast/v1/content`, behind {@see Roles::MANAGE_CONTENT} and the REST
+ * nonce of a signed-in session), and a paired panel asks what to download and
+ * play today (`waitcast/v1/panel/content`, behind its token), answered with an
+ * `ETag` of the manifest itself and a 304 while it stays the same (#32).
+ *
+ * @phpstan-import-type Item from ContentItems
+ */
+final class ContentController {
+
+	public const CAP = Roles::MANAGE_CONTENT;
+
+	/**
+	 * The fields a manager may write; the location is fixed on create.
+	 */
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_categories', 'post_show', 'card_image' );
+
+	/**
+	 * Hook the routes on `rest_api_init`, where WordPress expects them;
+	 * default priority.
+	 */
+	public static function register(): void {
+		add_action( 'rest_api_init', array( self::class, 'routes' ) );
+	}
+
+	/**
+	 * Register the routes.
+	 */
+	public static function routes(): void {
+		$location = array(
+			'type'     => 'integer',
+			'minimum'  => 1,
+			'required' => true,
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( self::class, 'index' ),
+					'permission_callback' => array( self::class, 'canManage' ),
+					'args'                => array( 'location_id' => $location ),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( self::class, 'create' ),
+					'permission_callback' => array( self::class, 'canManage' ),
+					'args'                => array( 'location_id' => $location ),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/order',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'order' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'location_id' => $location,
+					'ids'         => array(
+						'type'     => 'array',
+						'items'    => array( 'type' => 'integer' ),
+						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/capture',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'capture' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'page'     => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'replaces' => array(
+						'type'    => 'integer',
+						'default' => 0,
+						'minimum' => 0,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/(?P<id>\d+)',
+			array(
+				array(
+					'methods'             => WP_REST_Server::EDITABLE,
+					'callback'            => array( self::class, 'change' ),
+					'permission_callback' => array( self::class, 'canManage' ),
+				),
+				array(
+					'methods'             => WP_REST_Server::DELETABLE,
+					'callback'            => array( self::class, 'remove' ),
+					'permission_callback' => array( self::class, 'canManage' ),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/panel/content',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'manifest' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+			)
+		);
+	}
+
+	/**
+	 * Whether the current user may manage content.
+	 */
+	public static function canManage(): bool {
+		return current_user_can( self::CAP );
+	}
+
+	/**
+	 * A location's items in play order, with what each file is, and the
+	 * bytes a panel that plays them all would keep.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function index( WP_REST_Request $request ): WP_REST_Response {
+		$items = array_map( array( self::class, 'describe' ), ContentItems::forLocation( (int) $request['location_id'] ) );
+		$bytes = array_sum( array_column( $items, 'bytes' ) );
+		return DevicesController::private(
+			array(
+				'items'      => $items,
+				'bytes'      => $bytes,
+				'limit'      => Schedule::LIMIT_BYTES,
+				'over_limit' => $bytes > Schedule::LIMIT_BYTES,
+			)
+		);
+	}
+
+	/**
+	 * Add an item at the end of a location's list.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function create( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$location = (int) $request['location_id'];
+		$data     = self::fields( $request );
+		$last     = ContentItems::forLocation( $location );
+		$data     = array_merge(
+			$data,
+			array(
+				'location_id' => $location,
+				'position'    => array() === $last ? 0 : min( 65535, $last[ count( $last ) - 1 ]['position'] + 1 ),
+			)
+		);
+		$id       = ContentItems::insert( $data );
+		if ( $id instanceof WP_Error ) {
+			return DevicesController::badRequest( $id );
+		}
+		return DevicesController::private( self::framing( self::describe( (array) ContentItems::find( $id ) ) ), 201 );
+	}
+
+	/**
+	 * Change an item.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function change( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$id   = (int) $request['id'];
+		$item = ContentItems::find( $id );
+		if ( null === $item ) {
+			return self::missing();
+		}
+		$track = self::trackFields( $request, $item );
+		if ( $track instanceof WP_Error ) {
+			return $track;
+		}
+		$done = ContentItems::update( $id, self::fields( $request ) );
+		if ( $done instanceof WP_Error ) {
+			return DevicesController::badRequest( $done );
+		}
+		if ( null !== $track ) {
+			$saved = Media::saveTrack( (int) $item['attachment_id'], $track );
+			if ( $saved instanceof WP_Error ) {
+				return DevicesController::badRequest( $saved );
+			}
+		}
+		return DevicesController::private( self::framing( self::describe( (array) ContentItems::find( $id ) ) ) );
+	}
+
+	/**
+	 * A music item's corrected name, artist and album, when the request
+	 * carries `track_title` (#121): null when it does not; an error when
+	 * the item is not music, or the manager may not edit the file, since
+	 * the change is the Media Library's and shows wherever the file is used.
+	 * Checked before anything is saved, so a refused name saves nothing.
+	 *
+	 * @param WP_REST_Request      $request The request.
+	 * @param array<string, mixed> $item    The item.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 * @return array{title: string, artist: string, album: string}|WP_Error|null
+	 */
+	private static function trackFields( WP_REST_Request $request, array $item ): array|WP_Error|null {
+		if ( ! $request->has_param( 'track_title' ) ) {
+			return null;
+		}
+		if ( ContentItems::KIND_MUSIC !== $item['kind'] ) {
+			return DevicesController::badRequest( new WP_Error( 'waitcast_invalid', __( 'Only a piece of music has a track name, artist and album.', 'waitcast' ), array( 'column' => 'track_title' ) ) );
+		}
+		if ( ! current_user_can( 'edit_post', (int) $item['attachment_id'] ) ) {
+			return new WP_Error( 'waitcast_forbidden', __( 'You may not edit this file in the Media Library.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		$text  = static fn( string $key ): string => is_scalar( $request[ $key ] ) ? (string) $request[ $key ] : '';
+		$clean = Media::cleanTrack( $text( 'track_title' ), $text( 'track_artist' ), $text( 'track_album' ) );
+		return $clean instanceof WP_Error ? DevicesController::badRequest( $clean ) : $clean;
+	}
+
+	/**
+	 * A saved item with `framing`: `refused` when a page of another site
+	 * refuses a panel's frame, `refused_here` when this site still does, which
+	 * only a header from the web server or a CDN can cause (#94), `embedded`
+	 * when a refusing page has an embeddable version panels frame instead
+	 * (#150); empty otherwise. A refusal without one makes panels play the
+	 * page's card (#52). The
+	 * page is asked again on every save, never for the list, because it costs
+	 * a request; an item that is not a page loses its preview.
+	 *
+	 * @param array<string, mixed> $item The item as described.
+	 * @return array<string, mixed>
+	 */
+	private static function framing( array $item ): array {
+		if ( ContentItems::KIND_PAGE !== ( $item['kind'] ?? '' ) ) {
+			PagePreview::forget( (int) $item['id'] );
+			return $item + array( 'framing' => '' );
+		}
+		$preview = PagePreview::refresh( (int) $item['id'], (string) $item['url'] );
+		$framing = '';
+		if ( true === $preview['refused'] ) {
+			$framing = '' !== $preview['embed'] ? 'embedded' : ( Frame::sameSite( (string) $item['url'] ) ? 'refused_here' : 'refused' );
+		}
+		return array_merge(
+			$item,
+			array(
+				'framing' => $framing,
+				'card'    => true === $preview['refused'] && '' === $preview['embed'],
+				'embed'   => true === $preview['refused'] && '' !== $preview['embed'],
+			)
+		);
+	}
+
+	/**
+	 * Keep a picture the manager's browser captured of a page (#154): the
+	 * request's body is the image, its `Content-Type` the image's type, and
+	 * `page` the page's address, which names it. Answers the attachment and
+	 * its preview address, for the item's card picture.
+	 *
+	 * `replaces` names the capture the form showed before this one, not yet
+	 * saved: once the new one is kept, the old one is let go if this manager
+	 * made it and nothing shows it ({@see Capture::release()}), so capturing
+	 * again does not leave the earlier tries in the Media Library.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function capture( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$id = Capture::save( (string) $request->get_body(), (string) $request->get_header( 'content_type' ), (string) $request['page'] );
+		if ( $id instanceof WP_Error ) {
+			return $id;
+		}
+		$replaces = (int) $request['replaces'];
+		if ( $replaces > 0 && get_current_user_id() === (int) get_post_field( 'post_author', $replaces ) ) {
+			Capture::release( $replaces );
+		}
+		return DevicesController::private(
+			array(
+				'id'  => $id,
+				'url' => (string) wp_get_attachment_image_url( $id, 'medium' ),
+			),
+			201
+		);
+	}
+
+	/**
+	 * Remove an item. Its file stays in the Media Library; a capture its card
+	 * showed is let go ({@see ContentItems::delete()}).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function remove( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$id = (int) $request['id'];
+		if ( null === ContentItems::find( $id ) ) {
+			return self::missing();
+		}
+		ContentItems::delete( $id );
+		PagePreview::forget( $id );
+		return DevicesController::private( null, 204 );
+	}
+
+	/**
+	 * Put a location's items in the order given.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function order( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$location = (int) $request['location_id'];
+		$ids      = array_values( array_map( 'intval', (array) $request['ids'] ) );
+		$done     = ContentItems::reorder( $location, $ids );
+		if ( $done instanceof WP_Error ) {
+			return DevicesController::badRequest( $done );
+		}
+		return DevicesController::private( array_column( ContentItems::forLocation( $location ), 'id' ) );
+	}
+
+	/**
+	 * A panel's manifest for today, or 304 when it did not change.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function manifest( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = DevicesController::device( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		if ( Devices::KIND_PANEL !== $auth['device']['kind'] ) {
+			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		$manifest = Schedule::manifest( $auth['device'], (string) wp_date( 'Y-m-d' ) );
+		$etag     = '"' . substr( md5( (string) wp_json_encode( $manifest ) ), 0, 16 ) . '"';
+		$sent     = trim( (string) $request->get_header( 'if_none_match' ) );
+
+		$response = $sent === $etag ? new WP_REST_Response( null, 304 ) : new WP_REST_Response( $manifest, 200 );
+		$response->header( 'ETag', $etag );
+		$response->header( 'Cache-Control', 'no-store' );
+		return DevicesController::withNext( $response, $auth['next'] );
+	}
+
+	/**
+	 * An item as the manager's list shows it: its row, the file's title,
+	 * type and size, and how long it plays.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @return array<string, mixed>
+	 */
+	private static function describe( array $item ): array {
+		$preview    = ContentItems::KIND_PAGE === $item['kind'] ? PagePreview::get( (int) $item['id'], (string) $item['url'] ) : null;
+		$shown      = null === $preview || true !== $preview['refused'] ? '' : ( '' === $preview['embed'] ? 'card' : 'embed' );
+		$attachment = null === $item['attachment_id'] ? 0 : (int) $item['attachment_id'];
+		if ( ContentItems::KIND_MUSIC === $item['kind'] && $attachment > 0 ) {
+			$track = Media::track( $attachment );
+			$item += array(
+				'track_title'  => $track['title'],
+				'track_artist' => $track['artist'],
+				'track_album'  => $track['album'],
+			);
+		}
+		return $item + array(
+			'title'          => ContentItems::KIND_POST === $item['kind'] ? self::postsTitle( $item ) : ( $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'] ),
+			'mime'           => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
+			'bytes'          => $attachment > 0 ? Media::bytes( $attachment ) : 0,
+			'seconds'        => Media::seconds( $item ),
+			// Whether panels play the page's card (#52) or its embeddable
+			// version (#150) in its place.
+			'card'           => 'card' === $shown,
+			'embed'          => 'embed' === $shown,
+			// The card's own picture, previewed on the rules form (#154).
+			'card_image_url' => null === $item['card_image'] ? '' : (string) wp_get_attachment_image_url( (int) $item['card_image'], 'medium' ),
+		);
+	}
+
+	/**
+	 * What the manager's list calls a posts item: its post's title, or the
+	 * latest posts it plays (#100).
+	 *
+	 * @param array<string, mixed> $item The item.
+	 */
+	private static function postsTitle( array $item ): string {
+		if ( null !== $item['post_id'] ) {
+			return html_entity_decode( get_the_title( (int) $item['post_id'] ), ENT_QUOTES, 'UTF-8' );
+		}
+		$count = (int) $item['post_count'];
+		/* translators: %d: how many of the latest posts play. */
+		return sprintf( _n( 'The latest %d post', 'The latest %d posts', $count, 'waitcast' ), $count );
+	}
+
+	/**
+	 * The writable fields a request carries, empty strings for the optional
+	 * rules read as "no rule".
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 * @return array<string, mixed>
+	 */
+	private static function fields( WP_REST_Request $request ): array {
+		$params = $request->get_params();
+		$data   = array();
+		foreach ( self::FIELDS as $field ) {
+			if ( ! array_key_exists( $field, $params ) ) {
+				continue;
+			}
+			$value = $params[ $field ];
+			if ( ( '' === $value || 0 === $value || '0' === $value ) && 'card_image' === $field ) {
+				$value = null;
+			}
+			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to', 'post_id' ), true ) ) {
+				$value = null;
+			}
+			if ( in_array( $field, array( 'panels', 'post_categories' ), true ) && is_array( $value ) ) {
+				$value = implode( ',', array_map( 'strval', $value ) );
+			}
+			$data[ $field ] = $value;
+		}
+		return $data;
+	}
+
+	/**
+	 * The error for an item that does not exist.
+	 */
+	private static function missing(): WP_Error {
+		return new WP_Error( 'waitcast_not_found', __( 'The record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
+	}
+}

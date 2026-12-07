@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Admin\Menu;
+use WaitCast\Admin\ReportsPage;
+use WaitCast\Database\Schema;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Reports\Report;
+use WP_UnitTestCase;
+
+/**
+ * WaitCast → Reports (#42): the filter, the sums and weighted means of each
+ * grouping, the CSV, and who reaches either.
+ *
+ * @covers \WaitCast\Reports\Report
+ * @covers \WaitCast\Admin\ReportsPage
+ */
+final class ReportsTest extends WP_UnitTestCase {
+
+	private int $location;
+	private int $enrolment;
+	private int $records;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		update_option( 'date_format', 'Y-m-d' );
+		$this->location  = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$queue           = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Main',
+			)
+		);
+		$this->enrolment = (int) Services::insert(
+			array(
+				'location_id' => $this->location,
+				'queue_id'    => $queue,
+				'name'        => 'Enrolment',
+			)
+		);
+		$this->records   = (int) Services::insert(
+			array(
+				'location_id'    => $this->location,
+				'queue_id'       => $queue,
+				'name'           => 'Records',
+				'prefix_general' => 'B',
+			)
+		);
+	}
+
+	/**
+	 * Write one consolidated row, as the daily job would.
+	 *
+	 * @param string             $day     The day.
+	 * @param int                $service The service.
+	 * @param array<string, int> $figures The columns that differ from zero.
+	 * @param int|null           $location The location, this test's by default.
+	 */
+	private function stat( string $day, int $service, array $figures, ?int $location = null ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- a fixture row in the plugin's own table.
+		$wpdb->insert(
+			Schema::table( Schema::DAILY_STATS ),
+			$figures + array(
+				'day'         => $day,
+				'location_id' => $location ?? $this->location,
+				'service_id'  => $service,
+			)
+		);
+	}
+
+	/**
+	 * A filter for a fixed period.
+	 *
+	 * @param array<string, mixed> $input What the request adds.
+	 * @return array{from: string, to: string, location: int, service: int, group: string}
+	 */
+	private function filter( array $input = array() ): array {
+		return Report::filter( $input + array( 'from' => '2026-11-01', 'to' => '2026-11-30' ), time() );
+	}
+
+	private function fixtures(): void {
+		$this->stat( '2026-11-02', $this->enrolment, array( 'issued' => 3, 'served' => 2, 'absent' => 1, 'wait_seconds' => 600, 'wait_count' => 2, 'service_seconds' => 300, 'service_count' => 2 ) );
+		$this->stat( '2026-11-02', $this->records, array( 'issued' => 2, 'served' => 1, 'unattended' => 1, 'wait_seconds' => 60, 'wait_count' => 1, 'service_seconds' => 90, 'service_count' => 1 ) );
+		$this->stat( '2026-11-03', $this->enrolment, array( 'issued' => 1, 'served' => 1, 'wait_seconds' => 120, 'wait_count' => 1, 'service_seconds' => 60, 'service_count' => 1 ) );
+		$this->stat( '2026-10-31', $this->enrolment, array( 'issued' => 50, 'served' => 50 ) );
+	}
+
+	public function test_the_filter_defaults_to_the_thirty_days_ending_yesterday_in_the_sites_timezone(): void {
+		// 02:00 UTC on 6 December is still 5 December in São Paulo.
+		$now    = (int) gmmktime( 2, 0, 0, 12, 6, 2026 );
+		$filter = Report::filter( array(), $now );
+		self::assertSame( '2026-12-04', $filter['to'] );
+		self::assertSame( '2026-11-05', $filter['from'] );
+		self::assertSame( 0, $filter['location'] );
+		self::assertSame( 0, $filter['service'] );
+		self::assertSame( Report::GROUP_DAY, $filter['group'] );
+	}
+
+	public function test_the_filter_checks_every_value_it_is_given(): void {
+		$now = (int) gmmktime( 15, 0, 0, 12, 6, 2026 );
+
+		$swapped = Report::filter( array( 'from' => '2026-11-30', 'to' => '2026-11-01' ), $now );
+		self::assertSame( array( '2026-11-01', '2026-11-30' ), array( $swapped['from'], $swapped['to'] ), 'A period given backwards is put in order.' );
+
+		$long = Report::filter( array( 'from' => '2020-01-01', 'to' => '2026-11-30' ), $now );
+		self::assertSame( '2025-11-30', $long['from'], 'A period is cut to 366 days from its end.' );
+
+		$bad = Report::filter( array( 'from' => '2026-02-30', 'to' => "2026-11-30' OR 1=1", 'group' => 'location', 'location' => '-3', 'service' => array( 1 ) ), $now );
+		self::assertSame( '2026-12-05', $bad['to'], 'A date that is not a real Y-m-d takes its default.' );
+		self::assertSame( '2026-11-06', $bad['from'] );
+		self::assertSame( Report::GROUP_DAY, $bad['group'] );
+		self::assertSame( 0, $bad['location'] );
+		self::assertSame( 0, $bad['service'] );
+
+		$ids = Report::filter( array( 'location' => '7', 'service' => 9, 'group' => Report::GROUP_BOTH ), $now );
+		self::assertSame( array( 7, 9, Report::GROUP_BOTH ), array( $ids['location'], $ids['service'], $ids['group'] ) );
+	}
+
+	public function test_by_day_sums_the_services_and_weighs_each_ticket_alike(): void {
+		$this->fixtures();
+		$rows = Report::rows( $this->filter() );
+		self::assertSame( array( '2026-11-02', '2026-11-03' ), array_column( $rows, 'day' ), 'Only days inside the period, in order.' );
+		self::assertSame( 'Reception', $rows[0]['location'] );
+		self::assertSame( 0, $rows[0]['service_id'] );
+		self::assertSame( '', $rows[0]['service'] );
+		self::assertSame( array( 5, 3, 1, 1 ), array( $rows[0]['issued'], $rows[0]['served'], $rows[0]['absent'], $rows[0]['unattended'] ) );
+		self::assertSame( 220, $rows[0]['wait'], '(600 + 60) / 3, not the mean of 300 and 60.' );
+		self::assertSame( 130, $rows[0]['service_time'], '(300 + 90) / 3.' );
+	}
+
+	public function test_by_service_sums_the_days_and_by_both_keeps_each_row(): void {
+		$this->fixtures();
+		$rows = Report::rows( $this->filter( array( 'group' => Report::GROUP_SERVICE ) ) );
+		self::assertSame( array( $this->enrolment, $this->records ), array_column( $rows, 'service_id' ) );
+		self::assertSame( array( '', '' ), array_column( $rows, 'day' ) );
+		self::assertSame( array( 'Enrolment', 'Records' ), array_column( $rows, 'service' ) );
+		self::assertSame( 4, $rows[0]['issued'] );
+		self::assertSame( 240, $rows[0]['wait'], '(600 + 120) / 3.' );
+
+		$both = Report::rows( $this->filter( array( 'group' => Report::GROUP_BOTH ) ) );
+		self::assertCount( 3, $both );
+		self::assertSame( array( '2026-11-02', $this->enrolment, 300 ), array( $both[0]['day'], $both[0]['service_id'], $both[0]['wait'] ) );
+	}
+
+	public function test_a_location_and_a_service_narrow_the_rows(): void {
+		$this->fixtures();
+		$other = (int) Locations::insert( array( 'name' => 'Library' ) );
+		$this->stat( '2026-11-02', $this->enrolment, array( 'issued' => 9 ), $other );
+
+		self::assertSame( 15, Report::totals( $this->filter() )['issued'], 'Every location by default.' );
+		self::assertSame( 6, Report::totals( $this->filter( array( 'location' => $this->location ) ) )['issued'] );
+		self::assertSame( 9, Report::totals( $this->filter( array( 'location' => $other ) ) )['issued'] );
+		self::assertSame( 2, Report::totals( $this->filter( array( 'service' => $this->records ) ) )['issued'] );
+	}
+
+	public function test_the_totals_weigh_every_row_and_measure_nothing_when_nothing_ran(): void {
+		$this->fixtures();
+		$totals = Report::totals( $this->filter() );
+		self::assertSame( array( 6, 4, 1, 1 ), array( $totals['issued'], $totals['served'], $totals['absent'], $totals['unattended'] ) );
+		self::assertSame( 195, $totals['wait'], '780 / 4.' );
+		self::assertSame( 113, $totals['service_time'], '450 / 4, rounded.' );
+
+		$none = Report::totals( $this->filter( array( 'from' => '2025-01-01', 'to' => '2025-01-31' ) ) );
+		self::assertSame( array( 0, 0, null, null ), array( $none['issued'], $none['served'], $none['wait'], $none['service_time'] ) );
+		self::assertSame( array(), Report::rows( $this->filter( array( 'from' => '2025-01-01', 'to' => '2025-01-31' ) ) ) );
+	}
+
+	public function test_a_service_deleted_since_keeps_its_rows_under_its_id(): void {
+		$this->stat( '2026-11-02', 999, array( 'issued' => 4 ) );
+		$rows = Report::rows( $this->filter( array( 'group' => Report::GROUP_SERVICE ) ) );
+		self::assertSame( '', $rows[0]['service'] );
+		self::assertSame( 'Deleted (#999)', ReportsPage::name( $rows[0]['service'], $rows[0]['service_id'] ) );
+		self::assertSame( 'Reception', ReportsPage::name( 'Reception', $this->location ) );
+	}
+
+	/**
+	 * The CSV of a filter, as written.
+	 *
+	 * @param array<string, mixed> $input What the filter adds.
+	 */
+	private function csv( array $input = array() ): string {
+		$out = fopen( 'php://memory', 'w+' );
+		self::assertNotFalse( $out );
+		ReportsPage::csv( $out, $this->filter( $input ) );
+		rewind( $out );
+		return (string) stream_get_contents( $out );
+	}
+
+	public function test_the_csv_carries_the_screens_rows_in_seconds_and_runs_no_formula(): void {
+		$this->fixtures();
+		$this->stat( '2026-11-04', $this->records, array( 'issued' => 1, 'absent' => 1 ) );
+		Services::update( $this->records, array( 'name' => '=HYPERLINK("https://example.test")' ) );
+
+		$csv = $this->csv( array( 'group' => Report::GROUP_BOTH ) );
+		self::assertStringStartsWith( "\xEF\xBB\xBF", $csv, 'A byte-order mark, so a spreadsheet reads the accents.' );
+		$lines = explode( "\n", trim( substr( $csv, 3 ) ) );
+		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)"', $lines[0] );
+		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;300;150', $lines[1] );
+		self::assertStringContainsString( ";\"'=HYPERLINK(\"\"https://example.test\"\")\";", $lines[2], 'A name that opens like a formula is neutralised.' );
+		self::assertStringEndsWith( ';1;0;1;0;;', $lines[4], 'A mean that measured nothing is an empty cell.' );
+
+		$by_day = explode( "\n", trim( substr( $this->csv(), 3 ) ) );
+		self::assertSame( 'Day;Location;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)"', $by_day[0] );
+		self::assertSame( '2026-11-02;Reception;5;3;1;1;220;130', $by_day[1] );
+
+		$by_service = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_SERVICE ) ), 3 ) ) );
+		self::assertSame( 'Location;Service;Issued;Served;Absent;Unattended;"Mean wait (seconds)";"Mean service (seconds)"', $by_service[0] );
+	}
+
+	public function test_a_cell_and_a_duration(): void {
+		foreach ( array( '=1+1', '+1', '-1', '@SUM(A1)', "\tx", "\rx" ) as $risky ) {
+			self::assertSame( "'" . $risky, ReportsPage::cell( $risky ) );
+		}
+		foreach ( array( '', 'Reception', '2026-11-02', '12' ) as $plain ) {
+			self::assertSame( $plain, ReportsPage::cell( $plain ) );
+		}
+		self::assertSame( '—', ReportsPage::duration( null ) );
+		self::assertSame( '0:59', ReportsPage::duration( 59 ) );
+		self::assertSame( '2:05', ReportsPage::duration( 125 ) );
+		self::assertSame( '1:02:05', ReportsPage::duration( 3725 ) );
+		self::assertSame( '2026-11-02', ReportsPage::day( '2026-11-02' ) );
+		self::assertSame( 'nope', ReportsPage::day( 'nope' ) );
+	}
+
+	public function test_the_download_address_carries_the_filter_and_a_nonce(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$filter = $this->filter( array( 'service' => $this->records ) );
+		$url    = ReportsPage::csvUrl( $filter );
+		wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $query );
+		self::assertSame( ReportsPage::CSV_ACTION, $query['action'] );
+		self::assertSame( '2026-11-01', $query['from'] );
+		self::assertSame( (string) $this->records, $query['service'] );
+		self::assertSame( 1, wp_verify_nonce( $query['_wpnonce'], ReportsPage::CSV_ACTION ) );
+		self::assertSame( 'waitcast-report-2026-11-01-2026-11-30.csv', ReportsPage::filename( $filter ) );
+	}
+
+	public function test_a_manager_reads_reports_and_an_operator_or_an_editor_does_not(): void {
+		self::assertTrue( user_can( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ), ReportsPage::CAPABILITY ) );
+		self::assertTrue( user_can( self::factory()->user->create( array( 'role' => 'administrator' ) ), ReportsPage::CAPABILITY ) );
+		foreach ( array( Roles::OPERATOR, 'editor' ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+			foreach ( array( 'render', 'download' ) as $method ) {
+				try {
+					ReportsPage::$method();
+					self::fail( "{$method} ran for {$role}" );
+				} catch ( \WPDieException $e ) {
+					self::assertStringContainsString( 'permission', $e->getMessage() );
+				}
+			}
+		}
+	}
+
+	public function test_the_download_refuses_a_request_without_its_nonce(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$this->expectException( \WPDieException::class );
+		ReportsPage::download();
+	}
+
+	public function test_the_screen_prints_the_rows_the_totals_and_escapes_names(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$this->fixtures();
+		global $wpdb;
+		// Past the model, which strips tags: the screen escapes whatever is stored.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a fixture written past the model on purpose.
+		$wpdb->update( Schema::table( Schema::LOCATIONS ), array( 'name' => '<b>Reception</b>' ), array( 'id' => $this->location ) );
+		$_GET = array(
+			'page'    => Menu::SLUG,
+			'section' => Menu::REPORTS,
+			'from'  => '2026-11-01',
+			'to'    => '2026-11-30',
+			'group' => Report::GROUP_SERVICE,
+		);
+		ob_start();
+		ReportsPage::render();
+		$html = (string) ob_get_clean();
+		$_GET = array();
+
+		self::assertStringContainsString( '&lt;b&gt;Reception&lt;/b&gt;', $html );
+		self::assertStringNotContainsString( '<b>Reception</b>', $html );
+		self::assertStringContainsString( '<td>Enrolment</td>', $html );
+		self::assertMatchesRegularExpression( '/<option value="service"\s+selected=\'selected\'>/', $html );
+		self::assertStringContainsString( '<td class="wc-reports-number">4:00</td>', $html, 'Enrolment\'s mean wait, 720 / 3.' );
+		self::assertStringContainsString( '<td class="wc-reports-number">3:15</td>', $html, 'The total mean wait, 780 / 4.' );
+		self::assertStringContainsString( 'colspan="2"', $html );
+		self::assertStringContainsString( 'action=' . ReportsPage::CSV_ACTION, $html );
+		self::assertStringNotContainsString( 'No figures for this period.', $html );
+	}
+
+	public function test_the_screen_says_so_when_the_period_has_no_figures(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		ob_start();
+		ReportsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'No figures for this period.', $html );
+		self::assertStringNotContainsString( '<table', $html );
+	}
+
+}

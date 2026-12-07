@@ -1,0 +1,338 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire( import.meta.url );
+const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, HEALTH_EVERY } = require( '../../assets/js/device.js' );
+
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+const CONFIG = {
+	rest: 'https://example.test/wp-json/waitcast/v1/',
+	version: '0.1.0',
+	alphabet: ALPHABET,
+	length: '8',
+	strings: {
+		pairing: 'Pairing…',
+		failed: 'Failed.',
+		short: 'Type the whole code.',
+		unpaired: 'No longer paired.',
+		issuer: 'Ticket issuer',
+		panel: 'Panel',
+	},
+};
+
+// The parts of templates/device.php the script reads.
+const MARKUP = `
+<main data-wc-part="boot"><p>Starting…</p></main>
+<main data-wc-part="pair" hidden>
+	<form data-wc-part="pair-form">
+		<input data-wc-part="code">
+		<p data-wc-part="error"></p>
+		<div data-wc-part="keys"></div>
+		<button type="button" data-wc-key="backspace">Delete</button>
+		<button type="button" data-wc-key="clear">Clear</button>
+		<button type="submit">Pair</button>
+	</form>
+</main>
+<main data-wc-part="app" hidden><h1 data-wc-part="label"></h1><p data-wc-part="kind"></p></main>`;
+
+const DEVICE = { id: 7, location_id: 1, kind: 'issuer', label: 'Entrance' };
+
+/**
+ * A fetch answering from a list of handlers, recording every call.
+ *
+ * @param {Array<Function>} answers One per call, given (url, init), returning {status, body, next}.
+ */
+function fakeFetch( answers ) {
+	const calls = [];
+	const fn = vi.fn( ( url, init ) => {
+		calls.push( { url, init } );
+		const answer = ( answers.shift() || ( () => ( { status: 200, body: {} } ) ) )( url, init );
+		if ( answer instanceof Error ) {
+			return Promise.reject( answer );
+		}
+		return Promise.resolve( {
+			ok: answer.status >= 200 && answer.status < 300,
+			status: answer.status,
+			headers: { get: ( name ) => ( 'X-WaitCast-Device-Next' === name ? answer.next || null : null ) },
+			json: () => ( undefined === answer.body ? Promise.reject( new Error( 'no body' ) ) : Promise.resolve( answer.body ) ),
+		} );
+	} );
+	fn.calls = calls;
+	return fn;
+}
+
+const part = ( name ) => document.querySelector( `[data-wc-part="${ name }"]` );
+const flush = () => new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+
+function device( fetch ) {
+	return createDevice( { window, config: CONFIG, fetch } );
+}
+
+beforeEach( () => {
+	document.body.innerHTML = MARKUP;
+	localStorage.clear();
+	window.history.replaceState( null, '', '/waitcast/device/' );
+	delete window.SitePwa;
+} );
+
+afterEach( () => {
+	vi.useRealTimers();
+} );
+
+describe( 'normalizeCode', () => {
+	it( 'keeps the alphabet, upper case, up to the length', () => {
+		expect( normalizeCode( 'ab-cd 0o1i lmnpqr', ALPHABET, 8 ) ).toBe( 'ABCDMNPQ' );
+		expect( normalizeCode( '', ALPHABET, 8 ) ).toBe( '' );
+		expect( normalizeCode( null, ALPHABET, 8 ) ).toBe( '' );
+	} );
+} );
+
+describe( 'keyboard', () => {
+	it( 'draws rows of keys and reports the key pressed', () => {
+		const box = document.createElement( 'div' );
+		document.body.appendChild( box );
+		const pressed = [];
+		keyboard( box, rowsOf( 'ABCDE', 2 ), ( key ) => pressed.push( key ) );
+		expect( box.querySelectorAll( '.wc-keyboard-row' ) ).toHaveLength( 3 );
+		box.querySelector( '[data-wc-key="D"]' ).click();
+		box.querySelector( '.wc-keyboard-row' ).click();
+		expect( pressed ).toEqual( [ 'D' ] );
+	} );
+} );
+
+describe( 'the device page', () => {
+	it( 'shows the pairing screen when no token is kept', async () => {
+		const fetch = fakeFetch( [] );
+		await device( fetch ).boot();
+		expect( part( 'pair' ).hidden ).toBe( false );
+		expect( part( 'boot' ).hidden ).toBe( true );
+		expect( fetch ).not.toHaveBeenCalled();
+		expect( part( 'keys' ).querySelectorAll( '.wc-key' ) ).toHaveLength( ALPHABET.length );
+	} );
+
+	it( 'pairs from the on-screen keyboard and hands the device to its app', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:device', ( event ) => heard( event.detail ), { once: true } );
+		const fetch = fakeFetch( [
+			() => ( { status: 201, body: { token: 'fake-token-1', device: DEVICE } } ),
+			() => ( { status: 200, body: {} } ),
+		] );
+		await device( fetch ).boot();
+
+		for ( const key of 'ABCDEFGX' ) {
+			part( 'keys' ).querySelector( `[data-wc-key="${ key }"]` )?.click();
+		}
+		document.querySelector( '[data-wc-key="backspace"]' ).click();
+		for ( const key of 'H' ) {
+			part( 'keys' ).querySelector( `[data-wc-key="${ key }"]` ).click();
+		}
+		expect( part( 'code' ).value ).toBe( 'ABCDEFGH' );
+
+		part( 'pair-form' ).dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+
+		const [ pairCall, healthCall ] = fetch.calls;
+		expect( pairCall.url ).toBe( CONFIG.rest + 'devices/pair' );
+		expect( JSON.parse( pairCall.init.body ) ).toEqual( { code: 'ABCDEFGH' } );
+		expect( pairCall.init.headers[ 'X-WaitCast-Device' ] ).toBeUndefined();
+		expect( pairCall.init.credentials ).toBe( 'omit' );
+		expect( localStorage.getItem( TOKEN_KEY ) ).toBe( 'fake-token-1' );
+		expect( part( 'app' ).hidden ).toBe( false );
+		expect( part( 'label' ).textContent ).toBe( 'Entrance' );
+		expect( part( 'kind' ).textContent ).toBe( 'Ticket issuer' );
+		expect( document.documentElement.getAttribute( 'data-wc-kind' ) ).toBe( 'issuer' );
+		expect( heard ).toHaveBeenCalledWith( DEVICE );
+		expect( healthCall.url ).toBe( CONFIG.rest + 'devices/health' );
+		expect( healthCall.init.headers[ 'X-WaitCast-Device' ] ).toBe( 'fake-token-1' );
+		expect( JSON.parse( healthCall.init.body ) ).toEqual( { version: '0.1.0', fullscreen: false } );
+	} );
+
+	it( 'clears the code, and refuses a short one without calling the site', async () => {
+		const fetch = fakeFetch( [] );
+		await device( fetch ).boot();
+		part( 'code' ).value = 'abc';
+		part( 'code' ).dispatchEvent( new Event( 'input' ) );
+		expect( part( 'code' ).value ).toBe( 'ABC' );
+		part( 'pair-form' ).dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		expect( part( 'error' ).textContent ).toBe( 'Type the whole code.' );
+		document.querySelector( '[data-wc-key="clear"]' ).click();
+		expect( part( 'code' ).value ).toBe( '' );
+		expect( fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows the site’s reason when a code is refused, and a plain one when it is unreachable', async () => {
+		const fetch = fakeFetch( [
+			() => ( { status: 400, body: { code: 'waitcast_pair_invalid', message: 'Not valid.' } } ),
+			() => new Error( 'offline' ),
+			() => ( { status: 502 } ),
+		] );
+		const page = device( fetch );
+		await page.boot();
+		expect( await page.pair( 'ABCDEFGH' ) ).toBe( false );
+		expect( part( 'error' ).textContent ).toBe( 'Not valid.' );
+		expect( await page.pair( 'ABCDEFGH' ) ).toBe( false );
+		expect( part( 'error' ).textContent ).toBe( 'Failed.' );
+		expect( await page.pair( 'ABCDEFGH' ) ).toBe( false );
+		expect( part( 'error' ).textContent ).toBe( 'Failed.' );
+		expect( localStorage.getItem( TOKEN_KEY ) ).toBeNull();
+	} );
+
+	it( 'claims a code from the address and takes it out of the address', async () => {
+		window.history.replaceState( null, '', '/waitcast/device/?code=abcd-efgh&x=1' );
+		const fetch = fakeFetch( [ () => ( { status: 201, body: { token: 'fake-token-2', device: DEVICE } } ) ] );
+		await device( fetch ).boot();
+		expect( window.location.search ).toBe( '?x=1' );
+		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { code: 'ABCDEFGH' } );
+		expect( localStorage.getItem( TOKEN_KEY ) ).toBe( 'fake-token-2' );
+
+		window.history.replaceState( null, '', '/waitcast/device/?code=' );
+		document.body.innerHTML = MARKUP;
+		await device( fakeFetch( [] ) ).boot();
+		expect( window.location.search ).toBe( '' );
+		expect( part( 'error' ).textContent ).toBe( 'Type the whole code.' );
+	} );
+
+	it( 'asks who a kept token is, and switches to the next token offered', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-old' );
+		const fetch = fakeFetch( [
+			() => ( { status: 200, body: DEVICE, next: 'fake-token-new' } ),
+			() => ( { status: 200, body: {} } ),
+		] );
+		await device( fetch ).boot();
+		expect( fetch.calls[ 0 ].url ).toBe( CONFIG.rest + 'devices/me' );
+		expect( fetch.calls[ 0 ].init.headers[ 'X-WaitCast-Device' ] ).toBe( 'fake-token-old' );
+		expect( localStorage.getItem( TOKEN_KEY ) ).toBe( 'fake-token-new' );
+		expect( fetch.calls[ 1 ].init.headers[ 'X-WaitCast-Device' ] ).toBe( 'fake-token-new' );
+		expect( part( 'app' ).hidden ).toBe( false );
+	} );
+
+	it( 'sends the caller headers, never over its own, and hands the answer headers back', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [ () => ( { status: 304 } ) ] );
+		const answer = await device( fetch ).request( 'panel', { headers: { 'If-None-Match': '"v1"', Accept: 'text/html' } } );
+		expect( fetch.calls[ 0 ].init.headers[ 'If-None-Match' ] ).toBe( '"v1"' );
+		expect( fetch.calls[ 0 ].init.headers.Accept ).toBe( 'application/json' );
+		expect( fetch.calls[ 0 ].init.headers[ 'X-WaitCast-Device' ] ).toBe( 'fake-token-1' );
+		expect( answer.status ).toBe( 304 );
+		expect( answer.data ).toBeNull();
+		expect( typeof answer.headers.get ).toBe( 'function' );
+	} );
+
+	it( 'reports whether a panel has a voice, and nothing about it for an issuer (#30)', async () => {
+		const panelDevice = Object.assign( {}, DEVICE, { kind: 'panel' } );
+		const body = ( fetch ) => JSON.parse( fetch.calls[ 1 ].init.body );
+		const boot = async ( found, site ) => {
+			localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+			window.SitePwa = site;
+			const fetch = fakeFetch( [ () => ( { status: 200, body: found } ), () => ( { status: 200, body: {} } ) ] );
+			await device( fetch ).boot();
+			await flush();
+			return fetch;
+		};
+
+		expect( body( await boot( panelDevice, { api: 1, voice: () => Promise.resolve( { ok: true, value: {} } ) } ) ).voice ).toBe( true );
+		expect( body( await boot( panelDevice, { api: 1, voice: () => Promise.resolve( { ok: false, error: 'unsupported' } ) } ) ).voice ).toBe( false );
+		expect( body( await boot( panelDevice, { api: 1, voice: () => Promise.reject( new Error( 'x' ) ) } ) ).voice ).toBe( false );
+		expect( body( await boot( panelDevice, undefined ) ).voice ).toBe( false );
+		expect( body( await boot( DEVICE, { api: 1, voice: vi.fn() } ) ) ).not.toHaveProperty( 'voice' );
+	} );
+
+	it( 'forgets a revoked token and returns to the pairing screen', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-revoked' );
+		const fetch = fakeFetch( [ () => ( { status: 401, body: { code: 'waitcast_device_revoked' } } ) ] );
+		await device( fetch ).boot();
+		expect( localStorage.getItem( TOKEN_KEY ) ).toBeNull();
+		expect( part( 'pair' ).hidden ).toBe( false );
+		expect( part( 'error' ).textContent ).toBe( 'No longer paired.' );
+	} );
+
+	it( 'says the site is unreachable and asks again', async () => {
+		vi.useFakeTimers();
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [
+			() => new Error( 'offline' ),
+			() => ( { status: 500, body: {} } ),
+			() => ( { status: 200, body: DEVICE } ),
+		] );
+		await device( fetch ).boot();
+		expect( part( 'boot' ).textContent ).toBe( 'Failed.' );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( 10000 );
+		expect( part( 'app' ).hidden ).toBe( false );
+	} );
+
+	it( 'reports its health every few minutes until it is revoked', async () => {
+		vi.useFakeTimers();
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [
+			() => ( { status: 200, body: DEVICE } ),
+			() => ( { status: 200, body: {} } ),
+			() => ( { status: 200, body: {} } ),
+			() => ( { status: 401, body: {} } ),
+		] );
+		const page = device( fetch );
+		await page.boot();
+		expect( page.device() ).toEqual( DEVICE );
+		await vi.advanceTimersByTimeAsync( HEALTH_EVERY );
+		expect( fetch ).toHaveBeenCalledTimes( 3 );
+		await vi.advanceTimersByTimeAsync( HEALTH_EVERY );
+		expect( fetch ).toHaveBeenCalledTimes( 4 );
+		expect( page.device() ).toBeNull();
+		await vi.advanceTimersByTimeAsync( HEALTH_EVERY * 2 );
+		expect( fetch ).toHaveBeenCalledTimes( 4 );
+	} );
+
+	it( 'adds what each reporter says to the health, and leaves out one that fails', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [ () => ( { status: 200, body: {} } ) ] );
+		const page = device( fetch );
+		const reporter = () => ( { cache_bytes: 300, pending_items: 2 } );
+		page.report( reporter );
+		page.report( reporter );
+		page.report( () => {
+			throw new Error( 'broken' );
+		} );
+		page.report( () => null );
+		page.report( 'not a function' );
+		await page.health();
+		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { version: '0.1.0', fullscreen: false, cache_bytes: 300, pending_items: 2 } );
+	} );
+
+	it( 'keeps the screen on and asks Site PWA for fullscreen on the first tap', async () => {
+		window.SitePwa = { api: 1, keepAwake: vi.fn(), kiosk: vi.fn() };
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		await device( fakeFetch( [ () => ( { status: 200, body: DEVICE } ) ] ) ).boot();
+		expect( window.SitePwa.keepAwake ).toHaveBeenCalledWith( 'waitcast-device', true );
+		expect( window.SitePwa.kiosk ).not.toHaveBeenCalled();
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		expect( window.SitePwa.kiosk ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'ignores a Site PWA too old to speak the contract', async () => {
+		window.SitePwa = { api: 0, keepAwake: vi.fn() };
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		await device( fakeFetch( [ () => ( { status: 200, body: DEVICE } ) ] ) ).boot();
+		expect( window.SitePwa.keepAwake ).not.toHaveBeenCalled();
+	} );
+
+	it( 'works when the browser keeps nothing', async () => {
+		const spy = vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		const set = vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		const page = device( fakeFetch( [ () => ( { status: 201, body: { token: 'fake-token-3', device: DEVICE } } ) ] ) );
+		await page.boot();
+		expect( part( 'pair' ).hidden ).toBe( false );
+		expect( await page.pair( 'ABCDEFGH' ) ).toBe( true );
+		expect( page.token() ).toBe( '' );
+		spy.mockRestore();
+		set.mockRestore();
+	} );
+} );

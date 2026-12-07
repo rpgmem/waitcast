@@ -1,0 +1,151 @@
+<?php
+/**
+ * WaitCast → Content.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Admin;
+
+use WaitCast\Access\Roles;
+use WaitCast\Content\Media;
+use WaitCast\Content\Schedule;
+use WaitCast\Model\ContentItems;
+use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Plugin;
+use WaitCast\Rest\DevicesController;
+
+/**
+ * The screen where a manager says what a location's panels play (#36): the
+ * screen list (images, videos, pages) and the music, each in order, added
+ * from the Media Library or by address, with the advanced rules folded away
+ * under each item, and the cache a panel would fill against its 1 GB.
+ *
+ * The page holds no item: `assets/js/admin-content.js` reads and writes them
+ * through `waitcast/v1/content`, which checks {@see Roles::MANAGE_CONTENT}
+ * and the REST nonce on every call. The strings live in the template, so the
+ * script holds none. It opens the top-level WaitCast menu, which the other
+ * management screens join.
+ */
+final class ContentPage {
+
+	/**
+	 * The menu's slug, and this screen's.
+	 */
+
+	public const CAPABILITY = Roles::MANAGE_CONTENT;
+
+	/**
+	 * The section's script with the Media Library's picker;
+	 * {@see Menu::enqueue()} calls it on this section only.
+	 */
+	public static function enqueue(): void {
+		wp_enqueue_media();
+		wp_enqueue_script( 'waitcast-admin-content', Plugin::asset( 'js/admin-content.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-content.js' ), true );
+		wp_localize_script( 'waitcast-admin-content', 'waitcastContent', self::data() );
+	}
+
+	/**
+	 * What the script starts from: the routes, the REST nonce, the locations
+	 * with their panels still paired, and the limits it explains.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function data(): array {
+		$locations = array();
+		foreach ( Locations::where() as $location ) {
+			$panels = array();
+			foreach ( Devices::where(
+				array(
+					'location_id' => $location['id'],
+					'kind'        => Devices::KIND_PANEL,
+				)
+			) as $panel ) {
+				// A revoked panel never plays again: pairing anew makes a new device.
+				if ( null !== $panel['revoked_at'] ) {
+					continue;
+				}
+				$panels[] = array(
+					'id'    => $panel['id'],
+					'label' => (string) $panel['label'],
+				);
+			}
+			$locations[] = array(
+				'id'     => $location['id'],
+				'name'   => (string) $location['name'],
+				'panels' => $panels,
+			);
+		}
+		return array(
+			'rest'      => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/' ) ),
+			'search'    => esc_url_raw( rest_url( 'wp/v2/search' ) ),
+			'nonce'     => wp_create_nonce( 'wp_rest' ),
+			'locations' => $locations,
+			'limit'     => Schedule::LIMIT_BYTES,
+			'types'     => array(
+				'screen' => array_merge( Media::TYPES[ ContentItems::KIND_IMAGE ], Media::TYPES[ ContentItems::KIND_VIDEO ] ),
+				'music'  => Media::TYPES[ ContentItems::KIND_MUSIC ],
+			),
+		);
+	}
+
+	/**
+	 * Print the screen.
+	 */
+	public static function render(): void {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to manage content.', 'waitcast' ), '', array( 'response' => 403 ) );
+		}
+		$weekdays   = self::weekdays();
+		$categories = self::categories();
+		require Plugin::dir() . 'templates/admin/content.php';
+	}
+
+	/**
+	 * The post categories a posts item may narrow to, by name.
+	 *
+	 * @return list<array{id: int, name: string}>
+	 */
+	public static function categories(): array {
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'category',
+				'hide_empty' => false,
+				'orderby'    => 'name',
+			)
+		);
+		if ( ! is_array( $terms ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( $terms as $term ) {
+			if ( $term instanceof \WP_Term ) {
+				$out[] = array(
+					'id'   => $term->term_id,
+					'name' => html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' ),
+				);
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The weekdays as the site names them, bit => abbreviation, starting on
+	 * the site's first day of the week; bit N is `date( 'w' )` N.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function weekdays(): array {
+		global $wp_locale;
+		$start = (int) get_option( 'start_of_week', 0 );
+		$days  = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			$day          = ( $start + $i ) % 7;
+			$days[ $day ] = (string) $wp_locale->get_weekday_abbrev( $wp_locale->get_weekday( $day ) );
+		}
+		return $days;
+	}
+}

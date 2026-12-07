@@ -1,0 +1,33 @@
+<?php
+/**
+ * Documentation topic: settings.
+ *
+ * Included by templates/admin/documentation.php.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<p><?php esc_html_e( 'The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: General, Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'General, Appearance: Dark Mode turns the WaitCast screens of the WordPress admin dark (On), keeps them light (Off), or follows the device\'s preference (Auto). When Free Form Certificate is active, the field shows Controlled by Free Form Certificate and WaitCast follows the Dark Mode set in FFC Settings → General, so both plugins look alike.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'General, Logo: the logo panels and issuers show. The site\'s logo is the theme\'s logo, or else the site icon; with neither, panels and issuers show no logo. Custom shows an image chosen with Choose an image, a JPG, PNG or WebP from the Media Library. Switching back to the site\'s logo keeps the custom image, so Custom brings it back without choosing it again. A panel or an issuer reads the logo when it loads its page.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Devices and issuing: how often a device\'s visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise.', 'waitcast' ); ?></p>
+<p>
+	<?php
+	printf(
+		/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
+		esc_html__( 'Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change.', 'waitcast' ),
+		'<code>{{ticket}}</code>',
+		'<code>{{counter}}</code>',
+		'<code>{{service}}</code>'
+	);
+	?>
+</p>
+<p><?php esc_html_e( 'Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin\'s own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Encryption key: whether the plugin\'s own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days.', 'waitcast' ); ?></p>

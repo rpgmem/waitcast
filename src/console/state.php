@@ -1,0 +1,216 @@
+<?php
+/**
+ * What the console shows.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Console;
+
+use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Privacy\Encryption;
+use WaitCast\Privacy\Names;
+use WaitCast\Queue\Tickets;
+use WaitCast\Queue\TicketService;
+
+/**
+ * The console's whole state for one operator, answered by every console route
+ * so the screen redraws from one answer.
+ *
+ * The ticket being served carries its abbreviated name, never the full one
+ * (the operator role only calls tickets), and whether it is priority, which
+ * the screen draws as the issuer's icon beside the code. `rule` is how the
+ * desk's queues order priority tickets against general ones (#82): all
+ * `always`, all one ratio, or `mixed` when they differ.
+ *
+ * @phpstan-import-type Ticket from Tickets
+ * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
+ * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
+ * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null}
+ */
+final class State {
+
+	/**
+	 * How many waiting tickets the console lists.
+	 */
+	public const QUEUE_SHOWN = 12;
+
+	/**
+	 * The console's state for an operator.
+	 *
+	 * @param int $user The operator.
+	 * @param int $now  The moment.
+	 * @return View
+	 */
+	public static function forUser( int $user, int $now ): array {
+		$day       = (string) wp_date( 'Y-m-d', $now );
+		$since     = Shift::dayStart( $now );
+		$locations = array();
+		foreach ( Locations::where( array( 'active' => true ), 'name' ) as $location ) {
+			$locations[ (int) $location['id'] ] = (string) $location['name'];
+		}
+
+		$desks = array();
+		foreach ( Desks::where( array(), 'position' ) as $desk ) {
+			if ( isset( $locations[ (int) $desk['location_id'] ] ) ) {
+				$desks[] = self::desk( $desk, $locations, $user, $since );
+			}
+		}
+
+		$mine = Shift::desk( $user, $now );
+		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
+			return array(
+				'now'           => $now,
+				'day'           => $day,
+				'desk'          => null,
+				'desks'         => $desks,
+				'serving'       => null,
+				'next'          => null,
+				'queue'         => array(),
+				'last'          => null,
+				'waiting'       => null,
+				'figures'       => null,
+				'open_desks'    => 0,
+				'rule'          => null,
+				'services'      => array(),
+				'session_until' => null,
+			);
+		}
+
+		$serving  = Tickets::servingAt( (int) $mine['id'] );
+		$services = array();
+		$where    = array(
+			'location_id' => (int) $mine['location_id'],
+			'active'      => true,
+		);
+		foreach ( Services::where( $where, 'position' ) as $service ) {
+			$services[] = array(
+				'id'   => (int) $service['id'],
+				'name' => (string) $service['name'],
+			);
+		}
+		$queues  = Desks::servedQueues( $mine );
+		$filter  = Desks::filter( $mine );
+		$next    = TicketService::next( $mine, $day );
+		$last    = Tickets::lastClosedAt( (int) $mine['id'], $day );
+		$figures = Tickets::dayFigures( (int) $mine['location_id'], $day );
+		$open    = Desks::where(
+			array(
+				'location_id' => (int) $mine['location_id'],
+				'is_open'     => true,
+			)
+		);
+		return array(
+			'now'           => $now,
+			'day'           => $day,
+			'desk'          => self::desk( $mine, $locations, $user, $since ),
+			'desks'         => $desks,
+			'serving'       => null === $serving ? null : self::ticket( $serving ),
+			'next'          => null === $next ? null : self::ticket( $next ),
+			'queue'         => array_map( array( self::class, 'ticket' ), Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ) ),
+			'last'          => null === $last ? null : array(
+				'code'        => $last['code'],
+				'absent'      => TicketService::STATUS_ABSENT === $last['status'],
+				'called_at'   => $last['called_at'],
+				'finished_at' => $last['finished_at'],
+			),
+			'waiting'       => Tickets::waitingFor( $queues, $day, $filter ),
+			'figures'       => array(
+				'finished'     => $figures['finished'],
+				'absent'       => $figures['absent'],
+				'wait_mean'    => $figures['wait_count'] > 0 ? intdiv( $figures['wait_seconds'], $figures['wait_count'] ) : null,
+				'service_mean' => $figures['service_count'] > 0 ? intdiv( $figures['service_seconds'], $figures['service_count'] ) : null,
+			),
+			'open_desks'    => count( $open ),
+			'rule'          => self::rule( $queues ),
+			'services'      => $services,
+			'session_until' => Session::until( $now ),
+		);
+	}
+
+	/**
+	 * How the queues a desk serves order priority tickets: `always` (priority
+	 * first), `ratio` with the number of general tickets between two priority
+	 * ones, or `mixed` when the queues disagree. No queue reads as `always`,
+	 * the model's default.
+	 *
+	 * @param int[] $queues Queue ids.
+	 * @phpstan-param list<int> $queues
+	 * @return array{order: string, ratio: int}
+	 */
+	public static function rule( array $queues ): array {
+		$rules = array();
+		foreach ( $queues as $id ) {
+			$queue = Queues::find( $id );
+			if ( null === $queue ) {
+				continue;
+			}
+			$ratio = Queues::ORDER_RATIO === $queue['priority_order'] ? (int) $queue['priority_ratio'] : 0;
+			$rules[ (string) $queue['priority_order'] . ':' . $ratio ] = array(
+				'order' => (string) $queue['priority_order'],
+				'ratio' => $ratio,
+			);
+		}
+		if ( count( $rules ) > 1 ) {
+			return array(
+				'order' => 'mixed',
+				'ratio' => 0,
+			);
+		}
+		return array() === $rules ? array(
+			'order' => Queues::ORDER_ALWAYS,
+			'ratio' => 0,
+		) : array_values( $rules )[0];
+	}
+
+	/**
+	 * A desk as the console lists it; `taken` when another operator opened it
+	 * today and has not closed it.
+	 *
+	 * @param array<string, mixed> $desk      The desk.
+	 * @param array<int, string>   $locations Active location names by id.
+	 * @param int                  $user      The operator.
+	 * @param int                  $since     The start of the day.
+	 * @return DeskView
+	 */
+	private static function desk( array $desk, array $locations, int $user, int $since ): array {
+		return array(
+			'id'          => (int) $desk['id'],
+			'label'       => (string) $desk['label'],
+			'location_id' => (int) $desk['location_id'],
+			'location'    => $locations[ (int) $desk['location_id'] ] ?? '',
+			'open'        => (bool) $desk['is_open'],
+			'taken'       => $desk['is_open'] && $user !== $desk['opened_by'] && (int) $desk['opened_at'] >= $since,
+		);
+	}
+
+	/**
+	 * The ticket being served, as the operator sees it.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @phpstan-param Ticket $ticket
+	 * @return TicketView
+	 */
+	public static function ticket( array $ticket ): array {
+		$service = Services::find( $ticket['service_id'] );
+		$name    = '' === $ticket['name_encrypted'] ? null : Encryption::decrypt( $ticket['name_encrypted'] );
+		return array(
+			'id'          => $ticket['id'],
+			'code'        => $ticket['code'],
+			'priority'    => TicketService::TYPE_PRIORITY === $ticket['type'],
+			'name'        => null === $name ? '' : Names::abbreviate( $name ),
+			'service'     => null === $service ? '' : (string) $service['name'],
+			'forwarded'   => null !== $ticket['forwarded_from'],
+			'issued_at'   => $ticket['issued_at'],
+			'called_at'   => $ticket['called_at'],
+			'recalled_at' => $ticket['recalled_at'],
+		);
+	}
+}

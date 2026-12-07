@@ -1,0 +1,44 @@
+<?php
+/**
+ * The follow QR's scripts.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Follow;
+
+use WaitCast\Plugin;
+
+/**
+ * The QR code that carries a ticket's follow address (#40), drawn in the
+ * browser on the issuer's ticket screen and in the console.
+ *
+ * The encoder is Nayuki's `qrcodegen`, the same file Free Form Certificate
+ * vendors (`libs/js/`, MIT, its licence beside it), byte for byte, so the
+ * two plugins audit one copy; `assets/js/qr.js` turns a text into an SVG
+ * built node by node. The path is built from {@see QRCODEGEN_VERSION}, so a
+ * bump without the renamed file fails loudly rather than serving the old one.
+ */
+final class Qr {
+
+	/**
+	 * The vendored encoder's version, which names its file.
+	 */
+	public const QRCODEGEN_VERSION = '1.8.0';
+
+	/**
+	 * The handle a script that draws the QR depends on.
+	 */
+	public const HANDLE = 'waitcast-qr';
+
+	/**
+	 * Register the encoder and the helper; a script that draws the QR names
+	 * {@see HANDLE} as a dependency, which enqueues both.
+	 */
+	public static function register(): void {
+		wp_register_script( 'waitcast-qrcodegen', Plugin::url() . 'libs/js/qrcodegen-' . self::QRCODEGEN_VERSION . '.js', array(), self::QRCODEGEN_VERSION, true );
+		wp_register_script( self::HANDLE, Plugin::asset( 'js/qr.js' ), array( 'waitcast-qrcodegen' ), Plugin::assetVersion( 'js/qr.js' ), true );
+	}
+}

@@ -1,0 +1,81 @@
+<?php
+/**
+ * Removes everything the plugin stored.
+ *
+ * WordPress runs this file when the plugin is deleted from the Plugins screen.
+ * Each option, table, meta key and scheduled event the plugin writes is
+ * deleted here, in the same change that adds it.
+ *
+ * @package WaitCast
+ */
+
+if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
+	exit;
+}
+
+// The GitHub updater's cached release.
+delete_site_transient( 'waitcast_github_update' );
+
+// WordPress includes this file inside a function, so the global is not in scope.
+global $wpdb;
+
+// The tables, named here because uninstall runs without the plugin loaded;
+// UninstallTest holds this list to Schema::ALL. On a network, every site.
+$waitcast_tables = array( 'waitcast_locations', 'waitcast_location_hours', 'waitcast_closures', 'waitcast_queues', 'waitcast_services', 'waitcast_desks', 'waitcast_desk_queues', 'waitcast_sequences', 'waitcast_tickets', 'waitcast_daily_stats', 'waitcast_devices', 'waitcast_device_pairings', 'waitcast_content_items' );
+$waitcast_sites  = is_multisite() ? get_sites( array( 'fields' => 'ids' ) ) : array( 0 );
+foreach ( $waitcast_sites as $waitcast_site ) {
+	if ( is_multisite() ) {
+		switch_to_blog( (int) $waitcast_site );
+	}
+	foreach ( $waitcast_tables as $waitcast_table ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- dropping the plugin's own tables is what uninstall is for.
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . $waitcast_table ) );
+	}
+	delete_option( 'waitcast_schema_revision' );
+	delete_option( 'waitcast_settings' );
+	delete_option( 'waitcast_panel_messages' );
+	// What a panel shows of a page that refuses its frame, and the pictures
+	// copied for it under uploads (#52).
+	delete_option( 'waitcast_page_previews' );
+	$waitcast_uploads = wp_upload_dir( null, false );
+	$waitcast_folder  = trailingslashit( (string) $waitcast_uploads['basedir'] ) . 'waitcast/previews';
+	if ( is_dir( $waitcast_folder ) ) {
+		foreach ( (array) glob( $waitcast_folder . '/*' ) as $waitcast_file ) {
+			if ( is_string( $waitcast_file ) && is_file( $waitcast_file ) ) {
+				wp_delete_file( $waitcast_file );
+			}
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's own folder under uploads, emptied just above.
+		rmdir( $waitcast_folder );
+		if ( array() === glob( dirname( $waitcast_folder ) . '/*' ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's parent folder, removed only when nothing else is left in it.
+			rmdir( dirname( $waitcast_folder ) );
+		}
+	}
+	delete_option( 'waitcast_rewrite_revision' );
+	// The roles live in each site's wp_user_roles; WaitCast never writes a
+	// capability onto WordPress's own roles (Roles::grant() is a filter).
+	remove_role( 'waitcast_operator' );
+	remove_role( 'waitcast_manager' );
+	delete_option( 'waitcast_roles_revision' );
+	// The pairing lockouts, one transient per address that sent a wrong code.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a hash cannot be listed any other way; they expire on their own where an object cache holds them.
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_pair_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_pair_' ) . '%' ) );
+	// Each issuer's count of the current minute, one transient per device.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within a minute where an object cache holds them.
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_issue_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_issue_' ) . '%' ) );
+	wp_clear_scheduled_hook( 'waitcast_daily' );
+	wp_clear_scheduled_hook( 'waitcast_device_alert' );
+	delete_option( 'waitcast_device_alerts' );
+	// The desk each operator chose today; user meta is shared by every site of
+	// a network, so deleting it once per site deletes nothing twice.
+	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );
+	// The codec read from a video WordPress stored none for (#32).
+	delete_metadata( 'post', 0, '_waitcast_video_codec', '', true );
+	// The mark on the captures WaitCast made (#160); the images stay in the
+	// Media Library, as every other file the plugin played does.
+	delete_metadata( 'post', 0, '_waitcast_capture', '', true );
+	if ( is_multisite() ) {
+		restore_current_blog();
+	}
+}

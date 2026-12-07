@@ -1,0 +1,315 @@
+<?php
+/**
+ * REST routes for devices.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Rest;
+
+use WaitCast\Access\Roles;
+use WaitCast\Devices\DeviceAuth;
+use WaitCast\Devices\DeviceHealth;
+use WaitCast\Devices\Pairing;
+use WaitCast\Model\Devices;
+use WP_Error;
+use WP_REST_Request;
+use WP_REST_Response;
+use WP_REST_Server;
+
+/**
+ * The routes a manager pairs and revokes devices through, and the two a
+ * device calls: claiming a code and asking who it is.
+ *
+ * A manager's routes go through WordPress's cookie authentication, which
+ * requires the REST nonce, and a capability check. A device has no account:
+ * claiming is public and bounded by the pairing lockout, and every other
+ * device route carries the token in {@see DeviceAuth::HEADER}.
+ *
+ * @phpstan-import-type Device from Devices
+ */
+final class DevicesController {
+
+	/**
+	 * The plugin's REST namespace.
+	 */
+	public const NAMESPACE = 'waitcast/v1';
+
+	/**
+	 * The capability that pairs, lists and revokes devices: the Manager's,
+	 * and every `manage_options` holder's through {@see Roles::grant()}.
+	 */
+	public const CAP = Roles::MANAGE_DEVICES;
+
+	/**
+	 * Hook the routes on `rest_api_init`, where WordPress expects them;
+	 * default priority.
+	 */
+	public static function register(): void {
+		add_action( 'rest_api_init', array( self::class, 'routes' ) );
+	}
+
+	/**
+	 * Register the routes.
+	 */
+	public static function routes(): void {
+		register_rest_route(
+			self::NAMESPACE,
+			'/pairings',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'createPairing' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'kind'        => array(
+						'type'     => 'string',
+						'enum'     => Devices::KINDS,
+						'required' => true,
+					),
+					'location_id' => array(
+						'type'     => 'integer',
+						'minimum'  => 1,
+						'required' => true,
+					),
+					'label'       => array(
+						'type'      => 'string',
+						'maxLength' => 50,
+						'required'  => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/devices',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'listDevices' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'location_id' => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/devices/(?P<id>\d+)/revoke',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'revoke' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/devices/pair',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'pair' ),
+				// Public on purpose: the device has no account. The code is the
+				// credential, and Pairing::claim() locks out an address that
+				// guesses.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'code' => array(
+						'type'      => 'string',
+						'maxLength' => 32,
+						'required'  => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/devices/health',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'health' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/devices/me',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'me' ),
+				// The device's token is checked in the callback, which needs
+				// the device it names.
+				'permission_callback' => '__return_true',
+			)
+		);
+	}
+
+	/**
+	 * Whether the current user may manage devices.
+	 */
+	public static function canManage(): bool {
+		return current_user_can( self::CAP );
+	}
+
+	/**
+	 * Create a pairing; the code is in this answer only.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function createPairing( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$pairing = Pairing::create( (string) $request['kind'], (int) $request['location_id'], (string) $request['label'], get_current_user_id(), time() );
+		if ( $pairing instanceof WP_Error ) {
+			return self::badRequest( $pairing );
+		}
+		return self::private( $pairing, 201 );
+	}
+
+	/**
+	 * The devices, of one location when asked.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function listDevices( WP_REST_Request $request ): WP_REST_Response {
+		$equals = isset( $request['location_id'] ) ? array( 'location_id' => (int) $request['location_id'] ) : array();
+		$now    = time();
+		return self::private(
+			array_map(
+				static fn( array $device ): array => DeviceHealth::describe( $device, $now ),
+				Devices::where( $equals )
+			)
+		);
+	}
+
+	/**
+	 * Revoke a device.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function revoke( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$id   = (int) $request['id'];
+		$done = Pairing::revoke( $id, get_current_user_id(), time() );
+		if ( $done instanceof WP_Error ) {
+			return self::badRequest( $done );
+		}
+		$device = Devices::find( $id );
+		return self::private( null === $device ? array() : Devices::public( $device ) );
+	}
+
+	/**
+	 * A device claims a pairing code and receives its token.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function pair( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$claim = Pairing::claim( (string) $request['code'], self::address(), time() );
+		if ( $claim instanceof WP_Error ) {
+			return $claim;
+		}
+		return self::private(
+			array(
+				'token'  => $claim['token'],
+				'device' => Devices::public( $claim['device'] ),
+			),
+			201
+		);
+	}
+
+	/**
+	 * Who the calling device is, with the next token when it is time.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function me( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::device( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		return self::withNext( self::private( Devices::public( $auth['device'] ) ), $auth['next'] );
+	}
+
+	/**
+	 * A device reports its health: version, voice, fullscreen, media cache.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function health( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::device( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$body = $request->get_json_params();
+		return self::withNext( self::private( DeviceHealth::report( $auth['device'], is_array( $body ) ? $body : array(), time() ) ), $auth['next'] );
+	}
+
+	/**
+	 * The device a request's token names, recorded as seen. For every device
+	 * route.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 * @return array{device: Device, next: string|null}|WP_Error
+	 */
+	public static function device( WP_REST_Request $request ): array|WP_Error {
+		$now  = time();
+		$auth = DeviceAuth::authenticate( (string) $request->get_header( DeviceAuth::HEADER ), $now );
+		if ( ! $auth instanceof WP_Error ) {
+			DeviceHealth::seen( $auth['device'], $now );
+		}
+		return $auth;
+	}
+
+	/**
+	 * An answer that offers the next token, when there is one.
+	 *
+	 * @param WP_REST_Response $response The answer.
+	 * @param string|null      $next     The next token.
+	 */
+	public static function withNext( WP_REST_Response $response, ?string $next ): WP_REST_Response {
+		if ( null !== $next ) {
+			$response->header( DeviceAuth::NEXT_HEADER, $next );
+		}
+		return $response;
+	}
+
+	/**
+	 * An answer no cache may keep: it names a device or carries a secret.
+	 *
+	 * @param mixed $data   The body.
+	 * @param int   $status The status.
+	 */
+	public static function private( mixed $data, int $status = 200 ): WP_REST_Response {
+		return new WP_REST_Response( $data, $status, array( 'Cache-Control' => 'no-store' ) );
+	}
+
+	/**
+	 * A model's error as a 400, unless it already carries a status.
+	 *
+	 * @param WP_Error $error The error.
+	 */
+	public static function badRequest( WP_Error $error ): WP_Error {
+		$data = $error->get_error_data();
+		if ( ! is_array( $data ) || ! isset( $data['status'] ) ) {
+			$error->add_data( array_merge( is_array( $data ) ? $data : array(), array( 'status' => 400 ) ) );
+		}
+		return $error;
+	}
+
+	/**
+	 * The caller's address, for the pairing lockout. `REMOTE_ADDR` only: a
+	 * forwarded header is the caller's to write, and trusting it would let a
+	 * guesser pick a new address for every try.
+	 */
+	private static function address(): string {
+		$address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		return false !== filter_var( $address, FILTER_VALIDATE_IP ) ? $address : '';
+	}
+}

@@ -1,0 +1,1072 @@
+/**
+ * The panel's content (#34): the manifest of `GET panel/content`,
+ * downloaded and played.
+ *
+ * The manifest is asked for every MANIFEST_EVERY with its ETag, and the last
+ * one is kept in `localStorage`, so a panel restarted without a connection
+ * plays what it already holds. Its files are downloaded one at a time into
+ * Cache Storage, in play order, until the next one would pass the manifest's
+ * `limit`; what left the manifest is deleted from the cache. A browser without
+ * Cache Storage (an address that is not HTTPS) plays the files from the site
+ * while it answers, and nothing offline.
+ *
+ * An image comes with its versions (`sources`, #98), and only the one that
+ * fits the content area at the screen's pixel density is downloaded and
+ * played ({@link pick}); a panel that changes layout chooses again.
+ *
+ * The images, videos and pages play in order in the stage's media layer
+ * (`data-waitcast-media`, which the panel hands over in `waitcast:stage`),
+ * each only inside its time window on the site's clock: an image or a page
+ * for its `seconds`, a video to its end, muted. A page shows live, so it is
+ * skipped while the panel is offline (`waitcast:offline`), and reloads every
+ * `reload` seconds while it shows. With nothing to play the layer hides and
+ * the location's name shows through.
+ *
+ * The music items play one after another on a loop; the playlist region
+ * names the track by what the panel's configuration shows of its name,
+ * artist and album (#121). A call
+ * (`waitcast:call`) pauses the music, and the voice finishing
+ * (`waitcast:speaking` false), or MUSIC_HOLD at most, resumes it. Sound a
+ * browser blocks until someone touches the screen starts at the first touch.
+ *
+ * A panel message (`waitcast:message`, #88) pauses both while it shows: the
+ * video and the music stop where they are, no item advances, and when it
+ * leaves the next item plays and the music goes on, unless a call holds it.
+ *
+ * A posts item (#100) is one entry per post, drawn as a card from the
+ * page's post template, with its image downloaded like an image's.
+ *
+ * Dots show where the entry on screen stands among every entry that plays
+ * now, media and posts counted together (#119). The panel's configuration
+ * turns them off for media (images, videos and pages) and for posts apart:
+ * off for one, they are missing only while one of those shows.
+ *
+ * The device's health carries `cache_bytes` and `pending_items`, through
+ * the device controller's `report()`.
+ */
+( function ( root ) {
+	'use strict';
+
+	var MANIFEST_EVERY = 60 * 1000;
+	var IDLE_CHECK = 30 * 1000;
+	var VIDEO_SLACK = 5 * 1000;
+	var MUSIC_HOLD = 30 * 1000;
+	var CACHE_NAME = 'waitcast-content-v1';
+	var MANIFEST_KEY = 'waitcast-content-manifest';
+
+	/**
+	 * The cache key of an entry: its address with its version, so a file
+	 * replaced in the Media Library is a new key.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {string} The key.
+	 */
+	function keyOf( entry ) {
+		return entry.url + ( entry.url.indexOf( '?' ) === -1 ? '?' : '&' ) + 'waitcast-v=' + encodeURIComponent( entry.version );
+	}
+
+	/**
+	 * Whether a time of day falls in an entry's window, which runs from
+	 * `from` up to, not including, `to`; no window is all day.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @param {string} time  `HH:MM`.
+	 * @return {boolean} Whether it plays.
+	 */
+	function inWindow( entry, time ) {
+		if ( ! entry.from || ! entry.to ) {
+			return true;
+		}
+		return time >= entry.from && time < entry.to;
+	}
+
+	/**
+	 * An image entry with the version that fits a box (#98): the narrowest of
+	 * its `sources` that is as wide as the image can show in the box, or the
+	 * widest when none is. The image is drawn whole (`contain`), so the width
+	 * it needs is the box's width or, for a picture taller than the box, the
+	 * box's height times the picture's proportions. Any other entry, or an
+	 * image without sources, comes back as it is.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @param {{width: number, height: number}} box The area in device pixels.
+	 * @return {Object} The entry to play.
+	 */
+	function pick( entry, box ) {
+		var sources = Array.isArray( entry.sources ) ? entry.sources : [];
+		if ( ! sources.length || ! box || ! ( box.width > 0 ) || ! ( box.height > 0 ) ) {
+			return entry;
+		}
+		var widest = sources[ sources.length - 1 ];
+		var ratio = widest.width / widest.height;
+		var need = Math.ceil( Math.min( box.width, box.height * ratio ) );
+		var chosen = widest;
+		for ( var i = 0; i < sources.length; i++ ) {
+			if ( sources[ i ].width >= need ) {
+				chosen = sources[ i ];
+				break;
+			}
+		}
+		var copy = {};
+		Object.keys( entry ).forEach( function ( key ) {
+			copy[ key ] = entry[ key ];
+		} );
+		copy.url = chosen.url;
+		copy.bytes = chosen.bytes;
+		return copy;
+	}
+
+	/**
+	 * A manifest with each image's version chosen for a box.
+	 *
+	 * @param {Object} value The manifest as the site sent it.
+	 * @param {{width: number, height: number}} box The area in device pixels.
+	 * @return {Object} The manifest to play.
+	 */
+	function fit( value, box ) {
+		var copy = {};
+		Object.keys( value ).forEach( function ( key ) {
+			copy[ key ] = value[ key ];
+		} );
+		copy.items = ( value.items || [] ).map( function ( entry ) {
+			return pick( entry, box );
+		} );
+		return copy;
+	}
+
+	/**
+	 * The downloadable entries of a manifest, in play order, each marked with
+	 * whether it fits the limit counted from the first.
+	 *
+	 * @param {Object} manifest The manifest.
+	 * @return {Array<{entry: Object, key: string, fits: boolean}>} The files.
+	 */
+	function files( manifest ) {
+		var limit = Number( manifest.limit ) || 0;
+		var used = 0;
+		return ( manifest.items || [] ).concat( manifest.music || [] ).filter( function ( entry ) {
+			// A page shows live, and a post without an image has no file.
+			return 'page' !== entry.kind && !! entry.url;
+		} ).map( function ( entry ) {
+			var fits = limit <= 0 || used + entry.bytes <= limit;
+			if ( fits ) {
+				used += entry.bytes;
+			}
+			return { entry: entry, key: keyOf( entry ), fits: fits };
+		} );
+	}
+
+	/**
+	 * The player.
+	 *
+	 * @param {Object}  env          What it runs against.
+	 * @param {Window}  env.window   The window.
+	 * @param {Object}  env.config   The panel's page data (timezone).
+	 * @param {Object}  env.device   The device controller.
+	 * @param {Function} env.fetch   fetch().
+	 * @param {Function} [env.qr]    `WaitCast.qr()`, which draws a post's code.
+	 * @return {Object} The player.
+	 */
+	function createContent( env ) {
+		var win = env.window;
+		var doc = win.document;
+		var config = env.config || {};
+		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
+		var manifest = null;
+		var sent = null;
+		var fitted = '';
+		var etag = '';
+		var cached = {};
+		var syncing = null;
+		var again = false;
+		var offline = false;
+		var running = false;
+		var media = null;
+		var playlist = null;
+		var shown = null;
+		var shownUrl = '';
+		var dots = { media: true, posts: true };
+		var naming = { title: true, artist: true, album: false };
+		var rotation = { index: 0, count: 0 };
+		var timers = { manifest: null, item: null, reload: null, music: null, hold: null };
+		var audio = null;
+		var track = null;
+		var trackUrl = '';
+		var held = false;
+		var quiet = false;
+		var waitingTouch = false;
+		var clockFormat = null;
+
+		function clear( name ) {
+			if ( timers[ name ] ) {
+				win.clearTimeout( timers[ name ] );
+				win.clearInterval( timers[ name ] );
+				timers[ name ] = null;
+			}
+		}
+
+		/**
+		 * The day and the time on the site's clock.
+		 *
+		 * @return {{day: string, time: string}} `Y-m-d` and `HH:MM`.
+		 */
+		function now() {
+			if ( ! clockFormat ) {
+				var parts = { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+				try {
+					clockFormat = new Intl.DateTimeFormat( 'en-CA', Object.assign( { timeZone: config.timezone || undefined }, parts ) );
+				} catch {
+					// A timezone the browser does not know: the device's own.
+					clockFormat = new Intl.DateTimeFormat( 'en-CA', parts );
+				}
+			}
+			var values = {};
+			clockFormat.formatToParts( new Date( Date.now() ) ).forEach( function ( part ) {
+				values[ part.type ] = part.value;
+			} );
+			return {
+				day: values.year + '-' + values.month + '-' + values.day,
+				time: values.hour + ':' + values.minute,
+			};
+		}
+
+		function remember( value ) {
+			try {
+				win.localStorage.setItem( MANIFEST_KEY, JSON.stringify( value ) );
+			} catch {
+				// A browser that keeps nothing starts empty when offline.
+			}
+		}
+
+		function recall() {
+			try {
+				var kept = JSON.parse( win.localStorage.getItem( MANIFEST_KEY ) || 'null' );
+				return kept && Array.isArray( kept.items ) ? kept : null;
+			} catch {
+				return null;
+			}
+		}
+
+		/**
+		 * Download what the manifest lacks and delete what left it. A second
+		 * call while one runs makes it run once more at its end.
+		 *
+		 * @return {Promise<void>} Settles when the cache matches.
+		 */
+		function sync() {
+			if ( syncing ) {
+				again = true;
+				return syncing;
+			}
+			if ( ! caches || ! manifest ) {
+				return Promise.resolve();
+			}
+			var wanted = files( manifest );
+			syncing = caches.open( CACHE_NAME ).then( function ( cache ) {
+				return cache.keys().then( function ( requests ) {
+					var keep = {};
+					wanted.forEach( function ( file ) {
+						if ( file.fits ) {
+							keep[ file.key ] = true;
+						}
+					} );
+					var present = {};
+					return Promise.all( requests.map( function ( request ) {
+						if ( keep[ request.url ] ) {
+							present[ request.url ] = true;
+							return null;
+						}
+						return cache.delete( request );
+					} ) ).then( function () {
+						cached = present;
+						// What the cache already held plays at once.
+						if ( ! shown ) {
+							advance();
+						}
+						if ( ! track ) {
+							music();
+						}
+						return wanted.reduce( function ( chain, file ) {
+							return chain.then( function () {
+								if ( ! file.fits || cached[ file.key ] ) {
+									return null;
+								}
+								return download( cache, file );
+							} );
+						}, Promise.resolve() );
+					} );
+				} );
+			} ).catch( function () {} ).then( function () {
+				syncing = null;
+				if ( again ) {
+					again = false;
+					return sync();
+				}
+				return null;
+			} );
+			return syncing;
+		}
+
+		/**
+		 * Download one file into the cache; a failure leaves it pending for
+		 * the next sync.
+		 *
+		 * @param {Cache}  cache The cache.
+		 * @param {Object} file  The file.
+		 * @return {Promise<void>} Settles when it is stored or failed.
+		 */
+		function download( cache, file ) {
+			return env.fetch( file.entry.url, { credentials: 'omit', cache: 'no-store' } ).then( function ( response ) {
+				if ( ! response.ok ) {
+					return null;
+				}
+				return cache.put( file.key, response ).then( function () {
+					cached[ file.key ] = true;
+					if ( ! shown ) {
+						advance();
+					}
+					if ( ! track ) {
+						music();
+					}
+				} );
+			} ).catch( function () {} );
+		}
+
+		/**
+		 * What the device reports with its health.
+		 *
+		 * @return {{cache_bytes: number, pending_items: number}} The figures.
+		 */
+		function report() {
+			var bytes = 0;
+			var pending = 0;
+			if ( manifest ) {
+				files( manifest ).forEach( function ( file ) {
+					if ( caches && cached[ file.key ] ) {
+						bytes += file.entry.bytes;
+					} else if ( caches ) {
+						pending++;
+					}
+				} );
+			}
+			return { cache_bytes: bytes, pending_items: pending };
+		}
+
+		/**
+		 * Whether an entry can play now: inside its window, and a page only
+		 * online, a file only once cached (or online without Cache Storage).
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @param {string} time  `HH:MM`.
+		 * @return {boolean} Whether it plays.
+		 */
+		function playable( entry, time ) {
+			if ( ! inWindow( entry, time ) ) {
+				return false;
+			}
+			if ( 'post' === entry.kind && ! entry.url ) {
+				// A card without an image needs neither a file nor a connection.
+				return true;
+			}
+			if ( 'page' === entry.kind || ! caches ) {
+				return ! offline;
+			}
+			return !! cached[ keyOf( entry ) ];
+		}
+
+		/**
+		 * The address a file plays from: an object URL of the cached copy,
+		 * or the site's address without Cache Storage.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {Promise<string>} The address, empty when it is gone.
+		 */
+		function source( entry ) {
+			if ( ! caches ) {
+				return Promise.resolve( entry.url );
+			}
+			return caches.open( CACHE_NAME ).then( function ( cache ) {
+				return cache.match( keyOf( entry ) );
+			} ).then( function ( response ) {
+				return response ? response.blob().then( function ( blob ) {
+					return win.URL.createObjectURL( blob );
+				} ) : '';
+			} ).catch( function () {
+				return '';
+			} );
+		}
+
+		function revoke( url ) {
+			if ( url && 0 === url.indexOf( 'blob:' ) ) {
+				win.URL.revokeObjectURL( url );
+			}
+		}
+
+		function idle() {
+			clear( 'item' );
+			clear( 'reload' );
+			shown = null;
+			if ( media ) {
+				media.textContent = '';
+				media.hidden = true;
+			}
+			revoke( shownUrl );
+			shownUrl = '';
+			timers.item = win.setTimeout( advance, IDLE_CHECK );
+		}
+
+		/**
+		 * Show the item after the one showing, or the first that plays.
+		 */
+		function advance() {
+			clear( 'item' );
+			clear( 'reload' );
+			if ( ! running || ! media || ! manifest || quiet ) {
+				return;
+			}
+			var time = now().time;
+			var list = manifest.items.filter( function ( entry ) {
+				return playable( entry, time );
+			} );
+			if ( 0 === list.length ) {
+				idle();
+				return;
+			}
+			// A posts item is one entry per post, which share the item's id.
+			var at = shown ? list.findIndex( function ( entry ) {
+				return entry.id === shown.id && ( entry.post || 0 ) === ( shown.post || 0 );
+			} ) : -1;
+			var next = ( at + 1 ) % list.length;
+			rotation = { index: next, count: list.length };
+			show( list[ next ] );
+		}
+
+		/**
+		 * Put an entry on the stage and time its end.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 */
+		function show( entry ) {
+			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
+			var token = {};
+			shown = Object.assign( {}, entry, { token: token } );
+			if ( 'page' === entry.kind ) {
+				var frame = doc.createElement( 'iframe' );
+				frame.className = 'wc-panel-page';
+				frame.src = entry.url;
+				// An embed's player may refuse to play without knowing the site
+				// it is on (YouTube does), so it gets the site's origin and no
+				// more; a page gets nothing (#150).
+				frame.setAttribute( 'referrerpolicy', entry.embed ? 'strict-origin' : 'no-referrer' );
+				if ( entry.embed ) {
+					frame.setAttribute( 'allow', 'autoplay; encrypted-media; picture-in-picture' );
+				}
+				// A page of this site framed with allow-same-origin could reach
+				// the panel's own storage, so it runs in an origin of its own (#94).
+				frame.setAttribute( 'sandbox', entry.same ? 'allow-scripts allow-forms' : 'allow-scripts allow-same-origin allow-forms' );
+				frame.setAttribute( 'tabindex', '-1' );
+				place( frame, '' );
+				if ( entry.reload > 0 ) {
+					timers.reload = win.setInterval( function () {
+						frame.src = entry.url;
+					}, entry.reload * 1000 );
+				}
+				timers.item = win.setTimeout( advance, seconds );
+				return;
+			}
+			if ( 'post' === entry.kind && ! entry.url ) {
+				post( entry, '', seconds );
+				return;
+			}
+			source( entry ).then( function ( url ) {
+				if ( ! shown || shown.token !== token ) {
+					revoke( url );
+					return;
+				}
+				if ( url && 'post' === entry.kind ) {
+					post( entry, url, seconds );
+					return;
+				}
+				if ( ! url ) {
+					// Gone from the cache since the list was made.
+					delete cached[ keyOf( entry ) ];
+					advance();
+					return;
+				}
+				if ( 'video' === entry.kind ) {
+					var video = doc.createElement( 'video' );
+					video.className = 'wc-panel-video';
+					video.muted = true;
+					video.autoplay = true;
+					video.playsInline = true;
+					video.setAttribute( 'muted', '' );
+					video.setAttribute( 'playsinline', '' );
+					video.addEventListener( 'ended', advance );
+					video.addEventListener( 'error', advance );
+					video.src = url;
+					place( video, url );
+					timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
+					return;
+				}
+				var img = doc.createElement( 'img' );
+				img.className = 'wc-panel-image';
+				img.alt = '';
+				img.src = url;
+				place( img, url );
+				timers.item = win.setTimeout( advance, seconds );
+			} );
+		}
+
+		/**
+		 * Draw a post's card (#100) from the page's `<template
+		 * data-waitcast-post>`, which holds every string: the text of each
+		 * `data-wc-post` element, the code of the post's short address, a dot
+		 * per post of its item, and the image when it has one. What the item
+		 * does not show is removed.
+		 *
+		 * @param {Object} entry   The post's entry.
+		 * @param {string} url     The image's address, empty for none.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function post( entry, url, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-post]' );
+			var card = entry.card || {};
+			if ( ! template ) {
+				revoke( url );
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = template.content.firstElementChild.cloneNode( true );
+			function part( name ) {
+				return root.querySelector( '[data-wc-post="' + name + '"]' );
+			}
+			function fill( name, text ) {
+				var el = part( name );
+				if ( ! el ) {
+					return;
+				}
+				if ( text ) {
+					el.textContent = text;
+				} else {
+					el.remove();
+				}
+			}
+			fill( 'title', card.title || entry.title || '' );
+			fill( 'excerpt', card.excerpt );
+			fill( 'category', card.category );
+			fill( 'date', card.date );
+			fill( 'address', card.address );
+			if ( ! card.category && ! card.date ) {
+				fill( 'meta', '' );
+			}
+			var qr = part( 'qr' );
+			var code = card.link && env.qr ? env.qr( card.link ) : null;
+			if ( qr && code ) {
+				qr.appendChild( code );
+			} else if ( qr ) {
+				qr.remove();
+			}
+			var marks = part( 'dots' );
+			if ( marks && ! ( dots.posts && fillDots( marks ) ) ) {
+				marks.remove();
+			}
+			var image = part( 'image' );
+			if ( url && image ) {
+				var img = doc.createElement( 'img' );
+				img.alt = '';
+				img.src = url;
+				image.appendChild( img );
+			} else {
+				if ( image ) {
+					image.remove();
+				}
+				root.classList.add( 'is-text' );
+			}
+			inset();
+			place( root, url );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Keep a card clear of what a layout lays over the media: in layout
+		 * C the head and the band cover its top and bottom.
+		 */
+		function inset() {
+			var layout = media.closest ? media.closest( '.wc-panel-c' ) : null;
+			var head = layout ? layout.querySelector( '.wc-panel-head' ) : null;
+			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
+			media.style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0 ) + 'px' );
+			media.style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
+		}
+
+		function place( el, url ) {
+			revoke( shownUrl );
+			shownUrl = url;
+			media.replaceChildren( el );
+			// A post's card carries its own dots.
+			var marks = doc.createElement( 'ol' );
+			marks.className = 'wc-content-dots';
+			marks.setAttribute( 'aria-hidden', 'true' );
+			if ( shown && 'post' !== shown.kind && dots.media && fillDots( marks ) ) {
+				media.appendChild( marks );
+			}
+			media.hidden = false;
+		}
+
+		/**
+		 * Fill a list with one dot per entry that plays now, the one on
+		 * screen marked; with fewer than two there is nothing to follow.
+		 *
+		 * @param {Element} list The list.
+		 * @return {boolean} Whether it holds dots.
+		 */
+		function fillDots( list ) {
+			if ( rotation.count < 2 ) {
+				return false;
+			}
+			for ( var i = 0; i < rotation.count; i++ ) {
+				var dot = doc.createElement( 'li' );
+				if ( i === rotation.index ) {
+					dot.className = 'is-current';
+				}
+				list.appendChild( dot );
+			}
+			return true;
+		}
+
+		/**
+		 * Start the next music track, or stop when none plays now.
+		 */
+		function music() {
+			clear( 'music' );
+			if ( ! running || ! manifest ) {
+				return;
+			}
+			var time = now().time;
+			var list = ( manifest.music || [] ).filter( function ( entry ) {
+				return playable( entry, time );
+			} );
+			if ( 0 === list.length ) {
+				stopMusic();
+				timers.music = win.setTimeout( music, IDLE_CHECK );
+				return;
+			}
+			var at = track ? list.findIndex( function ( entry ) {
+				return entry.id === track.id;
+			} ) : -1;
+			var entry = list[ ( at + 1 ) % list.length ];
+			var token = {};
+			track = Object.assign( {}, entry, { token: token } );
+			source( entry ).then( function ( url ) {
+				if ( ! track || track.token !== token ) {
+					revoke( url );
+					return;
+				}
+				if ( ! url ) {
+					delete cached[ keyOf( entry ) ];
+					track = null;
+					timers.music = win.setTimeout( music, IDLE_CHECK );
+					return;
+				}
+				if ( ! audio ) {
+					audio = new win.Audio();
+					audio.addEventListener( 'ended', music );
+					audio.addEventListener( 'error', function () {
+						// A track the device cannot play shows no name (#69).
+						name( '' );
+						timers.music = win.setTimeout( music, IDLE_CHECK );
+					} );
+				}
+				revoke( trackUrl );
+				trackUrl = url;
+				audio.src = url;
+				name( label( entry ) );
+				if ( ! held && ! quiet ) {
+					play();
+				}
+			} );
+		}
+
+		function stopMusic() {
+			if ( audio ) {
+				audio.pause();
+				audio.removeAttribute( 'src' );
+			}
+			revoke( trackUrl );
+			trackUrl = '';
+			track = null;
+			name( '' );
+		}
+
+		/**
+		 * What the playlist says of a track: its name, artist and album, as
+		 * far as the panel's configuration names each and the file has it
+		 * (#121).
+		 *
+		 * @param {Object} entry The track's entry.
+		 * @return {string} The text, empty for nothing.
+		 */
+		function label( entry ) {
+			return [
+				naming.title ? entry.title : '',
+				naming.artist ? entry.artist : '',
+				naming.album ? entry.album : '',
+			].filter( function ( part ) {
+				return !! part;
+			} ).join( ' · ' );
+		}
+
+		/**
+		 * Show the track's name in the playlist region: in its
+		 * `data-waitcast-track="name"` slot, beside the note and the "Now
+		 * playing" lead the configuration turns on (#133); a layout without
+		 * the slot takes the name as the whole region's text.
+		 *
+		 * @param {string} title The text, empty to hide the region.
+		 */
+		function name( title ) {
+			if ( ! playlist ) {
+				return;
+			}
+			var slot = playlist.querySelector( '[data-waitcast-track="name"]' );
+			var lead = playlist.querySelector( '[data-waitcast-track="lead"]' );
+			if ( slot ) {
+				slot.textContent = title;
+			} else {
+				playlist.textContent = title;
+			}
+			if ( lead ) {
+				lead.hidden = ! naming.lead;
+			}
+			playlist.hidden = '' === title;
+		}
+
+		/**
+		 * Play the track, waiting for a touch where the browser blocks sound.
+		 */
+		function play() {
+			if ( ! audio || ! trackUrl ) {
+				return;
+			}
+			var started = audio.play();
+			if ( started && 'function' === typeof started.catch ) {
+				started.catch( function () {
+					if ( waitingTouch ) {
+						return;
+					}
+					waitingTouch = true;
+					// The same button the voice shows when sound is blocked, so a
+					// panel that only plays music says why it is silent (#69).
+					soundButton( true );
+					doc.addEventListener( 'pointerdown', function touched() {
+						doc.removeEventListener( 'pointerdown', touched );
+						waitingTouch = false;
+						soundButton( false );
+						if ( ! held && ! quiet ) {
+							play();
+						}
+					} );
+				} );
+			}
+		}
+
+		/**
+		 * Show or hide the panel's "Tap to turn on the sound" button.
+		 *
+		 * @param {boolean} shown Whether it shows.
+		 */
+		function soundButton( shown ) {
+			var el = doc.querySelector( '[data-wc-panel="sound"]' );
+			if ( el ) {
+				el.hidden = ! shown;
+			}
+		}
+
+		function hold() {
+			held = true;
+			if ( audio ) {
+				audio.pause();
+			}
+			clear( 'hold' );
+			timers.hold = win.setTimeout( release, MUSIC_HOLD );
+		}
+
+		function release() {
+			clear( 'hold' );
+			if ( ! held ) {
+				return;
+			}
+			held = false;
+			if ( ! quiet ) {
+				play();
+			}
+		}
+
+		/**
+		 * Pause everything for a panel message, or go on after it.
+		 *
+		 * @param {boolean} on Whether a message shows.
+		 */
+		function setQuiet( on ) {
+			on = !! on;
+			if ( on === quiet ) {
+				return;
+			}
+			quiet = on;
+			if ( quiet ) {
+				clear( 'item' );
+				clear( 'reload' );
+				if ( audio ) {
+					audio.pause();
+				}
+				var video = media ? media.querySelector( 'video' ) : null;
+				if ( video ) {
+					video.pause();
+				}
+				return;
+			}
+			if ( ! held ) {
+				play();
+			}
+			advance();
+		}
+
+		/**
+		 * The content area in device pixels: the media layer once the panel
+		 * handed it over, the window before that.
+		 *
+		 * @return {{width: number, height: number}} The box.
+		 */
+		function box() {
+			var rect = media && media.getBoundingClientRect ? media.getBoundingClientRect() : null;
+			var width = rect && rect.width > 0 ? rect.width : win.innerWidth;
+			var height = rect && rect.height > 0 ? rect.height : win.innerHeight;
+			var ratio = win.devicePixelRatio > 0 ? win.devicePixelRatio : 1;
+			var area = { width: Math.round( width * ratio ), height: Math.round( height * ratio ) };
+			fitted = area.width + 'x' + area.height;
+			return area;
+		}
+
+		/**
+		 * Take a manifest: keep it, play from it, and download for it.
+		 *
+		 * @param {Object} value The manifest.
+		 * @return {Promise<void>} Settles when the cache matches.
+		 */
+		function take( value ) {
+			sent = value;
+			manifest = fit( value, box() );
+			if ( ! shown ) {
+				advance();
+			}
+			if ( ! track ) {
+				music();
+			}
+			return sync();
+		}
+
+		/**
+		 * Ask for the manifest once, sending the last ETag.
+		 *
+		 * @return {Promise<void>} Settles when it is taken.
+		 */
+		function poll() {
+			var headers = etag ? { 'If-None-Match': etag } : {};
+			return env.device.request( 'panel/content', { headers: headers } ).then( function ( answer ) {
+				if ( 200 !== answer.status || ! answer.data || ! Array.isArray( answer.data.items ) ) {
+					return null;
+				}
+				etag = ( answer.headers && answer.headers.get( 'ETag' ) ) || '';
+				remember( answer.data );
+				return take( answer.data );
+			}, function () {} );
+		}
+
+		function schedule() {
+			if ( ! running ) {
+				return;
+			}
+			timers.manifest = win.setTimeout( function () {
+				timers.manifest = null;
+				// A new day on the site's clock is a new manifest.
+				if ( manifest && manifest.day !== now().day ) {
+					etag = '';
+				}
+				poll().then( schedule );
+			}, MANIFEST_EVERY );
+		}
+
+		/**
+		 * The stage the panel mounted: the media layer, the playlist region
+		 * when its configuration shows it, and where the dots show.
+		 *
+		 * @param {Object} stage `{ media, playlist, dots, track }`.
+		 */
+		function attach( stage ) {
+			var moved = media !== ( stage.media || null );
+			var marks = stage.dots || {};
+			dots = { media: false !== marks.media, posts: false !== marks.posts };
+			media = stage.media || null;
+			playlist = stage.playlist || null;
+			var says = stage.track || {};
+			naming = { title: false !== says.title, artist: false !== says.artist, album: !! says.album, lead: !! says.lead };
+			name( track ? label( track ) : '' );
+			if ( moved ) {
+				shown = null;
+				// Another layout is another content area, which may want
+				// another version of each image.
+				if ( sent ) {
+					var before = fitted;
+					var next = fit( sent, box() );
+					if ( fitted !== before ) {
+						manifest = next;
+						sync();
+					}
+				}
+				advance();
+			}
+		}
+
+		function setOffline( value ) {
+			offline = !! value;
+			if ( offline && shown && 'page' === shown.kind ) {
+				advance();
+			} else if ( ! offline && ! shown ) {
+				advance();
+			}
+		}
+
+		/**
+		 * Start: play the kept manifest at once, then ask for a new one.
+		 *
+		 * @return {Promise<void>} Settles when the first answer is taken.
+		 */
+		function start() {
+			if ( running ) {
+				return Promise.resolve();
+			}
+			running = true;
+			var kept = recall();
+			var first = kept ? take( kept ) : Promise.resolve();
+			return first.then( poll ).then( schedule );
+		}
+
+		function stop() {
+			running = false;
+			held = false;
+			stopMusic();
+			idle();
+			Object.keys( timers ).forEach( clear );
+		}
+
+		return {
+			start: start,
+			stop: stop,
+			poll: poll,
+			sync: sync,
+			attach: attach,
+			advance: advance,
+			report: report,
+			offline: setOffline,
+			hold: hold,
+			release: release,
+			quiet: setQuiet,
+			state: function () {
+				return {
+					manifest: manifest,
+					etag: etag,
+					cached: Object.keys( cached ),
+					shown: shown,
+					track: track,
+					held: held,
+					quiet: quiet,
+					offline: offline,
+					running: running,
+				};
+			},
+		};
+	}
+
+	var api = {
+		createContent: createContent,
+		keyOf: keyOf,
+		inWindow: inWindow,
+		pick: pick,
+		fit: fit,
+		files: files,
+		MANIFEST_EVERY: MANIFEST_EVERY,
+		IDLE_CHECK: IDLE_CHECK,
+		VIDEO_SLACK: VIDEO_SLACK,
+		MUSIC_HOLD: MUSIC_HOLD,
+		CACHE_NAME: CACHE_NAME,
+		MANIFEST_KEY: MANIFEST_KEY,
+	};
+
+	if ( typeof module === 'object' && module.exports ) {
+		module.exports = api;
+		return;
+	}
+
+	var waitcast = root.WaitCast || {};
+	var content = null;
+	var stage = null;
+	function player() {
+		if ( ! content && waitcast.device ) {
+			content = createContent( {
+				window: root,
+				config: root.waitcastPanel || {},
+				device: waitcast.device,
+				fetch: root.fetch.bind( root ),
+				qr: waitcast.qr,
+			} );
+			if ( waitcast.device.report ) {
+				waitcast.device.report( content.report );
+			}
+		}
+		return content;
+	}
+	function begin( device ) {
+		if ( ! device || 'panel' !== device.kind || ! player() ) {
+			return;
+		}
+		if ( stage ) {
+			content.attach( stage );
+		}
+		content.quiet( messaging );
+		content.start();
+	}
+	var doc = root.document;
+	doc.addEventListener( 'waitcast:stage', function ( event ) {
+		stage = event.detail || null;
+		if ( content && stage ) {
+			content.attach( stage );
+		}
+	} );
+	doc.addEventListener( 'waitcast:offline', function ( event ) {
+		if ( content ) {
+			content.offline( event.detail );
+		}
+	} );
+	doc.addEventListener( 'waitcast:call', function () {
+		if ( content ) {
+			content.hold();
+		}
+	} );
+	doc.addEventListener( 'waitcast:speaking', function ( event ) {
+		if ( content && ! event.detail ) {
+			content.release();
+		}
+	} );
+	// Kept, so a player made after the message arrived starts paused.
+	var messaging = false;
+	doc.addEventListener( 'waitcast:message', function ( event ) {
+		messaging = !! event.detail;
+		if ( content ) {
+			content.quiet( messaging );
+		}
+	} );
+	doc.addEventListener( 'waitcast:device', function ( event ) {
+		begin( event.detail );
+	} );
+	begin( waitcast.device ? waitcast.device.device() : null );
+}( typeof window !== 'undefined' ? window : this ) );

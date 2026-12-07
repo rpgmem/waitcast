@@ -1,0 +1,101 @@
+<?php
+/**
+ * The follow page: one ticket's state, for whoever holds its token (#38).
+ *
+ * Printed by Follow\Page::document(). It holds no ticket: `assets/js/follow.js`
+ * reads the token from the address's fragment, asks the site and shows the
+ * part that fits. The strings live here, so the script holds none.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+use WaitCast\Icons;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+?><!doctype html>
+<html lang="<?php echo esc_attr( get_bloginfo( 'language' ) ); ?>">
+<head>
+<meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></title>
+<?php
+// The queue alone, as on the device page: this page's sheet and Site PWA's.
+wp_styles()->do_items();
+?>
+<?php wp_print_head_scripts(); ?>
+</head>
+<body class="waitcast-follow">
+<main class="wc-follow" data-wc-follow="root" aria-live="polite">
+	<p class="wc-follow-muted" data-wc-follow="boot"><?php esc_html_e( 'Loading your ticket…', 'waitcast' ); ?></p>
+
+	<section class="wc-follow-card wc-follow-gone" data-wc-follow="gone" hidden>
+		<?php echo Icons::svg( 'ticket', 'wc-follow-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<h1><?php esc_html_e( 'This ticket can no longer be followed', 'waitcast' ); ?></h1>
+		<p><?php esc_html_e( 'A ticket is followed on the day it was issued, from the link or the code it came with.', 'waitcast' ); ?></p>
+	</section>
+
+	<section class="wc-follow-card" data-wc-follow="ticket" hidden>
+		<p class="wc-follow-location" data-wc-follow="location"></p>
+		<p class="wc-follow-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></p>
+		<p class="wc-follow-code" data-wc-follow="code"></p>
+		<p class="wc-follow-service" data-wc-follow="service"></p>
+
+		<div class="wc-follow-state" data-wc-state="waiting" hidden>
+			<p class="wc-follow-ahead" data-wc-follow="ahead"
+				data-none="<?php esc_attr_e( 'You are next', 'waitcast' ); ?>"
+				data-one="<?php esc_attr_e( '1 person ahead of you', 'waitcast' ); ?>"
+				<?php /* translators: %d: people ahead, two or more. */ ?>
+				data-many="<?php esc_attr_e( '%d people ahead of you', 'waitcast' ); ?>"></p>
+			<p class="wc-follow-estimate" data-wc-follow="estimate"
+				<?php /* translators: %d: minutes. */ ?>
+				data-about="<?php esc_attr_e( 'Estimated wait: about %d min', 'waitcast' ); ?>"
+				data-none="<?php esc_attr_e( 'There is no estimate yet.', 'waitcast' ); ?>"></p>
+			<p class="wc-follow-muted"><?php esc_html_e( 'Service may go faster or slower than this. Keep this page open: it updates by itself and tells you when you are called.', 'waitcast' ); ?></p>
+		</div>
+
+		<div class="wc-follow-state wc-follow-called" data-wc-state="called" hidden>
+			<?php echo Icons::svg( 'user-call', 'wc-follow-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<p class="wc-follow-turn"><?php esc_html_e( 'It is your turn', 'waitcast' ); ?></p>
+			<p class="wc-follow-counter" data-wc-follow="counter"
+				<?php /* translators: %s: the desk's name, such as "Desk 2". */ ?>
+				data-at="<?php esc_attr_e( 'Go to %s', 'waitcast' ); ?>"
+				data-none="<?php esc_attr_e( 'Go to the service desk', 'waitcast' ); ?>"></p>
+		</div>
+
+		<div class="wc-follow-state" data-wc-state="done" hidden>
+			<p><?php esc_html_e( 'Your service is finished. Thank you.', 'waitcast' ); ?></p>
+		</div>
+
+		<div class="wc-follow-state" data-wc-state="closed" hidden>
+			<p><?php esc_html_e( 'This ticket is closed. If you still need service, take a new ticket.', 'waitcast' ); ?></p>
+		</div>
+	</section>
+
+	<section class="wc-follow-card wc-follow-now" data-wc-follow="calling" hidden>
+		<h2><?php esc_html_e( 'Now calling', 'waitcast' ); ?></h2>
+		<ul class="wc-follow-calls" data-wc-follow="calls"></ul>
+	</section>
+
+	<p class="wc-follow-offline" data-wc-follow="offline" role="status" hidden>
+		<?php echo Icons::svg( 'wifi-off' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php esc_html_e( 'No connection. The page keeps trying.', 'waitcast' ); ?></span>
+	</p>
+
+	<template data-wc-follow="call">
+		<li class="wc-follow-call">
+			<span class="wc-follow-call-code" data-wc-call="code"></span>
+			<span class="wc-follow-call-counter" data-wc-call="counter"></span>
+			<span class="wc-follow-call-queue" data-wc-call="queue"></span>
+		</li>
+	</template>
+</main>
+<?php wp_print_footer_scripts(); ?>
+</body>
+</html>

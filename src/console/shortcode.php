@@ -1,0 +1,175 @@
+<?php
+/**
+ * The `[waitcast_console]` shortcode.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Console;
+
+use WaitCast\Access\Roles;
+use WaitCast\Follow\Qr;
+use WaitCast\Plugin;
+use WaitCast\Rest\DevicesController;
+
+/**
+ * Places the operator's console on any page (#22).
+ *
+ * A visitor gets a sign-in link back to the page, a signed-in user without
+ * {@see Roles::CALL} a sentence that the console is not theirs, and an
+ * operator the console, whose script and styles are enqueued only then. The
+ * page holds no state: the script asks the console's routes, with the REST
+ * nonce printed here.
+ */
+final class Shortcode {
+
+	public const TAG = 'waitcast_console';
+
+	public const HANDLE = 'waitcast-console';
+
+	/**
+	 * Register the shortcode on `init`, where WordPress expects shortcodes;
+	 * default priority.
+	 */
+	public static function register(): void {
+		add_action( 'init', array( self::class, 'add' ) );
+	}
+
+	/**
+	 * Add the shortcode.
+	 */
+	public static function add(): void {
+		add_shortcode( self::TAG, array( self::class, 'render' ) );
+	}
+
+	/**
+	 * The shortcode's markup.
+	 */
+	public static function render(): string {
+		return self::markup( (string) get_permalink() );
+	}
+
+	/**
+	 * The console for a page at the given address: the shortcode's page, or
+	 * the app screen (#66).
+	 *
+	 * @param string $here Where sign-in and End shift return.
+	 * @param bool   $app  Whether it is drawn inside the installed app.
+	 */
+	public static function markup( string $here, bool $app = false ): string {
+		if ( ! is_user_logged_in() ) {
+			return self::message( __( 'Sign in to open the console.', 'waitcast' ), wp_login_url( $here ), __( 'Sign in', 'waitcast' ) );
+		}
+		if ( ! current_user_can( Roles::CALL ) ) {
+			return self::message( __( 'Your account cannot use the console. Ask a manager for the operator role.', 'waitcast' ) );
+		}
+		self::enqueue( $here, $app );
+		ob_start();
+		require Plugin::dir() . 'templates/console.php';
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * The console's stylesheet and script, and what the script needs.
+	 *
+	 * Inside the installed app, or with a session the app opened, End shift
+	 * only releases the desk and choosing one leaves the sign-in alone: the
+	 * app's own rule keeps the session, because the app holds more than the
+	 * console.
+	 *
+	 * @param string $here The page's address, where End shift returns.
+	 * @param bool   $app  Whether it is drawn inside the installed app.
+	 */
+	public static function enqueue( string $here, bool $app = false ): void {
+		$app = $app || Session::fromApp() || AppScreen::inApp();
+		wp_enqueue_style( self::HANDLE, Plugin::asset( 'css/console.css' ), array(), Plugin::assetVersion( 'css/console.css' ) );
+		// The follow QR (#40) of a ticket issued here.
+		Qr::register();
+		wp_enqueue_script( self::HANDLE, Plugin::asset( 'js/console.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/console.js' ), true );
+		wp_localize_script(
+			self::HANDLE,
+			'waitcastConsole',
+			array(
+				'root'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/console' ) ),
+				'nonce'    => wp_create_nonce( 'wp_rest' ),
+				'logout'   => $app ? '' : wp_logout_url( $here ),
+				'app'      => $app,
+				'locale'   => str_replace( '_', '-', get_locale() ),
+				'timezone' => wp_timezone_string(),
+				'poll'     => 10,
+				'strings'  => self::strings(),
+			)
+		);
+
+		/*
+		 * Site PWA's device library (#74), for the notification a console out
+		 * of sight shows. Inside the app's frame the library is already there
+		 * and the action does nothing; without Site PWA nobody listens.
+		 */
+		do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library on this page.
+	}
+
+	/**
+	 * The words the script writes.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function strings(): array {
+		return array(
+			/* translators: %s: a time of day. */
+			'calledAt'     => __( 'Called at %s', 'waitcast' ),
+			/* translators: %s: a duration. */
+			'serving'      => __( '%s in service', 'waitcast' ),
+			/* translators: 1: a time of day, 2: a duration. */
+			'issuedAt'     => __( 'issued at %1$s (waited %2$s)', 'waitcast' ),
+			/* translators: %s: a duration. */
+			'waitingFor'   => __( 'waiting %s', 'waitcast' ),
+			/* translators: 1: a ticket's code, 2: a time of day. */
+			'lastFinished' => __( 'Last: %1$s finished at %2$s', 'waitcast' ),
+			/* translators: 1: a ticket's code, 2: a time of day. */
+			'lastAbsent'   => __( 'Last: %1$s absent at %2$s', 'waitcast' ),
+			/* translators: 1: general tickets waiting, 2: priority tickets waiting. */
+			'counts'       => __( '%1$d general · %2$d priority', 'waitcast' ),
+			/* translators: %d: how many desks are open. */
+			'openDesks'    => __( 'Open desks: %d', 'waitcast' ),
+			'ruleAlways'   => __( 'Rule: priority first', 'waitcast' ),
+			/* translators: %d: how many general tickets are called between two priority ones. */
+			'ruleRatio'    => __( 'Rule: one priority after every %d general', 'waitcast' ),
+			'ruleMixed'    => __( 'Rule: set per queue', 'waitcast' ),
+			/* translators: %d: minutes. */
+			'minutes'      => __( '%d min', 'waitcast' ),
+			/* translators: 1: hours, 2: minutes. */
+			'hours'        => __( '%1$d h %2$02d', 'waitcast' ),
+			'lessMinute'   => __( 'under 1 min', 'waitcast' ),
+			'none'         => __( '—', 'waitcast' ),
+			'priority'     => __( 'Priority', 'waitcast' ),
+			'forwarded'    => __( 'Forwarded', 'waitcast' ),
+			'taken'        => __( 'In use', 'waitcast' ),
+			/* translators: %s: a time of day. */
+			'sessionUntil' => __( 'Session until %s', 'waitcast' ),
+			/* translators: %s: a ticket's code. */
+			'issued'       => __( 'Ticket %s issued.', 'waitcast' ),
+			'failed'       => __( 'The site did not answer. Check the connection and try again.', 'waitcast' ),
+			'signedOut'    => __( 'Your session has ended. Sign in again to go on.', 'waitcast' ),
+			/* translators: %s: a ticket's code. */
+			'notifyTitle'  => __( 'Ticket %s is waiting', 'waitcast' ),
+		);
+	}
+
+	/**
+	 * A sentence in place of the console, with a link when there is one.
+	 *
+	 * @param string $text  The sentence.
+	 * @param string $url   The link's address.
+	 * @param string $label The link's words.
+	 */
+	private static function message( string $text, string $url = '', string $label = '' ): string {
+		$html = '<div class="waitcast-console-message"><p>' . esc_html( $text ) . '</p>';
+		if ( '' !== $url ) {
+			$html .= '<p><a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a></p>';
+		}
+		return $html . '</div>';
+	}
+}

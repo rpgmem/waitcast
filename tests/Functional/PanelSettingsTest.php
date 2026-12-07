@@ -1,0 +1,272 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WaitCast\Tests\Functional;
+
+use WaitCast\Access\Roles;
+use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\Menu;
+use WaitCast\Admin\PanelSettings;
+use WaitCast\Devices\Pairing;
+use WaitCast\Model\Devices;
+use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
+use WaitCast\Panel\Config;
+use WP_UnitTestCase;
+
+/**
+ * WaitCast → Devices → a panel's configuration (#50).
+ *
+ * @covers \WaitCast\Admin\PanelSettings
+ * @covers \WaitCast\Admin\DevicesPage
+ * @covers \WaitCast\Panel\Config
+ */
+final class PanelSettingsTest extends WP_UnitTestCase {
+
+	private int $location;
+
+	private int $queue;
+
+	private int $panel;
+
+	public function set_up(): void {
+		parent::set_up();
+		Roles::sync();
+		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
+		$this->queue    = (int) Queues::insert(
+			array(
+				'location_id' => $this->location,
+				'name'        => 'Main',
+			)
+		);
+		$this->panel    = $this->device( Devices::KIND_PANEL, $this->location );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		$this->resetState();
+	}
+
+	public function tear_down(): void {
+		$_GET     = array();
+		$_REQUEST = array();
+		$this->resetState();
+		parent::tear_down();
+	}
+
+	/**
+	 * No test sees another's refused form.
+	 */
+	private function resetState(): void {
+		foreach ( array(
+			'errors' => array(),
+			'old'    => array(),
+			'code'   => null,
+		) as $name => $value ) {
+			$property = new \ReflectionProperty( DevicesPage::class, $name );
+			$property->setValue( null, $value );
+		}
+	}
+
+	/**
+	 * A paired device.
+	 *
+	 * @param string $kind     The kind.
+	 * @param int    $location Its location.
+	 */
+	private function device( string $kind, int $location ): int {
+		$pairing = Pairing::create( $kind, $location, 'Hall', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '203.0.113.7', time() );
+		self::assertIsArray( $claim );
+		return (int) $claim['device']['id'];
+	}
+
+	/**
+	 * Print the screen for a query.
+	 *
+	 * @param array<string, string> $query The GET arguments.
+	 */
+	private function render( array $query ): string {
+		$_GET = $query + array( 'page' => Menu::SLUG, 'section' => Menu::DEVICES );
+		ob_start();
+		DevicesPage::render();
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * A full post of the form.
+	 *
+	 * @param array<string, mixed> $fields Fields to change.
+	 * @return array<string, mixed>
+	 */
+	private function post( array $fields = array() ): array {
+		return array_merge(
+			array(
+				'waitcast_action' => 'save_panel',
+				'device'          => (string) $this->panel,
+				'layout'          => 'c',
+				'orientation'     => 'portrait',
+				'accent'          => '#FFFFFF',
+				'background'      => '#1d4f9c',
+				'next_count'      => '5',
+				'repeat'          => '2',
+				'names'           => 'show',
+				'logo'            => '1',
+				'track_title'     => '1',
+				'dots_media'      => '1',
+				'queues'          => array( (string) $this->queue ),
+			),
+			$fields
+		);
+	}
+
+	/**
+	 * The stored configuration.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function stored(): array {
+		$device = Devices::find( $this->panel );
+		self::assertNotNull( $device );
+		return Config::of( $device );
+	}
+
+	public function test_only_a_manager_of_devices_saves_with_the_nonce(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		try {
+			DevicesPage::process( $this->post() );
+			self::fail( 'process ran for an operator' );
+		} catch ( \WPDieException $e ) {
+			self::assertStringContainsString( 'permission', $e->getMessage() );
+		}
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
+		$_REQUEST = array();
+		try {
+			DevicesPage::process( $this->post() );
+			self::fail( 'process ran without a nonce' );
+		} catch ( \WPDieException $e ) {
+			self::assertSame( Config::defaults(), $this->stored() );
+		}
+	}
+
+	public function test_every_setting_saves_and_redirects_to_the_panel(): void {
+		$redirect = (string) DevicesPage::process( $this->post() );
+		self::assertStringContainsString( 'panel=' . $this->panel, $redirect );
+		self::assertStringContainsString( 'done=panel', $redirect );
+		$stored = $this->stored();
+		self::assertSame( 'c', $stored['layout'] );
+		self::assertSame( 'portrait', $stored['orientation'] );
+		self::assertSame( '#ffffff', $stored['accent'] );
+		self::assertSame( 5, $stored['next_count'] );
+		self::assertSame( 2, $stored['repeat'] );
+		self::assertSame( 'show', $stored['names'] );
+		self::assertTrue( $stored['logo'] );
+		self::assertFalse( $stored['clock'], 'an unticked box saves off' );
+		self::assertTrue( $stored['dots_media'] );
+		self::assertFalse( $stored['dots_posts'] );
+		self::assertSame( array( $this->queue ), $stored['queues'] );
+
+		$html = $this->render(
+			array(
+				'panel' => (string) $this->panel,
+				'done'  => 'panel',
+			)
+		);
+		self::assertStringContainsString( 'configuration was saved', $html );
+		self::assertMatchesRegularExpression( '/name="layout" value="c"\s+checked/', $html );
+		self::assertStringContainsString( 'value="#ffffff"', $html );
+		self::assertMatchesRegularExpression( '/name="dots_media" value="1"\s+checked/', $html );
+		self::assertDoesNotMatchRegularExpression( '/name="dots_posts" value="1"\s+checked/', $html );
+		self::assertStringContainsString( 'Reception', $html );
+	}
+
+	public function test_every_setting_sits_in_the_main_column_and_the_side_holds_save_alone(): void {
+		$html  = $this->render( array( 'panel' => (string) $this->panel ) );
+		$parts = explode( '<aside class="wc-admin-side">', $html );
+		self::assertCount( 2, $parts );
+		self::assertStringContainsString( 'waitcast-panel-shows-title', $parts[0], 'On the screen is a card of the main column.' );
+		self::assertStringNotContainsString( 'name="', $parts[1], 'The side column holds no field.' );
+		self::assertStringContainsString( 'type="submit"', $parts[1] );
+	}
+
+	public function test_no_queue_ticked_means_every_queue(): void {
+		$post = $this->post();
+		unset( $post['queues'] );
+		self::assertNotNull( DevicesPage::process( $post ) );
+		self::assertSame( array(), $this->stored()['queues'] );
+	}
+
+	public function test_a_refused_value_names_its_field_and_keeps_the_form(): void {
+		$other  = (int) Locations::insert( array( 'name' => 'Annex' ) );
+		$queue  = (int) Queues::insert(
+			array(
+				'location_id' => $other,
+				'name'        => 'Elsewhere',
+			)
+		);
+		$cases  = array(
+			'accent'     => array( 'accent' => '#1d4f9d' ),
+			'background' => array( 'background' => 'blue' ),
+			'next_count' => array( 'next_count' => '11' ),
+			'repeat'     => array( 'repeat' => '-1' ),
+			'queues'     => array( 'queues' => array( (string) $queue ) ),
+			'layout'     => array( 'layout' => 'zz' ),
+			'names'      => array( 'names' => 'loud' ),
+		);
+		foreach ( $cases as $field => $change ) {
+			$this->resetState();
+			self::assertNull( DevicesPage::process( $this->post( $change ) ), $field );
+			$html = $this->render( array( 'panel' => (string) $this->panel ) );
+			self::assertStringContainsString( 'id="waitcast-panel-' . $field . '-error"', $html, $field );
+			self::assertSame( Config::defaults(), $this->stored(), $field );
+		}
+		$this->resetState();
+		DevicesPage::process( $this->post( array( 'accent' => '#1d4f9d' ) ) );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'contrast at least', $html );
+		self::assertStringContainsString( 'value="#1d4f9d"', $html, 'the typed colour is kept' );
+		self::assertMatchesRegularExpression( '/name="layout" value="c"\s+checked/', $html );
+	}
+
+	public function test_an_issuer_a_revoked_panel_or_an_unknown_id_is_refused(): void {
+		$issuer  = $this->device( Devices::KIND_ISSUER, $this->location );
+		$revoked = $this->device( Devices::KIND_PANEL, $this->location );
+		Pairing::revoke( $revoked, 1, time() );
+		foreach ( array( $issuer, $revoked, 999999 ) as $id ) {
+			$this->resetState();
+			self::assertNull( DevicesPage::process( $this->post( array( 'device' => (string) $id ) ) ) );
+			self::assertStringContainsString( 'not an active panel', $this->render( array() ) );
+			$html = $this->render( array( 'panel' => (string) $id ) );
+			self::assertStringContainsString( 'not an active panel', $html );
+			self::assertStringNotContainsString( 'name="waitcast_action" value="save_panel"', $html );
+		}
+	}
+
+	public function test_the_list_links_active_panels_only(): void {
+		$issuer = $this->device( Devices::KIND_ISSUER, $this->location );
+		$html   = $this->render( array() );
+		self::assertStringContainsString( 'panel=' . $this->panel, $html );
+		self::assertStringNotContainsString( 'panel=' . $issuer . '"', $html );
+	}
+
+	public function test_a_filtered_layout_is_offered_by_its_id(): void {
+		$file = get_temp_dir() . 'waitcast-layout-e.php';
+		file_put_contents( $file, '<div></div>' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a fixture layout.
+		$add = static fn( array $layouts ): array => $layouts + array( 'e' => $file );
+		add_filter( 'waitcast_panel_layouts', $add );
+		try {
+			self::assertSame( 'Layout "e"', PanelSettings::layouts()['e'] );
+			self::assertNotNull( DevicesPage::process( $this->post( array( 'layout' => 'e' ) ) ) );
+			self::assertSame( 'e', $this->stored()['layout'] );
+		} finally {
+			remove_filter( 'waitcast_panel_layouts', $add );
+			wp_delete_file( $file );
+		}
+	}
+
+	public function test_names_are_escaped(): void {
+		Queues::update( $this->queue, array( 'name' => 'Main "A" & B' ) );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'Main &quot;A&quot; &amp; B', $html );
+	}
+}
