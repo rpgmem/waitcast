@@ -112,6 +112,7 @@ final class Page {
 			'waitcastFollow',
 			array(
 				'rest'   => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow' ) ),
+				'rating' => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow/rating' ) ),
 				'header' => FollowController::HEADER,
 			)
 		);

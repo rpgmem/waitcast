@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 13:14+0000\n"
+"POT-Creation-Date: 2026-12-07 13:28+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -423,16 +423,16 @@ msgstr ""
 msgid "General"
 msgstr ""
 
-#: src/admin/menu.php:181 templates/admin/settings.php:191
+#: src/admin/menu.php:181 templates/admin/settings.php:211
 msgid "Devices and issuing"
 msgstr ""
 
 #: src/admin/menu.php:188 templates/admin/content.php:713
-#: templates/admin/panel-messages.php:62 templates/admin/settings.php:228
+#: templates/admin/panel-messages.php:62 templates/admin/settings.php:248
 msgid "Panels"
 msgstr ""
 
-#: src/admin/menu.php:195 templates/admin/settings.php:298
+#: src/admin/menu.php:195 templates/admin/settings.php:318
 msgid "Encryption key"
 msgstr ""
 
@@ -440,7 +440,7 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-#: src/admin/menu.php:273 src/privacy/policy.php:35 templates/admin/menu.php:33
+#: src/admin/menu.php:273 src/privacy/policy.php:36 templates/admin/menu.php:33
 msgid "WaitCast"
 msgstr ""
 
@@ -1081,21 +1081,21 @@ msgid "No wait now"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:253 templates/follow.php:58
+#: src/devices/page.php:253 templates/follow.php:59
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr ""
 
-#: src/devices/page.php:254 templates/follow.php:52
+#: src/devices/page.php:254 templates/follow.php:53
 msgid "You are next"
 msgstr ""
 
-#: src/devices/page.php:255 templates/follow.php:53
+#: src/devices/page.php:255 templates/follow.php:54
 msgid "1 person ahead of you"
 msgstr ""
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:257 templates/follow.php:55
+#: src/devices/page.php:257 templates/follow.php:56
 #, php-format
 msgid "%d people ahead of you"
 msgstr ""
@@ -1178,6 +1178,44 @@ msgstr ""
 
 #: src/devices/transport.php:71
 msgid "This site does not use HTTPS, so devices cannot connect safely. Ask the site's administrator to turn HTTPS on; this device connects again by itself afterwards."
+msgstr ""
+
+#: src/follow/survey.php:72
+msgid "Very bad"
+msgstr ""
+
+#: src/follow/survey.php:73
+msgid "Bad"
+msgstr ""
+
+#: src/follow/survey.php:74
+msgid "Fair"
+msgstr ""
+
+#: src/follow/survey.php:75
+msgid "Good"
+msgstr ""
+
+#: src/follow/survey.php:76
+msgid "Very good"
+msgstr ""
+
+#: src/follow/survey.php:105
+msgid "This site does not ask for a score."
+msgstr ""
+
+#: src/follow/survey.php:108
+msgid "A ticket can be rated once its service is finished."
+msgstr ""
+
+#. translators: 1: the lowest score, 2: the highest.
+#: src/follow/survey.php:112
+#, php-format
+msgid "Choose a score from %1$d to %2$d."
+msgstr ""
+
+#: src/follow/survey.php:136
+msgid "This ticket was already rated. Thank you."
 msgstr ""
 
 #: src/issuer/issuer.php:125 src/issuer/issuer.php:197
@@ -1385,42 +1423,48 @@ msgstr ""
 msgid "The names on WaitCast tickets were removed. The tickets themselves stay, without a name, until they are deleted %d days after their day."
 msgstr ""
 
-#: src/privacy/policy.php:44
+#: src/privacy/policy.php:45
 msgid "WaitCast keeps the names of the people who take a service ticket. The paragraphs below describe what it keeps and for how long; adapt them to how your reception uses it, and say who is responsible for the data."
 msgstr ""
 
-#: src/privacy/policy.php:45
+#: src/privacy/policy.php:46
 msgid "Suggested text:"
 msgstr ""
 
-#: src/privacy/policy.php:45
+#: src/privacy/policy.php:46
 msgid "When you take a service ticket at our reception, we record the name you give, the service you chose, whether you asked for general or priority service, and the times your ticket was issued, called and finished. Choosing priority service may say something about you, such as your age, a pregnancy or a disability; we use it only to call you in the right order."
 msgstr ""
 
 #. translators: %d: how many days a ticket is kept.
-#: src/privacy/policy.php:49
+#: src/privacy/policy.php:50
 #, php-format
 msgid "Your name is stored encrypted. The operator who calls you sees it abbreviated (first name and initials), and a screen in the waiting room shows it, abbreviated, only where we turned that on; otherwise the screen shows the ticket and the desk alone. Tickets are deleted %d days after their day. We keep only daily totals per service, such as how many people were served and the average wait, which contain no names."
 msgstr ""
 
-#: src/privacy/policy.php:53
+#: src/privacy/policy.php:54
 msgid "The QR code on your ticket opens a page that follows your place in the queue. Its address carries a random code that identifies only the ticket, and the page never shows your name."
 msgstr ""
 
-#: src/privacy/policy.php:54
+#: src/privacy/policy.php:55
 msgid "When a ticket is linked to your account on this site, you may receive a notification when you are called or are next in line. A notification shows the ticket and the desk, never your name. You can ask for a copy of these tickets or for your name to be removed from them through the site's privacy request."
 msgstr ""
 
-#: src/privacy/policy.php:55
+#. translators: %d: how many days a survey comment is kept.
+#: src/privacy/policy.php:59
+#, php-format
+msgid "Where we ask how your service went, the page that follows your ticket asks for a score from 1 to 5 and an optional comment, once per ticket. The answer carries no name; it is tied to the service, the desk and the staff member who served you. The comment is stored encrypted and deleted after %d days; the score is kept to measure our service. Please do not write names or personal details in the comment."
+msgstr ""
+
+#: src/privacy/policy.php:63
 msgid "The screens and ticket machines at our reception have no account. They store no address or details of the people who use them; a device keeps only its own access code."
 msgstr ""
 
-#: src/privacy/policy.php:56
+#: src/privacy/policy.php:64
 msgid "For our staff: the account that called each ticket and the desk it served at are recorded with the ticket, and deleted with it."
 msgstr ""
 
 #. translators: %d: how many days a ticket is kept.
-#: src/privacy/policy.php:60
+#: src/privacy/policy.php:68
 #, php-format
 msgid "Only the staff we authorise to look up tickets see the full name, on a screen of the site's administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets."
 msgstr ""
@@ -1594,7 +1638,7 @@ msgid_plural "%1$s, of the last %2$d days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/rest/follow-controller.php:68
+#: src/rest/follow-controller.php:128
 msgid "This ticket can no longer be followed. A ticket is followed on the day it was issued."
 msgstr ""
 
@@ -1602,23 +1646,23 @@ msgstr ""
 msgid "This device is not an issuer."
 msgstr ""
 
-#: src/settings.php:121
+#: src/settings.php:122
 msgid "Break"
 msgstr ""
 
-#: src/settings.php:125
+#: src/settings.php:126
 msgid "Lunch"
 msgstr ""
 
-#: src/settings.php:129
+#: src/settings.php:130
 msgid "Meeting"
 msgstr ""
 
-#: src/settings.php:133
+#: src/settings.php:134
 msgid "Training"
 msgstr ""
 
-#: src/settings.php:137
+#: src/settings.php:138
 msgid "Other"
 msgstr ""
 
@@ -1630,7 +1674,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: templates/admin/console.php:36 templates/admin/settings.php:318
+#: templates/admin/console.php:36 templates/admin/settings.php:338
 msgid "Copy"
 msgstr ""
 
@@ -2276,8 +2320,8 @@ msgstr ""
 msgid "A picture of your own, from the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:681 templates/admin/settings.php:143
-#: templates/admin/settings.php:285
+#: templates/admin/content.php:681 templates/admin/settings.php:144
+#: templates/admin/settings.php:305
 msgid "Choose an image"
 msgstr ""
 
@@ -2882,12 +2926,12 @@ msgid "Booking calendar"
 msgstr ""
 
 #: templates/admin/location/queues.php:124
-#: templates/admin/location/queues.php:158 templates/admin/settings.php:177
+#: templates/admin/location/queues.php:158 templates/admin/settings.php:178
 msgid "Wait target (minutes)"
 msgstr ""
 
 #: templates/admin/location/queues.php:126
-#: templates/admin/location/queues.php:160 templates/admin/settings.php:66
+#: templates/admin/location/queues.php:160 templates/admin/settings.php:67
 msgid "On"
 msgstr ""
 
@@ -2931,7 +2975,7 @@ msgstr ""
 msgid "Closed days ahead"
 msgstr ""
 
-#: templates/admin/locations.php:81 templates/admin/settings.php:65
+#: templates/admin/locations.php:81 templates/admin/settings.php:66
 msgid "Off"
 msgstr ""
 
@@ -3129,7 +3173,7 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
-#: templates/admin/panel.php:49 templates/admin/settings.php:102
+#: templates/admin/panel.php:49 templates/admin/settings.php:103
 msgid "The site's logo"
 msgstr ""
 
@@ -3305,217 +3349,231 @@ msgstr ""
 msgid "Within target counts the tickets called within their service's wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them."
 msgstr ""
 
-#: templates/admin/settings.php:67
+#: templates/admin/settings.php:68
 msgid "Auto"
 msgstr ""
 
-#: templates/admin/settings.php:73
+#: templates/admin/settings.php:74
 msgid "Appearance"
 msgstr ""
 
-#: templates/admin/settings.php:76
+#: templates/admin/settings.php:77
 msgid "Dark Mode"
 msgstr ""
 
-#: templates/admin/settings.php:89
+#: templates/admin/settings.php:90
 msgid "Controlled by Free Form Certificate: WaitCast follows its Dark Mode, in FFC Settings → General."
 msgstr ""
 
-#: templates/admin/settings.php:90
+#: templates/admin/settings.php:91
 msgid "The WaitCast screens of the WordPress admin. Auto follows the device's preference."
 msgstr ""
 
-#: templates/admin/settings.php:103
+#: templates/admin/settings.php:104
 msgid "Custom"
 msgstr ""
 
-#: templates/admin/settings.php:109 templates/admin/settings.php:141
+#: templates/admin/settings.php:110 templates/admin/settings.php:142
 msgid "Logo"
 msgstr ""
 
-#: templates/admin/settings.php:112
+#: templates/admin/settings.php:113
 msgid "The logo panels and issuers show"
 msgstr ""
 
-#: templates/admin/settings.php:121
+#: templates/admin/settings.php:122
 msgid "Switching keeps the custom image, so you can go back to it without choosing it again."
 msgstr ""
 
-#: templates/admin/settings.php:128
+#: templates/admin/settings.php:129
 msgid "The site has no logo or icon: panels and issuers show none."
 msgstr ""
 
-#: templates/admin/settings.php:128
+#: templates/admin/settings.php:129
 msgid "The theme's logo, or else the site icon."
 msgstr ""
 
-#: templates/admin/settings.php:135
+#: templates/admin/settings.php:136
 msgid "No image chosen yet: panels and issuers keep the site's logo."
 msgstr ""
 
-#: templates/admin/settings.php:136 templates/admin/settings.php:278
+#: templates/admin/settings.php:137 templates/admin/settings.php:298
 msgid "An image from the Media Library"
 msgstr ""
 
-#: templates/admin/settings.php:141 templates/admin/settings.php:283
+#: templates/admin/settings.php:142 templates/admin/settings.php:303
 msgid "Use this image"
 msgstr ""
 
-#: templates/admin/settings.php:146
+#: templates/admin/settings.php:147
 msgid "A JPG, PNG or WebP. Panels and issuers read it when they load their page."
 msgstr ""
 
-#: templates/admin/settings.php:152
+#: templates/admin/settings.php:153
 msgid "Pause reasons"
 msgstr ""
 
-#: templates/admin/settings.php:155
+#: templates/admin/settings.php:156
 msgid "Reasons an operator picks on Pause"
 msgstr ""
 
 #. translators: 1: how many reasons at most, 2: how many characters at most.
-#: templates/admin/settings.php:162
+#: templates/admin/settings.php:163
 #, php-format
 msgid "One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name."
 msgstr ""
 
-#: templates/admin/settings.php:174
+#: templates/admin/settings.php:175
 msgid "Wait target"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:182
+#: templates/admin/settings.php:183
 #, php-format
 msgid "A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location's Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:194
-msgid "Device health interval (seconds)"
+#: templates/admin/settings.php:191
+msgid "Satisfaction survey"
 msgstr ""
 
-#. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:199
+#: templates/admin/settings.php:197
+msgid "Ask for a score on the follow page once the service is finished"
+msgstr ""
+
+#. translators: %d: days a comment is kept.
+#: templates/admin/settings.php:202
 #, php-format
-msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
-msgstr ""
-
-#: templates/admin/settings.php:204
-msgid "Tickets per minute per issuer"
-msgstr ""
-
-#. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:209
-#, php-format
-msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
+msgid "A score from 1 (very bad) to 5 (very good), with an optional comment, given once per ticket on the day it was issued. It carries no name; it is tied to the service, the desk and the operator who called the ticket. Comments are kept for %d days, scores for good."
 msgstr ""
 
 #: templates/admin/settings.php:214
-msgid "Revoke a device not seen for (days)"
+msgid "Device health interval (seconds)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
 #: templates/admin/settings.php:219
 #, php-format
-msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
+msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
+msgstr ""
+
+#: templates/admin/settings.php:224
+msgid "Tickets per minute per issuer"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:229
+#, php-format
+msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr ""
 
 #: templates/admin/settings.php:234
+msgid "Revoke a device not seen for (days)"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:239
+#, php-format
+msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
+msgstr ""
+
+#: templates/admin/settings.php:254
 msgid "Show names on panels"
 msgstr ""
 
-#: templates/admin/settings.php:236
+#: templates/admin/settings.php:256
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr ""
 
-#: templates/admin/settings.php:242
+#: templates/admin/settings.php:262
 msgid "Panel voice"
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:247
+#: templates/admin/settings.php:267
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr ""
 
-#: templates/admin/settings.php:251
+#: templates/admin/settings.php:271
 msgid "A call with a desk"
 msgstr ""
 
-#: templates/admin/settings.php:255
+#: templates/admin/settings.php:275
 msgid "A call without a desk"
 msgstr ""
 
-#: templates/admin/settings.php:259
+#: templates/admin/settings.php:279
 msgid "Chime (address of an audio file)"
 msgstr ""
 
-#: templates/admin/settings.php:261
+#: templates/admin/settings.php:281
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr ""
 
-#: templates/admin/settings.php:271 templates/admin/settings.php:283
+#: templates/admin/settings.php:291 templates/admin/settings.php:303
 msgid "Default post image"
 msgstr ""
 
-#: templates/admin/settings.php:273
+#: templates/admin/settings.php:293
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr ""
 
-#: templates/admin/settings.php:277
+#: templates/admin/settings.php:297
 msgid "The built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:289
+#: templates/admin/settings.php:309
 msgid "Use the built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:292
+#: templates/admin/settings.php:312
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr ""
 
-#: templates/admin/settings.php:311
+#: templates/admin/settings.php:331
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:312
+#: templates/admin/settings.php:332
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:313
+#: templates/admin/settings.php:333
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:322
+#: templates/admin/settings.php:342
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:327
+#: templates/admin/settings.php:347
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:332
+#: templates/admin/settings.php:352
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:338
+#: templates/admin/settings.php:358
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:344
+#: templates/admin/settings.php:364
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:348
+#: templates/admin/settings.php:368
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:361
+#: templates/admin/settings.php:381
 msgid "Save settings"
 msgstr ""
 
@@ -4031,39 +4089,45 @@ msgstr ""
 msgid "Today and Needs a look refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr ""
 
-#: templates/docs/privacy.php:16
+#: templates/docs/privacy.php:18
 msgid "The only personal data WaitCast keeps is the name on a ticket, encrypted with the site's key, for 30 days. The daily job then deletes the ticket and keeps counts and times per day, location and service, never a name."
 msgstr ""
 
-#: templates/docs/privacy.php:17
+#: templates/docs/privacy.php:19
 msgid "For the reports, the daily job also keeps, per day, the tickets each operator called and served, at which desk, and their pauses by reason and length, under the operator's account. These are staff figures with no ticket's name, kept like the day's totals; deleting the account leaves them under a removed operator."
 msgstr ""
 
-#: templates/docs/privacy.php:18
+#: templates/docs/privacy.php:20
 msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated."
 msgstr ""
 
-#: templates/docs/privacy.php:19
+#: templates/docs/privacy.php:21
 msgid "The follow page's address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else."
 msgstr ""
 
-#: templates/docs/privacy.php:20
+#. translators: %d: how many days a survey comment is kept.
+#: templates/docs/privacy.php:26
+#, php-format
+msgid "The satisfaction survey, when it is on, keeps a score and an optional comment per ticket with no name: the comment is encrypted and deleted after %d days, the score kept. Its text asks people not to write names, because a comment is free text and nothing can stop someone from typing one."
+msgstr ""
+
+#: templates/docs/privacy.php:31
 msgid "A device keeps a token, not an account. The plugin records when it was last seen and its health report (the app's version, voice, fullscreen and media), with nothing about people."
 msgstr ""
 
-#: templates/docs/privacy.php:21
+#: templates/docs/privacy.php:32
 msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets two notices on that person's app: that their turn is near (two tickets or fewer ahead) and that the ticket was called, with the desk. A notice shows on a locked screen, so it carries the ticket's code and the desk, never a name. Each person can turn either kind off in the app's Preferences; a walk-in ticket gets none."
 msgstr ""
 
-#: templates/docs/privacy.php:22
+#: templates/docs/privacy.php:33
 msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the WaitCast - Manager role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form's post, never in the address."
 msgstr ""
 
-#: templates/docs/privacy.php:23
+#: templates/docs/privacy.php:34
 msgid "Settings → Privacy → Policy Guide holds a suggested text for the site's privacy policy under WaitCast: what a ticket records, how long it is kept, who sees the name, and that choosing priority service may say something about a person. Copy it into the policy page and adapt it to the reception."
 msgstr ""
 
-#: templates/docs/privacy.php:24
+#: templates/docs/privacy.php:35
 msgid "Tools → Export Personal Data lists the tickets linked to a person's account, with the name. Tools → Erase Personal Data removes the name and the link from those tickets and keeps the tickets, which the day's totals still count, until the daily job deletes them. A ticket taken at the issuer or the console has no account, so only its 30 days remove it."
 msgstr ""
 
@@ -4089,45 +4153,51 @@ msgstr ""
 msgid "The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns; the means are in seconds and the shares in percent. The figures keep no name, so they stay after the tickets are deleted."
 msgstr ""
 
-#: templates/docs/settings.php:16
+#: templates/docs/settings.php:18
 msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: General, Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were."
 msgstr ""
 
-#: templates/docs/settings.php:17
+#: templates/docs/settings.php:19
 msgid "General, Appearance: Dark Mode turns the WaitCast screens of the WordPress admin dark (On), keeps them light (Off), or follows the device's preference (Auto). When Free Form Certificate is active, the field shows Controlled by Free Form Certificate and WaitCast follows the Dark Mode set in FFC Settings → General, so both plugins look alike."
 msgstr ""
 
-#: templates/docs/settings.php:18
+#: templates/docs/settings.php:20
 msgid "General, Logo: the logo panels and issuers show. The site's logo is the theme's logo, or else the site icon; with neither, panels and issuers show no logo. Custom shows an image chosen with Choose an image, a JPG, PNG or WebP from the Media Library. Switching back to the site's logo keeps the custom image, so Custom brings it back without choosing it again. A panel or an issuer reads the logo when it loads its page."
 msgstr ""
 
-#: templates/docs/settings.php:19
+#: templates/docs/settings.php:21
 msgid "General, Pause reasons: the reasons an operator picks on Pause at the console, one per line, in the order the console shows them. A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name; an empty list is refused and the previous one kept."
 msgstr ""
 
-#: templates/docs/settings.php:20
+#: templates/docs/settings.php:22
 msgid "General, Wait target: how many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location's Queues and services tab, where 0 follows this one. The daily job counts each closed day with the targets in force, and counts again the days whose tickets are still kept."
 msgstr ""
 
-#: templates/docs/settings.php:21
+#. translators: %d: how many days a survey comment is kept.
+#: templates/docs/settings.php:27
+#, php-format
+msgid "General, Satisfaction survey: off by default. When on, the follow page of a finished ticket asks, on the day it was issued, for a score from 1 (very bad) to 5 (very good) and an optional comment, once per ticket. The answer carries no name and is tied to the service, the desk and the operator who called the ticket. The comment is stored encrypted and the daily job deletes it after %d days; the score is kept."
+msgstr ""
+
+#: templates/docs/settings.php:32
 msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device."
 msgstr ""
 
-#: templates/docs/settings.php:22
+#: templates/docs/settings.php:33
 msgid "Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/docs/settings.php:27
+#: templates/docs/settings.php:38
 #, php-format
 msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
 msgstr ""
 
-#: templates/docs/settings.php:34
+#: templates/docs/settings.php:45
 msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
 msgstr ""
 
-#: templates/docs/settings.php:35
+#: templates/docs/settings.php:46
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr ""
 
@@ -4151,57 +4221,81 @@ msgstr ""
 msgid "The screen needs the \"view tickets\" capability, which the WaitCast - Manager role holds; the Operator role does not."
 msgstr ""
 
-#: templates/follow.php:27 templates/follow.php:46 templates/issuer.php:121
+#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:121
 msgid "Your ticket"
 msgstr ""
 
-#: templates/follow.php:36
+#: templates/follow.php:37
 msgid "Loading your ticket…"
 msgstr ""
 
-#: templates/follow.php:40
+#: templates/follow.php:41
 msgid "This ticket can no longer be followed"
 msgstr ""
 
-#: templates/follow.php:41
+#: templates/follow.php:42
 msgid "A ticket is followed on the day it was issued, from the link or the code it came with."
 msgstr ""
 
-#: templates/follow.php:59
+#: templates/follow.php:60
 msgid "There is no estimate yet."
 msgstr ""
 
-#: templates/follow.php:60
+#: templates/follow.php:61
 msgid "Service may go faster or slower than this. Keep this page open: it updates by itself and tells you when you are called."
 msgstr ""
 
-#: templates/follow.php:65
+#: templates/follow.php:66
 msgid "It is your turn"
 msgstr ""
 
 #. translators: %s: the desk's name, such as "Desk 2".
-#: templates/follow.php:68
+#: templates/follow.php:69
 #, php-format
 msgid "Go to %s"
 msgstr ""
 
-#: templates/follow.php:69
+#: templates/follow.php:70
 msgid "Go to the service desk"
 msgstr ""
 
-#: templates/follow.php:73
+#: templates/follow.php:74
 msgid "Your service is finished. Thank you."
 msgstr ""
 
-#: templates/follow.php:77
+#: templates/follow.php:78
+msgid "How was your service?"
+msgstr ""
+
+#: templates/follow.php:87
+msgid "Anything to add? (optional)"
+msgstr ""
+
+#: templates/follow.php:89
+msgid "Your answer is anonymous. Please do not write names or personal details."
+msgstr ""
+
+#: templates/follow.php:91
+msgid "Your answer could not be sent. Try again."
+msgstr ""
+
+#: templates/follow.php:92
+msgid "Send"
+msgstr ""
+
+#: templates/follow.php:95
+msgid "Thank you for your answer."
+msgstr ""
+
+#: templates/follow.php:99
 msgid "This ticket is closed. If you still need service, take a new ticket."
 msgstr ""
 
-#: templates/follow.php:82 templates/panel/part-call.php:22
+#: templates/follow.php:104 templates/panel/part-call.php:22
 msgid "Now calling"
 msgstr ""
 
-#: templates/follow.php:88
+#: templates/follow.php:110
 msgid "No connection. The page keeps trying."
 msgstr ""
 

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Rest;
 
+use WaitCast\Follow\Survey;
 use WaitCast\Follow\View;
 use WP_Error;
 use WP_REST_Request;
@@ -23,6 +24,9 @@ use WP_REST_Server;
  * The route is public because the token is the credential. It answers 404
  * the same way for a malformed token, an unknown one and one of another day,
  * and 304 when the `ETag` sent back still matches, after one indexed query.
+ *
+ * `POST waitcast/v1/follow/rating` (#221) takes the same header and records
+ * the satisfaction score of a finished ticket ({@see Survey}).
  */
 final class FollowController {
 
@@ -40,7 +44,7 @@ final class FollowController {
 	}
 
 	/**
-	 * Register the route.
+	 * Register the routes.
 	 */
 	public static function routes(): void {
 		register_rest_route(
@@ -51,6 +55,26 @@ final class FollowController {
 				'callback'            => array( self::class, 'state' ),
 				// Public: the ticket's token, checked in the callback, is the credential.
 				'permission_callback' => '__return_true',
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/follow/rating',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'rate' ),
+				// Public: the ticket's token, checked in the callback, is the credential.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'score'   => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					'comment' => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
 			)
 		);
 	}
@@ -65,7 +89,7 @@ final class FollowController {
 		$now    = time();
 		$ticket = View::ticket( trim( (string) $request->get_header( 'x_waitcast_ticket' ) ), $now );
 		if ( null === $ticket ) {
-			return new WP_Error( 'waitcast_ticket_gone', __( 'This ticket can no longer be followed. A ticket is followed on the day it was issued.', 'waitcast' ), array( 'status' => 404 ) );
+			return self::gone();
 		}
 		$etag     = View::etag( $ticket );
 		$sent     = trim( (string) $request->get_header( 'if_none_match' ) );
@@ -75,5 +99,32 @@ final class FollowController {
 		$response->header( 'ETag', $etag );
 		$response->header( 'Cache-Control', 'no-store' );
 		return $response;
+	}
+
+	/**
+	 * Record the score of the ticket the header names.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function rate( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$now    = time();
+		$ticket = View::ticket( trim( (string) $request->get_header( 'x_waitcast_ticket' ) ), $now );
+		if ( null === $ticket ) {
+			return self::gone();
+		}
+		$rated = Survey::rate( $ticket, (int) $request['score'], (string) $request['comment'], $now );
+		if ( $rated instanceof WP_Error ) {
+			return $rated;
+		}
+		return new WP_REST_Response( array( 'survey' => Survey::STATE_SENT ), 201, array( 'Cache-Control' => 'no-store' ) );
+	}
+
+	/**
+	 * The answer to a token that names no ticket of today, the same for every
+	 * case.
+	 */
+	private static function gone(): WP_Error {
+		return new WP_Error( 'waitcast_ticket_gone', __( 'This ticket can no longer be followed. A ticket is followed on the day it was issued.', 'waitcast' ), array( 'status' => 404 ) );
 	}
 }

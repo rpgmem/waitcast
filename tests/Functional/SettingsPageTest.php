@@ -61,7 +61,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertFalse( $registered[ Settings::OPTION ]['show_in_rest'] );
 
 		// The save options.php performs once its nonce and capability pass.
-		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'wait_target' => '999', 'other' => 'x' ) );
+		update_option( Settings::OPTION, array( 'seen_interval' => '30', 'issue_rate' => '999', 'panel_names' => 'on', 'wait_target' => '999', 'survey' => '1', 'other' => 'x' ) );
 		self::assertSame(
 			array(
 				'seen_interval' => Settings::SEEN_INTERVAL_MIN,
@@ -77,6 +77,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'logo_source'   => Settings::LOGO_SITE,
 				'pause_reasons' => Settings::defaultPauseReasons(),
 				'wait_target'   => Settings::WAIT_TARGET_MAX,
+				'survey'        => true,
 			),
 			get_option( Settings::OPTION )
 		);

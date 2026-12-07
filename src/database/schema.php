@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 21;
+	public const REVISION = 22;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -48,7 +48,8 @@ final class Schema {
 	public const HOURLY_STATS   = 'waitcast_hourly_stats';
 	public const OPERATOR_STATS = 'waitcast_operator_stats';
 	public const PAUSE_STATS    = 'waitcast_pause_stats';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS );
+	public const RATINGS        = 'waitcast_ratings';
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -330,6 +331,22 @@ PRIMARY KEY  (id),
 KEY user_open (user_id,ended_at),
 KEY desk_open (desk_id,ended_at),
 KEY started_at (started_at)
+) $collate;",
+			"CREATE TABLE {$t[self::RATINGS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+ticket_id bigint(20) unsigned NOT NULL,
+day date NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+service_id bigint(20) unsigned NOT NULL,
+desk_id bigint(20) unsigned DEFAULT NULL,
+user_id bigint(20) unsigned DEFAULT NULL,
+score tinyint(3) unsigned NOT NULL,
+comment_encrypted text NOT NULL,
+created_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY ticket_id (ticket_id),
+KEY location_day (location_id,day),
+KEY created_at (created_at)
 ) $collate;",
 		);
 	}

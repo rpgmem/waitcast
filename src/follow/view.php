@@ -23,7 +23,8 @@ use WaitCast\Queue\TicketService;
  * estimate while it waits, the desk once called, and the ticket being called
  * in each queue of the location, which the panel shows to anyone anyway.
  * Never a name, and never anything about another ticket but its code and
- * desk.
+ * desk. Once the service is finished, `survey` says whether to ask for a
+ * score ({@see Survey}).
  *
  * The token is the credential: 256 random bits, stored only as its SHA-256,
  * valid on the ticket's day alone. A token that matches nothing and one of
@@ -31,7 +32,7 @@ use WaitCast\Queue\TicketService;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Calling array{queue: string, code: string, counter: string}
- * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string}
  */
 final class View {
 
@@ -104,12 +105,14 @@ final class View {
 			'key'      => self::STATE_CALLED === $state ? $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) : '',
 			'location' => (string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
 			'calling'  => self::calling( $ticket['location_id'], $ticket['day'] ),
+			'survey'   => Survey::state( $ticket ),
 		);
 	}
 
 	/**
 	 * The tag of the answer: it changes when any ticket of the location
-	 * changes today, as the panel's does, and with the location's name.
+	 * changes today, as the panel's does, with the location's name, and with
+	 * the survey's state, which a manager turning it on or an answer moves.
 	 *
 	 * A desk opening or closing moves the estimate without touching a ticket;
 	 * the next call or issue refreshes it, as it does on the issuer.
@@ -123,6 +126,7 @@ final class View {
 			$ticket['day'],
 			Tickets::boardVersion( $ticket['location_id'], $ticket['day'] ),
 			(string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
+			Survey::state( $ticket ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}
