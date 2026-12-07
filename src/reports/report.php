@@ -14,19 +14,25 @@ use DateTimeImmutable;
 use WaitCast\Database\Schema;
 
 /**
- * Reads `waitcast_daily_stats`, which {@see \WaitCast\Queue\DailyJob} fills
- * once a day is closed (#42): counts and seconds per day, location and
- * service, and never a name.
+ * Reads the figures {@see Consolidation} writes once a day is closed (#42,
+ * #206): per day, location and service, per hour of issue, per operator and
+ * desk, and pauses per operator and reason. Never a ticket's name.
  *
  * A filter is checked here, whatever sent it: a period of
  * {@see MAX_DAYS} at most, ending yesterday by default, one location and one
  * service or none, and one of the {@see GROUPS}. The means are weighted, the
  * summed seconds over the summed count, never a mean of the days' means. A
- * location or a service deleted since keeps its rows, named by its id.
+ * location or a service deleted since keeps its rows, named by its id. The
+ * share within target is over the tickets issued, so one never called counts
+ * against it; the absent rate is over the tickets called.
  *
  * @phpstan-type Filter array{from: string, to: string, location: int, service: int, group: string}
- * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null}
- * @phpstan-type Totals array{issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null}
+ * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Totals array{issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type HourRow array{hour: int, issued: int, served: int, absent: int, wait_seconds: int, wait_count: int, within_target: int}
+ * @phpstan-type OperatorRow array{user_id: int, called: int, served: int, absent: int, service_seconds: int, service_count: int, pauses: int, pause_seconds: int}
+ * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
+ * @phpstan-type PauseRow array{user_id: int, reason: string, reason_label: string, pauses: int, seconds: int}
  */
 final class Report {
 
@@ -40,10 +46,20 @@ final class Report {
 	 */
 	public const DEFAULT_DAYS = 30;
 
-	public const GROUP_DAY     = 'day';
-	public const GROUP_SERVICE = 'service';
-	public const GROUP_BOTH    = 'both';
-	public const GROUPS        = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH );
+	public const GROUP_DAY      = 'day';
+	public const GROUP_SERVICE  = 'service';
+	public const GROUP_BOTH     = 'both';
+	public const GROUP_HOUR     = 'hour';
+	public const GROUP_OPERATOR = 'operator';
+	public const GROUP_DESK     = 'desk';
+	public const GROUP_PAUSES   = 'pauses';
+	public const GROUPS         = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH, self::GROUP_HOUR, self::GROUP_OPERATOR, self::GROUP_DESK, self::GROUP_PAUSES );
+
+	/**
+	 * The groupings read from `waitcast_daily_stats`; the others have a table
+	 * of their own.
+	 */
+	public const DAILY_GROUPS = array( self::GROUP_DAY, self::GROUP_SERVICE, self::GROUP_BOTH );
 
 	/**
 	 * A filter from untrusted input: a date that is not a real `Y-m-d` takes
@@ -135,6 +151,189 @@ final class Report {
 	}
 
 	/**
+	 * A share from 0 to 1, or null when there was nothing to share.
+	 *
+	 * @param int $part  The part.
+	 * @param int $whole The whole.
+	 */
+	public static function share( int $part, int $whole ): ?float {
+		return $whole > 0 ? $part / $whole : null;
+	}
+
+	/**
+	 * The filter's figures per hour of issue, summed over its days, from the
+	 * first hour with a ticket to the last.
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<HourRow>
+	 */
+	public static function hours( array $filter ): array {
+		$sums = array( 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target' );
+		$rows = array();
+		foreach ( self::read( Schema::HOURLY_STATS, $filter, array( 's.hour' ), $sums, true ) as $row ) {
+			$rows[] = array(
+				'hour'          => (int) $row['hour'],
+				'issued'        => (int) $row['issued'],
+				'served'        => (int) $row['served'],
+				'absent'        => (int) $row['absent'],
+				'wait_seconds'  => (int) $row['wait_seconds'],
+				'wait_count'    => (int) $row['wait_count'],
+				'within_target' => (int) $row['within_target'],
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * The filter's figures per operator, with their pauses: an operator who
+	 * only paused is listed too. The service narrows the tickets, never the
+	 * pauses, which belong to no service. In order of account id.
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<OperatorRow>
+	 */
+	public static function operators( array $filter ): array {
+		$sums = array( 'called', 'served', 'absent', 'service_seconds', 'service_count' );
+		$rows = array();
+		foreach ( self::read( Schema::OPERATOR_STATS, $filter, array( 's.user_id' ), $sums, true ) as $row ) {
+			$rows[ (int) $row['user_id'] ] = self::operatorRow( (int) $row['user_id'], $row );
+		}
+		foreach ( self::read( Schema::PAUSE_STATS, $filter, array( 's.user_id' ), array( 'pauses', 'seconds' ), false ) as $row ) {
+			$user                           = (int) $row['user_id'];
+			$rows[ $user ]                  = $rows[ $user ] ?? self::operatorRow( $user, array() );
+			$rows[ $user ]['pauses']        = (int) $row['pauses'];
+			$rows[ $user ]['pause_seconds'] = (int) $row['seconds'];
+		}
+		ksort( $rows );
+		return array_values( $rows );
+	}
+
+	/**
+	 * The filter's figures per desk, in order of location and desk. Desk 0
+	 * holds the tickets called with no desk.
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<DeskRow>
+	 */
+	public static function desks( array $filter ): array {
+		$sums = array( 'called', 'served', 'absent', 'service_seconds', 'service_count' );
+		$rows = array();
+		foreach ( self::read( Schema::OPERATOR_STATS, $filter, array( 's.location_id', 's.desk_id' ), $sums, true, true ) as $row ) {
+			$rows[] = array(
+				'location_id'     => (int) $row['location_id'],
+				'location'        => (string) $row['location'],
+				'desk_id'         => (int) $row['desk_id'],
+				'desk'            => (string) $row['desk'],
+				'called'          => (int) $row['called'],
+				'served'          => (int) $row['served'],
+				'absent'          => (int) $row['absent'],
+				'service_seconds' => (int) $row['service_seconds'],
+				'service_count'   => (int) $row['service_count'],
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * The filter's pauses per operator and reason, each reason under the
+	 * name it had on the last day of the period it was given. The service
+	 * does not narrow them.
+	 *
+	 * @param array<string, mixed> $filter A filter from {@see filter()}.
+	 * @phpstan-param Filter $filter
+	 * @return list<PauseRow>
+	 */
+	public static function pauses( array $filter ): array {
+		$rows = array();
+		foreach ( self::read( Schema::PAUSE_STATS, $filter, array( 's.user_id', 's.reason' ), array( 'pauses', 'seconds' ), false ) as $row ) {
+			$rows[] = array(
+				'user_id'      => (int) $row['user_id'],
+				'reason'       => (string) $row['reason'],
+				'reason_label' => (string) $row['reason_label'],
+				'pauses'       => (int) $row['pauses'],
+				'seconds'      => (int) $row['seconds'],
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * Sum a figures table over the filter, grouped and ordered by the given
+	 * columns. The columns and sums are fixed by the callers; every value is
+	 * a placeholder.
+	 *
+	 * @param string               $table   One of the Schema stats tables.
+	 * @param array<string, mixed> $filter  A filter from {@see filter()}.
+	 * @param array<int, string>   $columns Grouping and order.
+	 * @param array<int, string>   $sums    Columns to sum.
+	 * @param bool                 $service Whether the service narrows the table.
+	 * @param bool                 $names   Whether to add the location's and desk's names.
+	 * @phpstan-param Filter $filter
+	 * @phpstan-param list<string> $columns
+	 * @phpstan-param list<string> $sums
+	 * @return list<array<string, mixed>>
+	 */
+	private static function read( string $table, array $filter, array $columns, array $sums, bool $service, bool $names = false ): array {
+		global $wpdb;
+		$select = $columns;
+		$join   = '';
+		$args   = array( Schema::table( $table ) );
+		if ( $names ) {
+			$select[] = "COALESCE(l.name, '') AS location";
+			$select[] = "COALESCE(d.label, '') AS desk";
+			$join     = ' LEFT JOIN %i l ON l.id = s.location_id LEFT JOIN %i d ON d.id = s.desk_id';
+			$args[]   = Schema::table( Schema::LOCATIONS );
+			$args[]   = Schema::table( Schema::DESKS );
+		}
+		if ( Schema::PAUSE_STATS === $table && in_array( 's.reason', $columns, true ) ) {
+			$select[] = 'SUBSTRING(MAX(CONCAT(s.day, s.reason_label)), 11) AS reason_label';
+		}
+		foreach ( $sums as $sum ) {
+			$select[] = 'COALESCE(SUM(s.' . $sum . '), 0) AS ' . $sum;
+		}
+		$where  = 's.day BETWEEN %s AND %s';
+		$args[] = $filter['from'];
+		$args[] = $filter['to'];
+		if ( $filter['location'] > 0 ) {
+			$where .= ' AND s.location_id = %d';
+			$args[] = $filter['location'];
+		}
+		if ( $service && $filter['service'] > 0 ) {
+			$where .= ' AND s.service_id = %d';
+			$args[] = $filter['service'];
+		}
+		$group = implode( ', ', $columns );
+		$sql   = 'SELECT ' . implode( ', ', $select ) . ' FROM %i s' . $join . ' WHERE ' . $where . ' GROUP BY ' . $group . ' ORDER BY ' . $group;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own tables, read once per screen; the SQL is built from fixed pieces, and every value is a placeholder.
+		$found = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		return is_array( $found ) ? array_values( $found ) : array();
+	}
+
+	/**
+	 * An operator's figures from a summed row, with no pause yet.
+	 *
+	 * @param int                  $user The account id.
+	 * @param array<string, mixed> $row  A row as read, or none.
+	 * @return OperatorRow
+	 */
+	private static function operatorRow( int $user, array $row ): array {
+		return array(
+			'user_id'         => $user,
+			'called'          => (int) ( $row['called'] ?? 0 ),
+			'served'          => (int) ( $row['served'] ?? 0 ),
+			'absent'          => (int) ( $row['absent'] ?? 0 ),
+			'service_seconds' => (int) ( $row['service_seconds'] ?? 0 ),
+			'service_count'   => (int) ( $row['service_count'] ?? 0 ),
+			'pauses'          => 0,
+			'pause_seconds'   => 0,
+		);
+	}
+
+	/**
 	 * Run the filter's query with the given leading columns and grouping.
 	 *
 	 * @param array<string, mixed> $filter  A filter from {@see filter()}.
@@ -147,7 +346,7 @@ final class Report {
 	 */
 	private static function query( array $filter, array $select, array $columns ): array {
 		global $wpdb;
-		$sums  = array( 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count' );
+		$sums  = array( 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target' );
 		$where = 's.day BETWEEN %s AND %s';
 		$args  = array( Schema::table( Schema::DAILY_STATS ), Schema::table( Schema::LOCATIONS ), Schema::table( Schema::SERVICES ), $filter['from'], $filter['to'] );
 		if ( $filter['location'] > 0 ) {
@@ -180,12 +379,16 @@ final class Report {
 	private static function figures( array $row ): array {
 		$int = static fn( string $key ): int => (int) ( $row[ $key ] ?? 0 );
 		return array(
-			'issued'       => $int( 'issued' ),
-			'served'       => $int( 'served' ),
-			'absent'       => $int( 'absent' ),
-			'unattended'   => $int( 'unattended' ),
-			'wait'         => self::mean( $int( 'wait_seconds' ), $int( 'wait_count' ) ),
-			'service_time' => self::mean( $int( 'service_seconds' ), $int( 'service_count' ) ),
+			'issued'        => $int( 'issued' ),
+			'served'        => $int( 'served' ),
+			'absent'        => $int( 'absent' ),
+			'unattended'    => $int( 'unattended' ),
+			'wait'          => self::mean( $int( 'wait_seconds' ), $int( 'wait_count' ) ),
+			'service_time'  => self::mean( $int( 'service_seconds' ), $int( 'service_count' ) ),
+			'called'        => $int( 'wait_count' ),
+			'within_target' => $int( 'within_target' ),
+			'within'        => self::share( $int( 'within_target' ), $int( 'issued' ) ),
+			'absent_rate'   => self::share( $int( 'absent' ), $int( 'wait_count' ) ),
 		);
 	}
 
