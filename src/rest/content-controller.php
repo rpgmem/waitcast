@@ -38,7 +38,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_categories', 'post_show', 'card_image' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -389,7 +389,7 @@ final class ContentController {
 			);
 		}
 		return $item + array(
-			'title'          => ContentItems::KIND_POST === $item['kind'] ? self::postsTitle( $item ) : ( $attachment > 0 ? get_the_title( $attachment ) : (string) $item['url'] ),
+			'title'          => self::title( $item, $attachment ),
 			'mime'           => $attachment > 0 ? (string) get_post_mime_type( $attachment ) : '',
 			'bytes'          => $attachment > 0 ? Media::bytes( $attachment ) : 0,
 			'seconds'        => Media::seconds( $item ),
@@ -400,6 +400,27 @@ final class ContentController {
 			// The card's own picture, previewed on the rules form (#154).
 			'card_image_url' => null === $item['card_image'] ? '' : (string) wp_get_attachment_image_url( (int) $item['card_image'], 'medium' ),
 		);
+	}
+
+	/**
+	 * What the manager's list calls an item: a posts item by its posts, a
+	 * file by its title, with an image's caption title after it so one
+	 * background reused with different text tells its rows apart (#176),
+	 * and a page by its address.
+	 *
+	 * @param array<string, mixed> $item       The item.
+	 * @param int                  $attachment Its attachment, 0 for none.
+	 */
+	private static function title( array $item, int $attachment ): string {
+		if ( ContentItems::KIND_POST === $item['kind'] ) {
+			return self::postsTitle( $item );
+		}
+		if ( $attachment < 1 ) {
+			return (string) $item['url'];
+		}
+		$title   = get_the_title( $attachment );
+		$caption = (string) ( $item['caption_title'] ?? '' );
+		return '' === $caption ? $title : $title . ' — ' . $caption;
 	}
 
 	/**

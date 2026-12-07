@@ -24,13 +24,14 @@ use WaitCast\Model\ContentItems;
  * its versions in `sources` (#98), and its `url` and `bytes` are the largest
  * of them, so the total is what a panel could download at most. A posts
  * item is one entry per post, of kind `post`, with its `post` id and the
- * `card` it draws ({@see Posts}).
+ * `card` it draws ({@see Posts}). An image also carries its `fit` and, when
+ * it has text, its `caption` (#176); neither enters the file's version.
  *
  * @phpstan-import-type Item from ContentItems
  * @phpstan-import-type Source from Media
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, caption?: array{title: string, text: string, place: string}}
  * @phpstan-type Manifest array{day: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -200,6 +201,14 @@ final class Schedule {
 		) + $window;
 		if ( null !== $sources ) {
 			$entry['sources'] = $sources;
+			$entry['fit']     = $item['image_fit'];
+			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
+				$entry['caption'] = array(
+					'title' => $item['caption_title'],
+					'text'  => $item['caption_text'],
+					'place' => $item['caption_place'],
+				);
+			}
 		}
 		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
 			// What the playlist may add to the name, as the panel chooses (#121).

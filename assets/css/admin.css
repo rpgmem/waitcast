@@ -447,6 +447,28 @@
 	display: none;
 }
 
+/* An image's fit and text position (#176): segmented controls in the grid. */
+.wc-content-setting {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 4px;
+}
+
+.wc-content-label {
+	font-weight: 600;
+}
+
+.wc-content-grid .wc-segmented-option {
+	flex-direction: row;
+	gap: 0;
+	font-weight: 400;
+}
+
+.wc-content-grid .wc-content-wide {
+	grid-column: 1 / -1;
+}
+
 .wc-content-choices {
 	display: flex;
 	flex-wrap: wrap;

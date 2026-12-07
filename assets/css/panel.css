@@ -86,6 +86,63 @@
 	object-fit: contain;
 }
 
+/* An image that fills the screen, cropped, instead of showing whole (#176). */
+.wc-panel-image.is-cover {
+	object-fit: cover;
+}
+
+/*
+ * The text an image carries (#176): a band in the panel's own colours, whose
+ * contrast the panel's settings already hold, translucent where the browser
+ * mixes colours. It keeps clear of layout C's head and band, like a card.
+ */
+.wc-panel-caption {
+	position: absolute;
+	right: var(--wc-p-gap);
+	left: var(--wc-p-gap);
+	padding: calc(var(--wc-p-unit) * 1.2) calc(var(--wc-p-unit) * 2);
+	border-radius: calc(var(--wc-p-unit) * 0.8);
+	background: var(--wc-p-bg);
+	background: color-mix(in srgb, var(--wc-p-bg) 82%, transparent);
+	color: var(--wc-p-bg-ink);
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.wc-panel-caption.is-top {
+	top: calc(var(--wc-p-gap) + var(--wc-post-top, 0px));
+}
+
+.wc-panel-caption.is-middle {
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.wc-panel-caption.is-bottom {
+	bottom: calc(var(--wc-p-gap) + var(--wc-post-bottom, 0px));
+}
+
+.has-dots .wc-panel-caption.is-bottom {
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + var(--wc-post-bottom, 0px));
+}
+
+.wc-panel-caption-title {
+	margin: 0;
+	font-size: min(5cqw, 9cqh);
+	font-weight: 700;
+	line-height: 1.15;
+}
+
+.wc-panel-caption-text {
+	margin: 0;
+	font-size: min(2.8cqw, 5cqh);
+	line-height: 1.3;
+}
+
+.wc-panel-caption-title + .wc-panel-caption-text {
+	margin-top: calc(var(--wc-p-unit) * 0.6);
+}
+
 .wc-panel-page {
 	width: 100%;
 	height: 100%;

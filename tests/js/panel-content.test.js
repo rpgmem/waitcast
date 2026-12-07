@@ -397,6 +397,44 @@ describe( 'a post\'s card', () => {
 		content.stop();
 	} );
 
+	it( 'lays an image\'s text over it as text, fills the screen when asked, and lifts it above the dots (#176)', async () => {
+		const items = [
+			entry( 1, 'image', { fit: 'cover', caption: { title: '<b>Enrolment</b>', text: 'Until Friday.', place: 'top' } } ),
+			entry( 2, 'image', { caption: { title: '', text: 'Closed on Monday.', place: 'nowhere' } } ),
+			entry( 3, 'image', { caption: { title: '', text: '', place: 'top' } } ),
+		];
+		const { content, media } = setup( { caches: false, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img' ).className ).toBe( 'wc-panel-image is-cover' );
+		const box = media.querySelector( '.wc-panel-caption' );
+		expect( box.className ).toBe( 'wc-panel-caption is-top' );
+		expect( box.querySelector( '.wc-panel-caption-title' ).textContent ).toBe( '<b>Enrolment</b>' );
+		expect( box.querySelector( 'b' ) ).toBe( null );
+		expect( box.querySelector( '.wc-panel-caption-text' ).textContent ).toBe( 'Until Friday.' );
+		expect( media.classList.contains( 'has-dots' ) ).toBe( true );
+		expect( box.nextElementSibling.className ).toBe( 'wc-content-dots' );
+
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( 'img' ).className ).toBe( 'wc-panel-image' );
+		const second = media.querySelector( '.wc-panel-caption' );
+		expect( second.className ).toBe( 'wc-panel-caption is-bottom' );
+		expect( second.querySelector( '.wc-panel-caption-title' ) ).toBe( null );
+
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( media.querySelector( '.wc-panel-caption' ) ).toBe( null );
+		content.stop();
+
+		// Another panel, so the first one's kept list does not play first.
+		window.localStorage.clear();
+		const alone = setup( { caches: false, request: () => answer( manifest( { items: [ items[ 0 ] ], music: [] } ), 200, '"e1"' ) } );
+		await alone.content.start();
+		await flush();
+		expect( alone.media.querySelector( '.wc-panel-caption' ) ).not.toBe( null );
+		expect( alone.media.classList.contains( 'has-dots' ) ).toBe( false );
+		alone.content.stop();
+	} );
+
 	it( 'keeps clear of the head and the band in layout C, and of nothing elsewhere', async () => {
 		document.body.innerHTML = POST_TEMPLATE + '<div class="wc-panel-c"><div class="wc-panel-stage"><div data-m></div></div><header class="wc-panel-head"></header><div class="wc-panel-band"></div></div>';
 		const layout = document.querySelector( '.wc-panel-c' );

@@ -68,6 +68,11 @@ const MARKUP = `
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
 			<label data-wc-for="image page post"><input type="number" name="duration"></label>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
+			<fieldset data-wc-for="image">
+				<input type="radio" name="image_fit" value="contain"><input type="radio" name="image_fit" value="cover">
+				<input type="radio" name="caption_place" value="top"><input type="radio" name="caption_place" value="middle"><input type="radio" name="caption_place" value="bottom">
+				<input type="text" name="caption_title"><input type="text" name="caption_text">
+			</fieldset>
 			<fieldset data-wc-for="page" data-wc-picture>
 				<input type="hidden" name="card_image" value=""><img src="" alt="" data-wc-picture-preview hidden>
 				<p data-wc-picture-label="page">The page's own</p><p data-wc-picture-label="chosen" hidden>Yours</p>
@@ -558,6 +563,34 @@ describe( 'an item', () => {
 		expect( fetch.body( 1 ) ).not.toHaveProperty( 'duration' );
 	} );
 
+	it( 'edits an image\'s fit and the text over it, and sends neither for another kind (#176)', async () => {
+		const list = [
+			item( 1, 'image', { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_place: 'top' } ),
+			item( 2, 'image' ),
+			item( 3, 'video', { mime: 'video/mp4' } ),
+		];
+		const { screen, fetch } = setup( { list } );
+		await screen.start();
+		const [ captioned, plain, video ] = rows( 'screen' );
+		const form = captioned.querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'image_fit' ).value ).toBe( 'cover' );
+		expect( form.elements.namedItem( 'caption_place' ).value ).toBe( 'top' );
+		expect( form.elements.namedItem( 'caption_title' ).value ).toBe( 'Enrolment' );
+		expect( form.elements.namedItem( 'caption_text' ).value ).toBe( 'Until Friday.' );
+		const bare = plain.querySelector( '[data-wc-rules]' );
+		expect( bare.elements.namedItem( 'image_fit' ).value ).toBe( 'contain' );
+		expect( bare.elements.namedItem( 'caption_place' ).value ).toBe( 'bottom' );
+		expect( bare.elements.namedItem( 'caption_title' ).value ).toBe( '' );
+		expect( video.querySelector( '[name="caption_title"]' ).disabled ).toBe( true );
+
+		form.elements.namedItem( 'caption_text' ).value = ' Until Saturday. ';
+		form.querySelector( '[name="caption_place"][value="middle"]' ).checked = true;
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/1' );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Saturday.', caption_place: 'middle' } );
+	} );
+
 	it( 'saves its rules, and marks the field a refusal names', async () => {
 		const { screen, fetch } = setup();
 		await screen.start();
@@ -606,6 +639,8 @@ describe( 'an item', () => {
 		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '' } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
+		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );
+		expect( rules( form, 'page' ) ).not.toHaveProperty( 'image_fit' );
 		const bare = document.createElement( 'form' );
 		expect( rules( bare, 'music' ).starts_on ).toBe( '' );
 	} );
