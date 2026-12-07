@@ -235,7 +235,7 @@ final class OverviewPageTest extends WP_UnitTestCase {
 
 		$html = $this->render();
 		self::assertStringContainsString( 'Now at Reception', $html );
-		self::assertStringContainsString( '<td class="wc-reports-number">10:00</td>', $html );
+		self::assertMatchesRegularExpression( '~<td class="wc-reports-number">10:0[01]</td>~', $html, 'render() reads the clock again, so a second may pass since $now.' );
 		self::assertStringContainsString( '<strong>' . $called['code'] . '</strong>', $html );
 		self::assertStringContainsString( 'On a pause', $html );
 		self::assertStringNotContainsString( 'Caio Dias', $html, 'A ticket shows by its code, never a name.' );

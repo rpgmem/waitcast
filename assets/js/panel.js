@@ -30,9 +30,10 @@
  *
  * An emergency notice (#215) fills the page's `emergency` element, outside
  * the layout, over the whole screen, for the seconds the board gives it, on
- * the same terms as a message; `waitcast:emergency` says each change, which
- * the voice reads to chime and keep calls quiet, and the content player to
- * pause.
+ * the same terms as a message, in its level's colours (`is-level-<level>`)
+ * and with its level's name (#217); `waitcast:emergency` says each change,
+ * which the voice reads to chime and, by the level, keep calls quiet, and
+ * the content player to pause.
  */
 ( function ( root ) {
 	'use strict';
@@ -420,7 +421,19 @@
 			clear( 'emergency' );
 			var el = doc.querySelector( '[data-wc-panel="emergency"]' );
 			if ( el ) {
+				var label = el.querySelector( '[data-wc-emergency="label"]' );
 				var title = el.querySelector( '[data-wc-emergency="title"]' );
+				if ( label ) {
+					label.textContent = shown ? String( current.label || '' ) : '';
+				}
+				Array.prototype.slice.call( el.classList ).forEach( function ( name ) {
+					if ( 0 === name.indexOf( 'is-level-' ) ) {
+						el.classList.remove( name );
+					}
+				} );
+				if ( shown && /^[a-z]+$/.test( String( current.level || '' ) ) ) {
+					el.classList.add( 'is-level-' + current.level );
+				}
 				var body = el.querySelector( '[data-wc-emergency="body"]' );
 				if ( title ) {
 					title.textContent = shown ? String( current.title || '' ) : '';

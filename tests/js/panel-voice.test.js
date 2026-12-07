@@ -330,7 +330,7 @@ describe( 'panel messages (#88)', () => {
 describe( 'an emergency notice (#215)', () => {
 	it( 'chimes when it arrives, again every minute, and stops when it leaves', async () => {
 		const { voice, ctx, site } = setup();
-		const done = voice.emergency( { id: 'e1', title: 'Leave', fresh: true } );
+		const done = voice.emergency( { id: 'e1', title: 'Leave', repeat: true, quiet: true, fresh: true } );
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await done;
 		expect( ctx.tones ).toHaveLength( 2 );
@@ -348,7 +348,7 @@ describe( 'an emergency notice (#215)', () => {
 
 	it( 'waits for the minute when it was showing before a reload', async () => {
 		const { voice, ctx } = setup();
-		await voice.emergency( { id: 'e1', fresh: false } );
+		await voice.emergency( { id: 'e1', repeat: true, quiet: true, fresh: false } );
 		expect( ctx.tones ).toHaveLength( 0 );
 		await vi.advanceTimersByTimeAsync( EMERGENCY_EVERY + CHIME_LENGTH );
 		expect( ctx.tones ).toHaveLength( 2 );
@@ -364,7 +364,7 @@ describe( 'an emergency notice (#215)', () => {
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		expect( site.speak ).toHaveBeenCalledTimes( 1 );
 
-		await voice.emergency( { id: 'e1', fresh: false } );
+		await voice.emergency( { id: 'e1', repeat: true, quiet: true, fresh: false } );
 		expect( heard.mock.calls[ heard.mock.calls.length - 1 ][ 0 ].detail ).toBe( false );
 		await voice.announce( Object.assign( {}, CALL, { key: '7-101', code: 'A024' } ) );
 		expect( ctx.tones ).toHaveLength( 2 );
@@ -380,11 +380,59 @@ describe( 'an emergency notice (#215)', () => {
 	it( 'asks for a tap when the chime is blocked, and the tap rings it', async () => {
 		const ctx = audioContext( 'suspended' );
 		const { voice } = setup( { ctx } );
-		const done = voice.emergency( { id: 'e1', fresh: true } );
+		const done = voice.emergency( { id: 'e1', repeat: true, quiet: true, fresh: true } );
 		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
 		await done;
 		expect( button().hidden ).toBe( false );
 
+		ctx.unlockable = true;
+		const tapped = voice.unlock();
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await tapped;
+		expect( ctx.tones ).toHaveLength( 2 );
+		await voice.emergency( null );
+	} );
+} );
+
+describe( 'emergency levels (#217)', () => {
+	it( 'chimes once at yellow, and calls go on', async () => {
+		const { voice, ctx, site } = setup();
+		const done = voice.emergency( { id: 'e1', level: 'yellow', repeat: false, quiet: false, fresh: true } );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( ctx.tones ).toHaveLength( 2 );
+		expect( voice.state() ).toMatchObject( { urgent: false, hushed: false } );
+		await vi.advanceTimersByTimeAsync( EMERGENCY_EVERY * 2 );
+		expect( ctx.tones ).toHaveLength( 2 );
+
+		voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+		await voice.emergency( null );
+	} );
+
+	it( 'chimes every minute at orange, and calls go on', async () => {
+		const { voice, ctx, site } = setup();
+		const done = voice.emergency( { id: 'e1', level: 'orange', repeat: true, quiet: false, fresh: true } );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( voice.state() ).toMatchObject( { urgent: true, hushed: false } );
+		await vi.advanceTimersByTimeAsync( EMERGENCY_EVERY + CHIME_LENGTH );
+		expect( ctx.tones ).toHaveLength( 4 );
+
+		voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+		await voice.emergency( null );
+		expect( voice.state().urgent ).toBe( false );
+	} );
+
+	it( 'rings, not the last call, on a tap while a mild notice shows', async () => {
+		const ctx = audioContext( 'suspended' );
+		const { voice } = setup( { ctx } );
+		const done = voice.emergency( { id: 'e1', repeat: false, quiet: false, fresh: true } );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await done;
 		ctx.unlockable = true;
 		const tapped = voice.unlock();
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
@@ -415,8 +463,9 @@ describe( 'wiring', () => {
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		expect( site.speak ).toHaveBeenCalledTimes( 2 );
 
-		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: { id: 'e1', fresh: false } } ) );
+		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: { id: 'e1', repeat: true, quiet: true, fresh: false } } ) );
 		expect( voice.state().urgent ).toBe( true );
+		expect( voice.state().hushed ).toBe( true );
 		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: null } ) );
 		expect( voice.state().urgent ).toBe( false );
 	} );

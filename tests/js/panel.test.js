@@ -30,7 +30,7 @@ const HEAD = '<div data-waitcast-panel="logo"></div><time data-waitcast-panel="c
 const MARKUP = `
 <div data-wc-part="paired"></div>
 <section data-wc-panel="root" hidden></section>
-<section data-wc-panel="emergency" hidden><p data-wc-emergency="title"></p><p data-wc-emergency="body" hidden></p></section>
+<section data-wc-panel="emergency" hidden><p data-wc-emergency="label"></p><p data-wc-emergency="title"></p><p data-wc-emergency="body" hidden></p></section>
 <template data-waitcast-layout="a"><div class="layout-a">${ STAGE }<aside>${ HEAD }${ QUEUE }</aside></div></template>
 <template data-waitcast-layout="b"><div class="layout-b">${ STAGE }<footer>${ HEAD }${ QUEUE }</footer></div></template>
 <template data-waitcast-layout="d"><div class="layout-d">${ STAGE }<footer>${ HEAD }</footer></div></template>`;
@@ -493,15 +493,17 @@ describe( 'the panel', () => {
 		document.addEventListener( 'waitcast:emergency', heard );
 		const el = () => q( '[data-wc-panel="emergency"]' );
 		const part = ( name ) => q( `[data-wc-emergency="${ name }"]` );
-		device.answers.push( ok( board( { emergency: { id: 'e1', title: 'Was showing', body: '', seconds: 30 } } ) ) );
+		device.answers.push( ok( board( { emergency: { id: 'e1', level: 'yellow', label: 'Attention', title: 'Was showing', body: '', seconds: 30 } } ) ) );
 		await panel.start();
 		expect( el().hidden ).toBe( false );
 		expect( part( 'title' ).textContent ).toBe( 'Was showing' );
 		expect( part( 'body' ).hidden ).toBe( true );
 		expect( root().classList.contains( 'has-emergency' ) ).toBe( true );
 		expect( heard.mock.calls[ 0 ][ 0 ].detail.fresh ).toBe( false );
+		expect( part( 'label' ).textContent ).toBe( 'Attention' );
+		expect( el().classList.contains( 'is-level-yellow' ) ).toBe( true );
 
-		device.answers.push( ok( board( { config: options( { layout: 'b' } ), emergency: { id: 'e2', title: '<b>Leave</b>', body: 'By the stairs', seconds: 10 } } ), '"v2"' ) );
+		device.answers.push( ok( board( { config: options( { layout: 'b' } ), emergency: { id: 'e2', level: 'Red!', label: 'Emergency', title: '<b>Leave</b>', body: 'By the stairs', seconds: 10 } } ), '"v2"' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( part( 'title' ).textContent ).toBe( '<b>Leave</b>' );
 		expect( q( '[data-wc-emergency="title"] b' ) ).toBeNull();
@@ -510,6 +512,8 @@ describe( 'the panel', () => {
 		expect( root().classList.contains( 'has-emergency' ) ).toBe( true );
 		expect( heard.mock.calls[ 1 ][ 0 ].detail ).toMatchObject( { id: 'e2', fresh: true } );
 		expect( panel.state().emergency ).toBe( 'e2' );
+		expect( part( 'label' ).textContent ).toBe( 'Emergency' );
+		expect( el().className ).not.toMatch( /is-level-/ );
 
 		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
 		await vi.advanceTimersByTimeAsync( 10 * 1000 );
