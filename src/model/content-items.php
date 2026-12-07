@@ -34,7 +34,9 @@ use WP_Error;
  *
  * A posts item names one published post (`post_id`), or asks for the latest
  * `post_count` posts, 1 to POST_COUNT_MAX, of the categories in
- * `post_categories` (empty for every category); `post_show` is a bitmask of
+ * `post_categories` (empty for every category), after skipping the newest
+ * `post_offset`, 0 to POST_OFFSET_MAX, so items in one list can follow on
+ * from each other (#174); `post_show` is a bitmask of
  * what the card shows besides the title and the QR: SHOW_EXCERPT (on by
  * default), SHOW_DATE and SHOW_CATEGORY. `duration` is each post's time.
  *
@@ -43,7 +45,7 @@ use WP_Error;
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_categories: string, post_show: int, card_image: int|null}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_categories: string, post_show: int, card_image: int|null}
  */
 final class ContentItems extends TableRepository {
 
@@ -57,6 +59,8 @@ final class ContentItems extends TableRepository {
 	public const KINDS      = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST );
 
 	public const POST_COUNT_MAX = 10;
+
+	public const POST_OFFSET_MAX = 30;
 
 	public const SHOW_EXCERPT  = 1;
 	public const SHOW_DATE     = 2;
@@ -142,6 +146,11 @@ final class ContentItems extends TableRepository {
 		'post_count'      => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::POST_COUNT_MAX ),
+			'default' => 0,
+		),
+		'post_offset'     => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::POST_OFFSET_MAX ),
 			'default' => 0,
 		),
 		'post_categories' => array(
@@ -299,7 +308,7 @@ final class ContentItems extends TableRepository {
 		if ( null !== $row['card_image'] && ( self::KIND_PAGE !== $row['kind'] || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
-		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || '' !== $row['post_categories'] ) ) {
+		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );
 		}
 		if ( $posts ) {
@@ -347,7 +356,7 @@ final class ContentItems extends TableRepository {
 			return self::invalid( 'attachment_id' );
 		}
 		if ( null !== $row['post_id'] ) {
-			if ( 0 !== $row['post_count'] || '' !== $row['post_categories'] || ! self::showable( (int) $row['post_id'] ) ) {
+			if ( 0 !== $row['post_count'] || 0 !== $row['post_offset'] || '' !== $row['post_categories'] || ! self::showable( (int) $row['post_id'] ) ) {
 				return self::invalid( 'post_id' );
 			}
 			return null;

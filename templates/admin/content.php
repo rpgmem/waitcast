@@ -257,6 +257,10 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1" value="3">
 					</label>
+					<label>
+						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1" value="0">
+					</label>
 				</div>
 				<?php if ( array() !== $categories ) : ?>
 					<fieldset class="wc-content-choices" data-wc-source="latest">
@@ -375,6 +379,10 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<label data-wc-for="post" data-wc-latest>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1">
+					</label>
+					<label data-wc-for="post" data-wc-latest>
+						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1">
 					</label>
 					<label>
 						<span><?php esc_html_e( 'From the date', 'waitcast' ); ?></span>
