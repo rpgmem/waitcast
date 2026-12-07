@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\ReportsPage;
+use WaitCast\Follow\Survey;
 use WaitCast\Icons;
 use WaitCast\Reports\Report;
 
@@ -43,6 +44,8 @@ $waitcast_groups = array(
 	Report::GROUP_OPERATOR => __( 'Operator', 'waitcast' ),
 	Report::GROUP_DESK     => __( 'Desk', 'waitcast' ),
 	Report::GROUP_PAUSES   => __( 'Pauses by reason', 'waitcast' ),
+	Report::GROUP_SCORES   => __( 'Satisfaction scores', 'waitcast' ),
+	Report::GROUP_COMMENTS => __( 'Satisfaction comments', 'waitcast' ),
 );
 // The leading text columns are the row's label; the total spans them.
 $waitcast_labels = count( array_filter( $table['head'], static fn( array $column ): bool => ReportsPage::TEXT === $column[2] ) );
@@ -153,16 +156,27 @@ $waitcast_cell   = static function ( array $cell ): void {
 							</tr>
 						<?php endforeach; ?>
 					</tbody>
-					<tfoot>
-						<tr>
-							<th scope="row" colspan="<?php echo esc_attr( (string) $waitcast_labels ); ?>"><?php esc_html_e( 'Total', 'waitcast' ); ?></th>
-							<?php array_map( $waitcast_cell, $table['total'] ); ?>
-						</tr>
-					</tfoot>
+					<?php if ( array() !== $table['total'] ) : ?>
+						<tfoot>
+							<tr>
+								<th scope="row" colspan="<?php echo esc_attr( (string) $waitcast_labels ); ?>"><?php esc_html_e( 'Total', 'waitcast' ); ?></th>
+								<?php array_map( $waitcast_cell, $table['total'] ); ?>
+							</tr>
+						</tfoot>
+					<?php endif; ?>
 				</table>
 			</div>
-			<p class="description"><?php esc_html_e( 'The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike.', 'waitcast' ); ?></p>
-			<p class="description"><?php esc_html_e( 'Within target counts the tickets called within their service\'s wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ); ?></p>
+			<?php if ( in_array( $filter['group'], array( Report::GROUP_SCORES, Report::GROUP_COMMENTS ), true ) ) : ?>
+				<p class="description">
+					<?php
+					/* translators: %d: how many days a survey comment is kept. */
+					echo esc_html( sprintf( __( 'The scores come from the satisfaction survey on the follow page and count as soon as they are given. Each answer is tied to the service, the desk and the operator who called the ticket, never to a name. Comments are kept for %d days, scores for good.', 'waitcast' ), Survey::COMMENT_DAYS ) );
+					?>
+				</p>
+			<?php else : ?>
+				<p class="description"><?php esc_html_e( 'The wait runs from the issue to the call; the service from the call to the finish, the walk to the desk included. Each mean weighs every ticket alike.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Within target counts the tickets called within their service\'s wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ); ?></p>
+			<?php endif; ?>
 		<?php endif; ?>
 	</section>
 </div>

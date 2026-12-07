@@ -12,6 +12,7 @@ namespace WaitCast\Admin;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
+use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
@@ -36,7 +37,7 @@ use WaitCast\Rest\OverviewController;
  *
  * @phpstan-type QueueNow array{name: string, waiting: int, priority: int, longest: int|null}
  * @phpstan-type DeskNow array{label: string, state: string, operator: string, reason: string, since: int|null, serving: string, serving_since: int|null}
- * @phpstan-type LocationView array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, queues: list<QueueNow>, desk_list: list<DeskNow>}
+ * @phpstan-type LocationView array{id: int, name: string, issuing: bool, next: int|null, waiting: int, priority: int, desks: int, paused: int, finished: int, absent: int, wait_mean: int|null, devices: int, survey: array{count: int, mean: float|null, low: int}, queues: list<QueueNow>, desk_list: list<DeskNow>}
  * @phpstan-type Attention array{text: string, url: string}
  */
 final class OverviewPage {
@@ -170,6 +171,7 @@ final class OverviewPage {
 				'absent'    => $figures['absent'],
 				'wait_mean' => $figures['wait_count'] > 0 ? intdiv( $figures['wait_seconds'], $figures['wait_count'] ) : null,
 				'devices'   => count( $devices ),
+				'survey'    => Survey::day( $id, $day ),
 				'queues'    => self::queuesNow( $id, $day, $now ),
 				'desk_list' => self::desksNow( $id, $now ),
 			);

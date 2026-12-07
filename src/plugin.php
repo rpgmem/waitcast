@@ -89,6 +89,7 @@ final class Plugin {
 		// The app's notices for a ticket tied to an account (#68).
 		Push\Reinforcement::register();
 		Push\DeviceAlert::register();
+		Push\LowScore::register();
 		Privacy\PersonalData::register();
 		Privacy\Policy::register();
 
