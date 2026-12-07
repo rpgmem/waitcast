@@ -373,18 +373,24 @@
 				if ( answer.ok && answer.data ) {
 					start( answer.data );
 				} else if ( 401 !== answer.status ) {
-					retry();
+					// A 426 says why (the site is not on HTTPS, #219); the token stays.
+					retry( 426 === answer.status && answer.data && answer.data.message ? String( answer.data.message ) : '' );
 				}
-			}, retry );
+			}, function () {
+				retry( '' );
+			} );
 		}
 
 		/**
-		 * The site did not answer: say so on the start screen and ask again.
+		 * The site did not answer, or refused for a reason it gave: say so on
+		 * the start screen and ask again.
+		 *
+		 * @param {string} reason What the site said, or '' for the usual text.
 		 */
-		function retry() {
+		function retry( reason ) {
 			var note = part( 'boot' );
 			if ( note ) {
-				note.querySelector( 'p' ).textContent = strings.failed;
+				note.querySelector( 'p' ).textContent = reason || strings.failed;
 			}
 			win.setTimeout( boot, RETRY_AFTER );
 		}

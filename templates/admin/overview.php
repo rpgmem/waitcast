@@ -33,6 +33,8 @@ $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 		<span><?php esc_html_e( 'Overview', 'waitcast' ); ?></span>
 	</h2>
 
+	<?php require __DIR__ . '/partials/insecure.php'; ?>
+
 	<div class="wc-admin-layout">
 		<div class="wc-admin-main">
 			<section class="wc-admin-card" aria-labelledby="waitcast-today-title">

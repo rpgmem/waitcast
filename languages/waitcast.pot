@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 12:57+0000\n"
+"POT-Creation-Date: 2026-12-07 13:14+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,7 +47,7 @@ msgstr ""
 msgid "The device was revoked. Its next request is refused."
 msgstr ""
 
-#: src/admin/devices-page.php:231 templates/admin/devices.php:165
+#: src/admin/devices-page.php:231 templates/admin/devices.php:166
 msgid "Offline"
 msgstr ""
 
@@ -217,7 +217,7 @@ msgstr ""
 msgid "The notice left the panels."
 msgstr ""
 
-#: src/admin/emergency-form.php:124 templates/admin/devices.php:113
+#: src/admin/emergency-form.php:124 templates/admin/devices.php:114
 #: templates/admin/emergency.php:100
 msgid "Every location"
 msgstr ""
@@ -517,8 +517,8 @@ msgid "Day"
 msgstr ""
 
 #: src/admin/reports-page.php:189 src/admin/reports-page.php:334
-#: templates/admin/content.php:248 templates/admin/devices.php:111
-#: templates/admin/devices.php:139 templates/admin/devices.php:261
+#: templates/admin/content.php:248 templates/admin/devices.php:112
+#: templates/admin/devices.php:140 templates/admin/devices.php:262
 #: templates/admin/locations.php:69 templates/admin/overview/today.php:35
 #: templates/admin/reports.php:77 templates/admin/tickets.php:64
 msgid "Location"
@@ -1176,6 +1176,10 @@ msgstr ""
 msgid "The pairing code is not valid or has expired."
 msgstr ""
 
+#: src/devices/transport.php:71
+msgid "This site does not use HTTPS, so devices cannot connect safely. Ask the site's administrator to turn HTTPS on; this device connects again by itself afterwards."
+msgstr ""
+
 #: src/issuer/issuer.php:125 src/issuer/issuer.php:197
 #: src/queue/ticket-service.php:439 src/rest/console-controller.php:262
 msgid "This service is not available."
@@ -1356,8 +1360,8 @@ msgstr ""
 msgid "General service"
 msgstr ""
 
-#: src/privacy/personal-data.php:106 templates/admin/devices.php:138
-#: templates/admin/devices.php:253 templates/admin/locations.php:151
+#: src/privacy/personal-data.php:106 templates/admin/devices.php:139
+#: templates/admin/devices.php:254 templates/admin/locations.php:151
 #: templates/admin/tickets.php:134
 msgid "Kind"
 msgstr ""
@@ -1367,7 +1371,7 @@ msgid "Priority service"
 msgstr ""
 
 #: src/privacy/personal-data.php:107 templates/admin/content.php:514
-#: templates/admin/devices.php:270 templates/admin/location.php:103
+#: templates/admin/devices.php:271 templates/admin/location.php:103
 #: templates/admin/location/queues.php:84
 #: templates/admin/location/queues.php:209
 #: templates/admin/location/queues.php:232 templates/admin/locations.php:183
@@ -1639,7 +1643,7 @@ msgstr ""
 msgid "Edit page"
 msgstr ""
 
-#: templates/admin/console.php:65 templates/admin/devices.php:97
+#: templates/admin/console.php:65 templates/admin/devices.php:98
 msgid "QR code of the address"
 msgstr ""
 
@@ -2310,111 +2314,111 @@ msgid "Save rules"
 msgstr ""
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:70
+#: templates/admin/devices.php:71
 #, php-format
 msgid "Code to pair %s again"
 msgstr ""
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:72
+#: templates/admin/devices.php:73
 #, php-format
 msgid "Pairing code for %s"
 msgstr ""
 
 #. translators: %s: a time of day.
-#: templates/admin/devices.php:85
+#: templates/admin/devices.php:86
 #, php-format
 msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
 msgstr ""
 
-#: templates/admin/devices.php:92
+#: templates/admin/devices.php:93
 msgid "The device keeps its name, location and settings. Once the code is used, the key it had stops working."
 msgstr ""
 
-#: templates/admin/devices.php:94
+#: templates/admin/devices.php:95
 msgid "On the device, open:"
 msgstr ""
 
-#: templates/admin/devices.php:105
+#: templates/admin/devices.php:106
 msgid "Paired devices"
 msgstr ""
 
-#: templates/admin/devices.php:121
+#: templates/admin/devices.php:122
 msgid "Only those that need a look"
 msgstr ""
 
-#: templates/admin/devices.php:125 templates/admin/reports.php:65
+#: templates/admin/devices.php:126 templates/admin/reports.php:65
 #: templates/admin/tickets.php:52
 msgid "Filter"
 msgstr ""
 
-#: templates/admin/devices.php:129
+#: templates/admin/devices.php:130
 msgid "No device needs a look."
 msgstr ""
 
-#: templates/admin/devices.php:131
+#: templates/admin/devices.php:132
 msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
 msgstr ""
 
-#: templates/admin/devices.php:137
+#: templates/admin/devices.php:138
 msgid "Device"
 msgstr ""
 
-#: templates/admin/devices.php:140 templates/admin/locations.php:70
+#: templates/admin/devices.php:141 templates/admin/locations.php:70
 #: templates/admin/overview/today.php:144
 msgid "State"
 msgstr ""
 
-#: templates/admin/devices.php:141
+#: templates/admin/devices.php:142
 msgid "Version"
 msgstr ""
 
-#: templates/admin/devices.php:142 templates/admin/overview.php:53
+#: templates/admin/devices.php:143 templates/admin/overview.php:55
 msgid "Needs a look"
 msgstr ""
 
-#: templates/admin/devices.php:154
+#: templates/admin/devices.php:155
 msgid "Revoked"
 msgstr ""
 
-#: templates/admin/devices.php:154
+#: templates/admin/devices.php:155
 msgid "Revoked automatically"
 msgstr ""
 
 #. translators: %s: a date.
-#: templates/admin/devices.php:160
+#: templates/admin/devices.php:161
 #, php-format
 msgid "Leaves this list on %s"
 msgstr ""
 
-#: templates/admin/devices.php:165
+#: templates/admin/devices.php:166
 msgid "Online"
 msgstr ""
 
-#: templates/admin/devices.php:171
+#: templates/admin/devices.php:172
 msgid "Never seen"
 msgstr ""
 
 #. translators: %s: a time span, such as "5 mins".
-#: templates/admin/devices.php:173
+#: templates/admin/devices.php:174
 #, php-format
 msgid "Seen %s ago"
 msgstr ""
 
-#: templates/admin/devices.php:195
+#: templates/admin/devices.php:196
 msgid "Configure"
 msgstr ""
 
-#: templates/admin/devices.php:204
+#: templates/admin/devices.php:205
 msgid "Pair again"
 msgstr ""
 
-#: templates/admin/devices.php:218
+#: templates/admin/devices.php:219
 msgid "Revoke"
 msgstr ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:231
+#: templates/admin/devices.php:232
 #, php-format
 msgid "A revoked device is deleted %d day after it was revoked, with its health report."
 msgid_plural "A revoked device is deleted %d days after it was revoked, with its health report."
@@ -2422,40 +2426,40 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:234
+#: templates/admin/devices.php:235
 #, php-format
 msgid "A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing)."
 msgid_plural "A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/devices.php:247
+#: templates/admin/devices.php:248
 msgid "Pair a device"
 msgstr ""
 
-#: templates/admin/devices.php:250
+#: templates/admin/devices.php:251
 msgid "Add a location first: a device belongs to one."
 msgstr ""
 
-#: templates/admin/devices.php:255
+#: templates/admin/devices.php:256
 msgid "Issuer (tablet or totem)"
 msgstr ""
 
-#: templates/admin/devices.php:256
+#: templates/admin/devices.php:257
 msgid "Panel (screen)"
 msgstr ""
 
-#: templates/admin/devices.php:271
+#: templates/admin/devices.php:272
 msgid "Reception totem"
 msgstr ""
 
 #. translators: %d: how many minutes a pairing code lasts.
-#: templates/admin/devices.php:277
+#: templates/admin/devices.php:278
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
 msgstr ""
 
-#: templates/admin/devices.php:283
+#: templates/admin/devices.php:284
 msgid "Make a pairing code"
 msgstr ""
 
@@ -2742,7 +2746,7 @@ msgstr ""
 msgid "Order"
 msgstr ""
 
-#: templates/admin/location/desks.php:72 templates/admin/overview.php:41
+#: templates/admin/location/desks.php:72 templates/admin/overview.php:43
 msgid "Today"
 msgstr ""
 
@@ -2991,7 +2995,7 @@ msgstr ""
 msgid "WaitCast sections"
 msgstr ""
 
-#: templates/admin/overview.php:64
+#: templates/admin/overview.php:66
 msgid "Go to"
 msgstr ""
 
@@ -3231,6 +3235,14 @@ msgstr ""
 
 #: templates/admin/panel.php:192
 msgid "Save panel"
+msgstr ""
+
+#: templates/admin/partials/insecure.php:26
+msgid "This site does not use HTTPS, so panels and issuers are refused: without it, anyone on the network could read a device's key or change what a panel shows. Turn HTTPS on and the devices connect again by themselves."
+msgstr ""
+
+#: templates/admin/partials/insecure.php:28
+msgid "This site does not use HTTPS and the requirement is turned off: anyone on the network could read a device's key or change what a panel shows, an emergency notice included. Use it only on a test site."
 msgstr ""
 
 #: templates/admin/partials/notices.php:34
@@ -3846,18 +3858,22 @@ msgid "let another plugin list the panels and send them a message, for a user wh
 msgstr ""
 
 #: templates/docs/developers.php:22
+msgid "turns off the HTTPS requirement for devices; it is on unless the environment type is local. Without HTTPS, anyone on the network can read a device's key and change what a panel shows."
+msgstr ""
+
+#: templates/docs/developers.php:23
 msgid "switch off or redirect the updates from GitHub."
 msgstr ""
 
-#: templates/docs/developers.php:24
+#: templates/docs/developers.php:25
 msgid "Actions:"
 msgstr ""
 
-#: templates/docs/developers.php:26
+#: templates/docs/developers.php:27
 msgid "registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is documented in docs/bookings.md, in the plugin's repository."
 msgstr ""
 
-#: templates/docs/developers.php:28
+#: templates/docs/developers.php:29
 msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
 msgstr ""
 
@@ -3909,6 +3925,10 @@ msgstr ""
 
 #: templates/docs/devices.php:40
 msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgstr ""
+
+#: templates/docs/devices.php:41
+msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 
 #: templates/docs/emergency.php:16

@@ -37,6 +37,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A desk left open overnight no longer shortens the wait estimate** (#209). A shift nobody ended already lapsed at midnight, but its desk stayed open and the estimate counted it; the daily job now closes it and the estimate counts only desks opened today.
 
+### Security
+
+- **Devices talk to the site over HTTPS only** (#219). ⚠ On a site without HTTPS, pairing and every panel and issuer are refused, so nobody on the network can copy a device's key or put a forged notice on a panel; Devices and Overview warn. Devices reconnect by themselves once HTTPS is on.
+
 ## [1.0.0] (2026-12-07) — `8cbfaaf`
 
 ### Added
