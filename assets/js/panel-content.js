@@ -69,6 +69,9 @@
 	var MANIFEST_EVERY = 60 * 1000;
 	var IDLE_CHECK = 30 * 1000;
 	var VIDEO_SLACK = 5 * 1000;
+	// How long a new video may take to have its first frame before it
+	// replaces what is on screen all the same.
+	var VIDEO_WAIT = 3 * 1000;
 	var MUSIC_HOLD = 30 * 1000;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
@@ -363,8 +366,8 @@
 		var playlist = null;
 		var shown = null;
 		var shownUrl = '';
-		// The image on screen, by file, fit and caption: the same one again
-		// stays where it is rather than blink out and back in.
+		// What is on screen, by {@link screenKey}: the same image, video or
+		// page again stays where it is rather than blink out and back in.
 		var onScreen = '';
 		var dots = { media: true, posts: true };
 		var naming = { title: true, artist: true, album: false };
@@ -786,6 +789,13 @@
 			// The music pauses for a video with sound and goes on after it.
 			voice( 'video' === entry.kind && true === entry.sound );
 			if ( 'page' === entry.kind ) {
+				var still = onStage( entry, 'iframe.wc-panel-page' );
+				if ( still ) {
+					remark();
+					reloadEvery( still, entry );
+					timers.item = win.setTimeout( advance, seconds );
+					return;
+				}
 				var frame = doc.createElement( 'iframe' );
 				frame.className = 'wc-panel-page';
 				frame.src = entry.url;
@@ -801,11 +811,8 @@
 				frame.setAttribute( 'sandbox', entry.same ? 'allow-scripts allow-forms' : 'allow-scripts allow-same-origin allow-forms' );
 				frame.setAttribute( 'tabindex', '-1' );
 				place( frame, '' );
-				if ( entry.reload > 0 ) {
-					timers.reload = win.setInterval( function () {
-						frame.src = entry.url;
-					}, entry.reload * 1000 );
-				}
+				onScreen = screenKey( entry );
+				reloadEvery( frame, entry );
 				timers.item = win.setTimeout( advance, seconds );
 				return;
 			}
@@ -833,8 +840,25 @@
 				} );
 				return;
 			}
-			if ( 'image' === entry.kind && keep( entry, seconds ) ) {
+			if ( 'image' === entry.kind && onStage( entry, 'img.wc-panel-image' ) ) {
+				remark();
+				timers.item = win.setTimeout( advance, seconds );
 				return;
+			}
+			if ( 'video' === entry.kind ) {
+				var playing = onStage( entry, 'video.wc-panel-video' );
+				if ( playing ) {
+					remark();
+					playing.currentTime = 0;
+					if ( true !== entry.sound ) {
+						var again = playing.play();
+						if ( again && 'function' === typeof again.catch ) {
+							again.catch( function () {} );
+						}
+					}
+					startVideo( playing, entry, seconds, token );
+					return;
+				}
 			}
 			source( entry ).then( function ( url ) {
 				if ( ! shown || shown.token !== token ) {
@@ -862,15 +886,21 @@
 						video.setAttribute( 'muted', '' );
 					}
 					video.setAttribute( 'playsinline', '' );
+					video.preload = 'auto';
 					video.addEventListener( 'ended', advance );
 					video.addEventListener( 'error', advance );
 					video.src = url;
-					place( video, url );
-					videoEnds = Date.now() + seconds + VIDEO_SLACK;
-					timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
-					if ( sound ) {
-						speakVideo( video, token );
-					}
+					// The old item stays until the new video has its first
+					// frame, or for VIDEO_WAIT at most.
+					firstFrame( video ).then( function () {
+						if ( ! shown || shown.token !== token ) {
+							revoke( url );
+							return;
+						}
+						place( video, url );
+						onScreen = screenKey( entry );
+						startVideo( video, entry, seconds, token );
+					} );
 					return;
 				}
 				var img = doc.createElement( 'img' );
@@ -885,7 +915,7 @@
 						return;
 					}
 					place( img, url );
-					onScreen = imageKey( entry );
+					onScreen = screenKey( entry );
 					var text = caption( entry.caption );
 					if ( text ) {
 						media.insertBefore( text, img.nextSibling );
@@ -897,14 +927,62 @@
 		}
 
 		/**
-		 * What tells one image on screen from another: its file, its fit and
-		 * its caption.
+		 * What tells one item on screen from another of its kind: an image
+		 * by its file, fit and caption, a video by its file and sound, a
+		 * page by its address and how it is framed.
 		 *
 		 * @param {Object} entry A manifest entry.
 		 * @return {string} The key.
 		 */
-		function imageKey( entry ) {
-			return keyOf( entry ) + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
+		function screenKey( entry ) {
+			if ( 'page' === entry.kind ) {
+				return [ 'page', entry.url, entry.reload || 0, !! entry.embed, !! entry.same ].join( '|' );
+			}
+			var key = entry.kind + '|' + keyOf( entry );
+			if ( 'video' === entry.kind ) {
+				return key + '|' + ( true === entry.sound );
+			}
+			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
+		}
+
+		/**
+		 * The element on screen when the next turn is the same item.
+		 *
+		 * @param {Object} entry    A manifest entry.
+		 * @param {string} selector The element the item draws.
+		 * @return {?Element} The element to keep, or null.
+		 */
+		function onStage( entry, selector ) {
+			var el = media.querySelector( selector );
+			if ( ! onScreen || onScreen !== screenKey( entry ) || ! el || el.parentNode !== media ) {
+				return null;
+			}
+			return el;
+		}
+
+		/**
+		 * Draw the dots again on an item kept on screen.
+		 */
+		function remark() {
+			var old = media.querySelector( '.wc-content-dots' );
+			if ( old ) {
+				old.remove();
+			}
+			mark();
+		}
+
+		/**
+		 * Load a page again every so often while it shows.
+		 *
+		 * @param {HTMLIFrameElement} frame The page's frame.
+		 * @param {Object}            entry The page's entry.
+		 */
+		function reloadEvery( frame, entry ) {
+			if ( entry.reload > 0 ) {
+				timers.reload = win.setInterval( function () {
+					frame.src = entry.url;
+				}, entry.reload * 1000 );
+			}
 		}
 
 		/**
@@ -922,25 +1000,42 @@
 		}
 
 		/**
-		 * Keep the image on screen when the next turn is the same image:
-		 * only its dots and its time start again.
+		 * Wait until a video has its first frame, or fails, or VIDEO_WAIT
+		 * passes; with nothing on screen to keep, there is no wait.
 		 *
-		 * @param {Object} entry   A manifest entry.
-		 * @param {number} seconds Its time, in milliseconds.
-		 * @return {boolean} Whether it was kept.
+		 * @param {HTMLVideoElement} video The video.
+		 * @return {Promise} Settles when it may be placed.
 		 */
-		function keep( entry, seconds ) {
-			var img = media.querySelector( 'img.wc-panel-image' );
-			if ( ! onScreen || onScreen !== imageKey( entry ) || ! img || img.parentNode !== media ) {
-				return false;
+		function firstFrame( video ) {
+			if ( video.readyState >= 2 || media.hidden || ! media.firstElementChild ) {
+				return Promise.resolve();
 			}
-			var old = media.querySelector( '.wc-content-dots' );
-			if ( old ) {
-				old.remove();
+			return new Promise( function ( resolve ) {
+				var timer = win.setTimeout( resolve, VIDEO_WAIT );
+				var done = function () {
+					win.clearTimeout( timer );
+					resolve();
+				};
+				video.addEventListener( 'loadeddata', done, { once: true } );
+				video.addEventListener( 'error', done, { once: true } );
+			} );
+		}
+
+		/**
+		 * Give a video on screen its time, and start the one with sound; a
+		 * muted one starts by itself.
+		 *
+		 * @param {HTMLVideoElement} video   The video.
+		 * @param {Object}           entry   The video's entry.
+		 * @param {number}           seconds Its time, in milliseconds.
+		 * @param {Object}           token   The show it belongs to.
+		 */
+		function startVideo( video, entry, seconds, token ) {
+			videoEnds = Date.now() + seconds + VIDEO_SLACK;
+			timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
+			if ( true === entry.sound ) {
+				speakVideo( video, token );
 			}
-			mark();
-			timers.item = win.setTimeout( advance, seconds );
-			return true;
 		}
 
 		/**
@@ -1023,8 +1118,9 @@
 				marks.remove();
 			}
 			var image = part( 'image' );
+			var img = null;
 			if ( url && image ) {
-				var img = doc.createElement( 'img' );
+				img = doc.createElement( 'img' );
 				img.alt = '';
 				img.src = url;
 				image.appendChild( img );
@@ -1034,9 +1130,35 @@
 				}
 				root.classList.add( 'is-text' );
 			}
-			inset();
-			place( root, url );
-			timers.item = win.setTimeout( advance, seconds );
+			whenDrawn( img, url, function () {
+				inset();
+				place( root, url );
+				timers.item = win.setTimeout( advance, seconds );
+			} );
+		}
+
+		/**
+		 * Run once a card's image can be drawn, so the card never replaces
+		 * what is on screen with an empty space where its image goes; a card
+		 * the show has moved past is dropped.
+		 *
+		 * @param {?HTMLImageElement} img  The card's image, or null.
+		 * @param {string}            url  The image's address, empty for none.
+		 * @param {Function}          then What places the card.
+		 */
+		function whenDrawn( img, url, then ) {
+			if ( ! img ) {
+				then();
+				return;
+			}
+			var token = shown ? shown.token : null;
+			decoded( img ).then( function () {
+				if ( ! shown || shown.token !== token ) {
+					revoke( url );
+					return;
+				}
+				then();
+			} );
 		}
 
 		/**
@@ -1091,8 +1213,9 @@
 				return;
 			}
 			var root = template.content.firstElementChild.cloneNode( true );
+			var image = null;
 			if ( url ) {
-				var image = doc.createElement( 'img' );
+				image = doc.createElement( 'img' );
 				image.className = 'wc-countdown-image';
 				image.alt = '';
 				image.src = url;
@@ -1112,11 +1235,19 @@
 				}
 				fillCountdown( parts, countdownParts( Math.ceil( rest ), entry.countdown.show ) );
 			};
-			tick();
-			inset();
-			place( root, url );
-			timers.tick = win.setInterval( tick, 1000 );
-			timers.item = win.setTimeout( advance, seconds );
+			whenDrawn( image, url, function () {
+				var at = shown;
+				tick();
+				// A count already over moved the show on.
+				if ( shown !== at ) {
+					revoke( url );
+					return;
+				}
+				inset();
+				place( root, url );
+				timers.tick = win.setInterval( tick, 1000 );
+				timers.item = win.setTimeout( advance, seconds );
+			} );
 		}
 
 		/**
@@ -1670,6 +1801,7 @@
 		MANIFEST_EVERY: MANIFEST_EVERY,
 		IDLE_CHECK: IDLE_CHECK,
 		VIDEO_SLACK: VIDEO_SLACK,
+		VIDEO_WAIT: VIDEO_WAIT,
 		MUSIC_HOLD: MUSIC_HOLD,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
