@@ -279,6 +279,40 @@
 	}
 
 	/**
+	 * An entry's frequency (#198): `normal`, `more` or `less`, and its N.
+	 *
+	 * @param {Object} entry A manifest entry.
+	 * @return {{mode: string, every: number}} The rule.
+	 */
+	function frequencyOf( entry ) {
+		var rule = entry.frequency || {};
+		var mode = 'more' === rule.mode || 'less' === rule.mode ? rule.mode : 'normal';
+		return { mode: mode, every: Math.max( 2, Number( rule.every ) || 2 ) };
+	}
+
+	/**
+	 * A round of the screen list by frequency (#198): `base` holds the
+	 * entries that take their turn, the less-often ones only in their own
+	 * round (one out of N, each item from its own start), and `more` the
+	 * ones slotted in every N other entries. With nothing to take a turn,
+	 * every entry plays as a normal one.
+	 *
+	 * @param {Object[]} list   The entries that can play now.
+	 * @param {number}   rounds The rounds completed.
+	 * @return {{base: Object[], more: Object[]}} The two lists.
+	 */
+	function plan( list, rounds ) {
+		var more = list.filter( function ( entry ) {
+			return 'more' === frequencyOf( entry ).mode;
+		} );
+		var base = list.filter( function ( entry ) {
+			var rule = frequencyOf( entry );
+			return 'more' !== rule.mode && ( 'less' !== rule.mode || 0 === ( rounds + Number( entry.id ) ) % rule.every );
+		} );
+		return base.length ? { base: base, more: more } : { base: list, more: [] };
+	}
+
+	/**
 	 * What a countdown shows (#196), by its choice and the seconds left:
 	 * `d`, `dh`, `dhm`, `dhms`, or `hms` with the days turned into hours.
 	 * Under a day every choice with days shows hours, minutes and seconds.
@@ -331,6 +365,13 @@
 		var naming = { title: true, artist: true, album: false };
 		var rotation = { index: 0, count: 0 };
 		var round = [];
+		// The frequency's state (#198): rounds completed, other entries since
+		// each more-often item played, the last entry that took its turn and
+		// the last entry of each more-often item.
+		var rounds = 0;
+		var since = {};
+		var lastBase = null;
+		var lastMore = {};
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
@@ -629,21 +670,102 @@
 				idle();
 				return;
 			}
-			if ( 'random' === manifest.order ) {
-				var drawn = draw( list, round, shown, random );
-				round = drawn.round;
-				rotation = { index: drawn.index, count: list.length };
-				show( drawn.entry );
+			var planned = plan( list, rounds );
+			var groups = moreGroups( planned.more );
+			var due = dueGroup( groups );
+			if ( due ) {
+				since[ due.id ] = 0;
+				var entries = due.entries;
+				var after = entries.findIndex( function ( entry ) {
+					return entryKey( entry ) === lastMore[ due.id ];
+				} );
+				var pick = entries[ ( after + 1 ) % entries.length ];
+				lastMore[ due.id ] = entryKey( pick );
+				rotation = { index: planned.base.length + groups.indexOf( due ), count: planned.base.length + groups.length };
+				show( pick );
 				return;
 			}
-			round = [];
-			// A posts item is one entry per post, which share the item's id.
-			var at = shown ? list.findIndex( function ( entry ) {
-				return entry.id === shown.id && ( entry.post || 0 ) === ( shown.post || 0 );
-			} ) : -1;
-			var next = ( at + 1 ) % list.length;
-			rotation = { index: next, count: list.length };
-			show( list[ next ] );
+			var base = planned.base;
+			var chosen;
+			var index;
+			if ( 'random' === manifest.order ) {
+				var complete = round.length > 0 && base.every( function ( entry ) {
+					return round.indexOf( entryKey( entry ) ) >= 0;
+				} );
+				var drawRound = round;
+				if ( complete ) {
+					// A new round: draw() starts it, never with the entry that closed the last.
+					rounds++;
+					base = plan( list, rounds ).base;
+					drawRound = base.map( entryKey );
+				}
+				var drawn = draw( base, drawRound, lastBase, random );
+				round = drawn.round;
+				chosen = drawn.entry;
+				index = drawn.index;
+			} else {
+				round = [];
+				// A posts item is one entry per post, which share the item's id.
+				var at = lastBase ? base.findIndex( function ( entry ) {
+					return entryKey( entry ) === entryKey( lastBase );
+				} ) : -1;
+				index = at + 1;
+				if ( index >= base.length ) {
+					rounds++;
+					base = plan( list, rounds ).base;
+					index = 0;
+				}
+				chosen = base[ index ];
+			}
+			groups.forEach( function ( group ) {
+				since[ group.id ] = ( since[ group.id ] || 0 ) + 1;
+			} );
+			lastBase = chosen;
+			rotation = { index: index, count: base.length + groups.length };
+			show( chosen );
+		}
+
+		/**
+		 * The more-often items (#198), one group per item, in list order: a
+		 * posts item is one entry per post.
+		 *
+		 * @param {Object[]} more The more-often entries.
+		 * @return {Array<{id: number, every: number, entries: Object[]}>} The groups.
+		 */
+		function moreGroups( more ) {
+			var groups = [];
+			more.forEach( function ( entry ) {
+				var group = groups.find( function ( item ) {
+					return item.id === entry.id;
+				} );
+				if ( ! group ) {
+					group = { id: entry.id, every: frequencyOf( entry ).every, entries: [] };
+					groups.push( group );
+				}
+				group.entries.push( entry );
+			} );
+			return groups;
+		}
+
+		/**
+		 * The more-often item whose turn it is (#198): the one longest past
+		 * its N other entries, never the one on screen.
+		 *
+		 * @param {Array} groups From {@link moreGroups}.
+		 * @return {Object|null} The group, or null.
+		 */
+		function dueGroup( groups ) {
+			var due = null;
+			groups.forEach( function ( group ) {
+				var over = ( since[ group.id ] || 0 ) - group.every;
+				if ( over < 0 || ( shown && shown.id === group.id ) ) {
+					return;
+				}
+				if ( ! due || over > ( since[ due.id ] || 0 ) - due.every ) {
+					due = group;
+				}
+			} );
+			return due;
 		}
 
 		/**
@@ -1415,6 +1537,10 @@
 			held = false;
 			voiced = false;
 			round = [];
+			rounds = 0;
+			since = {};
+			lastBase = null;
+			lastMore = {};
 			tracks = [];
 			last = null;
 			stopMusic();
@@ -1464,6 +1590,7 @@
 		inWindow: inWindow,
 		byRule: byRule,
 		draw: draw,
+		plan: plan,
 		countdownParts: countdownParts,
 		pick: pick,
 		fit: fit,

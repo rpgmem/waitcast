@@ -175,6 +175,7 @@
 	function ruled( item ) {
 		return !! ( item.starts_on || item.ends_on || item.time_from || item.time_to || item.panels ) ||
 			( item.play_when && 'always' !== item.play_when ) ||
+			( item.frequency && 'normal' !== item.frequency ) ||
 			( Number( item.weekdays ) || EVERY_DAY ) !== EVERY_DAY;
 	}
 
@@ -246,6 +247,11 @@
 		};
 		// N counts only for "at least N waiting" (#189).
 		data.waiting_min = 'busy' === data.play_when ? Number( value( 'waiting_min' ) ) || 0 : 0;
+		if ( 'music' !== kind ) {
+			// N counts only off normal (#198); the music takes no frequency.
+			data.frequency = value( 'frequency' ) || 'normal';
+			data.frequency_every = 'normal' === data.frequency ? 0 : Number( value( 'frequency_every' ) ) || 0;
+		}
 		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown' ].indexOf( kind ) ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
@@ -490,6 +496,9 @@
 
 			var form = li.querySelector( '[data-wc-rules]' );
 			fillRules( form, item );
+			form.querySelector( '[data-wc-frequency]' ).addEventListener( 'change', function () {
+				frequencyField( form );
+			} );
 			form.querySelector( '[data-wc-play-when]' ).addEventListener( 'change', function () {
 				waitingField( form );
 			} );
@@ -578,6 +587,27 @@
 			field.querySelector( 'input' ).disabled = field.hidden;
 		}
 
+		/**
+		 * Show N only off normal, named and bounded by the mode (#198).
+		 *
+		 * @param {HTMLFormElement} form The item's rules form.
+		 */
+		function frequencyField( form ) {
+			var field = form.querySelector( '[data-wc-frequency-field]' );
+			var select = form.querySelector( '[data-wc-frequency]' );
+			if ( ! field || ! select ) {
+				return;
+			}
+			var mode = select.value;
+			var input = field.querySelector( 'input' );
+			field.hidden = 'normal' === mode || 'music' === form.getAttribute( 'data-wc-item-kind' );
+			input.disabled = field.hidden;
+			input.max = field.getAttribute( 'less' === mode ? 'data-max-less' : 'data-max-more' ) || '';
+			field.querySelectorAll( '[data-wc-frequency-label]' ).forEach( function ( label ) {
+				label.hidden = label.getAttribute( 'data-wc-frequency-label' ) !== mode;
+			} );
+		}
+
 		function fillRules( form, item ) {
 			form.setAttribute( 'data-wc-item-kind', item.kind );
 			form.querySelectorAll( '[data-wc-for]' ).forEach( function ( el ) {
@@ -613,6 +643,9 @@
 			}
 			set( 'waiting_min', item.waiting_min || '' );
 			waitingField( form );
+			set( 'frequency', item.frequency || 'normal' );
+			set( 'frequency_every', item.frequency_every || '' );
+			frequencyField( form );
 			if ( 'figures' === item.kind ) {
 				set( 'figures_title', item.caption_title );
 			}

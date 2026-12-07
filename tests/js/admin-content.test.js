@@ -112,6 +112,10 @@ const MARKUP = `
 			<input type="time" name="time_from"><input type="time" name="time_to">
 			<select name="play_when" data-wc-play-when><option value="always">Always</option><option value="open">During</option><option value="busy">Busy</option><option value="closed">Outside</option></select>
 			<label data-wc-waiting-field hidden><input type="number" name="waiting_min" disabled></label>
+			<fieldset data-wc-for="image video page post link figures countdown">
+				<select name="frequency" data-wc-frequency><option value="normal">Normal</option><option value="more">More</option><option value="less">Less</option></select>
+				<label data-wc-frequency-field hidden data-max-more="20" data-max-less="10"><span data-wc-frequency-label="more">Between</span><span data-wc-frequency-label="less">Rounds</span><input type="number" name="frequency_every" min="2" disabled></label>
+			</fieldset>
 			${ DAYS }
 			<fieldset data-wc-panels-field><span data-wc-panels></span></fieldset>
 			<button type="submit">Save rules</button>
@@ -678,6 +682,8 @@ describe( 'an item', () => {
 			panels: '7',
 			play_when: 'always',
 			waiting_min: 0,
+			frequency: 'normal',
+			frequency_every: 0,
 			duration: 45,
 			reload: 600,
 			card_image: 0,
@@ -699,7 +705,7 @@ describe( 'an item', () => {
 		document.body.innerHTML = MARKUP;
 		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
 		form.elements.namedItem( 'duration' ).value = '';
-		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, video_sound: 0 } );
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0 } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
 		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );
@@ -754,6 +760,41 @@ describe( 'an item', () => {
 		select.dispatchEvent( new Event( 'change' ) );
 		form.elements.namedItem( 'waiting_min' ).value = '7';
 		expect( rules( form, 'image' ) ).toMatchObject( { play_when: 'busy', waiting_min: 7 } );
+	} );
+
+	it( 'edits how often an item plays, with N bounded by its mode, never on music (#198)', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image', { frequency: 'less', frequency_every: 3 } ), item( 2, 'image' ) ] } );
+		await screen.start();
+		const [ rare, plain ] = rows( 'screen' );
+		expect( rare.querySelector( '[data-wc-ruled]' ).hidden ).toBe( false );
+		expect( plain.querySelector( '[data-wc-ruled]' ).hidden ).toBe( true );
+		const form = rare.querySelector( '[data-wc-rules]' );
+		const field = form.querySelector( '[data-wc-frequency-field]' );
+		const every = form.elements.namedItem( 'frequency_every' );
+		expect( [ form.elements.namedItem( 'frequency' ).value, every.value, field.hidden, every.disabled, every.max ] ).toEqual( [ 'less', '3', false, false, '10' ] );
+		expect( field.querySelector( '[data-wc-frequency-label="less"]' ).hidden ).toBe( false );
+		expect( field.querySelector( '[data-wc-frequency-label="more"]' ).hidden ).toBe( true );
+
+		const select = form.elements.namedItem( 'frequency' );
+		select.value = 'more';
+		select.dispatchEvent( new Event( 'change' ) );
+		expect( every.max ).toBe( '20' );
+		expect( field.querySelector( '[data-wc-frequency-label="more"]' ).hidden ).toBe( false );
+		every.value = '12';
+		fetch.answers.push( () => ( { status: 400, body: { message: 'The value of frequency_every is not valid.', data: { column: 'frequency_every' } } } ) );
+		await screen.save( item( 1, 'image' ), form );
+		expect( fetch.body( 1 ) ).toMatchObject( { frequency: 'more', frequency_every: 12 } );
+		expect( every.getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+
+		select.value = 'normal';
+		select.dispatchEvent( new Event( 'change' ) );
+		expect( [ field.hidden, every.disabled ] ).toEqual( [ true, true ] );
+		expect( rules( form, 'image' ) ).toMatchObject( { frequency: 'normal', frequency_every: 0 } );
+		expect( rules( form, 'music' ) ).not.toHaveProperty( 'frequency' );
+		const music = setup( { list: [ item( 4, 'music' ) ] } );
+		await music.screen.start();
+		const track = rows( 'music' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( track.querySelector( '[data-wc-frequency-field]' ).parentElement.hidden ).toBe( true, 'music takes no frequency' );
 	} );
 
 	it( 'is removed, keeping the file, and a refusal says why', async () => {

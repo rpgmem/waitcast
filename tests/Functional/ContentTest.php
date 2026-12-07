@@ -779,6 +779,70 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'closed', $changed->get_data()['play_when'] );
 	}
 
+	public function test_an_item_carries_its_frequency_to_the_panel_and_the_music_takes_none(): void {
+		$device = (array) Devices::find( $this->panel );
+		$plain  = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );
+		$often  = $this->item(
+			array(
+				'kind'            => ContentItems::KIND_IMAGE,
+				'attachment_id'   => $this->image,
+				'frequency'       => ContentItems::FREQUENCY_MORE,
+				'frequency_every' => 20,
+			)
+		);
+		$post   = self::factory()->post->create( array( 'post_title' => 'News' ) );
+		$posts  = $this->item(
+			array(
+				'kind'            => ContentItems::KIND_POST,
+				'post_id'         => $post,
+				'frequency'       => ContentItems::FREQUENCY_LESS,
+				'frequency_every' => 10,
+			)
+		);
+		$items  = array_column( Schedule::manifest( $device, self::MONDAY )['items'], null, 'id' );
+		self::assertSame( array( 'mode' => 'normal', 'every' => 0 ), $items[ $plain ]['frequency'], 'Once a round unless told otherwise.' );
+		self::assertSame( array( 'mode' => 'more', 'every' => 20 ), $items[ $often ]['frequency'] );
+		self::assertSame( array( 'mode' => 'less', 'every' => 10 ), $items[ $posts ]['frequency'], 'A post carries its item\'s rule.' );
+
+		$music  = $this->attachment( 'audio/mpeg', Media::MB );
+		$cases  = array(
+			'frequency_every' => array(
+				array( 'frequency_every' => 3 ),
+				array( 'frequency' => ContentItems::FREQUENCY_MORE ),
+				array( 'frequency' => ContentItems::FREQUENCY_MORE, 'frequency_every' => 1 ),
+				array( 'frequency' => ContentItems::FREQUENCY_LESS, 'frequency_every' => 11 ),
+				array( 'frequency' => ContentItems::FREQUENCY_MORE, 'frequency_every' => 21 ),
+			),
+			'frequency'       => array(
+				array( 'frequency' => 'sometimes', 'frequency_every' => 3 ),
+				array( 'kind' => ContentItems::KIND_MUSIC, 'attachment_id' => $music, 'frequency' => ContentItems::FREQUENCY_LESS, 'frequency_every' => 3 ),
+			),
+		);
+		foreach ( $cases as $column => $list ) {
+			foreach ( $list as $case ) {
+				$error = ContentItems::insert( array_merge( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_FIGURES ), $case ) );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+		self::assertIsInt( $this->item( array( 'kind' => ContentItems::KIND_MUSIC, 'attachment_id' => $music ) ), 'Music stays once a round.' );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$changed = $this->call(
+			'POST',
+			'/content/' . $plain,
+			array(
+				'frequency'       => 'less',
+				'frequency_every' => 4,
+			)
+		);
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( array( 'less', 4 ), array( $changed->get_data()['frequency'], $changed->get_data()['frequency_every'] ) );
+		$refused = $this->call( 'POST', '/content/' . $plain, array( 'frequency_every' => 15 ) );
+		self::assertSame( 400, $refused->get_status(), 'Less often stops at ten rounds.' );
+		self::assertSame( 'frequency_every', $refused->get_data()['data']['column'] ?? '' );
+	}
+
 	public function test_a_video_may_play_its_sound_and_nothing_else_may(): void {
 		$device = (array) Devices::find( $this->panel );
 		$muted  = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video ) );

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 09:54+0000\n"
+"POT-Creation-Date: 2026-12-07 10:06+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -376,7 +376,7 @@ msgstr "Geral"
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/menu.php:179 templates/admin/content.php:692
+#: src/admin/menu.php:179 templates/admin/content.php:713
 #: templates/admin/panel-messages.php:62 templates/admin/settings.php:190
 msgid "Panels"
 msgstr "Painéis"
@@ -1490,7 +1490,7 @@ msgid "Hours, minutes and seconds"
 msgstr "Horas, minutos e segundos"
 
 #: templates/admin/content.php:54 templates/admin/content.php:374
-#: templates/admin/content.php:596 templates/admin/panel-messages.php:90
+#: templates/admin/content.php:617 templates/admin/panel-messages.php:90
 msgid "Title"
 msgstr "Título"
 
@@ -1523,8 +1523,8 @@ msgstr "Categoria"
 msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
 msgstr "Ainda não há local. O conteúdo pertence a um local e é exibido nos seus painéis; quando houver um local, o conteúdo dele é definido aqui."
 
-#: templates/admin/content.php:126 templates/admin/content.php:606
-#: templates/admin/content.php:612 templates/admin/content.php:621
+#: templates/admin/content.php:126 templates/admin/content.php:627
+#: templates/admin/content.php:633 templates/admin/content.php:642
 msgid "On screen"
 msgstr "Na tela"
 
@@ -1701,7 +1701,7 @@ msgstr "Cancelar"
 msgid "New today's figures"
 msgstr "Novos Números do dia"
 
-#: templates/admin/content.php:317 templates/admin/content.php:615
+#: templates/admin/content.php:317 templates/admin/content.php:636
 msgid "Title (empty for \"Today at this reception\")"
 msgstr "Título (vazio para \"Hoje neste local\")"
 
@@ -1713,11 +1713,11 @@ msgstr "Nova contagem regressiva"
 msgid "New link card"
 msgstr "Novo cartão de link"
 
-#: templates/admin/content.php:370 templates/admin/content.php:592
+#: templates/admin/content.php:370 templates/admin/content.php:613
 msgid "Address for the QR code"
 msgstr "Endereço do QR code"
 
-#: templates/admin/content.php:378 templates/admin/content.php:600
+#: templates/admin/content.php:378 templates/admin/content.php:621
 #: templates/admin/panel-messages.php:94
 msgid "Text"
 msgstr "Texto"
@@ -1742,11 +1742,11 @@ msgstr "Pular os mais recentes"
 msgid "Only the last days (0 for any age)"
 msgstr "Só os últimos dias (0 para qualquer data)"
 
-#: templates/admin/content.php:425 templates/admin/content.php:676
+#: templates/admin/content.php:425 templates/admin/content.php:697
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:427 templates/admin/content.php:678
+#: templates/admin/content.php:427 templates/admin/content.php:699
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
@@ -1762,7 +1762,7 @@ msgstr "Post ou página"
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:442 templates/admin/content.php:682
+#: templates/admin/content.php:442 templates/admin/content.php:703
 msgid "The card shows"
 msgstr "O cartão mostra"
 
@@ -1915,107 +1915,139 @@ msgid "Outside opening hours, items marked before opening or after closing repla
 msgstr "Fora do horário, os itens marcados antes de abrir ou depois de fechar substituem, na sua hora, os marcados fora do horário, e estes substituem os que tocam sempre."
 
 #: templates/admin/content.php:589
+msgid "Frequency"
+msgstr "Frequência"
+
+#: templates/admin/content.php:592
+msgid "Plays"
+msgstr "Toca"
+
+#: templates/admin/content.php:594
+msgid "Once a round (normal)"
+msgstr "Uma vez por volta (normal)"
+
+#: templates/admin/content.php:595
+msgid "More often, every N items"
+msgstr "Mais vezes, a cada N itens"
+
+#: templates/admin/content.php:596
+msgid "Less often, once every N rounds"
+msgstr "Menos vezes, uma volta a cada N"
+
+#: templates/admin/content.php:602
+msgid "N, other items between"
+msgstr "N, outros itens entre uma e outra"
+
+#: templates/admin/content.php:603
+msgid "N, rounds"
+msgstr "N, voltas"
+
+#: templates/admin/content.php:607
+msgid "Recommended only when the screen list has at least four items: with fewer, every item already comes round about as often. More often brings the item back after every N other items (2 to 20), never twice in a row; less often plays it in one round out of N (2 to 10). Music always plays in its own order."
+msgstr "Recomendado apenas quando a lista de tela tem pelo menos quatro itens: com menos, todos os itens já aparecem com frequência parecida. Mais vezes traz o item de volta depois de cada N outros itens (de 2 a 20), nunca duas vezes seguidas; menos vezes o toca em uma volta a cada N (de 2 a 10). As músicas sempre tocam na própria ordem."
+
+#: templates/admin/content.php:610
 msgid "The card"
 msgstr "O cartão"
 
-#: templates/admin/content.php:624
+#: templates/admin/content.php:645
 msgid "Fit"
 msgstr "Encaixe"
 
-#: templates/admin/content.php:626
+#: templates/admin/content.php:647
 msgid "Whole image"
 msgstr "Imagem inteira"
 
-#: templates/admin/content.php:627
+#: templates/admin/content.php:648
 msgid "Fill the screen"
 msgstr "Preencher a tela"
 
-#: templates/admin/content.php:631
+#: templates/admin/content.php:652
 msgid "Text position"
 msgstr "Posição do texto"
 
-#: templates/admin/content.php:633
+#: templates/admin/content.php:654
 msgid "Top"
 msgstr "Em cima"
 
-#: templates/admin/content.php:634
+#: templates/admin/content.php:655
 msgid "Centre"
 msgstr "No centro"
 
-#: templates/admin/content.php:635
+#: templates/admin/content.php:656
 msgid "Bottom"
 msgstr "Embaixo"
 
-#: templates/admin/content.php:639
+#: templates/admin/content.php:660
 msgid "Title over the image"
 msgstr "Título sobre a imagem"
 
-#: templates/admin/content.php:643
+#: templates/admin/content.php:664
 msgid "Text over the image"
 msgstr "Texto sobre a imagem"
 
-#: templates/admin/content.php:647
+#: templates/admin/content.php:668
 msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
 msgstr "Imagem inteira mostra tudo, com faixas onde o formato difere da tela; Preencher a tela corta a imagem. O título e o texto são simples e ficam sobre uma faixa nas cores do painel, assim a mesma imagem pode levar mensagens diferentes."
 
-#: templates/admin/content.php:650
+#: templates/admin/content.php:671
 msgid "Background image"
 msgstr "Imagem de fundo"
 
-#: templates/admin/content.php:650
+#: templates/admin/content.php:671
 msgid "Card picture"
 msgstr "Imagem do cartão"
 
-#: templates/admin/content.php:653
+#: templates/admin/content.php:674
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr "A imagem que a própria página oferece, ou a do WaitCast quando ela não oferece nenhuma."
 
-#: templates/admin/content.php:654
+#: templates/admin/content.php:675
 msgid "No picture: the card shows the text and the QR code alone."
 msgstr "Sem imagem: o cartão mostra só o texto e o QR code."
 
-#: templates/admin/content.php:655
+#: templates/admin/content.php:676
 msgid "No background: the count lies on the panel's colours."
 msgstr "Sem fundo: a contagem fica sobre as cores do painel."
 
-#: templates/admin/content.php:656
+#: templates/admin/content.php:677
 msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
-#: templates/admin/content.php:660 templates/admin/settings.php:143
+#: templates/admin/content.php:681 templates/admin/settings.php:143
 #: templates/admin/settings.php:247
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
-#: templates/admin/content.php:664
+#: templates/admin/content.php:685
 msgid "Capture the page"
 msgstr "Capturar a página"
 
-#: templates/admin/content.php:668
+#: templates/admin/content.php:689
 msgid "Use the page's picture"
 msgstr "Usar a imagem da página"
 
-#: templates/admin/content.php:669
+#: templates/admin/content.php:690
 msgid "Remove the picture"
 msgstr "Remover a imagem"
 
-#: templates/admin/content.php:672
+#: templates/admin/content.php:693
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr "Os painéis mostram o cartão quando a página recusa ser exibida no quadro deles. Para capturar, abra antes a página em outra aba e escolha essa aba quando o navegador perguntar o que compartilhar. A imagem passa a valer quando as regras forem salvas."
 
-#: templates/admin/content.php:686
+#: templates/admin/content.php:707
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:694
+#: templates/admin/content.php:715
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:696
+#: templates/admin/content.php:717
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:700
+#: templates/admin/content.php:721
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -3334,15 +3366,19 @@ msgid "Play when ties an item, music included, to the location's opening hours. 
 msgstr "Tocar quando liga um item, músicas inclusive, ao horário de funcionamento do local. Sempre é o padrão. Dentro do horário toca enquanto o local emite senhas, e duas opções o restringem pela fila: ninguém aguardando, ou pelo menos N aguardando (N de 1 a 99). Antes de abrir toca na hora anterior à abertura do local, Depois de fechar na hora seguinte à emissão da última senha, e Fora do horário sempre que nenhuma senha é emitida. Um local sem horário de funcionamento está sempre aberto, então as três opções de fora do horário nunca tocam nele."
 
 #: templates/docs/content.php:48
+msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
+msgstr "Frequência muda quantas vezes um item da lista de tela aparece; as músicas sempre tocam na própria ordem. Uma vez por volta é o padrão. Mais vezes, a cada N itens, traz o item de volta depois de cada N outros itens (N de 2 a 20), fora da ordem da volta e nunca duas vezes seguidas; Menos vezes, uma volta a cada N, o toca em uma volta a cada N (N de 2 a 10), cada item começando pela própria volta para não caírem todos juntos. Funciona em sequência e em ordem aleatória. Com menos de quatro itens na lista, todos já aparecem com frequência parecida, por isso a regra é recomendada só a partir de quatro itens; quando nada mais pode tocar, os itens tocam como normais."
+
+#: templates/docs/content.php:49
 msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
 msgstr "Dentro do horário as opções se somam: Sempre, Dentro do horário e as opções de fila que valem no momento tocam juntas. Fora dele a opção mais específica substitui a geral: na hora antes de abrir, os itens marcados Antes de abrir tocam sozinhos; sem nenhum, os marcados Fora do horário; sem estes, os marcados Sempre. A hora depois de fechar funciona do mesmo jeito com Depois de fechar, e o resto do tempo fechado com Fora do horário e depois Sempre. Sem nada para tocar, o painel mostra o nome do local. A opção é lida quando o próximo item ou faixa começa, nunca no meio de um; enquanto o painel está sem conexão ele mantém o último estado que conhecia e pula as opções de fila."
 
-#: templates/docs/content.php:49
+#: templates/docs/content.php:50
 msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 msgstr "Ordem de reprodução, acima da lista da tela, diz como os painéis do local a percorrem. Em ordem toca a lista como ela está organizada. Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar naquele momento terem tocado uma vez, e uma nova rodada nunca começa pelo item que encerrou a anterior. Cada post de um item de posts conta como um item próprio, e os pontos contam os itens tocados na rodada. A lista de músicas tem a própria Ordem de reprodução, que embaralha as faixas da mesma forma."
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:55
+#: templates/docs/content.php:56
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."

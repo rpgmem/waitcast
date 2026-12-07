@@ -585,6 +585,27 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</label>
 				</div>
 				<p class="description"><?php esc_html_e( 'Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play.', 'waitcast' ); ?></p>
+				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown">
+					<legend><?php esc_html_e( 'Frequency', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<label>
+							<span><?php esc_html_e( 'Plays', 'waitcast' ); ?></span>
+							<select name="frequency" data-wc-frequency>
+								<option value="<?php echo esc_attr( ContentItems::FREQUENCY_NORMAL ); ?>"><?php esc_html_e( 'Once a round (normal)', 'waitcast' ); ?></option>
+								<option value="<?php echo esc_attr( ContentItems::FREQUENCY_MORE ); ?>"><?php esc_html_e( 'More often, every N items', 'waitcast' ); ?></option>
+								<option value="<?php echo esc_attr( ContentItems::FREQUENCY_LESS ); ?>"><?php esc_html_e( 'Less often, once every N rounds', 'waitcast' ); ?></option>
+							</select>
+						</label>
+						<label data-wc-frequency-field hidden
+							data-max-more="<?php echo esc_attr( (string) ContentItems::FREQUENCY_MORE_RANGE[1] ); ?>"
+							data-max-less="<?php echo esc_attr( (string) ContentItems::FREQUENCY_LESS_RANGE[1] ); ?>">
+							<span data-wc-frequency-label="more"><?php esc_html_e( 'N, other items between', 'waitcast' ); ?></span>
+							<span data-wc-frequency-label="less"><?php esc_html_e( 'N, rounds', 'waitcast' ); ?></span>
+							<input type="number" class="small-text" name="frequency_every" required min="2" max="<?php echo esc_attr( (string) ContentItems::FREQUENCY_MORE_RANGE[1] ); ?>" step="1" disabled>
+						</label>
+					</div>
+					<p class="description"><?php esc_html_e( 'Recommended only when the screen list has at least four items: with fewer, every item already comes round about as often. More often brings the item back after every N other items (2 to 20), never twice in a row; less often plays it in one round out of N (2 to 10). Music always plays in its own order.', 'waitcast' ); ?></p>
+				</fieldset>
 				<fieldset class="wc-content-choices" data-wc-for="link">
 					<legend><?php esc_html_e( 'The card', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
