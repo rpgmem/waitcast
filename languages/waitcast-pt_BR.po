@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 10:53+0000\n"
+"POT-Creation-Date: 2026-12-07 11:00+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1065,7 +1065,7 @@ msgid "The pairing code is not valid or has expired."
 msgstr "O código de pareamento não é válido ou expirou."
 
 #: src/issuer/issuer.php:125 src/issuer/issuer.php:197
-#: src/queue/ticket-service.php:439 src/rest/console-controller.php:260
+#: src/queue/ticket-service.php:439 src/rest/console-controller.php:262
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -1370,6 +1370,10 @@ msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de
 #: src/queue/ticket-service.php:432
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
+
+#: src/rest/console-controller.php:265
+msgid "Type the person's full name, with at least a first and a last name."
+msgstr "Digite o nome completo da pessoa, com ao menos nome e sobrenome."
 
 #: src/rest/content-controller.php:261
 msgid "Only a piece of music has a track name, artist and album."
@@ -3224,7 +3228,7 @@ msgstr "Situação"
 msgid "All"
 msgstr "Todas"
 
-#: templates/admin/tickets.php:97
+#: templates/admin/tickets.php:97 templates/console.php:167
 msgid "Full name"
 msgstr "Nome completo"
 
@@ -3376,10 +3380,6 @@ msgstr "Emitir senha"
 msgid "Service type"
 msgstr "Tipo de atendimento"
 
-#: templates/console.php:167
-msgid "Full name (optional)"
-msgstr "Nome completo (opcional)"
-
 #: templates/console.php:170
 msgid "Issue"
 msgstr "Emitir"
@@ -3443,8 +3443,8 @@ msgid "Under the queue, the console says the calling rule of the desk's queues (
 msgstr "Abaixo da fila, o Controle mostra a regra de chamada das filas do guichê (prioritária primeiro, uma prioritária a cada tantas gerais, ou definida por fila quando elas diferem) e quantos guichês estão abertos."
 
 #: templates/docs/console.php:32
-msgid "The console also issues a ticket for someone at the desk, with the QR to follow it."
-msgstr "O controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la."
+msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does. The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
+msgstr "O Controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la. Ele pede o nome completo da pessoa, ao menos nome e sobrenome, como o Emissor. A senha em atendimento mostra o nome completo, para o operador confirmar quem chamou; a próxima senha e a fila o mostram abreviado."
 
 #: templates/docs/console.php:33
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and End shift signs out."
@@ -3709,8 +3709,8 @@ msgid "The only personal data WaitCast keeps is the name on a ticket, encrypted 
 msgstr "O único dado pessoal que o WaitCast guarda é o nome na senha, criptografado com a chave do site, por 30 dias. Depois, a rotina diária exclui a senha e guarda contagens e tempos por dia, local e serviço, nunca um nome."
 
 #: templates/docs/privacy.php:17
-msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows it abbreviated too."
-msgstr "Os painéis e a página de acompanhamento mostram a senha e o guichê. Um nome só aparece onde um painel o liga, e então como primeiro nome e iniciais; o controle também o mostra abreviado."
+msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated."
+msgstr "Os painéis e a página de acompanhamento mostram a senha e o guichê. Um nome aparece só onde um painel o ativa, e então como o primeiro nome e as iniciais; o Controle mostra o nome completo da senha em atendimento, para o operador confirmar quem chamou, e as demais abreviadas."
 
 #: templates/docs/privacy.php:18
 msgid "The follow page's address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else."
@@ -4069,6 +4069,15 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Full name (optional)"
+#~ msgstr "Nome completo (opcional)"
+
+#~ msgid "The console also issues a ticket for someone at the desk, with the QR to follow it."
+#~ msgstr "O controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la."
+
+#~ msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows it abbreviated too."
+#~ msgstr "Os painéis e a página de acompanhamento mostram a senha e o guichê. Um nome só aparece onde um painel o liga, e então como primeiro nome e iniciais; o controle também o mostra abreviado."
 
 #~ msgid "Desk active"
 #~ msgstr "Guichê ativo"

@@ -106,7 +106,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 
 		$called = $this->call( 'POST', '/call' )->get_data();
 		$ticket = (int) $called['serving']['id'];
-		self::assertSame( 'Maria S. O.', $called['serving']['name'] );
+		self::assertSame( 'Maria Silva Oliveira', $called['serving']['name'] );
 		self::assertSame( 0, $called['waiting']['total'] );
 
 		self::assertSame( 'waitcast_recall_soon', $this->errorCode( $this->call( 'POST', '/recall', array( 'ticket' => $ticket ) ) ) );
@@ -180,12 +180,19 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertNull( $released->get_data()['desk'] );
 	}
 
-	public function test_the_console_issues_a_ticket_of_its_own_location_with_an_optional_name(): void {
+	public function test_the_console_issues_a_ticket_of_its_own_location_under_a_full_name(): void {
 		wp_set_current_user( $this->operator );
-		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority' ) ) ) );
+		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority', 'name' => 'Rui Lima' ) ) ) );
 		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
 
-		$issued = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority' ) );
+		foreach ( array( '', 'Rui', 'Rui 3', '  ' ) as $name ) {
+			$refused = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority', 'name' => $name ) );
+			self::assertSame( 400, $refused->get_status(), "Name '{$name}'" );
+			self::assertSame( 'waitcast_name_invalid', $this->errorCode( $refused ) );
+		}
+		self::assertSame( 0, $this->call( 'GET', '' )->get_data()['waiting']['total'], 'A refused name issues nothing.' );
+
+		$issued = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority', 'name' => "Rui D'Ávila" ) );
 		self::assertSame( 201, $issued->get_status() );
 		self::assertSame( 'P001', $issued->get_data()['issued']['code'] );
 		self::assertSame( 1, $issued->get_data()['waiting']['priority'] );
@@ -193,7 +200,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		$elsewhere = (int) Locations::insert( array( 'name' => 'Annex' ) );
 		$queue     = (int) Queues::insert( array( 'location_id' => $elsewhere, 'name' => 'Main' ) );
 		$foreign   = (int) Services::insert( array( 'location_id' => $elsewhere, 'queue_id' => $queue, 'name' => 'Other' ) );
-		$refused   = $this->call( 'POST', '/tickets', array( 'service' => $foreign, 'type' => 'general' ) );
+		$refused   = $this->call( 'POST', '/tickets', array( 'service' => $foreign, 'type' => 'general', 'name' => 'Rui Lima' ) );
 		self::assertSame( 409, $refused->get_status() );
 		self::assertSame( 'waitcast_unavailable', $this->errorCode( $refused ) );
 

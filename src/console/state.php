@@ -23,8 +23,9 @@ use WaitCast\Settings;
  * The console's whole state for one operator, answered by every console route
  * so the screen redraws from one answer.
  *
- * The ticket being served carries its abbreviated name, never the full one
- * (the operator role only calls tickets), and whether it is priority, which
+ * The ticket being served carries its full name, so the operator can confirm
+ * whom they called (#204); the next ticket and the queue carry it
+ * abbreviated. Each says whether it is priority, which
  * the screen draws as the issuer's icon beside the code. `rule` is how the
  * desk's queues order priority tickets against general ones (#82): all
  * `always`, all one ratio, or `mixed` when they differ. `pause` is the
@@ -122,7 +123,7 @@ final class State {
 			'day'           => $day,
 			'desk'          => self::desk( $mine, $locations, $user, $since ),
 			'desks'         => $desks,
-			'serving'       => null === $serving ? null : self::ticket( $serving ),
+			'serving'       => null === $serving ? null : self::ticket( $serving, true ),
 			'next'          => null === $next ? null : self::ticket( $next ),
 			'queue'         => array_map( array( self::class, 'ticket' ), Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ) ),
 			'last'          => null === $last ? null : array(
@@ -237,20 +238,22 @@ final class State {
 	}
 
 	/**
-	 * The ticket being served, as the operator sees it.
+	 * A ticket as the operator sees it.
 	 *
 	 * @param array<string, mixed> $ticket The ticket.
+	 * @param bool                 $full   Whether to show the whole name: the
+	 *                                     ticket being served only.
 	 * @phpstan-param Ticket $ticket
 	 * @return TicketView
 	 */
-	public static function ticket( array $ticket ): array {
+	public static function ticket( array $ticket, bool $full = false ): array {
 		$service = Services::find( $ticket['service_id'] );
 		$name    = '' === $ticket['name_encrypted'] ? null : Encryption::decrypt( $ticket['name_encrypted'] );
 		return array(
 			'id'          => $ticket['id'],
 			'code'        => $ticket['code'],
 			'priority'    => TicketService::TYPE_PRIORITY === $ticket['type'],
-			'name'        => null === $name ? '' : Names::abbreviate( $name ),
+			'name'        => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
 			'service'     => null === $service ? '' : (string) $service['name'],
 			'forwarded'   => null !== $ticket['forwarded_from'],
 			'issued_at'   => $ticket['issued_at'],

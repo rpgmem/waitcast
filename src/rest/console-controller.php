@@ -14,6 +14,7 @@ use WaitCast\Console\Session;
 use WaitCast\Console\Shift;
 use WaitCast\Console\State;
 use WaitCast\Follow\Page as FollowPage;
+use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
 use WP_Error;
@@ -244,7 +245,8 @@ final class ConsoleController {
 
 	/**
 	 * Issue a ticket from the console, for whoever cannot use the issuer. It
-	 * must be a service of the operator's location; the name is optional.
+	 * must be a service of the operator's location, and the name a full name
+	 * under the issuer's rule (#204).
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -258,6 +260,9 @@ final class ConsoleController {
 		$service = Services::find( (int) $request['service'] );
 		if ( null === $service || $service['location_id'] !== $desk['location_id'] ) {
 			return self::refused( new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ) ) );
+		}
+		if ( ! Issuer::fullName( (string) $request['name'] ) ) {
+			return new WP_Error( 'waitcast_name_invalid', __( 'Type the person\'s full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		$issued = TicketService::issue( (int) $service['id'], (string) $request['type'], (string) $request['name'], TicketService::SOURCE_CONSOLE, array(), $now );
 		if ( $issued instanceof WP_Error ) {
