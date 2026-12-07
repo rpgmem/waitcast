@@ -51,9 +51,8 @@ final class PluginDetailsAssetsTest extends TestCase {
 		$sections = ReadmeSections::split( (string) file_get_contents( self::root() . '/readme.txt' ) );
 		self::assertArrayHasKey( 'Description', $sections, 'The readme read as having no sections; the check below would pass on nothing.' );
 
-		// No screen ships yet, so no Screenshots section either: a section
-		// with no image would be an empty tab in "View details".
-		$captions = isset( $sections['Screenshots'] ) ? preg_match_all( '/^\s*\d+\.\s+\S/m', $sections['Screenshots'] ) : 0;
+		self::assertArrayHasKey( 'Screenshots', $sections );
+		$captions = preg_match_all( '/^\s*\d+\.\s+\S/m', $sections['Screenshots'] );
 		self::assertSame( count( GithubUpdater::SCREENSHOTS ), $captions );
 	}
 

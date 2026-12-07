@@ -12,9 +12,17 @@ Service tickets and digital signage: a kiosk issues the ticket, a panel calls it
 
 == Description ==
 
-WaitCast runs a reception's queue and its screens from WordPress. A paired kiosk issues tickets, a paired panel calls them with the device's own voice while it plays scheduled images, videos and pages, and a signed-in operator calls the next ticket from a console placed with a shortcode. A panel can also run content only, where there is no service desk.
+WaitCast runs a reception's queue and its screens from WordPress, on the tablets and TVs the reception already has. Devices pair with an 8-character code and need no account.
 
-The plugin is in development and has no release yet. WaitCast → Documentation, the last entry of its menu, opens with the setup steps, each marked done or to do from the site as it is, and explains every screen.
+* **Issuer:** a tablet or totem where a person picks general or priority service and the service, types the name, and takes a ticket with a QR code that follows it on the phone. A booking's QR code fills the details in.
+* **Panel:** a TV, landscape or portrait, that calls tickets in one of four layouts with the device's own voice and a chime. Between calls it plays images, videos, music, web pages and posts on a schedule, kept on the device so a lost connection does not stop it. A panel can also run content only.
+* **Console:** a page where a signed-in operator takes a desk for the shift and calls, calls again, finishes, marks absent or forwards a ticket. With Site PWA it is also a screen of the app.
+* **Estimates:** the issuer and the follow page show the people ahead and an approximate wait, from the day's service times.
+* **Reports:** daily figures per location and service, with a CSV export. A ticket's name is encrypted and deleted after 30 days; the reports never keep one.
+
+Site PWA, when active, gives the devices fullscreen, a screen that stays on, the voice and push notices: to a signed-in person when their ticket is near or called, and to managers when a device stops answering. Free Form Certificate can feed it tickets from its bookings. Neither is required.
+
+WaitCast → Documentation, the last entry of its menu, opens with the setup steps, each marked done or to do from the site as it is, and explains every screen.
 
 == Installation ==
 
@@ -22,6 +30,15 @@ The plugin is in development and has no release yet. WaitCast → Documentation,
 2. In WordPress, go to Plugins → Add New → Upload Plugin, choose the zip and activate it.
 3. Go to WaitCast → Encryption key and copy the suggested `WAITCAST_ENCRYPTION_KEY` line into `wp-config.php`. Until then, names are encrypted with WordPress's `secure_auth` salt, which works but makes the names of the last 30 days unreadable if the salts change. Adopting the key later loses nothing, and the card there lists the steps to rotate it.
 4. Put `[waitcast_console]` on a page for the operators, and give each one the "WaitCast - Operator" role. They choose a desk there at the start of the shift, and their session then lasts until 23:59, even with All-In-One Security's forced logout on.
+
+== Screenshots ==
+
+1. A panel in layout A: the content on the left, and the call, the previous ticket and the next ones on the right.
+2. The issuer's first step: general or priority service, or a booking's QR code.
+3. The operator's console at a desk, serving a ticket.
+4. The admin overview: today's figures per location and what needs a look.
+5. The content a location's panels play, in order, with each item's rules.
+6. Reports: daily figures for a period, with a CSV export.
 
 == Changelog ==
 
