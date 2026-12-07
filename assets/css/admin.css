@@ -1673,6 +1673,51 @@
 	color: #e7e8ea;
 }
 
+/* A location's Weather card (#225): the search, its places, the coordinates. */
+.wc-weather-search {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.wc-weather-results {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-weather-result {
+	width: 100%;
+	padding: 8px 12px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 8px;
+	background: var(--wc-admin-surface);
+	color: var(--wc-admin-ink);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.wc-weather-result:hover,
+.wc-weather-result:focus-visible {
+	border-color: var(--wc-admin-accent);
+	background: var(--wc-admin-accent-soft);
+}
+
+.wc-weather-coordinates {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: 0 16px;
+}
+
+.wc-weather-coordinates .wc-admin-field + .wc-admin-field {
+	margin-top: 0;
+}
+
 :root.wc-admin-dark .waitcast-admin {
 	--wc-admin-surface: #2c3338;
 	--wc-admin-border: #6f7c89;

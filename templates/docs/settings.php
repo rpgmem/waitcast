@@ -31,6 +31,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 </p>
 <p><?php esc_html_e( 'Devices and issuing: how often a device\'s visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by default: how long the site keeps a location\'s forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown.', 'waitcast' ); ?></p>
 <p>
 	<?php
 	printf(

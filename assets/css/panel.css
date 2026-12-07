@@ -669,6 +669,45 @@
 	white-space: nowrap;
 }
 
+/* The weather and the clock, side by side (#225). */
+.wc-panel-now {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 2);
+}
+
+.wc-panel-weather {
+	display: flex;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.8);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.wc-panel-weather[hidden],
+.wc-panel-weather-icon[hidden] {
+	display: none;
+}
+
+.wc-panel-weather-icon .waitcast-icon {
+	display: block;
+	width: 1.6em;
+	height: 1.6em;
+}
+
+.wc-panel-weather-now {
+	font-size: 1.2em;
+	font-weight: 700;
+}
+
+.wc-panel-weather-range {
+	display: flex;
+	flex-direction: column;
+	font-size: 0.8em;
+	line-height: 1.1;
+	opacity: 0.8;
+}
+
 .wc-panel-label {
 	font-size: 0.8em;
 	font-weight: 700;
@@ -981,6 +1020,21 @@
 	flex-direction: column;
 }
 
+/* The logo on a line of its own, the weather and the clock on the next
+   (#225): the queue column is too narrow for the three side by side. */
+.wc-panel-a .wc-panel-head {
+	flex-direction: column;
+	align-items: stretch;
+}
+
+.wc-panel-a .wc-panel-now {
+	justify-content: space-between;
+}
+
+.wc-panel-a .wc-panel-clock {
+	margin-left: auto;
+}
+
 .wc-panel-a .wc-panel-call {
 	flex: 1 1 auto;
 }
@@ -1063,7 +1117,7 @@
 	font-size: calc(var(--wc-p-unit) * 3);
 }
 
-.wc-panel-b .wc-panel-clock {
+.wc-panel-b .wc-panel-now {
 	margin-left: auto;
 }
 

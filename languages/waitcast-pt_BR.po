@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 13:36+0000\n"
+"POT-Creation-Date: 2026-12-07 14:17+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -99,7 +99,7 @@ msgid "Overview"
 msgstr "Visão geral"
 
 #: src/admin/documentation.php:57 src/admin/menu.php:118
-#: templates/admin/panel.php:148 templates/admin/tickets.php:45
+#: templates/admin/panel.php:149 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr "Senhas"
 
@@ -254,7 +254,7 @@ msgstr "Escolha um dos serviços deste local."
 msgid "Choose one of the listed calendars."
 msgstr "Escolha um dos calendários da lista."
 
-#: src/admin/location-structure.php:234 src/admin/panel-settings.php:189
+#: src/admin/location-structure.php:234 src/admin/panel-settings.php:190
 msgid "Choose one of the options."
 msgstr "Escolha uma das opções."
 
@@ -262,127 +262,139 @@ msgstr "Escolha uma das opções."
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
-#: src/admin/locations-page.php:111 src/admin/locations-page.php:145
+#: src/admin/locations-page.php:123 src/admin/locations-page.php:157
 msgid "You do not have permission to manage locations."
 msgstr "Você não tem permissão para gerenciar locais."
 
-#: src/admin/locations-page.php:120 src/admin/locations-page.php:165
+#: src/admin/locations-page.php:132 src/admin/locations-page.php:177
 msgid "This location no longer exists."
 msgstr "Este local não existe mais."
 
-#: src/admin/locations-page.php:322
+#: src/admin/locations-page.php:334
 msgid "Optional holiday"
 msgstr "Ponto facultativo"
 
-#: src/admin/locations-page.php:323
+#: src/admin/locations-page.php:335
 msgid "Holiday"
 msgstr "Feriado"
 
-#: src/admin/locations-page.php:349 src/admin/locations-page.php:377
+#: src/admin/locations-page.php:361 src/admin/locations-page.php:402
 msgid "Give the location a name, up to 100 characters."
 msgstr "Dê um nome ao local, com até 100 caracteres."
 
-#: src/admin/locations-page.php:356
+#: src/admin/locations-page.php:368
 msgid "Main queue"
 msgstr "Fila principal"
 
-#: src/admin/locations-page.php:448
+#: src/admin/locations-page.php:396
+msgid "Type a latitude between -90 and 90, with a point for the decimals, together with a longitude."
+msgstr "Digite uma latitude entre -90 e 90, com ponto nas casas decimais, junto com uma longitude."
+
+#: src/admin/locations-page.php:398
+msgid "Type a longitude between -180 and 180, with a point for the decimals, together with a latitude."
+msgstr "Digite uma longitude entre -180 e 180, com ponto nas casas decimais, junto com uma latitude."
+
+#: src/admin/locations-page.php:400
+msgid "Name the place in up to 150 characters."
+msgstr "Dê um nome ao lugar em até 150 caracteres."
+
+#: src/admin/locations-page.php:474
 msgid "This day is already closed."
 msgstr "Este dia já está fechado."
 
-#: src/admin/locations-page.php:461 src/admin/locations-page.php:502
+#: src/admin/locations-page.php:487 src/admin/locations-page.php:528
 msgid "Use up to 100 characters."
 msgstr "Use até 100 caracteres."
 
-#: src/admin/locations-page.php:463 src/admin/locations-page.php:503
+#: src/admin/locations-page.php:489 src/admin/locations-page.php:529
 msgid "Choose a date."
 msgstr "Escolha uma data."
 
-#: src/admin/locations-page.php:499 src/admin/locations-page.php:517
+#: src/admin/locations-page.php:525 src/admin/locations-page.php:543
 msgid "The holidays are kept in Free Form Certificate while it is active."
 msgstr "Os feriados ficam no Free Form Certificate enquanto ele estiver ativo."
 
-#: src/admin/locations-page.php:500
+#: src/admin/locations-page.php:526
 msgid "This day is already a holiday."
 msgstr "Este dia já é feriado."
 
-#: src/admin/locations-page.php:501
+#: src/admin/locations-page.php:527
 msgid "Choose a holiday or an optional holiday."
 msgstr "Escolha feriado ou ponto facultativo."
 
-#: src/admin/locations-page.php:533
+#: src/admin/locations-page.php:559
 msgid "The last issue must come after opening and no later than closing."
 msgstr "A última emissão deve vir depois da abertura e não depois do fechamento."
 
-#: src/admin/locations-page.php:534
+#: src/admin/locations-page.php:560
 msgid "Use times such as 08:00."
 msgstr "Use horários como 08:00."
 
-#: src/admin/locations-page.php:544
+#: src/admin/locations-page.php:570
 msgid "Location added, with one queue. Set its hours next."
 msgstr "Local adicionado, com uma fila. Agora defina o horário."
 
-#: src/admin/locations-page.php:545
+#: src/admin/locations-page.php:571
 msgid "Location saved."
 msgstr "Local salvo."
 
-#: src/admin/locations-page.php:546
+#: src/admin/locations-page.php:572
 msgid "Location deleted. Its figures stay in the reports."
 msgstr "Local excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:547
+#: src/admin/locations-page.php:573
 msgid "Opening hours saved."
 msgstr "Horário de funcionamento salvo."
 
-#: src/admin/locations-page.php:548
+#: src/admin/locations-page.php:574
 msgid "Closed day added."
 msgstr "Dia fechado adicionado."
 
-#: src/admin/locations-page.php:549
+#: src/admin/locations-page.php:575
 msgid "Closed day removed."
 msgstr "Dia fechado removido."
 
-#: src/admin/locations-page.php:550
+#: src/admin/locations-page.php:576
 msgid "Holiday added. Every location is closed that day."
 msgstr "Feriado adicionado. Todos os locais ficam fechados nesse dia."
 
-#: src/admin/locations-page.php:551
+#: src/admin/locations-page.php:577
 msgid "Holiday removed."
 msgstr "Feriado removido."
 
-#: src/admin/locations-page.php:552
+#: src/admin/locations-page.php:578
 msgid "Queues and services saved."
 msgstr "Filas e serviços salvos."
 
-#: src/admin/locations-page.php:553
+#: src/admin/locations-page.php:579
 msgid "Queue added."
 msgstr "Fila adicionada."
 
-#: src/admin/locations-page.php:554
+#: src/admin/locations-page.php:580
 msgid "Queue deleted."
 msgstr "Fila excluída."
 
-#: src/admin/locations-page.php:555
+#: src/admin/locations-page.php:581
 msgid "Service added. The issuer offers it at once."
 msgstr "Serviço adicionado. O emissor já o oferece."
 
-#: src/admin/locations-page.php:556
+#: src/admin/locations-page.php:582
 msgid "Service deleted. Its figures stay in the reports."
 msgstr "Serviço excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:557
+#: src/admin/locations-page.php:583
 msgid "Desks saved."
 msgstr "Guichês salvos."
 
-#: src/admin/locations-page.php:558
+#: src/admin/locations-page.php:584
 msgid "Desk added. An operator can choose it on the console."
 msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
 
-#: src/admin/locations-page.php:559
+#: src/admin/locations-page.php:585
 msgid "Desk deleted."
 msgstr "Guichê excluído."
 
-#: src/admin/locations-page.php:560
+#: src/admin/locations-page.php:586
 msgid "Operators saved."
 msgstr "Operadores salvos."
 
@@ -417,8 +429,8 @@ msgid "Devices"
 msgstr "Aparelhos"
 
 #: src/admin/menu.php:174 src/admin/tickets-page.php:151
-#: src/devices/page.php:249 templates/admin/location.php:51
-#: templates/admin/location.php:100 templates/console.php:164
+#: src/devices/page.php:249 templates/admin/location.php:55
+#: templates/admin/location.php:104 templates/console.php:164
 msgid "General"
 msgstr "Geral"
 
@@ -431,7 +443,7 @@ msgstr "Aparelhos e emissão"
 msgid "Panels"
 msgstr "Painéis"
 
-#: src/admin/menu.php:195 templates/admin/settings.php:318
+#: src/admin/menu.php:195 templates/admin/settings.php:328
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
@@ -472,45 +484,45 @@ msgstr "Enviada. Os painéis a mostram em poucos segundos."
 msgid "The message left the panel."
 msgstr "A mensagem saiu do painel."
 
-#: src/admin/panel-settings.php:147
+#: src/admin/panel-settings.php:148
 msgid "A: the tickets in a strip beside the content"
 msgstr "A: as senhas numa faixa ao lado do conteúdo"
 
-#: src/admin/panel-settings.php:148
+#: src/admin/panel-settings.php:149
 msgid "B: a call takes the content's place for a moment"
 msgstr "B: a chamada ocupa o lugar do conteúdo por um momento"
 
-#: src/admin/panel-settings.php:149
+#: src/admin/panel-settings.php:150
 msgid "C: a call shows over the content"
 msgstr "C: a chamada aparece sobre o conteúdo"
 
-#: src/admin/panel-settings.php:150
+#: src/admin/panel-settings.php:151
 msgid "D: content only, no tickets"
 msgstr "D: só conteúdo, sem senhas"
 
 #. translators: %s: a layout's id, added by another plugin.
-#: src/admin/panel-settings.php:155
+#: src/admin/panel-settings.php:156
 #, php-format
 msgid "Layout \"%s\""
 msgstr "Layout \"%s\""
 
-#: src/admin/panel-settings.php:182 src/admin/panel-settings.php:183
+#: src/admin/panel-settings.php:183 src/admin/panel-settings.php:184
 msgid "Use a colour in the #rrggbb form."
 msgstr "Use uma cor no formato #rrggbb."
 
 #. translators: %d: the most next tickets a panel shows.
 #. translators: %d: the most times a call is repeated.
-#: src/admin/panel-settings.php:185 src/admin/panel-settings.php:187
+#: src/admin/panel-settings.php:186 src/admin/panel-settings.php:188
 #, php-format
 msgid "Use a whole number from 0 to %d."
 msgstr "Use um número inteiro de 0 a %d."
 
-#: src/admin/panel-settings.php:188
+#: src/admin/panel-settings.php:189
 msgid "Tick only queues of this panel's location."
 msgstr "Marque só filas do local deste painel."
 
 #: src/admin/reports-page.php:198 src/admin/reports-page.php:481
-#: src/privacy/personal-data.php:104 templates/admin/location.php:153
+#: src/privacy/personal-data.php:104 templates/admin/location.php:200
 #: templates/admin/reports.php:40 templates/admin/tickets.php:56
 msgid "Day"
 msgstr "Dia"
@@ -1277,46 +1289,46 @@ msgid "Tickets of this service still wait today. Switch it off now and delete it
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
 #. translators: %s: the time a location opens again today.
-#: src/panel/board.php:193
+#: src/panel/board.php:195
 #, php-format
 msgid "at %s"
 msgstr "às %s"
 
 #. translators: %s: the time a location opens again tomorrow.
-#: src/panel/board.php:197
+#: src/panel/board.php:199
 #, php-format
 msgid "tomorrow at %s"
 msgstr "amanhã às %s"
 
 #. translators: 1: a weekday's name, 2: the time a location opens again that day.
-#: src/panel/board.php:200
+#: src/panel/board.php:202
 #, php-format
 msgid "%1$s at %2$s"
 msgstr "%1$s às %2$s"
 
-#: src/panel/board.php:253
+#: src/panel/board.php:255
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr "Prioritária"
 
-#: src/panel/board.php:254
+#: src/panel/board.php:256
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
 
-#: src/panel/config.php:154 src/rest/content-controller.php:410
-#: src/rest/panel-controller.php:84
+#: src/panel/config.php:155 src/rest/content-controller.php:410
+#: src/rest/panel-controller.php:85
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
 #. translators: %s: the lowest contrast ratio, such as 3:1.
-#: src/panel/config.php:176
+#: src/panel/config.php:177
 #, php-format
 msgid "The accent and the background must contrast at least %s:1. Pick a lighter or darker accent."
 msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha um destaque mais claro ou mais escuro."
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:312
+#: src/panel/config.php:314
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
@@ -1438,7 +1450,7 @@ msgid "Priority service"
 msgstr "Atendimento prioritário"
 
 #: src/privacy/personal-data.php:107 templates/admin/content.php:514
-#: templates/admin/devices.php:271 templates/admin/location.php:103
+#: templates/admin/devices.php:271 templates/admin/location.php:107
 #: templates/admin/location/queues.php:84
 #: templates/admin/location/queues.php:209
 #: templates/admin/location/queues.php:232 templates/admin/locations.php:183
@@ -1489,11 +1501,15 @@ msgid "The screens and ticket machines at our reception have no account. They st
 msgstr "Os painéis e emissores de senha da nossa recepção não têm conta. Eles não guardam endereço nem dados de quem os usa; cada aparelho guarda apenas o seu próprio código de acesso."
 
 #: src/privacy/policy.php:64
+msgid "The screens in our waiting room may show the weather. The site asks Open-Meteo for it with the coordinates of our reception and nothing else; no data about you is sent."
+msgstr "As telas da nossa sala de espera podem mostrar o clima. O site o pede ao Open-Meteo com as coordenadas da nossa recepção e nada mais; nenhum dado seu é enviado."
+
+#: src/privacy/policy.php:65
 msgid "For our staff: the account that called each ticket and the desk it served at are recorded with the ticket, and deleted with it."
 msgstr "Para a nossa equipe: a conta que chamou cada senha e o guichê em que ela foi atendida ficam registrados com a senha e são excluídos com ela."
 
 #. translators: %d: how many days a ticket is kept.
-#: src/privacy/policy.php:68
+#: src/privacy/policy.php:69
 #, php-format
 msgid "Only the staff we authorise to look up tickets see the full name, on a screen of the site's administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets."
 msgstr "Somente a equipe que autorizamos a consultar senhas vê o nome completo, em uma tela da administração do site, para confirmar se e quando alguém foi atendido; essa lista não pode ser baixada e dura os mesmos %d dias que as senhas."
@@ -1697,23 +1713,27 @@ msgstr "Esta senha não pode mais ser acompanhada. Uma senha é acompanhada no d
 msgid "This device is not an issuer."
 msgstr "Este aparelho não é um emissor."
 
-#: src/settings.php:122
+#: src/rest/weather-controller.php:76
+msgid "The place search did not answer."
+msgstr "A busca de lugares não respondeu."
+
+#: src/settings.php:131
 msgid "Break"
 msgstr "Intervalo"
 
-#: src/settings.php:126
+#: src/settings.php:135
 msgid "Lunch"
 msgstr "Almoço"
 
-#: src/settings.php:130
+#: src/settings.php:139
 msgid "Meeting"
 msgstr "Reunião"
 
-#: src/settings.php:134
+#: src/settings.php:143
 msgid "Training"
 msgstr "Treinamento"
 
-#: src/settings.php:138
+#: src/settings.php:147
 msgid "Other"
 msgstr "Outro"
 
@@ -1725,7 +1745,7 @@ msgstr "A verificação de integridade do pacote de atualização (SHA-256) falh
 msgid "Copied"
 msgstr "Copiado"
 
-#: templates/admin/console.php:36 templates/admin/settings.php:338
+#: templates/admin/console.php:36 templates/admin/settings.php:348
 msgid "Copy"
 msgstr "Copiar"
 
@@ -1866,7 +1886,7 @@ msgstr "Texto abaixo da contagem (opcional)"
 msgid "Excerpt"
 msgstr "Resumo"
 
-#: templates/admin/content.php:77 templates/admin/location.php:221
+#: templates/admin/content.php:77 templates/admin/location.php:268
 #: templates/admin/locations.php:147
 msgid "Date"
 msgstr "Data"
@@ -2174,7 +2194,7 @@ msgstr "Regras"
 msgid "Details and rules"
 msgstr "Dados e regras"
 
-#: templates/admin/content.php:505 templates/admin/location.php:209
+#: templates/admin/content.php:505 templates/admin/location.php:256
 #: templates/admin/locations.php:134
 msgid "Remove"
 msgstr "Remover"
@@ -2372,7 +2392,7 @@ msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
 #: templates/admin/content.php:681 templates/admin/settings.php:144
-#: templates/admin/settings.php:305
+#: templates/admin/settings.php:315
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
@@ -2676,133 +2696,185 @@ msgstr "Minutos na tela"
 msgid "Send the emergency notice"
 msgstr "Enviar o alerta de emergência"
 
-#: templates/admin/location.php:52
+#: templates/admin/location.php:56
 msgid "Hours and holidays"
 msgstr "Horário e feriados"
 
-#: templates/admin/location.php:53
+#: templates/admin/location.php:57
 msgid "Queues and services"
 msgstr "Filas e serviços"
 
-#: templates/admin/location.php:54 templates/admin/location/desks.php:58
+#: templates/admin/location.php:58 templates/admin/location/desks.php:58
 #: templates/admin/locations.php:73
 msgid "Desks"
 msgstr "Guichês"
 
 #. translators: %s: the location's name.
-#: templates/admin/location.php:70
+#: templates/admin/location.php:74
 #, php-format
 msgid "Edit location: %s"
 msgstr "Editar local: %s"
 
-#: templates/admin/location.php:76 templates/admin/locations.php:61
+#: templates/admin/location.php:80 templates/admin/locations.php:61
 #: templates/admin/reports.php:82 templates/admin/tickets.php:66
 msgid "All locations"
 msgstr "Todos os locais"
 
-#: templates/admin/location.php:82
+#: templates/admin/location.php:86
 msgid "Location sections"
 msgstr "Seções do local"
 
-#: templates/admin/location.php:106
+#: templates/admin/location.php:110
 msgid "Shown on the panels, the issuer and the page that follows a ticket."
 msgstr "Aparece nos painéis, no emissor e na página que acompanha a senha."
 
-#: templates/admin/location.php:111 templates/admin/locations.php:81
+#: templates/admin/location.php:115 templates/admin/locations.php:81
 msgid "Active"
 msgstr "Ativo"
 
-#: templates/admin/location.php:113
+#: templates/admin/location.php:117
 msgid "Off, the location keeps its settings and its figures but issues no ticket."
 msgstr "Desligado, o local mantém suas configurações e seus números, mas não emite senhas."
 
-#: templates/admin/location.php:123
+#: templates/admin/location.php:124
+msgid "Weather"
+msgstr "Clima"
+
+#: templates/admin/location.php:126
+msgid "Panels show the weather at these coordinates beside the clock. Search the city or neighbourhood and pick it: the latitude and longitude fill in, and you can still change them. Left empty, the panels show no weather."
+msgstr "Os painéis mostram o clima destas coordenadas ao lado do relógio. Busque a cidade ou o bairro e escolha: a latitude e a longitude se preenchem, e você ainda pode alterá-las. Vazias, os painéis não mostram clima."
+
+#: templates/admin/location.php:128
+msgid "Search a place"
+msgstr "Buscar um lugar"
+
+#: templates/admin/location.php:133
+msgid "Search"
+msgstr "Buscar"
+
+#: templates/admin/location.php:137
+msgid "Searching…"
+msgstr "Buscando…"
+
+#: templates/admin/location.php:138
+msgid "No place by that name. Try the city alone, or type the coordinates below."
+msgstr "Nenhum lugar com esse nome. Tente só a cidade, ou digite as coordenadas abaixo."
+
+#: templates/admin/location.php:139
+msgid "The search did not answer. Try again in a moment, or type the coordinates below."
+msgstr "A busca não respondeu. Tente de novo em instantes, ou digite as coordenadas abaixo."
+
+#: templates/admin/location.php:140
+msgid "Filled in. Save changes to keep it."
+msgstr "Preenchido. Salve as alterações para manter."
+
+#: templates/admin/location.php:144
+msgid "Place"
+msgstr "Lugar"
+
+#: templates/admin/location.php:147
+msgid "Only to remind you which place these coordinates are."
+msgstr "Só para lembrar a que lugar estas coordenadas correspondem."
+
+#: templates/admin/location.php:151
+msgid "Latitude"
+msgstr "Latitude"
+
+#: templates/admin/location.php:156
+msgid "Longitude"
+msgstr "Longitude"
+
+#: templates/admin/location.php:161
+msgid "The forecast comes from Open-Meteo, which receives these coordinates and nothing else."
+msgstr "A previsão vem do Open-Meteo, que recebe estas coordenadas e nada mais."
+
+#: templates/admin/location.php:170
 msgid "Delete this location"
 msgstr "Excluir este local"
 
-#: templates/admin/location.php:126
+#: templates/admin/location.php:173
 msgid "What goes with it"
 msgstr "O que é excluído junto"
 
-#: templates/admin/location.php:127
+#: templates/admin/location.php:174
 msgid "Its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports. This cannot be undone."
 msgstr "Seu horário, dias fechados, filas, serviços, guichês, painéis e emissores pareados, e o conteúdo que seus painéis exibem. As senhas dos últimos 30 dias ficam até expirarem, e os números diários continuam nos relatórios. Isso não pode ser desfeito."
 
-#: templates/admin/location.php:130
+#: templates/admin/location.php:177
 msgid "I understand that this cannot be undone."
 msgstr "Entendo que isso não pode ser desfeito."
 
-#: templates/admin/location.php:135
+#: templates/admin/location.php:182
 msgid "Delete location"
 msgstr "Excluir local"
 
-#: templates/admin/location.php:147 templates/admin/locations.php:71
+#: templates/admin/location.php:194 templates/admin/locations.php:71
 msgid "Opening hours"
 msgstr "Horário de funcionamento"
 
-#: templates/admin/location.php:149
+#: templates/admin/location.php:196
 msgid "Tickets are issued from opening until the last issue; the time up to closing lets the queue empty. With no day open, the location issues at any time."
 msgstr "As senhas são emitidas da abertura até a última emissão; o tempo até o fechamento permite esvaziar a fila. Sem nenhum dia aberto, o local emite a qualquer hora."
 
-#: templates/admin/location.php:154
+#: templates/admin/location.php:201
 msgid "Opens"
 msgstr "Abre"
 
-#: templates/admin/location.php:155
+#: templates/admin/location.php:202
 msgid "Last issue"
 msgstr "Última emissão"
 
-#: templates/admin/location.php:156
+#: templates/admin/location.php:203
 msgid "Closes"
 msgstr "Fecha"
 
-#: templates/admin/location.php:191
+#: templates/admin/location.php:238
 msgid "Closed days"
 msgstr "Dias fechados"
 
-#: templates/admin/location.php:193
+#: templates/admin/location.php:240
 msgid "Any other day this location issues no ticket, whatever its hours say. The holidays close every location and are kept on the list of locations."
 msgstr "Qualquer outro dia em que este local não emite senha, seja qual for o horário. Os feriados fecham todos os locais e ficam na lista de locais."
 
-#: templates/admin/location.php:193
+#: templates/admin/location.php:240
 msgid "See the holidays"
 msgstr "Ver os feriados"
 
-#: templates/admin/location.php:195
+#: templates/admin/location.php:242
 msgid "No closed day ahead."
 msgstr "Nenhum dia fechado à frente."
 
-#: templates/admin/location.php:225
+#: templates/admin/location.php:272
 msgid "Reason (optional)"
 msgstr "Motivo (opcional)"
 
-#: templates/admin/location.php:230
+#: templates/admin/location.php:277
 msgid "Add closed day"
 msgstr "Adicionar dia fechado"
 
-#: templates/admin/location.php:247
+#: templates/admin/location.php:294
 msgid "Save changes"
 msgstr "Salvar alterações"
 
-#: templates/admin/location.php:253
+#: templates/admin/location.php:300
 msgid "Now"
 msgstr "Agora"
 
-#: templates/admin/location.php:256
+#: templates/admin/location.php:303
 msgid "Off: issuing no ticket."
 msgstr "Desligado: não emite senhas."
 
-#: templates/admin/location.php:258
+#: templates/admin/location.php:305
 msgid "Issuing tickets."
 msgstr "Emitindo senhas."
 
 #. translators: %s: the date and time the location next opens.
-#: templates/admin/location.php:263
+#: templates/admin/location.php:310
 #, php-format
 msgid "Closed. Opens %s."
 msgstr "Fechado. Abre %s."
 
-#: templates/admin/location.php:267
+#: templates/admin/location.php:314
 msgid "Closed, and no opening in the next two weeks."
 msgstr "Fechado, e sem abertura nas próximas duas semanas."
 
@@ -3249,102 +3321,106 @@ msgid "The clock"
 msgstr "O relógio"
 
 #: templates/admin/panel.php:51
+msgid "The weather, where the location has its coordinates"
+msgstr "O clima, onde o local tem coordenadas"
+
+#: templates/admin/panel.php:52
 msgid "The playing track's name"
 msgstr "O nome da faixa tocando"
 
-#: templates/admin/panel.php:52
+#: templates/admin/panel.php:53
 msgid "The playing track's artist"
 msgstr "O artista da faixa tocando"
 
-#: templates/admin/panel.php:53
+#: templates/admin/panel.php:54
 msgid "The playing track's album"
 msgstr "O álbum da faixa tocando"
 
-#: templates/admin/panel.php:54
+#: templates/admin/panel.php:55
 msgid "\"Now playing\" before the track"
 msgstr "\"Tocando agora\" antes da faixa"
 
-#: templates/admin/panel.php:55
+#: templates/admin/panel.php:56
 msgid "Position dots on images, videos and web pages"
 msgstr "Bolinhas de posição em imagens, vídeos e páginas da web"
 
-#: templates/admin/panel.php:56
+#: templates/admin/panel.php:57
 msgid "Position dots on posts"
 msgstr "Bolinhas de posição nos posts"
 
 #. translators: 1: the panel's name, 2: its location.
-#: templates/admin/panel.php:65
+#: templates/admin/panel.php:66
 #, php-format
 msgid "%1$s · %2$s"
 msgstr "%1$s · %2$s"
 
-#: templates/admin/panel.php:69
+#: templates/admin/panel.php:70
 msgid "← All devices"
 msgstr "← Todos os aparelhos"
 
-#: templates/admin/panel.php:82 templates/admin/panel.php:85
+#: templates/admin/panel.php:83 templates/admin/panel.php:86
 msgid "Layout"
 msgstr "Layout"
 
-#: templates/admin/panel.php:95
+#: templates/admin/panel.php:96
 msgid "Orientation"
 msgstr "Orientação"
 
-#: templates/admin/panel.php:97
+#: templates/admin/panel.php:98
 msgid "Landscape"
 msgstr "Paisagem"
 
-#: templates/admin/panel.php:98
+#: templates/admin/panel.php:99
 msgid "Portrait"
 msgstr "Retrato"
 
-#: templates/admin/panel.php:107 templates/admin/panel.php:110
+#: templates/admin/panel.php:108 templates/admin/panel.php:111
 msgid "On the screen"
 msgstr "Na tela"
 
-#: templates/admin/panel.php:123
+#: templates/admin/panel.php:124
 msgid "Colours"
 msgstr "Cores"
 
 #. translators: %s: the lowest contrast ratio, such as 3.
-#: templates/admin/panel.php:128
+#: templates/admin/panel.php:129
 #, php-format
 msgid "The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better."
 msgstr "A chamada é desenhada na cor de destaque sobre o fundo, então as duas precisam de contraste de pelo menos %s:1. O texto sobre cada uma é preto ou branco, o que ficar mais legível."
 
-#: templates/admin/panel.php:133
+#: templates/admin/panel.php:134
 msgid "Accent"
 msgstr "Destaque"
 
-#: templates/admin/panel.php:137
+#: templates/admin/panel.php:138
 msgid "Background"
 msgstr "Fundo"
 
-#: templates/admin/panel.php:152
+#: templates/admin/panel.php:153
 msgid "Next tickets shown"
 msgstr "Próximas senhas exibidas"
 
-#: templates/admin/panel.php:157
+#: templates/admin/panel.php:158
 msgid "Times a call is repeated"
 msgstr "Vezes que uma chamada se repete"
 
-#: templates/admin/panel.php:162
+#: templates/admin/panel.php:163
 msgid "Names on the call"
 msgstr "Nomes na chamada"
 
-#: templates/admin/panel.php:172
+#: templates/admin/panel.php:173
 msgid "Queues shown"
 msgstr "Filas exibidas"
 
-#: templates/admin/panel.php:173
+#: templates/admin/panel.php:174
 msgid "With none ticked, the panel shows every queue of its location."
 msgstr "Sem nenhuma marcada, o painel mostra todas as filas do local."
 
-#: templates/admin/panel.php:175
+#: templates/admin/panel.php:176
 msgid "This location has no queue yet."
 msgstr "Este local ainda não tem fila."
 
-#: templates/admin/panel.php:192
+#: templates/admin/panel.php:193
 msgid "Save panel"
 msgstr "Salvar painel"
 
@@ -3478,11 +3554,11 @@ msgstr "O logotipo do tema ou, na falta dele, o ícone do site."
 msgid "No image chosen yet: panels and issuers keep the site's logo."
 msgstr "Nenhuma imagem escolhida ainda: painéis e emissores mantêm o logotipo do site."
 
-#: templates/admin/settings.php:137 templates/admin/settings.php:298
+#: templates/admin/settings.php:137 templates/admin/settings.php:308
 msgid "An image from the Media Library"
 msgstr "Uma imagem da Biblioteca de Mídia"
 
-#: templates/admin/settings.php:142 templates/admin/settings.php:303
+#: templates/admin/settings.php:142 templates/admin/settings.php:313
 msgid "Use this image"
 msgstr "Usar esta imagem"
 
@@ -3566,95 +3642,105 @@ msgstr "Mostrar nomes nos painéis"
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:262
+#: templates/admin/settings.php:259
+msgid "Keep the weather for (minutes)"
+msgstr "Manter o clima por (minutos)"
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:264
+#, php-format
+msgid "Panels show the weather of their location's coordinates (Locations → General → Weather), and each panel can turn it off. The site keeps the forecast this long before asking Open-Meteo again, in the background; a forecast twice as old, and at least three hours old, is no longer shown. From %1$d to %2$d."
+msgstr "Os painéis mostram o clima das coordenadas do seu local (Locais → Geral → Clima), e cada painel pode desligá-lo. O site guarda a previsão por esse tempo antes de pedir de novo ao Open-Meteo, em segundo plano; uma previsão com o dobro dessa idade, e com pelo menos três horas, deixa de ser mostrada. De %1$d a %2$d."
+
+#: templates/admin/settings.php:272
 msgid "Panel voice"
 msgstr "Voz do painel"
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:267
+#: templates/admin/settings.php:277
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
 
-#: templates/admin/settings.php:271
+#: templates/admin/settings.php:281
 msgid "A call with a desk"
 msgstr "Chamada com guichê"
 
-#: templates/admin/settings.php:275
+#: templates/admin/settings.php:285
 msgid "A call without a desk"
 msgstr "Chamada sem guichê"
 
-#: templates/admin/settings.php:279
+#: templates/admin/settings.php:289
 msgid "Chime (address of an audio file)"
 msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
-#: templates/admin/settings.php:281
+#: templates/admin/settings.php:291
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
-#: templates/admin/settings.php:291 templates/admin/settings.php:303
+#: templates/admin/settings.php:301 templates/admin/settings.php:313
 msgid "Default post image"
 msgstr "Imagem padrão dos posts"
 
-#: templates/admin/settings.php:293
+#: templates/admin/settings.php:303
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr "Um post sem imagem destacada mostra esta imagem no painel. Escolha uma na Biblioteca de Mídia ou mantenha a imagem do plugin."
 
-#: templates/admin/settings.php:297
+#: templates/admin/settings.php:307
 msgid "The built-in image"
 msgstr "A imagem do plugin"
 
-#: templates/admin/settings.php:309
+#: templates/admin/settings.php:319
 msgid "Use the built-in image"
 msgstr "Usar a imagem do plugin"
 
-#: templates/admin/settings.php:312
+#: templates/admin/settings.php:322
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr "Um JPG, PNG ou WebP. A mudança chega aos painéis quando você salva."
 
-#: templates/admin/settings.php:331
+#: templates/admin/settings.php:341
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:332
+#: templates/admin/settings.php:342
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:333
+#: templates/admin/settings.php:343
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:342
+#: templates/admin/settings.php:352
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:347
+#: templates/admin/settings.php:357
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:352
+#: templates/admin/settings.php:362
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:358
+#: templates/admin/settings.php:368
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:364
+#: templates/admin/settings.php:374
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:368
+#: templates/admin/settings.php:378
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:381
+#: templates/admin/settings.php:391
 msgid "Save settings"
 msgstr "Salvar configurações"
 
@@ -4055,18 +4141,22 @@ msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip
 msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
 
 #: templates/docs/devices.php:38
+msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
+msgstr "Ao lado do relógio, o painel mostra o clima do seu local: um ícone das condições, a temperatura e a máxima e a mínima de hoje, em graus Celsius. O layout A põe o logotipo numa linha própria e o clima com o relógio na seguinte. O clima precisa das coordenadas do local (Locais → Geral → Clima); \"O clima, onde o local tem coordenadas\" em Configurar o desliga num painel, e Manter o clima por, em WaitCast → Painéis, diz com que frequência o site pede uma nova previsão."
+
+#: templates/docs/devices.php:39
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr "Um painel com senhas mostra o tipo de cada chamada (prioritária ou geral) ao lado do serviço e informa, abaixo das próximas senhas, quantas aguardam, gerais e prioritárias separadamente."
 
-#: templates/docs/devices.php:39
+#: templates/docs/devices.php:40
 msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
 msgstr "Quando nenhum guichê está atendendo uma senha das filas do painel, porque cada operador finalizou ou marcou como ausente a última e ninguém chamou de novo, o painel deixa de mostrar essa senha como chamada: ela passa para Anterior, e o lugar da chamada pede que as pessoas aguardem ser chamadas ou, quando ninguém aguarda, que retirem a senha no emissor. A próxima chamada traz o painel de volta e é anunciada como sempre."
 
-#: templates/docs/devices.php:40
+#: templates/docs/devices.php:41
 msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
 msgstr "O painel segue o horário de funcionamento do local, pela mesma regra do Emissor. Fora dele, depois da última emissão ou num dia fechado, um painel sem ninguém aguardando mostra \"Atendimento encerrado\" e quando o local reabre, em vez de pedir que retirem uma senha; enquanto ainda há pessoas aguardando, continua pedindo que aguardem ser chamadas. Um local sem horário definido está sempre aberto."
 
-#: templates/docs/devices.php:41
+#: templates/docs/devices.php:42
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 
@@ -4119,34 +4209,38 @@ msgid "A location's name is shown on the panels, the issuer and the page that fo
 msgstr "O nome de um local aparece nos painéis, no emissor e na página que acompanha a senha. Um local desligado mantém as configurações e os números, mas não emite senhas."
 
 #: templates/docs/locations.php:18
+msgid "The Weather card on the General tab sets where the weather on the panels comes from. Search a place types a city or neighbourhood and lists what Open-Meteo knows by that name; picking one fills Place, Latitude and Longitude, which you can still change. Left empty, the location's panels show no weather. Open-Meteo receives the coordinates and nothing else."
+msgstr "O cartão Clima da aba Geral define de onde vem o clima dos painéis. Em Buscar um lugar, digite uma cidade ou um bairro e veja o que o Open-Meteo conhece com esse nome; escolher um preenche Lugar, Latitude e Longitude, que você ainda pode alterar. Vazias, os painéis do local não mostram clima. O Open-Meteo recebe as coordenadas e nada mais."
+
+#: templates/docs/locations.php:19
 msgid "Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. A location's closed days take a date on which only it issues no ticket."
 msgstr "O horário de funcionamento é definido por dia da semana: quando o local abre, quando sai a última senha e quando fecha, o que deixa tempo para a fila esvaziar. Um local sem horário fica sempre aberto; quando um dia tem horário, o dia da semana sem horário fica fechado. Os dias fechados de um local recebem uma data em que só ele não emite senha."
 
-#: templates/docs/locations.php:19
+#: templates/docs/locations.php:20
 msgid "Holidays, below the list of locations, close every location at once. Each takes a date, a kind and an optional name: a holiday or an optional holiday. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed."
 msgstr "Os feriados, abaixo da lista de locais, fecham todos os locais de uma vez. Cada um recebe uma data, um tipo e um nome opcional: feriado ou ponto facultativo. A lista mostra os dois tipos separados, e os dois fecham a fila: o emissor recusa senhas e os painéis dizem que o atendimento está encerrado."
 
-#: templates/docs/locations.php:20
+#: templates/docs/locations.php:21
 msgid "When Free Form Certificate is active, its global holidays are WaitCast's holidays, so a site keeps one list: the Holidays card shows them without the add and remove buttons, and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast's own list is kept meanwhile and applies again if Free Form Certificate is deactivated."
 msgstr "Com o Free Form Certificate ativo, os feriados globais dele são os feriados do WaitCast, para o site manter uma só lista: o card Feriados os mostra sem os botões de adicionar e remover, e diz para editá-los no Free Form Certificate, em Agendamento → Configurações → Geral. A lista própria do WaitCast fica guardada nesse meio-tempo e volta a valer se o Free Form Certificate for desativado."
 
-#: templates/docs/locations.php:21
+#: templates/docs/locations.php:22
 msgid "A queue groups services and decides how priority tickets are ordered against general ones: always first, or one after a number of general tickets. A service is what a person comes for, and its prefix starts the ticket's code. A desk serves the queues it is given: all their tickets, priority ones only, or one service."
 msgstr "Uma fila agrupa serviços e decide como as senhas prioritárias se ordenam diante das gerais: sempre primeiro, ou uma a cada tantas gerais. Um serviço é aquilo que a pessoa veio buscar, e o seu prefixo inicia o código da senha. Um guichê atende as filas que recebe: todas as senhas delas, só as prioritárias ou um serviço."
 
-#: templates/docs/locations.php:22
+#: templates/docs/locations.php:23
 msgid "A service's Wait target (minutes) is how long a ticket may wait for its call and count as within target in the reports; 0 follows the Wait target in Settings."
 msgstr "A Meta de espera (minutos) de um serviço é quanto tempo uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios; 0 segue a Meta de espera das Configurações."
 
-#: templates/docs/locations.php:23
+#: templates/docs/locations.php:24
 msgid "The Desks tab also lists the accounts that may call tickets, under Operators of this location. An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks; an operator ticked at no location chooses anywhere. It narrows the console only, not the managers' screens."
 msgstr "A aba Guichês também lista as contas que podem chamar senhas, em Operadores deste local. Um operador marcado em um ou mais locais escolhe no controle apenas entre os guichês desses locais, então os operadores de uma filial nunca ocupam os guichês da matriz; um operador não marcado em nenhum local escolhe em qualquer um. Isso restringe apenas o controle, não as telas dos gestores."
 
-#: templates/docs/locations.php:24
+#: templates/docs/locations.php:25
 msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today. A desk left for a pause reads Free, with who is on the pause, why and since when, until someone takes it."
 msgstr "Uma exclusão que quebraria o dia é recusada: uma fila com serviços ou senhas aguardando, um serviço ao qual um guichê está restrito ou cujas senhas aguardam, e um guichê que um operador ocupa hoje. Um guichê deixado para uma pausa aparece como Livre, com quem está em pausa, o motivo e desde quando, até que alguém o assuma."
 
-#: templates/docs/locations.php:25
+#: templates/docs/locations.php:26
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um Calendário de agendamento. No emissor, Tenho agendamento lê o código com um leitor de mão, ou com a câmera do aparelho quando o Site PWA pode usá-la; depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar o nome; sem serviço vinculado, ou com vários, a pessoa escolhe um. Finalizar essa senha num guichê marca o agendamento como comparecido; Ausente não registra nada."
 
@@ -4280,17 +4374,21 @@ msgstr "Aparelhos e emissão: de quanto em quanto tempo a visita de um aparelho 
 msgid "Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
 msgstr "Painéis: se os painéis mostram nomes. Um nome aparece como o primeiro nome e as iniciais dos sobrenomes, e cada painel pode decidir diferente."
 
+#: templates/docs/settings.php:34
+msgid "Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by default: how long the site keeps a location's forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown."
+msgstr "Manter o clima por (minutos), na mesma aba, de 10 a 180 e 30 por padrão: por quanto tempo o site guarda a previsão de um local antes de pedir de novo ao Open-Meteo, em segundo plano, para que o painel nunca espere por ela. Uma previsão com o dobro dessa idade, e com pelo menos três horas, deixa de ser mostrada."
+
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/docs/settings.php:38
+#: templates/docs/settings.php:39
 #, php-format
 msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
 msgstr "Painéis, Voz do painel: a frase que um painel fala numa chamada com guichê e numa sem, em que %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O sinal sonoro é um arquivo de áudio deste site; vazio toca o sinal padrão. O painel lê os dois ao carregar, então recarregue-o depois de uma mudança."
 
-#: templates/docs/settings.php:45
+#: templates/docs/settings.php:46
 msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
 msgstr "Painéis, Imagem padrão dos posts: a imagem que um post sem imagem destacada mostra no painel. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia, e Usar a imagem do plugin volta à imagem do próprio plugin; a mudança chega aos painéis quando você salva. Uma imagem excluída da Biblioteca de Mídia é substituída pela do plugin."
 
-#: templates/docs/settings.php:46
+#: templates/docs/settings.php:47
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr "Chave de criptografia: se a chave própria do plugin está configurada, o que o selo ao lado do título diz (Configurada ou Não configurada), de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
 

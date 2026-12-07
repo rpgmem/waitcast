@@ -51,8 +51,9 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-import-type MessageView from Messages
  * @phpstan-import-type NoticeView from Emergency
+ * @phpstan-import-type View from Weather as WeatherView
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, emergency: NoticeView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
 
@@ -88,6 +89,7 @@ final class Board {
 			),
 			'message'   => Messages::current( (int) $device['id'], time() ),
 			'emergency' => Emergency::current( (int) $device['location_id'], time() ),
+			'weather'   => Weather::forLocation( (int) $device['location_id'], time() ),
 		);
 		$hours           = self::hours( (int) $device['location_id'], time() );
 		$view['issuing'] = $hours['issuing'];

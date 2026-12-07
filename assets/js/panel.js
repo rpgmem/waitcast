@@ -316,6 +316,24 @@
 			entry.el.hidden = false === shown;
 		}
 
+		/**
+		 * The weather beside the clock (#225): the icon of its conditions,
+		 * the temperature and today's range, or nothing when the location
+		 * has no forecast or the configuration hides it.
+		 *
+		 * @param {?Object} current The board's weather, or null.
+		 * @param {boolean} wanted  Whether the configuration shows it.
+		 */
+		function weather( current, wanted ) {
+			var shown = wanted && !! current;
+			fill( 'weather', shown ? { temperature: current.temperature, high: current.high, low: current.low } : {}, shown );
+			if ( shown && regions.weather ) {
+				regions.weather.el.querySelectorAll( '[data-waitcast-weather]' ).forEach( function ( el ) {
+					el.hidden = el.getAttribute( 'data-waitcast-weather' ) !== current.icon;
+				} );
+			}
+		}
+
 		function fillNext( data ) {
 			var entry = regions.next;
 			if ( ! entry ) {
@@ -483,6 +501,7 @@
 				regions.call.el.classList.toggle( 'is-idle', ! data.current );
 			}
 			fill( 'previous', callValues( data.previous ), !! data.previous );
+			weather( data.weather || null, false !== options.weather );
 			fillNext( data );
 			message( data.message || null );
 			emergency( data.emergency || null );

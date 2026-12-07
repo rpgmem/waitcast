@@ -85,6 +85,18 @@ final class LocationsPage {
 	private static array $old = array();
 
 	/**
+	 * The Weather card's place search (#225), on a location's General tab
+	 * only; {@see Menu::enqueue()} calls it on this section.
+	 */
+	public static function enqueue(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which page is open; nothing is written.
+		if ( '' === sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) ) {
+			return;
+		}
+		wp_enqueue_script( 'waitcast-admin-weather', Plugin::asset( 'js/admin-weather.js' ), array(), Plugin::assetVersion( 'js/admin-weather.js' ), true );
+	}
+
+	/**
 	 * Handle a posted form: redirect on success, or keep the errors for
 	 * {@see render()}.
 	 */
@@ -360,7 +372,8 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Save a location's name and whether it is active.
+	 * Save a location's name, whether it is active, and the place whose
+	 * weather its panels show (#225).
 	 *
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
@@ -369,12 +382,25 @@ final class LocationsPage {
 		$saved = Locations::update(
 			$location,
 			array(
-				'name'   => self::text( $post['name'] ?? '' ),
-				'active' => ! empty( $post['active'] ),
+				'name'      => self::text( $post['name'] ?? '' ),
+				'active'    => ! empty( $post['active'] ),
+				'place'     => self::text( $post['place'] ?? '' ),
+				'latitude'  => self::coordinate( $post['latitude'] ?? '' ),
+				'longitude' => self::coordinate( $post['longitude'] ?? '' ),
 			)
 		);
 		if ( $saved instanceof WP_Error ) {
-			self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
+			$data   = $saved->get_error_data();
+			$column = is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '';
+			if ( 'latitude' === $column ) {
+				self::$errors['latitude'] = __( 'Type a latitude between -90 and 90, with a point for the decimals, together with a longitude.', 'waitcast' );
+			} elseif ( 'longitude' === $column ) {
+				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
+			} elseif ( 'place' === $column ) {
+				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
+			} else {
+				self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
+			}
 			return null;
 		}
 		return self::url( $location, self::TAB_GENERAL, array( 'done' => 'saved' ) );
@@ -569,6 +595,15 @@ final class LocationsPage {
 	 */
 	public static function text( mixed $value ): string {
 		return is_scalar( $value ) ? trim( sanitize_text_field( (string) $value ) ) : '';
+	}
+
+	/**
+	 * A coordinate as typed, with a comma read as the decimal point.
+	 *
+	 * @param mixed $value The posted value.
+	 */
+	public static function coordinate( mixed $value ): string {
+		return str_replace( ',', '.', self::text( $value ) );
 	}
 
 	/**

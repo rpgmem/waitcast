@@ -61,6 +61,7 @@ final class Policy {
 				)
 			) . '</p>',
 			'<p>' . esc_html__( 'The screens and ticket machines at our reception have no account. They store no address or details of the people who use them; a device keeps only its own access code.', 'waitcast' ) . '</p>',
+			'<p>' . esc_html__( 'The screens in our waiting room may show the weather. The site asks Open-Meteo for it with the coordinates of our reception and nothing else; no data about you is sent.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html__( 'For our staff: the account that called each ticket and the desk it served at are recorded with the ticket, and deleted with it.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html(
 				sprintf(

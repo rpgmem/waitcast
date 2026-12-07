@@ -77,7 +77,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'logo_source'   => Settings::LOGO_SITE,
 				'pause_reasons' => Settings::defaultPauseReasons(),
 				'wait_target'   => Settings::WAIT_TARGET_MAX,
-				'survey'        => true,
+				'survey'          => true,
+				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
 			),
 			get_option( Settings::OPTION )
 		);

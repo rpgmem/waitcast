@@ -25,7 +25,9 @@ const QUEUE = `${ CALL }
 <div data-waitcast-panel="offline" hidden>No connection</div>`;
 const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</span></div><div data-waitcast-media hidden></div><div data-waitcast-panel="playlist" hidden></div>' +
 	'<div data-waitcast-panel="message" hidden><p class="mt">{{title}}</p><p class="mb" data-waitcast-if="body">{{body}}</p></div>';
-const HEAD = '<div data-waitcast-panel="logo"></div><time data-waitcast-panel="clock"></time>';
+const HEAD = '<div data-waitcast-panel="logo"></div><div data-waitcast-panel="weather" hidden>' +
+	'<span data-waitcast-weather="clear-sky" hidden></span><span data-waitcast-weather="rain" hidden></span>' +
+	'<span class="wn">{{temperature}}°</span><span class="wr">↑ {{high}}° ↓ {{low}}°</span></div><time data-waitcast-panel="clock"></time>';
 
 const MARKUP = `
 <div data-wc-part="paired"></div>
@@ -323,6 +325,28 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { logo: false, clock: false } ) } ) );
 		expect( q( '[data-waitcast-panel="logo"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="clock"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'shows the weather with its icon, and hides it without a forecast or when the panel says so (#225)', async () => {
+		device.answers.push( ok( board( { weather: { icon: 'rain', temperature: 21, high: 24, low: 17, fetched_at: 1 } } ) ) );
+		await panel.start();
+		const shown = q( '[data-waitcast-panel="weather"]' );
+		expect( shown.hidden ).toBe( false );
+		expect( shown.querySelector( '.wn' ).textContent ).toBe( '21°' );
+		expect( shown.querySelector( '.wr' ).textContent ).toBe( '↑ 24° ↓ 17°' );
+		expect( shown.querySelector( '[data-waitcast-weather="rain"]' ).hidden ).toBe( false );
+		expect( shown.querySelector( '[data-waitcast-weather="clear-sky"]' ).hidden ).toBe( true );
+
+		panel.draw( board( { weather: { icon: 'clear-sky', temperature: 0, high: 3, low: -2, fetched_at: 2 } } ) );
+		expect( shown.querySelector( '.wn' ).textContent ).toBe( '0°' );
+		expect( shown.querySelector( '[data-waitcast-weather="clear-sky"]' ).hidden ).toBe( false );
+		expect( shown.querySelector( '[data-waitcast-weather="rain"]' ).hidden ).toBe( true );
+
+		panel.draw( board( { weather: { icon: 'rain', temperature: 21, high: 24, low: 17, fetched_at: 1 }, config: options( { weather: false } ) } ) );
+		expect( shown.hidden ).toBe( true );
+
+		panel.draw( board() );
+		expect( shown.hidden ).toBe( true );
 	} );
 
 	it( 'sends the last ETag, and a 304 changes nothing', async () => {
