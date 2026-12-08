@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 01:28+0000\n"
+"POT-Creation-Date: 2026-12-08 01:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -287,7 +287,7 @@ msgstr ""
 msgid "Choose one of the listed calendars."
 msgstr ""
 
-#: src/admin/location-structure.php:234 src/admin/panel-settings.php:190
+#: src/admin/location-structure.php:234 src/admin/panel-settings.php:191
 msgid "Choose one of the options."
 msgstr ""
 
@@ -517,40 +517,40 @@ msgstr ""
 msgid "The message left the panel."
 msgstr ""
 
-#: src/admin/panel-settings.php:148
+#: src/admin/panel-settings.php:149
 msgid "A: the tickets in a strip beside the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:149
+#: src/admin/panel-settings.php:150
 msgid "B: a call takes the content's place for a moment"
 msgstr ""
 
-#: src/admin/panel-settings.php:150
+#: src/admin/panel-settings.php:151
 msgid "C: a call shows over the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:151
+#: src/admin/panel-settings.php:152
 msgid "D: content only, no tickets"
 msgstr ""
 
 #. translators: %s: a layout's id, added by another plugin.
-#: src/admin/panel-settings.php:156
+#: src/admin/panel-settings.php:157
 #, php-format
 msgid "Layout \"%s\""
 msgstr ""
 
-#: src/admin/panel-settings.php:183 src/admin/panel-settings.php:184
+#: src/admin/panel-settings.php:184 src/admin/panel-settings.php:185
 msgid "Use a colour in the #rrggbb form."
 msgstr ""
 
 #. translators: %d: the most next tickets a panel shows.
 #. translators: %d: the most times a call is repeated.
-#: src/admin/panel-settings.php:186 src/admin/panel-settings.php:188
+#: src/admin/panel-settings.php:187 src/admin/panel-settings.php:189
 #, php-format
 msgid "Use a whole number from 0 to %d."
 msgstr ""
 
-#: src/admin/panel-settings.php:189
+#: src/admin/panel-settings.php:190
 msgid "Tick only queues of this panel's location."
 msgstr ""
 
@@ -1349,19 +1349,19 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
-#: src/panel/config.php:155 src/rest/content-controller.php:410
+#: src/panel/config.php:158 src/rest/content-controller.php:410
 #: src/rest/panel-controller.php:85
 msgid "This device is not a panel."
 msgstr ""
 
 #. translators: %s: the lowest contrast ratio, such as 3:1.
-#: src/panel/config.php:177
+#: src/panel/config.php:180
 #, php-format
 msgid "The accent and the background must contrast at least %s:1. Pick a lighter or darker accent."
 msgstr ""
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:314
+#: src/panel/config.php:318
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr ""
@@ -3451,7 +3451,23 @@ msgstr ""
 msgid "This location has no queue yet."
 msgstr ""
 
+#: templates/admin/panel.php:191 templates/admin/panel.php:195
+msgid "Screen protection"
+msgstr ""
+
 #: templates/admin/panel.php:193
+msgid "A screen left on the same image for hours can keep a shadow of it. The panel always shifts its layout by a pixel now and then, inside a thin margin, so no edge stays on the same pixels."
+msgstr ""
+
+#: templates/admin/panel.php:198
+msgid "Turn off outside opening hours"
+msgstr ""
+
+#: templates/admin/panel.php:201
+msgid "While the location is closed, the screen turns black with a small clock that moves around, and only items marked \"Outside opening hours\" play; it outranks \"Always\". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen."
+msgstr ""
+
+#: templates/admin/panel.php:210
 msgid "Save panel"
 msgstr ""
 
@@ -3959,7 +3975,7 @@ msgstr ""
 msgid "Pair"
 msgstr ""
 
-#: templates/device.php:85
+#: templates/device.php:88
 msgid "Tap to turn on the sound"
 msgstr ""
 
@@ -4200,6 +4216,19 @@ msgid "The panel follows the location's opening hours, by the same rule as the i
 msgstr ""
 
 #: templates/docs/devices.php:44
+#, php-format
+msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two every 45 seconds, never while a call is highlighted. Each side sweeps the whole margin and back in about an hour, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
+msgstr ""
+
+#: templates/docs/devices.php:45
+msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
+msgstr ""
+
+#: templates/docs/devices.php:46
+msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
+msgstr ""
+
+#: templates/docs/devices.php:47
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 

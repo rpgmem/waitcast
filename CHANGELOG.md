@@ -8,10 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **A panel shows its own state beside the clock** (#238). Small, dim signs for whoever looks after it: a weak wifi from the first failed request, a download ring while media downloads, a full storage with "!" while a file does not fit. Devices adds the storage used and limit and says each case apart, with counts and times.
+- **A panel shifts its layout to protect the screen** (#239). The layout sits 2% of the short side inside the screen and moves a whole pixel every 45 s within that margin, never during a call, sweeping it in about an hour, on every layout.
 
 ### Changed
 
 - **Music changes tracks without a pause** (#234, #236). The panel reads the next track before the one playing ends and fades it in over its last seconds (a share of the track, 1–4 s); where the volume cannot be set (iOS) the change is still gapless.
+- ⚠ **A panel goes dark while its location is closed** (#239). "Turn off outside opening hours", on by default, plays only "Outside opening hours" items then, never "Always", and blacks the screen out with a small moving clock when none plays. Turn it off on a content-only panel to keep the old behaviour.
 
 ### Fixed
 

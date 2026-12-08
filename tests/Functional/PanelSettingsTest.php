@@ -189,6 +189,25 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'type="submit"', $parts[1] );
 	}
 
+	public function test_turning_off_outside_the_hours_is_on_by_default_and_saves_both_ways(): void {
+		self::assertTrue( Config::defaults()['dark_closed'], 'Burn-in protection is on for a new panel (#239).' );
+		self::assertTrue( $this->stored()['dark_closed'], 'A panel saved before the setting existed reads it on.' );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'waitcast-panel-protection-title', $html );
+		self::assertMatchesRegularExpression( '/name="dark_closed" value="1" aria-describedby="waitcast-panel-dark-closed-help"\s+checked/', $html );
+		self::assertStringContainsString( 'can mark the screen', $html, 'The description says what turning it off risks.' );
+
+		self::assertNotNull( DevicesPage::process( $this->post() ) );
+		self::assertFalse( $this->stored()['dark_closed'], 'Unticked, it saves off.' );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'dark_closed' => '1' ) ) ) );
+		self::assertTrue( $this->stored()['dark_closed'] );
+
+		$refused = Config::save( $this->panel, array( 'dark_closed' => 'yes' ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'dark_closed', $refused->get_error_data()['key'] ?? null );
+		self::assertSame( 'Choose one of the options.', PanelSettings::reason( 'dark_closed', $refused ) );
+	}
+
 	public function test_no_queue_ticked_means_every_queue(): void {
 		$post = $this->post();
 		unset( $post['queues'] );
