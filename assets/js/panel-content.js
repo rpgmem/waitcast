@@ -1390,6 +1390,19 @@
 		}
 
 		/**
+		 * A card from its template, imported into the page's document: a
+		 * clone of the template's content stays in the template's inert
+		 * document, where an image never loads and `decode()` never settles,
+		 * so every image card stalled until the watchdog skipped it (#256).
+		 *
+		 * @param {HTMLTemplateElement} template The card's template.
+		 * @return {Element} The card.
+		 */
+		function fromTemplate( template ) {
+			return doc.importNode( template.content.firstElementChild, true );
+		}
+
+		/**
 		 * Wait until an image can be drawn; a browser without `decode()`, or
 		 * one that fails, goes on at once.
 		 *
@@ -1487,7 +1500,7 @@
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
-			var root = template.content.firstElementChild.cloneNode( true );
+			var root = fromTemplate( template );
 			function part( name ) {
 				return root.querySelector( '[data-wc-post="' + name + '"]' );
 			}
@@ -1580,7 +1593,7 @@
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
-			var root = template.content.firstElementChild.cloneNode( true );
+			var root = fromTemplate( template );
 			var title = root.querySelector( '[data-wc-figures="title"]' );
 			if ( title && entry.title ) {
 				title.textContent = entry.title;
@@ -1617,7 +1630,7 @@
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
-			var root = template.content.firstElementChild.cloneNode( true );
+			var root = fromTemplate( template );
 			var image = null;
 			if ( url ) {
 				image = doc.createElement( 'img' );
