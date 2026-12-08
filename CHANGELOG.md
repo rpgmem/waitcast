@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- **Music changes tracks without a pause** (#234). The panel reads the next track before the one playing ends and fades it in over its last seconds (a share of the track, 1–4 s); where the volume cannot be set (iOS) the change is still gapless.
+- **Music changes tracks without a pause** (#234, #236). The panel reads the next track before the one playing ends and fades it in over its last seconds (a share of the track, 1–4 s); where the volume cannot be set (iOS) the change is still gapless.
 
 ### Fixed
 

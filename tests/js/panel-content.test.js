@@ -106,6 +106,10 @@ class FakeAudio {
 	removeAttribute( name ) {
 		this[ name ] = '';
 	}
+
+	load() {
+		this.loads = ( this.loads || 0 ) + 1;
+	}
 }
 
 let urls = 0;
@@ -932,6 +936,8 @@ describe( 'the music', () => {
 		expect( playlist.textContent ).toBe( 'Item 4' );
 		content.stop();
 		expect( playlist.hidden ).toBe( true );
+		expect( audio.src ).toBe( '' );
+		expect( audio.loads ).toBe( 1 );
 	} );
 
 	it( 'pauses on a call and resumes when the voice is done, or after the hold', async () => {
@@ -1089,6 +1095,7 @@ describe( 'the music', () => {
 		expect( content.state().fading ).toBe( false );
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
+		expect( first.loads ).toBe( 1, 'The old track\'s buffer is let go at once.' );
 		expect( next.volume ).toBe( 1 );
 		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( firstUrl );
 		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
@@ -1191,6 +1198,7 @@ describe( 'the music', () => {
 		first.emit( 'ended' );
 		await flush();
 		expect( content.state().prepared ).toBe( null );
+		expect( FakeAudio.last.loads ).toBe( 1, 'The dropped track\'s buffer is let go at once.' );
 		expect( playlist.textContent ).toBe( 'Item 6' );
 		content.stop();
 	} );
