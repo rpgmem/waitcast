@@ -1653,7 +1653,7 @@
 		 */
 		function drop() {
 			if ( prepared ) {
-				prepared.player.removeAttribute( 'src' );
+				empty( prepared.player );
 				revoke( prepared.url );
 			}
 			prepared = null;
@@ -1726,10 +1726,21 @@
 		function retire( el, url ) {
 			if ( el ) {
 				el.pause();
-				el.removeAttribute( 'src' );
+				empty( el );
 				el.volume = 1;
 			}
 			revoke( url );
+		}
+
+		/**
+		 * Take a player's file away and let it go: without `load()` a
+		 * browser keeps what it decoded until the next file arrives.
+		 *
+		 * @param {HTMLAudioElement} el A player.
+		 */
+		function empty( el ) {
+			el.removeAttribute( 'src' );
+			el.load();
 		}
 
 		/**
@@ -1748,7 +1759,7 @@
 			preparing = null;
 			if ( audio ) {
 				audio.pause();
-				audio.removeAttribute( 'src' );
+				empty( audio );
 			}
 			revoke( trackUrl );
 			trackUrl = '';
