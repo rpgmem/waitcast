@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.1] (2026-12-08)
+
 ### Changed
 
 - **Calls are heard over the music** (#268). Music plays at 80% and the call chime and the emergency tones at full scale; they had played at 35% and 50% under music at full volume.
