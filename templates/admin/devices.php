@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}> $devices
+ * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, notes: list<string>}> $devices
  * @var array<int, string> $locations
  * @var int $filter
  * @var bool $attention
@@ -140,6 +140,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 									<th scope="col"><?php esc_html_e( 'Location', 'waitcast' ); ?></th>
 									<th scope="col"><?php esc_html_e( 'State', 'waitcast' ); ?></th>
 									<th scope="col"><?php esc_html_e( 'Version', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'Storage', 'waitcast' ); ?></th>
 									<th scope="col"><?php esc_html_e( 'Needs a look', 'waitcast' ); ?></th>
 									<td></td>
 								</tr>
@@ -178,13 +179,14 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 											<?php endif; ?>
 										</td>
 										<td><?php echo esc_html( '' === $waitcast_device['version'] ? '—' : $waitcast_device['version'] ); ?></td>
+										<td><?php echo esc_html( '' === $waitcast_device['storage'] ? '—' : $waitcast_device['storage'] ); ?></td>
 										<td>
 											<?php if ( array() === $waitcast_device['warnings'] ) : ?>
 												—
 											<?php else : ?>
 												<ul class="wc-device-warnings">
-													<?php foreach ( $waitcast_device['warnings'] as $waitcast_warning ) : ?>
-														<li><?php echo esc_html( DevicesPage::warning( $waitcast_warning ) ); ?></li>
+													<?php foreach ( $waitcast_device['notes'] as $waitcast_note ) : ?>
+														<li><?php echo esc_html( $waitcast_note ); ?></li>
 													<?php endforeach; ?>
 												</ul>
 											<?php endif; ?>

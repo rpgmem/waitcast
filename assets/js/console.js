@@ -336,6 +336,23 @@
 			} );
 		}
 
+		/**
+		 * The muted line under a desk: its location, and why it cannot be
+		 * taken. A desk in use says so before the hours (#245).
+		 *
+		 * @param {Object} desk The desk.
+		 * @return {string} The line.
+		 */
+		function deskWhere( desk ) {
+			if ( desk.taken ) {
+				return desk.location + ' · ' + strings.taken;
+			}
+			if ( desk.closed ) {
+				return desk.location + ' · ' + ( desk.reopens ? format( strings.closedUntil, [ desk.reopens ] ) : strings.closed );
+			}
+			return desk.location;
+		}
+
 		function renderDesks() {
 			var list = part( 'desks' );
 			var template = part( 'desk-template' );
@@ -343,8 +360,9 @@
 			state.desks.forEach( function ( desk ) {
 				var button = template.content.firstElementChild.cloneNode( true );
 				setText( button, 'label', desk.label );
-				setText( button, 'where', desk.taken ? desk.location + ' · ' + strings.taken : desk.location );
-				button.disabled = desk.taken;
+				setText( button, 'where', deskWhere( desk ) );
+				button.disabled = !! ( desk.taken || desk.closed );
+				button.classList.toggle( 'is-closed', !! desk.closed && ! desk.taken );
 				button.setAttribute( 'data-wc-desk', String( desk.id ) );
 				list.appendChild( button );
 			} );

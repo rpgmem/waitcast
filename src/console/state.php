@@ -35,7 +35,7 @@ use WaitCast\Settings;
  * be for.
  *
  * @phpstan-import-type Ticket from Tickets
- * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool}
+ * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
  * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
@@ -64,14 +64,21 @@ final class State {
 			$locations[ (int) $location['id'] ] = (string) $location['name'];
 		}
 
-		$desks = array();
+		// The desk list is drawn only while the operator has no desk, so only
+		// then is it worth asking which locations are closed (#248).
+		$mine   = Shift::desk( $user, $now );
+		$desks  = array();
+		$closed = array();
 		foreach ( Desks::where( array(), 'position' ) as $desk ) {
-			if ( isset( $locations[ (int) $desk['location_id'] ] ) && OperatorLocations::allows( $user, (int) $desk['location_id'] ) ) {
-				$desks[] = self::desk( $desk, $locations, $user, $since );
+			$location = (int) $desk['location_id'];
+			if ( isset( $locations[ $location ] ) && OperatorLocations::allows( $user, $location ) ) {
+				if ( null === $mine && ! array_key_exists( $location, $closed ) ) {
+					$closed[ $location ] = Shift::closedUntil( $location, $now );
+				}
+				$desks[] = self::desk( $desk, $locations, $user, $since, $closed[ $location ] ?? null );
 			}
 		}
 
-		$mine    = Shift::desk( $user, $now );
 		$pause   = self::pause( $user, $since, $mine );
 		$reasons = Settings::pauseReasons();
 		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
@@ -218,15 +225,19 @@ final class State {
 
 	/**
 	 * A desk as the console lists it; `taken` when another operator opened it
-	 * today and has not closed it.
+	 * today and has not closed it, `closed` when its location is closed to
+	 * someone sitting down (#245), with `reopens` in words. The operator's own
+	 * desk is never closed to them.
 	 *
 	 * @param array<string, mixed> $desk      The desk.
 	 * @param array<int, string>   $locations Active location names by id.
 	 * @param int                  $user      The operator.
 	 * @param int                  $since     The start of the day.
+	 * @param string|null          $reopens   {@see Shift::closedUntil()} for its location.
 	 * @return DeskView
 	 */
-	private static function desk( array $desk, array $locations, int $user, int $since ): array {
+	private static function desk( array $desk, array $locations, int $user, int $since, ?string $reopens = null ): array {
+		$mine = $desk['is_open'] && $user === $desk['opened_by'] && (int) $desk['opened_at'] >= $since;
 		return array(
 			'id'          => (int) $desk['id'],
 			'label'       => (string) $desk['label'],
@@ -234,6 +245,8 @@ final class State {
 			'location'    => $locations[ (int) $desk['location_id'] ] ?? '',
 			'open'        => (bool) $desk['is_open'],
 			'taken'       => $desk['is_open'] && $user !== $desk['opened_by'] && (int) $desk['opened_at'] >= $since,
+			'closed'      => null !== $reopens && ! $mine,
+			'reopens'     => $mine ? '' : (string) $reopens,
 		);
 	}
 

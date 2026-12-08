@@ -147,6 +147,9 @@ final class Shortcode {
 			'priority'     => __( 'Priority', 'waitcast' ),
 			'forwarded'    => __( 'Forwarded', 'waitcast' ),
 			'taken'        => __( 'In use', 'waitcast' ),
+			'closed'       => __( 'Closed now', 'waitcast' ),
+			/* translators: %s: when the location opens again, such as "tomorrow at 07:00". */
+			'closedUntil'  => __( 'Closed now · reopens %s', 'waitcast' ),
 			/* translators: %s: a time of day. */
 			'sessionUntil' => __( 'Session until %s', 'waitcast' ),
 			/* translators: %s: a ticket's code. */

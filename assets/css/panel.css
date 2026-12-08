@@ -30,11 +30,19 @@
 	--wc-p-unit: min(1.6vw, 1vh);
 }
 
+/*
+ * Burn-in protection (#239): the layout sits 2vmin inside the screen and
+ * moves within that margin, a whole pixel at a time (panel.js sets the
+ * offsets); the background fills the screen and stays put, so the edge
+ * never shows a gap.
+ */
 .wc-panel-layout {
 	display: grid;
 	box-sizing: border-box;
-	width: 100%;
-	height: 100%;
+	width: calc(100% - 4vmin);
+	height: calc(100% - 4vmin);
+	margin: 2vmin;
+	transform: translate(var(--wc-p-orbit-x, 0), var(--wc-p-orbit-y, 0));
 }
 
 /* Shared regions */
@@ -796,6 +804,38 @@
 	opacity: 0.85;
 }
 
+/*
+ * Between calls the block rests (#239): a dark outline with a discreet
+ * "Wait for your call", since a still block of solid colour is what marks a
+ * screen. The call itself moves to the previous ticket's place.
+ */
+
+.wc-panel-call.is-resting {
+	border-color: color-mix(in srgb, var(--wc-p-bg-ink) 18%, transparent);
+	color: color-mix(in srgb, var(--wc-p-bg-ink) 70%, transparent);
+}
+
+.wc-panel-call.is-resting svg {
+	color: inherit;
+	opacity: 0.6;
+}
+
+.wc-panel-call.is-resting .wc-panel-idle-title {
+	font-size: calc(var(--wc-p-unit) * 3.5);
+	font-weight: 700;
+}
+
+/* What stays on screen all day is dimmed slightly (#239). */
+
+.wc-panel-logo,
+.wc-panel .wc-panel-label {
+	opacity: 0.8;
+}
+
+.wc-panel-call:not(.is-idle) .wc-panel-label {
+	opacity: 1;
+}
+
 /* The previous ticket: muted, with a check. */
 
 .wc-panel-previous {
@@ -813,6 +853,12 @@
 	font-family: var(--wc-font-display);
 	font-size: calc(var(--wc-p-unit) * 3.5);
 	font-weight: 700;
+}
+
+/* At rest the call is read here, so it is not muted (#239). */
+
+.wc-panel.is-resting .wc-panel-previous {
+	opacity: 1;
 }
 
 .wc-panel-previous .wc-panel-counter {
@@ -843,7 +889,7 @@
 	display: flex;
 	flex-direction: column;
 	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 1.2);
-	border: 2px dashed currentcolor;
+	border: 2px dashed color-mix(in srgb, currentcolor 70%, transparent);
 	border-radius: calc(var(--wc-p-unit) * 1);
 }
 
@@ -889,6 +935,36 @@
 	text-align: center;
 	outline: calc(var(--wc-p-unit) * 0.5) dashed var(--wc-p-accent);
 	outline-offset: calc(var(--wc-p-unit) * -1.5);
+}
+
+/*
+ * Outside the opening hours (#239), with nothing to play, the screen is
+ * black: on OLED its pixels are off, on LCD the still image is gone. A small,
+ * dim clock moves every few minutes. Above the panel, under an emergency.
+ */
+
+.wc-panel-dark {
+	position: fixed;
+	z-index: 4;
+	inset: 0;
+	background: #000;
+	cursor: none;
+}
+
+.wc-panel-dark[hidden] {
+	display: none;
+}
+
+.wc-panel-dark-clock {
+	position: absolute;
+	top: var(--wc-p-dark-y, 50%);
+	left: var(--wc-p-dark-x, 50%);
+	color: #fff;
+	font-family: var(--wc-font-display);
+	font-size: max(1rem, 4vmin);
+	font-variant-numeric: tabular-nums;
+	opacity: 0.3;
+	transform: translate(-50%, -50%);
 }
 
 /* Sound is blocked until someone taps the screen (#30). */
@@ -1256,9 +1332,157 @@
 	padding: var(--wc-p-gap);
 }
 
+/*
+ * The device's own state, right of the clock (#238): small and dim, for
+ * whoever looks after the panel. Nothing shows while all is well, and the
+ * glyphs step aside during a call, a message and an emergency.
+ */
+.wc-panel-status {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.8);
+	margin-left: auto;
+	opacity: 0.6;
+}
+
+/* Where the row is full (layout A's narrow strip), the glyphs take a line of their own. */
+.wc-panel-now:has(.wc-panel-status > :not([hidden])) {
+	flex-wrap: wrap;
+	row-gap: calc(var(--wc-p-unit) * 0.5);
+}
+
+.wc-panel.is-calling .wc-panel-status,
+.wc-panel.has-message .wc-panel-status,
+.wc-panel.has-emergency .wc-panel-status {
+	visibility: hidden;
+}
+
+.wc-panel-status > [hidden] {
+	display: none;
+}
+
+.wc-panel-status > span {
+	position: relative;
+	display: block;
+	width: 1.25em;
+	height: 1.25em;
+}
+
+.wc-panel-status .waitcast-icon {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+/* A failed poll: a low signal and an empty one with an x, taking turns. */
+.wc-panel-status-low,
+.wc-panel-status-lost {
+	position: absolute;
+	inset: 0;
+	animation: wc-panel-status-turn 3s infinite;
+}
+
+.wc-panel-status-lost {
+	animation-delay: -1.5s;
+}
+
+.wc-panel-status-low .waitcast-icon:first-child,
+.wc-panel-status-lost .waitcast-icon:first-child {
+	opacity: 0.28;
+}
+
+/* The second copy keeps only the inner arc and the dot. */
+.wc-panel-status-low .waitcast-icon:last-child {
+	clip-path: inset(58% 0 0);
+}
+
+.wc-panel-status-lost .waitcast-icon:last-child {
+	inset: auto -10% -10% auto;
+	width: 55%;
+	height: 55%;
+}
+
+@keyframes wc-panel-status-turn {
+
+	0%,
+	42% {
+		opacity: 1;
+	}
+
+	50%,
+	92% {
+		opacity: 0;
+	}
+
+	100% {
+		opacity: 1;
+	}
+}
+
+/* Downloading: the arrow inside a thin ring that fills by bytes. */
+.wc-panel-status-download::before {
+	position: absolute;
+	inset: -0.2em;
+	border-radius: 50%;
+	background: conic-gradient(currentcolor calc(var(--wc-p-progress, 0) * 1%), rgb(255 255 255 / 25%) 0);
+	content: "";
+	mask: radial-gradient(farthest-side, transparent calc(100% - 0.1em), #000 calc(100% - 0.08em));
+}
+
+.wc-panel-status-download .waitcast-icon {
+	inset: 18%;
+	width: 64%;
+	height: 64%;
+}
+
+/* Media that does not fit: the cylinder fills a few times, then stays full. */
+.wc-panel-status-fill {
+	position: absolute;
+	inset: 14% 18% 10%;
+	border-radius: 50% / 18%;
+	background: currentcolor;
+	opacity: 0.55;
+	transform-origin: 50% 100%;
+	animation: wc-panel-status-fill 4s ease-in-out 3;
+}
+
+@keyframes wc-panel-status-fill {
+
+	0% {
+		transform: scaleY(0.08);
+	}
+
+	55%,
+	100% {
+		transform: scaleY(1);
+	}
+}
+
+.wc-panel-status-mark {
+	position: absolute;
+	top: -0.35em;
+	right: -0.3em;
+	color: #f5b942;
+	font-size: 0.8em;
+	font-weight: 800;
+	line-height: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
 
 	.wc-panel.is-calling .wc-panel-call {
 		animation: none;
+	}
+
+	.wc-panel-status-low,
+	.wc-panel-status-fill {
+		animation: none;
+	}
+
+	.wc-panel-status-lost {
+		display: none;
 	}
 }

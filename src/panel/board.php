@@ -176,30 +176,9 @@ final class Board {
 		$next = OpeningHours::nextOpening( $location, $now );
 		return array(
 			'issuing' => false,
-			'opens'   => null === $next ? '' : self::opening( $next, $now ),
+			'opens'   => null === $next ? '' : OpeningHours::inWords( $next, $now ),
 			'phase'   => OpeningHours::phase( $location, $now, $next ),
 		);
-	}
-
-	/**
-	 * A next opening in words, in the site's timezone.
-	 *
-	 * @param int $at  The opening, Unix UTC seconds.
-	 * @param int $now The moment, Unix UTC seconds.
-	 */
-	private static function opening( int $at, int $now ): string {
-		$time = (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $at );
-		$day  = (string) wp_date( 'Y-m-d', $at );
-		if ( wp_date( 'Y-m-d', $now ) === $day ) {
-			/* translators: %s: the time a location opens again today. */
-			return sprintf( __( 'at %s', 'waitcast' ), $time );
-		}
-		if ( wp_date( 'Y-m-d', $now + DAY_IN_SECONDS ) === $day ) {
-			/* translators: %s: the time a location opens again tomorrow. */
-			return sprintf( __( 'tomorrow at %s', 'waitcast' ), $time );
-		}
-		/* translators: 1: a weekday's name, 2: the time a location opens again that day. */
-		return sprintf( __( '%1$s at %2$s', 'waitcast' ), (string) wp_date( 'l', $at ), $time );
 	}
 
 	/**

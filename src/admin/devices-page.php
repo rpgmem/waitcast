@@ -32,7 +32,7 @@ use WP_Error;
  * that answer is the browser's "send again?", and a second code costs
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
- * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, warnings: list<string>}
+ * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, notes: list<string>}
  * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}
  */
 final class DevicesPage {
@@ -193,10 +193,10 @@ final class DevicesPage {
 	public static function devices( int $location, array $locations, int $now, bool $attention = false ): array {
 		$rows = array();
 		foreach ( Devices::where( $location > 0 ? array( 'location_id' => $location ) : array() ) as $device ) {
-			$described = DeviceHealth::describe( $device, $now );
-			$revoked   = null !== $described['revoked_at'];
-			$health    = is_array( $described['health'] ) ? $described['health'] : array();
-			$rows[]    = array(
+			$described    = DeviceHealth::describe( $device, $now );
+			$revoked      = null !== $described['revoked_at'];
+			$health       = is_array( $described['health'] ) ? $described['health'] : array();
+			$row          = array(
 				'id'            => (int) $described['id'],
 				'label'         => (string) $described['label'],
 				'kind'          => (string) $described['kind'],
@@ -207,8 +207,11 @@ final class DevicesPage {
 				'online'        => ! $revoked && true === $described['online'],
 				'last_seen_at'  => is_int( $described['last_seen_at'] ) ? $described['last_seen_at'] : null,
 				'version'       => is_string( $health['version'] ?? null ) ? $health['version'] : '',
+				'storage'       => $revoked ? '' : self::storage( $health ),
 				'warnings'      => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
 			);
+			$row['notes'] = array_map( static fn( string $warning ): string => self::warning( $warning, $health ), $row['warnings'] );
+			$rows[]       = $row;
 		}
 		if ( $attention ) {
 			// A revoked device carries no warning, so this keeps active ones only.
@@ -222,11 +225,50 @@ final class DevicesPage {
 	}
 
 	/**
-	 * A warning of {@see DeviceHealth::describe()} in words.
+	 * A panel's media storage in words (#238): what it holds of its limit,
+	 * or an empty string when it never said.
 	 *
-	 * @param string $warning The warning.
+	 * @param array<string, mixed> $health The device's cleaned report.
 	 */
-	public static function warning( string $warning ): string {
+	public static function storage( array $health ): string {
+		$used  = $health['cache_bytes'] ?? null;
+		$limit = $health['cache_limit'] ?? null;
+		if ( ! is_int( $used ) ) {
+			return '';
+		}
+		if ( ! is_int( $limit ) || 0 === $limit ) {
+			return (string) size_format( $used );
+		}
+		/* translators: 1: the size the panel holds, 2: its limit, such as "182 MB of 500 MB". */
+		return sprintf( __( '%1$s of %2$s', 'waitcast' ), size_format( $used ), size_format( $limit ) );
+	}
+
+	/**
+	 * A warning of {@see DeviceHealth::describe()} in words, with the detail
+	 * the report gives where it has one (#238).
+	 *
+	 * @param string               $warning The warning.
+	 * @param array<string, mixed> $health  The device's cleaned report.
+	 */
+	public static function warning( string $warning, array $health = array() ): string {
+		$count = static fn( string $key ): int => is_int( $health[ $key ] ?? null ) ? $health[ $key ] : 0;
+		$time  = static fn( string $key ): string => is_int( $health[ $key ] ?? null ) ? (string) wp_date( (string) get_option( 'time_format' ), $health[ $key ] ) : '';
+		if ( DeviceHealth::WARN_PENDING_MEDIA === $warning && $count( 'pending_items' ) > 0 && '' !== $time( 'pending_since' ) ) {
+			/* translators: 1: a number of media files, 2: a time of day. */
+			return sprintf( _n( 'Downloading %1$d file since %2$s', 'Downloading %1$d files since %2$s', $count( 'pending_items' ), 'waitcast' ), $count( 'pending_items' ), $time( 'pending_since' ) );
+		}
+		if ( DeviceHealth::WARN_MEDIA_TOO_BIG === $warning ) {
+			/* translators: 1: a number of media files, 2: a size, such as "38 MB". */
+			return sprintf( _n( '%1$d file does not fit the storage limit, %2$s short: remove or shorten media on the Content screen', '%1$d files do not fit the storage limit, %2$s short: remove or shorten media on the Content screen', max( 1, $count( 'excluded_items' ) ), 'waitcast' ), max( 1, $count( 'excluded_items' ) ), size_format( $count( 'short_bytes' ) ) );
+		}
+		if ( DeviceHealth::WARN_MEDIA_MISMATCH === $warning ) {
+			/* translators: %d: a number of media files. */
+			return sprintf( _n( '%d file does not match the site: check the media on the Content screen', '%d files do not match the site: check the media on the Content screen', max( 1, $count( 'rejected_items' ) ), 'waitcast' ), max( 1, $count( 'rejected_items' ) ) );
+		}
+		if ( DeviceHealth::WARN_UNSTABLE === $warning ) {
+			/* translators: 1: a number of failed requests, 2: a time of day. */
+			return sprintf( _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', max( 1, $count( 'failures' ) ), 'waitcast' ), max( 1, $count( 'failures' ) ), $time( 'failed_at' ) );
+		}
 		return match ( $warning ) {
 			DeviceHealth::WARN_OFFLINE        => __( 'Offline', 'waitcast' ),
 			DeviceHealth::WARN_OUTDATED       => __( 'Runs an older version: reload it', 'waitcast' ),

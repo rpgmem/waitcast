@@ -74,6 +74,9 @@ wp_styles()->do_items();
 	</div>
 	<?php require __DIR__ . '/issuer.php'; ?>
 	<section class="wc-panel" data-wc-panel="root" hidden></section>
+	<section class="wc-panel-dark" data-wc-panel="dark" aria-hidden="true" hidden>
+		<time class="wc-panel-dark-clock" data-wc-dark="clock"></time>
+	</section>
 	<section class="wc-panel-emergency" data-wc-panel="emergency" role="alert" hidden>
 		<?php echo Icons::svg( 'warning', 'wc-panel-emergency-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<p class="wc-panel-emergency-level" data-wc-emergency="label"></p>

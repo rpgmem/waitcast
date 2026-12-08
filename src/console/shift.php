@@ -12,6 +12,7 @@ namespace WaitCast\Console;
 use DateTimeImmutable;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
 use WaitCast\Queue\Tickets;
 use WaitCast\Settings;
 use WP_Error;
@@ -82,6 +83,14 @@ final class Shift {
 		if ( ! OperatorLocations::allows( $user, (int) $row['location_id'] ) ) {
 			return new WP_Error( 'waitcast_desk_elsewhere', __( 'This desk belongs to a location you do not work at.', 'waitcast' ), array( 'status' => 403 ) );
 		}
+		$reopens = null === $current || $desk !== $current['id'] ? self::closedUntil( (int) $row['location_id'], $now ) : null;
+		if ( null !== $reopens ) {
+			$text = '' === $reopens
+				? __( 'This location is closed now.', 'waitcast' )
+				/* translators: %s: when the location opens again, such as "tomorrow at 07:00". */
+				: sprintf( __( 'This location is closed now. It reopens %s.', 'waitcast' ), $reopens );
+			return new WP_Error( 'waitcast_desk_closed', $text, array( 'status' => 409 ) );
+		}
 		if ( ! Desks::take( $desk, $user, $now, self::dayStart( $now ) ) ) {
 			return new WP_Error( 'waitcast_desk_taken', __( 'Another operator is at this desk today. Choose another one.', 'waitcast' ), array( 'status' => 409 ) );
 		}
@@ -95,6 +104,26 @@ final class Shift {
 			)
 		);
 		return Desks::find( $desk ) ?? $row;
+	}
+
+	/**
+	 * Whether a location's desks are closed to an operator sitting down (#245):
+	 * outside its opening hours and the hour around them, with no ticket of it
+	 * waiting today. The hour before opening and after the last issue stay
+	 * open, and so does a queue still waiting, so nobody waits with no one to
+	 * call; a location with no hours is always open.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment.
+	 * @return string|null Null while open; when closed, when it reopens in
+	 *                     words, or an empty string when nothing opens soon.
+	 */
+	public static function closedUntil( int $location, int $now ): ?string {
+		$next = OpeningHours::nextOpening( $location, $now );
+		if ( OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next ) || Tickets::waitingAtLocation( $location, (string) wp_date( 'Y-m-d', $now ) ) > 0 ) {
+			return null;
+		}
+		return null === $next ? '' : OpeningHours::inWords( $next, $now );
 	}
 
 	/**

@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var string $notice
@@ -160,6 +160,12 @@ $waitcast_shows   = array(
 						<?php $waitcast_reason( 'repeat' ); ?>
 					</div>
 					<div class="wc-admin-field">
+						<label for="waitcast-panel-highlight"><?php esc_html_e( 'Seconds a call stays highlighted', 'waitcast' ); ?></label>
+						<input id="waitcast-panel-highlight" class="small-text" type="number" name="highlight" min="<?php echo esc_attr( (string) Config::HIGHLIGHT_MIN ); ?>" max="<?php echo esc_attr( (string) Config::HIGHLIGHT_MAX ); ?>" required value="<?php echo esc_attr( $values['highlight'] ); ?>" <?php echo isset( $errors['highlight'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-highlight-help waitcast-panel-highlight-error"' : 'aria-describedby="waitcast-panel-highlight-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
+						<p id="waitcast-panel-highlight-help" class="description"><?php esc_html_e( 'Then the call block turns dark and the ticket stays in the latest calls, so a still block does not mark the screen.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( 'highlight' ); ?>
+					</div>
+					<div class="wc-admin-field">
 						<label for="waitcast-panel-names"><?php esc_html_e( 'Names on the call', 'waitcast' ); ?></label>
 						<select id="waitcast-panel-names" name="names" <?php echo $waitcast_invalid( 'names' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 							<?php foreach ( $waitcast_names as $waitcast_value => $waitcast_text ) : ?>
@@ -183,6 +189,23 @@ $waitcast_shows   = array(
 					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'queues' ); ?>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-protection-title">
+				<h2 id="waitcast-panel-protection-title">
+					<?php echo $waitcast_icon( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Screen protection', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'A screen left on the same image for hours can keep a shadow of it. The panel always shifts its layout by a pixel now and then, inside a thin margin, so no edge stays on the same pixels.', 'waitcast' ); ?></p>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'Screen protection', 'waitcast' ); ?></legend>
+					<label>
+						<input type="checkbox" name="dark_closed" value="1" aria-describedby="waitcast-panel-dark-closed-help" <?php checked( $values['dark_closed'] ); ?>>
+						<?php esc_html_e( 'Turn off outside opening hours', 'waitcast' ); ?>
+					</label>
+				</fieldset>
+				<p id="waitcast-panel-dark-closed-help" class="description"><?php esc_html_e( 'While the location is closed, the screen turns black with a small clock that moves around, and only items marked "Outside opening hours" play; it outranks "Always". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen.', 'waitcast' ); ?></p>
+				<?php $waitcast_reason( 'dark_closed' ); ?>
 			</section>
 		</div>
 

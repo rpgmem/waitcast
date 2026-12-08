@@ -22,7 +22,11 @@
  * `reload` seconds while it shows. With nothing to play the layer hides and
  * the location's name shows through.
  *
- * The music items play one after another on a loop; the playlist region
+ * The music items play one after another on a loop, with no gap: the next
+ * track is read into a second player PREPARE_AHEAD seconds before the end,
+ * and fades in over the last seconds of the one playing ({@link fadeFor});
+ * where the device will not set a volume (iOS) it starts at the end, with no
+ * fade. Anything that pauses the music ends a fade first. The playlist region
  * names the track by what the panel's configuration shows of its name,
  * artist and album (#121). A call
  * (`waitcast:call`) pauses the music, and the voice finishing
@@ -54,22 +58,51 @@
  * read against the location's phase and queue the board brought last
  * (`waitcast:status`) when the next item or track is picked
  * ({@link byRule}); the music has its own rotation under the same rules.
+ * With the panel's "Turn off outside opening hours" (#239) the status
+ * carries `dark`, and in the closed phase only "Outside opening hours"
+ * plays, never "Always". `waitcast:playing` says whether an item is on the
+ * stage, each time that changes, so the panel knows when to go dark.
  *
  * Dots show where the entry on screen stands among every entry that plays
  * now, media and posts counted together (#119). The panel's configuration
  * turns them off for media (images, videos and pages) and for posts apart:
  * off for one, they are missing only while one of those shows.
  *
- * The device's health carries `cache_bytes` and `pending_items`, through
- * the device controller's `report()`.
+ * The device's health carries `cache_bytes` and `cache_limit`, the
+ * `pending_items` still to download and, apart, the `excluded_items` that
+ * do not fit the limit with the `short_bytes` they lack (#238), through the
+ * device controller's `report()`. `waitcast:media` tells the panel whether
+ * it is downloading, how far by bytes, and whether something does not fit.
+ *
+ * A download is checked against its entry before it is stored (#243): its
+ * size against the entry's `bytes` and its type against the entry's kind
+ * ({@link matches}), so a cut file or an error page answered with 200 never
+ * reaches the cache. A file that fails REJECT_AFTER times in a row is set
+ * aside until its entry changes, and reported as `rejected_items`. Each sync
+ * also drops a cached file whose stored headers do not match, without
+ * reading its body.
  */
 ( function ( root ) {
 	'use strict';
 
 	var MANIFEST_EVERY = 60 * 1000;
+	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	var VIDEO_SLACK = 5 * 1000;
+	// How long a new video may take to have its first frame before it
+	// replaces what is on screen all the same.
+	var VIDEO_WAIT = 3 * 1000;
 	var MUSIC_HOLD = 30 * 1000;
+	// The next track is made ready this long before the one playing ends,
+	// so the change never waits on reading a file.
+	var PREPARE_AHEAD = 30;
+	// The crossfade is a share of the track, within these bounds; a track
+	// shorter than MUSIC_FADE_FROM changes without one.
+	var MUSIC_FADE_SHARE = 0.05;
+	var MUSIC_FADE_MIN = 1000;
+	var MUSIC_FADE_MAX = 4000;
+	var MUSIC_FADE_FROM = 20;
+	var MUSIC_FADE_STEP = 100;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 
@@ -154,6 +187,74 @@
 	}
 
 	/**
+	 * Whether a type fits an entry's kind (#243): a video is a video, music
+	 * is audio (an audio file may come as video/mp4), anything else with a
+	 * file is an image. A missing or generic type passes, since a server may
+	 * send none; text, HTML and JSON never do, being an error or a portal's
+	 * page.
+	 *
+	 * @param {string} kind The entry's kind.
+	 * @param {string} type The Content-Type.
+	 * @return {boolean} Whether it fits.
+	 */
+	function typeFits( kind, type ) {
+		var mime = String( type || '' ).split( ';' )[ 0 ].trim().toLowerCase();
+		if ( '' === mime || 'application/octet-stream' === mime ) {
+			return true;
+		}
+		if ( 0 === mime.indexOf( 'text/' ) || ( /html|json|xml$/.test( mime ) && 'image/svg+xml' !== mime ) ) {
+			return false;
+		}
+		var family = mime.split( '/' )[ 0 ];
+		if ( 'video' === kind ) {
+			return 'video' === family;
+		}
+		if ( 'music' === kind ) {
+			return 'audio' === family || 'video' === family;
+		}
+		return 'image' === family;
+	}
+
+	/**
+	 * Whether a download matches its entry (#243): the type fits its kind
+	 * and, for a video or music, the size is the entry's `bytes`. An image is
+	 * checked by type only, since an optimizer or a CDN may serve it smaller
+	 * or in another format than the site lists; the cut downloads are the
+	 * large files. An unknown size (null) or an entry without `bytes` skips
+	 * the size.
+	 *
+	 * @param {Object}  entry The entry.
+	 * @param {string}  type  The Content-Type.
+	 * @param {?number} size  The size in bytes, or null when unknown.
+	 * @return {boolean} Whether it matches.
+	 */
+	function matches( entry, type, size ) {
+		var bytes = Number( entry.bytes ) || 0;
+		var sized = 'video' === entry.kind || 'music' === entry.kind;
+		if ( sized && null !== size && undefined !== size && bytes > 0 && Number( size ) !== bytes ) {
+			return false;
+		}
+		return typeFits( entry.kind, type );
+	}
+
+	/**
+	 * The size a response's headers declare, or null when they do not tell
+	 * it: no Content-Length, or an encoded body, whose length is not the
+	 * file's.
+	 *
+	 * @param {Headers} headers The headers.
+	 * @return {?number} The size.
+	 */
+	function declared( headers ) {
+		var encoding = String( headers.get( 'Content-Encoding' ) || '' ).trim().toLowerCase();
+		var length = headers.get( 'Content-Length' );
+		if ( ( encoding && 'identity' !== encoding ) || null === length || '' === length || ! /^\d+$/.test( String( length ).trim() ) ) {
+			return null;
+		}
+		return Number( length );
+	}
+
+	/**
 	 * The downloadable entries of a manifest, in play order, each marked with
 	 * whether it fits the limit counted from the first.
 	 *
@@ -201,10 +302,11 @@
 	 * that can play now. During the hours the rules add up: always, open,
 	 * and the queue rules when the count holds, never offline, since the
 	 * count is stale. Outside them the most specific rule with an entry
-	 * wins ({@link TIERS}). Before the first board only `always` plays.
+	 * wins ({@link TIERS}). Before the first board only `always` plays. A
+	 * dark status (#239) takes `always` out of the closed phase.
 	 *
 	 * @param {Object[]}    list    The entries that can play now.
-	 * @param {Object|null} status  `{phase, waiting}` from the board.
+	 * @param {Object|null} status  `{phase, waiting, dark}` from the board.
 	 * @param {boolean}     offline Whether the board stopped answering.
 	 * @return {Object[]} The entries that play.
 	 */
@@ -226,7 +328,7 @@
 				return 'always' === rule || 'open' === rule;
 			} );
 		}
-		var tiers = TIERS[ phase ] || [ 'always' ];
+		var tiers = 'closed' === phase && status.dark ? [ 'closed' ] : TIERS[ phase ] || [ 'always' ];
 		for ( var i = 0; i < tiers.length; i++ ) {
 			var tier = list.filter( function ( entry ) {
 				return when( entry ) === tiers[ i ];
@@ -343,16 +445,34 @@
 		} );
 	}
 
+	/**
+	 * How long the crossfade into the next track lasts for a track of
+	 * this length: a share of it within bounds, none for a short one.
+	 *
+	 * @param {number} duration The track's length, in seconds.
+	 * @return {number} Milliseconds; 0 for none.
+	 */
+	function fadeFor( duration ) {
+		if ( ! ( duration >= MUSIC_FADE_FROM ) ) {
+			return 0;
+		}
+		return Math.round( Math.min( MUSIC_FADE_MAX, Math.max( MUSIC_FADE_MIN, duration * 1000 * MUSIC_FADE_SHARE ) ) );
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
 		var config = env.config || {};
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
 		var manifest = null;
+		var told = '';
+		var onStageSaid = null;
 		var sent = null;
 		var fitted = '';
 		var etag = '';
 		var cached = {};
+		// Failed checks in a row by file and size (#243).
+		var rejects = {};
 		var syncing = null;
 		var again = false;
 		var offline = false;
@@ -363,6 +483,9 @@
 		var playlist = null;
 		var shown = null;
 		var shownUrl = '';
+		// What is on screen, by {@link screenKey}: the same image, video or
+		// page again stays where it is rather than blink out and back in.
+		var onScreen = '';
 		var dots = { media: true, posts: true };
 		var naming = { title: true, artist: true, album: false };
 		var rotation = { index: 0, count: 0 };
@@ -377,8 +500,15 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, reload: null, music: null, hold: null, tick: null };
+		var timers = { manifest: null, item: null, reload: null, music: null, hold: null, tick: null, fade: null };
 		var audio = null;
+		// The two players the music alternates between, the next track made
+		// ready in the one not playing, and the crossfade under way.
+		var players = [];
+		var prepared = null;
+		var preparing = null;
+		var fading = null;
+		var volumeWorks = null;
 		var track = null;
 		var trackUrl = '';
 		var held = false;
@@ -464,15 +594,27 @@
 							keep[ file.key ] = true;
 						}
 					} );
+					var entries = {};
+					wanted.forEach( function ( file ) {
+						entries[ file.key ] = file.entry;
+					} );
 					var present = {};
 					return Promise.all( requests.map( function ( request ) {
-						if ( keep[ request.url ] ) {
-							present[ request.url ] = true;
-							return null;
+						if ( ! keep[ request.url ] ) {
+							return cache.delete( request );
 						}
-						return cache.delete( request );
+						// The stored headers only, never the body (#243).
+						return cache.match( request ).then( function ( stored ) {
+							var entry = entries[ request.url ];
+							if ( stored && matches( entry, stored.headers.get( 'Content-Type' ), declared( stored.headers ) ) ) {
+								present[ request.url ] = true;
+								return null;
+							}
+							return cache.delete( request );
+						} );
 					} ) ).then( function () {
 						cached = present;
+						tell();
 						// What the cache already held plays at once.
 						if ( ! shown ) {
 							advance();
@@ -482,7 +624,7 @@
 						}
 						return wanted.reduce( function ( chain, file ) {
 							return chain.then( function () {
-								if ( ! file.fits || cached[ file.key ] ) {
+								if ( ! file.fits || cached[ file.key ] || rejected( file ) ) {
 									return null;
 								}
 								return download( cache, file );
@@ -514,36 +656,182 @@
 				if ( ! response.ok ) {
 					return null;
 				}
-				return cache.put( file.key, response ).then( function () {
-					cached[ file.key ] = true;
-					if ( ! shown ) {
-						advance();
+				return checked( file, response ).then( function ( body ) {
+					if ( ! body ) {
+						return null;
 					}
-					if ( ! track ) {
-						music();
-					}
+					return cache.put( file.key, body ).then( function () {
+						stored( file );
+					} );
 				} );
 			} ).catch( function () {} );
 		}
 
 		/**
-		 * What the device reports with its health.
+		 * The response to store when it matches its entry, or null after
+		 * counting the failure (#243). The size is read from the headers;
+		 * only when they do not tell it is the body read, and a new
+		 * response is made of it.
 		 *
-		 * @return {{cache_bytes: number, pending_items: number}} The figures.
+		 * @param {Object}   file     The file.
+		 * @param {Response} response The download.
+		 * @return {Promise<?Response>} What to store.
+		 */
+		function checked( file, response ) {
+			var type = response.headers.get( 'Content-Type' );
+			var size = declared( response.headers );
+			var sized = 'video' === file.entry.kind || 'music' === file.entry.kind;
+			if ( null !== size || ! sized || ! ( Number( file.entry.bytes ) > 0 ) ) {
+				return Promise.resolve( matches( file.entry, type, size ) ? response : refuse( file ) );
+			}
+			return response.blob().then( function ( blob ) {
+				if ( ! matches( file.entry, type, blob.size ) ) {
+					return refuse( file );
+				}
+				return new win.Response( blob, { status: response.status, statusText: response.statusText, headers: response.headers } );
+			} );
+		}
+
+		function rejectKey( file ) {
+			return file.key + '|' + file.entry.bytes;
+		}
+
+		/**
+		 * Count a failed check; the file is set aside at REJECT_AFTER.
+		 *
+		 * @param {Object} file The file.
+		 * @return {null} Nothing to store.
+		 */
+		function refuse( file ) {
+			rejects[ rejectKey( file ) ] = ( rejects[ rejectKey( file ) ] || 0 ) + 1;
+			tell();
+			return null;
+		}
+
+		/**
+		 * Whether a file is set aside until its entry changes (#243).
+		 *
+		 * @param {Object} file The file.
+		 * @return {boolean} Whether it is.
+		 */
+		function rejected( file ) {
+			return ( rejects[ rejectKey( file ) ] || 0 ) >= REJECT_AFTER;
+		}
+
+		/**
+		 * A file is in the cache: what waited on it can play.
+		 *
+		 * @param {Object} file The file.
+		 */
+		function stored( file ) {
+			delete rejects[ rejectKey( file ) ];
+			cached[ file.key ] = true;
+			tell();
+			if ( ! shown ) {
+				advance();
+			}
+			if ( ! track ) {
+				music();
+			}
+		}
+
+		/**
+		 * What the device reports with its health. Without Cache Storage
+		 * nothing downloads, so nothing is pending or left out.
+		 *
+		 * A file set aside after failed checks counts as `rejected_items`,
+		 * not as pending (#243).
+		 *
+		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number, rejected_items: number}} The figures.
 		 */
 		function report() {
 			var bytes = 0;
 			var pending = 0;
-			if ( manifest ) {
+			var excluded = 0;
+			var refused = 0;
+			var total = 0;
+			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
+			if ( manifest && caches ) {
 				files( manifest ).forEach( function ( file ) {
-					if ( caches && cached[ file.key ] ) {
+					total += file.entry.bytes;
+					if ( ! file.fits ) {
+						excluded++;
+					} else if ( cached[ file.key ] ) {
 						bytes += file.entry.bytes;
-					} else if ( caches ) {
+					} else if ( rejected( file ) ) {
+						refused++;
+					} else {
 						pending++;
 					}
 				} );
 			}
-			return { cache_bytes: bytes, pending_items: pending };
+			return {
+				cache_bytes: bytes,
+				cache_limit: limit,
+				pending_items: pending,
+				excluded_items: excluded,
+				short_bytes: excluded && limit > 0 ? Math.max( 0, total - limit ) : 0,
+				rejected_items: refused,
+			};
+		}
+
+		/**
+		 * Where the media stands for the panel's glyphs (#238): whether a
+		 * file that fits is still to download, the share of their bytes
+		 * already in the cache, and whether a file does not fit.
+		 *
+		 * @return {{downloading: boolean, progress: number, full: boolean}} The state.
+		 */
+		function mediaState() {
+			var total = 0;
+			var have = 0;
+			var downloading = false;
+			var full = false;
+			if ( manifest && caches ) {
+				files( manifest ).forEach( function ( file ) {
+					if ( ! file.fits ) {
+						full = true;
+						return;
+					}
+					if ( rejected( file ) ) {
+						// Set aside (#243): nothing downloads until it changes.
+						return;
+					}
+					total += file.entry.bytes;
+					if ( cached[ file.key ] ) {
+						have += file.entry.bytes;
+					} else {
+						downloading = true;
+					}
+				} );
+			}
+			return { downloading: downloading, progress: total > 0 ? have / total : 1, full: full };
+		}
+
+		/**
+		 * Say the media's state when it changed.
+		 */
+		/**
+		 * Say whether an item is on the stage, when that changed (#239).
+		 *
+		 * @param {boolean} value Whether one is.
+		 */
+		function sayPlaying( value ) {
+			if ( value === onStageSaid || ! doc || 'function' !== typeof win.CustomEvent ) {
+				return;
+			}
+			onStageSaid = value;
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:playing', { detail: value } ) );
+		}
+
+		function tell() {
+			var now = mediaState();
+			var key = JSON.stringify( now );
+			if ( key === told || ! doc || 'function' !== typeof win.CustomEvent ) {
+				return;
+			}
+			told = key;
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:media', { detail: now } ) );
 		}
 
 		/**
@@ -623,9 +911,7 @@
 			}
 			voiced = on;
 			if ( on ) {
-				if ( audio ) {
-					audio.pause();
-				}
+				pauseMusic();
 			} else if ( musicMay() ) {
 				play();
 			}
@@ -651,6 +937,8 @@
 			}
 			revoke( shownUrl );
 			shownUrl = '';
+			onScreen = '';
+			sayPlaying( false );
 			timers.item = win.setTimeout( advance, IDLE_CHECK );
 		}
 
@@ -779,9 +1067,17 @@
 			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
 			var token = {};
 			shown = Object.assign( {}, entry, { token: token } );
+			sayPlaying( true );
 			// The music pauses for a video with sound and goes on after it.
 			voice( 'video' === entry.kind && true === entry.sound );
 			if ( 'page' === entry.kind ) {
+				var still = onStage( entry, 'iframe.wc-panel-page' );
+				if ( still ) {
+					remark();
+					reloadEvery( still, entry );
+					timers.item = win.setTimeout( advance, seconds );
+					return;
+				}
 				var frame = doc.createElement( 'iframe' );
 				frame.className = 'wc-panel-page';
 				frame.src = entry.url;
@@ -797,11 +1093,8 @@
 				frame.setAttribute( 'sandbox', entry.same ? 'allow-scripts allow-forms' : 'allow-scripts allow-same-origin allow-forms' );
 				frame.setAttribute( 'tabindex', '-1' );
 				place( frame, '' );
-				if ( entry.reload > 0 ) {
-					timers.reload = win.setInterval( function () {
-						frame.src = entry.url;
-					}, entry.reload * 1000 );
-				}
+				onScreen = screenKey( entry );
+				reloadEvery( frame, entry );
 				timers.item = win.setTimeout( advance, seconds );
 				return;
 			}
@@ -829,6 +1122,26 @@
 				} );
 				return;
 			}
+			if ( 'image' === entry.kind && onStage( entry, 'img.wc-panel-image' ) ) {
+				remark();
+				timers.item = win.setTimeout( advance, seconds );
+				return;
+			}
+			if ( 'video' === entry.kind ) {
+				var playing = onStage( entry, 'video.wc-panel-video' );
+				if ( playing ) {
+					remark();
+					playing.currentTime = 0;
+					if ( true !== entry.sound ) {
+						var again = playing.play();
+						if ( again && 'function' === typeof again.catch ) {
+							again.catch( function () {} );
+						}
+					}
+					startVideo( playing, entry, seconds, token );
+					return;
+				}
+			}
 			source( entry ).then( function ( url ) {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
@@ -855,29 +1168,156 @@
 						video.setAttribute( 'muted', '' );
 					}
 					video.setAttribute( 'playsinline', '' );
+					video.preload = 'auto';
 					video.addEventListener( 'ended', advance );
 					video.addEventListener( 'error', advance );
 					video.src = url;
-					place( video, url );
-					videoEnds = Date.now() + seconds + VIDEO_SLACK;
-					timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
-					if ( sound ) {
-						speakVideo( video, token );
-					}
+					// The old item stays until the new video has its first
+					// frame, or for VIDEO_WAIT at most.
+					firstFrame( video ).then( function () {
+						if ( ! shown || shown.token !== token ) {
+							revoke( url );
+							return;
+						}
+						place( video, url );
+						onScreen = screenKey( entry );
+						startVideo( video, entry, seconds, token );
+					} );
 					return;
 				}
 				var img = doc.createElement( 'img' );
 				img.className = 'cover' === entry.fit ? 'wc-panel-image is-cover' : 'wc-panel-image';
 				img.alt = '';
 				img.src = url;
-				place( img, url );
-				var text = caption( entry.caption );
-				if ( text ) {
-					media.insertBefore( text, img.nextSibling );
-					inset();
-				}
-				timers.item = win.setTimeout( advance, seconds );
+				// The old image stays until the new one can be drawn, so a
+				// change never passes through an empty frame.
+				decoded( img ).then( function () {
+					if ( ! shown || shown.token !== token ) {
+						revoke( url );
+						return;
+					}
+					place( img, url );
+					onScreen = screenKey( entry );
+					var text = caption( entry.caption );
+					if ( text ) {
+						media.insertBefore( text, img.nextSibling );
+						inset();
+					}
+					timers.item = win.setTimeout( advance, seconds );
+				} );
 			} );
+		}
+
+		/**
+		 * What tells one item on screen from another of its kind: an image
+		 * by its file, fit and caption, a video by its file and sound, a
+		 * page by its address and how it is framed.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {string} The key.
+		 */
+		function screenKey( entry ) {
+			if ( 'page' === entry.kind ) {
+				return [ 'page', entry.url, entry.reload || 0, !! entry.embed, !! entry.same ].join( '|' );
+			}
+			var key = entry.kind + '|' + keyOf( entry );
+			if ( 'video' === entry.kind ) {
+				return key + '|' + ( true === entry.sound );
+			}
+			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
+		}
+
+		/**
+		 * The element on screen when the next turn is the same item.
+		 *
+		 * @param {Object} entry    A manifest entry.
+		 * @param {string} selector The element the item draws.
+		 * @return {?Element} The element to keep, or null.
+		 */
+		function onStage( entry, selector ) {
+			var el = media.querySelector( selector );
+			if ( ! onScreen || onScreen !== screenKey( entry ) || ! el || el.parentNode !== media ) {
+				return null;
+			}
+			return el;
+		}
+
+		/**
+		 * Draw the dots again on an item kept on screen.
+		 */
+		function remark() {
+			var old = media.querySelector( '.wc-content-dots' );
+			if ( old ) {
+				old.remove();
+			}
+			mark();
+		}
+
+		/**
+		 * Load a page again every so often while it shows.
+		 *
+		 * @param {HTMLIFrameElement} frame The page's frame.
+		 * @param {Object}            entry The page's entry.
+		 */
+		function reloadEvery( frame, entry ) {
+			if ( entry.reload > 0 ) {
+				timers.reload = win.setInterval( function () {
+					frame.src = entry.url;
+				}, entry.reload * 1000 );
+			}
+		}
+
+		/**
+		 * Wait until an image can be drawn; a browser without `decode()`, or
+		 * one that fails, goes on at once.
+		 *
+		 * @param {HTMLImageElement} img The image.
+		 * @return {Promise} Settles when it may be placed.
+		 */
+		function decoded( img ) {
+			if ( 'function' !== typeof img.decode ) {
+				return Promise.resolve();
+			}
+			return img.decode().catch( function () {} );
+		}
+
+		/**
+		 * Wait until a video has its first frame, or fails, or VIDEO_WAIT
+		 * passes; with nothing on screen to keep, there is no wait.
+		 *
+		 * @param {HTMLVideoElement} video The video.
+		 * @return {Promise} Settles when it may be placed.
+		 */
+		function firstFrame( video ) {
+			if ( video.readyState >= 2 || media.hidden || ! media.firstElementChild ) {
+				return Promise.resolve();
+			}
+			return new Promise( function ( resolve ) {
+				var timer = win.setTimeout( resolve, VIDEO_WAIT );
+				var done = function () {
+					win.clearTimeout( timer );
+					resolve();
+				};
+				video.addEventListener( 'loadeddata', done, { once: true } );
+				video.addEventListener( 'error', done, { once: true } );
+			} );
+		}
+
+		/**
+		 * Give a video on screen its time, and start the one with sound; a
+		 * muted one starts by itself.
+		 *
+		 * @param {HTMLVideoElement} video   The video.
+		 * @param {Object}           entry   The video's entry.
+		 * @param {number}           seconds Its time, in milliseconds.
+		 * @param {Object}           token   The show it belongs to.
+		 */
+		function startVideo( video, entry, seconds, token ) {
+			videoEnds = Date.now() + seconds + VIDEO_SLACK;
+			timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
+			if ( true === entry.sound ) {
+				speakVideo( video, token );
+			}
 		}
 
 		/**
@@ -960,8 +1400,9 @@
 				marks.remove();
 			}
 			var image = part( 'image' );
+			var img = null;
 			if ( url && image ) {
-				var img = doc.createElement( 'img' );
+				img = doc.createElement( 'img' );
 				img.alt = '';
 				img.src = url;
 				image.appendChild( img );
@@ -971,9 +1412,35 @@
 				}
 				root.classList.add( 'is-text' );
 			}
-			inset();
-			place( root, url );
-			timers.item = win.setTimeout( advance, seconds );
+			whenDrawn( img, url, function () {
+				inset();
+				place( root, url );
+				timers.item = win.setTimeout( advance, seconds );
+			} );
+		}
+
+		/**
+		 * Run once a card's image can be drawn, so the card never replaces
+		 * what is on screen with an empty space where its image goes; a card
+		 * the show has moved past is dropped.
+		 *
+		 * @param {?HTMLImageElement} img  The card's image, or null.
+		 * @param {string}            url  The image's address, empty for none.
+		 * @param {Function}          then What places the card.
+		 */
+		function whenDrawn( img, url, then ) {
+			if ( ! img ) {
+				then();
+				return;
+			}
+			var token = shown ? shown.token : null;
+			decoded( img ).then( function () {
+				if ( ! shown || shown.token !== token ) {
+					revoke( url );
+					return;
+				}
+				then();
+			} );
 		}
 
 		/**
@@ -1028,8 +1495,9 @@
 				return;
 			}
 			var root = template.content.firstElementChild.cloneNode( true );
+			var image = null;
 			if ( url ) {
-				var image = doc.createElement( 'img' );
+				image = doc.createElement( 'img' );
 				image.className = 'wc-countdown-image';
 				image.alt = '';
 				image.src = url;
@@ -1049,11 +1517,19 @@
 				}
 				fillCountdown( parts, countdownParts( Math.ceil( rest ), entry.countdown.show ) );
 			};
-			tick();
-			inset();
-			place( root, url );
-			timers.tick = win.setInterval( tick, 1000 );
-			timers.item = win.setTimeout( advance, seconds );
+			whenDrawn( image, url, function () {
+				var at = shown;
+				tick();
+				// A count already over moved the show on.
+				if ( shown !== at ) {
+					revoke( url );
+					return;
+				}
+				inset();
+				place( root, url );
+				timers.tick = win.setInterval( tick, 1000 );
+				timers.item = win.setTimeout( advance, seconds );
+			} );
 		}
 
 		/**
@@ -1154,8 +1630,16 @@
 		function place( el, url ) {
 			revoke( shownUrl );
 			shownUrl = url;
+			onScreen = '';
 			media.replaceChildren( el );
-			// A post's card carries its own dots.
+			mark();
+			media.hidden = false;
+		}
+
+		/**
+		 * Add the dots to the stage, unless a post's card carries its own.
+		 */
+		function mark() {
 			var marks = doc.createElement( 'ol' );
 			marks.className = 'wc-content-dots';
 			marks.setAttribute( 'aria-hidden', 'true' );
@@ -1165,7 +1649,6 @@
 			}
 			// A caption at the bottom rises above the dots (#176).
 			media.classList.toggle( 'has-dots', marked );
-			media.hidden = false;
 		}
 
 		/**
@@ -1190,6 +1673,45 @@
 		}
 
 		/**
+		 * The music tracks that play now.
+		 *
+		 * @return {Array} The entries.
+		 */
+		function musicList() {
+			var time = now().time;
+			return byRule( ( ( manifest && manifest.music ) || [] ).filter( function ( entry ) {
+				return playable( entry, time );
+			} ), status, offline );
+		}
+
+		/**
+		 * Choose the track after the one playing, without taking the turn:
+		 * {@link commit} takes it when the track starts.
+		 *
+		 * @param {Array} list The tracks that play now.
+		 * @return {Object} `{ entry, round }`.
+		 */
+		function choose( list ) {
+			if ( 'random' === manifest.music_order ) {
+				// The music shuffles by its own rounds (#194).
+				return draw( list, tracks, last, random );
+			}
+			var at = track ? list.findIndex( function ( item ) {
+				return item.id === track.id;
+			} ) : -1;
+			return { entry: list[ ( at + 1 ) % list.length ], round: null };
+		}
+
+		function commit( choice ) {
+			if ( 'random' === manifest.music_order ) {
+				tracks = choice.round;
+				last = choice.entry;
+			} else {
+				tracks = [];
+			}
+		}
+
+		/**
 		 * Start the next music track, or stop when none plays now.
 		 */
 		function music() {
@@ -1197,29 +1719,20 @@
 			if ( ! running || ! manifest ) {
 				return;
 			}
-			var time = now().time;
-			var list = byRule( ( manifest.music || [] ).filter( function ( entry ) {
-				return playable( entry, time );
-			} ), status, offline );
+			var list = musicList();
 			if ( 0 === list.length ) {
 				stopMusic();
 				timers.music = win.setTimeout( music, IDLE_CHECK );
 				return;
 			}
-			var entry;
-			if ( 'random' === manifest.music_order ) {
-				// The music shuffles by its own rounds (#194).
-				var drawn = draw( list, tracks, last, random );
-				tracks = drawn.round;
-				entry = drawn.entry;
-				last = entry;
-			} else {
-				tracks = [];
-				var at = track ? list.findIndex( function ( item ) {
-					return item.id === track.id;
-				} ) : -1;
-				entry = list[ ( at + 1 ) % list.length ];
+			var ready = usable( list );
+			if ( ready ) {
+				switchTo( ready, 0 );
+				return;
 			}
+			var choice = choose( list );
+			commit( choice );
+			var entry = choice.entry;
 			var token = {};
 			track = Object.assign( {}, entry, { token: token } );
 			source( entry ).then( function ( url ) {
@@ -1234,17 +1747,13 @@
 					return;
 				}
 				if ( ! audio ) {
-					audio = new win.Audio();
-					audio.addEventListener( 'ended', music );
-					audio.addEventListener( 'error', function () {
-						// A track the device cannot play shows no name (#69).
-						name( '' );
-						timers.music = win.setTimeout( music, IDLE_CHECK );
-					} );
+					audio = player();
 				}
+				finishFade();
 				revoke( trackUrl );
 				trackUrl = url;
 				audio.src = url;
+				audio.volume = 1;
 				name( label( entry ) );
 				if ( musicMay() ) {
 					play();
@@ -1252,10 +1761,254 @@
 			} );
 		}
 
-		function stopMusic() {
+		/**
+		 * Make a music player, which acts only while it is the one playing
+		 * or the one holding the next track.
+		 *
+		 * @return {HTMLAudioElement} The player.
+		 */
+		function player() {
+			var made = new win.Audio();
+			made.preload = 'auto';
+			made.addEventListener( 'ended', function () {
+				if ( made === audio ) {
+					music();
+				}
+			} );
+			made.addEventListener( 'error', function () {
+				if ( made === audio ) {
+					// A track the device cannot play shows no name (#69).
+					name( '' );
+					timers.music = win.setTimeout( music, IDLE_CHECK );
+					return;
+				}
+				if ( prepared && prepared.player === made ) {
+					// The next track will not load: it is read again at the change.
+					drop();
+				}
+			} );
+			made.addEventListener( 'timeupdate', function () {
+				if ( made === audio ) {
+					near();
+				}
+			} );
+			players.push( made );
+			return made;
+		}
+
+		/**
+		 * The player not playing, made on first need.
+		 *
+		 * @return {HTMLAudioElement} The player.
+		 */
+		function spare() {
+			var other = players.filter( function ( item ) {
+				return item !== audio;
+			} )[ 0 ];
+			return other || player();
+		}
+
+		/**
+		 * Whether the device lets the page set a player's volume; iOS does
+		 * not, and there the tracks change without a crossfade.
+		 *
+		 * @param {HTMLAudioElement} el A player.
+		 * @return {boolean} Whether it does.
+		 */
+		function volumeSettable( el ) {
+			if ( null === volumeWorks ) {
+				var was = el.volume;
+				el.volume = 0.5;
+				volumeWorks = Math.abs( el.volume - 0.5 ) < 0.01;
+				el.volume = 'number' === typeof was && was >= 0 && was <= 1 ? was : 1;
+			}
+			return volumeWorks;
+		}
+
+		/**
+		 * Follow the track playing to its end: make the next one ready in
+		 * time, and start the crossfade when it is due.
+		 */
+		function near() {
+			if ( fading || ! track || ! audio ) {
+				return;
+			}
+			var duration = Number( audio.duration );
+			if ( ! isFinite( duration ) || duration <= 0 ) {
+				return;
+			}
+			var left = duration - ( Number( audio.currentTime ) || 0 );
+			if ( left <= PREPARE_AHEAD ) {
+				prepare();
+			}
+			var fade = volumeSettable( audio ) ? fadeFor( duration ) : 0;
+			if ( fade > 0 && left * 1000 <= fade && musicMay() ) {
+				var ready = usable( musicList() );
+				if ( ready ) {
+					switchTo( ready, Math.max( MUSIC_FADE_STEP, left * 1000 ) );
+				}
+			}
+		}
+
+		/**
+		 * Read the next track into the spare player, once per track.
+		 */
+		function prepare() {
+			if ( prepared || ( preparing && preparing === track.token ) ) {
+				return;
+			}
+			var list = musicList();
+			if ( 0 === list.length ) {
+				return;
+			}
+			var token = track.token;
+			var choice = choose( list );
+			preparing = token;
+			source( choice.entry ).then( function ( url ) {
+				if ( ! track || track.token !== token || ! url ) {
+					revoke( url );
+					return;
+				}
+				var next = spare();
+				next.src = url;
+				prepared = { choice: choice, url: url, player: next, token: token };
+			} );
+		}
+
+		/**
+		 * The prepared track, when it was made ready after the track playing
+		 * and still plays now.
+		 *
+		 * @param {Array} list The tracks that play now.
+		 * @return {?Object} The prepared track, or null.
+		 */
+		function usable( list ) {
+			if ( ! prepared ) {
+				return null;
+			}
+			var entry = prepared.choice.entry;
+			var still = list.some( function ( item ) {
+				return item.id === entry.id && keyOf( item ) === keyOf( entry );
+			} );
+			if ( ! track || prepared.token !== track.token || ! still ) {
+				drop();
+				return null;
+			}
+			return prepared;
+		}
+
+		/**
+		 * Let the prepared track go.
+		 */
+		function drop() {
+			if ( prepared ) {
+				empty( prepared.player );
+				revoke( prepared.url );
+			}
+			prepared = null;
+		}
+
+		/**
+		 * Change to the prepared track: at once, or fading it in over the
+		 * one playing.
+		 *
+		 * @param {Object} ready The prepared track.
+		 * @param {number} fade  The crossfade, in milliseconds; 0 for none.
+		 */
+		function switchTo( ready, fade ) {
+			finishFade();
+			var outgoing = audio;
+			var outUrl = trackUrl;
+			prepared = null;
+			preparing = null;
+			commit( ready.choice );
+			track = Object.assign( {}, ready.choice.entry, { token: {} } );
+			audio = ready.player;
+			trackUrl = ready.url;
+			name( label( track ) );
+			if ( fade > 0 && outgoing && musicMay() ) {
+				audio.volume = 0;
+				fading = { out: outgoing, url: outUrl, start: Date.now(), ms: fade };
+				timers.fade = win.setInterval( step, MUSIC_FADE_STEP );
+			} else {
+				retire( outgoing, outUrl );
+				audio.volume = 1;
+			}
+			if ( musicMay() ) {
+				play();
+			}
+		}
+
+		/**
+		 * One step of the crossfade, on an equal-power curve, so the sum
+		 * sounds as loud as one track.
+		 */
+		function step() {
+			if ( ! fading ) {
+				clear( 'fade' );
+				return;
+			}
+			var share = Math.min( 1, ( Date.now() - fading.start ) / fading.ms );
+			audio.volume = Math.sin( share * Math.PI / 2 );
+			fading.out.volume = Math.cos( share * Math.PI / 2 );
+			if ( share >= 1 ) {
+				finishFade();
+			}
+		}
+
+		/**
+		 * End a crossfade at once: the old track stops, the new one is at
+		 * full volume.
+		 */
+		function finishFade() {
+			clear( 'fade' );
+			if ( ! fading ) {
+				return;
+			}
+			retire( fading.out, fading.url );
+			fading = null;
+			if ( audio ) {
+				audio.volume = 1;
+			}
+		}
+
+		function retire( el, url ) {
+			if ( el ) {
+				el.pause();
+				empty( el );
+				el.volume = 1;
+			}
+			revoke( url );
+		}
+
+		/**
+		 * Take a player's file away and let it go: without `load()` a
+		 * browser keeps what it decoded until the next file arrives.
+		 *
+		 * @param {HTMLAudioElement} el A player.
+		 */
+		function empty( el ) {
+			el.removeAttribute( 'src' );
+			el.load();
+		}
+
+		/**
+		 * Pause the music, ending a crossfade first so only one track waits.
+		 */
+		function pauseMusic() {
+			finishFade();
 			if ( audio ) {
 				audio.pause();
-				audio.removeAttribute( 'src' );
+			}
+		}
+
+		function stopMusic() {
+			finishFade();
+			drop();
+			preparing = null;
+			if ( audio ) {
+				audio.pause();
+				empty( audio );
 			}
 			revoke( trackUrl );
 			trackUrl = '';
@@ -1356,9 +2109,7 @@
 				clear( 'item' );
 			}
 			held = true;
-			if ( audio ) {
-				audio.pause();
-			}
+			pauseMusic();
 			clear( 'hold' );
 			timers.hold = win.setTimeout( release, MUSIC_HOLD );
 		}
@@ -1397,9 +2148,7 @@
 			if ( quiet ) {
 				clear( 'item' );
 				clear( 'reload' );
-				if ( audio ) {
-					audio.pause();
-				}
+				pauseMusic();
 				var video = media ? media.querySelector( 'video' ) : null;
 				if ( video ) {
 					video.pause();
@@ -1439,6 +2188,7 @@
 		function take( value ) {
 			sent = value;
 			manifest = fit( value, box() );
+			tell();
 			if ( ! shown ) {
 				advance();
 			}
@@ -1558,11 +2308,12 @@
 			attach: attach,
 			advance: advance,
 			report: report,
+			media: mediaState,
 			offline: setOffline,
 			figures: setFigures,
 			status: function ( value ) {
 				// Read when the next item is picked, never mid-item (#189).
-				status = value && 'object' === typeof value && value.phase ? { phase: String( value.phase ), waiting: Number( value.waiting ) || 0 } : null;
+				status = value && 'object' === typeof value && value.phase ? { phase: String( value.phase ), waiting: Number( value.waiting ) || 0, dark: true === value.dark } : null;
 			},
 			hold: hold,
 			release: release,
@@ -1574,6 +2325,8 @@
 					cached: Object.keys( cached ),
 					shown: shown,
 					track: track,
+					fading: !! fading,
+					prepared: prepared ? prepared.choice.entry.id : null,
 					held: held,
 					quiet: quiet,
 					voiced: voiced,
@@ -1597,10 +2350,18 @@
 		pick: pick,
 		fit: fit,
 		files: files,
+		typeFits: typeFits,
+		matches: matches,
+		declared: declared,
+		REJECT_AFTER: REJECT_AFTER,
+		fadeFor: fadeFor,
 		MANIFEST_EVERY: MANIFEST_EVERY,
 		IDLE_CHECK: IDLE_CHECK,
 		VIDEO_SLACK: VIDEO_SLACK,
+		VIDEO_WAIT: VIDEO_WAIT,
 		MUSIC_HOLD: MUSIC_HOLD,
+		PREPARE_AHEAD: PREPARE_AHEAD,
+		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};

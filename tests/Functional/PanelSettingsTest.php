@@ -110,6 +110,7 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 				'background'      => '#1d4f9c',
 				'next_count'      => '5',
 				'repeat'          => '2',
+				'highlight'       => '20',
 				'names'           => 'show',
 				'logo'            => '1',
 				'track_title'     => '1',
@@ -189,6 +190,39 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'type="submit"', $parts[1] );
 	}
 
+	public function test_turning_off_outside_the_hours_is_on_by_default_and_saves_both_ways(): void {
+		self::assertTrue( Config::defaults()['dark_closed'], 'Burn-in protection is on for a new panel (#239).' );
+		self::assertTrue( $this->stored()['dark_closed'], 'A panel saved before the setting existed reads it on.' );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'waitcast-panel-protection-title', $html );
+		self::assertMatchesRegularExpression( '/name="dark_closed" value="1" aria-describedby="waitcast-panel-dark-closed-help"\s+checked/', $html );
+		self::assertStringContainsString( 'can mark the screen', $html, 'The description says what turning it off risks.' );
+
+		self::assertNotNull( DevicesPage::process( $this->post() ) );
+		self::assertFalse( $this->stored()['dark_closed'], 'Unticked, it saves off.' );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'dark_closed' => '1' ) ) ) );
+		self::assertTrue( $this->stored()['dark_closed'] );
+
+		$refused = Config::save( $this->panel, array( 'dark_closed' => 'yes' ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'dark_closed', $refused->get_error_data()['key'] ?? null );
+		self::assertSame( 'Choose one of the options.', PanelSettings::reason( 'dark_closed', $refused ) );
+	}
+
+	public function test_the_highlight_time_saves_and_says_its_range(): void {
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="highlight" min="10" max="120" required value="20"/', $html, 'A new panel highlights a call for 20 seconds (#239).' );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'highlight' => '45' ) ) ) );
+		self::assertSame( 45, $this->stored()['highlight'] );
+
+		self::assertNull( DevicesPage::process( $this->post( array( 'highlight' => '5' ) ) ) );
+		self::assertSame( 45, $this->stored()['highlight'], 'A refused value changes nothing.' );
+		$refused = Config::save( $this->panel, array( 'highlight' => 200 ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'highlight', $refused->get_error_data()['key'] ?? null );
+		self::assertSame( 'Use a whole number of seconds from 10 to 120.', PanelSettings::reason( 'highlight', $refused ) );
+	}
+
 	public function test_no_queue_ticked_means_every_queue(): void {
 		$post = $this->post();
 		unset( $post['queues'] );
@@ -209,6 +243,7 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 			'background' => array( 'background' => 'blue' ),
 			'next_count' => array( 'next_count' => '11' ),
 			'repeat'     => array( 'repeat' => '-1' ),
+			'highlight'  => array( 'highlight' => '121' ),
 			'queues'     => array( 'queues' => array( (string) $queue ) ),
 			'layout'     => array( 'layout' => 'zz' ),
 			'names'      => array( 'names' => 'loud' ),

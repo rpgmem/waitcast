@@ -1,6 +1,7 @@
 <?php
 /**
- * The ticket called before the call. A part the layouts include.
+ * The ticket called before the call, or the call itself once its block
+ * rests (#239). A part the layouts include.
  *
  * @package WaitCast
  */
@@ -13,7 +14,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 ?>
 <section class="wc-panel-previous" data-waitcast-panel="previous">
-	<span class="wc-panel-label"><?php esc_html_e( 'Previous', 'waitcast' ); ?></span>
+	<span class="wc-panel-label" data-waitcast-unless="last"><?php esc_html_e( 'Previous', 'waitcast' ); ?></span>
+	<span class="wc-panel-label" data-waitcast-if="last"><?php esc_html_e( 'Last call', 'waitcast' ); ?></span>
 	<span class="wc-panel-previous-ticket">
 		<?php echo WaitCast\Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span>{{ticket}}</span>

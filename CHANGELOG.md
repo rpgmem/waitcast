@@ -5,7 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.1.0] (2026-12-07)
+## [1.2.0] (2026-12-08)
+
+### Added
+
+- **A panel shows its own state beside the clock** (#238). Small, dim signs for whoever looks after it: a weak wifi from the first failed request, a download ring while media downloads, a full storage with "!" while a file does not fit. Devices adds the storage used and limit and says each case apart, with counts and times.
+- **A panel shifts its layout to protect the screen** (#239). The layout sits 2% of the short side inside the screen and moves a whole pixel every 45 s within that margin, never during a call, sweeping it in about an hour, on every layout.
+- **A call's block rests between calls** (#239). After "Seconds a call stays highlighted" (10–120, default 20), counted from the end of the voice, the amber block becomes a dark outline reading "Wait for your call", and the ticket with its desk stays readable as "Last call". Logo, labels and frames are slightly dimmed.
+- **A panel checks each download before storing it** (#243). A file whose type, or for a video or music whose size, does not match the site's list, such as a cut download or an error page, is never stored; after three tries it is set aside until it changes, and Devices warns that files do not match the site.
+
+- **An operator cannot sit at a desk of a closed location** (#245, #248). Outside the hour around its opening hours, with no ticket of it waiting, the console shows its desks disabled, reading "Closed now · reopens …", and the site refuses them; an operator already at a desk keeps it.
+
+### Changed
+
+- **Music changes tracks without a pause** (#234, #236). The panel reads the next track before the one playing ends and fades it in over its last seconds (a share of the track, 1–4 s); where the volume cannot be set (iOS) the change is still gapless.
+- ⚠ **A panel goes dark while its location is closed** (#239). "Turn off outside opening hours", on by default, plays only "Outside opening hours" items then, never "Always", and blacks the screen out with a small moving clock when none plays. Turn it off on a content-only panel to keep the old behaviour.
+
+### Fixed
+
+- **Panel media no longer blinks between turns** (#232). The same image, video or page on the next turn stays on screen (a video starts again), and a new image, video or card with an image replaces what shows only once it can be drawn, so a change never passes through an empty frame.
+
+## [1.1.0] (2026-12-07) — `3b80ecf`
 
 ### Added
 
