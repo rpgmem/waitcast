@@ -284,6 +284,7 @@ final class DevicesPageTest extends WP_UnitTestCase {
 				'pending_items'  => 2,
 				'excluded_items' => 1,
 				'short_bytes'    => 38 * MB_IN_BYTES,
+				'rejected_items' => 3,
 				'failures'       => 7,
 				'failure_ago'    => 120,
 			),
@@ -296,6 +297,7 @@ final class DevicesPageTest extends WP_UnitTestCase {
 			array(
 				'Downloading 2 files since ' . $time,
 				'1 file does not fit the storage limit, 38 MB short: remove or shorten media on the Content screen',
+				'3 files do not match the site: check the media on the Content screen',
 				'Unstable connection: 7 failures in the last hour, the last at ' . wp_date( (string) get_option( 'time_format' ), intdiv( $now - 120, 60 ) * 60 ),
 			),
 			$rows[0]['notes']

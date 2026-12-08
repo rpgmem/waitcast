@@ -121,6 +121,7 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'pending_items' => 3,
 				'excluded_items' => null,
 				'short_bytes'    => null,
+				'rejected_items' => null,
 				'failures'       => null,
 				'pending_since'  => null,
 				'failed_at'      => null,
@@ -178,6 +179,24 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 
 		// No failure in the last hour clears it at once.
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'failures' => 0 ), self::NOW + 10 );
+		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 11 )['warnings'] );
+	}
+
+	public function test_a_panel_warns_of_files_that_do_not_match_the_site(): void {
+		$device = $this->device();
+		DeviceHealth::report(
+			$device,
+			array(
+				'version'        => Plugin::VERSION,
+				'rejected_items' => 2,
+			),
+			self::NOW
+		);
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( 2, DeviceHealth::describe( $device, self::NOW + 1 )['health']['rejected_items'] ?? null );
+		self::assertSame( array( DeviceHealth::WARN_MEDIA_MISMATCH ), DeviceHealth::describe( $device, self::NOW + 1 )['warnings'] );
+
+		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'rejected_items' => 0 ), self::NOW + 10 );
 		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 11 )['warnings'] );
 	}
 

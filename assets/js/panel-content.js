@@ -73,11 +73,20 @@
  * do not fit the limit with the `short_bytes` they lack (#238), through the
  * device controller's `report()`. `waitcast:media` tells the panel whether
  * it is downloading, how far by bytes, and whether something does not fit.
+ *
+ * A download is checked against its entry before it is stored (#243): its
+ * size against the entry's `bytes` and its type against the entry's kind
+ * ({@link matches}), so a cut file or an error page answered with 200 never
+ * reaches the cache. A file that fails REJECT_AFTER times in a row is set
+ * aside until its entry changes, and reported as `rejected_items`. Each sync
+ * also drops a cached file whose stored headers do not match, without
+ * reading its body.
  */
 ( function ( root ) {
 	'use strict';
 
 	var MANIFEST_EVERY = 60 * 1000;
+	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
 	var VIDEO_SLACK = 5 * 1000;
 	// How long a new video may take to have its first frame before it
@@ -175,6 +184,74 @@
 			return pick( entry, box );
 		} );
 		return copy;
+	}
+
+	/**
+	 * Whether a type fits an entry's kind (#243): a video is a video, music
+	 * is audio (an audio file may come as video/mp4), anything else with a
+	 * file is an image. A missing or generic type passes, since a server may
+	 * send none; text, HTML and JSON never do, being an error or a portal's
+	 * page.
+	 *
+	 * @param {string} kind The entry's kind.
+	 * @param {string} type The Content-Type.
+	 * @return {boolean} Whether it fits.
+	 */
+	function typeFits( kind, type ) {
+		var mime = String( type || '' ).split( ';' )[ 0 ].trim().toLowerCase();
+		if ( '' === mime || 'application/octet-stream' === mime ) {
+			return true;
+		}
+		if ( 0 === mime.indexOf( 'text/' ) || ( /html|json|xml$/.test( mime ) && 'image/svg+xml' !== mime ) ) {
+			return false;
+		}
+		var family = mime.split( '/' )[ 0 ];
+		if ( 'video' === kind ) {
+			return 'video' === family;
+		}
+		if ( 'music' === kind ) {
+			return 'audio' === family || 'video' === family;
+		}
+		return 'image' === family;
+	}
+
+	/**
+	 * Whether a download matches its entry (#243): the type fits its kind
+	 * and, for a video or music, the size is the entry's `bytes`. An image is
+	 * checked by type only, since an optimizer or a CDN may serve it smaller
+	 * or in another format than the site lists; the cut downloads are the
+	 * large files. An unknown size (null) or an entry without `bytes` skips
+	 * the size.
+	 *
+	 * @param {Object}  entry The entry.
+	 * @param {string}  type  The Content-Type.
+	 * @param {?number} size  The size in bytes, or null when unknown.
+	 * @return {boolean} Whether it matches.
+	 */
+	function matches( entry, type, size ) {
+		var bytes = Number( entry.bytes ) || 0;
+		var sized = 'video' === entry.kind || 'music' === entry.kind;
+		if ( sized && null !== size && undefined !== size && bytes > 0 && Number( size ) !== bytes ) {
+			return false;
+		}
+		return typeFits( entry.kind, type );
+	}
+
+	/**
+	 * The size a response's headers declare, or null when they do not tell
+	 * it: no Content-Length, or an encoded body, whose length is not the
+	 * file's.
+	 *
+	 * @param {Headers} headers The headers.
+	 * @return {?number} The size.
+	 */
+	function declared( headers ) {
+		var encoding = String( headers.get( 'Content-Encoding' ) || '' ).trim().toLowerCase();
+		var length = headers.get( 'Content-Length' );
+		if ( ( encoding && 'identity' !== encoding ) || null === length || '' === length || ! /^\d+$/.test( String( length ).trim() ) ) {
+			return null;
+		}
+		return Number( length );
 	}
 
 	/**
@@ -394,6 +471,8 @@
 		var fitted = '';
 		var etag = '';
 		var cached = {};
+		// Failed checks in a row by file and size (#243).
+		var rejects = {};
 		var syncing = null;
 		var again = false;
 		var offline = false;
@@ -515,13 +594,24 @@
 							keep[ file.key ] = true;
 						}
 					} );
+					var entries = {};
+					wanted.forEach( function ( file ) {
+						entries[ file.key ] = file.entry;
+					} );
 					var present = {};
 					return Promise.all( requests.map( function ( request ) {
-						if ( keep[ request.url ] ) {
-							present[ request.url ] = true;
-							return null;
+						if ( ! keep[ request.url ] ) {
+							return cache.delete( request );
 						}
-						return cache.delete( request );
+						// The stored headers only, never the body (#243).
+						return cache.match( request ).then( function ( stored ) {
+							var entry = entries[ request.url ];
+							if ( stored && matches( entry, stored.headers.get( 'Content-Type' ), declared( stored.headers ) ) ) {
+								present[ request.url ] = true;
+								return null;
+							}
+							return cache.delete( request );
+						} );
 					} ) ).then( function () {
 						cached = present;
 						tell();
@@ -534,7 +624,7 @@
 						}
 						return wanted.reduce( function ( chain, file ) {
 							return chain.then( function () {
-								if ( ! file.fits || cached[ file.key ] ) {
+								if ( ! file.fits || cached[ file.key ] || rejected( file ) ) {
 									return null;
 								}
 								return download( cache, file );
@@ -566,29 +656,99 @@
 				if ( ! response.ok ) {
 					return null;
 				}
-				return cache.put( file.key, response ).then( function () {
-					cached[ file.key ] = true;
-					tell();
-					if ( ! shown ) {
-						advance();
+				return checked( file, response ).then( function ( body ) {
+					if ( ! body ) {
+						return null;
 					}
-					if ( ! track ) {
-						music();
-					}
+					return cache.put( file.key, body ).then( function () {
+						stored( file );
+					} );
 				} );
 			} ).catch( function () {} );
+		}
+
+		/**
+		 * The response to store when it matches its entry, or null after
+		 * counting the failure (#243). The size is read from the headers;
+		 * only when they do not tell it is the body read, and a new
+		 * response is made of it.
+		 *
+		 * @param {Object}   file     The file.
+		 * @param {Response} response The download.
+		 * @return {Promise<?Response>} What to store.
+		 */
+		function checked( file, response ) {
+			var type = response.headers.get( 'Content-Type' );
+			var size = declared( response.headers );
+			var sized = 'video' === file.entry.kind || 'music' === file.entry.kind;
+			if ( null !== size || ! sized || ! ( Number( file.entry.bytes ) > 0 ) ) {
+				return Promise.resolve( matches( file.entry, type, size ) ? response : refuse( file ) );
+			}
+			return response.blob().then( function ( blob ) {
+				if ( ! matches( file.entry, type, blob.size ) ) {
+					return refuse( file );
+				}
+				return new win.Response( blob, { status: response.status, statusText: response.statusText, headers: response.headers } );
+			} );
+		}
+
+		function rejectKey( file ) {
+			return file.key + '|' + file.entry.bytes;
+		}
+
+		/**
+		 * Count a failed check; the file is set aside at REJECT_AFTER.
+		 *
+		 * @param {Object} file The file.
+		 * @return {null} Nothing to store.
+		 */
+		function refuse( file ) {
+			rejects[ rejectKey( file ) ] = ( rejects[ rejectKey( file ) ] || 0 ) + 1;
+			tell();
+			return null;
+		}
+
+		/**
+		 * Whether a file is set aside until its entry changes (#243).
+		 *
+		 * @param {Object} file The file.
+		 * @return {boolean} Whether it is.
+		 */
+		function rejected( file ) {
+			return ( rejects[ rejectKey( file ) ] || 0 ) >= REJECT_AFTER;
+		}
+
+		/**
+		 * A file is in the cache: what waited on it can play.
+		 *
+		 * @param {Object} file The file.
+		 */
+		function stored( file ) {
+			delete rejects[ rejectKey( file ) ];
+			cached[ file.key ] = true;
+			tell();
+			if ( ! shown ) {
+				advance();
+			}
+			if ( ! track ) {
+				music();
+			}
 		}
 
 		/**
 		 * What the device reports with its health. Without Cache Storage
 		 * nothing downloads, so nothing is pending or left out.
 		 *
-		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number}} The figures.
+		 * A file set aside after failed checks counts as `rejected_items`,
+		 * not as pending (#243).
+		 *
+		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number, rejected_items: number}} The figures.
 		 */
 		function report() {
 			var bytes = 0;
 			var pending = 0;
 			var excluded = 0;
+			var refused = 0;
 			var total = 0;
 			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
 			if ( manifest && caches ) {
@@ -598,6 +758,8 @@
 						excluded++;
 					} else if ( cached[ file.key ] ) {
 						bytes += file.entry.bytes;
+					} else if ( rejected( file ) ) {
+						refused++;
 					} else {
 						pending++;
 					}
@@ -609,6 +771,7 @@
 				pending_items: pending,
 				excluded_items: excluded,
 				short_bytes: excluded && limit > 0 ? Math.max( 0, total - limit ) : 0,
+				rejected_items: refused,
 			};
 		}
 
@@ -628,6 +791,10 @@
 				files( manifest ).forEach( function ( file ) {
 					if ( ! file.fits ) {
 						full = true;
+						return;
+					}
+					if ( rejected( file ) ) {
+						// Set aside (#243): nothing downloads until it changes.
 						return;
 					}
 					total += file.entry.bytes;
@@ -2183,6 +2350,10 @@
 		pick: pick,
 		fit: fit,
 		files: files,
+		typeFits: typeFits,
+		matches: matches,
+		declared: declared,
+		REJECT_AFTER: REJECT_AFTER,
 		fadeFor: fadeFor,
 		MANIFEST_EVERY: MANIFEST_EVERY,
 		IDLE_CHECK: IDLE_CHECK,

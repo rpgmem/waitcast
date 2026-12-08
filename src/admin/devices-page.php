@@ -261,6 +261,10 @@ final class DevicesPage {
 			/* translators: 1: a number of media files, 2: a size, such as "38 MB". */
 			return sprintf( _n( '%1$d file does not fit the storage limit, %2$s short: remove or shorten media on the Content screen', '%1$d files do not fit the storage limit, %2$s short: remove or shorten media on the Content screen', max( 1, $count( 'excluded_items' ) ), 'waitcast' ), max( 1, $count( 'excluded_items' ) ), size_format( $count( 'short_bytes' ) ) );
 		}
+		if ( DeviceHealth::WARN_MEDIA_MISMATCH === $warning ) {
+			/* translators: %d: a number of media files. */
+			return sprintf( _n( '%d file does not match the site: check the media on the Content screen', '%d files do not match the site: check the media on the Content screen', max( 1, $count( 'rejected_items' ) ), 'waitcast' ), max( 1, $count( 'rejected_items' ) ) );
+		}
 		if ( DeviceHealth::WARN_UNSTABLE === $warning ) {
 			/* translators: 1: a number of failed requests, 2: a time of day. */
 			return sprintf( _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', max( 1, $count( 'failures' ) ), 'waitcast' ), max( 1, $count( 'failures' ) ), $time( 'failed_at' ) );
