@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -12,10 +12,10 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
-	<span class="w" data-waitcast-unless="ticket"><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open">Take a ticket</span></span>
+	<span class="w" data-waitcast-unless="ticket"><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open">Take a ticket</span></span>
 </section>`;
 const QUEUE = `${ CALL }
-<section data-waitcast-panel="previous"><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
+<section data-waitcast-panel="previous"><span data-waitcast-unless="last">Previous</span><span data-waitcast-if="last">Last call</span><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
 <section data-waitcast-panel="next">
 	<span>Next</span>
 	<ol data-waitcast-list><li data-waitcast-item><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
@@ -574,7 +574,7 @@ describe( 'the panel', () => {
 		window.innerWidth = 1920;
 		window.innerHeight = 1080;
 		vi.setSystemTime( 0 );
-		device.answers.push( ok( board() ) );
+		device.answers.push( ok( board( { current: null } ) ) );
 		await panel.start();
 		const x = () => root().style.getPropertyValue( '--wc-p-orbit-x' );
 		const y = () => root().style.getPropertyValue( '--wc-p-orbit-y' );
@@ -584,16 +584,72 @@ describe( 'the panel', () => {
 		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
 		expect( x() ).toBe( '-21px' );
 
-		// A call holds the layout still.
-		device.answers.push( ok( board( { current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v2"' ) );
+		// A call holds the layout still while it is highlighted.
+		// Called at 47 s, lit for 60 s: the orbit's tick at 90 s is skipped.
+		device.answers.push( ok( board( { config: { ...board().config, highlight: 60 }, current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v2"' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
 		const held = x();
-		await vi.advanceTimersByTimeAsync( CALL_HOLD - POLL_EVERY - 1 );
-		expect( x() ).toBe( held );
-		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
+		await vi.advanceTimersByTimeAsync( CALL_HOLD );
 		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
-		expect( x() ).not.toBe( held );
+		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
+		expect( panel.state().resting ).toBe( false );
+		expect( x() ).toBe( held, 'Lit after the hold, the call still holds the layout.' );
+		await vi.advanceTimersByTimeAsync( 5 * 1000 );
+		expect( panel.state().resting ).toBe( true );
+		expect( x() ).not.toBe( held, 'At rest, the layout takes the step it missed.' );
+	} );
+
+	it( 'turns the call block neutral after the highlight time, counted from the end of the voice (#239)', async () => {
+		const call = () => q( '[data-waitcast-panel="call"]' );
+		const previous = () => q( '[data-waitcast-panel="previous"]' );
+		device.answers.push( ok( board( { config: { ...board().config, highlight: 30 } } ) ) );
+		await panel.start();
+		expect( call().classList.contains( 'is-resting' ) ).toBe( false, 'After a load the call shows for a highlight time too.' );
+		expect( call().textContent ).toContain( 'A023' );
+		expect( previous().textContent ).toContain( 'Previous' );
+
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( panel.state().resting ).toBe( true );
+		expect( root().classList.contains( 'is-resting' ) ).toBe( true );
+		expect( call().classList.contains( 'is-resting' ) ).toBe( true );
+		expect( call().classList.contains( 'is-idle' ) ).toBe( true );
+		expect( call().textContent ).toContain( 'Wait for your call' );
+		expect( call().textContent ).not.toContain( 'A023' );
+		expect( previous().hidden ).toBe( false );
+		expect( previous().textContent ).toContain( 'Last call' );
+		expect( previous().textContent ).toContain( 'A023', 'The call stays readable as the last call.' );
+		expect( previous().textContent ).toContain( 'Guichê 2', 'With its desk.' );
+
+		// A new call lights the block again; the time waits while the voice speaks.
+		panel.draw( board( { config: { ...board().config, highlight: 30 }, current: { ...board().current, key: '9-1', code: 'A030' } } ) );
+		expect( panel.state().resting ).toBe( false );
+		expect( call().textContent ).toContain( 'A030' );
+		expect( previous().textContent ).toContain( 'Previous' );
+		panel.speaking( true );
+		await vi.advanceTimersByTimeAsync( 60 * 1000 );
+		expect( panel.state().resting ).toBe( false, 'Not while the voice speaks.' );
+		panel.speaking( false );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 - 1 );
+		expect( panel.state().resting ).toBe( false, 'The time counts from the end of the voice.' );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( panel.state().resting ).toBe( true );
+
+		// The block stays at rest across a redraw, and no call clears it.
+		panel.draw( board( { config: { ...board().config, highlight: 30 }, current: { ...board().current, key: '9-1', code: 'A030' } } ) );
+		expect( call().classList.contains( 'is-resting' ) ).toBe( true );
+		panel.draw( board( { current: null } ) );
+		expect( panel.state().resting ).toBe( false );
+		expect( root().classList.contains( 'is-resting' ) ).toBe( false );
+	} );
+
+	it( 'holds the highlight time to the setting\'s range', () => {
+		expect( highlightFor( {} ) ).toBe( HIGHLIGHT_DEFAULT * 1000 );
+		expect( highlightFor( { highlight: 'x' } ) ).toBe( HIGHLIGHT_DEFAULT * 1000 );
+		expect( highlightFor( { highlight: 3 } ) ).toBe( HIGHLIGHT_MIN * 1000 );
+		expect( highlightFor( { highlight: 999 } ) ).toBe( HIGHLIGHT_MAX * 1000 );
+		expect( highlightFor( { highlight: 45 } ) ).toBe( 45000 );
+		expect( highlightFor( null ) ).toBe( HIGHLIGHT_DEFAULT * 1000 );
 	} );
 
 	it( 'goes dark while closed with nothing to play, and lights for a call, a message or an emergency (#239)', async () => {

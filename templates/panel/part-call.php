@@ -29,6 +29,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<span class="wc-panel-return-track" aria-hidden="true"><span class="wc-panel-return-bar"></span></span>
 	</span>
 	<span class="wc-panel-idle" data-waitcast-unless="ticket">
+		<span class="wc-panel-idle-state" data-waitcast-if="resting">
+			<?php echo WaitCast\Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-panel-idle-title"><?php esc_html_e( 'Wait for your call', 'waitcast' ); ?></span>
+		</span>
 		<span class="wc-panel-idle-state" data-waitcast-if="queued">
 			<?php echo WaitCast\Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span class="wc-panel-idle-title"><?php esc_html_e( 'Please wait to be called', 'waitcast' ); ?></span>

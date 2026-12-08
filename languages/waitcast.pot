@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 01:35+0000\n"
+"POT-Creation-Date: 2026-12-08 01:44+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -287,7 +287,7 @@ msgstr ""
 msgid "Choose one of the listed calendars."
 msgstr ""
 
-#: src/admin/location-structure.php:234 src/admin/panel-settings.php:191
+#: src/admin/location-structure.php:234 src/admin/panel-settings.php:194
 msgid "Choose one of the options."
 msgstr ""
 
@@ -517,40 +517,46 @@ msgstr ""
 msgid "The message left the panel."
 msgstr ""
 
-#: src/admin/panel-settings.php:149
+#: src/admin/panel-settings.php:150
 msgid "A: the tickets in a strip beside the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:150
+#: src/admin/panel-settings.php:151
 msgid "B: a call takes the content's place for a moment"
 msgstr ""
 
-#: src/admin/panel-settings.php:151
+#: src/admin/panel-settings.php:152
 msgid "C: a call shows over the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:152
+#: src/admin/panel-settings.php:153
 msgid "D: content only, no tickets"
 msgstr ""
 
 #. translators: %s: a layout's id, added by another plugin.
-#: src/admin/panel-settings.php:157
+#: src/admin/panel-settings.php:158
 #, php-format
 msgid "Layout \"%s\""
 msgstr ""
 
-#: src/admin/panel-settings.php:184 src/admin/panel-settings.php:185
+#: src/admin/panel-settings.php:185 src/admin/panel-settings.php:186
 msgid "Use a colour in the #rrggbb form."
 msgstr ""
 
 #. translators: %d: the most next tickets a panel shows.
 #. translators: %d: the most times a call is repeated.
-#: src/admin/panel-settings.php:187 src/admin/panel-settings.php:189
+#: src/admin/panel-settings.php:188 src/admin/panel-settings.php:190
 #, php-format
 msgid "Use a whole number from 0 to %d."
 msgstr ""
 
-#: src/admin/panel-settings.php:190
+#. translators: 1: the fewest seconds, 2: the most seconds.
+#: src/admin/panel-settings.php:192
+#, php-format
+msgid "Use a whole number of seconds from %1$d to %2$d."
+msgstr ""
+
+#: src/admin/panel-settings.php:193
 msgid "Tick only queues of this panel's location."
 msgstr ""
 
@@ -1349,19 +1355,19 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
-#: src/panel/config.php:158 src/rest/content-controller.php:410
+#: src/panel/config.php:170 src/rest/content-controller.php:410
 #: src/rest/panel-controller.php:85
 msgid "This device is not a panel."
 msgstr ""
 
 #. translators: %s: the lowest contrast ratio, such as 3:1.
-#: src/panel/config.php:180
+#: src/panel/config.php:192
 #, php-format
 msgid "The accent and the background must contrast at least %s:1. Pick a lighter or darker accent."
 msgstr ""
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:318
+#: src/panel/config.php:334
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr ""
@@ -3436,38 +3442,46 @@ msgid "Times a call is repeated"
 msgstr ""
 
 #: templates/admin/panel.php:163
+msgid "Seconds a call stays highlighted"
+msgstr ""
+
+#: templates/admin/panel.php:165
+msgid "Then the call block turns dark and the ticket stays in the latest calls, so a still block does not mark the screen."
+msgstr ""
+
+#: templates/admin/panel.php:169
 msgid "Names on the call"
 msgstr ""
 
-#: templates/admin/panel.php:173
+#: templates/admin/panel.php:179
 msgid "Queues shown"
 msgstr ""
 
-#: templates/admin/panel.php:174
+#: templates/admin/panel.php:180
 msgid "With none ticked, the panel shows every queue of its location."
 msgstr ""
 
-#: templates/admin/panel.php:176
+#: templates/admin/panel.php:182
 msgid "This location has no queue yet."
 msgstr ""
 
-#: templates/admin/panel.php:191 templates/admin/panel.php:195
+#: templates/admin/panel.php:197 templates/admin/panel.php:201
 msgid "Screen protection"
 msgstr ""
 
-#: templates/admin/panel.php:193
+#: templates/admin/panel.php:199
 msgid "A screen left on the same image for hours can keep a shadow of it. The panel always shifts its layout by a pixel now and then, inside a thin margin, so no edge stays on the same pixels."
 msgstr ""
 
-#: templates/admin/panel.php:198
+#: templates/admin/panel.php:204
 msgid "Turn off outside opening hours"
 msgstr ""
 
-#: templates/admin/panel.php:201
+#: templates/admin/panel.php:207
 msgid "While the location is closed, the screen turns black with a small clock that moves around, and only items marked \"Outside opening hours\" play; it outranks \"Always\". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen."
 msgstr ""
 
-#: templates/admin/panel.php:210
+#: templates/admin/panel.php:216
 msgid "Save panel"
 msgstr ""
 
@@ -3829,7 +3843,7 @@ msgstr ""
 msgid "Pages"
 msgstr ""
 
-#: templates/admin/tickets.php:160 templates/panel/part-previous.php:16
+#: templates/admin/tickets.php:160 templates/panel/part-previous.php:17
 msgid "Previous"
 msgstr ""
 
@@ -4225,10 +4239,14 @@ msgid "\"Turn off outside opening hours\", in Configure → Screen protection, i
 msgstr ""
 
 #: templates/docs/devices.php:46
-msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
+msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
 msgstr ""
 
 #: templates/docs/devices.php:47
+msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
+msgstr ""
+
+#: templates/docs/devices.php:48
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 
@@ -4651,23 +4669,27 @@ msgid "Back to the content in a moment"
 msgstr ""
 
 #: templates/panel/part-call.php:34
-msgid "Please wait to be called"
+msgid "Wait for your call"
 msgstr ""
 
 #: templates/panel/part-call.php:38
+msgid "Please wait to be called"
+msgstr ""
+
+#: templates/panel/part-call.php:42
 msgid "Service closed"
 msgstr ""
 
 #. translators: {{opens}} stays as it is: the panel puts when the location opens again there, such as "tomorrow at 08:00".
-#: templates/panel/part-call.php:42
+#: templates/panel/part-call.php:46
 msgid "Reopens {{opens}}"
 msgstr ""
 
-#: templates/panel/part-call.php:48
+#: templates/panel/part-call.php:52
 msgid "Take a ticket"
 msgstr ""
 
-#: templates/panel/part-call.php:49
+#: templates/panel/part-call.php:53
 msgid "at the issuer nearby to be served"
 msgstr ""
 
@@ -4760,6 +4782,10 @@ msgstr ""
 
 #: templates/panel/part-post.php:27
 msgid "Point the camera at the code"
+msgstr ""
+
+#: templates/panel/part-previous.php:18
+msgid "Last call"
 msgstr ""
 
 #: templates/panel/part-stage.php:26

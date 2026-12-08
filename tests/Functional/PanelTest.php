@@ -121,6 +121,8 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( Config::ACCENT_DEFAULT, $odd['accent'], 'A stored pair that fails contrast falls back.' );
 		self::assertSame( Config::NEXT_MAX, $odd['next_count'] );
 		self::assertSame( Config::REPEAT_MAX, $odd['repeat'] );
+		self::assertSame( 20, $odd['highlight'], 'A call stays highlighted for 20 seconds by default (#239).' );
+		self::assertSame( Config::HIGHLIGHT_MIN, Config::of( array( 'settings' => (string) wp_json_encode( array( 'highlight' => 2 ) ) ) )['highlight'], 'A stored value out of range is held to the range.' );
 		self::assertTrue( $odd['logo'] );
 		self::assertTrue( $odd['dots_media'], 'The dots are on by default (#119).' );
 		self::assertTrue( $odd['dots_posts'] );
@@ -157,6 +159,9 @@ final class PanelTest extends WP_UnitTestCase {
 			array( 'repeat' => 3 ),
 			array( 'repeat' => -1 ),
 			array( 'repeat' => 'twice' ),
+			array( 'highlight' => 9 ),
+			array( 'highlight' => 121 ),
+			array( 'highlight' => 'long' ),
 			array( 'dots_media' => 'no' ),
 			array( 'track_album' => 1 ),
 			array( 'now_playing' => 'on' ),

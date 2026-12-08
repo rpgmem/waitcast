@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var string $notice
@@ -158,6 +158,12 @@ $waitcast_shows   = array(
 						<label for="waitcast-panel-repeat"><?php esc_html_e( 'Times a call is repeated', 'waitcast' ); ?></label>
 						<input id="waitcast-panel-repeat" class="small-text" type="number" name="repeat" min="0" max="<?php echo esc_attr( (string) Config::REPEAT_MAX ); ?>" required value="<?php echo esc_attr( $values['repeat'] ); ?>" <?php echo $waitcast_invalid( 'repeat' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 						<?php $waitcast_reason( 'repeat' ); ?>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-panel-highlight"><?php esc_html_e( 'Seconds a call stays highlighted', 'waitcast' ); ?></label>
+						<input id="waitcast-panel-highlight" class="small-text" type="number" name="highlight" min="<?php echo esc_attr( (string) Config::HIGHLIGHT_MIN ); ?>" max="<?php echo esc_attr( (string) Config::HIGHLIGHT_MAX ); ?>" required value="<?php echo esc_attr( $values['highlight'] ); ?>" <?php echo isset( $errors['highlight'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-highlight-help waitcast-panel-highlight-error"' : 'aria-describedby="waitcast-panel-highlight-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
+						<p id="waitcast-panel-highlight-help" class="description"><?php esc_html_e( 'Then the call block turns dark and the ticket stays in the latest calls, so a still block does not mark the screen.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( 'highlight' ); ?>
 					</div>
 					<div class="wc-admin-field">
 						<label for="waitcast-panel-names"><?php esc_html_e( 'Names on the call', 'waitcast' ); ?></label>
