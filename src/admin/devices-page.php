@@ -265,6 +265,20 @@ final class DevicesPage {
 			/* translators: %d: a number of media files. */
 			return sprintf( _n( '%d file does not match the site: check the media on the Content screen', '%d files do not match the site: check the media on the Content screen', max( 1, $count( 'rejected_items' ) ), 'waitcast' ), max( 1, $count( 'rejected_items' ) ) );
 		}
+		if ( DeviceHealth::WARN_CONTENT_STUCK === $warning ) {
+			$step  = is_string( $health['stall_step'] ?? null ) ? $health['stall_step'] : '';
+			$where = match ( $step ) {
+				'decode', 'first-frame'          => __( 'it stopped while drawing the picture', 'waitcast' ),
+				'source', 'sourced', 'no-source' => __( 'it stopped while reading the stored file', 'waitcast' ),
+				'show'                           => __( 'it stopped before it was drawn', 'waitcast' ),
+				default                          => '',
+			};
+			$items = max( 1, $count( 'stalled_items' ) );
+			/* translators: %d: a number of screen items. */
+			$text = sprintf( _n( '%d screen item does not show and is skipped: check it on the Content screen', '%d screen items do not show and are skipped: check them on the Content screen', $items, 'waitcast' ), $items );
+			/* translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture". */
+			return '' === $where ? $text : sprintf( __( '%1$s (%2$s)', 'waitcast' ), $text, $where );
+		}
 		if ( DeviceHealth::WARN_UNSTABLE === $warning ) {
 			/* translators: 1: a number of failed requests, 2: a time of day. */
 			return sprintf( _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', max( 1, $count( 'failures' ) ), 'waitcast' ), max( 1, $count( 'failures' ) ), $time( 'failed_at' ) );
