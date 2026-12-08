@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.2.0] (2026-12-08)
+
 ### Added
 
 - **A panel shows its own state beside the clock** (#238). Small, dim signs for whoever looks after it: a weak wifi from the first failed request, a download ring while media downloads, a full storage with "!" while a file does not fit. Devices adds the storage used and limit and says each case apart, with counts and times.
