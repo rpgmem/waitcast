@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **Panels-only files** (#255). A file uploaded for panels only lives in `uploads/waitcast-private` under a random name, is hidden from the Media Library for anyone who cannot manage content, and reaches a panel only through an authenticated route; the Overview warns when the server ignores the folder's deny rule.
+- **Choosing panels only** (#255). The Media Library window filters All, Public or Panels only, uploads where that filter points and locks a panels-only file; the content list marks each file and moves a public one with Make panels only, after a warning that its old address stops working.
 
 ### Changed
 

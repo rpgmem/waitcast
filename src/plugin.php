@@ -112,6 +112,7 @@ final class Plugin {
 			Admin\PanelMessagesForm::register();
 			Admin\EmergencyForm::register();
 			Admin\ReportsPage::register();
+			Admin\MediaModal::register();
 		}
 
 		// Not behind is_admin(): WordPress also scans for updates from cron.

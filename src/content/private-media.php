@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Content;
 
 use WaitCast\Access\Roles;
+use WP_Error;
 use WP_Post;
 use WP_REST_Response;
 
@@ -83,6 +84,8 @@ final class PrivateMedia {
 	 * - `ajax_query_attachments_args` (10), `rest_attachment_query` (10) and
 	 *   `rest_prepare_attachment` (10): the listings a visitor can reach.
 	 * - `template_redirect` (10): the attachment page, where a site has them.
+	 * - `wp_prepare_attachment_for_js` (10): what the media modal draws, run
+	 *   for every attachment it lists.
 	 */
 	public static function register(): void {
 		add_filter( 'wp_handle_upload_prefilter', array( self::class, 'prefilter' ) );
@@ -91,6 +94,7 @@ final class PrivateMedia {
 		add_filter( 'rest_attachment_query', array( self::class, 'restQuery' ) );
 		add_filter( 'rest_prepare_attachment', array( self::class, 'restItem' ), 10, 2 );
 		add_action( 'template_redirect', array( self::class, 'attachmentPage' ) );
+		add_filter( 'wp_prepare_attachment_for_js', array( self::class, 'forModal' ), 10, 2 );
 	}
 
 	/**
@@ -293,6 +297,148 @@ final class PrivateMedia {
 		}
 		$entry['auth'] = true;
 		return $entry;
+	}
+
+	/**
+	 * The address a manager's screen shows a panels-only file from: the
+	 * `content/media` route, signed in by the session's cookie and the REST
+	 * nonce in the address, because an `<img>` sends no header.
+	 *
+	 * @param int    $attachment Attachment id.
+	 * @param string $url        The file's own address, whose base name names it.
+	 */
+	public static function preview( int $attachment, string $url ): string {
+		$name = rawurldecode( wp_basename( (string) wp_parse_url( $url, PHP_URL_PATH ) ) );
+		return add_query_arg(
+			array(
+				'file'     => rawurlencode( $name ),
+				'_wpnonce' => wp_create_nonce( 'wp_rest' ),
+			),
+			rest_url( 'waitcast/v1/content/media/' . $attachment )
+		);
+	}
+
+	/**
+	 * An image's address for a manager's screen at a size: its own, or the
+	 * preview when it is panels only. Empty when there is none.
+	 *
+	 * @param int    $attachment Attachment id.
+	 * @param string $size       An image size.
+	 */
+	public static function image( int $attachment, string $size ): string {
+		$url = (string) wp_get_attachment_image_url( $attachment, $size );
+		return '' !== $url && self::is( $attachment ) ? self::preview( $attachment, $url ) : $url;
+	}
+
+	/**
+	 * A panels-only file as the media modal sees it: marked, so the grid
+	 * draws the lock and the details name it, and every address pointed at
+	 * the preview, so its thumbnails are not broken images. Only a manager
+	 * of content lists it, so nobody else reaches this.
+	 *
+	 * @param array<string, mixed> $response What the modal receives.
+	 * @param WP_Post              $post     The attachment.
+	 * @return array<string, mixed>
+	 */
+	public static function forModal( array $response, WP_Post $post ): array {
+		$id = (int) $post->ID;
+		if ( ! self::is( $id ) || ! self::canManage() ) {
+			return $response;
+		}
+		$response['waitcastPanelsOnly'] = true;
+		if ( is_string( $response['url'] ?? null ) && '' !== $response['url'] ) {
+			$response['url'] = self::preview( $id, $response['url'] );
+		}
+		if ( isset( $response['sizes'] ) && is_array( $response['sizes'] ) ) {
+			foreach ( $response['sizes'] as $size => $data ) {
+				if ( is_array( $data ) && is_string( $data['url'] ?? null ) ) {
+					$response['sizes'][ $size ]['url'] = self::preview( $id, $data['url'] );
+				}
+			}
+		}
+		return $response;
+	}
+
+	/**
+	 * Move a public file into the folder (#255, "Make panels only"): the
+	 * file, every image version and the original WordPress kept, each under
+	 * a random name, then the attachment's path and metadata, and the mark.
+	 * Its old address stops working. A move that fails half way puts back
+	 * what it moved.
+	 *
+	 * @param int $attachment Attachment id.
+	 * @return true|WP_Error
+	 */
+	public static function move( int $attachment ): bool|WP_Error {
+		if ( self::is( $attachment ) ) {
+			return new WP_Error( 'waitcast_already_private', __( 'This file is already for panels only.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		if ( self::EXPOSED === self::state() ) {
+			return new WP_Error( 'waitcast_private_exposed', __( 'The panels-only folder is reachable from the internet, so nothing is moved into it: see Needs a look on the Overview.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		$main = get_attached_file( $attachment, true );
+		if ( ! is_string( $main ) || ! is_file( $main ) ) {
+			return new WP_Error( 'waitcast_no_file', __( 'The file of this item is missing.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$folder = self::path();
+		self::protect( $folder );
+		if ( ! is_dir( $folder ) || ! wp_is_writable( $folder ) ) {
+			return new WP_Error( 'waitcast_folder', __( 'The panels-only folder cannot be written.', 'waitcast' ), array( 'status' => 500 ) );
+		}
+		$source  = dirname( $main );
+		$meta    = wp_get_attachment_metadata( $attachment );
+		$meta    = is_array( $meta ) ? $meta : array();
+		$moved   = array();
+		$rename  = static function ( string $from ) use ( $folder, &$moved ): ?string {
+			$to = $folder . '/' . self::randomName( strtolower( (string) pathinfo( $from, PATHINFO_EXTENSION ) ) );
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- a move inside uploads, which WP_Filesystem would copy and delete; a refusal is answered by the caller, never printed.
+			if ( ! @rename( $from, $to ) ) {
+				return null;
+			}
+			$moved[ $to ] = $from;
+			return $to;
+		};
+		$main_to = $rename( $main );
+		$failed  = null === $main_to;
+		if ( ! $failed && isset( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
+			foreach ( $meta['sizes'] as $size => $data ) {
+				$from = is_array( $data ) && is_string( $data['file'] ?? null ) ? $source . '/' . wp_basename( $data['file'] ) : '';
+				if ( '' === $from || ! is_file( $from ) ) {
+					continue;
+				}
+				$to = $rename( $from );
+				if ( null === $to ) {
+					$failed = true;
+					break;
+				}
+				$meta['sizes'][ $size ]['file'] = wp_basename( $to );
+			}
+		}
+		if ( ! $failed && is_string( $meta['original_image'] ?? null ) && is_file( $source . '/' . wp_basename( $meta['original_image'] ) ) ) {
+			$to = $rename( $source . '/' . wp_basename( $meta['original_image'] ) );
+			if ( null === $to ) {
+				$failed = true;
+			} else {
+				$meta['original_image'] = wp_basename( $to );
+			}
+		}
+		if ( $failed ) {
+			foreach ( $moved as $to => $from ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename, WordPress.PHP.NoSilencedErrors.Discouraged -- puts back a file this move took, best effort; the error below names the failure.
+				@rename( $to, $from );
+			}
+			return new WP_Error( 'waitcast_move_failed', __( 'The file could not be moved; nothing changed.', 'waitcast' ), array( 'status' => 500 ) );
+		}
+		update_attached_file( $attachment, (string) $main_to );
+		if ( array() !== $meta ) {
+			if ( isset( $meta['file'] ) ) {
+				$meta['file'] = self::FOLDER . '/' . wp_basename( (string) $main_to );
+			}
+			wp_update_attachment_metadata( $attachment, $meta );
+		}
+		update_post_meta( $attachment, self::META, '1' );
+		clean_post_cache( $attachment );
+		return true;
 	}
 
 	/**

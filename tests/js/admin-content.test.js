@@ -46,6 +46,7 @@ const MARKUP = `
 	<span hidden data-wc-string="embedded">Saved, embedded.</span>
 	<span hidden data-wc-string="removed">Removed.</span>
 	<span hidden data-wc-string="failed">No answer.</span>
+	<span hidden data-wc-string="protected">Now panels only.</span>
 	<span hidden data-wc-string="captured">Captured.</span>
 	<span hidden data-wc-string="capture_failed">Capture failed.</span>
 	<template data-wc-draft-template="page"><li><form data-wc-draft-form>
@@ -78,10 +79,12 @@ const MARKUP = `
 	<template data-wc-item><li>
 		${ KINDS }
 		<strong data-wc-title></strong>
-		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
+		<span data-wc-seconds> {{seconds}} s </span><span data-wc-size></span><span data-wc-ruled hidden>With rules</span><span data-wc-card hidden>Shown as a card</span><span data-wc-embed hidden>Shown embedded</span><span data-wc-private hidden>Panels only</span><span data-wc-public hidden>Public</span><span data-wc-only data-wc-removed="a removed panel" hidden> Only on: {{panels}} </span>
 		<button type="button" data-wc-move="-1">Up</button><button type="button" data-wc-move="1">Down</button>
 		<button type="button" data-wc-toggle aria-expanded="false"><span data-wc-label="rules">Rules</span><span data-wc-label="music" hidden>Details and rules</span></button>
+		<button type="button" data-wc-protect hidden aria-expanded="false">Make panels only</button>
 		<button type="button" data-wc-remove>Remove</button>
+		<div data-wc-protect-ask hidden><button type="button" data-wc-protect-yes>Make panels only</button><button type="button" data-wc-protect-no>Cancel</button></div>
 		<form data-wc-rules hidden>
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
 			<label data-wc-for="image page post link figures countdown"><input type="number" name="duration"></label>
@@ -795,6 +798,43 @@ describe( 'an item', () => {
 		await music.screen.start();
 		const track = rows( 'music' )[ 0 ].querySelector( '[data-wc-rules]' );
 		expect( track.querySelector( '[data-wc-frequency-field]' ).parentElement.hidden ).toBe( true, 'music takes no frequency' );
+	} );
+
+	it( 'says whether a file is panels only, and moves a public one after the warning', async () => {
+		const list = [ item( 1, 'image', { panels_only: true } ), item( 2, 'video', { panels_only: false } ), item( 3, 'page', { panels_only: null } ) ];
+		const { screen, fetch } = setup( { list } );
+		await screen.start();
+		const [ locked, open, page ] = rows( 'screen' );
+		expect( locked.querySelector( '[data-wc-private]' ).hidden ).toBe( false );
+		expect( locked.querySelector( '[data-wc-public]' ).hidden ).toBe( true );
+		expect( locked.querySelector( '[data-wc-protect]' ).hidden ).toBe( true );
+		expect( open.querySelector( '[data-wc-public]' ).hidden ).toBe( false );
+		expect( open.querySelector( '[data-wc-protect]' ).hidden ).toBe( false );
+		expect( page.querySelector( '[data-wc-private]' ).hidden ).toBe( true );
+		expect( page.querySelector( '[data-wc-public]' ).hidden ).toBe( true );
+		expect( page.querySelector( '[data-wc-protect]' ).hidden ).toBe( true );
+
+		const ask = open.querySelector( '[data-wc-protect-ask]' );
+		open.querySelector( '[data-wc-protect]' ).click();
+		expect( ask.hidden ).toBe( false );
+		expect( open.querySelector( '[data-wc-protect]' ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+		ask.querySelector( '[data-wc-protect-no]' ).click();
+		expect( ask.hidden ).toBe( true );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+
+		open.querySelector( '[data-wc-protect]' ).click();
+		fetch.answers.push( () => ( { status: 200, body: { id: 102 } } ) );
+		ask.querySelector( '[data-wc-protect-yes]' ).click();
+		expect( ask.querySelector( '[data-wc-protect-yes]' ).disabled ).toBe( true );
+		await flush();
+		await flush();
+		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/media/102/protect' );
+		expect( fetch.mock.calls[ 1 ][ 1 ].method ).toBe( 'POST' );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Now panels only.' );
+
+		fetch.answers.push( () => ( { status: 409, body: { message: 'Exposed.' } } ) );
+		await screen.protect( list[ 1 ] );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Exposed.' );
 	} );
 
 	it( 'is removed, keeping the file, and a refusal says why', async () => {
