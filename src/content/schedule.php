@@ -35,7 +35,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}, auth?: bool}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -132,7 +132,7 @@ final class Schedule {
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;
 		}
-		return $entry;
+		return PrivateMedia::entry( $entry, (int) $item['id'], $chosen );
 	}
 
 	/**
@@ -311,7 +311,7 @@ final class Schedule {
 			$entry['artist'] = $track['artist'];
 			$entry['album']  = $track['album'];
 		}
-		return $entry;
+		return PrivateMedia::entry( $entry, (int) $item['id'], $attachment );
 	}
 
 	/**

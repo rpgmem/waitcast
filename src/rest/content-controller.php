@@ -14,6 +14,7 @@ use WaitCast\Content\Capture;
 use WaitCast\Content\Frame;
 use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
+use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
@@ -157,6 +158,23 @@ final class ContentController {
 				'callback'            => array( self::class, 'manifest' ),
 				// The device's token is checked in the callback.
 				'permission_callback' => '__return_true',
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/panel/media/(?P<item>\\d+)',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'media' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'file' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_file_name',
+					),
+				),
 			)
 		);
 	}
@@ -417,6 +435,39 @@ final class ContentController {
 		$response->header( 'ETag', $etag );
 		$response->header( 'Cache-Control', 'no-store' );
 		return DevicesController::withNext( $response, $auth['next'] );
+	}
+
+	/**
+	 * A panels-only file of an item the panel plays today (#255). Anything
+	 * else, an item it does not play included, is the same 404, so the route
+	 * never says which files exist.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function media( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = DevicesController::device( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		if ( Devices::KIND_PANEL !== $auth['device']['kind'] ) {
+			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		$id       = (int) $request['item'];
+		$manifest = Schedule::manifest( $auth['device'], (string) wp_date( 'Y-m-d' ) );
+		$plays    = in_array( $id, array_column( array_merge( $manifest['items'], $manifest['music'] ), 'id' ), true );
+		$item     = $plays ? ContentItems::find( $id ) : null;
+		$path     = null;
+		if ( null !== $item ) {
+			$attachment = (int) ( ContentItems::KIND_COUNTDOWN === $item['kind'] ? $item['card_image'] : $item['attachment_id'] );
+			$path       = PrivateMedia::file( $attachment, (string) $request['file'] );
+		}
+		if ( null === $path ) {
+			return new WP_Error( 'waitcast_no_media', __( 'This file is not available to this panel.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$type = wp_check_filetype( $path );
+		// The next token, when one is due, is offered by the manifest the player reads first.
+		return new FileResponse( $path, (string) $type['type'] );
 	}
 
 	/**

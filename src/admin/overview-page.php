@@ -12,6 +12,7 @@ namespace WaitCast\Admin;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
+use WaitCast\Content\PrivateMedia;
 use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
@@ -95,6 +96,7 @@ final class OverviewPage {
 	 */
 	public static function partials( int $now ): array {
 		$locations = self::locations( $now );
+		PrivateMedia::refresh( $now );
 		$attention = self::attention( $locations );
 		$steps     = count( array_filter( array_column( Documentation::steps(), 'done' ), static fn( bool $done ): bool => ! $done ) );
 		return array(
@@ -237,8 +239,9 @@ final class OverviewPage {
 
 	/**
 	 * What needs a look now: a location where people wait and no desk is
-	 * open, and the devices that report a warning. A line links to its
-	 * screen only when the user can open it.
+	 * open, the devices that report a warning, and panels-only files the
+	 * internet can reach (#255). A line links to its screen only when the
+	 * user can open it.
 	 *
 	 * @param array<int, array<string, mixed>> $locations From {@see self::locations()}.
 	 * @phpstan-param list<LocationView> $locations
@@ -275,6 +278,12 @@ final class OverviewPage {
 					) : '',
 				);
 			}
+		}
+		if ( PrivateMedia::EXPOSED === PrivateMedia::state() && PrivateMedia::canManage() ) {
+			$lines[] = array(
+				'text' => __( 'Panels-only files can be opened from the internet: this web server ignores their folder\'s deny rule. See the documentation for the rule to add.', 'waitcast' ),
+				'url'  => '',
+			);
 		}
 		return $lines;
 	}
