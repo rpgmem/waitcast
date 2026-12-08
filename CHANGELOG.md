@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Calls are heard over the music** (#268). Music plays at 80% and the call chime and the emergency tones at full scale; they had played at 35% and 50% under music at full volume.
+
 ### Fixed
 
 - **A panel follows the site's clock, not the computer's** (#266). Every device answer carries the site's time; the panel's item windows, clock and countdowns read it, and keep it for a restart offline. Devices warns when a panel's computer clock is more than two minutes off.

@@ -24,6 +24,7 @@ const {
 	MUSIC_HOLD,
 	PREPARE_AHEAD,
 	MUSIC_FADE_STEP,
+	MUSIC_VOLUME,
 	fadeFor,
 	MANIFEST_KEY,
 	typeFits,
@@ -1392,14 +1393,15 @@ describe( 'the music', () => {
 		first.emit( 'ended' );
 		expect( content.state().track.id ).toBe( 5 );
 		await vi.advanceTimersByTimeAsync( 1750 );
-		expect( next.volume ).toBeCloseTo( Math.SQRT1_2, 1 );
-		expect( first.volume ).toBeCloseTo( Math.SQRT1_2, 1 );
+		expect( next.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
+		expect( first.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
 		await vi.advanceTimersByTimeAsync( 1750 + MUSIC_FADE_STEP );
 		expect( content.state().fading ).toBe( false );
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( first.loads ).toBe( 1, 'The old track\'s buffer is let go at once.' );
-		expect( next.volume ).toBe( 1 );
+		expect( next.volume ).toBe( MUSIC_VOLUME );
+		expect( MUSIC_VOLUME ).toBe( 0.8, 'Music stays under the chime and the alert tones (#268).' );
 		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( firstUrl );
 		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
 
@@ -1430,7 +1432,7 @@ describe( 'the music', () => {
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( next.paused ).toBe( true );
-		expect( next.volume ).toBe( 1 );
+		expect( next.volume ).toBe( MUSIC_VOLUME );
 		content.release();
 		expect( next.paused ).toBe( false );
 		expect( first.paused ).toBe( true );

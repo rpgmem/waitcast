@@ -17,7 +17,9 @@
 ( function ( root ) {
 	'use strict';
 
-	var PEAK = 0.5;
+	// Full scale, over music at 80% (#268); a pattern's notes never overlap,
+	// so one note at 1 never clips.
+	var PEAK = 1;
 	var TAIL = 0.15;
 	var FALLBACK = 'red';
 
@@ -165,6 +167,7 @@
 
 	var api = {
 		PATTERNS: PATTERNS,
+		PEAK: PEAK,
 		known: known,
 		notes: notes,
 		duration: duration,

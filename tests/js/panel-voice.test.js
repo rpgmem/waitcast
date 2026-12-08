@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
+const { createVoice, phrase, repeats, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -32,8 +32,9 @@ function audioContext( state ) {
 			};
 			return oscillator;
 		},
+		peaks: [],
 		createGain: () => ( {
-			gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+			gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: ( value ) => ctx.peaks.push( value ) },
 			connect: () => {},
 		} ),
 	};
@@ -97,6 +98,10 @@ describe( 'the voice (#30)', () => {
 		const done = voice.announce( CALL );
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( ctx.tones ).toEqual( [ 880, 659.25 ] );
+		// Near full scale, over music at 80%, and the two overlapping notes never sum past 1 (#268).
+		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK, CHIME_PEAK ] );
+		expect( CHIME_PEAK ).toBeGreaterThanOrEqual( 0.9 );
+		expect( CHIME_PEAK * ( 1 + Math.pow( 0.0001 / CHIME_PEAK, 0.3 / 0.78 ) ) ).toBeLessThanOrEqual( 1 );
 		expect( site.speak ).not.toHaveBeenCalled();
 
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );

@@ -33,8 +33,9 @@ function audioContext( state ) {
 			};
 			return oscillator;
 		},
+		peaks: [],
 		createGain: () => ( {
-			gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} },
+			gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: ( value ) => ctx.peaks.push( value ) },
 			connect: () => {},
 		} ),
 	};
@@ -75,6 +76,19 @@ describe( 'the alert tones (#253)', () => {
 		// Temporal-3: three 0.5 s tones 1 s apart, then a pause.
 		LEVELS.forEach( ( level ) => {
 			expect( rhythm( level ).slice( 0, 2 ) ).not.toEqual( [ 100, 100 ] );
+		} );
+	} );
+
+	it( 'plays at full scale, with no two notes of a level sounding at once (#268)', () => {
+		expect( tones.PEAK ).toBe( 1 );
+		LEVELS.forEach( ( level ) => {
+			const ctx = audioContext();
+			tones.play( ctx, level );
+			expect( Math.max( ...ctx.peaks ) ).toBe( 1 );
+			const list = tones.notes( level );
+			list.slice( 1 ).forEach( ( note, i ) => {
+				expect( note.at + 1e-9 ).toBeGreaterThanOrEqual( list[ i ].at + list[ i ].length, `${ level }: a note starts before the last one ends, and the sum would clip.` );
+			} );
 		} );
 	} );
 
