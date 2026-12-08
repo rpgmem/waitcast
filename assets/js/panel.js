@@ -293,7 +293,9 @@
 			}
 			layout = id;
 			regions = {};
-			rootEl.replaceChildren( template.content.cloneNode( true ) );
+			// Imported, never cloned: a clone stays in the template's inert
+			// document, where an image does not load (#256).
+			rootEl.replaceChildren( doc.importNode( template.content, true ) );
 			rootEl.querySelectorAll( '[data-waitcast-panel]' ).forEach( function ( el ) {
 				var name = el.getAttribute( 'data-waitcast-panel' );
 				// A region nested in another (more, inside next) is filled
