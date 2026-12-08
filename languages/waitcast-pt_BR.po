@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 01:23+0000\n"
+"POT-Creation-Date: 2026-12-08 01:28+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -4182,8 +4182,8 @@ msgid "Beside the clock, a panel shows the weather of its location: an icon for 
 msgstr "Ao lado do relógio, o painel mostra o clima do seu local: um ícone das condições, a temperatura e a máxima e a mínima de hoje, em graus Celsius. O layout A põe o logotipo numa linha própria e o clima com o relógio na seguinte. O clima precisa das coordenadas do local (Locais → Geral → Clima); \"O clima, onde o local tem coordenadas\" em Configurar o desliga num painel, e Manter o clima por, em WaitCast → Painéis, diz com que frequência o site pede uma nova previsão."
 
 #: templates/docs/devices.php:40
-msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit. The signs step aside during a call, a message and an emergency, and carry no number or name."
-msgstr "À direita do relógio, o painel mostra sinais pequenos e discretos da própria situação, para quem cuida dele, e nada quando está tudo bem: um wi-fi fraco, alternando com um wi-fi vazio com um x, desde a primeira vez que não consegue falar com o site até a próxima resposta (depois de algumas falhas seguidas, o aviso \"Sem conexão\" cobre a tela, como antes); uma seta de download num anel que enche enquanto a mídia baixa, que some quando tudo estiver guardado; e um cilindro de armazenamento com um ponto de exclamação enquanto um arquivo não couber no limite de armazenamento. Os sinais saem de cena durante uma chamada, uma mensagem e uma emergência, e não trazem número nem nome."
+msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
+msgstr "À direita do relógio, o painel mostra sinais pequenos e discretos da própria situação, para quem cuida dele, e nada quando está tudo bem: um wi-fi fraco, alternando com um wi-fi vazio com um x, desde a primeira vez que não consegue falar com o site até a próxima resposta (depois de algumas falhas seguidas, o aviso \"Sem conexão\" cobre a tela, como antes); uma seta de download num anel que enche enquanto a mídia baixa, que some quando tudo estiver guardado; e um cilindro de armazenamento com um ponto de exclamação enquanto um arquivo não couber no limite de armazenamento, mostrado só depois que os downloads terminam, para que os dois nunca apareçam juntos. Os sinais saem de cena durante uma chamada, uma mensagem e uma emergência, e não trazem número nem nome."
 
 #: templates/docs/devices.php:41
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
@@ -4738,6 +4738,7 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
 
 #~ msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
 #~ msgstr "A lista mostra o estado de cada aparelho e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido em Aparelhos e emissão."
