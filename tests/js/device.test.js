@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, HEALTH_EVERY } = require( '../../assets/js/device.js' );
+const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, HEALTH_EVERY } = require( '../../assets/js/device.js' );
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -54,7 +54,14 @@ function fakeFetch( answers ) {
 		return Promise.resolve( {
 			ok: answer.status >= 200 && answer.status < 300,
 			status: answer.status,
-			headers: { get: ( name ) => ( 'X-WaitCast-Device-Next' === name ? answer.next || null : null ) },
+			headers: {
+				get: ( name ) => {
+					if ( 'X-WaitCast-Device-Next' === name ) {
+						return answer.next || null;
+					}
+					return 'X-WaitCast-Time' === name && undefined !== answer.time ? String( answer.time ) : null;
+				},
+			},
 			json: () => ( undefined === answer.body ? Promise.reject( new Error( 'no body' ) ) : Promise.resolve( answer.body ) ),
 		} );
 	} );
@@ -314,6 +321,71 @@ describe( 'the device page', () => {
 		page.report( 'not a function' );
 		await page.health();
 		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { version: '0.1.0', fullscreen: false, cache_bytes: 300, pending_items: 2 } );
+	} );
+
+	it( 'follows the site’s clock from the answer with the shortest round trip, and reports how far off it is (#266)', async () => {
+		vi.useFakeTimers();
+		const start = Date.UTC( 2026, 11, 8, 12, 0, 0 );
+		vi.setSystemTime( start );
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		expect( TIME_HEADER ).toBe( 'X-WaitCast-Time' );
+		let slow = null;
+		const fetch = vi.fn( () => {
+			const answer = ( headers ) => ( { ok: true, status: 200, headers: { get: ( name ) => headers[ name ] || null }, json: () => Promise.resolve( {} ) } );
+			if ( 1 === fetch.mock.calls.length ) {
+				// The site's clock is 5 minutes ahead, read on a quick answer.
+				return Promise.resolve( answer( { 'X-WaitCast-Time': String( Date.now() + 300000 ) } ) );
+			}
+			if ( 2 === fetch.mock.calls.length ) {
+				// A slow answer that says otherwise loses to the quick one.
+				return new Promise( ( resolve ) => {
+					slow = () => resolve( answer( { 'X-WaitCast-Time': String( Date.now() + 900000 ) } ) );
+				} );
+			}
+			return Promise.resolve( answer( {} ) );
+		} );
+		const page = device( fetch );
+		expect( page.now() ).toBe( start );
+
+		await page.request( 'panel' );
+		expect( page.now() ).toBe( start + 300000 );
+		expect( localStorage.getItem( OFFSET_KEY ) ).toBe( '300000' );
+
+		const pending = page.request( 'panel' );
+		await vi.advanceTimersByTimeAsync( 4000 );
+		slow();
+		await pending;
+		expect( page.now() - Date.now() ).toBe( 300000 );
+
+		// An answer without the header leaves the offset as it was.
+		await page.request( 'panel' );
+		expect( page.now() - Date.now() ).toBe( 300000 );
+
+		await page.health();
+		expect( JSON.parse( fetch.mock.calls[ 3 ][ 1 ].body ).clock_offset ).toBe( 300 );
+	} );
+
+	it( 'keeps the offset for a restart without a connection, and ignores one it cannot read (#266)', async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( Date.UTC( 2026, 11, 8, 12, 0, 0 ) );
+		localStorage.setItem( OFFSET_KEY, '-120000' );
+		expect( device( fakeFetch( [] ) ).now() - Date.now() ).toBe( -120000 );
+
+		localStorage.setItem( OFFSET_KEY, 'soon' );
+		const page = device( fakeFetch( [] ) );
+		expect( page.now() ).toBe( Date.now() );
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [ () => ( { status: 200, body: {}, time: Date.now() + 1000 * 60 * 60 * 24 } ) ] );
+		const later = device( fetch );
+		await later.request( 'panel' );
+		expect( later.now() - Date.now() ).toBe( 1000 * 60 * 60 * 24 );
+		// A round trip longer than the limit says nothing about the clock.
+		const late = vi.fn( () => new Promise( ( resolve ) => setTimeout( () => resolve( { ok: true, status: 200, headers: { get: () => String( Date.now() ) }, json: () => Promise.resolve( {} ) } ), 11000 ) ) );
+		const slow = device( late );
+		const asked = slow.request( 'panel' );
+		await vi.advanceTimersByTimeAsync( 11000 );
+		await asked;
+		expect( slow.now() - Date.now() ).toBe( 1000 * 60 * 60 * 24 );
 	} );
 
 	it( 'keeps the screen on and asks Site PWA for fullscreen on the first tap', async () => {

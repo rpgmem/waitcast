@@ -10,6 +10,12 @@
  *
  * The app of each kind listens for `waitcast:device` on `document`, and
  * reaches the routes through `window.WaitCast.device.request()`.
+ *
+ * Every device route answers with the site's time in X-WaitCast-Time, in
+ * milliseconds (#266). The offset between that and this computer's clock is
+ * taken from the answer with the shortest round trip of the last few, kept
+ * for a restart without a connection, and read through `now()`, so an app
+ * follows the site's time even when the computer's clock is wrong.
  */
 ( function ( root ) {
 	'use strict';
@@ -17,6 +23,10 @@
 	var TOKEN_KEY = 'waitcast-device-token';
 	var HEADER = 'X-WaitCast-Device';
 	var NEXT_HEADER = 'X-WaitCast-Device-Next';
+	var TIME_HEADER = 'X-WaitCast-Time';
+	var OFFSET_KEY = 'waitcast-clock-offset';
+	var CLOCK_SAMPLES = 5;
+	var CLOCK_MAX_TRIP = 10 * 1000;
 	var HEALTH_EVERY = 5 * 60 * 1000;
 	var RETRY_AFTER = 10 * 1000;
 
@@ -105,6 +115,8 @@
 		var healthTimer = null;
 		var bound = false;
 		var reporters = [];
+		var samples = [];
+		var offset = storedOffset();
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-part="' + name + '"]' );
@@ -139,6 +151,60 @@
 			}
 		}
 
+		/**
+		 * The offset a previous load measured, or null.
+		 *
+		 * @return {number|null} Milliseconds the site is ahead of this clock.
+		 */
+		function storedOffset() {
+			try {
+				var kept = win.localStorage.getItem( OFFSET_KEY );
+				var value = null === kept ? NaN : Number( kept );
+				return isFinite( value ) ? value : null;
+			} catch {
+				return null;
+			}
+		}
+
+		/**
+		 * Learn the offset from an answer that carries the site's time: the
+		 * site read its clock somewhere inside the round trip, so the middle
+		 * of the shortest trip is the closest guess.
+		 *
+		 * @param {number}   sent     When the request left, on this clock.
+		 * @param {Headers}  headers  The answer's headers.
+		 */
+		function measure( sent, headers ) {
+			var site = Number( headers && headers.get ? headers.get( TIME_HEADER ) : NaN );
+			var trip = Date.now() - sent;
+			if ( ! ( site > 0 ) || trip < 0 || trip > CLOCK_MAX_TRIP ) {
+				return;
+			}
+			samples.push( { offset: site - ( sent + trip / 2 ), trip: trip } );
+			if ( samples.length > CLOCK_SAMPLES ) {
+				samples.shift();
+			}
+			var best = samples.reduce( function ( a, b ) {
+				return b.trip < a.trip ? b : a;
+			} );
+			offset = Math.round( best.offset );
+			try {
+				win.localStorage.setItem( OFFSET_KEY, String( offset ) );
+			} catch {
+				// A browser that keeps nothing measures again on each load.
+			}
+		}
+
+		/**
+		 * The time on the site's clock, in milliseconds since the epoch: this
+		 * computer's clock until an answer told the offset.
+		 *
+		 * @return {number} Milliseconds.
+		 */
+		function now() {
+			return Date.now() + ( offset || 0 );
+		}
+
 		function error( message ) {
 			var el = part( 'error' );
 			if ( el ) {
@@ -163,6 +229,7 @@
 			if ( opts.body !== undefined ) {
 				headers[ 'Content-Type' ] = 'application/json';
 			}
+			var sent = Date.now();
 			return env.fetch( config.rest + path, {
 				method: opts.method || 'GET',
 				headers: headers,
@@ -170,6 +237,7 @@
 				credentials: 'omit',
 				cache: 'no-store',
 			} ).then( function ( response ) {
+				measure( sent, response.headers );
 				var next = response.headers.get( NEXT_HEADER );
 				if ( next && current ) {
 					keep( next );
@@ -234,6 +302,9 @@
 				};
 				if ( undefined !== speaks ) {
 					body.voice = speaks;
+				}
+				if ( null !== offset ) {
+					body.clock_offset = Math.round( offset / 1000 );
 				}
 				reporters.forEach( function ( reporter ) {
 					try {
@@ -411,6 +482,7 @@
 			boot: boot,
 			pair: pair,
 			request: request,
+			now: now,
 			health: health,
 			report: report,
 			device: function () {
@@ -426,6 +498,8 @@
 		keyboard: keyboard,
 		rowsOf: rowsOf,
 		TOKEN_KEY: TOKEN_KEY,
+		OFFSET_KEY: OFFSET_KEY,
+		TIME_HEADER: TIME_HEADER,
 		HEALTH_EVERY: HEALTH_EVERY,
 	};
 

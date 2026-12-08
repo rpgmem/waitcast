@@ -29,7 +29,8 @@ use WaitCast\Settings;
  * the limit (#238), the items set aside because what the site sent did not
  * match them (#243), the screen items that stopped before reaching the
  * screen and are skipped, with the step the last one waited on (#256), and
- * how often it failed to reach the site in the last hour. No address and no user agent.
+ * how often it failed to reach the site in the last hour, and how far its
+ * clock is from the site's, in seconds (#266). No address and no user agent.
  *
  * Two fields are the server's, never the device's: `pending_since`, when
  * the items still to download first appeared, and `failed_at`, the device's
@@ -37,7 +38,7 @@ use WaitCast\Settings;
  * passed since, so a device's wrong clock never shows.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, pending_since: int|null, failed_at: int|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null}
  */
 final class DeviceHealth {
 
@@ -50,6 +51,14 @@ final class DeviceHealth {
 	public const WARN_UNSTABLE       = 'unstable';
 	public const WARN_MEDIA_MISMATCH = 'media_mismatch';
 	public const WARN_CONTENT_STUCK  = 'content_stuck';
+	public const WARN_CLOCK_OFF      = 'clock_off';
+
+	/**
+	 * How far a panel's clock may be from the site's, in seconds, before the
+	 * Devices screen says so (#266). The panel follows the site's time either
+	 * way; a clock this far off is worth fixing on the computer.
+	 */
+	public const CLOCK_TOLERANCE = 2 * MINUTE_IN_SECONDS;
 
 	/**
 	 * The steps a screen item can stop at on a panel (#256), as the player
@@ -134,6 +143,7 @@ final class DeviceHealth {
 			'stalled_items'  => self::count( $input['stalled_items'] ?? null ),
 			'stall_step'     => in_array( $input['stall_step'] ?? null, self::STALL_STEPS, true ) ? $input['stall_step'] : null,
 			'failures'       => self::count( $input['failures'] ?? null ),
+			'clock_offset'   => is_int( $input['clock_offset'] ?? null ) ? $input['clock_offset'] : null,
 			'pending_since'  => self::count( $input['pending_since'] ?? null ),
 			'failed_at'      => self::count( $input['failed_at'] ?? null ),
 		);
@@ -178,6 +188,9 @@ final class DeviceHealth {
 				}
 				if ( ( $health['stalled_items'] ?? 0 ) > 0 ) {
 					$warnings[] = self::WARN_CONTENT_STUCK;
+				}
+				if ( null !== $health['clock_offset'] && abs( $health['clock_offset'] ) > self::CLOCK_TOLERANCE ) {
+					$warnings[] = self::WARN_CLOCK_OFF;
 				}
 			}
 			if ( self::unstable( $health, $now ) ) {
