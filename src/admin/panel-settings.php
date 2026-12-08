@@ -84,7 +84,7 @@ final class PanelSettings {
 		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'names' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
 		}
-		foreach ( array( 'next_count', 'repeat' ) as $key ) {
+		foreach ( array( 'next_count', 'repeat', 'highlight' ) as $key ) {
 			$input[ $key ] = LocationsPage::text( $post[ $key ] ?? '' );
 		}
 		foreach ( self::SWITCHES as $key ) {
@@ -101,7 +101,7 @@ final class PanelSettings {
 	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param array<string, mixed> $old    What a refused form posted.
-	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>}
+	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>}
 	 */
 	public static function values( array $device, array $old ): array {
 		$values = Config::of( $device );
@@ -112,6 +112,7 @@ final class PanelSettings {
 			'background'   => $values['background'],
 			'next_count'   => (string) $values['next_count'],
 			'repeat'       => (string) $values['repeat'],
+			'highlight'    => (string) $values['highlight'],
 			'names'        => $values['names'],
 			'logo'         => $values['logo'],
 			'clock'        => $values['clock'],
@@ -129,7 +130,7 @@ final class PanelSettings {
 			return $shown;
 		}
 		$posted = self::input( $old );
-		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'next_count', 'repeat', 'names' ) as $key ) {
+		foreach ( array( 'layout', 'orientation', 'accent', 'background', 'next_count', 'repeat', 'highlight', 'names' ) as $key ) {
 			$shown[ $key ] = (string) $posted[ $key ];
 		}
 		foreach ( self::SWITCHES as $key ) {
@@ -187,6 +188,8 @@ final class PanelSettings {
 			'next_count'  => sprintf( __( 'Use a whole number from 0 to %d.', 'waitcast' ), Config::NEXT_MAX ),
 			/* translators: %d: the most times a call is repeated. */
 			'repeat'      => sprintf( __( 'Use a whole number from 0 to %d.', 'waitcast' ), Config::REPEAT_MAX ),
+			/* translators: 1: the fewest seconds, 2: the most seconds. */
+			'highlight'   => sprintf( __( 'Use a whole number of seconds from %1$d to %2$d.', 'waitcast' ), Config::HIGHLIGHT_MIN, Config::HIGHLIGHT_MAX ),
 			'queues'      => __( 'Tick only queues of this panel\'s location.', 'waitcast' ),
 			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed' => __( 'Choose one of the options.', 'waitcast' ),
 			default       => $error->get_error_message(),

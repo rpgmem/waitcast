@@ -804,6 +804,38 @@
 	opacity: 0.85;
 }
 
+/*
+ * Between calls the block rests (#239): a dark outline with a discreet
+ * "Wait for your call", since a still block of solid colour is what marks a
+ * screen. The call itself moves to the previous ticket's place.
+ */
+
+.wc-panel-call.is-resting {
+	border-color: color-mix(in srgb, var(--wc-p-bg-ink) 18%, transparent);
+	color: color-mix(in srgb, var(--wc-p-bg-ink) 70%, transparent);
+}
+
+.wc-panel-call.is-resting svg {
+	color: inherit;
+	opacity: 0.6;
+}
+
+.wc-panel-call.is-resting .wc-panel-idle-title {
+	font-size: calc(var(--wc-p-unit) * 3.5);
+	font-weight: 700;
+}
+
+/* What stays on screen all day is dimmed slightly (#239). */
+
+.wc-panel-logo,
+.wc-panel .wc-panel-label {
+	opacity: 0.8;
+}
+
+.wc-panel-call:not(.is-idle) .wc-panel-label {
+	opacity: 1;
+}
+
 /* The previous ticket: muted, with a check. */
 
 .wc-panel-previous {
@@ -821,6 +853,12 @@
 	font-family: var(--wc-font-display);
 	font-size: calc(var(--wc-p-unit) * 3.5);
 	font-weight: 700;
+}
+
+/* At rest the call is read here, so it is not muted (#239). */
+
+.wc-panel.is-resting .wc-panel-previous {
+	opacity: 1;
 }
 
 .wc-panel-previous .wc-panel-counter {
@@ -851,7 +889,7 @@
 	display: flex;
 	flex-direction: column;
 	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 1.2);
-	border: 2px dashed currentcolor;
+	border: 2px dashed color-mix(in srgb, currentcolor 70%, transparent);
 	border-radius: calc(var(--wc-p-unit) * 1);
 }
 

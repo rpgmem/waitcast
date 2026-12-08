@@ -51,7 +51,12 @@
  * configuration's `dark_closed` the location's closed phase blacks the
  * screen out when the content player (`waitcast:playing`) has nothing on the
  * stage, with a dim clock that moves every DARK_MOVE ({@link darkSpot}); a
- * call, a message or an emergency lights the panel again.
+ * call, a message or an emergency lights the panel again. A call's solid
+ * block lights only around the call: the configuration's `highlight`
+ * seconds ({@link highlightFor}) after it, counted again from the end of
+ * the voice (`waitcast:speaking` false), the block rests, a dark outline
+ * reading "Wait for your call", and the call moves to the previous ticket's
+ * place as the last call, so whoever looked away still finds it there.
  */
 ( function ( root ) {
 	'use strict';
@@ -67,6 +72,24 @@
 	var ORBIT_PERIOD_X = 80;
 	var ORBIT_PERIOD_Y = 76;
 	var DARK_MOVE = 3 * 60 * 1000;
+	var HIGHLIGHT_MIN = 10;
+	var HIGHLIGHT_MAX = 120;
+	var HIGHLIGHT_DEFAULT = 20;
+
+	/**
+	 * How long a call stays highlighted (#239), from the configuration's
+	 * `highlight` seconds, held to the range the setting allows.
+	 *
+	 * @param {Object} options The configuration.
+	 * @return {number} Milliseconds.
+	 */
+	function highlightFor( options ) {
+		var seconds = Number( options && options.highlight );
+		if ( ! isFinite( seconds ) || seconds <= 0 ) {
+			seconds = HIGHLIGHT_DEFAULT;
+		}
+		return Math.min( HIGHLIGHT_MAX, Math.max( HIGHLIGHT_MIN, Math.round( seconds ) ) ) * 1000;
+	}
 
 	/**
 	 * A triangle wave over `-reach..reach`, one step a tick.
@@ -224,8 +247,10 @@
 		var playing = false;
 		var dark = false;
 		var darkFormat = null;
+		var resting = false;
+		var speaking = false;
 		var running = false;
-		var timers = { poll: null, clock: null, hold: null, message: null, emergency: null };
+		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null };
 		var messageId = '';
 		var emergencyId = '';
 		var drawn = false;
@@ -325,10 +350,11 @@
 
 		/**
 		 * Move the layout to the orbit's step of now (#239), unless a call
-		 * is highlighted, which keeps it where people are reading it.
+		 * is highlighted (held, or lit before it rests), which keeps it where
+		 * people are reading it.
 		 */
 		function step() {
-			if ( rootEl.classList.contains( 'is-calling' ) ) {
+			if ( rootEl.classList.contains( 'is-calling' ) || ( board && board.current && ! resting ) ) {
 				return;
 			}
 			var at = orbit( Math.floor( Date.now() / ORBIT_EVERY ) );
@@ -456,7 +482,7 @@
 		 * @param {Object} options The configuration.
 		 */
 		function style( options ) {
-			var kept = [ 'is-calling', 'is-offline', 'has-message', 'has-emergency' ].filter( function ( name ) {
+			var kept = [ 'is-calling', 'is-resting', 'is-offline', 'has-message', 'has-emergency' ].filter( function ( name ) {
 				return rootEl.classList.contains( name );
 			} );
 			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout,
@@ -563,6 +589,74 @@
 		}
 
 		/**
+		 * Fill the call and the previous ticket from the board. While the
+		 * call rests (#239) the block reads "Wait for your call" and the
+		 * call takes the previous ticket's place as the last call.
+		 */
+		function drawCall() {
+			var data = board || {};
+			var current = data.current || null;
+			var rests = resting && !! current;
+			var queued = ( data.waiting || {} ).total;
+			// Outside the hours (#184) an empty queue reads "Service closed";
+			// a board without `issuing` is open, as before.
+			var closed = ! queued && false === data.issuing;
+			fill( 'call', rests ? { resting: 1 } : Object.assign( callValues( current ), {
+				queued: queued,
+				// 1 or 0: `present()` counts false as a value.
+				closed: closed ? 1 : 0,
+				open: ! queued && ! closed ? 1 : 0,
+				opens: closed ? data.opens || '' : '',
+			} ) );
+			if ( regions.call ) {
+				regions.call.el.classList.toggle( 'is-idle', ! current || rests );
+				regions.call.el.classList.toggle( 'is-resting', rests );
+			}
+			var last = rests ? current : data.previous;
+			fill( 'previous', Object.assign( callValues( last ), { last: rests ? 1 : 0 } ), !! last );
+			rootEl.classList.toggle( 'is-resting', rests );
+		}
+
+		/**
+		 * Light the call block for the highlight time, counted from now, or
+		 * clear it when there is no call (#239). While the voice speaks the
+		 * time does not run; it starts again when the voice ends.
+		 *
+		 * @param {?Object} current The call.
+		 */
+		function light( current ) {
+			clear( 'rest' );
+			var was = resting;
+			resting = false;
+			if ( current && ! speaking ) {
+				timers.rest = win.setTimeout( function () {
+					timers.rest = null;
+					resting = true;
+					drawCall();
+					step();
+				}, highlightFor( ( board && board.config ) || {} ) );
+			}
+			if ( was && regions.call ) {
+				drawCall();
+			}
+		}
+
+		/**
+		 * The voice's state (#239): the highlight time waits while it
+		 * speaks and counts again from its end.
+		 *
+		 * @param {boolean} value Whether the voice speaks.
+		 */
+		function setSpeaking( value ) {
+			speaking = true === value;
+			if ( speaking ) {
+				clear( 'rest' );
+			} else if ( board && board.current && ! resting ) {
+				light( board.current );
+			}
+		}
+
+		/**
 		 * Mark a new call for CALL_HOLD. The first board after a load is not
 		 * a new call: it was announced before the reload.
 		 *
@@ -576,6 +670,9 @@
 				return;
 			}
 			lastKey = key;
+			// After a load the call shows for a highlight time too, but it
+			// was announced before the reload (#239).
+			light( current );
 			if ( first || ! current ) {
 				return;
 			}
@@ -688,21 +785,7 @@
 			style( options );
 			stage( options );
 			fill( 'content', { location: data.location } );
-			var queued = ( data.waiting || {} ).total;
-			// Outside the hours (#184) an empty queue reads "Service closed";
-			// a board without `issuing` is open, as before.
-			var closed = ! queued && false === data.issuing;
-			fill( 'call', Object.assign( callValues( data.current ), {
-				queued: queued,
-				// 1 or 0: `present()` counts false as a value.
-				closed: closed ? 1 : 0,
-				open: ! queued && ! closed ? 1 : 0,
-				opens: closed ? data.opens || '' : '',
-			} ) );
-			if ( regions.call ) {
-				regions.call.el.classList.toggle( 'is-idle', ! data.current );
-			}
-			fill( 'previous', callValues( data.previous ), !! data.previous );
+			drawCall();
 			weather( data.weather || null, false !== options.weather );
 			fillNext( data );
 			message( data.message || null );
@@ -813,9 +896,10 @@
 			draw: draw,
 			media: setMedia,
 			playing: setPlaying,
+			speaking: setSpeaking,
 			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark };
+				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark, resting: resting };
 			},
 		};
 	}
@@ -836,6 +920,10 @@
 		orbit: orbit,
 		orbitPixels: orbitPixels,
 		darkSpot: darkSpot,
+		HIGHLIGHT_MIN: HIGHLIGHT_MIN,
+		HIGHLIGHT_MAX: HIGHLIGHT_MAX,
+		HIGHLIGHT_DEFAULT: HIGHLIGHT_DEFAULT,
+		highlightFor: highlightFor,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
@@ -856,6 +944,7 @@
 		} );
 		panel.media( mediaState );
 		panel.playing( playingState );
+		panel.speaking( speakingState );
 		panel.start();
 	}
 	// Kept, so a panel made after the content player spoke has it (#238).
@@ -872,6 +961,14 @@
 		playingState = true === event.detail;
 		if ( panel ) {
 			panel.playing( playingState );
+		}
+	} );
+	// The voice's state, for the highlight time (#239).
+	var speakingState = false;
+	root.document.addEventListener( 'waitcast:speaking', function ( event ) {
+		speakingState = true === event.detail;
+		if ( panel ) {
+			panel.speaking( speakingState );
 		}
 	} );
 	root.document.addEventListener( 'waitcast:device', function ( event ) {

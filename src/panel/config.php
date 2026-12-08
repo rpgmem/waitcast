@@ -20,8 +20,8 @@ use WP_Error;
  * the clock show, which of the playing track's name, artist and album the
  * playlist names (#121), whether the position dots show on media
  * and on posts (#119), which queues of its location, and how many more times
- * a call is spoken (#30), and whether the screen goes dark while the
- * location is closed (#239).
+ * a call is spoken (#30), how long a call stays highlighted and whether
+ * the screen goes dark while the location is closed (#239).
  *
  * Stored as JSON in the device's `settings` column. Reading is lenient (a
  * value that no longer fits falls back to its default, so a panel always
@@ -30,7 +30,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>}
  */
 final class Config {
 
@@ -65,6 +65,14 @@ final class Config {
 	 */
 	public const REPEAT_MAX = 2;
 
+	/**
+	 * How many seconds a call stays highlighted before its block turns
+	 * neutral (#239): a static amber block is what marks a screen.
+	 */
+	public const HIGHLIGHT_MIN = 10;
+
+	public const HIGHLIGHT_MAX = 120;
+
 	public const ACCENT_DEFAULT = '#f5b942';
 
 	public const BACKGROUND_DEFAULT = '#0f1720';
@@ -88,6 +96,7 @@ final class Config {
 			'background'   => self::BACKGROUND_DEFAULT,
 			'next_count'   => 3,
 			'repeat'       => 0,
+			'highlight'    => 20,
 			'names'        => 'inherit',
 			'logo'         => true,
 			'clock'        => true,
@@ -134,6 +143,9 @@ final class Config {
 		}
 		if ( is_int( $stored['repeat'] ?? null ) ) {
 			$values['repeat'] = min( self::REPEAT_MAX, max( 0, $stored['repeat'] ) );
+		}
+		if ( is_int( $stored['highlight'] ?? null ) ) {
+			$values['highlight'] = min( self::HIGHLIGHT_MAX, max( self::HIGHLIGHT_MIN, $stored['highlight'] ) );
 		}
 		foreach ( self::SWITCHES as $key ) {
 			if ( is_bool( $stored[ $key ] ?? null ) ) {
@@ -190,6 +202,9 @@ final class Config {
 		if ( ! is_numeric( $values['repeat'] ) || (int) $values['repeat'] < 0 || (int) $values['repeat'] > self::REPEAT_MAX ) {
 			return self::invalid( 'repeat' );
 		}
+		if ( ! is_numeric( $values['highlight'] ) || (int) $values['highlight'] < self::HIGHLIGHT_MIN || (int) $values['highlight'] > self::HIGHLIGHT_MAX ) {
+			return self::invalid( 'highlight' );
+		}
 		foreach ( self::SWITCHES as $key ) {
 			if ( ! is_bool( $values[ $key ] ) ) {
 				return self::invalid( $key );
@@ -213,6 +228,7 @@ final class Config {
 			'background'   => $background,
 			'next_count'   => (int) $values['next_count'],
 			'repeat'       => (int) $values['repeat'],
+			'highlight'    => (int) $values['highlight'],
 			'names'        => (string) $values['names'],
 			'logo'         => $values['logo'],
 			'clock'        => $values['clock'],
