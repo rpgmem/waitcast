@@ -193,6 +193,9 @@ function setup( options ) {
 	const caches = false === opts.caches ? null : fakeCaches();
 	const env = win( caches );
 	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ), token: () => 'tok-1' };
+	if ( undefined !== opts.offset ) {
+		device.now = () => Date.now() + opts.offset;
+	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
 	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
@@ -1115,6 +1118,17 @@ describe( 'the sequence', () => {
 		expect( media.hidden ).toBe( true );
 	} );
 
+	it( 'reads an item\'s window on the site\'s clock, not the computer\'s (#266)', async () => {
+		// The computer reads 10:00 in São Paulo; the site says 11:00.
+		const items = [ entry( 1, 'image', { from: '11:00', to: '12:00' } ) ];
+		const windowed = setup( { offset: 3600 * 1000, request: () => answer( manifest( { items, music: [] } ) ) } );
+		await windowed.content.start();
+		await flush();
+		expect( windowed.media.hidden ).toBe( false );
+		windowed.content.stop();
+
+	} );
+
 	it( 'drops a file the cache lost since the list was made', async () => {
 		const { content, caches, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 6, 'image' ) ], music: [] } ) ) } );
 		await content.start();
@@ -1995,6 +2009,15 @@ describe( 'a countdown (#196)', () => {
 			expect( read( card ) ).toBe( '1hour | 01minute | 00seconds' );
 			await vi.advanceTimersByTimeAsync( 1000 );
 			expect( read( card ) ).toBe( '1hour | 00minutes | 59seconds' );
+			content.stop();
+		} );
+
+		it( 'counts down on the site\'s clock, not the computer\'s (#266)', async () => {
+			const target = now() + 3600 + 10;
+			const { content, media } = setup( { caches: false, offset: 3600 * 1000, request: () => answer( manifest( { items: [ countdown( target, 'dhms', '' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			expect( read( media ) ).toBe( '0hours | 00minutes | 10seconds' );
 			content.stop();
 		} );
 

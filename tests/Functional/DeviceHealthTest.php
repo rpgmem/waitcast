@@ -125,6 +125,7 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'stalled_items'  => null,
 				'stall_step'     => null,
 				'failures'       => null,
+				'clock_offset'   => null,
 				'pending_since'  => null,
 				'failed_at'      => null,
 			),
@@ -200,6 +201,21 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'rejected_items' => 0 ), self::NOW + 10 );
 		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 11 )['warnings'] );
+	}
+
+	public function test_a_panel_warns_when_its_clock_is_more_than_two_minutes_off(): void {
+		$device = $this->device();
+		$warns  = function ( mixed $offset ) use ( $device ): array {
+			DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'clock_offset' => $offset ), self::NOW );
+			return DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 1 )['warnings'];
+		};
+		self::assertSame( array(), $warns( DeviceHealth::CLOCK_TOLERANCE ) );
+		self::assertSame( array(), $warns( -DeviceHealth::CLOCK_TOLERANCE ) );
+		self::assertSame( array( DeviceHealth::WARN_CLOCK_OFF ), $warns( DeviceHealth::CLOCK_TOLERANCE + 1 ) );
+		self::assertSame( array( DeviceHealth::WARN_CLOCK_OFF ), $warns( -3 * DAY_IN_SECONDS ) );
+		self::assertSame( -3 * DAY_IN_SECONDS, DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 1 )['health']['clock_offset'] ?? null );
+		self::assertSame( array(), $warns( '900' ), 'Only a whole number counts.' );
+		self::assertSame( array(), $warns( null ) );
 	}
 
 	public function test_a_panel_warns_of_screen_items_that_do_not_show_until_they_do(): void {

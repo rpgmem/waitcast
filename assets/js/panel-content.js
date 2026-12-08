@@ -541,6 +541,16 @@
 		var videoEnds = 0;
 		var clockFormat = null;
 
+		/**
+		 * The time on the site's clock (#266): the device's measure of it, or
+		 * this computer's clock where the device has none.
+		 *
+		 * @return {number} Milliseconds since the epoch.
+		 */
+		function siteNow() {
+			return env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+		}
+
 		function clear( name ) {
 			if ( timers[ name ] ) {
 				win.clearTimeout( timers[ name ] );
@@ -565,7 +575,7 @@
 				}
 			}
 			var values = {};
-			clockFormat.formatToParts( new Date( Date.now() ) ).forEach( function ( part ) {
+			clockFormat.formatToParts( new Date( siteNow() ) ).forEach( function ( part ) {
 				values[ part.type ] = part.value;
 			} );
 			return {
@@ -1585,13 +1595,13 @@
 		}
 
 		/**
-		 * The seconds left to a countdown's moment, on the panel's clock.
+		 * The seconds left to a countdown's moment, on the site's clock.
 		 *
 		 * @param {Object} entry A countdown entry.
 		 * @return {number} Seconds, negative once it passed.
 		 */
 		function left( entry ) {
-			return Number( entry.countdown.target ) - Date.now() / 1000;
+			return Number( entry.countdown.target ) - siteNow() / 1000;
 		}
 
 		/**

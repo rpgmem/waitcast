@@ -248,6 +248,16 @@
 		var dark = false;
 		var darkFormat = null;
 		var resting = false;
+
+		/**
+		 * The time on the site's clock (#266): the device's measure of it, or
+		 * this computer's clock where the device has none.
+		 *
+		 * @return {number} Milliseconds since the epoch.
+		 */
+		function siteNow() {
+			return env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+		}
 		var speaking = false;
 		var running = false;
 		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null };
@@ -357,7 +367,7 @@
 			if ( rootEl.classList.contains( 'is-calling' ) || ( board && board.current && ! resting ) ) {
 				return;
 			}
-			var at = orbit( Math.floor( Date.now() / ORBIT_EVERY ) );
+			var at = orbit( Math.floor( siteNow() / ORBIT_EVERY ) );
 			var short = Math.min( win.innerWidth || 0, win.innerHeight || 0 );
 			rootEl.style.setProperty( '--wc-p-orbit-x', orbitPixels( at.x, short ) + 'px' );
 			rootEl.style.setProperty( '--wc-p-orbit-y', orbitPixels( at.y, short ) + 'px' );
@@ -385,7 +395,7 @@
 			}
 			var clock = el.querySelector( '[data-wc-dark="clock"]' );
 			if ( clock ) {
-				var now = new Date( Date.now() );
+				var now = new Date( siteNow() );
 				darkFormat = darkFormat || new Intl.DateTimeFormat( config.locale || undefined, {
 					timeZone: config.timezone || undefined,
 					hour: '2-digit',
@@ -393,7 +403,7 @@
 				} );
 				clock.textContent = darkFormat.format( now );
 				clock.setAttribute( 'datetime', now.toISOString() );
-				var spot = darkSpot( Math.floor( Date.now() / DARK_MOVE ) );
+				var spot = darkSpot( Math.floor( siteNow() / DARK_MOVE ) );
 				el.style.setProperty( '--wc-p-dark-x', spot.x + '%' );
 				el.style.setProperty( '--wc-p-dark-y', spot.y + '%' );
 			}
@@ -449,7 +459,7 @@
 			if ( ! el ) {
 				return;
 			}
-			var now = new Date( Date.now() );
+			var now = new Date( siteNow() );
 			if ( ! clockFormat ) {
 				try {
 					clockFormat = new Intl.DateTimeFormat( config.locale || undefined, {

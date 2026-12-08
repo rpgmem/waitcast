@@ -279,6 +279,14 @@ final class DevicesPage {
 			/* translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture". */
 			return '' === $where ? $text : sprintf( __( '%1$s (%2$s)', 'waitcast' ), $text, $where );
 		}
+		if ( DeviceHealth::WARN_CLOCK_OFF === $warning && is_int( $health['clock_offset'] ?? null ) ) {
+			$span = human_time_diff( 0, abs( $health['clock_offset'] ) );
+			return $health['clock_offset'] > 0
+				/* translators: %s: a length of time, such as "5 minutes". */
+				? sprintf( __( 'The computer\'s clock is %s behind the site: the panel follows the site, but correct the computer\'s date and time', 'waitcast' ), $span )
+				/* translators: %s: a length of time, such as "5 minutes". */
+				: sprintf( __( 'The computer\'s clock is %s ahead of the site: the panel follows the site, but correct the computer\'s date and time', 'waitcast' ), $span );
+		}
 		if ( DeviceHealth::WARN_UNSTABLE === $warning ) {
 			/* translators: 1: a number of failed requests, 2: a time of day. */
 			return sprintf( _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', max( 1, $count( 'failures' ) ), 'waitcast' ), max( 1, $count( 'failures' ) ), $time( 'failed_at' ) );

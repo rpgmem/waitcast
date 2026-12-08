@@ -814,6 +814,14 @@ describe( 'the panel', () => {
 		expect( device.calls ).toHaveLength( 2 );
 	} );
 
+	it( 'shows the site\'s time when the computer\'s clock is off (#266)', async () => {
+		device.now = () => Date.now() + 2 * 60 * 60 * 1000;
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).toMatch( /12:05/ );
+		expect( q( '[data-waitcast-panel="clock"]' ).getAttribute( 'datetime' ) ).toBe( '2026-12-06T15:05:00.000Z' );
+	} );
+
 	it( 'keeps the clock in the device timezone when the site one is unknown', async () => {
 		panel = createPanel( { window, config: Object.assign( {}, CONFIG, { timezone: 'Not/AZone' } ), device } );
 		device.answers.push( ok( board() ) );
