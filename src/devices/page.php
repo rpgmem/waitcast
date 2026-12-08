@@ -48,7 +48,23 @@ final class Page {
 	 * activation hook, and the stored revision falling behind is what flushes
 	 * them.
 	 */
-	public const REWRITE_REVISION = 2;
+	public const REWRITE_REVISION = 3;
+
+	/**
+	 * The query variable's value for the page's web app manifest.
+	 */
+	public const MANIFEST = 'manifest';
+
+	/**
+	 * The manifest's file name under the page's path.
+	 */
+	public const MANIFEST_FILE = 'manifest.webmanifest';
+
+	/**
+	 * The background and theme colour of the installed app: the brand
+	 * icon's ground, which the boot screen also uses.
+	 */
+	public const APP_COLOR = '#0f1720';
 
 	/**
 	 * The option holding the revision of the rules last flushed.
@@ -77,6 +93,7 @@ final class Page {
 	 */
 	public static function rules(): void {
 		add_rewrite_rule( '^' . self::PATH . '/?$', 'index.php?' . self::QUERY_VAR . '=1', 'top' );
+		add_rewrite_rule( '^' . self::PATH . '/' . preg_quote( self::MANIFEST_FILE, '/' ) . '$', 'index.php?' . self::QUERY_VAR . '=' . self::MANIFEST, 'top' );
 		if ( (int) get_option( self::REWRITE_OPTION, 0 ) !== self::REWRITE_REVISION ) {
 			flush_rewrite_rules( false );
 			update_option( self::REWRITE_OPTION, self::REWRITE_REVISION, true );
@@ -102,9 +119,67 @@ final class Page {
 	}
 
 	/**
-	 * Print the page and stop, when the request is for it.
+	 * The address of the page's web app manifest.
+	 */
+	public static function manifestUrl(): string {
+		return home_url( '/' . self::PATH . '/' . self::MANIFEST_FILE );
+	}
+
+	/**
+	 * The web app manifest that makes the page installable (#279).
+	 *
+	 * Chrome lets an app installed on a desktop play sound without a tap,
+	 * which a panel on a PC wired to a TV needs after every load. Site PWA's
+	 * app does not cover this page, whose address is outside its scope, so
+	 * the page is an app of its own, scoped to itself: it is linked from this
+	 * page only, and installing it adds nothing to the rest of the site.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function manifest(): array {
+		$icons = Plugin::url() . 'assets/img/brand/';
+		return array(
+			'id'               => self::url(),
+			'name'             => 'WaitCast',
+			'short_name'       => 'WaitCast',
+			'description'      => __( 'A WaitCast panel or issuer, paired to this site.', 'waitcast' ),
+			'lang'             => get_bloginfo( 'language' ),
+			'start_url'        => self::url(),
+			'scope'            => self::url(),
+			'display'          => 'fullscreen',
+			'background_color' => self::APP_COLOR,
+			'theme_color'      => self::APP_COLOR,
+			'icons'            => array(
+				array(
+					'src'   => $icons . 'icon-192.png',
+					'sizes' => '192x192',
+					'type'  => 'image/png',
+				),
+				array(
+					'src'   => $icons . 'icon-512.png',
+					'sizes' => '512x512',
+					'type'  => 'image/png',
+				),
+				array(
+					'src'   => $icons . 'icon.svg',
+					'sizes' => 'any',
+					'type'  => 'image/svg+xml',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Print the page, or its manifest, and stop, when the request is for it.
 	 */
 	public static function render(): void {
+		if ( self::manifestRequested() ) {
+			nocache_headers();
+			header( 'Content-Type: application/manifest+json; charset=utf-8' );
+			header( 'X-Robots-Tag: noindex, nofollow' );
+			echo (string) wp_json_encode( self::manifest(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON, encoded by wp_json_encode().
+			exit;
+		}
 		if ( ! self::requested() ) {
 			return;
 		}
@@ -121,6 +196,13 @@ final class Page {
 	 */
 	public static function requested(): bool {
 		return '1' === (string) get_query_var( self::QUERY_VAR );
+	}
+
+	/**
+	 * Whether the current request is for the page's manifest.
+	 */
+	public static function manifestRequested(): bool {
+		return self::MANIFEST === (string) get_query_var( self::QUERY_VAR );
 	}
 
 	/**

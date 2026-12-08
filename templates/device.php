@@ -10,6 +10,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Devices\Page;
 use WaitCast\Icons;
 use WaitCast\Panel\Layouts;
 
@@ -23,7 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 <meta charset="<?php echo esc_attr( get_bloginfo( 'charset' ) ); ?>">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#0f1720">
+<meta name="theme-color" content="<?php echo esc_attr( Page::APP_COLOR ); ?>">
+<link rel="manifest" href="<?php echo esc_url( Page::manifestUrl() ); ?>">
 <title><?php esc_html_e( 'WaitCast device', 'waitcast' ); ?></title>
 <?php
 // The queue alone, not wp_print_styles(), whose action other code hooks
