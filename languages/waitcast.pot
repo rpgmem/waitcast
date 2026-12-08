@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 01:51+0000\n"
+"POT-Creation-Date: 2026-12-08 01:57+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -863,31 +863,41 @@ msgstr ""
 msgid "Call tickets at your desk"
 msgstr ""
 
-#: src/console/shift.php:80
+#: src/console/shift.php:81
 msgid "This desk is not available."
 msgstr ""
 
-#: src/console/shift.php:83
+#: src/console/shift.php:84
 msgid "This desk belongs to a location you do not work at."
 msgstr ""
 
-#: src/console/shift.php:86
+#: src/console/shift.php:89
+msgid "This location is closed now."
+msgstr ""
+
+#. translators: %s: when the location opens again, such as "tomorrow at 07:00".
+#: src/console/shift.php:91
+#, php-format
+msgid "This location is closed now. It reopens %s."
+msgstr ""
+
+#: src/console/shift.php:95
 msgid "Another operator is at this desk today. Choose another one."
 msgstr ""
 
-#: src/console/shift.php:113
+#: src/console/shift.php:142
 msgid "Choose why you are pausing."
 msgstr ""
 
-#: src/console/shift.php:124
+#: src/console/shift.php:153
 msgid "You are already on a pause."
 msgstr ""
 
-#: src/console/shift.php:218
+#: src/console/shift.php:247
 msgid "Finish the current ticket first."
 msgstr ""
 
-#: src/console/shift.php:225
+#: src/console/shift.php:254
 msgid "Choose your desk first."
 msgstr ""
 
@@ -993,44 +1003,54 @@ msgstr ""
 msgid "In use"
 msgstr ""
 
+#: src/console/shortcode.php:150
+msgid "Closed now"
+msgstr ""
+
+#. translators: %s: when the location opens again, such as "tomorrow at 07:00".
+#: src/console/shortcode.php:152
+#, php-format
+msgid "Closed now · reopens %s"
+msgstr ""
+
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:151
+#: src/console/shortcode.php:154
 #, php-format
 msgid "Session until %s"
 msgstr ""
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:153
+#: src/console/shortcode.php:156
 #, php-format
 msgid "Ticket %s issued."
 msgstr ""
 
-#: src/console/shortcode.php:154
+#: src/console/shortcode.php:157
 msgid "The site did not answer. Check the connection and try again."
 msgstr ""
 
-#: src/console/shortcode.php:155
+#: src/console/shortcode.php:158
 msgid "Your session has ended. Sign in again to go on."
 msgstr ""
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:157
+#: src/console/shortcode.php:160
 #, php-format
 msgid "Ticket %s is waiting"
 msgstr ""
 
-#: src/console/shortcode.php:158
+#: src/console/shortcode.php:161
 msgid "Paused"
 msgstr ""
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:160
+#: src/console/shortcode.php:163
 #, php-format
 msgid "Since %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: a desk's name.
-#: src/console/shortcode.php:162
+#: src/console/shortcode.php:165
 #, php-format
 msgid "Left %s free"
 msgstr ""
@@ -1319,6 +1339,24 @@ msgstr ""
 msgid "This booking already has a ticket today."
 msgstr ""
 
+#. translators: %s: the time a location opens again today.
+#: src/model/opening-hours.php:141
+#, php-format
+msgid "at %s"
+msgstr ""
+
+#. translators: %s: the time a location opens again tomorrow.
+#: src/model/opening-hours.php:145
+#, php-format
+msgid "tomorrow at %s"
+msgstr ""
+
+#. translators: 1: a weekday's name, 2: the time a location opens again that day.
+#: src/model/opening-hours.php:148
+#, php-format
+msgid "%1$s at %2$s"
+msgstr ""
+
 #: src/model/queues.php:66
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr ""
@@ -1335,30 +1373,12 @@ msgstr ""
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr ""
 
-#. translators: %s: the time a location opens again today.
-#: src/panel/board.php:195
-#, php-format
-msgid "at %s"
-msgstr ""
-
-#. translators: %s: the time a location opens again tomorrow.
-#: src/panel/board.php:199
-#, php-format
-msgid "tomorrow at %s"
-msgstr ""
-
-#. translators: 1: a weekday's name, 2: the time a location opens again that day.
-#: src/panel/board.php:202
-#, php-format
-msgid "%1$s at %2$s"
-msgstr ""
-
-#: src/panel/board.php:255
+#: src/panel/board.php:234
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr ""
 
-#: src/panel/board.php:256
+#: src/panel/board.php:235
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
@@ -4016,30 +4036,34 @@ msgid "The operator chooses a desk, which is theirs until the end of the day or 
 msgstr ""
 
 #: templates/docs/console.php:30
-msgid "Pause takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile. The console then shows the reason and how long the pause has lasted, with Resume and End shift. Resume takes the desk back when it is still free, or offers the desks to choose from when someone took it. Choosing another desk or ending the shift also ends the pause, and one left open ends with the day. A ticket being served is finished, forwarded or marked absent before a pause."
+msgid "A desk cannot be chosen while its location is closed by its opening hours: the console shows it disabled, reading Closed now and when the location reopens. The hour before opening and the hour after the last issue stay open, so operators can sit down before the first ticket and finish the queue, and so does any time a ticket of the location is still waiting today. A location with no opening hours is never closed, and an operator already at a desk keeps it."
 msgstr ""
 
 #: templates/docs/console.php:31
-msgid "Under the queue, the console says the calling rule of the desk's queues (priority first, or one priority after every so many general tickets, or set per queue when they differ) and how many desks are open."
+msgid "Pause takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile. The console then shows the reason and how long the pause has lasted, with Resume and End shift. Resume takes the desk back when it is still free, or offers the desks to choose from when someone took it. Choosing another desk or ending the shift also ends the pause, and one left open ends with the day. A ticket being served is finished, forwarded or marked absent before a pause."
 msgstr ""
 
 #: templates/docs/console.php:32
-msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does. The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
+msgid "Under the queue, the console says the calling rule of the desk's queues (priority first, or one priority after every so many general tickets, or set per queue when they differ) and how many desks are open."
 msgstr ""
 
 #: templates/docs/console.php:33
-msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
+msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does. The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
 msgstr ""
 
 #: templates/docs/console.php:34
-msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and End shift signs out."
+msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
 msgstr ""
 
 #: templates/docs/console.php:35
-msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and End shift only releases the desk and offers the desks again."
+msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and End shift signs out."
 msgstr ""
 
 #: templates/docs/console.php:36
+msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and End shift only releases the desk and offers the desks again."
+msgstr ""
+
+#: templates/docs/console.php:37
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr ""
 

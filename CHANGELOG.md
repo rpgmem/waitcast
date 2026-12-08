@@ -12,6 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A call's block rests between calls** (#239). After "Seconds a call stays highlighted" (10–120, default 20), counted from the end of the voice, the amber block becomes a dark outline reading "Wait for your call", and the ticket with its desk stays readable as "Last call". Logo, labels and frames are slightly dimmed.
 - **A panel checks each download before storing it** (#243). A file whose type, or for a video or music whose size, does not match the site's list, such as a cut download or an error page, is never stored; after three tries it is set aside until it changes, and Devices warns that files do not match the site.
 
+- **An operator cannot sit at a desk of a closed location** (#245). Outside the hour around its opening hours, with no ticket of it waiting, the console shows its desks disabled, reading "Closed now · reopens …", and the site refuses them; an operator already at a desk keeps it.
+
 ### Changed
 
 - **Music changes tracks without a pause** (#234, #236). The panel reads the next track before the one playing ends and fades it in over its last seconds (a share of the track, 1–4 s); where the volume cannot be set (iOS) the change is still gapless.
