@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 01:51+0000\n"
+"POT-Creation-Date: 2026-12-08 01:57+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -861,31 +861,41 @@ msgstr "Controle WaitCast"
 msgid "Call tickets at your desk"
 msgstr "Chame senhas no seu guichê"
 
-#: src/console/shift.php:80
+#: src/console/shift.php:81
 msgid "This desk is not available."
 msgstr "Este guichê não está disponível."
 
-#: src/console/shift.php:83
+#: src/console/shift.php:84
 msgid "This desk belongs to a location you do not work at."
 msgstr "Este guichê pertence a um local em que você não atua."
 
-#: src/console/shift.php:86
+#: src/console/shift.php:89
+msgid "This location is closed now."
+msgstr "Este local está fechado agora."
+
+#. translators: %s: when the location opens again, such as "tomorrow at 07:00".
+#: src/console/shift.php:91
+#, php-format
+msgid "This location is closed now. It reopens %s."
+msgstr "Este local está fechado agora. Reabre %s."
+
+#: src/console/shift.php:95
 msgid "Another operator is at this desk today. Choose another one."
 msgstr "Outro operador está neste guichê hoje. Escolha outro."
 
-#: src/console/shift.php:113
+#: src/console/shift.php:142
 msgid "Choose why you are pausing."
 msgstr "Escolha o motivo da pausa."
 
-#: src/console/shift.php:124
+#: src/console/shift.php:153
 msgid "You are already on a pause."
 msgstr "Você já está em pausa."
 
-#: src/console/shift.php:218
+#: src/console/shift.php:247
 msgid "Finish the current ticket first."
 msgstr "Finalize a senha atual primeiro."
 
-#: src/console/shift.php:225
+#: src/console/shift.php:254
 msgid "Choose your desk first."
 msgstr "Escolha seu guichê primeiro."
 
@@ -991,44 +1001,54 @@ msgstr "Encaminhada"
 msgid "In use"
 msgstr "Em uso"
 
+#: src/console/shortcode.php:150
+msgid "Closed now"
+msgstr "Fechado agora"
+
+#. translators: %s: when the location opens again, such as "tomorrow at 07:00".
+#: src/console/shortcode.php:152
+#, php-format
+msgid "Closed now · reopens %s"
+msgstr "Fechado agora · reabre %s"
+
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:151
+#: src/console/shortcode.php:154
 #, php-format
 msgid "Session until %s"
 msgstr "Sessão até %s"
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:153
+#: src/console/shortcode.php:156
 #, php-format
 msgid "Ticket %s issued."
 msgstr "Senha %s emitida."
 
-#: src/console/shortcode.php:154
+#: src/console/shortcode.php:157
 msgid "The site did not answer. Check the connection and try again."
 msgstr "O site não respondeu. Verifique a conexão e tente de novo."
 
-#: src/console/shortcode.php:155
+#: src/console/shortcode.php:158
 msgid "Your session has ended. Sign in again to go on."
 msgstr "Sua sessão terminou. Entre de novo para continuar."
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:157
+#: src/console/shortcode.php:160
 #, php-format
 msgid "Ticket %s is waiting"
 msgstr "Senha %s aguardando"
 
-#: src/console/shortcode.php:158
+#: src/console/shortcode.php:161
 msgid "Paused"
 msgstr "Em pausa"
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:160
+#: src/console/shortcode.php:163
 #, php-format
 msgid "Since %1$s (%2$s)"
 msgstr "Desde %1$s (%2$s)"
 
 #. translators: %s: a desk's name.
-#: src/console/shortcode.php:162
+#: src/console/shortcode.php:165
 #, php-format
 msgid "Left %s free"
 msgstr "%s deixado livre"
@@ -1317,6 +1337,24 @@ msgstr "Este agendamento é para outro dia."
 msgid "This booking already has a ticket today."
 msgstr "Este agendamento já tem uma senha hoje."
 
+#. translators: %s: the time a location opens again today.
+#: src/model/opening-hours.php:141
+#, php-format
+msgid "at %s"
+msgstr "às %s"
+
+#. translators: %s: the time a location opens again tomorrow.
+#: src/model/opening-hours.php:145
+#, php-format
+msgid "tomorrow at %s"
+msgstr "amanhã às %s"
+
+#. translators: 1: a weekday's name, 2: the time a location opens again that day.
+#: src/model/opening-hours.php:148
+#, php-format
+msgid "%1$s at %2$s"
+msgstr "%1$s às %2$s"
+
 #: src/model/queues.php:66
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
@@ -1333,30 +1371,12 @@ msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou deslig
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
-#. translators: %s: the time a location opens again today.
-#: src/panel/board.php:195
-#, php-format
-msgid "at %s"
-msgstr "às %s"
-
-#. translators: %s: the time a location opens again tomorrow.
-#: src/panel/board.php:199
-#, php-format
-msgid "tomorrow at %s"
-msgstr "amanhã às %s"
-
-#. translators: 1: a weekday's name, 2: the time a location opens again that day.
-#: src/panel/board.php:202
-#, php-format
-msgid "%1$s at %2$s"
-msgstr "%1$s às %2$s"
-
-#: src/panel/board.php:255
+#: src/panel/board.php:234
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr "Prioritária"
 
-#: src/panel/board.php:256
+#: src/panel/board.php:235
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
@@ -4014,30 +4034,34 @@ msgid "The operator chooses a desk, which is theirs until the end of the day or 
 msgstr "O operador escolhe um guichê, que fica com ele até o fim do dia ou até encerrar o turno. Chamar próxima pega a próxima senha que o guichê pode chamar. Chamar de novo repete a chamada no painel, Finalizar encerra como atendida, Ausente encerra e a pessoa retira uma nova senha, e Encaminhar torna a senha a próxima de outro serviço."
 
 #: templates/docs/console.php:30
+msgid "A desk cannot be chosen while its location is closed by its opening hours: the console shows it disabled, reading Closed now and when the location reopens. The hour before opening and the hour after the last issue stay open, so operators can sit down before the first ticket and finish the queue, and so does any time a ticket of the location is still waiting today. A location with no opening hours is never closed, and an operator already at a desk keeps it."
+msgstr "Um guichê não pode ser escolhido enquanto o local está fechado pelo horário de funcionamento: o console o mostra desabilitado, com Fechado agora e quando o local reabre. A hora antes da abertura e a hora depois da última emissão continuam abertas, para que os operadores se sentem antes da primeira senha e terminem a fila, assim como qualquer momento em que uma senha do local ainda esteja aguardando hoje. Um local sem horário de funcionamento nunca fica fechado, e um operador que já está em um guichê o mantém."
+
+#: templates/docs/console.php:31
 msgid "Pause takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile. The console then shows the reason and how long the pause has lasted, with Resume and End shift. Resume takes the desk back when it is still free, or offers the desks to choose from when someone took it. Choosing another desk or ending the shift also ends the pause, and one left open ends with the day. A ticket being served is finished, forwarded or marked absent before a pause."
 msgstr "Pausar tira o operador do guichê sem encerrar o turno: ele escolhe um motivo da lista definida em WaitCast → Configurações → Geral, e o guichê fica livre, para que outro operador possa assumi-lo nesse meio-tempo. O Controle então mostra o motivo e há quanto tempo dura a pausa, com Retomar e Encerrar turno. Retomar devolve o guichê quando ele ainda está livre, ou oferece os guichês para escolher quando alguém o assumiu. Escolher outro guichê ou encerrar o turno também encerra a pausa, e uma pausa deixada aberta termina com o dia. Uma senha em atendimento é finalizada, encaminhada ou marcada como ausente antes de uma pausa."
 
-#: templates/docs/console.php:31
+#: templates/docs/console.php:32
 msgid "Under the queue, the console says the calling rule of the desk's queues (priority first, or one priority after every so many general tickets, or set per queue when they differ) and how many desks are open."
 msgstr "Abaixo da fila, o Controle mostra a regra de chamada das filas do guichê (prioritária primeiro, uma prioritária a cada tantas gerais, ou definida por fila quando elas diferem) e quantos guichês estão abertos."
 
-#: templates/docs/console.php:32
+#: templates/docs/console.php:33
 msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does. The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
 msgstr "O Controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la. Ele pede o nome completo da pessoa, ao menos nome e sobrenome, como o Emissor. A senha em atendimento mostra o nome completo, para o operador confirmar quem chamou; a próxima senha e a fila o mostram abreviado."
 
-#: templates/docs/console.php:33
+#: templates/docs/console.php:34
 msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
 msgstr "Um turno que ninguém encerrou termina à meia-noite: no dia seguinte o operador escolhe um guichê de novo, a rotina diária fecha o guichê e a estimativa de espera deixa de contá-lo."
 
-#: templates/docs/console.php:34
+#: templates/docs/console.php:35
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and End shift signs out."
 msgstr "Enquanto um guichê está ocupado, o login vale até o fim do dia, para que a saída forçada de um plugin de segurança não interrompa o turno, e Encerrar turno faz logout."
 
-#: templates/docs/console.php:35
+#: templates/docs/console.php:36
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and End shift only releases the desk and offers the desks again."
 msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle WaitCast em Mais → Operador, mostrada só aos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, ele pode travar com o bloqueio de tela do aparelho, e suas sessões resistem à saída forçada de um plugin de segurança. Dentro do aplicativo, o login segue a regra do próprio aplicativo, porque ele reúne mais coisas além do controle: escolher um guichê não muda quando o login termina, e Encerrar turno só libera o guichê e volta a oferecer os guichês."
 
-#: templates/docs/console.php:36
+#: templates/docs/console.php:37
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr "Com o Site PWA, um controle fora de vista, com guichê escolhido, continua verificando a cada 30 segundos e mostra uma notificação quando chega uma senha e a fila do guichê estava vazia. Ela traz a senha e o serviço, nunca um nome. O navegador pede permissão na primeira vez, e o operador pode desligá-las em Mais → Preferências → Notificações das telas."
 

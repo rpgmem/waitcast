@@ -334,6 +334,18 @@ final class Tickets {
 	}
 
 	/**
+	 * How many tickets of a location wait on a day, in every queue.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 */
+	public static function waitingAtLocation( int $location, string $day ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE location_id = %d AND day = %s AND status = 'issued'", self::table(), $location, $day ) );
+	}
+
+	/**
 	 * A location's figures of a day so far: tickets finished and absent, and
 	 * the total and count of waits (issue to call) and of services (call to
 	 * finish).

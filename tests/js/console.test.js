@@ -23,6 +23,8 @@ const STRINGS = {
 	priority: 'Priority',
 	forwarded: 'Forwarded',
 	taken: 'In use',
+	closed: 'Closed now',
+	closedUntil: 'Closed now · reopens %s',
 	sessionUntil: 'Session until %s',
 	issued: 'Ticket %s issued.',
 	failed: 'The site did not answer.',
@@ -246,6 +248,28 @@ describe( 'the console', () => {
 		await vi.waitFor( () => expect( el( '[data-wc-screen="work"]' ).hidden ).toBe( false ) );
 		expect( lastCall().url ).toBe( CONFIG.root + '/desk' );
 		expect( lastCall().body ).toEqual( { desk: 3, app: false } );
+	} );
+
+	it( 'disables a desk of a closed location and says when it reopens', async () => {
+		const desks = [
+			{ id: 3, label: 'Desk 1', location_id: 1, location: 'Reception', open: false, taken: false, closed: true, reopens: 'tomorrow at 08:00' },
+			{ id: 4, label: 'Desk 2', location_id: 1, location: 'Reception', open: false, taken: false, closed: true, reopens: '' },
+			{ id: 5, label: 'Desk 3', location_id: 1, location: 'Reception', open: true, taken: true, closed: true, reopens: 'tomorrow at 08:00' },
+			{ id: 6, label: 'Desk 4', location_id: 2, location: 'Annex', open: false, taken: false, closed: false, reopens: '' },
+		];
+		start( [ reply( 200, state( { desk: null, desks } ) ) ] );
+		await app.refresh();
+		const buttons = root.querySelectorAll( '[data-wc-desk]' );
+		const where = ( i ) => buttons[ i ].querySelector( '[data-wc-field="where"]' ).textContent;
+		expect( where( 0 ) ).toBe( 'Reception · Closed now · reopens tomorrow at 08:00' );
+		expect( where( 1 ) ).toBe( 'Reception · Closed now' );
+		expect( where( 2 ) ).toBe( 'Reception · In use' );
+		expect( where( 3 ) ).toBe( 'Annex' );
+		expect( [ ...buttons ].map( ( b ) => b.disabled ) ).toEqual( [ true, true, true, false ] );
+		expect( [ ...buttons ].map( ( b ) => b.classList.contains( 'is-closed' ) ) ).toEqual( [ true, true, false, false ] );
+
+		buttons[ 0 ].click();
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'says when no desk is set up', async () => {

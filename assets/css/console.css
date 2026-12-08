@@ -194,6 +194,11 @@
 	font-weight: 400;
 }
 
+/* A desk of a location closed by its hours (#245): disabled like one in use, with a dashed edge. */
+.waitcast-console .wc-console-desk-choice.is-closed {
+	border-style: dashed;
+}
+
 /* Header */
 
 .wc-console-bar {

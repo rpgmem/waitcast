@@ -10,6 +10,7 @@ use WaitCast\Console\Shift;
 use WaitCast\Console\State;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
@@ -24,6 +25,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Console\Shift
  * @covers \WaitCast\Console\State
  * @covers \WaitCast\Model\Desks
+ * @covers \WaitCast\Model\OpeningHours
  * @covers \WaitCast\Queue\Tickets
  */
 final class ShiftTest extends WP_UnitTestCase {
@@ -232,5 +234,69 @@ final class ShiftTest extends WP_UnitTestCase {
 		self::assertFalse( Desks::find( $this->desk )['is_open'] ?? true );
 		self::assertIsArray( Shift::choose( $this->ana, $there, self::NOW ) );
 		self::assertCount( 2, State::forUser( $this->bia, self::NOW )['desks'], 'An operator limited to no location chooses anywhere.' );
+	}
+
+	/**
+	 * Monday to Friday, 08:00 to 17:00, the last issue at 16:30.
+	 */
+	private function hours(): void {
+		for ( $day = 1; $day <= 5; $day++ ) {
+			OpeningHours::insert(
+				array(
+					'location_id' => $this->location,
+					'weekday'     => $day,
+					'opens'       => '08:00',
+					'last_issue'  => '16:30',
+					'closes'      => '17:00',
+				)
+			);
+		}
+	}
+
+	public function test_a_desk_of_a_closed_location_with_nobody_waiting_is_refused(): void {
+		$this->hours();
+		$night  = self::NOW + 10 * 3600;
+		$result = Shift::choose( $this->ana, $this->desk, $night );
+		self::assertSame( 'waitcast_desk_closed', $this->errorCode( $result ) );
+		self::assertSame( 409, $result->get_error_data()['status'] ?? null );
+		self::assertStringContainsString( OpeningHours::inWords( self::NOW + 22 * 3600, $night ), $result->get_error_message(), 'The message says when it reopens.' );
+		self::assertNull( Shift::desk( $this->ana, $night ) );
+		self::assertFalse( Desks::find( $this->desk )['is_open'] ?? true );
+	}
+
+	public function test_the_hour_around_opening_hours_and_a_waiting_queue_keep_the_desk_available(): void {
+		$this->hours();
+		self::assertIsArray( Shift::choose( $this->ana, $this->desk, self::NOW - 2 * 3600 - 1800 ), 'Half an hour before opening.' );
+		Shift::release( $this->ana, self::NOW - 2 * 3600 );
+		self::assertIsArray( Shift::choose( $this->bia, $this->desk, self::NOW + 7 * 3600 ), 'Half an hour after the last issue.' );
+		Shift::release( $this->bia, self::NOW + 7 * 3600 );
+
+		$issued = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Silva Oliveira', TicketService::SOURCE_ISSUER, array(), self::NOW );
+		self::assertIsArray( $issued );
+		self::assertNull( Shift::closedUntil( $this->location, self::NOW + 10 * 3600 ), 'A ticket still waiting keeps the location open.' );
+		self::assertIsArray( Shift::choose( $this->ana, $this->desk, self::NOW + 10 * 3600 ) );
+	}
+
+	public function test_a_location_with_no_hours_is_never_closed(): void {
+		self::assertNull( Shift::closedUntil( $this->location, self::NOW + 14 * 3600 ) );
+	}
+
+	public function test_the_console_marks_desks_of_a_closed_location_but_not_the_operators_own(): void {
+		$this->hours();
+		$other = (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Desk 2' ) );
+		self::assertIsArray( Shift::choose( $this->ana, $this->desk, self::NOW ) );
+		$night = self::NOW + 10 * 3600;
+
+		$desks = array_column( State::forUser( $this->ana, $night )['desks'], null, 'id' );
+		self::assertFalse( $desks[ $this->desk ]['closed'], 'The desk the operator holds stays theirs.' );
+		self::assertSame( '', $desks[ $this->desk ]['reopens'] );
+		self::assertTrue( $desks[ $other ]['closed'] );
+		self::assertSame( OpeningHours::inWords( self::NOW + 22 * 3600, $night ), $desks[ $other ]['reopens'] );
+		self::assertFalse( State::forUser( $this->ana, $night )['desk']['closed'] ?? true );
+		self::assertIsArray( Shift::choose( $this->ana, $this->desk, $night ), 'Choosing the held desk again is not refused.' );
+
+		$open = array_column( State::forUser( $this->bia, self::NOW )['desks'], null, 'id' );
+		self::assertFalse( $open[ $other ]['closed'] );
+		self::assertSame( '', $open[ $other ]['reopens'] );
 	}
 }
