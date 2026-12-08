@@ -10,6 +10,7 @@ use WaitCast\Console\State;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\Tickets;
@@ -157,6 +158,30 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 			self::assertSame( 'waitcast_not_served', $this->errorCode( $this->call( 'POST', $route, array( 'ticket' => $ticket['id'] ) ) ), $route );
 		}
 		self::assertSame( TicketService::STATUS_CALLED, Tickets::find( $ticket['id'] )['status'] ?? null );
+	}
+
+	public function test_a_desk_of_a_closed_location_is_refused_with_its_reopening(): void {
+		// One weekday three days ahead: today is neither open nor within an hour of it.
+		OpeningHours::insert(
+			array(
+				'location_id' => $this->location,
+				'weekday'     => ( (int) wp_date( 'w' ) + 3 ) % 7,
+				'opens'       => '08:00',
+				'last_issue'  => '16:30',
+				'closes'      => '17:00',
+			)
+		);
+		wp_set_current_user( $this->operator );
+		$response = $this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		self::assertSame( 409, $response->get_status() );
+		self::assertSame( 'waitcast_desk_closed', $this->errorCode( $response ) );
+		$next = OpeningHours::nextOpening( $this->location, time() );
+		self::assertNotNull( $next );
+		self::assertStringContainsString( OpeningHours::inWords( $next, time() ), (string) ( $response->get_data()['message'] ?? '' ) );
+
+		$state = $this->call( 'GET', '' )->get_data();
+		self::assertTrue( $state['desks'][0]['closed'] ?? false );
+		self::assertNull( $state['desk'] );
 	}
 
 	public function test_pause_resume_and_release(): void {
