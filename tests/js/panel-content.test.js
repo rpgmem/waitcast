@@ -176,6 +176,7 @@ function win( caches ) {
 			revokeObjectURL: vi.fn(),
 		},
 		Audio: FakeAudio,
+		CustomEvent: window.CustomEvent,
 	};
 }
 
@@ -905,6 +906,19 @@ describe( 'the sequence', () => {
 		expect( media.querySelector( 'video' ) ).not.toBe( null );
 		await vi.advanceTimersByTimeAsync( 20 * 1000 + VIDEO_SLACK );
 		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'says when a new item reaches the stage, and not while the same one stays (#276)', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:shown', heard );
+		onTestFinished( () => document.removeEventListener( 'waitcast:shown', heard ) );
+		const { content } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( heard ).toHaveBeenCalledTimes( 1, 'A lone image kept on screen is no change.' );
 		content.stop();
 	} );
 

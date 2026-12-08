@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Today's figures are drawn as tiles** (#274). Each number sits in a tile of the same width, headed by its icon and label, with "about" on its own line above the wait, so the two numbers align at one size; one tile alone stays centred.
+- **The panel's burn-in step rides the change of content** (#276). The layout steps when another item reaches the stage, at least 15 s after the last step, and otherwise every 30 s, never during a call; the move hides in the change and comes more often. The count survives a reload.
 
 ## [1.3.1] (2026-12-08) — `dabfba6`
 

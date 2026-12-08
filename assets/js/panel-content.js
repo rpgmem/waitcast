@@ -1366,6 +1366,9 @@
 			settled();
 		}
 
+		// The entry last placed, so the same one placed again is no change.
+		var lastPlaced = null;
+
 		/**
 		 * The item on stage reached the screen: the watch ends, and a mark it
 		 * left while stuck goes.
@@ -1376,6 +1379,16 @@
 				delete stuck[ entryKey( shown ) ];
 			}
 			reach( 'placed', shown );
+			// The panel steps its burn-in orbit on a change the eye expects
+			// (#276): another item, never the same one placed again.
+			var placed = shown ? entryKey( shown ) : null;
+			if ( placed === lastPlaced ) {
+				return;
+			}
+			lastPlaced = placed;
+			if ( 'function' === typeof win.CustomEvent ) {
+				doc.dispatchEvent( new win.CustomEvent( 'waitcast:shown' ) );
+			}
 		}
 
 		/**
