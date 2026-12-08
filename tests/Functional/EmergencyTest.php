@@ -98,6 +98,8 @@ final class EmergencyTest extends WP_UnitTestCase {
 				'level'   => 'red',
 				'label'   => 'Emergency',
 				'repeat'  => true,
+				'every'   => 60,
+				'speak'   => true,
 				'quiet'   => true,
 				'title'   => 'Leave now',
 				'body'    => 'By the stairs',
@@ -154,17 +156,17 @@ final class EmergencyTest extends WP_UnitTestCase {
 		self::assertSame( Messages::BODY_MAX, mb_strlen( $long['body'] ) );
 	}
 
-	public function test_each_level_sets_its_name_its_chime_and_the_calls(): void {
+	public function test_each_level_sets_its_name_its_tone_and_the_calls(): void {
 		$now      = time();
 		$expected = array(
-			'green'  => array( false, false ),
-			'yellow' => array( false, false ),
-			'orange' => array( true, false ),
-			'red'    => array( true, true ),
-			'purple' => array( true, true ),
+			'green'  => array( false, false, 0, false ),
+			'yellow' => array( false, false, 0, false ),
+			'orange' => array( true, false, 60, true ),
+			'red'    => array( true, true, 60, true ),
+			'purple' => array( true, true, 30, true ),
 		);
 		self::assertSame( array_keys( $expected ), array_keys( Emergency::levels() ), 'Mildest first.' );
-		foreach ( $expected as $level => [ $repeat, $quiet ] ) {
+		foreach ( $expected as $level => [ $repeat, $quiet, $every, $speak ] ) {
 			self::assertIsArray( Emergency::send( $this->location, $level, 'T', '', 5, $now ) );
 			$view = Emergency::current( $this->location, $now );
 			self::assertIsArray( $view );
@@ -172,6 +174,8 @@ final class EmergencyTest extends WP_UnitTestCase {
 			self::assertSame( Emergency::levels()[ $level ]['label'], $view['label'] );
 			self::assertSame( $repeat, $view['repeat'], $level . ' repeat' );
 			self::assertSame( $quiet, $view['quiet'], $level . ' quiet' );
+			self::assertSame( $every, $view['every'], $level . ' every' );
+			self::assertSame( $speak, $view['speak'], $level . ' speak' );
 			self::assertNotSame( '', Emergency::levels()[ $level ]['meaning'] );
 		}
 		self::assertSame( 'waitcast_emergency_level', $this->code( Emergency::send( $this->location, 'blue', 'T', '', 5, $now ) ) );
@@ -308,6 +312,13 @@ final class EmergencyTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Say &quot;hi&quot; &amp;', $html );
 		self::assertStringNotContainsString( '<go>', $html );
 		self::assertSame( 1, substr_count( $html, 'End now' ) );
+		self::assertSame( 5, substr_count( $html, 'data-wc-listen="' ), 'Each level can be heard (#253).' );
+		self::assertStringContainsString( 'data-wc-listen="purple" aria-label="Listen to the Extreme risk tone"', $html );
+	}
+
+	public function test_the_section_loads_the_alert_tones(): void {
+		EmergencyForm::enqueue();
+		self::assertTrue( wp_script_is( 'waitcast-alert-tones' ) );
 	}
 
 	public function test_the_actions_and_the_section_check_the_capability_first(): void {

@@ -1512,7 +1512,7 @@
 
 .wc-emergency-choice {
 	display: grid;
-	grid-template-columns: auto auto 1fr;
+	grid-template-columns: auto auto 1fr auto;
 	align-items: start;
 	gap: 4px 10px;
 	padding: 6px 0;
@@ -1520,6 +1520,21 @@
 
 .wc-emergency-meaning {
 	color: var(--wc-admin-muted);
+}
+
+.wc-emergency-listen {
+	align-self: center;
+}
+
+@media (max-width: 782px) {
+	.wc-emergency-choice {
+		grid-template-columns: auto auto 1fr;
+	}
+
+	.wc-emergency-listen {
+		grid-column: 2 / -1;
+		justify-self: start;
+	}
 }
 
 .wc-emergency-list {
