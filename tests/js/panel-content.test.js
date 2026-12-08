@@ -191,7 +191,7 @@ function setup( options ) {
 	const opts = options || {};
 	const caches = false === opts.caches ? null : fakeCaches();
 	const env = win( caches );
-	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ) };
+	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ), token: () => 'tok-1' };
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
 	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
@@ -642,6 +642,24 @@ describe( 'the manifest and the cache', () => {
 		expect( content.report() ).toEqual( reported( 400, 0 ) );
 		expect( JSON.parse( window.localStorage.getItem( MANIFEST_KEY ) ).items ).toHaveLength( 3 );
 		content.stop();
+	} );
+
+	it( 'downloads a panels-only file with the device\'s token, and never plays it from its address (#255)', async () => {
+		const route = 'https://site.test/wp-json/waitcast/v1/panel/media/9?file=a.jpg';
+		const items = [ entry( 9, 'image', { url: route, auth: true } ) ];
+		const { content, fetch, caches } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		expect( fetch ).toHaveBeenCalledWith( route, { credentials: 'omit', cache: 'no-store', headers: { 'X-WaitCast-Device': 'tok-1' } } );
+		expect( caches.store.has( route + '&waitcast-v=v9' ) ).toBe( true );
+		content.stop();
+
+		// Without Cache Storage it would play from the route, which asks for the token.
+		const bare = setup( { caches: false, request: () => answer( manifest( { items: [ items[ 0 ], entry( 3, 'page', { url: 'https://news.test/', bytes: 0 } ) ], music: [] } ), 200, '"e1"' ) } );
+		await bare.content.start();
+		await flush();
+		expect( bare.media.querySelector( 'img' ) ).toBe( null );
+		expect( bare.media.querySelector( 'iframe' ) ).not.toBe( null );
+		bare.content.stop();
 	} );
 
 	it( 'asks again with the ETag, and a 304 changes nothing', async () => {

@@ -206,7 +206,14 @@ final class PrivateMedia {
 		if ( null === $check ) {
 			return;
 		}
-		update_option( self::CHECK_OPTION, array( 'state' => $check['state'], 'at' => 0 ), false );
+		update_option(
+			self::CHECK_OPTION,
+			array(
+				'state' => $check['state'],
+				'at'    => 0,
+			),
+			false
+		);
 	}
 
 	/**
@@ -327,8 +334,8 @@ final class PrivateMedia {
 		if ( 'panels' !== $view && 'public' !== $view ) {
 			return $query;
 		}
-		$meta                 = isset( $query['meta_query'] ) && is_array( $query['meta_query'] ) ? $query['meta_query'] : array();
-		$meta[]               = array(
+		$meta                = isset( $query['meta_query'] ) && is_array( $query['meta_query'] ) ? $query['meta_query'] : array();
+		$meta[]              = array(
 			'key'     => self::META,
 			'compare' => 'panels' === $view ? 'EXISTS' : 'NOT EXISTS',
 		);
