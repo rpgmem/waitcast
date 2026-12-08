@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -46,5 +46,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.2.0 =
-Panels now go dark outside opening hours by default (a panel setting turns it off), shift their layout to protect the screen and check downloads; operators cannot take a desk of a closed location. Details in CHANGELOG.md.
+= 1.3.0 =
+Files can be kept for panels only, outside the public uploads; a post plays once per panel; each emergency level has its own tone; a panel skips a screen item that never shows. Details in CHANGELOG.md.

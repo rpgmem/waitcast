@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.3.0] (2026-12-08)
+
 ### Added
 
 - **Panels-only files** (#255). A file uploaded for panels only lives in `uploads/waitcast-private` under a random name, is hidden from the Media Library for anyone who cannot manage content, and reaches a panel only through an authenticated route; the Overview warns when the server ignores the folder's deny rule.
