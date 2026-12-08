@@ -20,7 +20,8 @@ use WP_Error;
  * the clock show, which of the playing track's name, artist and album the
  * playlist names (#121), whether the position dots show on media
  * and on posts (#119), which queues of its location, and how many more times
- * a call is spoken (#30).
+ * a call is spoken (#30), and whether the screen goes dark while the
+ * location is closed (#239).
  *
  * Stored as JSON in the device's `settings` column. Reading is lenient (a
  * value that no longer fits falls back to its default, so a panel always
@@ -29,7 +30,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>}
  */
 final class Config {
 
@@ -54,7 +55,7 @@ final class Config {
 	/**
 	 * The yes/no settings.
 	 */
-	public const SWITCHES = array( 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts' );
+	public const SWITCHES = array( 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed' );
 
 	public const NEXT_MAX = 10;
 
@@ -97,6 +98,8 @@ final class Config {
 			'now_playing'  => false,
 			'dots_media'   => true,
 			'dots_posts'   => true,
+			// Burn-in protection (#239): on by default, and it outranks "Always".
+			'dark_closed'  => true,
 			'queues'       => array(),
 		);
 	}
@@ -220,6 +223,7 @@ final class Config {
 			'now_playing'  => $values['now_playing'],
 			'dots_media'   => $values['dots_media'],
 			'dots_posts'   => $values['dots_posts'],
+			'dark_closed'  => $values['dark_closed'],
 			'queues'       => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );

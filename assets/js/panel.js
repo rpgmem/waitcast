@@ -41,6 +41,17 @@
  * failures of the last hour go to the device's health report, as a count and
  * the seconds since the last one, so the device's clock never reaches the
  * site.
+ *
+ * Burn-in protection (#239). The layout sits inside a margin of ORBIT_REACH
+ * steps of 0.1vmin on each side and moves one step on each axis every
+ * ORBIT_EVERY, by the clock, so a reload keeps the path ({@link orbit}):
+ * each axis sweeps the whole margin and back, in about an hour, on periods
+ * that differ, so the corners are visited in turn. Each offset is rounded to
+ * whole pixels, and no step is taken while a call is highlighted. With the
+ * configuration's `dark_closed` the location's closed phase blacks the
+ * screen out when the content player (`waitcast:playing`) has nothing on the
+ * stage, with a dim clock that moves every DARK_MOVE ({@link darkSpot}); a
+ * call, a message or an emergency lights the panel again.
  */
 ( function ( root ) {
 	'use strict';
@@ -51,6 +62,63 @@
 	var CALL_HOLD = 10 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
 	var FAILURES_FOR = 60 * 60 * 1000;
+	var ORBIT_EVERY = 45 * 1000;
+	var ORBIT_REACH = 20;
+	var ORBIT_PERIOD_X = 80;
+	var ORBIT_PERIOD_Y = 76;
+	var DARK_MOVE = 3 * 60 * 1000;
+
+	/**
+	 * A triangle wave over `-reach..reach`, one step a tick.
+	 *
+	 * @param {number} tick   The tick.
+	 * @param {number} period Ticks for a whole sweep and back.
+	 * @return {number} The step.
+	 */
+	function sweep( tick, period ) {
+		var half = period / 2;
+		var at = ( ( tick % period ) + period ) % period;
+		return ( at <= half ? at : period - at ) - half / 2;
+	}
+
+	/**
+	 * Where the layout stands at a tick of the orbit (#239), in steps of
+	 * 0.1vmin from the centre: each axis sweeps its whole reach and back,
+	 * and the two periods differ, so the path drifts over every corner.
+	 *
+	 * @param {number} tick The tick.
+	 * @return {{x: number, y: number}} The steps.
+	 */
+	function orbit( tick ) {
+		return { x: sweep( tick, ORBIT_PERIOD_X ), y: sweep( tick, ORBIT_PERIOD_Y ) };
+	}
+
+	/**
+	 * A number of 0.1vmin steps in whole pixels, since a fractional offset
+	 * blurs text on a TV.
+	 *
+	 * @param {number} steps The steps.
+	 * @param {number} short The screen's short side, in pixels.
+	 * @return {number} The pixels.
+	 */
+	function orbitPixels( steps, short ) {
+		return Math.round( steps * short / 1000 ) || 0;
+	}
+
+	/**
+	 * Where the dark screen's clock stands, in percent of the screen: the
+	 * cells of a three-by-three grid, in an order that jumps across the
+	 * screen.
+	 *
+	 * @param {number} index The move.
+	 * @return {{x: number, y: number}} The position.
+	 */
+	function darkSpot( index ) {
+		var order = [ 4, 0, 8, 2, 6, 1, 7, 3, 5 ];
+		var cell = order[ ( ( index % order.length ) + order.length ) % order.length ];
+		var at = [ 25, 50, 75 ];
+		return { x: at[ cell % 3 ], y: at[ Math.floor( cell / 3 ) ] };
+	}
 
 	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
 
@@ -153,6 +221,9 @@
 		var failures = 0;
 		var lost = [];
 		var media = { downloading: false, progress: 0, full: false };
+		var playing = false;
+		var dark = false;
+		var darkFormat = null;
 		var running = false;
 		var timers = { poll: null, clock: null, hold: null, message: null, emergency: null };
 		var messageId = '';
@@ -243,6 +314,66 @@
 		}
 
 		/**
+		 * Whether the content player has an item on the stage (#239).
+		 *
+		 * @param {boolean} value Whether it has.
+		 */
+		function setPlaying( value ) {
+			playing = true === value;
+			shade();
+		}
+
+		/**
+		 * Move the layout to the orbit's step of now (#239), unless a call
+		 * is highlighted, which keeps it where people are reading it.
+		 */
+		function step() {
+			if ( rootEl.classList.contains( 'is-calling' ) ) {
+				return;
+			}
+			var at = orbit( Math.floor( Date.now() / ORBIT_EVERY ) );
+			var short = Math.min( win.innerWidth || 0, win.innerHeight || 0 );
+			rootEl.style.setProperty( '--wc-p-orbit-x', orbitPixels( at.x, short ) + 'px' );
+			rootEl.style.setProperty( '--wc-p-orbit-y', orbitPixels( at.y, short ) + 'px' );
+		}
+
+		/**
+		 * Black the screen out while the location is closed and nothing
+		 * plays, when the configuration says so (#239); a call, a message
+		 * and an emergency keep it lit.
+		 */
+		function shade() {
+			var el = doc.querySelector( '[data-wc-panel="dark"]' );
+			var options = ( board && board.config ) || {};
+			dark = running && !! board && 'closed' === board.phase && false !== options.dark_closed && ! playing &&
+				! [ 'is-calling', 'has-message', 'has-emergency' ].some( function ( name ) {
+					return rootEl.classList.contains( name );
+				} );
+			rootEl.classList.toggle( 'is-dark', dark );
+			if ( ! el ) {
+				return;
+			}
+			el.hidden = ! dark;
+			if ( ! dark ) {
+				return;
+			}
+			var clock = el.querySelector( '[data-wc-dark="clock"]' );
+			if ( clock ) {
+				var now = new Date( Date.now() );
+				darkFormat = darkFormat || new Intl.DateTimeFormat( config.locale || undefined, {
+					timeZone: config.timezone || undefined,
+					hour: '2-digit',
+					minute: '2-digit',
+				} );
+				clock.textContent = darkFormat.format( now );
+				clock.setAttribute( 'datetime', now.toISOString() );
+				var spot = darkSpot( Math.floor( Date.now() / DARK_MOVE ) );
+				el.style.setProperty( '--wc-p-dark-x', spot.x + '%' );
+				el.style.setProperty( '--wc-p-dark-y', spot.y + '%' );
+			}
+		}
+
+		/**
 		 * What the panel adds to the device's health report (#238): its
 		 * failed polls of the last hour and the seconds since the last.
 		 *
@@ -286,6 +417,8 @@
 		 * The clock, in the site's timezone.
 		 */
 		function tick() {
+			step();
+			shade();
 			var el = region( 'clock' );
 			if ( ! el ) {
 				return;
@@ -452,9 +585,12 @@
 			rootEl.getBoundingClientRect();
 			rootEl.classList.add( 'is-calling' );
 			clear( 'hold' );
+			shade();
 			timers.hold = win.setTimeout( function () {
 				timers.hold = null;
 				rootEl.classList.remove( 'is-calling' );
+				step();
+				shade();
 			}, CALL_HOLD );
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:call', { detail: Object.assign( {}, current, { repeat: Number( repeat ) || 0 } ) } ) );
 		}
@@ -478,6 +614,7 @@
 			messageId = id;
 			clear( 'message' );
 			rootEl.classList.toggle( 'has-message', shown );
+			shade();
 			if ( shown ) {
 				timers.message = win.setTimeout( function () {
 					timers.message = null;
@@ -527,6 +664,7 @@
 				el.hidden = ! shown;
 			}
 			rootEl.classList.toggle( 'has-emergency', shown );
+			shade();
 			if ( shown ) {
 				timers.emergency = win.setTimeout( function () {
 					timers.emergency = null;
@@ -572,9 +710,10 @@
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
 			// Where the location stands, for the items' play rules (#189).
-			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0 } : null } ) );
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0, dark: false !== options.dark_closed } : null } ) );
 			announce( data.current, options.repeat );
 			drawn = true;
+			shade();
 		}
 
 		function offline( shown ) {
@@ -664,6 +803,7 @@
 		function stop() {
 			running = false;
 			Object.keys( timers ).forEach( clear );
+			shade();
 		}
 
 		return {
@@ -672,9 +812,10 @@
 			poll: poll,
 			draw: draw,
 			media: setMedia,
+			playing: setPlaying,
 			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId };
+				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark };
 			},
 		};
 	}
@@ -689,6 +830,12 @@
 		OFFLINE_AFTER: OFFLINE_AFTER,
 		CALL_HOLD: CALL_HOLD,
 		FAILURES_FOR: FAILURES_FOR,
+		ORBIT_EVERY: ORBIT_EVERY,
+		ORBIT_REACH: ORBIT_REACH,
+		DARK_MOVE: DARK_MOVE,
+		orbit: orbit,
+		orbitPixels: orbitPixels,
+		darkSpot: darkSpot,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
@@ -708,6 +855,7 @@
 			device: waitcast.device,
 		} );
 		panel.media( mediaState );
+		panel.playing( playingState );
 		panel.start();
 	}
 	// Kept, so a panel made after the content player spoke has it (#238).
@@ -716,6 +864,14 @@
 		mediaState = event.detail || null;
 		if ( panel ) {
 			panel.media( mediaState );
+		}
+	} );
+	// Kept for the same reason (#239).
+	var playingState = false;
+	root.document.addEventListener( 'waitcast:playing', function ( event ) {
+		playingState = true === event.detail;
+		if ( panel ) {
+			panel.playing( playingState );
 		}
 	} );
 	root.document.addEventListener( 'waitcast:device', function ( event ) {

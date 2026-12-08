@@ -184,6 +184,23 @@ $waitcast_shows   = array(
 				</fieldset>
 				<?php $waitcast_reason( 'queues' ); ?>
 			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-protection-title">
+				<h2 id="waitcast-panel-protection-title">
+					<?php echo $waitcast_icon( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Screen protection', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'A screen left on the same image for hours can keep a shadow of it. The panel always shifts its layout by a pixel now and then, inside a thin margin, so no edge stays on the same pixels.', 'waitcast' ); ?></p>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'Screen protection', 'waitcast' ); ?></legend>
+					<label>
+						<input type="checkbox" name="dark_closed" value="1" aria-describedby="waitcast-panel-dark-closed-help" <?php checked( $values['dark_closed'] ); ?>>
+						<?php esc_html_e( 'Turn off outside opening hours', 'waitcast' ); ?>
+					</label>
+				</fieldset>
+				<p id="waitcast-panel-dark-closed-help" class="description"><?php esc_html_e( 'While the location is closed, the screen turns black with a small clock that moves around, and only items marked "Outside opening hours" play; it outranks "Always". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen.', 'waitcast' ); ?></p>
+				<?php $waitcast_reason( 'dark_closed' ); ?>
+			</section>
 		</div>
 
 		<aside class="wc-admin-side">

@@ -1411,6 +1411,15 @@ describe( 'the play rule (#189)', () => {
 		expect( byRule( [ rule( 2, 'open' ) ], { phase: 'closed', waiting: 0 }, false ) ).toEqual( [] );
 	} );
 
+	it( 'keeps "Always" out of the closed phase when the panel turns off outside the hours (#239)', () => {
+		const plain = [ rule( 1, 'always' ), rule( 2, 'open' ), rule( 6, 'after' ) ];
+		expect( byRule( plain, { phase: 'closed', waiting: 0, dark: true }, false ) ).toEqual( [], 'Nothing marked for outside the hours: dark.' );
+		expect( ids( byRule( plain, { phase: 'closed', waiting: 0, dark: false }, false ) ) ).toEqual( [ 1 ], 'Turned off, always plays at night as before.' );
+		expect( ids( byRule( all, { phase: 'closed', waiting: 0, dark: true }, false ) ) ).toEqual( [ 7 ] );
+		expect( ids( byRule( plain, { phase: 'after', waiting: 0, dark: true }, false ) ) ).toEqual( [ 6 ], 'The hour after closing plays as usual.' );
+		expect( ids( byRule( [ rule( 1, 'always' ) ], { phase: 'before', waiting: 0, dark: true }, false ) ) ).toEqual( [ 1 ] );
+	} );
+
 	it( 'plays only what always plays before the first board', () => {
 		expect( ids( byRule( all, null, false ) ) ).toEqual( [ 1 ] );
 		expect( ids( byRule( all, { phase: 'unknown' }, false ) ) ).toEqual( [ 1 ] );
@@ -1431,7 +1440,7 @@ describe( 'the play rule (#189)', () => {
 
 		content.status( { phase: 'closed', waiting: 0 } );
 		expect( content.state().shown.id ).toBe( 1, 'What shows keeps its time.' );
-		expect( content.state().status ).toEqual( { phase: 'closed', waiting: 0 } );
+		expect( content.state().status ).toEqual( { phase: 'closed', waiting: 0, dark: false } );
 		await vi.advanceTimersByTimeAsync( 10 * 1000 );
 		expect( content.state().shown.id ).toBe( 2 );
 		FakeAudio.last.emit( 'ended' );
@@ -1459,6 +1468,9 @@ describe( 'the play rule (#189)', () => {
 		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
 		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: { phase: 'closed', waiting: 0 } } ) );
 		const media = document.createElement( 'div' );
+		const playing = [];
+		const hear = ( event ) => playing.push( event.detail );
+		document.addEventListener( 'waitcast:playing', hear );
 		document.dispatchEvent( new CustomEvent( 'waitcast:stage', { detail: { media, playlist: null } } ) );
 		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'panel' } } ) );
 		await flush();
@@ -1466,6 +1478,10 @@ describe( 'the play rule (#189)', () => {
 		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: null } ) );
 		await vi.advanceTimersByTimeAsync( 30 * 1000 );
 		expect( media.hidden ).toBe( true );
+		// The panel hears each change of the stage, once (#239).
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		document.removeEventListener( 'waitcast:playing', hear );
+		expect( playing ).toEqual( [ true, false ] );
 		delete window.WaitCast;
 		delete window.waitcastPanel;
 		delete window.Audio;

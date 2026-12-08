@@ -58,6 +58,10 @@
  * read against the location's phase and queue the board brought last
  * (`waitcast:status`) when the next item or track is picked
  * ({@link byRule}); the music has its own rotation under the same rules.
+ * With the panel's "Turn off outside opening hours" (#239) the status
+ * carries `dark`, and in the closed phase only "Outside opening hours"
+ * plays, never "Always". `waitcast:playing` says whether an item is on the
+ * stage, each time that changes, so the panel knows when to go dark.
  *
  * Dots show where the entry on screen stands among every entry that plays
  * now, media and posts counted together (#119). The panel's configuration
@@ -221,10 +225,11 @@
 	 * that can play now. During the hours the rules add up: always, open,
 	 * and the queue rules when the count holds, never offline, since the
 	 * count is stale. Outside them the most specific rule with an entry
-	 * wins ({@link TIERS}). Before the first board only `always` plays.
+	 * wins ({@link TIERS}). Before the first board only `always` plays. A
+	 * dark status (#239) takes `always` out of the closed phase.
 	 *
 	 * @param {Object[]}    list    The entries that can play now.
-	 * @param {Object|null} status  `{phase, waiting}` from the board.
+	 * @param {Object|null} status  `{phase, waiting, dark}` from the board.
 	 * @param {boolean}     offline Whether the board stopped answering.
 	 * @return {Object[]} The entries that play.
 	 */
@@ -246,7 +251,7 @@
 				return 'always' === rule || 'open' === rule;
 			} );
 		}
-		var tiers = TIERS[ phase ] || [ 'always' ];
+		var tiers = 'closed' === phase && status.dark ? [ 'closed' ] : TIERS[ phase ] || [ 'always' ];
 		for ( var i = 0; i < tiers.length; i++ ) {
 			var tier = list.filter( function ( entry ) {
 				return when( entry ) === tiers[ i ];
@@ -384,6 +389,7 @@
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
 		var manifest = null;
 		var told = '';
+		var onStageSaid = null;
 		var sent = null;
 		var fitted = '';
 		var etag = '';
@@ -638,6 +644,19 @@
 		/**
 		 * Say the media's state when it changed.
 		 */
+		/**
+		 * Say whether an item is on the stage, when that changed (#239).
+		 *
+		 * @param {boolean} value Whether one is.
+		 */
+		function sayPlaying( value ) {
+			if ( value === onStageSaid || ! doc || 'function' !== typeof win.CustomEvent ) {
+				return;
+			}
+			onStageSaid = value;
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:playing', { detail: value } ) );
+		}
+
 		function tell() {
 			var now = mediaState();
 			var key = JSON.stringify( now );
@@ -752,6 +771,7 @@
 			revoke( shownUrl );
 			shownUrl = '';
 			onScreen = '';
+			sayPlaying( false );
 			timers.item = win.setTimeout( advance, IDLE_CHECK );
 		}
 
@@ -880,6 +900,7 @@
 			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
 			var token = {};
 			shown = Object.assign( {}, entry, { token: token } );
+			sayPlaying( true );
 			// The music pauses for a video with sound and goes on after it.
 			voice( 'video' === entry.kind && true === entry.sound );
 			if ( 'page' === entry.kind ) {
@@ -2125,7 +2146,7 @@
 			figures: setFigures,
 			status: function ( value ) {
 				// Read when the next item is picked, never mid-item (#189).
-				status = value && 'object' === typeof value && value.phase ? { phase: String( value.phase ), waiting: Number( value.waiting ) || 0 } : null;
+				status = value && 'object' === typeof value && value.phase ? { phase: String( value.phase ), waiting: Number( value.waiting ) || 0, dark: true === value.dark } : null;
 			},
 			hold: hold,
 			release: release,
