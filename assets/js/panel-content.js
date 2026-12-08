@@ -518,6 +518,11 @@
 		var voiced = false;
 		// What a voiced video had left of its time when a call paused it.
 		var videoLeft = 0;
+		// Where the screen sequence last got to (#256), read from the
+		// console through WaitCast.content.state(): a step, the entry's id
+		// and the panel's time, so a sequence that stops says where.
+		var reached = null;
+		var picked = null;
 		var videoEnds = 0;
 		var clockFormat = null;
 
@@ -926,7 +931,18 @@
 			return voiced && media ? media.querySelector( 'video' ) : null;
 		}
 
+		/**
+		 * Note where the screen sequence got to (#256).
+		 *
+		 * @param {string} name  The step.
+		 * @param {?Object} entry The entry it concerns, if any.
+		 */
+		function reach( name, entry ) {
+			reached = { name: name, item: entry ? entry.id : null, kind: entry ? entry.kind : null, at: Date.now() };
+		}
+
 		function idle() {
+			reach( 'idle', null );
 			voice( false );
 			clear( 'item' );
 			clear( 'reload' );
@@ -950,12 +966,15 @@
 			clear( 'reload' );
 			clear( 'tick' );
 			if ( ! running || ! media || ! manifest || quiet ) {
+				reach( ! running ? 'stopped' : ! media ? 'no-stage' : ! manifest ? 'no-manifest' : 'quiet', null );
 				return;
 			}
 			var time = now().time;
-			var list = byRule( manifest.items.filter( function ( entry ) {
+			var fit = manifest.items.filter( function ( entry ) {
 				return playable( entry, time );
-			} ), status, offline );
+			} );
+			var list = byRule( fit, status, offline );
+			picked = { time: time, items: manifest.items.length, playable: fit.length, rule: list.length };
 			if ( 0 === list.length ) {
 				idle();
 				return;
@@ -1067,6 +1086,7 @@
 			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
 			var token = {};
 			shown = Object.assign( {}, entry, { token: token } );
+			reach( 'show', entry );
 			sayPlaying( true );
 			// The music pauses for a video with sound and goes on after it.
 			voice( 'video' === entry.kind && true === entry.sound );
@@ -1142,11 +1162,13 @@
 					return;
 				}
 			}
+			reach( 'source', entry );
 			source( entry ).then( function ( url ) {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
 					return;
 				}
+				reach( url ? 'sourced' : 'no-source', entry );
 				if ( url && 'post' === entry.kind ) {
 					post( entry, url, seconds );
 					return;
@@ -1434,6 +1456,7 @@
 				return;
 			}
 			var token = shown ? shown.token : null;
+			reach( 'decode', shown );
 			decoded( img ).then( function () {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
@@ -1634,6 +1657,7 @@
 			media.replaceChildren( el );
 			mark();
 			media.hidden = false;
+			reach( 'placed', shown );
 		}
 
 		/**
@@ -2334,6 +2358,8 @@
 					figures: figures,
 					status: status,
 					running: running,
+					step: reached,
+					picked: picked,
 				};
 			},
 		};
@@ -2386,6 +2412,9 @@
 			if ( waitcast.device.report ) {
 				waitcast.device.report( content.report );
 			}
+			// Read-only, for the console (#256): WaitCast.content.state().
+			waitcast.content = { state: content.state };
+			root.WaitCast = waitcast;
 		}
 		return content;
 	}
