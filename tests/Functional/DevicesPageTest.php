@@ -285,6 +285,8 @@ final class DevicesPageTest extends WP_UnitTestCase {
 				'excluded_items' => 1,
 				'short_bytes'    => 38 * MB_IN_BYTES,
 				'rejected_items' => 3,
+				'stalled_items'  => 1,
+				'stall_step'     => 'source',
 				'failures'       => 7,
 				'failure_ago'    => 120,
 			),
@@ -298,6 +300,7 @@ final class DevicesPageTest extends WP_UnitTestCase {
 				'Downloading 2 files since ' . $time,
 				'1 file does not fit the storage limit, 38 MB short: remove or shorten media on the Content screen',
 				'3 files do not match the site: check the media on the Content screen',
+				'1 screen item does not show and is skipped: check it on the Content screen (it stopped while reading the stored file)',
 				'Unstable connection: 7 failures in the last hour, the last at ' . wp_date( (string) get_option( 'time_format' ), intdiv( $now - 120, 60 ) * 60 ),
 			),
 			$rows[0]['notes']
@@ -305,6 +308,12 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		$html = $this->render();
 		self::assertStringContainsString( '182 MB of 500 MB', $html );
 		self::assertStringContainsString( esc_html( $rows[0]['notes'][1] ), $html );
+
+		// Each step in words, and none when the step is unknown (#256).
+		$stuck = static fn( ?string $step ): string => DevicesPage::warning( DeviceHealth::WARN_CONTENT_STUCK, array( 'stalled_items' => 2, 'stall_step' => $step ) );
+		self::assertSame( '2 screen items do not show and are skipped: check them on the Content screen (it stopped while drawing the picture)', $stuck( 'first-frame' ) );
+		self::assertStringEndsWith( '(it stopped before it was drawn)', $stuck( 'show' ) );
+		self::assertSame( '2 screen items do not show and are skipped: check them on the Content screen', $stuck( null ) );
 
 		// No limit, and an issuer that never said.
 		self::assertSame( '3 MB', DevicesPage::storage( array( 'cache_bytes' => 3 * MB_IN_BYTES, 'cache_limit' => 0 ) ) );
