@@ -425,6 +425,21 @@ describe( 'a post\'s card', () => {
 		content.stop();
 	} );
 
+	it( 'says where the screen sequence got to (#256)', async () => {
+		const items = [ postEntry( 7, 70 ) ];
+		const { content } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( content.state().step ).toMatchObject( { name: 'placed', item: 7, kind: 'post' } );
+		expect( content.state().picked ).toMatchObject( { items: 1, playable: 1, rule: 1 } );
+		content.quiet( true );
+		content.advance();
+		expect( content.state().step.name ).toBe( 'quiet' );
+		content.stop();
+		content.advance();
+		expect( content.state().step.name ).toBe( 'stopped' );
+	} );
+
 	it( 'counts media and posts together, and each switch hides the dots only on its own kind', async () => {
 		const items = [ entry( 1, 'image' ), postEntry( 7, 70 ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0 } ) ];
 		const marks = ( root ) => Array.from( root.querySelectorAll( 'li' ) ).map( ( li ) => li.className );
@@ -1623,6 +1638,9 @@ describe( 'the play rule (#189)', () => {
 		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'panel' } } ) );
 		await flush();
 		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		// The console reads the player's state, and nothing else (#256).
+		expect( Object.keys( window.WaitCast.content ) ).toEqual( [ 'state' ] );
+		expect( window.WaitCast.content.state().step.name ).toBe( 'placed' );
 		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: null } ) );
 		await vi.advanceTimersByTimeAsync( 30 * 1000 );
 		expect( media.hidden ).toBe( true );

@@ -109,7 +109,11 @@ final class DocumentationTest extends WP_UnitTestCase {
 		self::assertIsInt( $about );
 		self::assertLessThan( strpos( $html, 'id="waitcast-doc-start"' ), $about, 'The card opens the screen.' );
 		self::assertStringContainsString( 'Complete Plugin Documentation', $html );
-		self::assertStringContainsString( '<a href="' . esc_url( $credits['author_uri'] ) . '" target="_blank" rel="noopener noreferrer">' . esc_html( $credits['author'] ) . '</a>', $html );
+		// wp_kses_post() may reorder the attributes (WordPress 7.0 does), so each is read on its own.
+		self::assertSame( 1, preg_match( '#<a ([^>]*)>' . preg_quote( esc_html( $credits['author'] ), '#' ) . '</a>#', $html, $link ), 'The author is linked.' );
+		self::assertStringContainsString( 'href="' . esc_url( $credits['author_uri'] ) . '"', $link[1] );
+		self::assertStringContainsString( 'target="_blank"', $link[1] );
+		self::assertStringContainsString( 'rel="noopener noreferrer"', $link[1] );
 		self::assertStringContainsString( '>github.com/rpgmem/waitcast</a>', $html );
 		self::assertStringContainsString( 'AGPLv3', $html );
 	}

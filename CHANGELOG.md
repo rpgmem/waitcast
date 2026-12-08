@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Each emergency level has its own alert tone** (#253). A notice no longer plays the call chime: one soft tone (green), two rising tones (yellow), quick beeps (orange), a high-low tone (red) or a rising sweep (purple), drawn offline; from orange up the level and title are spoken, and purple repeats every 30 s. Listen on the form plays each one.
+- **A panel's content player says where its screen sequence stopped** (#256). `WaitCast.content.state()`, typed in the panel's console, gives the last step reached (shown, file read, image decoding, placed, idle or why it did not start), the item and its time, and how many items the last pick found playable.
 
 ## [1.2.0] (2026-12-08) — `80ac43e`
 
