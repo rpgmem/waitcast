@@ -27,8 +27,9 @@ use WaitCast\Settings;
  * the site's language, whether it runs in fullscreen, its media cache and
  * its limit, the items it has not downloaded yet, the items that do not fit
  * the limit (#238), the items set aside because what the site sent did not
- * match them (#243) and how often it failed to reach the site in the last
- * hour. No address and no user agent.
+ * match them (#243), the screen items that stopped before reaching the
+ * screen and are skipped, with the step the last one waited on (#256), and
+ * how often it failed to reach the site in the last hour. No address and no user agent.
  *
  * Two fields are the server's, never the device's: `pending_since`, when
  * the items still to download first appeared, and `failed_at`, the device's
@@ -36,7 +37,7 @@ use WaitCast\Settings;
  * passed since, so a device's wrong clock never shows.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, failures: int|null, pending_since: int|null, failed_at: int|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, pending_since: int|null, failed_at: int|null}
  */
 final class DeviceHealth {
 
@@ -48,6 +49,13 @@ final class DeviceHealth {
 	public const WARN_MEDIA_TOO_BIG  = 'media_too_big';
 	public const WARN_UNSTABLE       = 'unstable';
 	public const WARN_MEDIA_MISMATCH = 'media_mismatch';
+	public const WARN_CONTENT_STUCK  = 'content_stuck';
+
+	/**
+	 * The steps a screen item can stop at on a panel (#256), as the player
+	 * names them; anything else is unknown.
+	 */
+	public const STALL_STEPS = array( 'show', 'source', 'sourced', 'no-source', 'decode', 'first-frame' );
 
 	/**
 	 * How long a connection failure keeps the unstable warning, in seconds.
@@ -123,6 +131,8 @@ final class DeviceHealth {
 			'excluded_items' => self::count( $input['excluded_items'] ?? null ),
 			'short_bytes'    => self::count( $input['short_bytes'] ?? null ),
 			'rejected_items' => self::count( $input['rejected_items'] ?? null ),
+			'stalled_items'  => self::count( $input['stalled_items'] ?? null ),
+			'stall_step'     => in_array( $input['stall_step'] ?? null, self::STALL_STEPS, true ) ? $input['stall_step'] : null,
 			'failures'       => self::count( $input['failures'] ?? null ),
 			'pending_since'  => self::count( $input['pending_since'] ?? null ),
 			'failed_at'      => self::count( $input['failed_at'] ?? null ),
@@ -165,6 +175,9 @@ final class DeviceHealth {
 				}
 				if ( ( $health['rejected_items'] ?? 0 ) > 0 ) {
 					$warnings[] = self::WARN_MEDIA_MISMATCH;
+				}
+				if ( ( $health['stalled_items'] ?? 0 ) > 0 ) {
+					$warnings[] = self::WARN_CONTENT_STUCK;
 				}
 			}
 			if ( self::unstable( $health, $now ) ) {

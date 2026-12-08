@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi, onTestFinished } from 'vitest';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
@@ -30,6 +30,7 @@ const {
 	matches,
 	declared,
 	REJECT_AFTER,
+	STALL_AFTER,
 } = require( path );
 
 // Each file's size by URL, as the manifest gives it, so a fake download
@@ -423,6 +424,43 @@ describe( 'a post\'s card', () => {
 		await vi.advanceTimersByTimeAsync( 15 * 1000 );
 		expect( media.querySelector( '[data-wc-post="title"]' ).textContent ).toBe( 'Post 70' );
 		content.stop();
+	} );
+
+	it( 'skips a card that throws while it is drawn (#256)', async () => {
+		let throws = true;
+		const qr = ( text ) => {
+			if ( throws ) {
+				throw new Error( 'qr' );
+			}
+			const svg = document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+			svg.setAttribute( 'data-text', text );
+			return svg;
+		};
+		const items = [ postEntry( 7, 70 ), postEntry( 8, 80 ) ];
+		const { content, media } = setup( { qr, request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start().catch( () => {} );
+		await flush();
+		expect( media.querySelector( '.wc-post' ) ).toBe( null );
+		throws = false;
+		await vi.advanceTimersByTimeAsync( STALL_AFTER );
+		expect( media.querySelector( '[data-wc-post="title"]' ).textContent ).toBe( 'Post 80' );
+		expect( content.report() ).toMatchObject( { stalled_items: 1, stall_step: 'show' } );
+		content.stop();
+	} );
+
+	it( 'says where the screen sequence got to (#256)', async () => {
+		const items = [ postEntry( 7, 70 ) ];
+		const { content } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( content.state().step ).toMatchObject( { name: 'placed', item: 7, kind: 'post' } );
+		expect( content.state().picked ).toMatchObject( { items: 1, playable: 1, rule: 1 } );
+		content.quiet( true );
+		content.advance();
+		expect( content.state().step.name ).toBe( 'quiet' );
+		content.stop();
+		content.advance();
+		expect( content.state().step.name ).toBe( 'stopped' );
 	} );
 
 	it( 'counts media and posts together, and each switch hides the dots only on its own kind', async () => {
@@ -876,6 +914,51 @@ describe( 'the sequence', () => {
 		await flush();
 		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( first );
 		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
+	it( 'skips an image that never decodes, marks it once and lets the mark go when it shows (#256)', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 2, 'image' ) ], music: [] } ) ) } );
+		let hang = true;
+		HTMLImageElement.prototype.decode = () => ( hang ? new Promise( () => {} ) : Promise.resolve() );
+		onTestFinished( () => delete HTMLImageElement.prototype.decode );
+		await content.start();
+		await flush();
+		expect( content.state().step.name ).toBe( 'decode' );
+		await vi.advanceTimersByTimeAsync( STALL_AFTER );
+		expect( content.report() ).toMatchObject( { stalled_items: 1, stall_step: 'decode' } );
+		expect( content.state().step ).toMatchObject( { name: 'decode', item: 2 } );
+		// The second fails as well, then both again: still two, never a count of failures.
+		await vi.advanceTimersByTimeAsync( STALL_AFTER * 3 );
+		expect( content.report().stalled_items ).toBe( 2 );
+		hang = false;
+		await vi.advanceTimersByTimeAsync( STALL_AFTER );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		expect( content.report().stalled_items ).toBe( 1, 'The one that showed is no longer marked.' );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( content.report() ).not.toHaveProperty( 'stalled_items' );
+		expect( content.state().stuck ).toEqual( {} );
+		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
+	it( 'starts the sequence again when it has not moved for far longer than its item (#256)', async () => {
+		const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 2, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const first = media.querySelector( 'img.wc-panel-image' );
+		expect( first ).not.toBe( null );
+		// A sleeping screen that never runs the item's timer.
+		const real = env.setTimeout;
+		env.setTimeout = ( fn, ms ) => ( ms === 10 * 1000 ? real( () => {}, ms ) : real( fn, ms ) );
+		content.advance();
+		await flush();
+		const second = media.querySelector( 'img.wc-panel-image' );
+		env.setTimeout = real;
+		await vi.advanceTimersByTimeAsync( 60 * 1000 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).toBe( second, 'Not yet past its time and the slack.' );
+		await vi.advanceTimersByTimeAsync( 60 * 1000 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( second );
 		content.stop();
 	} );
 
@@ -1623,6 +1706,9 @@ describe( 'the play rule (#189)', () => {
 		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'panel' } } ) );
 		await flush();
 		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
+		// The console reads the player's state, and nothing else (#256).
+		expect( Object.keys( window.WaitCast.content ) ).toEqual( [ 'state' ] );
+		expect( window.WaitCast.content.state().step.name ).toBe( 'placed' );
 		document.dispatchEvent( new CustomEvent( 'waitcast:status', { detail: null } ) );
 		await vi.advanceTimersByTimeAsync( 30 * 1000 );
 		expect( media.hidden ).toBe( true );
