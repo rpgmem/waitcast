@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
+import { Blob as NodeBlob } from 'node:buffer';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-content.js' );
@@ -25,13 +26,38 @@ const {
 	MUSIC_FADE_STEP,
 	fadeFor,
 	MANIFEST_KEY,
+	typeFits,
+	matches,
+	declared,
+	REJECT_AFTER,
 } = require( path );
+
+// Each file's size by URL, as the manifest gives it, so a fake download
+// answers with the length and type the panel checks (#243).
+const SIZES = new Map();
+
+function typeOf( url ) {
+	if ( /\.mp4(\?|$)/.test( url ) ) {
+		return 'video/mp4';
+	}
+	return /\.mp3(\?|$)/.test( url ) ? 'audio/mpeg' : 'image/jpeg';
+}
+
+/**
+ * A download as a server answers it: status 200 with the file's length
+ * and type, or what `extra` says instead.
+ */
+function served( url, extra ) {
+	const headers = new Headers( { 'Content-Type': typeOf( url ), 'Content-Length': String( SIZES.has( url ) ? SIZES.get( url ) : 100 ) } );
+	Object.entries( ( extra || {} ).headers || {} ).forEach( ( [ name, value ] ) => ( null === value ? headers.delete( name ) : headers.set( name, value ) ) );
+	return Object.assign( { ok: true, status: 200, statusText: 'OK' }, extra || {}, { headers } );
+}
 
 // 10:00 on 2026-12-07 in São Paulo.
 const NOW = new Date( '2026-12-07T13:00:00Z' );
 
 function entry( id, kind, extra ) {
-	return Object.assign( {
+	const made = Object.assign( {
 		id,
 		kind,
 		url: 'https://site.test/wp-content/uploads/' + id + ( 'video' === kind ? '.mp4' : ( 'music' === kind ? '.mp3' : '.jpg' ) ),
@@ -43,6 +69,10 @@ function entry( id, kind, extra ) {
 		from: null,
 		to: null,
 	}, extra || {} );
+	if ( made.url && ! SIZES.has( made.url ) ) {
+		SIZES.set( made.url, made.bytes );
+	}
+	return made;
 }
 
 /**
@@ -54,7 +84,7 @@ function entry( id, kind, extra ) {
  * @return {Object} The report.
  */
 function reported( bytes, pending, extra ) {
-	return Object.assign( { cache_bytes: bytes, cache_limit: 1000, pending_items: pending, excluded_items: 0, short_bytes: 0 }, extra || {} );
+	return Object.assign( { cache_bytes: bytes, cache_limit: 1000, pending_items: pending, excluded_items: 0, short_bytes: 0, rejected_items: 0 }, extra || {} );
 }
 
 function manifest( extra ) {
@@ -79,7 +109,10 @@ function fakeCaches() {
 		put: async ( key, response ) => {
 			store.set( key, response );
 		},
-		match: async ( key ) => ( store.has( key ) ? { blob: async () => new Blob( [ key ] ) } : undefined ),
+		match: async ( key ) => {
+			const url = 'string' === typeof key ? key : key.url;
+			return store.has( url ) ? { headers: store.get( url ).headers || new Headers(), blob: async () => new Blob( [ url ] ) } : undefined;
+		},
 	};
 	return { store, api: { open: vi.fn( async () => cache ) } };
 }
@@ -131,6 +164,7 @@ function win( caches ) {
 		document,
 		localStorage: window.localStorage,
 		caches: caches ? caches.api : undefined,
+		Response,
 		setTimeout: ( fn, ms ) => setTimeout( fn, ms ),
 		clearTimeout: ( id ) => clearTimeout( id ),
 		setInterval: ( fn, ms ) => setInterval( fn, ms ),
@@ -157,7 +191,7 @@ function setup( options ) {
 	const caches = false === opts.caches ? null : fakeCaches();
 	const env = win( caches );
 	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ) };
-	const fetch = vi.fn( opts.fetch || ( async () => ( { ok: true } ) ) );
+	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
 	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
@@ -184,6 +218,37 @@ afterEach( () => {
 } );
 
 describe( 'helpers', () => {
+	it( 'checks a download\'s type against its kind (#243)', () => {
+		expect( typeFits( 'video', 'video/mp4' ) ).toBe( true );
+		expect( typeFits( 'video', 'image/jpeg' ) ).toBe( false );
+		expect( typeFits( 'music', 'audio/mpeg' ) ).toBe( true );
+		expect( typeFits( 'music', 'video/mp4' ) ).toBe( true, 'An audio file may come as video/mp4.' );
+		expect( typeFits( 'image', 'IMAGE/PNG; charset=binary' ) ).toBe( true );
+		expect( typeFits( 'image', 'image/svg+xml' ) ).toBe( true );
+		expect( typeFits( 'post', 'image/webp' ) ).toBe( true );
+		expect( typeFits( 'image', '' ) ).toBe( true, 'No type passes.' );
+		expect( typeFits( 'video', 'application/octet-stream' ) ).toBe( true );
+		[ 'text/html', 'text/plain', 'application/json', 'application/xhtml+xml', 'application/xml' ].forEach( ( type ) => {
+			expect( typeFits( 'image', type ) ).toBe( false, type );
+		} );
+	} );
+
+	it( 'checks a download\'s size against its entry, when both are known (#243)', () => {
+		const video = { kind: 'video', bytes: 100 };
+		expect( matches( video, 'video/mp4', 100 ) ).toBe( true );
+		expect( matches( video, 'video/mp4', 99 ) ).toBe( false );
+		expect( matches( video, 'video/mp4', null ) ).toBe( true );
+		expect( matches( { kind: 'video', bytes: 0 }, 'video/mp4', 5 ) ).toBe( true );
+		expect( matches( video, 'text/html', 100 ) ).toBe( false );
+		expect( matches( { kind: 'image', bytes: 100 }, 'image/webp', 40 ) ).toBe( true, 'An optimizer may serve an image smaller.' );
+		expect( matches( { kind: 'music', bytes: 100 }, 'audio/mpeg', 40 ) ).toBe( false );
+		expect( declared( new Headers( { 'Content-Length': '42' } ) ) ).toBe( 42 );
+		expect( declared( new Headers() ) ).toBe( null );
+		expect( declared( new Headers( { 'Content-Length': '42', 'Content-Encoding': 'gzip' } ) ) ).toBe( null );
+		expect( declared( new Headers( { 'Content-Length': '42', 'Content-Encoding': 'identity' } ) ) ).toBe( 42 );
+		expect( declared( new Headers( { 'Content-Length': 'x' } ) ) ).toBe( null );
+	} );
+
 	it( 'keys a file by its address and version', () => {
 		expect( keyOf( { url: 'https://a.test/x.jpg', version: 'abc' } ) ).toBe( 'https://a.test/x.jpg?waitcast-v=abc' );
 		expect( keyOf( { url: 'https://a.test/x.jpg?s=1', version: 'a b' } ) ).toBe( 'https://a.test/x.jpg?s=1&waitcast-v=a%20b' );
@@ -211,6 +276,7 @@ const SOURCES = [
 	{ url: 'https://site.test/u/p-1536x864.jpg', width: 1536, height: 864, bytes: 200 },
 	{ url: 'https://site.test/u/p-scaled.jpg', width: 2560, height: 1440, bytes: 500 },
 ];
+SOURCES.forEach( ( source ) => SIZES.set( source.url, source.bytes ) );
 
 function sized( el, width, height ) {
 	el.getBoundingClientRect = () => ( { width, height } );
@@ -283,7 +349,7 @@ describe( 'the version of an image', () => {
 		const image2 = entry( 9, 'image', { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } );
 		const caches = fakeCaches();
 		const env = Object.assign( win( caches ), { innerWidth: 700, innerHeight: 400 } );
-		const fetch = vi.fn( async () => ( { ok: true } ) );
+		const fetch = vi.fn( async ( url ) => served( url ) );
 		const device = { request: vi.fn( () => answer( manifest( { items: [ image2 ], music: [] } ), 200, '"e1"' ) ) };
 		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
 		await content.start();
@@ -582,7 +648,7 @@ describe( 'the manifest and the cache', () => {
 				if ( url.endsWith( '4.mp3' ) && fail ) {
 					throw new Error( 'network' );
 				}
-				return { ok: true };
+				return served( url );
 			},
 		} );
 		await content.start();
@@ -592,6 +658,88 @@ describe( 'the manifest and the cache', () => {
 		await content.sync();
 		expect( content.report() ).toEqual( reported( 400, 0 ) );
 		expect( fetch ).toHaveBeenCalledTimes( 6 );
+		content.stop();
+	} );
+
+	it( 'stores no cut file and no error page, and keeps them pending (#243)', async () => {
+		const { content, caches } = setup( {
+			fetch: async ( url ) => {
+				if ( url.endsWith( '2.mp4' ) ) {
+					return served( url, { headers: { 'Content-Length': '60' } } );
+				}
+				if ( url.endsWith( '1.jpg' ) ) {
+					return served( url, { headers: { 'Content-Type': 'text/html; charset=UTF-8' } } );
+				}
+				return served( url );
+			},
+		} );
+		await content.start();
+		expect( Array.from( caches.store.keys() ).map( ( key ) => key.split( '?' )[ 0 ].split( '/' ).pop() ) ).toEqual( [ '4.mp3', '5.mp3' ] );
+		expect( content.report() ).toEqual( reported( 200, 2 ) );
+		content.stop();
+	} );
+
+	it( 'reads the body only when the headers do not tell the size, and stores it then (#243)', async () => {
+		const { content, caches } = setup( {
+			fetch: async ( url ) => {
+				const response = served( url, { headers: { 'Content-Length': null, 'Content-Encoding': url.endsWith( '2.mp4' ) ? 'gzip' : null } } );
+				// Node's Blob, which a Response can read; jsdom's has no stream().
+				response.blob = async () => new NodeBlob( [ 'x'.repeat( url.endsWith( '5.mp3' ) ? 99 : 100 ) ] );
+				return response;
+			},
+		} );
+		await content.start();
+		const kept = Array.from( caches.store.keys() ).map( ( key ) => key.split( '?' )[ 0 ].split( '/' ).pop() );
+		expect( kept ).toEqual( [ '1.jpg', '2.mp4', '4.mp3' ] );
+		expect( caches.store.get( 'https://site.test/wp-content/uploads/2.mp4?waitcast-v=v2' ) ).toBeInstanceOf( Response, 'A video read to measure is stored from what was read.' );
+		expect( caches.store.get( 'https://site.test/wp-content/uploads/1.jpg?waitcast-v=v1' ) ).not.toBeInstanceOf( Response, 'An image is not read to be measured.' );
+		expect( content.report() ).toEqual( reported( 300, 1 ) );
+		content.stop();
+	} );
+
+	it( 'sets a file aside after three failed checks until its entry changes (#243)', async () => {
+		let bytes = 100;
+		const answers = { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [ entry( 4, 'music', { bytes } ) ] } ), 200 ) };
+		const { content, fetch } = setup( {
+			request: () => answers.request(),
+			fetch: async ( url ) => served( url, url.endsWith( '4.mp3' ) ? { headers: { 'Content-Length': '7' } } : {} ),
+		} );
+		await content.start();
+		await content.sync();
+		expect( content.report().rejected_items ).toBe( 0 );
+		await content.sync();
+		expect( content.report() ).toEqual( reported( 100, 0, { rejected_items: 1 } ) );
+		expect( content.media().downloading ).toBe( false, 'A file set aside is not shown as downloading.' );
+		const tries = fetch.mock.calls.filter( ( call ) => call[ 0 ].endsWith( '4.mp3' ) ).length;
+		expect( tries ).toBe( REJECT_AFTER );
+		await content.sync();
+		expect( fetch.mock.calls.filter( ( call ) => call[ 0 ].endsWith( '4.mp3' ) ).length ).toBe( tries, 'Not tried again.' );
+
+		// The manifest gives the file new bytes: it is tried again.
+		bytes = 7;
+		answers.request = () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [ entry( 4, 'music', { bytes } ) ] } ), 200 );
+		await content.poll();
+		await flush();
+		expect( content.report() ).toEqual( reported( 107, 0 ) );
+		content.stop();
+	} );
+
+	it( 'drops a cached file whose stored headers do not match, without reading it (#243)', async () => {
+		const caches = fakeCaches();
+		const read = vi.fn();
+		const bad = { headers: new Headers( { 'Content-Type': 'text/html', 'Content-Length': '100' } ), blob: read };
+		const short = { headers: new Headers( { 'Content-Type': 'video/mp4', 'Content-Length': '12' } ), blob: read };
+		const fine = { headers: new Headers( { 'Content-Type': 'audio/mpeg', 'Content-Length': '100' } ), blob: read };
+		caches.store.set( 'https://site.test/wp-content/uploads/1.jpg?waitcast-v=v1', bad );
+		caches.store.set( 'https://site.test/wp-content/uploads/2.mp4?waitcast-v=v2', short );
+		caches.store.set( 'https://site.test/wp-content/uploads/4.mp3?waitcast-v=v4', fine );
+		const env = win( caches );
+		const fetch = vi.fn( async ( url ) => served( url ) );
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device: { request: () => answer( manifest(), 200 ) }, fetch } );
+		await content.start();
+		expect( fetch.mock.calls.map( ( call ) => call[ 0 ].split( '/' ).pop() ) ).toEqual( [ '1.jpg', '2.mp4', '5.mp3' ] );
+		expect( caches.store.get( 'https://site.test/wp-content/uploads/4.mp3?waitcast-v=v4' ) ).toBe( fine );
+		expect( read ).not.toHaveBeenCalled();
 		content.stop();
 	} );
 
@@ -1241,7 +1389,7 @@ describe( 'wiring', () => {
 	it( 'boots on the page, follows the panel\'s events and reports through the device', async () => {
 		window.Audio = FakeAudio;
 		window.waitcastPanel = { timezone: 'America/Sao_Paulo' };
-		window.fetch = vi.fn( async () => ( { ok: true } ) );
+		window.fetch = vi.fn( async ( url ) => served( url ) );
 		let reporter = null;
 		const items = [ entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ];
 		const music = [ entry( 4, 'music' ) ];
@@ -1457,7 +1605,7 @@ describe( 'the play rule (#189)', () => {
 	it( 'follows the panel\'s status event, kept for a player made after it', async () => {
 		window.Audio = FakeAudio;
 		window.waitcastPanel = { timezone: 'America/Sao_Paulo' };
-		window.fetch = vi.fn( async () => ( { ok: true } ) );
+		window.fetch = vi.fn( async ( url ) => served( url ) );
 		const items = [ entry( 1, 'image', { when: 'closed', url: '', bytes: 0 } ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30, when: 'closed' } ) ];
 		window.WaitCast = {
 			device: {
