@@ -363,6 +363,15 @@ describe( 'the version of an image', () => {
 	} );
 } );
 
+// The browser's decode(): an image in a document with no window, as a
+// template's content is, never loads, and its decode() never settles (#256).
+const browserDecode = () => {
+	HTMLImageElement.prototype.decode = function () {
+		return this.ownerDocument === document ? Promise.resolve() : new Promise( () => {} );
+	};
+	onTestFinished( () => delete HTMLImageElement.prototype.decode );
+};
+
 const POST_TEMPLATE = '<template data-waitcast-post><article class="wc-post">'
 	+ '<div class="wc-post-image" data-wc-post="image"></div><div class="wc-post-body">'
 	+ '<p class="wc-post-meta" data-wc-post="meta"><span data-wc-post="category"></span><span data-wc-post="date"></span></p>'
@@ -550,6 +559,20 @@ describe( 'a post\'s card', () => {
 		await flush();
 		expect( media.querySelector( '.wc-post [data-wc-post="image"] img' ) ).not.toBe( null );
 		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
+	it( 'draws a card whose image belongs to the page, so it decodes (#256)', async () => {
+		browserDecode();
+		const items = [ postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } ) ];
+		const { content, media } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const card = media.querySelector( '.wc-post' );
+		expect( card ).not.toBe( null, 'An image left in the template\'s document stalls at decode.' );
+		expect( card.ownerDocument ).toBe( document );
+		expect( card.querySelector( '[data-wc-post="image"] img' ).ownerDocument ).toBe( document );
+		expect( content.state().stuck ).toEqual( {} );
 		content.stop();
 	} );
 
@@ -2066,6 +2089,18 @@ describe( 'a countdown (#196)', () => {
 			expect( kept.content.state().shown.id ).toBe( 8 );
 			expect( kept.media.querySelector( '.wc-countdown-image' ).src ).toMatch( /^blob:wc-/, 'offline-ready, from the cache' );
 			kept.content.stop();
+		} );
+
+		it( 'draws its background in the page\'s document, so it decodes and the count shows (#256)', async () => {
+			browserDecode();
+			const bg = entry( 9, 'countdown', { url: 'https://site.test/wp-content/uploads/bg.jpg', bytes: 10, seconds: 15, title: 'Enrolment', countdown: { target: now() + 7200, show: 'd', text: '' } } );
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ bg ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			const card = media.querySelector( '.wc-countdown' );
+			expect( card ).not.toBe( null );
+			expect( card.querySelector( '.wc-countdown-image' ).ownerDocument ).toBe( document );
+			content.stop();
 		} );
 
 		it( 'plays offline, on the panel\'s own clock', async () => {
