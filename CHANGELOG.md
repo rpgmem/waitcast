@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **A panel follows the site's clock, not the computer's** (#266). Every device answer carries the site's time; the panel's item windows, clock and countdowns read it, and keep it for a restart offline. Devices warns when a panel's computer clock is more than two minutes off.
 
-## [1.3.0] (2026-12-08)
+## [1.3.0] (2026-12-08) — `ddffc39`
 
 ### Added
 
