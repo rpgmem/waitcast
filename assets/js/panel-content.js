@@ -88,6 +88,8 @@
 	var MANIFEST_EVERY = 60 * 1000;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
+	// The header a panels-only file's download carries the device's token in (#255).
+	var DEVICE_HEADER = 'X-WaitCast-Device';
 	var VIDEO_SLACK = 5 * 1000;
 	// How long a new video may take to have its first frame before it
 	// replaces what is on screen all the same.
@@ -652,7 +654,13 @@
 		 * @return {Promise<void>} Settles when it is stored or failed.
 		 */
 		function download( cache, file ) {
-			return env.fetch( file.entry.url, { credentials: 'omit', cache: 'no-store' } ).then( function ( response ) {
+			var init = { credentials: 'omit', cache: 'no-store' };
+			if ( file.entry.auth && env.device ) {
+				// A panels-only file answers only the device's token (#255).
+				init.headers = {};
+				init.headers[ DEVICE_HEADER ] = env.device.token();
+			}
+			return env.fetch( file.entry.url, init ).then( function ( response ) {
 				if ( ! response.ok ) {
 					return null;
 				}
@@ -858,7 +866,9 @@
 				return !! entry.countdown && left( entry ) > 0;
 			}
 			if ( 'page' === entry.kind || ! caches ) {
-				return ! offline;
+				// Without Cache Storage a file plays from its address, which a
+				// panels-only file does not answer without the token.
+				return ! offline && ! ( ! caches && entry.auth );
 			}
 			return !! cached[ keyOf( entry ) ];
 		}
@@ -1108,7 +1118,7 @@
 			}
 			if ( 'countdown' === entry.kind ) {
 				// Its background is drawn once at hand; the count never waits for it.
-				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline );
+				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
 				if ( ! ready ) {
 					countdownCard( entry, seconds, '' );
 					return;
