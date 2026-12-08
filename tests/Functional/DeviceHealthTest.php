@@ -117,10 +117,68 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'voice'         => null,
 				'fullscreen'    => true,
 				'cache_bytes'   => null,
+				'cache_limit'    => null,
 				'pending_items' => 3,
+				'excluded_items' => null,
+				'short_bytes'    => null,
+				'failures'       => null,
+				'pending_since'  => null,
+				'failed_at'      => null,
 			),
 			$clean
 		);
+	}
+
+	public function test_the_server_keeps_when_downloading_started_whatever_the_device_says(): void {
+		$device = $this->device();
+		$kept   = DeviceHealth::report( $device, array( 'pending_items' => 3, 'pending_since' => 5 ), self::NOW );
+		self::assertSame( self::NOW, $kept['pending_since'] );
+
+		// Still downloading: the first time stays.
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( self::NOW, DeviceHealth::report( $device, array( 'pending_items' => 1 ), self::NOW + 300 )['pending_since'] );
+
+		// Done, then a new file: a new start.
+		$device = $this->reload( (int) $device['id'] );
+		self::assertNull( DeviceHealth::report( $device, array( 'pending_items' => 0 ), self::NOW + 600 )['pending_since'] );
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( self::NOW + 900, DeviceHealth::report( $device, array( 'pending_items' => 2 ), self::NOW + 900 )['pending_since'] );
+	}
+
+	public function test_a_failure_is_kept_as_an_instant_of_the_site_to_the_minute(): void {
+		$device = $this->device();
+		$kept   = DeviceHealth::report( $device, array( 'failures' => 2, 'failure_ago' => 90, 'failed_at' => 5 ), self::NOW + 30 );
+		self::assertSame( 2, $kept['failures'] );
+		self::assertSame( intdiv( self::NOW + 30 - 90, 60 ) * 60, $kept['failed_at'] );
+		self::assertArrayNotHasKey( 'failure_ago', $kept );
+
+		// A count with no time, or a time beyond the hour, keeps the last one.
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( $kept['failed_at'], DeviceHealth::report( $device, array( 'failures' => 1, 'failure_ago' => 4000 ), self::NOW + 120 )['failed_at'] );
+	}
+
+	public function test_a_panel_tells_downloading_apart_from_what_does_not_fit_and_an_unstable_connection(): void {
+		$device = $this->device();
+		DeviceHealth::report(
+			$device,
+			array(
+				'version'        => Plugin::VERSION,
+				'pending_items'  => 0,
+				'excluded_items' => 1,
+				'short_bytes'    => 4096,
+				'failures'       => 3,
+				'failure_ago'    => 60,
+			),
+			self::NOW
+		);
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( array( DeviceHealth::WARN_MEDIA_TOO_BIG, DeviceHealth::WARN_UNSTABLE ), DeviceHealth::describe( $device, self::NOW + 1 )['warnings'] );
+		// An hour after the last failure, only what does not fit is left.
+		self::assertSame( array( DeviceHealth::WARN_OFFLINE, DeviceHealth::WARN_MEDIA_TOO_BIG ), DeviceHealth::describe( $device, self::NOW + HOUR_IN_SECONDS )['warnings'] );
+
+		// No failure in the last hour clears it at once.
+		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'failures' => 0 ), self::NOW + 10 );
+		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 11 )['warnings'] );
 	}
 
 	public function test_a_report_is_stored_and_counts_as_seen(): void {

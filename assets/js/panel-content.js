@@ -64,8 +64,11 @@
  * turns them off for media (images, videos and pages) and for posts apart:
  * off for one, they are missing only while one of those shows.
  *
- * The device's health carries `cache_bytes` and `pending_items`, through
- * the device controller's `report()`.
+ * The device's health carries `cache_bytes` and `cache_limit`, the
+ * `pending_items` still to download and, apart, the `excluded_items` that
+ * do not fit the limit with the `short_bytes` they lack (#238), through the
+ * device controller's `report()`. `waitcast:media` tells the panel whether
+ * it is downloading, how far by bytes, and whether something does not fit.
  */
 ( function ( root ) {
 	'use strict';
@@ -380,6 +383,7 @@
 		var config = env.config || {};
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
 		var manifest = null;
+		var told = '';
 		var sent = null;
 		var fitted = '';
 		var etag = '';
@@ -514,6 +518,7 @@
 						return cache.delete( request );
 					} ) ).then( function () {
 						cached = present;
+						tell();
 						// What the cache already held plays at once.
 						if ( ! shown ) {
 							advance();
@@ -557,6 +562,7 @@
 				}
 				return cache.put( file.key, response ).then( function () {
 					cached[ file.key ] = true;
+					tell();
 					if ( ! shown ) {
 						advance();
 					}
@@ -568,23 +574,78 @@
 		}
 
 		/**
-		 * What the device reports with its health.
+		 * What the device reports with its health. Without Cache Storage
+		 * nothing downloads, so nothing is pending or left out.
 		 *
-		 * @return {{cache_bytes: number, pending_items: number}} The figures.
+		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number}} The figures.
 		 */
 		function report() {
 			var bytes = 0;
 			var pending = 0;
-			if ( manifest ) {
+			var excluded = 0;
+			var total = 0;
+			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
+			if ( manifest && caches ) {
 				files( manifest ).forEach( function ( file ) {
-					if ( caches && cached[ file.key ] ) {
+					total += file.entry.bytes;
+					if ( ! file.fits ) {
+						excluded++;
+					} else if ( cached[ file.key ] ) {
 						bytes += file.entry.bytes;
-					} else if ( caches ) {
+					} else {
 						pending++;
 					}
 				} );
 			}
-			return { cache_bytes: bytes, pending_items: pending };
+			return {
+				cache_bytes: bytes,
+				cache_limit: limit,
+				pending_items: pending,
+				excluded_items: excluded,
+				short_bytes: excluded && limit > 0 ? Math.max( 0, total - limit ) : 0,
+			};
+		}
+
+		/**
+		 * Where the media stands for the panel's glyphs (#238): whether a
+		 * file that fits is still to download, the share of their bytes
+		 * already in the cache, and whether a file does not fit.
+		 *
+		 * @return {{downloading: boolean, progress: number, full: boolean}} The state.
+		 */
+		function mediaState() {
+			var total = 0;
+			var have = 0;
+			var downloading = false;
+			var full = false;
+			if ( manifest && caches ) {
+				files( manifest ).forEach( function ( file ) {
+					if ( ! file.fits ) {
+						full = true;
+						return;
+					}
+					total += file.entry.bytes;
+					if ( cached[ file.key ] ) {
+						have += file.entry.bytes;
+					} else {
+						downloading = true;
+					}
+				} );
+			}
+			return { downloading: downloading, progress: total > 0 ? have / total : 1, full: full };
+		}
+
+		/**
+		 * Say the media's state when it changed.
+		 */
+		function tell() {
+			var now = mediaState();
+			var key = JSON.stringify( now );
+			if ( key === told || ! doc || 'function' !== typeof win.CustomEvent ) {
+				return;
+			}
+			told = key;
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:media', { detail: now } ) );
 		}
 
 		/**
@@ -1939,6 +2000,7 @@
 		function take( value ) {
 			sent = value;
 			manifest = fit( value, box() );
+			tell();
 			if ( ! shown ) {
 				advance();
 			}
@@ -2058,6 +2120,7 @@
 			attach: attach,
 			advance: advance,
 			report: report,
+			media: mediaState,
 			offline: setOffline,
 			figures: setFigures,
 			status: function ( value ) {

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -27,7 +27,8 @@ const STAGE = '<div data-waitcast-panel="content"><span class="p">{{location}}</
 	'<div data-waitcast-panel="message" hidden><p class="mt">{{title}}</p><p class="mb" data-waitcast-if="body">{{body}}</p></div>';
 const HEAD = '<div data-waitcast-panel="logo"></div><div data-waitcast-panel="weather" hidden>' +
 	'<span data-waitcast-weather="clear-sky" hidden></span><span data-waitcast-weather="rain" hidden></span>' +
-	'<span class="wn">{{temperature}}°</span><span class="wr">↑ {{high}}° ↓ {{low}}°</span></div><time data-waitcast-panel="clock"></time>';
+	'<span class="wn">{{temperature}}°</span><span class="wr">↑ {{high}}° ↓ {{low}}°</span></div><time data-waitcast-panel="clock"></time>' +
+	'<span><span data-waitcast-status="net" hidden></span><span data-waitcast-status="download" hidden></span><span data-waitcast-status="storage" hidden></span></span>';
 
 const MARKUP = `
 <div data-wc-part="paired"></div>
@@ -457,6 +458,55 @@ describe( 'the panel', () => {
 		expect( said ).toEqual( [ true, false ] );
 	} );
 
+	it( 'shows the connection glyph from the first failed poll to the next answer, and reports the failures of the last hour (#238)', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		const net = () => q( '[data-waitcast-status="net"]' );
+		expect( net().hidden ).toBe( true );
+		expect( panel.health() ).toEqual( { failures: 0 } );
+
+		device.answers.push( new Error( 'network' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( net().hidden ).toBe( false );
+		// Before the offline notice, which needs more failures.
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( true );
+
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( net().hidden ).toBe( true );
+
+		// The count and the seconds since the last, never the device's clock.
+		vi.setSystemTime( Date.now() + 30 * 1000 );
+		expect( panel.health() ).toEqual( { failures: 1, failure_ago: 32 } );
+		vi.setSystemTime( Date.now() + FAILURES_FOR );
+		expect( panel.health() ).toEqual( { failures: 0 } );
+	} );
+
+	it( 'shows the download ring and the storage glyph as the content player says, across a redraw (#238)', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		const download = () => q( '[data-waitcast-status="download"]' );
+		const storage = () => q( '[data-waitcast-status="storage"]' );
+		expect( download().hidden ).toBe( true );
+		expect( storage().hidden ).toBe( true );
+
+		panel.media( { downloading: true, progress: 0.416, full: true } );
+		expect( download().hidden ).toBe( false );
+		expect( download().style.getPropertyValue( '--wc-p-progress' ) ).toBe( '42' );
+		expect( storage().hidden ).toBe( false );
+
+		// Another layout starts from the template, and keeps the state.
+		panel.draw( board( { config: options( { layout: 'b' } ) } ) );
+		expect( download().hidden ).toBe( false );
+		expect( storage().hidden ).toBe( false );
+
+		panel.media( { downloading: false, progress: 5, full: false } );
+		expect( download().hidden ).toBe( true );
+		expect( storage().hidden ).toBe( true );
+		panel.media( null );
+		expect( panel.state().media ).toEqual( { downloading: false, progress: 0, full: false } );
+	} );
+
 	it( 'hands the configuration\'s repeat to the voice with a new call', async () => {
 		device.answers.push( ok( board() ) );
 		await panel.start();
@@ -599,10 +649,21 @@ describe( 'the panel on the device page', () => {
 		runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
 		expect( device.calls ).toHaveLength( 0 );
 
+		// The content player may speak before the panel starts (#238).
+		document.dispatchEvent( new CustomEvent( 'waitcast:media', { detail: { downloading: true, progress: 0.5, full: false } } ) );
+		let reporter = null;
+		device.report = ( fn ) => {
+			reporter = fn;
+		};
+
 		current = { kind: 'panel' };
 		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: current } ) );
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( device.calls ).toHaveLength( 1 );
 		expect( root().hidden ).toBe( false );
+		expect( q( '[data-waitcast-status="download"]' ).hidden ).toBe( false );
+		expect( reporter() ).toEqual( { failures: 0 } );
+		document.dispatchEvent( new CustomEvent( 'waitcast:media', { detail: null } ) );
+		expect( q( '[data-waitcast-status="download"]' ).hidden ).toBe( true );
 	} );
 } );
