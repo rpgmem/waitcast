@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **The device page installs as an app** (#279). Chrome offers to install it as WaitCast, scoped to the device page alone; an installed app may play sound without a tap, so a panel on a PC keeps its voice after a reload. Devices documentation gives the steps.
+
 ### Changed
 
 - **Today's figures are drawn as tiles** (#274). Each number sits in a tile of the same width, headed by its icon and label, with "about" on its own line above the wait, so the two numbers align at one size; one tile alone stays centred.

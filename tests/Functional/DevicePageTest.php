@@ -53,6 +53,53 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertFalse( Page::requested() );
 	}
 
+	public function test_the_manifest_has_an_address_of_its_own_under_the_page(): void {
+		delete_option( Page::REWRITE_OPTION );
+		Page::rules();
+		self::assertSame( home_url( '/waitcast/device/manifest.webmanifest' ), Page::manifestUrl() );
+
+		$this->go_to( Page::manifestUrl() );
+		self::assertTrue( Page::manifestRequested() );
+		self::assertFalse( Page::requested(), 'The manifest is not the page.' );
+		$this->go_to( Page::url() );
+		self::assertFalse( Page::manifestRequested() );
+		$this->go_to( home_url( '/waitcast/device/other.webmanifest' ) );
+		self::assertFalse( Page::manifestRequested() );
+		self::assertFalse( Page::requested() );
+	}
+
+	public function test_the_manifest_makes_the_page_an_app_scoped_to_itself(): void {
+		$manifest = Page::manifest();
+
+		self::assertSame( Page::url(), $manifest['start_url'] );
+		self::assertSame( Page::url(), $manifest['scope'], 'Installing the device app covers this page and nothing else of the site (#279).' );
+		self::assertSame( Page::url(), $manifest['id'] );
+		self::assertSame( 'fullscreen', $manifest['display'] );
+		self::assertSame( Page::APP_COLOR, $manifest['background_color'] );
+
+		$sizes = array();
+		foreach ( $manifest['icons'] as $icon ) {
+			$sizes[] = $icon['sizes'];
+			$file    = Plugin::dir() . substr( $icon['src'], strlen( Plugin::url() ) );
+			self::assertFileExists( $file, $icon['src'] );
+			if ( 'any' !== $icon['sizes'] ) {
+				$info = getimagesize( $file );
+				self::assertIsArray( $info );
+				self::assertSame( $icon['sizes'], $info[0] . 'x' . $info[1], 'Chrome picks an icon by its declared size.' );
+			}
+		}
+		self::assertSame( array( '192x192', '512x512', 'any' ), $sizes, 'Chrome installs an app that declares a 192 and a 512 icon.' );
+	}
+
+	public function test_the_page_links_the_manifest_and_the_site_does_not(): void {
+		$html = Page::document();
+		self::assertStringContainsString( '<link rel="manifest" href="' . esc_url( Page::manifestUrl() ) . '">', $html );
+
+		ob_start();
+		do_action( 'wp_head' );
+		self::assertStringNotContainsString( Page::MANIFEST_FILE, (string) ob_get_clean(), 'Only the device page links the device app.' );
+	}
+
 	public function test_render_does_nothing_on_any_other_request(): void {
 		$this->go_to( home_url( '/' ) );
 		ob_start();
