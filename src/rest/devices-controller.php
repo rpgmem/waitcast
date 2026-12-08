@@ -47,6 +47,12 @@ final class DevicesController {
 	public const CAP = Roles::MANAGE_DEVICES;
 
 	/**
+	 * The header that carries the site's time, in milliseconds since the
+	 * epoch, on every device answer (#266).
+	 */
+	public const TIME_HEADER = 'X-WaitCast-Time';
+
+	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
 	 * default priority.
 	 */
@@ -279,7 +285,9 @@ final class DevicesController {
 	}
 
 	/**
-	 * An answer that offers the next token, when there is one.
+	 * An answer that offers the next token, when there is one, and carries
+	 * the site's time in {@see self::TIME_HEADER}, which a device follows
+	 * instead of its own clock (#266).
 	 *
 	 * @param WP_REST_Response $response The answer.
 	 * @param string|null      $next     The next token.
@@ -288,6 +296,7 @@ final class DevicesController {
 		if ( null !== $next ) {
 			$response->header( DeviceAuth::NEXT_HEADER, $next );
 		}
+		$response->header( self::TIME_HEADER, (string) (int) floor( microtime( true ) * 1000 ) );
 		return $response;
 	}
 

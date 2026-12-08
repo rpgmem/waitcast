@@ -315,6 +315,10 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		self::assertStringEndsWith( '(it stopped before it was drawn)', $stuck( 'show' ) );
 		self::assertSame( '2 screen items do not show and are skipped: check them on the Content screen', $stuck( null ) );
 
+		// How far, and which way, a panel's clock is off (#266).
+		self::assertSame( 'The computer\'s clock is 5 minutes behind the site: the panel follows the site, but correct the computer\'s date and time', DevicesPage::warning( DeviceHealth::WARN_CLOCK_OFF, array( 'clock_offset' => 300 ) ) );
+		self::assertSame( 'The computer\'s clock is 3 days ahead of the site: the panel follows the site, but correct the computer\'s date and time', DevicesPage::warning( DeviceHealth::WARN_CLOCK_OFF, array( 'clock_offset' => -3 * DAY_IN_SECONDS ) ) );
+
 		// No limit, and an issuer that never said.
 		self::assertSame( '3 MB', DevicesPage::storage( array( 'cache_bytes' => 3 * MB_IN_BYTES, 'cache_limit' => 0 ) ) );
 		self::assertSame( '', DevicesPage::storage( array() ) );
