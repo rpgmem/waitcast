@@ -35,7 +35,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}, auth?: bool}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -53,15 +53,20 @@ final class Schedule {
 	 * @return Manifest
 	 */
 	public static function manifest( array $device, string $day ): array {
-		$visual = array();
-		$music  = array();
-		$bytes  = 0;
-		foreach ( self::items( (int) $device['location_id'], (int) $device['id'], $day ) as $item ) {
+		$visual  = array();
+		$music   = array();
+		$bytes   = 0;
+		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
+		$claimed = self::fixedPosts( $items );
+		foreach ( $items as $item ) {
 			if ( ContentItems::KIND_POST === $item['kind'] ) {
-				// A posts item plays as one card per post (#100).
-				foreach ( Posts::entries( $item, self::window( $item ) ) as $entry ) {
-					$bytes   += $entry['bytes'];
-					$visual[] = $entry;
+				// A posts item plays as one card per post (#100), and a post
+				// another item of this panel plays is left to that item (#261).
+				$fixed = null !== $item['post_id'];
+				foreach ( Posts::entries( $item, self::window( $item ), $fixed ? array() : $claimed ) as $entry ) {
+					$bytes    += $entry['bytes'];
+					$visual[]  = $entry;
+					$claimed[] = (int) ( $entry['post'] ?? 0 );
 				}
 				continue;
 			}
@@ -88,6 +93,28 @@ final class Schedule {
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
 		);
+	}
+
+	/**
+	 * The posts the panel's one-post items play (#261). They are claimed
+	 * before any latest-posts item reads, wherever they sit in the list, so
+	 * a post chosen by hand always plays from its own item.
+	 *
+	 * @param list<array<string, mixed>> $items The panel's items for the day.
+	 * @phpstan-param list<Item> $items
+	 * @return list<int>
+	 */
+	private static function fixedPosts( array $items ): array {
+		$fixed = array();
+		foreach ( $items as $item ) {
+			if ( ContentItems::KIND_POST !== $item['kind'] || null === $item['post_id'] ) {
+				continue;
+			}
+			foreach ( Posts::posts( $item ) as $post ) {
+				$fixed[] = (int) $post->ID;
+			}
+		}
+		return $fixed;
 	}
 
 	/**
@@ -132,7 +159,7 @@ final class Schedule {
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;
 		}
-		return $entry;
+		return PrivateMedia::entry( $entry, (int) $item['id'], $chosen );
 	}
 
 	/**
@@ -311,7 +338,7 @@ final class Schedule {
 			$entry['artist'] = $track['artist'];
 			$entry['album']  = $track['album'];
 		}
-		return $entry;
+		return PrivateMedia::entry( $entry, (int) $item['id'], $attachment );
 	}
 
 	/**

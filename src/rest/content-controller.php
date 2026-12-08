@@ -14,6 +14,7 @@ use WaitCast\Content\Capture;
 use WaitCast\Content\Frame;
 use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
+use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
@@ -151,12 +152,54 @@ final class ContentController {
 		);
 		register_rest_route(
 			DevicesController::NAMESPACE,
+			'/content/media/(?P<id>\\d+)',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'preview' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'file' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_file_name',
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/media/(?P<id>\\d+)/protect',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'protect' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
 			'/panel/content',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( self::class, 'manifest' ),
 				// The device's token is checked in the callback.
 				'permission_callback' => '__return_true',
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/panel/media/(?P<item>\\d+)',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'media' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'file' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_file_name',
+					),
+				),
 			)
 		);
 	}
@@ -420,6 +463,77 @@ final class ContentController {
 	}
 
 	/**
+	 * A panels-only file of an item the panel plays today (#255). Anything
+	 * else, an item it does not play included, is the same 404, so the route
+	 * never says which files exist.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function media( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = DevicesController::device( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		if ( Devices::KIND_PANEL !== $auth['device']['kind'] ) {
+			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		$id       = (int) $request['item'];
+		$manifest = Schedule::manifest( $auth['device'], (string) wp_date( 'Y-m-d' ) );
+		$plays    = in_array( $id, array_column( array_merge( $manifest['items'], $manifest['music'] ), 'id' ), true );
+		$item     = $plays ? ContentItems::find( $id ) : null;
+		$path     = null;
+		if ( null !== $item ) {
+			$attachment = (int) ( ContentItems::KIND_COUNTDOWN === $item['kind'] ? $item['card_image'] : $item['attachment_id'] );
+			$path       = PrivateMedia::file( $attachment, (string) $request['file'] );
+		}
+		if ( null === $path ) {
+			return new WP_Error( 'waitcast_no_media', __( 'This file is not available to this panel.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$type = wp_check_filetype( $path );
+		// The next token, when one is due, is offered by the manifest the player reads first.
+		return new FileResponse( $path, (string) $type['type'] );
+	}
+
+	/**
+	 * A panels-only file for a manager's screen (#255): the media modal's
+	 * thumbnails and the content list's pictures. Anything else is a 404.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function preview( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$path = PrivateMedia::file( (int) $request['id'], (string) $request['file'] );
+		if ( null === $path ) {
+			return new WP_Error( 'waitcast_no_media', __( 'This file is not available.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$type = wp_check_filetype( $path );
+		return new FileResponse( $path, (string) $type['type'] );
+	}
+
+	/**
+	 * Make a public file panels only (#255), for a manager who may also edit
+	 * the attachment, since its old address stops working wherever it is used.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function protect( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$id = (int) $request['id'];
+		if ( 'attachment' !== get_post_type( $id ) ) {
+			return self::missing();
+		}
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			return new WP_Error( 'waitcast_forbidden', __( 'You cannot change this file.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		$done = PrivateMedia::move( $id );
+		if ( $done instanceof WP_Error ) {
+			return $done;
+		}
+		return DevicesController::private( array( 'id' => $id ) );
+	}
+
+	/**
 	 * An item as the manager's list shows it: its row, the file's title,
 	 * type and size, and how long it plays.
 	 *
@@ -448,7 +562,10 @@ final class ContentController {
 			'card'           => 'card' === $shown,
 			'embed'          => 'embed' === $shown,
 			// The card's own picture, previewed on the rules form (#154).
-			'card_image_url' => null === $item['card_image'] ? '' : (string) wp_get_attachment_image_url( (int) $item['card_image'], 'medium' ),
+			'card_image_url' => null === $item['card_image'] ? '' : PrivateMedia::image( (int) $item['card_image'], 'medium' ),
+			// Whether the item's file is panels only (#255); null for an item
+			// without a file of its own.
+			'panels_only'    => $attachment > 0 ? PrivateMedia::is( $attachment ) : null,
 		);
 	}
 

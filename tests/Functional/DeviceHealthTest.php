@@ -122,6 +122,8 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'excluded_items' => null,
 				'short_bytes'    => null,
 				'rejected_items' => null,
+				'stalled_items'  => null,
+				'stall_step'     => null,
 				'failures'       => null,
 				'pending_since'  => null,
 				'failed_at'      => null,
@@ -197,6 +199,29 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 		self::assertSame( array( DeviceHealth::WARN_MEDIA_MISMATCH ), DeviceHealth::describe( $device, self::NOW + 1 )['warnings'] );
 
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'rejected_items' => 0 ), self::NOW + 10 );
+		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 11 )['warnings'] );
+	}
+
+	public function test_a_panel_warns_of_screen_items_that_do_not_show_until_they_do(): void {
+		$device = $this->device();
+		DeviceHealth::report(
+			$device,
+			array(
+				'version'       => Plugin::VERSION,
+				'stalled_items' => 2,
+				'stall_step'    => 'decode',
+			),
+			self::NOW
+		);
+		$described = DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 1 );
+		self::assertSame( 'decode', $described['health']['stall_step'] ?? null );
+		self::assertSame( array( DeviceHealth::WARN_CONTENT_STUCK ), $described['warnings'] );
+
+		// A step the player does not name is unknown, never stored as sent.
+		self::assertNull( DeviceHealth::clean( array( 'stall_step' => '<b>' ) )['stall_step'] );
+
+		// The panel leaves the fields out once every item shows again.
+		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION ), self::NOW + 10 );
 		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 11 )['warnings'] );
 	}
 

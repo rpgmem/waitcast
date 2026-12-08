@@ -79,6 +79,8 @@ final class Plugin {
 		Panel\Messages::register();
 		Rest\ContentController::register();
 		Content\Frame::register();
+		Content\PrivateMedia::register();
+		Rest\FileResponse::register();
 		// A page that refuses a panel's frame is asked again each day (#52).
 		Content\PagePreview::register();
 		Rest\FollowController::register();
@@ -110,6 +112,7 @@ final class Plugin {
 			Admin\PanelMessagesForm::register();
 			Admin\EmergencyForm::register();
 			Admin\ReportsPage::register();
+			Admin\MediaModal::register();
 		}
 
 		// Not behind is_admin(): WordPress also scans for updates from cron.

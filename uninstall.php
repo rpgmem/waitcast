@@ -71,6 +71,10 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_device_alerts' );
 	wp_clear_scheduled_hook( 'waitcast_weather_refresh' );
 	delete_option( 'waitcast_weather' );
+	// The last measure of the panels-only folder (#255). The files, their
+	// attachments and the folder's deny rule stay: they are the site's media,
+	// and the rule keeps them off the internet where the server reads it.
+	delete_option( 'waitcast_private_media_check' );
 	// The desk each operator chose today; user meta is shared by every site of
 	// a network, so deleting it once per site deletes nothing twice.
 	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );

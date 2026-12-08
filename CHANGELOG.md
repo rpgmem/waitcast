@@ -5,7 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.2.0] (2026-12-08)
+## [1.3.0] (2026-12-08)
+
+### Added
+
+- **Panels-only files** (#255). A file uploaded for panels only lives in `uploads/waitcast-private` under a random name, is hidden from the Media Library for anyone who cannot manage content, and reaches a panel only through an authenticated route; the Overview warns when the server ignores the folder's deny rule.
+- **Choosing panels only** (#255). The Media Library window filters All, Public or Panels only, uploads where that filter points and locks a panels-only file; the content list marks each file and moves a public one with Make panels only, after a warning that its old address stops working.
+
+### Changed
+
+- **Each emergency level has its own alert tone** (#253). A notice no longer plays the call chime: one soft tone (green), two rising tones (yellow), quick beeps (orange), a high-low tone (red) or a rising sweep (purple), drawn offline; from orange up the level and title are spoken, and purple repeats every 30 s. Listen on the form plays each one.
+- **A panel's content player says where its screen sequence stopped** (#256). `WaitCast.content.state()`, typed in the panel's console, gives the last step reached (shown, file read, image decoding, placed, idle or why it did not start), the item and its time, and how many items the last pick found playable.
+- **A post plays once per panel** (#261). When two posts items of a panel would show the same post, such as one filed under both their categories, the first item in the list keeps it and the later one takes its next post; a post chosen by hand always keeps its own.
+
+### Fixed
+
+- **A screen item that does not show no longer stops the panel's screen** (#256). An item that does not reach the screen in 20 seconds is skipped, and a sequence that stopped moving starts again on its own; Devices names the items that do not show, once each, until they show again.
+
+## [1.2.0] (2026-12-08) — `80ac43e`
 
 ### Added
 
@@ -13,7 +30,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A panel shifts its layout to protect the screen** (#239). The layout sits 2% of the short side inside the screen and moves a whole pixel every 45 s within that margin, never during a call, sweeping it in about an hour, on every layout.
 - **A call's block rests between calls** (#239). After "Seconds a call stays highlighted" (10–120, default 20), counted from the end of the voice, the amber block becomes a dark outline reading "Wait for your call", and the ticket with its desk stays readable as "Last call". Logo, labels and frames are slightly dimmed.
 - **A panel checks each download before storing it** (#243). A file whose type, or for a video or music whose size, does not match the site's list, such as a cut download or an error page, is never stored; after three tries it is set aside until it changes, and Devices warns that files do not match the site.
-
 - **An operator cannot sit at a desk of a closed location** (#245, #248). Outside the hour around its opening hours, with no ticket of it waiting, the console shows its desks disabled, reading "Closed now · reopens …", and the site refuses them; an operator already at a desk keeps it.
 
 ### Changed

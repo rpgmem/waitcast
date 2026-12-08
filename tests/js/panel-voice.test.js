@@ -7,6 +7,8 @@ const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
 const { createVoice, phrase, repeats, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
 
+const tones = require( '../../assets/js/alert-tones.js' );
+
 const PHRASES = { desk: 'Senha {{ticket}}, {{counter}}', alone: 'Senha {{ticket}}' };
 const CALL = { key: '7-100', code: 'A023', counter: 'Guichê 2', service: 'Matrícula', name: null, repeat: 0 };
 
@@ -54,7 +56,7 @@ function setup( options ) {
 	} : undefined;
 	window.webkitAudioContext = undefined;
 	window.SitePwa = 'site' in opts ? opts.site : sitePwa();
-	const voice = createVoice( { window, config: Object.assign( { phrases: PHRASES, chime: '' }, opts.config || {} ) } );
+	const voice = createVoice( { window, tones: opts.tones, config: Object.assign( { phrases: PHRASES, chime: '' }, opts.config || {} ) } );
 	return { voice, ctx, site: window.SitePwa };
 }
 
@@ -439,6 +441,116 @@ describe( 'emergency levels (#217)', () => {
 		await tapped;
 		expect( ctx.tones ).toHaveLength( 2 );
 		await voice.emergency( null );
+	} );
+} );
+
+describe( 'alert tones by level (#253)', () => {
+	const RED = { id: 'e1', level: 'red', label: 'Emergency', title: 'Leave by the stairs', repeat: true, every: 60, speak: true, quiet: true, fresh: true };
+
+	it( 'plays the level\'s tone, never the chime, then speaks the level and the title', async () => {
+		const { voice, ctx, site } = setup( { tones } );
+		const done = voice.emergency( RED );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( ctx.tones ).toEqual( tones.notes( 'red' ).map( ( note ) => note.frequency ) );
+		expect( ctx.tones ).not.toContain( 880 );
+		expect( site.speak ).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
+		await done;
+		expect( site.speak ).toHaveBeenCalledWith( 'Emergency. Leave by the stairs', { interrupt: true } );
+		await voice.emergency( null );
+	} );
+
+	it( 'plays the tone even where the site names a chime file', async () => {
+		window.Audio = vi.fn();
+		const { voice, ctx } = setup( { tones, config: { chime: 'https://example.org/chime.mp3' } } );
+		const done = voice.emergency( Object.assign( {}, RED, { level: 'green', speak: false, every: 0, repeat: false, quiet: false } ) );
+		await vi.advanceTimersByTimeAsync( tones.duration( 'green' ) );
+		await done;
+		expect( window.Audio ).not.toHaveBeenCalled();
+		expect( ctx.tones ).toEqual( [ 440 ] );
+	} );
+
+	it( 'says nothing after the tone where the level does not speak, or the title is empty', async () => {
+		const { voice, site } = setup( { tones } );
+		let done = voice.emergency( Object.assign( {}, RED, { level: 'yellow', speak: false, every: 0, repeat: false, quiet: false } ) );
+		await vi.advanceTimersByTimeAsync( tones.duration( 'yellow' ) );
+		await done;
+		expect( site.speak ).not.toHaveBeenCalled();
+
+		done = voice.emergency( Object.assign( {}, RED, { id: 'e2', label: '', title: ' Leave ' } ) );
+		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
+		await done;
+		expect( site.speak ).toHaveBeenCalledWith( 'Leave', { interrupt: true } );
+		await voice.emergency( null );
+	} );
+
+	it( 'repeats at the level\'s own interval', async () => {
+		const { voice, ctx } = setup( { tones } );
+		const purple = Object.assign( {}, RED, { level: 'purple', every: 30, fresh: false } );
+		const per = tones.notes( 'purple' ).length;
+		await voice.emergency( purple );
+		expect( ctx.tones ).toHaveLength( 0 );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 + tones.duration( 'purple' ) );
+		expect( ctx.tones ).toHaveLength( per );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( ctx.tones ).toHaveLength( per * 2 );
+		await voice.emergency( null );
+		await vi.advanceTimersByTimeAsync( 60 * 1000 );
+		expect( ctx.tones ).toHaveLength( per * 2 );
+	} );
+
+	it( 'asks for a tap when the voice is denied after the tone, and the tap rings again', async () => {
+		const { voice, ctx, site } = setup( { tones, site: sitePwa( { ok: false, error: 'denied' } ) } );
+		const done = voice.emergency( RED );
+		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
+		await done;
+		expect( button().hidden ).toBe( false );
+
+		site.speak.mockImplementation( () => Promise.resolve( { ok: true } ) );
+		const tapped = voice.unlock();
+		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
+		await tapped;
+		expect( ctx.tones ).toHaveLength( tones.notes( 'red' ).length * 2 );
+		expect( site.speak ).toHaveBeenCalledTimes( 2 );
+		await voice.emergency( null );
+	} );
+
+	it( 'stays silent where the device has no Web Audio, and leaves no words for a notice gone', async () => {
+		const { voice, site } = setup( { tones, ctx: null } );
+		await voice.emergency( RED );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+		await voice.emergency( null );
+
+		const second = setup( { tones } );
+		const done = second.voice.emergency( RED );
+		await second.voice.emergency( null );
+		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
+		await done;
+		expect( second.site.speak ).not.toHaveBeenCalled();
+	} );
+
+	it( 'resumes the audio inside the tap even with a chime file, while a notice shows', async () => {
+		const ctx = audioContext( 'suspended' );
+		const { voice } = setup( { tones, ctx, config: { chime: 'https://example.org/chime.mp3' } } );
+		const done = voice.emergency( RED );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await done;
+		expect( button().hidden ).toBe( false );
+		ctx.unlockable = true;
+		const tapped = voice.unlock();
+		expect( ctx.resume ).toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
+		await tapped;
+		expect( ctx.tones ).toHaveLength( tones.notes( 'red' ).length );
+		await voice.emergency( null );
+	} );
+
+	it( 'finds the tones on the page', () => {
+		window.WaitCast = { alertTones: tones };
+		const { voice } = setup();
+		expect( voice ).toBeTruthy();
+		delete window.WaitCast;
 	} );
 } );
 

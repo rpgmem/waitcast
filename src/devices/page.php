@@ -195,8 +195,10 @@ final class Page {
 		// draws its code through the QR script.
 		Qr::register();
 		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
-		// The voice (#30) follows the panel, whose `waitcast:call` it hears.
-		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
+		// and plays an emergency's alert tone (#253).
+		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel', 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
 		wp_localize_script(
 			'waitcast-panel-voice',
 			'waitcastVoice',

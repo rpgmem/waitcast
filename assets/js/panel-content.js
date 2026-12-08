@@ -88,10 +88,18 @@
 	var MANIFEST_EVERY = 60 * 1000;
 	var REJECT_AFTER = 3;
 	var IDLE_CHECK = 30 * 1000;
+	// The header a panels-only file's download carries the device's token in (#255).
+	var DEVICE_HEADER = 'X-WaitCast-Device';
 	var VIDEO_SLACK = 5 * 1000;
 	// How long a new video may take to have its first frame before it
 	// replaces what is on screen all the same.
 	var VIDEO_WAIT = 3 * 1000;
+	// How long an item may take from being picked to being on screen (#256):
+	// reading its file, decoding its image, a video's first frame. Past it,
+	// the item is skipped and counted, so one stuck item never empties the
+	// screen; a sequence that stopped altogether is started again at the
+	// next manifest check.
+	var STALL_AFTER = 20 * 1000;
 	var MUSIC_HOLD = 30 * 1000;
 	// The next track is made ready this long before the one playing ends,
 	// so the change never waits on reading a file.
@@ -500,7 +508,7 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, reload: null, music: null, hold: null, tick: null, fade: null };
+		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null };
 		var audio = null;
 		// The two players the music alternates between, the next track made
 		// ready in the one not playing, and the crossfade under way.
@@ -518,6 +526,15 @@
 		var voiced = false;
 		// What a voiced video had left of its time when a call paused it.
 		var videoLeft = 0;
+		// Where the screen sequence last got to (#256), read from the
+		// console through WaitCast.content.state(): a step, the entry's id
+		// and the panel's time, so a sequence that stops says where.
+		var reached = null;
+		var picked = null;
+		// The entries skipped for not reaching the screen, by entry, with the
+		// step each was waiting on; one leaves when it reaches the screen.
+		var stuck = {};
+		var lastStuck = '';
 		var videoEnds = 0;
 		var clockFormat = null;
 
@@ -652,7 +669,13 @@
 		 * @return {Promise<void>} Settles when it is stored or failed.
 		 */
 		function download( cache, file ) {
-			return env.fetch( file.entry.url, { credentials: 'omit', cache: 'no-store' } ).then( function ( response ) {
+			var init = { credentials: 'omit', cache: 'no-store' };
+			if ( file.entry.auth && env.device ) {
+				// A panels-only file answers only the device's token (#255).
+				init.headers = {};
+				init.headers[ DEVICE_HEADER ] = env.device.token();
+			}
+			return env.fetch( file.entry.url, init ).then( function ( response ) {
 				if ( ! response.ok ) {
 					return null;
 				}
@@ -742,7 +765,10 @@
 		 * A file set aside after failed checks counts as `rejected_items`,
 		 * not as pending (#243).
 		 *
-		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number, rejected_items: number}} The figures.
+		 * The screen items that stopped before reaching the screen add
+		 * `stalled_items` and `stall_step` (#256), and only while one is stuck.
+		 *
+		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number, rejected_items: number, stalled_items?: number, stall_step?: string}} The figures.
 		 */
 		function report() {
 			var bytes = 0;
@@ -765,14 +791,14 @@
 					}
 				} );
 			}
-			return {
+			return Object.assign( stallReport(), {
 				cache_bytes: bytes,
 				cache_limit: limit,
 				pending_items: pending,
 				excluded_items: excluded,
 				short_bytes: excluded && limit > 0 ? Math.max( 0, total - limit ) : 0,
 				rejected_items: refused,
-			};
+			} );
 		}
 
 		/**
@@ -858,7 +884,9 @@
 				return !! entry.countdown && left( entry ) > 0;
 			}
 			if ( 'page' === entry.kind || ! caches ) {
-				return ! offline;
+				// Without Cache Storage a file plays from its address, which a
+				// panels-only file does not answer without the token.
+				return ! offline && ! ( ! caches && entry.auth );
 			}
 			return !! cached[ keyOf( entry ) ];
 		}
@@ -926,9 +954,70 @@
 			return voiced && media ? media.querySelector( 'video' ) : null;
 		}
 
+		/**
+		 * The entries that did not reach the screen and have not since
+		 * (#256): how many, and the step the last one was waiting on. Each is
+		 * marked once, however often it fails again.
+		 *
+		 * @return {{stalled_items?: number, stall_step?: string}} The fields, none when nothing is stuck.
+		 */
+		function stallReport() {
+			var count = Object.keys( stuck ).length;
+			return count > 0 ? { stalled_items: count, stall_step: lastStuck } : {};
+		}
+
+		/**
+		 * Skip the item on stage when it has not reached the screen in
+		 * STALL_AFTER, and mark it with the step it was waiting on (#256).
+		 *
+		 * @param {Object} token The show it belongs to.
+		 */
+		function watch( token ) {
+			clear( 'watch' );
+			timers.watch = win.setTimeout( function () {
+				timers.watch = null;
+				if ( ! shown || shown.token !== token ) {
+					return;
+				}
+				lastStuck = reached ? reached.name : '';
+				stuck[ entryKey( shown ) ] = lastStuck;
+				reach( 'stalled', shown );
+				advance();
+			}, STALL_AFTER );
+		}
+
+		/**
+		 * Start the sequence again when it has not moved for far longer than
+		 * the item on stage lasts (#256): a timer a sleeping screen never ran,
+		 * or an error that left nothing to move it on. The slack covers a
+		 * video's end, a call holding it and the watch.
+		 */
+		function revive() {
+			if ( ! running || ! media || ! manifest || quiet || ! reached ) {
+				return;
+			}
+			var lasts = shown ? Math.max( 1, Number( shown.seconds ) || 1 ) * 1000 : IDLE_CHECK;
+			if ( Date.now() - reached.at > lasts + VIDEO_SLACK + MUSIC_HOLD + STALL_AFTER ) {
+				reach( 'revived', shown );
+				advance();
+			}
+		}
+
+		/**
+		 * Note where the screen sequence got to (#256).
+		 *
+		 * @param {string} name  The step.
+		 * @param {?Object} entry The entry it concerns, if any.
+		 */
+		function reach( name, entry ) {
+			reached = { name: name, item: entry ? entry.id : null, kind: entry ? entry.kind : null, at: Date.now() };
+		}
+
 		function idle() {
+			reach( 'idle', null );
 			voice( false );
 			clear( 'item' );
+			clear( 'watch' );
 			clear( 'reload' );
 			shown = null;
 			if ( media ) {
@@ -947,15 +1036,19 @@
 		 */
 		function advance() {
 			clear( 'item' );
+			clear( 'watch' );
 			clear( 'reload' );
 			clear( 'tick' );
 			if ( ! running || ! media || ! manifest || quiet ) {
+				reach( ! running ? 'stopped' : ! media ? 'no-stage' : ! manifest ? 'no-manifest' : 'quiet', null );
 				return;
 			}
 			var time = now().time;
-			var list = byRule( manifest.items.filter( function ( entry ) {
+			var fit = manifest.items.filter( function ( entry ) {
 				return playable( entry, time );
-			} ), status, offline );
+			} );
+			var list = byRule( fit, status, offline );
+			picked = { time: time, items: manifest.items.length, playable: fit.length, rule: list.length };
 			if ( 0 === list.length ) {
 				idle();
 				return;
@@ -1067,6 +1160,8 @@
 			var seconds = Math.max( 1, Number( entry.seconds ) || 1 ) * 1000;
 			var token = {};
 			shown = Object.assign( {}, entry, { token: token } );
+			reach( 'show', entry );
+			watch( token );
 			sayPlaying( true );
 			// The music pauses for a video with sound and goes on after it.
 			voice( 'video' === entry.kind && true === entry.sound );
@@ -1108,7 +1203,7 @@
 			}
 			if ( 'countdown' === entry.kind ) {
 				// Its background is drawn once at hand; the count never waits for it.
-				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline );
+				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
 				if ( ! ready ) {
 					countdownCard( entry, seconds, '' );
 					return;
@@ -1142,11 +1237,13 @@
 					return;
 				}
 			}
+			reach( 'source', entry );
 			source( entry ).then( function ( url ) {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
 					return;
 				}
+				reach( url ? 'sourced' : 'no-source', entry );
 				if ( url && 'post' === entry.kind ) {
 					post( entry, url, seconds );
 					return;
@@ -1174,6 +1271,7 @@
 					video.src = url;
 					// The old item stays until the new video has its first
 					// frame, or for VIDEO_WAIT at most.
+					reach( 'first-frame', entry );
 					firstFrame( video ).then( function () {
 						if ( ! shown || shown.token !== token ) {
 							revoke( url );
@@ -1191,6 +1289,7 @@
 				img.src = url;
 				// The old image stays until the new one can be drawn, so a
 				// change never passes through an empty frame.
+				reach( 'decode', entry );
 				decoded( img ).then( function () {
 					if ( ! shown || shown.token !== token ) {
 						revoke( url );
@@ -1251,6 +1350,19 @@
 				old.remove();
 			}
 			mark();
+			settled();
+		}
+
+		/**
+		 * The item on stage reached the screen: the watch ends, and a mark it
+		 * left while stuck goes.
+		 */
+		function settled() {
+			clear( 'watch' );
+			if ( shown ) {
+				delete stuck[ entryKey( shown ) ];
+			}
+			reach( 'placed', shown );
 		}
 
 		/**
@@ -1434,6 +1546,7 @@
 				return;
 			}
 			var token = shown ? shown.token : null;
+			reach( 'decode', shown );
 			decoded( img ).then( function () {
 				if ( ! shown || shown.token !== token ) {
 					revoke( url );
@@ -1634,6 +1747,7 @@
 			media.replaceChildren( el );
 			mark();
 			media.hidden = false;
+			settled();
 		}
 
 		/**
@@ -2147,6 +2261,7 @@
 			quiet = on;
 			if ( quiet ) {
 				clear( 'item' );
+				clear( 'watch' );
 				clear( 'reload' );
 				pauseMusic();
 				var video = media ? media.querySelector( 'video' ) : null;
@@ -2225,6 +2340,7 @@
 				if ( manifest && manifest.day !== now().day ) {
 					etag = '';
 				}
+				revive();
 				poll().then( schedule );
 			}, MANIFEST_EVERY );
 		}
@@ -2334,6 +2450,9 @@
 					figures: figures,
 					status: status,
 					running: running,
+					step: reached,
+					stuck: stuck,
+					picked: picked,
 				};
 			},
 		};
@@ -2354,6 +2473,7 @@
 		matches: matches,
 		declared: declared,
 		REJECT_AFTER: REJECT_AFTER,
+		STALL_AFTER: STALL_AFTER,
 		fadeFor: fadeFor,
 		MANIFEST_EVERY: MANIFEST_EVERY,
 		IDLE_CHECK: IDLE_CHECK,
@@ -2386,6 +2506,9 @@
 			if ( waitcast.device.report ) {
 				waitcast.device.report( content.report );
 			}
+			// Read-only, for the console (#256): WaitCast.content.state().
+			waitcast.content = { state: content.state };
+			root.WaitCast = waitcast;
 		}
 		return content;
 	}
