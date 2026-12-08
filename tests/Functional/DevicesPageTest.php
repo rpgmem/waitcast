@@ -272,6 +272,43 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Panel', $html );
 	}
 
+	public function test_a_panel_shows_its_storage_and_the_detail_of_each_media_and_connection_warning(): void {
+		$panel = $this->device( Devices::KIND_PANEL, 'Hall' );
+		$now   = time();
+		DeviceHealth::report(
+			(array) Devices::find( $panel ),
+			array(
+				'version'        => Plugin::VERSION,
+				'cache_bytes'    => 182 * MB_IN_BYTES,
+				'cache_limit'    => 500 * MB_IN_BYTES,
+				'pending_items'  => 2,
+				'excluded_items' => 1,
+				'short_bytes'    => 38 * MB_IN_BYTES,
+				'failures'       => 7,
+				'failure_ago'    => 120,
+			),
+			$now
+		);
+		$rows = DevicesPage::devices( 0, DevicesPage::locationNames(), $now + 1 );
+		self::assertSame( '182 MB of 500 MB', $rows[0]['storage'] );
+		$time = wp_date( (string) get_option( 'time_format' ), $now );
+		self::assertSame(
+			array(
+				'Downloading 2 files since ' . $time,
+				'1 file does not fit the storage limit, 38 MB short: remove or shorten media on the Content screen',
+				'Unstable connection: 7 failures in the last hour, the last at ' . wp_date( (string) get_option( 'time_format' ), intdiv( $now - 120, 60 ) * 60 ),
+			),
+			$rows[0]['notes']
+		);
+		$html = $this->render();
+		self::assertStringContainsString( '182 MB of 500 MB', $html );
+		self::assertStringContainsString( esc_html( $rows[0]['notes'][1] ), $html );
+
+		// No limit, and an issuer that never said.
+		self::assertSame( '3 MB', DevicesPage::storage( array( 'cache_bytes' => 3 * MB_IN_BYTES, 'cache_limit' => 0 ) ) );
+		self::assertSame( '', DevicesPage::storage( array() ) );
+	}
+
 	public function test_revoked_devices_come_last_and_the_filter_narrows_by_location(): void {
 		$annex = (int) Locations::insert( array( 'name' => 'Annex' ) );
 		$a     = $this->device( Devices::KIND_PANEL, 'A screen' );

@@ -34,6 +34,13 @@
  * and with its level's name (#217); `waitcast:emergency` says each change,
  * which the voice reads to chime and, by the level, keep calls quiet, and
  * the content player to pause.
+ *
+ * Right of the clock, the device's own state (#238): a failed poll shows the
+ * connection glyph until the next answer, the content player's
+ * `waitcast:media` shows the download ring and the storage glyph. The poll
+ * failures of the last hour go to the device's health report, as a count and
+ * the seconds since the last one, so the device's clock never reaches the
+ * site.
  */
 ( function ( root ) {
 	'use strict';
@@ -43,6 +50,7 @@
 	var OFFLINE_AFTER = 3;
 	var CALL_HOLD = 10 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
+	var FAILURES_FOR = 60 * 60 * 1000;
 
 	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
 
@@ -143,6 +151,8 @@
 		var lastKey = null;
 		var board = null;
 		var failures = 0;
+		var lost = [];
+		var media = { downloading: false, progress: 0, full: false };
 		var running = false;
 		var timers = { poll: null, clock: null, hold: null, message: null, emergency: null };
 		var messageId = '';
@@ -193,7 +203,59 @@
 			} );
 			drawLogo();
 			tick();
+			glyphs();
 			return true;
+		}
+
+		/**
+		 * Show the device's state right of the clock (#238).
+		 */
+		function glyphs() {
+			function show( name, shown ) {
+				var el = rootEl.querySelector( '[data-waitcast-status="' + name + '"]' );
+				if ( el ) {
+					el.hidden = ! shown;
+				}
+				return el;
+			}
+			show( 'net', failures > 0 );
+			var ring = show( 'download', media.downloading );
+			if ( ring ) {
+				ring.style.setProperty( '--wc-p-progress', String( Math.round( media.progress * 100 ) ) );
+			}
+			show( 'storage', media.full );
+		}
+
+		/**
+		 * The content player's state of its media (#238).
+		 *
+		 * @param {?Object} value `{ downloading, progress, full }`.
+		 */
+		function setMedia( value ) {
+			media = {
+				downloading: !! ( value && value.downloading ),
+				progress: value ? Math.min( 1, Math.max( 0, Number( value.progress ) || 0 ) ) : 0,
+				full: !! ( value && value.full ),
+			};
+			glyphs();
+		}
+
+		/**
+		 * What the panel adds to the device's health report (#238): its
+		 * failed polls of the last hour and the seconds since the last.
+		 *
+		 * @return {Object} The fields.
+		 */
+		function health() {
+			var now = Date.now();
+			lost = lost.filter( function ( at ) {
+				return now - at < FAILURES_FOR;
+			} );
+			var fields = { failures: lost.length };
+			if ( lost.length ) {
+				fields.failure_ago = Math.max( 0, Math.round( ( now - lost[ lost.length - 1 ] ) / 1000 ) );
+			}
+			return fields;
 		}
 
 		function region( name ) {
@@ -524,9 +586,17 @@
 
 		function failed() {
 			failures++;
+			lost.push( Date.now() );
 			if ( failures >= OFFLINE_AFTER ) {
 				offline( true );
 			}
+			glyphs();
+		}
+
+		function answered() {
+			failures = 0;
+			offline( false );
+			glyphs();
 		}
 
 		/**
@@ -543,16 +613,14 @@
 					return;
 				}
 				if ( 304 === answer.status ) {
-					failures = 0;
-					offline( false );
+					answered();
 					return;
 				}
 				if ( ! answer.ok || ! answer.data ) {
 					failed();
 					return;
 				}
-				failures = 0;
-				offline( false );
+				answered();
 				etag = ( answer.headers && answer.headers.get( 'ETag' ) ) || '';
 				draw( answer.data );
 			}, failed );
@@ -581,6 +649,9 @@
 				paired.hidden = true;
 			}
 			rootEl.hidden = false;
+			if ( env.device.report ) {
+				env.device.report( health );
+			}
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );
 			return poll().then( schedule );
 		}
@@ -598,8 +669,10 @@
 			stop: stop,
 			poll: poll,
 			draw: draw,
+			media: setMedia,
+			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, board: board, running: running, message: messageId, emergency: emergencyId };
+				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId };
 			},
 		};
 	}
@@ -613,6 +686,7 @@
 		POLL_OFFLINE: POLL_OFFLINE,
 		OFFLINE_AFTER: OFFLINE_AFTER,
 		CALL_HOLD: CALL_HOLD,
+		FAILURES_FOR: FAILURES_FOR,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
@@ -631,8 +705,17 @@
 			config: root.waitcastPanel || {},
 			device: waitcast.device,
 		} );
+		panel.media( mediaState );
 		panel.start();
 	}
+	// Kept, so a panel made after the content player spoke has it (#238).
+	var mediaState = null;
+	root.document.addEventListener( 'waitcast:media', function ( event ) {
+		mediaState = event.detail || null;
+		if ( panel ) {
+			panel.media( mediaState );
+		}
+	} );
 	root.document.addEventListener( 'waitcast:device', function ( event ) {
 		begin( event.detail );
 	} );

@@ -25,10 +25,17 @@ use WaitCast\Settings;
  * The report holds what the manager can act on and nothing that identifies a
  * person or a network: the app's version, whether the device has a voice in
  * the site's language, whether it runs in fullscreen, its media cache and
- * the items it has not downloaded yet. No address and no user agent.
+ * its limit, the items it has not downloaded yet, the items that do not fit
+ * the limit (#238) and how often it failed to reach the site in the last
+ * hour. No address and no user agent.
+ *
+ * Two fields are the server's, never the device's: `pending_since`, when
+ * the items still to download first appeared, and `failed_at`, the device's
+ * last failure as an instant, worked out from the seconds the device says
+ * passed since, so a device's wrong clock never shows.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, pending_items: int|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, failures: int|null, pending_since: int|null, failed_at: int|null}
  */
 final class DeviceHealth {
 
@@ -37,6 +44,13 @@ final class DeviceHealth {
 	public const WARN_NOT_FULLSCREEN = 'not_fullscreen';
 	public const WARN_NO_VOICE       = 'no_voice';
 	public const WARN_PENDING_MEDIA  = 'pending_media';
+	public const WARN_MEDIA_TOO_BIG  = 'media_too_big';
+	public const WARN_UNSTABLE       = 'unstable';
+
+	/**
+	 * How long a connection failure keeps the unstable warning, in seconds.
+	 */
+	public const UNSTABLE_FOR = HOUR_IN_SECONDS;
 
 	/**
 	 * Record that a device was seen, once per interval at most.
@@ -64,8 +78,23 @@ final class DeviceHealth {
 	 * @return Health What was kept.
 	 */
 	public static function report( array $device, array $input, int $now ): array {
-		$health = self::clean( $input );
-		$json   = (string) wp_json_encode( $health );
+		$health   = self::clean( $input );
+		$previous = self::stored( $device );
+
+		// Kept from the first report that had items to download.
+		$health['pending_since'] = null;
+		if ( ( $health['pending_items'] ?? 0 ) > 0 ) {
+			$health['pending_since'] = ( $previous['pending_items'] ?? 0 ) > 0 && null !== ( $previous['pending_since'] ?? null ) ? $previous['pending_since'] : $now;
+		}
+
+		// To the minute, so an unchanged report stays unchanged.
+		$ago                 = self::count( $input['failure_ago'] ?? null );
+		$health['failed_at'] = $previous['failed_at'] ?? null;
+		if ( ( $health['failures'] ?? 0 ) > 0 && null !== $ago && $ago <= self::UNSTABLE_FOR ) {
+			$health['failed_at'] = intdiv( $now - $ago, MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
+		}
+
+		$json = (string) wp_json_encode( $health );
 		if ( $json !== $device['health'] || null === $device['last_seen_at'] || $now - $device['last_seen_at'] >= Settings::seenInterval() ) {
 			Devices::report( $device['id'], $json, $now );
 		}
@@ -83,11 +112,17 @@ final class DeviceHealth {
 	public static function clean( array $input ): array {
 		$version = $input['version'] ?? '';
 		return array(
-			'version'       => is_string( $version ) && 1 === preg_match( '/^[0-9A-Za-z.\-]{1,20}$/', $version ) ? $version : '',
-			'voice'         => self::flag( $input['voice'] ?? null ),
-			'fullscreen'    => self::flag( $input['fullscreen'] ?? null ),
-			'cache_bytes'   => self::count( $input['cache_bytes'] ?? null ),
-			'pending_items' => self::count( $input['pending_items'] ?? null ),
+			'version'        => is_string( $version ) && 1 === preg_match( '/^[0-9A-Za-z.\-]{1,20}$/', $version ) ? $version : '',
+			'voice'          => self::flag( $input['voice'] ?? null ),
+			'fullscreen'     => self::flag( $input['fullscreen'] ?? null ),
+			'cache_bytes'    => self::count( $input['cache_bytes'] ?? null ),
+			'cache_limit'    => self::count( $input['cache_limit'] ?? null ),
+			'pending_items'  => self::count( $input['pending_items'] ?? null ),
+			'excluded_items' => self::count( $input['excluded_items'] ?? null ),
+			'short_bytes'    => self::count( $input['short_bytes'] ?? null ),
+			'failures'       => self::count( $input['failures'] ?? null ),
+			'pending_since'  => self::count( $input['pending_since'] ?? null ),
+			'failed_at'      => self::count( $input['failed_at'] ?? null ),
 		);
 	}
 
@@ -102,8 +137,7 @@ final class DeviceHealth {
 	public static function describe( array $device, int $now ): array {
 		$seen   = isset( $device['last_seen_at'] ) ? (int) $device['last_seen_at'] : null;
 		$online = null !== $seen && $now - $seen <= 2 * Settings::seenInterval();
-		$stored = is_string( $device['health'] ?? null ) ? json_decode( $device['health'], true ) : null;
-		$health = is_array( $stored ) ? self::clean( $stored ) : null;
+		$health = self::stored( $device );
 
 		$warnings = array();
 		if ( ! $online ) {
@@ -123,6 +157,12 @@ final class DeviceHealth {
 				if ( ( $health['pending_items'] ?? 0 ) > 0 ) {
 					$warnings[] = self::WARN_PENDING_MEDIA;
 				}
+				if ( ( $health['excluded_items'] ?? 0 ) > 0 ) {
+					$warnings[] = self::WARN_MEDIA_TOO_BIG;
+				}
+			}
+			if ( self::unstable( $health, $now ) ) {
+				$warnings[] = self::WARN_UNSTABLE;
 			}
 		}
 
@@ -132,6 +172,28 @@ final class DeviceHealth {
 			'health'       => $health,
 			'warnings'     => $warnings,
 		);
+	}
+
+	/**
+	 * Whether a report tells of a connection failure within the last hour.
+	 *
+	 * @param array<string, mixed> $health A cleaned report.
+	 * @phpstan-param Health $health
+	 * @param int                  $now    Unix UTC timestamp.
+	 */
+	public static function unstable( array $health, int $now ): bool {
+		return ( $health['failures'] ?? 0 ) > 0 && null !== $health['failed_at'] && $now - $health['failed_at'] < self::UNSTABLE_FOR;
+	}
+
+	/**
+	 * A device's stored report, cleaned, or null when it has none.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 * @return Health|null
+	 */
+	private static function stored( array $device ): ?array {
+		$stored = is_string( $device['health'] ?? null ) ? json_decode( $device['health'], true ) : null;
+		return is_array( $stored ) ? self::clean( $stored ) : null;
 	}
 
 	/**

@@ -45,6 +45,18 @@ function entry( id, kind, extra ) {
 	}, extra || {} );
 }
 
+/**
+ * A health report of the content player, with the default limit.
+ *
+ * @param {number}  bytes   The bytes cached.
+ * @param {number}  pending The files still to download.
+ * @param {?Object} extra   Other fields.
+ * @return {Object} The report.
+ */
+function reported( bytes, pending, extra ) {
+	return Object.assign( { cache_bytes: bytes, cache_limit: 1000, pending_items: pending, excluded_items: 0, short_bytes: 0 }, extra || {} );
+}
+
 function manifest( extra ) {
 	return Object.assign( {
 		day: '2026-12-07',
@@ -253,7 +265,7 @@ describe( 'the version of an image', () => {
 		await content.start();
 		await flush();
 		expect( fetch.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ SOURCES[ 1 ].url ] );
-		expect( content.report() ).toEqual( { cache_bytes: 200, pending_items: 0 } );
+		expect( content.report() ).toEqual( reported( 200, 0 ) );
 
 		content.attach( { media: sized( document.createElement( 'div' ), 1920, 1080 ), playlist: null } );
 		await flush();
@@ -523,7 +535,7 @@ describe( 'the manifest and the cache', () => {
 		] );
 		expect( fetch.mock.calls[ 0 ][ 1 ] ).toEqual( { credentials: 'omit', cache: 'no-store' } );
 		expect( caches.store.has( 'https://site.test/wp-content/uploads/1.jpg?waitcast-v=v1' ) ).toBe( true );
-		expect( content.report() ).toEqual( { cache_bytes: 400, pending_items: 0 } );
+		expect( content.report() ).toEqual( reported( 400, 0 ) );
 		expect( JSON.parse( window.localStorage.getItem( MANIFEST_KEY ) ).items ).toHaveLength( 3 );
 		content.stop();
 	} );
@@ -548,13 +560,15 @@ describe( 'the manifest and the cache', () => {
 		content.stop();
 	} );
 
-	it( 'deletes what left the manifest and keeps what passes the limit pending', async () => {
+	it( 'deletes what left the manifest and reports what passes the limit apart from what is pending', async () => {
 		const { content, caches, fetch } = setup( { request: () => answer( manifest( { limit: 250 } ), 200, '"e2"' ) } );
 		caches.store.set( 'https://site.test/old.jpg?waitcast-v=x', {} );
 		await content.start();
 		expect( caches.store.has( 'https://site.test/old.jpg?waitcast-v=x' ) ).toBe( false );
 		expect( fetch ).toHaveBeenCalledTimes( 2 );
-		expect( content.report() ).toEqual( { cache_bytes: 200, pending_items: 2 } );
+		// Two tracks of 100 bytes do not fit 250: 150 short, and none pending (#238).
+		expect( content.report() ).toEqual( reported( 200, 0, { cache_limit: 250, excluded_items: 2, short_bytes: 150 } ) );
+		expect( content.media() ).toEqual( { downloading: false, progress: 1, full: true } );
 		content.stop();
 	} );
 
@@ -572,10 +586,11 @@ describe( 'the manifest and the cache', () => {
 			},
 		} );
 		await content.start();
-		expect( content.report() ).toEqual( { cache_bytes: 200, pending_items: 2 } );
+		expect( content.report() ).toEqual( reported( 200, 2 ) );
+		expect( content.media() ).toEqual( { downloading: true, progress: 0.5, full: false } );
 		fail = false;
 		await content.sync();
-		expect( content.report() ).toEqual( { cache_bytes: 400, pending_items: 0 } );
+		expect( content.report() ).toEqual( reported( 400, 0 ) );
 		expect( fetch ).toHaveBeenCalledTimes( 6 );
 		content.stop();
 	} );
@@ -600,7 +615,7 @@ describe( 'the manifest and the cache', () => {
 		const failing = setup( { request: () => Promise.reject( new Error( 'down' ) ) } );
 		await failing.content.start();
 		expect( failing.content.state().manifest ).toBe( null );
-		expect( failing.content.report() ).toEqual( { cache_bytes: 0, pending_items: 0 } );
+		expect( failing.content.report() ).toEqual( reported( 0, 0, { cache_limit: 0 } ) );
 		failing.content.stop();
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -868,7 +883,9 @@ describe( 'the sequence', () => {
 		await flush();
 		expect( fetch ).not.toHaveBeenCalled();
 		expect( media.querySelector( 'img' ).src ).toBe( 'https://site.test/wp-content/uploads/1.jpg' );
-		expect( content.report() ).toEqual( { cache_bytes: 0, pending_items: 0 } );
+		// Without Cache Storage nothing downloads, so nothing is pending or left out.
+		expect( content.report() ).toEqual( reported( 0, 0 ) );
+		expect( content.media() ).toEqual( { downloading: false, progress: 1, full: false } );
 		content.offline( true );
 		await vi.advanceTimersByTimeAsync( 10 * 1000 );
 		expect( media.hidden ).toBe( true );
@@ -1245,9 +1262,13 @@ describe( 'wiring', () => {
 		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'issuer' } } ) );
 		expect( reporter ).toBe( null );
 		document.dispatchEvent( new CustomEvent( 'waitcast:stage', { detail: { media, playlist: null } } ) );
+		const said = [];
+		document.addEventListener( 'waitcast:media', ( event ) => said.push( event.detail ) );
 		document.dispatchEvent( new CustomEvent( 'waitcast:device', { detail: { kind: 'panel' } } ) );
 		await flush();
-		expect( reporter() ).toEqual( { cache_bytes: 0, pending_items: 0 } );
+		expect( reporter() ).toEqual( reported( 0, 0 ) );
+		// The media's state reaches the panel's glyphs once, unchanged after (#238).
+		expect( said ).toEqual( [ { downloading: false, progress: 1, full: false } ] );
 		expect( media.querySelector( 'iframe' ) ).not.toBe( null );
 
 		const audio = FakeAudio.last;

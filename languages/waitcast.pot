@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-07 22:37+0000\n"
+"POT-Creation-Date: 2026-12-08 01:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -47,47 +47,78 @@ msgstr ""
 msgid "The device was revoked. Its next request is refused."
 msgstr ""
 
-#: src/admin/devices-page.php:231 templates/admin/devices.php:166
+#. translators: 1: the size the panel holds, 2: its limit, such as "182 MB of 500 MB".
+#. translators: 1: the size of the files, such as "120 MB", 2: the limit, such as "1,024 MB".
+#: src/admin/devices-page.php:243 templates/admin/content.php:258
+#, php-format
+msgid "%1$s of %2$s"
+msgstr ""
+
+#. translators: 1: a number of media files, 2: a time of day.
+#: src/admin/devices-page.php:258
+#, php-format
+msgid "Downloading %1$d file since %2$s"
+msgid_plural "Downloading %1$d files since %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: a number of media files, 2: a size, such as "38 MB".
+#: src/admin/devices-page.php:262
+#, php-format
+msgid "%1$d file does not fit the storage limit, %2$s short: remove or shorten media on the Content screen"
+msgid_plural "%1$d files do not fit the storage limit, %2$s short: remove or shorten media on the Content screen"
+msgstr[0] ""
+msgstr[1] ""
+
+#. translators: 1: a number of failed requests, 2: a time of day.
+#: src/admin/devices-page.php:266
+#, php-format
+msgid "Unstable connection: %1$d failure in the last hour, the last at %2$s"
+msgid_plural "Unstable connection: %1$d failures in the last hour, the last at %2$s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/devices-page.php:269 templates/admin/devices.php:167
 msgid "Offline"
 msgstr ""
 
-#: src/admin/devices-page.php:232
+#: src/admin/devices-page.php:270
 msgid "Runs an older version: reload it"
 msgstr ""
 
-#: src/admin/devices-page.php:233
+#: src/admin/devices-page.php:271
 msgid "Not in fullscreen"
 msgstr ""
 
-#: src/admin/devices-page.php:234
+#: src/admin/devices-page.php:272
 msgid "No voice to call tickets"
 msgstr ""
 
-#: src/admin/devices-page.php:235
+#: src/admin/devices-page.php:273
 msgid "Media still downloading"
 msgstr ""
 
-#: src/admin/devices-page.php:246 src/admin/tickets-page.php:178
+#: src/admin/devices-page.php:284 src/admin/tickets-page.php:178
 msgid "Issuer"
 msgstr ""
 
-#: src/admin/devices-page.php:246 src/devices/page.php:167
+#: src/admin/devices-page.php:284 src/devices/page.php:167
 msgid "Panel"
 msgstr ""
 
-#: src/admin/devices-page.php:260
+#: src/admin/devices-page.php:298
 msgid "Choose an issuer or a panel."
 msgstr ""
 
-#: src/admin/devices-page.php:263
+#: src/admin/devices-page.php:301
 msgid "Choose one of the locations."
 msgstr ""
 
-#: src/admin/devices-page.php:266 src/admin/location-structure.php:227
+#: src/admin/devices-page.php:304 src/admin/location-structure.php:227
 msgid "Give it a name, up to 50 characters."
 msgstr ""
 
-#: src/admin/devices-page.php:323 src/devices/pairing.php:117
+#: src/admin/devices-page.php:361 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr ""
 
@@ -532,7 +563,7 @@ msgstr ""
 #: src/admin/reports-page.php:199 src/admin/reports-page.php:344
 #: src/admin/reports-page.php:441 src/admin/reports-page.php:482
 #: templates/admin/content.php:248 templates/admin/devices.php:112
-#: templates/admin/devices.php:140 templates/admin/devices.php:262
+#: templates/admin/devices.php:140 templates/admin/devices.php:264
 #: templates/admin/locations.php:69 templates/admin/overview/today.php:38
 #: templates/admin/reports.php:80 templates/admin/tickets.php:64
 msgid "Location"
@@ -1442,7 +1473,7 @@ msgid "General service"
 msgstr ""
 
 #: src/privacy/personal-data.php:106 templates/admin/devices.php:139
-#: templates/admin/devices.php:254 templates/admin/locations.php:151
+#: templates/admin/devices.php:256 templates/admin/locations.php:151
 #: templates/admin/tickets.php:134
 msgid "Kind"
 msgstr ""
@@ -1452,7 +1483,7 @@ msgid "Priority service"
 msgstr ""
 
 #: src/privacy/personal-data.php:107 templates/admin/content.php:514
-#: templates/admin/devices.php:271 templates/admin/location.php:107
+#: templates/admin/devices.php:273 templates/admin/location.php:107
 #: templates/admin/location/queues.php:84
 #: templates/admin/location/queues.php:209
 #: templates/admin/location/queues.php:232 templates/admin/locations.php:183
@@ -2014,12 +2045,6 @@ msgstr ""
 msgid "Space on a panel"
 msgstr ""
 
-#. translators: 1: the size of the files, such as "120 MB", 2: the limit, such as "1,024 MB".
-#: templates/admin/content.php:258
-#, php-format
-msgid "%1$s of %2$s"
-msgstr ""
-
 #: templates/admin/content.php:262
 msgid "Each panel downloads its files before it plays them, so they play without delay and without a connection."
 msgstr ""
@@ -2490,52 +2515,56 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-#: templates/admin/devices.php:143 templates/admin/overview.php:55
+#: templates/admin/devices.php:143
+msgid "Storage"
+msgstr ""
+
+#: templates/admin/devices.php:144 templates/admin/overview.php:55
 msgid "Needs a look"
 msgstr ""
 
-#: templates/admin/devices.php:155
+#: templates/admin/devices.php:156
 msgid "Revoked"
 msgstr ""
 
-#: templates/admin/devices.php:155
+#: templates/admin/devices.php:156
 msgid "Revoked automatically"
 msgstr ""
 
 #. translators: %s: a date.
-#: templates/admin/devices.php:161
+#: templates/admin/devices.php:162
 #, php-format
 msgid "Leaves this list on %s"
 msgstr ""
 
-#: templates/admin/devices.php:166
+#: templates/admin/devices.php:167
 msgid "Online"
 msgstr ""
 
-#: templates/admin/devices.php:172
+#: templates/admin/devices.php:173
 msgid "Never seen"
 msgstr ""
 
 #. translators: %s: a time span, such as "5 mins".
-#: templates/admin/devices.php:174
+#: templates/admin/devices.php:175
 #, php-format
 msgid "Seen %s ago"
 msgstr ""
 
-#: templates/admin/devices.php:196
+#: templates/admin/devices.php:198
 msgid "Configure"
 msgstr ""
 
-#: templates/admin/devices.php:205
+#: templates/admin/devices.php:207
 msgid "Pair again"
 msgstr ""
 
-#: templates/admin/devices.php:219
+#: templates/admin/devices.php:221
 msgid "Revoke"
 msgstr ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:232
+#: templates/admin/devices.php:234
 #, php-format
 msgid "A revoked device is deleted %d day after it was revoked, with its health report."
 msgid_plural "A revoked device is deleted %d days after it was revoked, with its health report."
@@ -2543,40 +2572,40 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:235
+#: templates/admin/devices.php:237
 #, php-format
 msgid "A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing)."
 msgid_plural "A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/devices.php:248
+#: templates/admin/devices.php:250
 msgid "Pair a device"
 msgstr ""
 
-#: templates/admin/devices.php:251
+#: templates/admin/devices.php:253
 msgid "Add a location first: a device belongs to one."
 msgstr ""
 
-#: templates/admin/devices.php:256
+#: templates/admin/devices.php:258
 msgid "Issuer (tablet or totem)"
 msgstr ""
 
-#: templates/admin/devices.php:257
+#: templates/admin/devices.php:259
 msgid "Panel (screen)"
 msgstr ""
 
-#: templates/admin/devices.php:272
+#: templates/admin/devices.php:274
 msgid "Reception totem"
 msgstr ""
 
 #. translators: %d: how many minutes a pairing code lasts.
-#: templates/admin/devices.php:278
+#: templates/admin/devices.php:280
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
 msgstr ""
 
-#: templates/admin/devices.php:284
+#: templates/admin/devices.php:286
 msgid "Make a pairing code"
 msgstr ""
 
@@ -4115,54 +4144,62 @@ msgid "To pair a device, choose its kind (an issuer, which is a tablet or totem,
 msgstr ""
 
 #: templates/docs/devices.php:30
-msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
+msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, or an unstable connection. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
 msgstr ""
 
 #: templates/docs/devices.php:31
-msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
+msgid "Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel failed to reach the site in the last hour and the time of the last one; it leaves an hour after the last failure. A panel sends all of this with its health report, every few minutes, as counts and sizes only."
 msgstr ""
 
 #: templates/docs/devices.php:32
-msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
+msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
 msgstr ""
 
 #: templates/docs/devices.php:33
-msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
+msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr ""
 
 #: templates/docs/devices.php:34
-msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
+msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr ""
 
 #: templates/docs/devices.php:35
-msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
+msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
 msgstr ""
 
 #: templates/docs/devices.php:36
-msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr ""
 
 #: templates/docs/devices.php:37
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr ""
 
 #: templates/docs/devices.php:38
-msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr ""
 
 #: templates/docs/devices.php:39
-msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
+msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
 msgstr ""
 
 #: templates/docs/devices.php:40
-msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit. The signs step aside during a call, a message and an emergency, and carry no number or name."
 msgstr ""
 
 #: templates/docs/devices.php:41
-msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr ""
 
 #: templates/docs/devices.php:42
+msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgstr ""
+
+#: templates/docs/devices.php:43
+msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgstr ""
+
+#: templates/docs/devices.php:44
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 
