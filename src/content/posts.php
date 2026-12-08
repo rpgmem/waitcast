@@ -49,16 +49,18 @@ final class Posts {
 	public const DEFAULT_WIDTHS = array( 800, 1600 );
 
 	/**
-	 * A posts item's entries, in order: its post, or its latest posts.
+	 * A posts item's entries, in order: its post, or its latest posts
+	 * without the ones `$skip` names (#261).
 	 *
 	 * @param array<string, mixed> $item   The item.
 	 * @param array<string, mixed> $window Its time window.
+	 * @param int[]                $skip   Posts another item of the panel already plays.
 	 * @phpstan-param Window $window
 	 * @phpstan-param Item $item
 	 * @return list<Entry>
 	 */
-	public static function entries( array $item, array $window ): array {
-		$posts   = self::posts( $item );
+	public static function entries( array $item, array $window, array $skip = array() ): array {
+		$posts   = self::posts( $item, $skip );
 		$entries = array();
 		foreach ( $posts as $post ) {
 			$entries[] = self::entry( $item, $post, $window );
@@ -72,20 +74,30 @@ final class Posts {
 	 * `post_offset` of them (#174), and only those published in the last
 	 * `post_days` when it is set (#178).
 	 *
+	 * A latest-posts item leaves out the posts `$skip` names and takes the
+	 * next ones in their place, so it still shows its count (#261). The
+	 * offset counts the item's own list before anything is left out, so
+	 * skipping a post never moves which posts the offset passes over. An
+	 * item's one post is never skipped.
+	 *
 	 * @param array<string, mixed> $item The item.
+	 * @param int[]                $skip Posts to leave out of a latest-posts item.
 	 * @phpstan-param Item $item
 	 * @return list<WP_Post>
 	 */
-	public static function posts( array $item ): array {
+	public static function posts( array $item, array $skip = array() ): array {
 		if ( null !== $item['post_id'] ) {
 			$post = get_post( $item['post_id'] );
 			return $post instanceof WP_Post && ContentItems::showable( $post->ID ) ? array( $post ) : array();
 		}
+		$count      = max( 1, min( ContentItems::POST_COUNT_MAX, $item['post_count'] ) );
+		$skip       = array_values( array_unique( array_map( 'intval', $skip ) ) );
 		$args       = array(
 			'post_type'           => 'post',
 			'post_status'         => 'publish',
 			'has_password'        => false,
-			'posts_per_page'      => max( 1, min( ContentItems::POST_COUNT_MAX, $item['post_count'] ) ),
+			// Enough to fill the count after the skipped ones leave.
+			'posts_per_page'      => $count + count( $skip ),
 			'offset'              => max( 0, min( ContentItems::POST_OFFSET_MAX, $item['post_offset'] ) ),
 			'orderby'             => 'date',
 			'order'               => 'DESC',
@@ -109,7 +121,8 @@ final class Posts {
 			);
 		}
 		$query = new WP_Query( $args );
-		return array_values( array_filter( (array) $query->posts, static fn( mixed $post ): bool => $post instanceof WP_Post ) );
+		$posts = array_filter( (array) $query->posts, static fn( mixed $post ): bool => $post instanceof WP_Post && ! in_array( (int) $post->ID, $skip, true ) );
+		return array_slice( array_values( $posts ), 0, $count );
 	}
 
 	/**
