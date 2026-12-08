@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Today's figures are drawn as tiles** (#274). Each number sits in a tile of the same width, headed by its icon and label, with "about" on its own line above the wait, so the two numbers align at one size; one tile alone stays centred.
 
-## [1.3.1] (2026-12-08)
+## [1.3.1] (2026-12-08) — `dabfba6`
 
 ### Changed
 
