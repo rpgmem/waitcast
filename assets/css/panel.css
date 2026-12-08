@@ -234,18 +234,34 @@
 	line-height: 1.1;
 }
 
+/*
+ * Each figure is a tile of the same width (#274): its icon and label head
+ * it, the value sits below, and "about" takes a line of its own above the
+ * wait, which the served tile keeps empty so the two numbers align.
+ */
 .wc-figures-grid {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-auto-columns: minmax(0, calc(var(--wc-p-unit) * 32));
+	grid-auto-flow: column;
+	gap: calc(var(--wc-p-unit) * 3);
 	justify-content: center;
-	gap: calc(var(--wc-p-unit) * 3) calc(var(--wc-p-unit) * 6);
+	width: 100%;
 }
 
 .wc-figures-figure {
-	display: flex;
-	flex-direction: column;
+	display: grid;
+	grid-template-areas:
+		"icon label"
+		"value value";
+	grid-template-columns: auto 1fr;
+	gap: calc(var(--wc-p-unit) * 2) calc(var(--wc-p-unit) * 1.4);
 	align-items: center;
-	gap: calc(var(--wc-p-unit) * 0.8);
+	justify-items: start;
+	padding: calc(var(--wc-p-unit) * 3);
+	border-top: calc(var(--wc-p-unit) * 0.5) solid var(--wc-p-accent);
+	border-radius: calc(var(--wc-p-unit) * 1.6);
+	background: color-mix(in srgb, var(--wc-p-bg-ink) 7%, transparent);
+	text-align: left;
 }
 
 .wc-figures-figure[hidden] {
@@ -253,29 +269,46 @@
 }
 
 .wc-figures-figure svg {
-	width: clamp(calc(var(--wc-p-unit) * 3), 10cqh, calc(var(--wc-p-unit) * 6));
+	grid-area: icon;
+	width: clamp(calc(var(--wc-p-unit) * 2.4), 8cqh, calc(var(--wc-p-unit) * 4));
 	height: auto;
 	color: var(--wc-p-accent);
+}
+
+.wc-figures-label {
+	grid-area: label;
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
+	white-space: nowrap;
+	opacity: 0.9;
+}
+
+.wc-figures-value {
+	display: flex;
+	grid-area: value;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.wc-figures-prefix {
+	min-height: 1.2em;
+	font-size: clamp(calc(var(--wc-p-unit) * 1.4), 4.5cqh, calc(var(--wc-p-unit) * 2.4));
+	line-height: 1.2;
+	opacity: 0.8;
 }
 
 .wc-figures-number {
 	display: inline-flex;
 	align-items: baseline;
-	gap: 0.12em;
+	gap: 0.1em;
 	font-family: var(--wc-font-display);
-	font-size: clamp(calc(var(--wc-p-unit) * 5), 26cqh, calc(var(--wc-p-unit) * 13));
+	font-size: clamp(calc(var(--wc-p-unit) * 5), 22cqh, calc(var(--wc-p-unit) * 11));
 	font-weight: 700;
 	line-height: 1;
 }
 
 .wc-figures-number small {
-	font-size: 0.22em;
+	font-size: 0.3em;
 	font-weight: 600;
-}
-
-.wc-figures-label {
-	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
-	opacity: 0.85;
 }
 
 /* A countdown (#196): the title, the count by unit, a smaller text. */
