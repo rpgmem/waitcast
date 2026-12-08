@@ -111,6 +111,9 @@
 	var MUSIC_FADE_MAX = 4000;
 	var MUSIC_FADE_FROM = 20;
 	var MUSIC_FADE_STEP = 100;
+	// Music plays below full scale, so the call chime and the emergency tones,
+	// which play at full scale, are heard over it (#268).
+	var MUSIC_VOLUME = 0.8;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 
@@ -1867,7 +1870,7 @@
 				revoke( trackUrl );
 				trackUrl = url;
 				audio.src = url;
-				audio.volume = 1;
+				audio.volume = MUSIC_VOLUME;
 				name( label( entry ) );
 				if ( musicMay() ) {
 					play();
@@ -2046,7 +2049,7 @@
 				timers.fade = win.setInterval( step, MUSIC_FADE_STEP );
 			} else {
 				retire( outgoing, outUrl );
-				audio.volume = 1;
+				audio.volume = MUSIC_VOLUME;
 			}
 			if ( musicMay() ) {
 				play();
@@ -2055,7 +2058,7 @@
 
 		/**
 		 * One step of the crossfade, on an equal-power curve, so the sum
-		 * sounds as loud as one track.
+		 * sounds as loud as one track at the music's volume.
 		 */
 		function step() {
 			if ( ! fading ) {
@@ -2063,8 +2066,8 @@
 				return;
 			}
 			var share = Math.min( 1, ( Date.now() - fading.start ) / fading.ms );
-			audio.volume = Math.sin( share * Math.PI / 2 );
-			fading.out.volume = Math.cos( share * Math.PI / 2 );
+			audio.volume = MUSIC_VOLUME * Math.sin( share * Math.PI / 2 );
+			fading.out.volume = MUSIC_VOLUME * Math.cos( share * Math.PI / 2 );
 			if ( share >= 1 ) {
 				finishFade();
 			}
@@ -2072,7 +2075,7 @@
 
 		/**
 		 * End a crossfade at once: the old track stops, the new one is at
-		 * full volume.
+		 * the music's volume.
 		 */
 		function finishFade() {
 			clear( 'fade' );
@@ -2082,7 +2085,7 @@
 			retire( fading.out, fading.url );
 			fading = null;
 			if ( audio ) {
-				audio.volume = 1;
+				audio.volume = MUSIC_VOLUME;
 			}
 		}
 
@@ -2090,7 +2093,7 @@
 			if ( el ) {
 				el.pause();
 				empty( el );
-				el.volume = 1;
+				el.volume = MUSIC_VOLUME;
 			}
 			revoke( url );
 		}
@@ -2482,6 +2485,7 @@
 		MUSIC_HOLD: MUSIC_HOLD,
 		PREPARE_AHEAD: PREPARE_AHEAD,
 		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
+		MUSIC_VOLUME: MUSIC_VOLUME,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};

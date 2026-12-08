@@ -39,6 +39,10 @@
 	var CHIME_TIMEOUT = 8 * 1000;
 	var RESUME_WAIT = 400;
 	var EMERGENCY_EVERY = 60 * 1000;
+	// The chime plays at full scale, over music at 80% (#268); its two notes
+	// overlap for a moment, so each peaks a little under 1 and the sum never
+	// clips.
+	var CHIME_PEAK = 0.95;
 	var CHIME_NOTES = [
 		{ at: 0, frequency: 880 },
 		{ at: 0.3, frequency: 659.25 },
@@ -162,7 +166,7 @@
 				oscillator.type = 'sine';
 				oscillator.frequency.value = note.frequency;
 				gain.gain.setValueAtTime( 0.0001, start );
-				gain.gain.exponentialRampToValueAtTime( 0.35, start + 0.02 );
+				gain.gain.exponentialRampToValueAtTime( CHIME_PEAK, start + 0.02 );
 				gain.gain.exponentialRampToValueAtTime( 0.0001, start + 0.8 );
 				oscillator.connect( gain );
 				gain.connect( ctx.destination );
@@ -509,6 +513,7 @@
 		REPEAT_GAP: REPEAT_GAP,
 		CHIME_LENGTH: CHIME_LENGTH,
 		CHIME_TIMEOUT: CHIME_TIMEOUT,
+		CHIME_PEAK: CHIME_PEAK,
 		RESUME_WAIT: RESUME_WAIT,
 		EMERGENCY_EVERY: EMERGENCY_EVERY,
 	};
