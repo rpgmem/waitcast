@@ -223,7 +223,9 @@
 			if ( ring ) {
 				ring.style.setProperty( '--wc-p-progress', String( Math.round( media.progress * 100 ) ) );
 			}
-			show( 'storage', media.full );
+			// One media glyph at a time: the download while it lasts, then
+			// what did not fit.
+			show( 'storage', media.full && ! media.downloading );
 		}
 
 		/**

@@ -493,11 +493,16 @@ describe( 'the panel', () => {
 		panel.media( { downloading: true, progress: 0.416, full: true } );
 		expect( download().hidden ).toBe( false );
 		expect( download().style.getPropertyValue( '--wc-p-progress' ) ).toBe( '42' );
-		expect( storage().hidden ).toBe( false );
+		// Never both: the storage glyph waits for the download to end.
+		expect( storage().hidden ).toBe( true );
 
 		// Another layout starts from the template, and keeps the state.
 		panel.draw( board( { config: options( { layout: 'b' } ) } ) );
 		expect( download().hidden ).toBe( false );
+		expect( storage().hidden ).toBe( true );
+
+		panel.media( { downloading: false, progress: 1, full: true } );
+		expect( download().hidden ).toBe( true );
 		expect( storage().hidden ).toBe( false );
 
 		panel.media( { downloading: false, progress: 5, full: false } );
