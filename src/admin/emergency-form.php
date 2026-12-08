@@ -49,6 +49,13 @@ final class EmergencyForm {
 	}
 
 	/**
+	 * The alert tones, which wire the form's Listen buttons (#253).
+	 */
+	public static function enqueue(): void {
+		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
+	}
+
+	/**
 	 * Send the posted notice, then go back to the screen.
 	 */
 	public static function send(): void {

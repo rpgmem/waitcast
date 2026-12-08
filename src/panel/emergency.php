@@ -17,8 +17,9 @@ use WP_Error;
  * An urgent notice that takes the whole screen of every panel of a location,
  * or of every location, for a set time (#215), at one of the levels of the
  * Civil Defence colour scale (#217): green, yellow, orange, red or purple.
- * The level sets its colours and its name on the panel, whether the chime
- * plays again every minute and whether calls go quiet ({@see levels()}); the
+ * The level sets its colours, its name and its alert tone on the panel, how
+ * often the tone plays again, whether the panel speaks it and whether calls
+ * go quiet ({@see levels()}); the
  * media and the music pause at every level. A notice stored before levels
  * existed reads as red, which is how it behaved.
  *
@@ -33,8 +34,8 @@ use WP_Error;
  * short, never a name, because a panel is a public screen.
  *
  * @phpstan-type Notice array{id: string, level: string, title: string, body: string, until: int, sent_at: int, sent_by: int}
- * @phpstan-type NoticeView array{id: string, level: string, label: string, repeat: bool, quiet: bool, title: string, body: string, seconds: int}
- * @phpstan-type Level array{label: string, meaning: string, repeat: bool, quiet: bool}
+ * @phpstan-type NoticeView array{id: string, level: string, label: string, repeat: bool, every: int, speak: bool, quiet: bool, title: string, body: string, seconds: int}
+ * @phpstan-type Level array{label: string, meaning: string, repeat: bool, every: int, speak: bool, quiet: bool}
  */
 final class Emergency {
 
@@ -52,9 +53,13 @@ final class Emergency {
 
 	/**
 	 * The levels, mildest first: what a panel calls each, what it asks of
-	 * people (the send form explains it), whether the chime plays again every
-	 * minute and whether calls go quiet on the panel. The slugs are stored and
-	 * name the panel's colour class; they never rename.
+	 * people (the send form explains it), how often its alert tone plays again
+	 * (`every`, seconds, 0 for once; `repeat` says whether it does), whether
+	 * the panel speaks the level and the title after the tone, and whether
+	 * calls go quiet on the panel (#253). Each level has its own tone, drawn
+	 * by `assets/js/alert-tones.js` from the slug, never the call's chime.
+	 * The slugs are stored and name the panel's colour class and its tone;
+	 * they never rename.
 	 *
 	 * @return array<string, Level>
 	 */
@@ -62,32 +67,42 @@ final class Emergency {
 		return array(
 			'green'  => array(
 				'label'   => __( 'Observation', 'waitcast' ),
-				'meaning' => __( 'Normal, or under observation: the risk is low and monitoring goes on. The chime plays once and calls go on.', 'waitcast' ),
+				'meaning' => __( 'Normal, or under observation: the risk is low and monitoring goes on. One soft tone plays once and calls go on.', 'waitcast' ),
 				'repeat'  => false,
+				'every'   => 0,
+				'speak'   => false,
 				'quiet'   => false,
 			),
 			'yellow' => array(
 				'label'   => __( 'Attention', 'waitcast' ),
-				'meaning' => __( 'Moderate risk: follow the official bulletins and watch for changes. The chime plays once and calls go on.', 'waitcast' ),
+				'meaning' => __( 'Moderate risk: follow the official bulletins and watch for changes. Two rising tones play once and calls go on.', 'waitcast' ),
 				'repeat'  => false,
+				'every'   => 0,
+				'speak'   => false,
 				'quiet'   => false,
 			),
 			'orange' => array(
 				'label'   => __( 'Alert', 'waitcast' ),
-				'meaning' => __( 'High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. The chime plays every minute and calls go on.', 'waitcast' ),
+				'meaning' => __( 'High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. Quick beeps, then the level and the title spoken, every minute; calls go on.', 'waitcast' ),
 				'repeat'  => true,
+				'every'   => 60,
+				'speak'   => true,
 				'quiet'   => false,
 			),
 			'red'    => array(
 				'label'   => __( 'Emergency', 'waitcast' ),
-				'meaning' => __( 'Very high risk, strong danger: follow the authorities\' instructions and seek a safe place at once. The chime plays every minute and calls go quiet.', 'waitcast' ),
+				'meaning' => __( 'Very high risk, strong danger: follow the authorities\' instructions and seek a safe place at once. A high-low tone, then the level and the title spoken, every minute; calls go quiet.', 'waitcast' ),
 				'repeat'  => true,
+				'every'   => 60,
+				'speak'   => true,
 				'quiet'   => true,
 			),
 			'purple' => array(
 				'label'   => __( 'Extreme risk', 'waitcast' ),
-				'meaning' => __( 'Severe threat: act at once to leave risk areas and preserve life. The chime plays every minute and calls go quiet.', 'waitcast' ),
+				'meaning' => __( 'Severe threat: act at once to leave risk areas and preserve life. A rising sweep, then the level and the title spoken, every 30 seconds; calls go quiet.', 'waitcast' ),
 				'repeat'  => true,
+				'every'   => 30,
+				'speak'   => true,
 				'quiet'   => true,
 			),
 		);
@@ -198,6 +213,8 @@ final class Emergency {
 			'level'   => $notice['level'],
 			'label'   => $level['label'],
 			'repeat'  => $level['repeat'],
+			'every'   => $level['every'],
+			'speak'   => $level['speak'],
 			'quiet'   => $level['quiet'],
 			'title'   => $notice['title'],
 			'body'    => $notice['body'],

@@ -21,11 +21,14 @@
  * nothing; a message that was already showing before a reload, or that
  * arrives while the panel is offline, plays nothing.
  *
- * An emergency notice (`waitcast:emergency`, #215) plays the chime when it
- * arrives fresh; by its level (#217), again every EMERGENCY_EVERY while it
- * shows (`repeat`), and keeping calls quiet until it leaves (`quiet`): it
+ * An emergency notice (`waitcast:emergency`, #215) plays its level's alert
+ * tone (#253, `WaitCast.alertTones`), never the chime nor the site's chime
+ * file, when it arrives fresh; by its level (#217), again every `every`
+ * seconds while it shows (EMERGENCY_EVERY for a notice that only says
+ * `repeat`), with the level and the title spoken after the tone where the
+ * level says `speak`, and keeping calls quiet until it leaves (`quiet`): it
  * cuts what was left of a call, the console still calls, and the panel
- * neither chimes nor speaks.
+ * neither chimes nor speaks a call. Without the tones the chime stands in.
  */
 ( function ( root ) {
 	'use strict';
@@ -79,10 +82,12 @@
 	 * @param {Object} env          The environment.
 	 * @param {Window} env.window   The window.
 	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`.
+	 * @param {Object} [env.tones]  The alert tones; `WaitCast.alertTones` when absent.
 	 * @return {Object} The voice.
 	 */
 	function createVoice( env ) {
 		var win = env.window;
+		var tones = env.tones || ( win.WaitCast && win.WaitCast.alertTones ) || null;
 		var doc = win.document;
 		var config = env.config || {};
 		var phrases = config.phrases || {};
@@ -93,7 +98,7 @@
 		var timers = [];
 		var urgent = null;
 		var hushed = false;
-		var alarm = false;
+		var alarm = null;
 
 		function later( ms ) {
 			return new Promise( function ( resolve ) {
@@ -149,7 +154,7 @@
 			} ) ] );
 		}
 
-		function tones( ctx ) {
+		function chimeTones( ctx ) {
 			CHIME_NOTES.forEach( function ( note ) {
 				var start = ctx.currentTime + note.at;
 				var oscillator = ctx.createOscillator();
@@ -214,8 +219,32 @@
 				if ( ! ok ) {
 					return false;
 				}
-				tones( ctx );
+				chimeTones( ctx );
 				return later( CHIME_LENGTH ).then( function () {
+					return true;
+				} );
+			} );
+		}
+
+		/**
+		 * Play a level's alert tone, or the chime where the tones are absent.
+		 *
+		 * @param {string} level The level's slug.
+		 * @return {Promise<boolean>} False when the browser blocked sound.
+		 */
+		function tone( level ) {
+			if ( ! tones ) {
+				return chime();
+			}
+			var ctx = context();
+			if ( ! ctx ) {
+				return Promise.resolve( true );
+			}
+			return running( ctx ).then( function ( ok ) {
+				if ( ! ok ) {
+					return false;
+				}
+				return later( tones.play( ctx, level ) ).then( function () {
 					return true;
 				} );
 			} );
@@ -228,11 +257,21 @@
 		 * @return {Promise<boolean>} False when the browser blocked the voice.
 		 */
 		function say( call ) {
+			return words( phrase( phrases, call ) );
+		}
+
+		/**
+		 * Speak some words through Site PWA.
+		 *
+		 * @param {string} text The words.
+		 * @return {Promise<boolean>} False when the browser blocked the voice.
+		 */
+		function words( text ) {
 			var api = win.SitePwa;
-			if ( ! api || ! ( api.api >= 1 ) || 'function' !== typeof api.speak ) {
+			if ( ! text || ! api || ! ( api.api >= 1 ) || 'function' !== typeof api.speak ) {
 				return Promise.resolve( true );
 			}
-			return Promise.resolve( api.speak( phrase( phrases, call ), { interrupt: true } ) ).then( function ( result ) {
+			return Promise.resolve( api.speak( text, { interrupt: true } ) ).then( function ( result ) {
 				return ! ( result && ! result.ok && 'denied' === result.error );
 			}, function () {
 				return true;
@@ -315,7 +354,7 @@
 			if ( el ) {
 				el.hidden = true;
 			}
-			var ctx = config.chime ? null : context();
+			var ctx = config.chime && ! ( alarm && tones ) ? null : context();
 			if ( ctx && 'suspended' === ctx.state && ctx.resume ) {
 				// Inside the tap, which is what lets it resume.
 				ctx.resume();
@@ -346,23 +385,56 @@
 		}
 
 		/**
-		 * The emergency's chime; a blocked one shows the sound button, whose
-		 * tap rings it again.
+		 * The emergency's tone, then its level and title where the level
+		 * speaks; a blocked one shows the sound button, whose tap rings it
+		 * again.
 		 *
-		 * @return {Promise<void>} Settles when the chime ends.
+		 * @return {Promise<void>} Settles when the tone (and the words) end.
 		 */
 		function ring() {
-			return chime().then( function ( played ) {
+			var notice = alarm;
+			if ( ! notice ) {
+				return Promise.resolve();
+			}
+			return tone( notice.level ).then( function ( played ) {
 				if ( ! played ) {
 					blocked( null );
+					return null;
 				}
-			} );
+				if ( ! notice.speak || notice !== alarm ) {
+					return null;
+				}
+				var text = [ notice.label, notice.title ].map( function ( part ) {
+					return String( part || '' ).trim();
+				} ).filter( Boolean ).join( '. ' );
+				return words( text ).then( function ( spoken ) {
+					if ( ! spoken ) {
+						blocked( null );
+					}
+				} );
+			} ).then( function () {} );
 		}
 
 		/**
-		 * Start or stop an emergency notice: chime now when it is fresh, and
-		 * by its level every EMERGENCY_EVERY while it shows and with calls
-		 * quiet.
+		 * How often a notice's tone plays again, in milliseconds: its
+		 * level's `every`, EMERGENCY_EVERY for one that only says `repeat`,
+		 * 0 for once.
+		 *
+		 * @param {Object} notice The notice.
+		 * @return {number} The interval.
+		 */
+		function interval( notice ) {
+			var every = Math.floor( Number( notice.every ) );
+			if ( every > 0 ) {
+				return every * 1000;
+			}
+			return notice.repeat ? EMERGENCY_EVERY : 0;
+		}
+
+		/**
+		 * Start or stop an emergency notice: its tone now when it is fresh,
+		 * and by its level again every {@link interval} while it shows and
+		 * with calls quiet.
 		 *
 		 * @param {?Object} notice The notice, or null when it leaves.
 		 * @return {Promise<void>} Settles when the first chime ends.
@@ -372,7 +444,7 @@
 				win.clearInterval( urgent );
 				urgent = null;
 			}
-			alarm = !! notice;
+			alarm = notice || null;
 			hushed = !! ( notice && notice.quiet );
 			if ( ! notice ) {
 				return Promise.resolve();
@@ -382,8 +454,9 @@
 				waiting = null;
 				tell( false );
 			}
-			if ( notice.repeat ) {
-				urgent = win.setInterval( ring, EMERGENCY_EVERY );
+			var every = interval( notice );
+			if ( every > 0 ) {
+				urgent = win.setInterval( ring, every );
 			}
 			return notice.fresh ? ring() : Promise.resolve();
 		}

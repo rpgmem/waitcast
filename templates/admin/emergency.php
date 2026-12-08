@@ -105,12 +105,20 @@ $waitcast_post = admin_url( 'admin-post.php' );
 			</div>
 			<fieldset class="wc-admin-field wc-emergency-levels">
 				<legend><?php esc_html_e( 'Level', 'waitcast' ); ?></legend>
-				<p class="description"><?php esc_html_e( 'The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides whether the chime repeats and whether calls go quiet.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides its alert tone, how often it plays and whether calls go quiet. Listen plays a level\'s tone here, as the panels will.', 'waitcast' ); ?></p>
 				<?php foreach ( Emergency::levels() as $waitcast_slug => $waitcast_level ) : ?>
 					<label class="wc-emergency-choice">
 						<input type="radio" name="level" value="<?php echo esc_attr( $waitcast_slug ); ?>" required>
 						<span class="wc-emergency-level is-level-<?php echo esc_attr( $waitcast_slug ); ?>"><?php echo esc_html( $waitcast_level['label'] ); ?></span>
 						<span class="wc-emergency-meaning"><?php echo esc_html( $waitcast_level['meaning'] ); ?></span>
+						<?php
+						/* translators: %s: an emergency level's name. */
+						$waitcast_listen = sprintf( __( 'Listen to the %s tone', 'waitcast' ), $waitcast_level['label'] );
+						?>
+						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline wc-emergency-listen" data-wc-listen="<?php echo esc_attr( $waitcast_slug ); ?>" aria-label="<?php echo esc_attr( $waitcast_listen ); ?>">
+							<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Listen', 'waitcast' ); ?></span>
+						</button>
 					</label>
 				<?php endforeach; ?>
 			</fieldset>

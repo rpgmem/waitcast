@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 01:57+0000\n"
+"POT-Creation-Date: 2026-12-08 12:25+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -246,15 +246,15 @@ msgstr "Imagens, vídeos, páginas e músicas. Um painel sem conteúdo mostra o 
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr "Você não tem permissão para ler a documentação do WaitCast."
 
-#: src/admin/emergency-form.php:103
+#: src/admin/emergency-form.php:110
 msgid "Sent. The panels of that place show it within a few seconds."
 msgstr "Enviado. Os painéis desse lugar o mostram em poucos segundos."
 
-#: src/admin/emergency-form.php:104
+#: src/admin/emergency-form.php:111
 msgid "The notice left the panels."
 msgstr "O alerta saiu dos painéis."
 
-#: src/admin/emergency-form.php:124 templates/admin/devices.php:114
+#: src/admin/emergency-form.php:131 templates/admin/devices.php:114
 #: templates/admin/emergency.php:100
 msgid "Every location"
 msgstr "Todos os locais"
@@ -468,7 +468,7 @@ msgid "Devices"
 msgstr "Aparelhos"
 
 #: src/admin/menu.php:174 src/admin/tickets-page.php:151
-#: src/devices/page.php:249 templates/admin/location.php:55
+#: src/devices/page.php:251 templates/admin/location.php:55
 #: templates/admin/location.php:104 templates/console.php:164
 msgid "General"
 msgstr "Geral"
@@ -827,7 +827,7 @@ msgid "Absent"
 msgstr "Ausente"
 
 #: src/admin/tickets-page.php:151 src/console/shortcode.php:147
-#: src/devices/page.php:250 templates/console.php:165
+#: src/devices/page.php:252 templates/console.php:165
 msgid "Priority"
 msgstr "Prioritário"
 
@@ -1177,99 +1177,99 @@ msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:248
+#: src/devices/page.php:250
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:251
+#: src/devices/page.php:253
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:253 templates/follow.php:59
+#: src/devices/page.php:255 templates/follow.php:59
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:254 templates/follow.php:53
+#: src/devices/page.php:256 templates/follow.php:53
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:255 templates/follow.php:54
+#: src/devices/page.php:257 templates/follow.php:54
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:257 templates/follow.php:56
+#: src/devices/page.php:259 templates/follow.php:56
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:259
+#: src/devices/page.php:261
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:261
+#: src/devices/page.php:263
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:262 src/queue/ticket-service.php:90
+#: src/devices/page.php:264 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:263
+#: src/devices/page.php:265
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:264
+#: src/devices/page.php:266
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:265 src/issuer/issuer.php:128
+#: src/devices/page.php:267 src/issuer/issuer.php:128
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:266
+#: src/devices/page.php:268
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:267 src/issuer/issuer.php:121 src/issuer/issuer.php:228
+#: src/devices/page.php:269 src/issuer/issuer.php:121 src/issuer/issuer.php:228
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:268
+#: src/devices/page.php:270
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:270
+#: src/devices/page.php:272
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
 
-#: src/devices/page.php:271
+#: src/devices/page.php:273
 msgid "Reading the booking…"
 msgstr "Lendo o agendamento…"
 
-#: src/devices/page.php:272
+#: src/devices/page.php:274
 msgid "The booking could not be read. Try again."
 msgstr "Não foi possível ler o agendamento. Tente de novo."
 
-#: src/devices/page.php:273
+#: src/devices/page.php:275
 msgid "Point the camera at the QR code on your booking."
 msgstr "Aponte a câmera para o QR code do seu agendamento."
 
-#: src/devices/page.php:274
+#: src/devices/page.php:276
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr "Não foi possível abrir a câmera. Aproxime o código do leitor."
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:276
+#: src/devices/page.php:278
 #, php-format
 msgid "Booking: %s"
 msgstr "Agendamento: %s"
@@ -1398,65 +1398,65 @@ msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha 
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
 
-#: src/panel/emergency.php:64
+#: src/panel/emergency.php:69
 msgid "Observation"
 msgstr "Observação"
 
-#: src/panel/emergency.php:65
-msgid "Normal, or under observation: the risk is low and monitoring goes on. The chime plays once and calls go on."
-msgstr "Normalidade ou observação: o risco é baixo e o monitoramento continua. O sinal sonoro toca uma vez e as chamadas continuam."
-
 #: src/panel/emergency.php:70
+msgid "Normal, or under observation: the risk is low and monitoring goes on. One soft tone plays once and calls go on."
+msgstr "Normalidade ou observação: o risco é baixo e o monitoramento continua. Um toque suave soa uma vez e as chamadas continuam."
+
+#: src/panel/emergency.php:77
 msgid "Attention"
 msgstr "Atenção"
 
-#: src/panel/emergency.php:71
-msgid "Moderate risk: follow the official bulletins and watch for changes. The chime plays once and calls go on."
-msgstr "Risco moderado: acompanhe os boletins oficiais e fique atento a mudanças. O sinal sonoro toca uma vez e as chamadas continuam."
+#: src/panel/emergency.php:78
+msgid "Moderate risk: follow the official bulletins and watch for changes. Two rising tones play once and calls go on."
+msgstr "Risco moderado: acompanhe os boletins oficiais e fique atento a mudanças. Dois toques ascendentes soam uma vez e as chamadas continuam."
 
-#: src/panel/emergency.php:76
+#: src/panel/emergency.php:85
 msgid "Alert"
 msgstr "Alerta"
 
-#: src/panel/emergency.php:77
-msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. The chime plays every minute and calls go on."
-msgstr "Risco alto: prepare-se, mude a rotina e evite áreas vulneráveis; quem está em área de risco deve estar pronto para sair. O sinal sonoro toca a cada minuto e as chamadas continuam."
+#: src/panel/emergency.php:86
+msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. Quick beeps, then the level and the title spoken, every minute; calls go on."
+msgstr "Risco alto: prepare-se, mude a rotina e evite áreas vulneráveis; quem está em área de risco deve estar pronto para sair. Bipes rápidos e, em seguida, o nível e o título falados, a cada minuto; as chamadas continuam."
 
-#: src/panel/emergency.php:82
+#: src/panel/emergency.php:93
 msgid "Emergency"
 msgstr "Emergência"
 
-#: src/panel/emergency.php:83
-msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. The chime plays every minute and calls go quiet."
-msgstr "Risco muito alto, perigo forte: siga as orientações das autoridades e procure um local seguro imediatamente. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
+#: src/panel/emergency.php:94
+msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. A high-low tone, then the level and the title spoken, every minute; calls go quiet."
+msgstr "Risco muito alto, perigo forte: siga as orientações das autoridades e procure um local seguro imediatamente. Um toque alternado agudo e grave e, em seguida, o nível e o título falados, a cada minuto; as chamadas ficam em silêncio."
 
-#: src/panel/emergency.php:88
+#: src/panel/emergency.php:101
 msgid "Extreme risk"
 msgstr "Risco extremo"
 
-#: src/panel/emergency.php:89
-msgid "Severe threat: act at once to leave risk areas and preserve life. The chime plays every minute and calls go quiet."
-msgstr "Ameaça severa: aja imediatamente para sair das áreas de risco e preservar a vida. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
+#: src/panel/emergency.php:102
+msgid "Severe threat: act at once to leave risk areas and preserve life. A rising sweep, then the level and the title spoken, every 30 seconds; calls go quiet."
+msgstr "Ameaça severa: aja imediatamente para sair das áreas de risco e preservar a vida. Um som que sobe continuamente e, em seguida, o nível e o título falados, a cada 30 segundos; as chamadas ficam em silêncio."
 
-#: src/panel/emergency.php:149
+#: src/panel/emergency.php:164
 msgid "You do not have permission to send an emergency notice."
 msgstr "Você não tem permissão para enviar um alerta de emergência."
 
-#: src/panel/emergency.php:150
+#: src/panel/emergency.php:165
 msgid "Give the notice a title."
 msgstr "Dê um título ao alerta."
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/emergency.php:152
+#: src/panel/emergency.php:167
 #, php-format
 msgid "A notice shows for %1$d to %2$d minutes."
 msgstr "Um alerta fica de %1$d a %2$d minutos na tela."
 
-#: src/panel/emergency.php:153
+#: src/panel/emergency.php:168
 msgid "Choose a location, or every location."
 msgstr "Escolha um local, ou todos os locais."
 
-#: src/panel/emergency.php:154
+#: src/panel/emergency.php:169
 msgid "Choose the level of the notice."
 msgstr "Escolha o nível do alerta."
 
@@ -1929,7 +1929,7 @@ msgid "Hours, minutes and seconds"
 msgstr "Horas, minutos e segundos"
 
 #: templates/admin/content.php:54 templates/admin/content.php:374
-#: templates/admin/content.php:617 templates/admin/emergency.php:118
+#: templates/admin/content.php:617 templates/admin/emergency.php:126
 #: templates/admin/panel-messages.php:90
 msgid "Title"
 msgstr "Título"
@@ -2153,7 +2153,7 @@ msgid "Address for the QR code"
 msgstr "Endereço do QR code"
 
 #: templates/admin/content.php:378 templates/admin/content.php:621
-#: templates/admin/emergency.php:122 templates/admin/panel-messages.php:94
+#: templates/admin/emergency.php:130 templates/admin/panel-messages.php:94
 msgid "Text"
 msgstr "Texto"
 
@@ -2748,14 +2748,24 @@ msgid "Level"
 msgstr "Nível"
 
 #: templates/admin/emergency.php:108
-msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides whether the chime repeats and whether calls go quiet."
-msgstr "Os níveis seguem a escala de cores da Defesa Civil, que as pessoas já reconhecem como risco. Escolha o que corresponde ao que está acontecendo: a cor e o nome aparecem nos painéis, e o nível decide se o sinal sonoro se repete e se as chamadas ficam em silêncio."
+msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides its alert tone, how often it plays and whether calls go quiet. Listen plays a level's tone here, as the panels will."
+msgstr "Os níveis seguem a escala de cores da Defesa Civil, que as pessoas já reconhecem como risco. Escolha o que corresponde ao que está acontecendo: a cor e o nome aparecem nos painéis, e o nível decide o seu toque de alerta, com que frequência ele soa e se as chamadas ficam em silêncio. Ouvir toca aqui o som de um nível, como os painéis vão tocar."
 
-#: templates/admin/emergency.php:126 templates/admin/panel-messages.php:98
+#. translators: %s: an emergency level's name.
+#: templates/admin/emergency.php:116
+#, php-format
+msgid "Listen to the %s tone"
+msgstr "Ouvir o toque de %s"
+
+#: templates/admin/emergency.php:120
+msgid "Listen"
+msgstr "Ouvir"
+
+#: templates/admin/emergency.php:134 templates/admin/panel-messages.php:98
 msgid "Minutes on screen"
 msgstr "Minutos na tela"
 
-#: templates/admin/emergency.php:132
+#: templates/admin/emergency.php:140
 msgid "Send the emergency notice"
 msgstr "Enviar o alerta de emergência"
 
@@ -4289,14 +4299,18 @@ msgid "Emergency notice puts one notice over the whole screen of every panel of 
 msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram."
 
 #: templates/docs/emergency.php:17
-msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) chime once and calls go on; orange (Alert) chimes again every minute and calls go on; red (Emergency) and purple (Extreme risk) chime every minute and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
-msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o sinal sonoro uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) e roxo (Risco extremo) tocam a cada minuto e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca nem fala nenhuma chamada."
+msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
+msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o seu toque uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) toca a cada minuto e roxo (Risco extremo) a cada 30 segundos, e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca o sinal sonoro nem fala nenhuma chamada."
 
 #: templates/docs/emergency.php:18
+msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
+msgstr "Cada nível tem o seu próprio toque de alerta, que o distingue de ouvido de uma chamada e dos outros níveis: um toque suave (verde), dois toques ascendentes (amarelo), bipes rápidos de três em três (laranja), um toque alternado agudo e grave (vermelho) e um som que sobe continuamente (roxo). Do laranja em diante, o painel fala o nível e o título depois do toque, quando o aparelho tem uma voz no idioma do site. Os toques são gerados pelo próprio painel, então funcionam offline, e o sinal sonoro escolhido nas configurações continua sendo o som das chamadas. Ouvir, ao lado de cada nível no formulário, toca o som no seu navegador."
+
+#: templates/docs/emergency.php:19
 msgid "At every level the media and the music pause while it shows. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
 msgstr "Em todos os níveis, as mídias e a música pausam enquanto ele está na tela. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
 
-#: templates/docs/emergency.php:19
+#: templates/docs/emergency.php:20
 msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end a notice: managing content is not enough. It is a public screen: write no names."
 msgstr "Só uma conta com o papel WaitCast - Manager, ou um administrador, pode enviar ou encerrar um alerta: gerenciar conteúdo não basta. É uma tela pública: não escreva nomes."
 
@@ -4829,6 +4843,27 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Normal, or under observation: the risk is low and monitoring goes on. The chime plays once and calls go on."
+#~ msgstr "Normalidade ou observação: o risco é baixo e o monitoramento continua. O sinal sonoro toca uma vez e as chamadas continuam."
+
+#~ msgid "Moderate risk: follow the official bulletins and watch for changes. The chime plays once and calls go on."
+#~ msgstr "Risco moderado: acompanhe os boletins oficiais e fique atento a mudanças. O sinal sonoro toca uma vez e as chamadas continuam."
+
+#~ msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. The chime plays every minute and calls go on."
+#~ msgstr "Risco alto: prepare-se, mude a rotina e evite áreas vulneráveis; quem está em área de risco deve estar pronto para sair. O sinal sonoro toca a cada minuto e as chamadas continuam."
+
+#~ msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. The chime plays every minute and calls go quiet."
+#~ msgstr "Risco muito alto, perigo forte: siga as orientações das autoridades e procure um local seguro imediatamente. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
+
+#~ msgid "Severe threat: act at once to leave risk areas and preserve life. The chime plays every minute and calls go quiet."
+#~ msgstr "Ameaça severa: aja imediatamente para sair das áreas de risco e preservar a vida. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
+
+#~ msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides whether the chime repeats and whether calls go quiet."
+#~ msgstr "Os níveis seguem a escala de cores da Defesa Civil, que as pessoas já reconhecem como risco. Escolha o que corresponde ao que está acontecendo: a cor e o nome aparecem nos painéis, e o nível decide se o sinal sonoro se repete e se as chamadas ficam em silêncio."
+
+#~ msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) chime once and calls go on; orange (Alert) chimes again every minute and calls go on; red (Emergency) and purple (Extreme risk) chime every minute and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
+#~ msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o sinal sonoro uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) e roxo (Risco extremo) tocam a cada minuto e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca nem fala nenhuma chamada."
 
 #~ msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
 #~ msgstr "A lista mostra o estado de cada aparelho e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido em Aparelhos e emissão."

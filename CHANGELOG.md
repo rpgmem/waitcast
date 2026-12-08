@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Each emergency level has its own alert tone** (#253). A notice no longer plays the call chime: one soft tone (green), two rising tones (yellow), quick beeps (orange), a high-low tone (red) or a rising sweep (purple), drawn offline; from orange up the level and title are spoken, and purple repeats every 30 s. Listen on the form plays each one.
+
 ## [1.2.0] (2026-12-08) — `80ac43e`
 
 ### Added
