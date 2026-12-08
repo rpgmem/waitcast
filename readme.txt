@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.3.0
+Stable tag: 1.3.1
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -46,5 +46,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.3.0 =
-Files can be kept for panels only, outside the public uploads; a post plays once per panel; each emergency level has its own tone; a panel skips a screen item that never shows. Details in CHANGELOG.md.
+= 1.3.1 =
+Image posts and countdown backgrounds show on panels again; a panel follows the site's clock, not the computer's; calls are heard over the music. Details in CHANGELOG.md.

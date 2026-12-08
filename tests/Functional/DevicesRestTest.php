@@ -140,6 +140,17 @@ final class DevicesRestTest extends WP_UnitTestCase {
 		self::assertSame( DeviceAuth::next( $token ), $me->get_headers()[ DeviceAuth::NEXT_HEADER ] );
 	}
 
+	public function test_every_device_answer_carries_the_site_time_in_milliseconds(): void {
+		$pair   = $this->call( 'POST', '/devices/pair', array( 'code' => $this->code() ) );
+		$before = (int) floor( microtime( true ) * 1000 );
+		$me     = $this->call( 'GET', '/devices/me', array(), array( DeviceAuth::HEADER => (string) $pair->get_data()['token'] ) );
+		$after  = (int) ceil( microtime( true ) * 1000 );
+		$time   = $me->get_headers()[ DevicesController::TIME_HEADER ] ?? '';
+		self::assertMatchesRegularExpression( '/^\d{13}$/', $time );
+		self::assertGreaterThanOrEqual( $before, (int) $time );
+		self::assertLessThanOrEqual( $after, (int) $time );
+	}
+
 	public function test_a_device_reports_its_health_and_the_list_shows_it(): void {
 		$pair  = $this->call( 'POST', '/devices/pair', array( 'code' => $this->code() ) );
 		$token = (string) $pair->get_data()['token'];

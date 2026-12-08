@@ -24,6 +24,7 @@ const {
 	MUSIC_HOLD,
 	PREPARE_AHEAD,
 	MUSIC_FADE_STEP,
+	MUSIC_VOLUME,
 	fadeFor,
 	MANIFEST_KEY,
 	typeFits,
@@ -192,6 +193,9 @@ function setup( options ) {
 	const caches = false === opts.caches ? null : fakeCaches();
 	const env = win( caches );
 	const device = { request: vi.fn( opts.request || ( () => answer( manifest(), 200, '"e1"' ) ) ), token: () => 'tok-1' };
+	if ( undefined !== opts.offset ) {
+		device.now = () => Date.now() + opts.offset;
+	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
 	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
@@ -358,6 +362,15 @@ describe( 'the version of an image', () => {
 		content.stop();
 	} );
 } );
+
+// The browser's decode(): an image in a document with no window, as a
+// template's content is, never loads, and its decode() never settles (#256).
+const browserDecode = () => {
+	HTMLImageElement.prototype.decode = function () {
+		return this.ownerDocument === document ? Promise.resolve() : new Promise( () => {} );
+	};
+	onTestFinished( () => delete HTMLImageElement.prototype.decode );
+};
 
 const POST_TEMPLATE = '<template data-waitcast-post><article class="wc-post">'
 	+ '<div class="wc-post-image" data-wc-post="image"></div><div class="wc-post-body">'
@@ -546,6 +559,20 @@ describe( 'a post\'s card', () => {
 		await flush();
 		expect( media.querySelector( '.wc-post [data-wc-post="image"] img' ) ).not.toBe( null );
 		delete HTMLImageElement.prototype.decode;
+		content.stop();
+	} );
+
+	it( 'draws a card whose image belongs to the page, so it decodes (#256)', async () => {
+		browserDecode();
+		const items = [ postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } ) ];
+		const { content, media } = setup( { qr, request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const card = media.querySelector( '.wc-post' );
+		expect( card ).not.toBe( null, 'An image left in the template\'s document stalls at decode.' );
+		expect( card.ownerDocument ).toBe( document );
+		expect( card.querySelector( '[data-wc-post="image"] img' ).ownerDocument ).toBe( document );
+		expect( content.state().stuck ).toEqual( {} );
 		content.stop();
 	} );
 
@@ -1114,6 +1141,17 @@ describe( 'the sequence', () => {
 		expect( media.hidden ).toBe( true );
 	} );
 
+	it( 'reads an item\'s window on the site\'s clock, not the computer\'s (#266)', async () => {
+		// The computer reads 10:00 in São Paulo; the site says 11:00.
+		const items = [ entry( 1, 'image', { from: '11:00', to: '12:00' } ) ];
+		const windowed = setup( { offset: 3600 * 1000, request: () => answer( manifest( { items, music: [] } ) ) } );
+		await windowed.content.start();
+		await flush();
+		expect( windowed.media.hidden ).toBe( false );
+		windowed.content.stop();
+
+	} );
+
 	it( 'drops a file the cache lost since the list was made', async () => {
 		const { content, caches, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 6, 'image' ) ], music: [] } ) ) } );
 		await content.start();
@@ -1355,14 +1393,15 @@ describe( 'the music', () => {
 		first.emit( 'ended' );
 		expect( content.state().track.id ).toBe( 5 );
 		await vi.advanceTimersByTimeAsync( 1750 );
-		expect( next.volume ).toBeCloseTo( Math.SQRT1_2, 1 );
-		expect( first.volume ).toBeCloseTo( Math.SQRT1_2, 1 );
+		expect( next.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
+		expect( first.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
 		await vi.advanceTimersByTimeAsync( 1750 + MUSIC_FADE_STEP );
 		expect( content.state().fading ).toBe( false );
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( first.loads ).toBe( 1, 'The old track\'s buffer is let go at once.' );
-		expect( next.volume ).toBe( 1 );
+		expect( next.volume ).toBe( MUSIC_VOLUME );
+		expect( MUSIC_VOLUME ).toBe( 0.8, 'Music stays under the chime and the alert tones (#268).' );
 		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( firstUrl );
 		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
 
@@ -1393,7 +1432,7 @@ describe( 'the music', () => {
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( next.paused ).toBe( true );
-		expect( next.volume ).toBe( 1 );
+		expect( next.volume ).toBe( MUSIC_VOLUME );
 		content.release();
 		expect( next.paused ).toBe( false );
 		expect( first.paused ).toBe( true );
@@ -1996,6 +2035,15 @@ describe( 'a countdown (#196)', () => {
 			content.stop();
 		} );
 
+		it( 'counts down on the site\'s clock, not the computer\'s (#266)', async () => {
+			const target = now() + 3600 + 10;
+			const { content, media } = setup( { caches: false, offset: 3600 * 1000, request: () => answer( manifest( { items: [ countdown( target, 'dhms', '' ) ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			expect( read( media ) ).toBe( '0hours | 00minutes | 10seconds' );
+			content.stop();
+		} );
+
 		it( 'leaves no text line without a text, and moves on when the count reaches zero', async () => {
 			const target = now() + 3;
 			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ countdown( target, 'd', '' ), entry( 1, 'image' ) ], music: [] } ), 200, '"e1"' ) } );
@@ -2041,6 +2089,18 @@ describe( 'a countdown (#196)', () => {
 			expect( kept.content.state().shown.id ).toBe( 8 );
 			expect( kept.media.querySelector( '.wc-countdown-image' ).src ).toMatch( /^blob:wc-/, 'offline-ready, from the cache' );
 			kept.content.stop();
+		} );
+
+		it( 'draws its background in the page\'s document, so it decodes and the count shows (#256)', async () => {
+			browserDecode();
+			const bg = entry( 9, 'countdown', { url: 'https://site.test/wp-content/uploads/bg.jpg', bytes: 10, seconds: 15, title: 'Enrolment', countdown: { target: now() + 7200, show: 'd', text: '' } } );
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ bg ], music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			const card = media.querySelector( '.wc-countdown' );
+			expect( card ).not.toBe( null );
+			expect( card.querySelector( '.wc-countdown-image' ).ownerDocument ).toBe( document );
+			content.stop();
 		} );
 
 		it( 'plays offline, on the panel\'s own clock', async () => {

@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: WaitCast 1.2.0\n"
+"Project-Id-Version: WaitCast 1.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 21:10+0000\n"
+"POT-Creation-Date: 2026-12-08 21:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -107,55 +107,67 @@ msgstr[1] ""
 msgid "%1$s (%2$s)"
 msgstr ""
 
+#. translators: %s: a length of time, such as "5 minutes".
+#: src/admin/devices-page.php:286
+#, php-format
+msgid "The computer's clock is %s behind the site: the panel follows the site, but correct the computer's date and time"
+msgstr ""
+
+#. translators: %s: a length of time, such as "5 minutes".
+#: src/admin/devices-page.php:288
+#, php-format
+msgid "The computer's clock is %s ahead of the site: the panel follows the site, but correct the computer's date and time"
+msgstr ""
+
 #. translators: 1: a number of failed requests, 2: a time of day.
-#: src/admin/devices-page.php:284
+#: src/admin/devices-page.php:292
 #, php-format
 msgid "Unstable connection: %1$d failure in the last hour, the last at %2$s"
 msgid_plural "Unstable connection: %1$d failures in the last hour, the last at %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/devices-page.php:287 templates/admin/devices.php:167
+#: src/admin/devices-page.php:295 templates/admin/devices.php:167
 msgid "Offline"
 msgstr ""
 
-#: src/admin/devices-page.php:288
+#: src/admin/devices-page.php:296
 msgid "Runs an older version: reload it"
 msgstr ""
 
-#: src/admin/devices-page.php:289
+#: src/admin/devices-page.php:297
 msgid "Not in fullscreen"
 msgstr ""
 
-#: src/admin/devices-page.php:290
+#: src/admin/devices-page.php:298
 msgid "No voice to call tickets"
 msgstr ""
 
-#: src/admin/devices-page.php:291
+#: src/admin/devices-page.php:299
 msgid "Media still downloading"
 msgstr ""
 
-#: src/admin/devices-page.php:302 src/admin/tickets-page.php:178
+#: src/admin/devices-page.php:310 src/admin/tickets-page.php:178
 msgid "Issuer"
 msgstr ""
 
-#: src/admin/devices-page.php:302 src/devices/page.php:167
+#: src/admin/devices-page.php:310 src/devices/page.php:167
 msgid "Panel"
 msgstr ""
 
-#: src/admin/devices-page.php:316
+#: src/admin/devices-page.php:324
 msgid "Choose an issuer or a panel."
 msgstr ""
 
-#: src/admin/devices-page.php:319
+#: src/admin/devices-page.php:327
 msgid "Choose one of the locations."
 msgstr ""
 
-#: src/admin/devices-page.php:322 src/admin/location-structure.php:227
+#: src/admin/devices-page.php:330 src/admin/location-structure.php:227
 msgid "Give it a name, up to 50 characters."
 msgstr ""
 
-#: src/admin/devices-page.php:379 src/devices/pairing.php:117
+#: src/admin/devices-page.php:387 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr ""
 
@@ -4263,47 +4275,52 @@ msgid "The music plays one track after another with no pause between them: the p
 msgstr ""
 
 #: templates/docs/content.php:46
-msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
+#, php-format
+msgid "The music plays at 80% of the device's volume, and the call chime and the emergency tones at full volume, so a call is heard over the music; set the device's own volume for the room. On an iPhone or iPad the music plays at the device's volume, since the page cannot lower it."
 msgstr ""
 
 #: templates/docs/content.php:47
-msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
+msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
 msgstr ""
 
 #: templates/docs/content.php:48
-msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing in the hour after its last ticket is issued, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
+msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr ""
 
 #: templates/docs/content.php:49
-msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
+msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing in the hour after its last ticket is issued, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
 msgstr ""
 
 #: templates/docs/content.php:50
-msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
+msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
 msgstr ""
 
 #: templates/docs/content.php:51
-msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Skip the newest counts each item's own posts, before any is skipped."
+msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
 msgstr ""
 
 #: templates/docs/content.php:52
-msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
+msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Skip the newest counts each item's own posts, before any is skipped."
 msgstr ""
 
 #: templates/docs/content.php:53
-msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
+msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 msgstr ""
 
 #: templates/docs/content.php:54
-msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
+msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
 msgstr ""
 
 #: templates/docs/content.php:55
+msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
+msgstr ""
+
+#: templates/docs/content.php:56
 msgid "A panels-only file lives in its own folder of the uploads, waitcast-private, under a name nobody can guess, and is left out of the Media Library for anyone who cannot manage content; it has no attachment page. A panel downloads it from the site with its own key, and only while the file is on today's list of that panel, so its address opens nothing in a browser. The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns that panels-only files can be opened from the internet: add a rule that refuses /wp-content/uploads/waitcast-private/ to the server's configuration (on Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Removing the plugin keeps the files and their rule, so they stay private."
 msgstr ""
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:61
+#: templates/docs/content.php:62
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr ""
@@ -4371,71 +4388,75 @@ msgid "A screen item that does not reach the screen within 20 seconds (a file th
 msgstr ""
 
 #: templates/docs/devices.php:34
-msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
+msgid "A panel follows the site's clock, not the computer's: whether the location is open, which items play today and at what time, the clock on screen and every countdown read the time the site sends with each answer, and the panel keeps it for a restart without a connection. A wrong date or time on the computer therefore changes nothing on the screen, but when it is more than two minutes off, Devices warns which way and by how much, so it can be corrected before something else on that computer depends on it."
 msgstr ""
 
 #: templates/docs/devices.php:35
-msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
+msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
 msgstr ""
 
 #: templates/docs/devices.php:36
-msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
+msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr ""
 
 #: templates/docs/devices.php:37
-msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
+msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr ""
 
 #: templates/docs/devices.php:38
-msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
+msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
 msgstr ""
 
 #: templates/docs/devices.php:39
-msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr ""
 
 #: templates/docs/devices.php:40
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr ""
 
 #: templates/docs/devices.php:41
-msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr ""
 
 #: templates/docs/devices.php:42
-msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
+msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
 msgstr ""
 
 #: templates/docs/devices.php:43
-msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
+msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
 msgstr ""
 
 #: templates/docs/devices.php:44
-msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr ""
 
 #: templates/docs/devices.php:45
-msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
 msgstr ""
 
 #: templates/docs/devices.php:46
+msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgstr ""
+
+#: templates/docs/devices.php:47
 #, php-format
 msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two every 45 seconds, never while a call is highlighted. Each side sweeps the whole margin and back in about an hour, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
 msgstr ""
 
-#: templates/docs/devices.php:47
+#: templates/docs/devices.php:48
 msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
 msgstr ""
 
-#: templates/docs/devices.php:48
+#: templates/docs/devices.php:49
 msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
 msgstr ""
 
-#: templates/docs/devices.php:49
+#: templates/docs/devices.php:50
 msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
 msgstr ""
 
-#: templates/docs/devices.php:50
+#: templates/docs/devices.php:51
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 

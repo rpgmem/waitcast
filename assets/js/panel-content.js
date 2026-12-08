@@ -111,6 +111,9 @@
 	var MUSIC_FADE_MAX = 4000;
 	var MUSIC_FADE_FROM = 20;
 	var MUSIC_FADE_STEP = 100;
+	// Music plays below full scale, so the call chime and the emergency tones,
+	// which play at full scale, are heard over it (#268).
+	var MUSIC_VOLUME = 0.8;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 
@@ -538,6 +541,16 @@
 		var videoEnds = 0;
 		var clockFormat = null;
 
+		/**
+		 * The time on the site's clock (#266): the device's measure of it, or
+		 * this computer's clock where the device has none.
+		 *
+		 * @return {number} Milliseconds since the epoch.
+		 */
+		function siteNow() {
+			return env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+		}
+
 		function clear( name ) {
 			if ( timers[ name ] ) {
 				win.clearTimeout( timers[ name ] );
@@ -562,7 +575,7 @@
 				}
 			}
 			var values = {};
-			clockFormat.formatToParts( new Date( Date.now() ) ).forEach( function ( part ) {
+			clockFormat.formatToParts( new Date( siteNow() ) ).forEach( function ( part ) {
 				values[ part.type ] = part.value;
 			} );
 			return {
@@ -1380,6 +1393,19 @@
 		}
 
 		/**
+		 * A card from its template, imported into the page's document: a
+		 * clone of the template's content stays in the template's inert
+		 * document, where an image never loads and `decode()` never settles,
+		 * so every image card stalled until the watchdog skipped it (#256).
+		 *
+		 * @param {HTMLTemplateElement} template The card's template.
+		 * @return {Element} The card.
+		 */
+		function fromTemplate( template ) {
+			return doc.importNode( template.content.firstElementChild, true );
+		}
+
+		/**
 		 * Wait until an image can be drawn; a browser without `decode()`, or
 		 * one that fails, goes on at once.
 		 *
@@ -1477,7 +1503,7 @@
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
-			var root = template.content.firstElementChild.cloneNode( true );
+			var root = fromTemplate( template );
 			function part( name ) {
 				return root.querySelector( '[data-wc-post="' + name + '"]' );
 			}
@@ -1570,7 +1596,7 @@
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
-			var root = template.content.firstElementChild.cloneNode( true );
+			var root = fromTemplate( template );
 			var title = root.querySelector( '[data-wc-figures="title"]' );
 			if ( title && entry.title ) {
 				title.textContent = entry.title;
@@ -1582,13 +1608,13 @@
 		}
 
 		/**
-		 * The seconds left to a countdown's moment, on the panel's clock.
+		 * The seconds left to a countdown's moment, on the site's clock.
 		 *
 		 * @param {Object} entry A countdown entry.
 		 * @return {number} Seconds, negative once it passed.
 		 */
 		function left( entry ) {
-			return Number( entry.countdown.target ) - Date.now() / 1000;
+			return Number( entry.countdown.target ) - siteNow() / 1000;
 		}
 
 		/**
@@ -1607,7 +1633,7 @@
 				timers.item = win.setTimeout( advance, 0 );
 				return;
 			}
-			var root = template.content.firstElementChild.cloneNode( true );
+			var root = fromTemplate( template );
 			var image = null;
 			if ( url ) {
 				image = doc.createElement( 'img' );
@@ -1867,7 +1893,7 @@
 				revoke( trackUrl );
 				trackUrl = url;
 				audio.src = url;
-				audio.volume = 1;
+				audio.volume = MUSIC_VOLUME;
 				name( label( entry ) );
 				if ( musicMay() ) {
 					play();
@@ -2046,7 +2072,7 @@
 				timers.fade = win.setInterval( step, MUSIC_FADE_STEP );
 			} else {
 				retire( outgoing, outUrl );
-				audio.volume = 1;
+				audio.volume = MUSIC_VOLUME;
 			}
 			if ( musicMay() ) {
 				play();
@@ -2055,7 +2081,7 @@
 
 		/**
 		 * One step of the crossfade, on an equal-power curve, so the sum
-		 * sounds as loud as one track.
+		 * sounds as loud as one track at the music's volume.
 		 */
 		function step() {
 			if ( ! fading ) {
@@ -2063,8 +2089,8 @@
 				return;
 			}
 			var share = Math.min( 1, ( Date.now() - fading.start ) / fading.ms );
-			audio.volume = Math.sin( share * Math.PI / 2 );
-			fading.out.volume = Math.cos( share * Math.PI / 2 );
+			audio.volume = MUSIC_VOLUME * Math.sin( share * Math.PI / 2 );
+			fading.out.volume = MUSIC_VOLUME * Math.cos( share * Math.PI / 2 );
 			if ( share >= 1 ) {
 				finishFade();
 			}
@@ -2072,7 +2098,7 @@
 
 		/**
 		 * End a crossfade at once: the old track stops, the new one is at
-		 * full volume.
+		 * the music's volume.
 		 */
 		function finishFade() {
 			clear( 'fade' );
@@ -2082,7 +2108,7 @@
 			retire( fading.out, fading.url );
 			fading = null;
 			if ( audio ) {
-				audio.volume = 1;
+				audio.volume = MUSIC_VOLUME;
 			}
 		}
 
@@ -2090,7 +2116,7 @@
 			if ( el ) {
 				el.pause();
 				empty( el );
-				el.volume = 1;
+				el.volume = MUSIC_VOLUME;
 			}
 			revoke( url );
 		}
@@ -2482,6 +2508,7 @@
 		MUSIC_HOLD: MUSIC_HOLD,
 		PREPARE_AHEAD: PREPARE_AHEAD,
 		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
+		MUSIC_VOLUME: MUSIC_VOLUME,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};
