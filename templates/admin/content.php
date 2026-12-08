@@ -276,6 +276,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 	<span hidden data-wc-string="framing_here"><?php esc_html_e( 'Saved. This site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it, so panels show its card instead. Allow framing by this site (SAMEORIGIN) there to show the page itself.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="captured"><?php esc_html_e( 'Captured. Save the rules to use it.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="capture_failed"><?php esc_html_e( 'The capture did not work. Try again, or choose an image.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="protected"><?php esc_html_e( 'The file is now for panels only. Its old address no longer works.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="failed"><?php esc_html_e( 'The site did not answer. Try again.', 'waitcast' ); ?></span>
 
 	<template data-wc-draft-template="page">
@@ -478,6 +479,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span class="wc-content-ruled" data-wc-ruled hidden><?php esc_html_e( 'With rules', 'waitcast' ); ?></span>
 						<span class="wc-content-ruled" data-wc-card hidden title="<?php esc_attr_e( 'The page refuses to be shown inside a frame, so panels show its card: its title, picture and description, with a code to open it on a phone.', 'waitcast' ); ?>"><?php esc_html_e( 'Shown as a card', 'waitcast' ); ?></span>
 						<span class="wc-content-ruled" data-wc-embed hidden title="<?php esc_attr_e( 'The page refuses to be shown inside a frame, so panels show its embeddable version, such as a video\'s player, which the site that publishes it allows.', 'waitcast' ); ?>"><?php esc_html_e( 'Shown embedded', 'waitcast' ); ?></span>
+						<span class="wc-content-private" data-wc-private hidden title="<?php esc_attr_e( 'The file is off the internet: only paired panels download it.', 'waitcast' ); ?>">
+							<?php echo $waitcast_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<?php esc_html_e( 'Panels only', 'waitcast' ); ?>
+						</span>
+						<span class="wc-content-public" data-wc-public hidden title="<?php esc_attr_e( 'The file has a public address in the Media Library.', 'waitcast' ); ?>"><?php esc_html_e( 'Public', 'waitcast' ); ?></span>
 						<span class="wc-content-only" data-wc-only data-wc-removed="<?php esc_attr_e( 'a removed panel', 'waitcast' ); ?>" hidden>
 							<?php
 							/* translators: %s: the names of the panels an item plays on, separated by commas. */
@@ -500,11 +506,26 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span data-wc-label="rules"><?php esc_html_e( 'Rules', 'waitcast' ); ?></span>
 						<span data-wc-label="music" hidden><?php esc_html_e( 'Details and rules', 'waitcast' ); ?></span>
 					</button>
+					<button type="button" class="wc-btn wc-btn-caution wc-btn-icon" data-wc-protect hidden aria-expanded="false" title="<?php esc_attr_e( 'Make panels only', 'waitcast' ); ?>">
+						<?php echo $waitcast_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span class="screen-reader-text"><?php esc_html_e( 'Make panels only', 'waitcast' ); ?></span>
+					</button>
 					<button type="button" class="wc-btn wc-btn-danger wc-btn-icon" data-wc-remove>
 						<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span class="screen-reader-text"><?php esc_html_e( 'Remove', 'waitcast' ); ?></span>
 					</button>
 				</div>
+			</div>
+			<div class="wc-content-protect" data-wc-protect-ask hidden>
+				<p><?php esc_html_e( 'The file moves off the internet and only paired panels download it. Its current address stops working wherever it is used, on posts and pages included. This cannot be undone here.', 'waitcast' ); ?></p>
+				<button type="button" class="wc-btn wc-btn-caution" data-wc-protect-yes>
+					<?php echo $waitcast_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<?php esc_html_e( 'Make panels only', 'waitcast' ); ?>
+				</button>
+				<button type="button" class="wc-btn wc-btn-neutral" data-wc-protect-no>
+					<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<?php esc_html_e( 'Cancel', 'waitcast' ); ?>
+				</button>
 			</div>
 			<form class="wc-content-rules" data-wc-rules hidden>
 				<fieldset class="wc-content-choices" data-wc-for="music">

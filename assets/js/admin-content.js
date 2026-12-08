@@ -484,6 +484,9 @@
 			bytes.textContent = item.bytes > 0 ? size( item.bytes, locale ) : '';
 			bytes.hidden = ! ( item.bytes > 0 );
 			li.querySelector( '[data-wc-ruled]' ).hidden = ! ruled( item );
+			var privacy = 'boolean' === typeof item.panels_only;
+			li.querySelector( '[data-wc-private]' ).hidden = ! ( privacy && item.panels_only );
+			li.querySelector( '[data-wc-public]' ).hidden = ! ( privacy && ! item.panels_only );
 			li.querySelector( '[data-wc-card]' ).hidden = ! item.card;
 			li.querySelector( '[data-wc-embed]' ).hidden = ! item.embed;
 			var only = li.querySelector( '[data-wc-only]' );
@@ -516,12 +519,40 @@
 			li.querySelector( '[data-wc-remove]' ).addEventListener( 'click', function () {
 				remove( item );
 			} );
+			wireProtect( item, li, privacy && ! item.panels_only );
+
 			form.addEventListener( 'submit', function ( event ) {
 				event.preventDefault();
 				save( item, form );
 			} );
 			wirePicture( item, form );
 			return li;
+		}
+
+		/**
+		 * Wire Make panels only (#255): the button opens the warning, and
+		 * only its own button there moves the file.
+		 *
+		 * @param {Object}  item  The item.
+		 * @param {Element} li    The item's row.
+		 * @param {boolean} offer Whether the file may be moved.
+		 */
+		function wireProtect( item, li, offer ) {
+			var button = li.querySelector( '[data-wc-protect]' );
+			var ask = li.querySelector( '[data-wc-protect-ask]' );
+			button.hidden = ! offer;
+			button.addEventListener( 'click', function () {
+				ask.hidden = ! ask.hidden;
+				button.setAttribute( 'aria-expanded', String( ! ask.hidden ) );
+			} );
+			ask.querySelector( '[data-wc-protect-no]' ).addEventListener( 'click', function () {
+				ask.hidden = true;
+				button.setAttribute( 'aria-expanded', 'false' );
+			} );
+			ask.querySelector( '[data-wc-protect-yes]' ).addEventListener( 'click', function ( event ) {
+				event.currentTarget.disabled = true;
+				protect( item );
+			} );
 		}
 
 		/**
@@ -1074,6 +1105,22 @@
 		}
 
 		/**
+		 * Move an item's file to panels only and draw the list again.
+		 *
+		 * @param {Object} item The item.
+		 * @return {Promise<void>} Settles when drawn.
+		 */
+		function protect( item ) {
+			error( '' );
+			return api( 'content/media/' + item.attachment_id + '/protect', { method: 'POST', body: {} } ).then( function ( answer ) {
+				if ( ! refused( answer, null ) ) {
+					status( text( 'protected' ) );
+				}
+				return load();
+			} );
+		}
+
+		/**
 		 * Add what a new item says; it leaves for its stored row once the
 		 * site takes it, and stays open with the field marked otherwise.
 		 *
@@ -1245,6 +1292,7 @@
 			move: move,
 			save: save,
 			remove: remove,
+			protect: protect,
 			pick: pick,
 			picture: picture,
 			choosePicture: choosePicture,

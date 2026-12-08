@@ -221,7 +221,27 @@ final class Icons {
 	 * mask: black on transparent, because a mask reads only the alpha.
 	 */
 	public static function brandMask(): string {
-		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . str_replace( 'currentColor', 'black', self::BRAND ) . '</svg>';
+		return self::maskOf( self::BRAND );
+	}
+
+	/**
+	 * An icon as a data address a stylesheet paints as a mask, for a place
+	 * whose markup is not the plugin's (the media modal's tiles, #255).
+	 * An unknown name is empty.
+	 *
+	 * @param string $name Icon name.
+	 */
+	public static function mask( string $name ): string {
+		return self::has( $name ) ? self::maskOf( self::PATHS[ $name ] ) : '';
+	}
+
+	/**
+	 * Paths as a black-on-transparent SVG data address.
+	 *
+	 * @param string $paths The drawing.
+	 */
+	private static function maskOf( string $paths ): string {
+		$svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . str_replace( 'currentColor', 'black', $paths ) . '</svg>';
 		return 'data:image/svg+xml,' . rawurlencode( $svg );
 	}
 }
