@@ -287,16 +287,29 @@ final class ShiftTest extends WP_UnitTestCase {
 		self::assertIsArray( Shift::choose( $this->ana, $this->desk, self::NOW ) );
 		$night = self::NOW + 10 * 3600;
 
-		$desks = array_column( State::forUser( $this->ana, $night )['desks'], null, 'id' );
-		self::assertFalse( $desks[ $this->desk ]['closed'], 'The desk the operator holds stays theirs.' );
-		self::assertSame( '', $desks[ $this->desk ]['reopens'] );
+		$held = State::forUser( $this->ana, $night );
+		self::assertFalse( $held['desk']['closed'] ?? true, 'The desk the operator holds stays theirs.' );
+		self::assertSame( array( false ), array_values( array_unique( array_column( $held['desks'], 'closed' ) ) ), 'With a desk held, the list is not drawn, so nothing is asked (#248).' );
+
+		$desks = array_column( State::forUser( $this->bia, $night )['desks'], null, 'id' );
 		self::assertTrue( $desks[ $other ]['closed'] );
 		self::assertSame( OpeningHours::inWords( self::NOW + 22 * 3600, $night ), $desks[ $other ]['reopens'] );
-		self::assertFalse( State::forUser( $this->ana, $night )['desk']['closed'] ?? true );
 		self::assertIsArray( Shift::choose( $this->ana, $this->desk, $night ), 'Choosing the held desk again is not refused.' );
 
 		$open = array_column( State::forUser( $this->bia, self::NOW )['desks'], null, 'id' );
 		self::assertFalse( $open[ $other ]['closed'] );
 		self::assertSame( '', $open[ $other ]['reopens'] );
+	}
+
+	public function test_the_reopening_reads_tomorrow_or_today_on_the_sites_clock_around_midnight(): void {
+		update_option( 'timezone_string', 'America/Sao_Paulo' );
+		update_option( 'time_format', 'H:i' );
+		$this->hours();
+		$local = static fn( string $at ): int => ( new \DateTimeImmutable( $at, wp_timezone() ) )->getTimestamp();
+
+		// Monday 23:30 in São Paulo is already Tuesday in UTC.
+		self::assertSame( 'tomorrow at 08:00', Shift::closedUntil( $this->location, $local( '2026-12-07 23:30:00' ) ) );
+		self::assertSame( 'at 08:00', Shift::closedUntil( $this->location, $local( '2026-12-08 00:30:00' ) ) );
+		self::assertSame( 'Monday at 08:00', Shift::closedUntil( $this->location, $local( '2026-12-12 12:00:00' ) ), 'A Saturday names the weekday.' );
 	}
 }

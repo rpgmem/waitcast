@@ -64,19 +64,21 @@ final class State {
 			$locations[ (int) $location['id'] ] = (string) $location['name'];
 		}
 
+		// The desk list is drawn only while the operator has no desk, so only
+		// then is it worth asking which locations are closed (#248).
+		$mine   = Shift::desk( $user, $now );
 		$desks  = array();
 		$closed = array();
 		foreach ( Desks::where( array(), 'position' ) as $desk ) {
 			$location = (int) $desk['location_id'];
 			if ( isset( $locations[ $location ] ) && OperatorLocations::allows( $user, $location ) ) {
-				if ( ! array_key_exists( $location, $closed ) ) {
+				if ( null === $mine && ! array_key_exists( $location, $closed ) ) {
 					$closed[ $location ] = Shift::closedUntil( $location, $now );
 				}
-				$desks[] = self::desk( $desk, $locations, $user, $since, $closed[ $location ] );
+				$desks[] = self::desk( $desk, $locations, $user, $since, $closed[ $location ] ?? null );
 			}
 		}
 
-		$mine    = Shift::desk( $user, $now );
 		$pause   = self::pause( $user, $since, $mine );
 		$reasons = Settings::pauseReasons();
 		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
