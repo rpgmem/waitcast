@@ -210,7 +210,61 @@ final class PostsTest extends WP_UnitTestCase {
 
 		$all = $this->item( array( 'post_count' => 10 ) );
 		self::assertIsInt( $all );
-		self::assertCount( 6, $this->entries(), 'Without categories, every published post without a password: 4 more.' );
+		self::assertSame( array( $new, $middle, 0, $old ), array_map( static fn ( array $entry ): int => $entry['post'] === $new || $entry['post'] === $middle || $entry['post'] === $old ? $entry['post'] : 0, $this->entries() ), 'Without categories, every published post without a password, less the two the first item plays (#261).' );
+	}
+
+	public function test_a_post_in_two_categories_plays_once_and_the_next_item_fills_its_count(): void {
+		$events = self::factory()->category->create( array( 'name' => 'Events' ) );
+		$both   = $this->post( 1, array( 'post_category' => array( $this->news, $events ) ) );
+		$news   = $this->post( 2, array( 'post_category' => array( $this->news ) ) );
+		$event2 = $this->post( 3, array( 'post_category' => array( $events ) ) );
+		$event3 = $this->post( 4, array( 'post_category' => array( $events ) ) );
+		$first  = $this->item( array( 'post_count' => 2, 'post_categories' => (string) $this->news ) );
+		$second = $this->item( array( 'post_count' => 2, 'post_categories' => (string) $events, 'position' => 1 ) );
+		self::assertIsInt( $second );
+
+		$entries = $this->entries();
+		self::assertSame( array( $both, $news, $event2, $event3 ), array_column( $entries, 'post' ), 'The shared post plays from the first item; the second takes the next one.' );
+		self::assertSame( array( $first, $first, $second, $second ), array_column( $entries, 'id' ) );
+
+		ContentItems::update( $first, array( 'position' => 2 ) );
+		self::assertSame( array( $both, $event2, $news ), array_column( $this->entries(), 'post' ), 'The list\'s order decides which item keeps it; News has no other post to fill with.' );
+
+		ContentItems::update( $second, array( 'post_offset' => 1 ) );
+		self::assertSame( array( $event2, $event3, $both, $news ), array_column( $this->entries(), 'post' ), 'The offset counts the item\'s own list, so the shared post it passes over is free for the next item.' );
+	}
+
+	public function test_a_post_chosen_by_hand_keeps_its_post_wherever_it_sits(): void {
+		$latest = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
+		$older  = $this->post( 2, array( 'post_category' => array( $this->news ) ) );
+		$oldest = $this->post( 3, array( 'post_category' => array( $this->news ) ) );
+		$list   = $this->item( array( 'post_count' => 2, 'post_categories' => (string) $this->news ) );
+		$hand   = $this->item( array( 'post_id' => $latest, 'position' => 1 ) );
+		self::assertIsInt( $hand );
+		self::assertSame( array( $older, $oldest, $latest ), array_column( $this->entries(), 'post' ) );
+		self::assertSame( array( $list, $list, $hand ), array_column( $this->entries(), 'id' ) );
+
+		$twice = $this->item( array( 'post_id' => $latest, 'position' => 2 ) );
+		self::assertIsInt( $twice );
+		self::assertSame( array( $older, $oldest, $latest, $latest ), array_column( $this->entries(), 'post' ), 'Two items chosen by hand both play what they were told to.' );
+	}
+
+	public function test_items_kept_to_different_panels_do_not_skip_each_others_posts(): void {
+		$pairing = Pairing::create( Devices::KIND_PANEL, $this->location, 'Other', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		$other = (int) $claim['device']['id'];
+		$post  = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
+		$next  = $this->post( 2, array( 'post_category' => array( $this->news ) ) );
+		$this->item( array( 'post_count' => 1, 'post_categories' => (string) $this->news, 'panels' => (string) $this->panel ) );
+		$this->item( array( 'post_count' => 1, 'post_categories' => (string) $this->news, 'panels' => (string) $other, 'position' => 1 ) );
+
+		self::assertSame( array( $post ), array_column( $this->entries(), 'post' ) );
+		self::assertSame( array( $post ), array_column( Schedule::manifest( (array) Devices::find( $other ), self::MONDAY )['items'], 'post' ), 'Each panel plays its own item\'s newest post.' );
+
+		$this->item( array( 'post_count' => 1, 'post_categories' => (string) $this->news, 'position' => 2 ) );
+		self::assertSame( array( $post, $next ), array_column( $this->entries(), 'post' ), 'An item on every panel shares a panel with both, so it skips there.' );
 	}
 
 	public function test_the_card_shows_what_the_item_asks_for(): void {

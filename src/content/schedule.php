@@ -53,15 +53,20 @@ final class Schedule {
 	 * @return Manifest
 	 */
 	public static function manifest( array $device, string $day ): array {
-		$visual = array();
-		$music  = array();
-		$bytes  = 0;
-		foreach ( self::items( (int) $device['location_id'], (int) $device['id'], $day ) as $item ) {
+		$visual  = array();
+		$music   = array();
+		$bytes   = 0;
+		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
+		$claimed = self::fixedPosts( $items );
+		foreach ( $items as $item ) {
 			if ( ContentItems::KIND_POST === $item['kind'] ) {
-				// A posts item plays as one card per post (#100).
-				foreach ( Posts::entries( $item, self::window( $item ) ) as $entry ) {
-					$bytes   += $entry['bytes'];
-					$visual[] = $entry;
+				// A posts item plays as one card per post (#100), and a post
+				// another item of this panel plays is left to that item (#261).
+				$fixed = null !== $item['post_id'];
+				foreach ( Posts::entries( $item, self::window( $item ), $fixed ? array() : $claimed ) as $entry ) {
+					$bytes    += $entry['bytes'];
+					$visual[]  = $entry;
+					$claimed[] = (int) ( $entry['post'] ?? 0 );
 				}
 				continue;
 			}
@@ -88,6 +93,28 @@ final class Schedule {
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
 		);
+	}
+
+	/**
+	 * The posts the panel's one-post items play (#261). They are claimed
+	 * before any latest-posts item reads, wherever they sit in the list, so
+	 * a post chosen by hand always plays from its own item.
+	 *
+	 * @param list<array<string, mixed>> $items The panel's items for the day.
+	 * @phpstan-param list<Item> $items
+	 * @return list<int>
+	 */
+	private static function fixedPosts( array $items ): array {
+		$fixed = array();
+		foreach ( $items as $item ) {
+			if ( ContentItems::KIND_POST !== $item['kind'] || null === $item['post_id'] ) {
+				continue;
+			}
+			foreach ( Posts::posts( $item ) as $post ) {
+				$fixed[] = (int) $post->ID;
+			}
+		}
+		return $fixed;
 	}
 
 	/**

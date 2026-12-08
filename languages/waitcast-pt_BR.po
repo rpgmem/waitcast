@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 21:02+0000\n"
+"POT-Creation-Date: 2026-12-08 21:09+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -4281,23 +4281,27 @@ msgid "During opening hours the choices add up: Always, During opening hours and
 msgstr "Dentro do horário as opções se somam: Sempre, Dentro do horário e as opções de fila que valem no momento tocam juntas. Fora dele a opção mais específica substitui a geral: na hora antes de abrir, os itens marcados Antes de abrir tocam sozinhos; sem nenhum, os marcados Fora do horário; sem estes, os marcados Sempre. A hora depois de fechar funciona do mesmo jeito com Depois de fechar, e o resto do tempo fechado com Fora do horário e depois Sempre. Sem nada para tocar, o painel mostra o nome do local. A opção é lida quando o próximo item ou faixa começa, nunca no meio de um; enquanto o painel está sem conexão ele mantém o último estado que conhecia e pula as opções de fila."
 
 #: templates/docs/content.php:51
+msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Skip the newest counts each item's own posts, before any is skipped."
+msgstr "Um post é exibido uma vez num painel, mesmo quando pertence às categorias de dois itens de últimos posts, como um post arquivado em duas categorias: ele é exibido pelo primeiro desses itens na lista, e o seguinte o pula e pega o próximo post, então continua mostrando a sua quantidade enquanto houver posts suficientes. Um post escolhido com Um post ou página sempre é exibido pelo seu próprio item, e os itens de últimos posts o pulam onde quer que ele esteja na lista. Itens limitados a painéis diferentes nunca pulam os posts um do outro, porque nenhum painel exibe os dois. Pular os mais recentes conta os posts do próprio item, antes de qualquer um ser pulado."
+
+#: templates/docs/content.php:52
 msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 msgstr "Ordem de reprodução, acima da lista da tela, diz como os painéis do local a percorrem. Em ordem toca a lista como ela está organizada. Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar naquele momento terem tocado uma vez, e uma nova rodada nunca começa pelo item que encerrou a anterior. Cada post de um item de posts conta como um item próprio, e os pontos contam os itens tocados na rodada. A lista de músicas tem a própria Ordem de reprodução, que embaralha as faixas da mesma forma."
 
-#: templates/docs/content.php:52
+#: templates/docs/content.php:53
 msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
 msgstr "Um arquivo pode ser público, como qualquer arquivo da Biblioteca de Mídia, ou só para painéis, mantido fora da internet. A janela da Biblioteca de Mídia ganha um terceiro filtro ao lado do tipo e da data: Todos os arquivos, Público e Só painéis. Um envio vai para onde esse filtro aponta, e a linha acima da área de envio diz isso: Enviando para: biblioteca pública, ou Enviando para: só painéis, fora da internet. Um arquivo só para painéis leva um cadeado na grade e diz isso nos detalhes. Enquanto a Visão geral informar que a pasta pode ser acessada pela internet, Só painéis não pode ser escolhido."
 
-#: templates/docs/content.php:53
+#: templates/docs/content.php:54
 msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
 msgstr "Na lista de conteúdo, cada arquivo diz Só painéis, com um cadeado, ou Público. Um arquivo público tem Tornar só para painéis, o botão de cadeado ao lado de Remover: depois de um aviso, ele move o arquivo e as versões que o WordPress fez dele para a pasta protegida. O endereço antigo deixa de funcionar onde quer que fosse usado, inclusive em posts e páginas, então mova só um arquivo usado para os painéis. Mover exige o direito de editar esse arquivo na Biblioteca de Mídia. Um arquivo inserido num post enquanto é só para painéis não aparece para ninguém."
 
-#: templates/docs/content.php:54
+#: templates/docs/content.php:55
 msgid "A panels-only file lives in its own folder of the uploads, waitcast-private, under a name nobody can guess, and is left out of the Media Library for anyone who cannot manage content; it has no attachment page. A panel downloads it from the site with its own key, and only while the file is on today's list of that panel, so its address opens nothing in a browser. The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns that panels-only files can be opened from the internet: add a rule that refuses /wp-content/uploads/waitcast-private/ to the server's configuration (on Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Removing the plugin keeps the files and their rule, so they stay private."
 msgstr "Um arquivo só para painéis fica numa pasta própria dos envios, waitcast-private, com um nome que ninguém adivinha, e não aparece na Biblioteca de Mídia para quem não pode gerenciar conteúdo; ele não tem página de anexo. O painel o baixa do site com a própria chave, e só enquanto o arquivo está na lista do dia daquele painel, então o endereço dele não abre nada num navegador. A pasta tem uma regra de bloqueio que o Apache lê. O Nginx e outros servidores a ignoram, e a Visão geral então avisa que arquivos só para painéis podem ser abertos pela internet: acrescente à configuração do servidor uma regra que recuse /wp-content/uploads/waitcast-private/ (no Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Remover o plugin mantém os arquivos e a regra deles, para que continuem privados."
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:60
+#: templates/docs/content.php:61
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
