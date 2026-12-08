@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 21:30+0000\n"
+"POT-Creation-Date: 2026-12-08 22:01+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -4439,8 +4439,8 @@ msgstr "O painel segue o horário de funcionamento do local, pela mesma regra do
 
 #: templates/docs/devices.php:47
 #, php-format
-msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two every 45 seconds, never while a call is highlighted. Each side sweeps the whole margin and back in about an hour, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
-msgstr "Uma tela que fica horas na mesma imagem pode guardar uma sombra dela: por um tempo no LCD, para sempre no OLED e no plasma. Por isso o painel nunca fica parado. O layout fica um pouco para dentro da tela, com uma margem de 2% do lado menor da tela em cada lado, e se move dentro dessa margem um passo de um ou dois pixels a cada 45 segundos, nunca enquanto uma chamada está em destaque. Cada lado percorre a margem inteira e volta em cerca de uma hora, para que nenhuma borda do logotipo, do relógio ou dos quadros fique nos mesmos pixels. O fundo ocupa a tela toda e não se move. Isso é proteção, não defeito: o painel foi feito para ficar um pouco para dentro da tela e se deslocar de vez em quando, em todos os layouts, e não dá para desligar. A margem também ajuda uma TV que corta as bordas."
+msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two. It steps when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted. Hiding the step in the change of content keeps the move unnoticed, while stepping more often protects better. Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on from where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
+msgstr "Uma tela que fica horas na mesma imagem pode guardar uma sombra dela: por um tempo no LCD, para sempre no OLED e no plasma. Por isso o painel nunca fica parado. O layout fica um pouco para dentro da tela, com uma margem de 2% do lado menor da tela em cada lado, e se move dentro dessa margem um passo de um ou dois pixels. O passo acontece quando o conteúdo troca, desde que o último tenha pelo menos 15 segundos, e senão a cada 30 segundos; nunca enquanto uma chamada está em destaque. Escondido na troca do conteúdo, o movimento passa despercebido, e passos mais frequentes protegem melhor. Cada lado percorre a margem inteira e volta em 20 a 40 minutos, e um reinício continua de onde parou, para que nenhuma borda do logotipo, do relógio ou dos quadros fique nos mesmos pixels. O fundo ocupa a tela toda e não se move. Isso é proteção, não defeito: o painel foi feito para ficar um pouco para dentro da tela e se deslocar de vez em quando, em todos os layouts, e não dá para desligar. A margem também ajuda uma TV que corta as bordas."
 
 #: templates/docs/devices.php:48
 msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
@@ -4945,7 +4945,7 @@ msgctxt "countdown unit, many"
 msgid "seconds"
 msgstr "segundos"
 
-#: templates/panel/part-figures.php:19
+#: templates/panel/part-figures.php:20
 msgid "Today at this reception"
 msgstr "Hoje neste local"
 
@@ -4953,19 +4953,19 @@ msgstr "Hoje neste local"
 msgid "tickets served"
 msgstr "senhas atendidas"
 
-#: templates/panel/part-figures.php:29
+#: templates/panel/part-figures.php:32
+msgid "average wait"
+msgstr "espera média"
+
+#: templates/panel/part-figures.php:34
 msgctxt "before the mean wait in minutes"
 msgid "about"
 msgstr "cerca de"
 
-#: templates/panel/part-figures.php:31
+#: templates/panel/part-figures.php:37
 msgctxt "minutes, after the mean wait"
 msgid "min"
 msgstr "min"
-
-#: templates/panel/part-figures.php:33
-msgid "average wait"
-msgstr "espera média"
 
 #: templates/panel/part-next.php:18
 msgctxt "the next tickets on a panel"

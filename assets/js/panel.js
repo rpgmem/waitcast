@@ -43,11 +43,14 @@
  * site.
  *
  * Burn-in protection (#239). The layout sits inside a margin of ORBIT_REACH
- * steps of 0.1vmin on each side and moves one step on each axis every
- * ORBIT_EVERY, by the clock, so a reload keeps the path ({@link orbit}):
- * each axis sweeps the whole margin and back, in about an hour, on periods
- * that differ, so the corners are visited in turn. Each offset is rounded to
- * whole pixels, and no step is taken while a call is highlighted. With the
+ * steps of 0.1vmin on each side and moves one step on each axis along a path
+ * ({@link orbit}) on which each axis sweeps the whole margin and back, on
+ * periods that differ, so the corners are visited in turn. A step is taken
+ * when the content player puts a new item on the stage (`waitcast:shown`)
+ * and ORBIT_MIN has passed since the last one, so the move hides in a change
+ * the eye expects; ORBIT_EVERY without one takes it anyway (#276). The steps
+ * are counted in localStorage, so a reload keeps the path. Each offset is
+ * rounded to whole pixels, and no step is taken while a call is highlighted. With the
  * configuration's `dark_closed` the location's closed phase blacks the
  * screen out when the content player (`waitcast:playing`) has nothing on the
  * stage, with a dim clock that moves every DARK_MOVE ({@link darkSpot}); a
@@ -67,7 +70,9 @@
 	var CALL_HOLD = 10 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
 	var FAILURES_FOR = 60 * 60 * 1000;
-	var ORBIT_EVERY = 45 * 1000;
+	var ORBIT_EVERY = 30 * 1000;
+	var ORBIT_MIN = 15 * 1000;
+	var ORBIT_KEY = 'waitcast-orbit';
 	var ORBIT_REACH = 20;
 	var ORBIT_PERIOD_X = 80;
 	var ORBIT_PERIOD_Y = 76;
@@ -260,7 +265,9 @@
 		}
 		var speaking = false;
 		var running = false;
-		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null };
+		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null, orbit: null };
+		var orbitCount = storedOrbit();
+		var orbitAt = null;
 		var messageId = '';
 		var emergencyId = '';
 		var drawn = false;
@@ -361,18 +368,62 @@
 		}
 
 		/**
-		 * Move the layout to the orbit's step of now (#239), unless a call
-		 * is highlighted (held, or lit before it rests), which keeps it where
-		 * people are reading it.
+		 * The steps taken so far, kept by the browser so a reload carries on
+		 * along the path; 0 where storage is refused.
+		 *
+		 * @return {number} The count.
 		 */
-		function step() {
-			if ( rootEl.classList.contains( 'is-calling' ) || ( board && board.current && ! resting ) ) {
-				return;
+		function storedOrbit() {
+			try {
+				var value = parseInt( win.localStorage.getItem( ORBIT_KEY ), 10 );
+				return isFinite( value ) && value >= 0 ? value : 0;
+			} catch ( e ) {
+				return 0;
 			}
-			var at = orbit( Math.floor( siteNow() / ORBIT_EVERY ) );
+		}
+
+		/**
+		 * Put the layout where the orbit stands.
+		 */
+		function place() {
+			var at = orbit( orbitCount );
 			var short = Math.min( win.innerWidth || 0, win.innerHeight || 0 );
 			rootEl.style.setProperty( '--wc-p-orbit-x', orbitPixels( at.x, short ) + 'px' );
 			rootEl.style.setProperty( '--wc-p-orbit-y', orbitPixels( at.y, short ) + 'px' );
+		}
+
+		/**
+		 * Take the orbit's next step (#239, #276) when one is due: on a new
+		 * item on the stage once ORBIT_MIN has passed, otherwise once
+		 * ORBIT_EVERY has; never while a call is highlighted (held, or lit
+		 * before it rests), which keeps it where people are reading it.
+		 *
+		 * @param {boolean} [change] Whether the stage just changed.
+		 */
+		function step( change ) {
+			if ( null === orbitAt ) {
+				orbitAt = Date.now();
+				place();
+			}
+			clear( 'orbit' );
+			timers.orbit = win.setTimeout( step, ORBIT_EVERY );
+			if ( rootEl.classList.contains( 'is-calling' ) || ( board && board.current && ! resting ) ) {
+				return;
+			}
+			var since = Date.now() - orbitAt;
+			if ( since < ( true === change ? ORBIT_MIN : ORBIT_EVERY ) ) {
+				clear( 'orbit' );
+				timers.orbit = win.setTimeout( step, ORBIT_EVERY - since );
+				return;
+			}
+			orbitCount += 1;
+			orbitAt = Date.now();
+			try {
+				win.localStorage.setItem( ORBIT_KEY, String( orbitCount ) );
+			} catch ( e ) {
+				// The step still moves the screen; only a reload restarts the path.
+			}
+			place();
 		}
 
 		/**
@@ -909,9 +960,12 @@
 			media: setMedia,
 			playing: setPlaying,
 			speaking: setSpeaking,
+			changed: function () {
+				step( true );
+			},
 			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark, resting: resting };
+				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
 			},
 		};
 	}
@@ -927,6 +981,8 @@
 		CALL_HOLD: CALL_HOLD,
 		FAILURES_FOR: FAILURES_FOR,
 		ORBIT_EVERY: ORBIT_EVERY,
+		ORBIT_MIN: ORBIT_MIN,
+		ORBIT_KEY: ORBIT_KEY,
 		ORBIT_REACH: ORBIT_REACH,
 		DARK_MOVE: DARK_MOVE,
 		orbit: orbit,
@@ -965,6 +1021,12 @@
 		mediaState = event.detail || null;
 		if ( panel ) {
 			panel.media( mediaState );
+		}
+	} );
+	// A new item on the stage is when the orbit steps (#276).
+	root.document.addEventListener( 'waitcast:shown', function () {
+		if ( panel ) {
+			panel.changed();
 		}
 	} );
 	// Kept for the same reason (#239).

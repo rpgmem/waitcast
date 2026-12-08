@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -126,12 +126,12 @@ describe( 'panel helpers', () => {
 			xs.add( at.x );
 			ys.add( at.y );
 		}
-		expect( xs.size ).toBe( 2 * ORBIT_REACH + 1, 'An hour at the step covers the whole width of the margin.' );
+		expect( xs.size ).toBe( 2 * ORBIT_REACH + 1, 'A sweep and back covers the whole width of the margin.' );
 		expect( ys.size ).toBe( 39 );
-		expect( orbit( 80 ) ).not.toEqual( orbit( 0 ), 'The periods differ, so the next hour takes another path.' );
+		expect( orbit( 80 ) ).not.toEqual( orbit( 0 ), 'The periods differ, so the next sweep takes another path.' );
 		expect( orbit( -1 ) ).toEqual( orbit( 80 * 76 - 1 ) );
-		// About an hour for a sweep and back.
-		expect( 80 * ORBIT_EVERY / 60000 ).toBe( 60 );
+		// A sweep and back takes 20 to 40 minutes, a step every 15 to 30 s (#276).
+		expect( [ 80 * ORBIT_MIN / 60000, 80 * ORBIT_EVERY / 60000 ] ).toEqual( [ 20, 40 ] );
 	} );
 
 	it( 'rounds an orbit step to whole pixels of the screen\'s short side', () => {
@@ -171,6 +171,7 @@ describe( 'the panel', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
 		document.body.innerHTML = MARKUP;
 		device = fakeDevice();
 		panel = createPanel( { window, config: CONFIG, device } );
@@ -573,7 +574,6 @@ describe( 'the panel', () => {
 	it( 'moves the layout a whole pixel at a time, never while a call is highlighted (#239)', async () => {
 		window.innerWidth = 1920;
 		window.innerHeight = 1080;
-		vi.setSystemTime( 0 );
 		device.answers.push( ok( board( { current: null } ) ) );
 		await panel.start();
 		const x = () => root().style.getPropertyValue( '--wc-p-orbit-x' );
@@ -584,20 +584,72 @@ describe( 'the panel', () => {
 		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
 		expect( x() ).toBe( '-21px' );
 
-		// A call holds the layout still while it is highlighted.
-		// Called at 47 s, lit for 60 s: the orbit's tick at 90 s is skipped.
+		// A call holds the layout still while it is highlighted: called at
+		// 32 s and lit for 60 s, the step due at 60 s waits for the rest.
 		device.answers.push( ok( board( { config: { ...board().config, highlight: 60 }, current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v2"' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
 		const held = x();
+		panel.changed();
+		expect( x() ).toBe( held, 'A new item on the stage does not move it during a call either.' );
 		await vi.advanceTimersByTimeAsync( CALL_HOLD );
 		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
 		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
 		expect( panel.state().resting ).toBe( false );
 		expect( x() ).toBe( held, 'Lit after the hold, the call still holds the layout.' );
-		await vi.advanceTimersByTimeAsync( 5 * 1000 );
+		await vi.advanceTimersByTimeAsync( 25 * 1000 );
 		expect( panel.state().resting ).toBe( true );
 		expect( x() ).not.toBe( held, 'At rest, the layout takes the step it missed.' );
+	} );
+
+	it( 'steps on a new item on the stage once ORBIT_MIN has passed, and keeps the count for a reload (#276)', async () => {
+		window.innerWidth = 1920;
+		window.innerHeight = 1080;
+		device.answers.push( ok( board( { current: null } ) ) );
+		await panel.start();
+		expect( panel.state().orbit ).toBe( 0 );
+
+		await vi.advanceTimersByTimeAsync( ORBIT_MIN - 1000 );
+		panel.changed();
+		expect( panel.state().orbit ).toBe( 0, 'Too soon after the last step: the change waits.' );
+
+		await vi.advanceTimersByTimeAsync( 1000 );
+		panel.changed();
+		expect( panel.state().orbit ).toBe( 1, 'A change after ORBIT_MIN takes the step.' );
+		expect( root().style.getPropertyValue( '--wc-p-orbit-x' ) ).toBe( '-21px' );
+		expect( window.localStorage.getItem( ORBIT_KEY ) ).toBe( '1' );
+
+		// Without a change, the step comes ORBIT_EVERY after the last one.
+		await vi.advanceTimersByTimeAsync( ORBIT_EVERY - 1000 );
+		expect( panel.state().orbit ).toBe( 1 );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( panel.state().orbit ).toBe( 2 );
+		panel.stop();
+
+		// A reload carries on along the path.
+		const again = createPanel( { window, config: CONFIG, device } );
+		device.answers.push( ok( board( { current: null } ) ) );
+		await again.start();
+		expect( again.state().orbit ).toBe( 2 );
+		expect( root().style.getPropertyValue( '--wc-p-orbit-x' ) ).toBe( orbitPixels( orbit( 2 ).x, 1080 ) + 'px' );
+		again.stop();
+	} );
+
+	it( 'still moves where the browser refuses storage (#276)', async () => {
+		const get = vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		const set = vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		const fresh = createPanel( { window, config: CONFIG, device } );
+		device.answers.push( ok( board( { current: null } ) ) );
+		await fresh.start();
+		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
+		expect( fresh.state().orbit ).toBe( 1 );
+		fresh.stop();
+		get.mockRestore();
+		set.mockRestore();
 	} );
 
 	it( 'turns the call block neutral after the highlight time, counted from the end of the voice (#239)', async () => {
@@ -843,7 +895,7 @@ describe( 'the panel on the device page', () => {
 		vi.useFakeTimers();
 		document.body.innerHTML = MARKUP;
 		const device = fakeDevice();
-		device.answers.push( ok( board( { phase: 'closed' } ) ) );
+		device.answers.push( ok( board( { phase: 'closed', current: null } ) ) );
 		let current = { kind: 'issuer' };
 		window.WaitCast = { device: Object.assign( device, { device: () => current } ) };
 		window.waitcastPanel = CONFIG;
@@ -875,5 +927,10 @@ describe( 'the panel on the device page', () => {
 		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( false );
 		document.dispatchEvent( new CustomEvent( 'waitcast:playing', { detail: true } ) );
 		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( true );
+		// And a new item on the stage, which takes the orbit's step (#276).
+		const before = window.localStorage.getItem( 'waitcast-orbit' );
+		await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		document.dispatchEvent( new CustomEvent( 'waitcast:shown' ) );
+		expect( window.localStorage.getItem( 'waitcast-orbit' ) ).not.toBe( before );
 	} );
 } );
