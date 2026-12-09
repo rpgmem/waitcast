@@ -33,6 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Every colour the stylesheets paint is a token, and its contrast is measured** (#312). The admin, the panel and the media modal read their colours from `--wc-*` properties, including the emergency levels; a unit test refuses a literal, an undeclared token and a text pair below 4.5:1 in each theme.
 - **A chime file is normalised like the content** (#318). A panel measures the chime file once and plays it through a gain node at the content's loudness times the call volume, which also sets its level on iOS; the measurement moved to `assets/js/loudness.js`, shared by both.
 - **The voice is the panels' sound reference** (#320). A call's phrase always plays at 100%, since speech synthesis can only be lowered, and the device is set by it; the Sound card's call volume becomes the chime volume (50–100%, default 90%), and the content goes up to 80%, default 70%, still 20 points below.
+- **Music and videos are evened out in LUFS, under a true-peak ceiling, and gently compressed** (#324). The panel measures each file per ITU-R BS.1770 (K-weighted, -18 LUFS) with its true peak at -1 dBTP, then plays it through a compressor whose own makeup gain is measured once and taken back to the target; cached files are measured again.
 
 ### Fixed
 
