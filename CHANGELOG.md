@@ -30,6 +30,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The content volume rides the audio route** (#301). A cached file played through Web Audio carries the content volume and the crossfade on its GainNode, so a device that ignores an element's volume (iOS) keeps music under the calls and crossfades; without the route, nothing changes.
 - **Posts items in separate time windows may play the same post** (#303). Two items on one panel skip each other's posts only when their windows overlap, so a morning and an afternoon item both show the newest posts; an item without a window still overlaps every other.
 
+### Fixed
+
+- **A closed, dark panel goes dark without playing an item first** (#313). The panel tells the content player where the location stands before it hands over the stage, so the first pick after a load already knows the location is closed and dark, and an item marked Always no longer plays once before the dark clock.
+
 
 ## [1.3.1] (2026-12-08) — `dabfba6`
 

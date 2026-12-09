@@ -913,6 +913,10 @@
 				return;
 			}
 			style( options );
+			// Where the location stands, for the items' play rules (#189). Said
+			// before the stage, so the content player's first pick on a new
+			// stage already knows a closed, dark location (#313).
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0, dark: false !== options.dark_closed } : null } ) );
 			stage( options );
 			fill( 'content', { location: data.location } );
 			drawCall();
@@ -923,8 +927,6 @@
 			diagnostic( data.diagnostic || null );
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
-			// Where the location stands, for the items' play rules (#189).
-			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0, dark: false !== options.dark_closed } : null } ) );
 			announce( data.current, options.repeat );
 			drawn = true;
 			shade();
