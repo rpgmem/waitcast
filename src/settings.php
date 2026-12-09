@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -143,6 +143,7 @@ final class Settings {
 			'weather_minutes' => self::WEATHER_MINUTES_DEFAULT,
 			'call_volume'     => self::CALL_VOLUME_DEFAULT,
 			'content_volume'  => self::CONTENT_VOLUME_DEFAULT,
+			'loading_logo'    => false,
 		);
 	}
 
@@ -224,6 +225,7 @@ final class Settings {
 			'weather_minutes' => self::clamp( $values['weather_minutes'] ?? null, self::WEATHER_MINUTES_MIN, self::WEATHER_MINUTES_MAX, $defaults['weather_minutes'] ),
 			'call_volume'     => $call,
 			'content_volume'  => min( self::contentCap( $call ), self::clamp( $values['content_volume'] ?? null, self::CONTENT_VOLUME_MIN, self::CONTENT_VOLUME_MAX, $defaults['content_volume'] ) ),
+			'loading_logo'    => isset( $values['loading_logo'] ) ? in_array( $values['loading_logo'], array( true, 1, '1', 'on' ), true ) : $defaults['loading_logo'],
 		);
 	}
 
@@ -440,6 +442,14 @@ final class Settings {
 	public static function logo(): int {
 		$all = self::all();
 		return self::LOGO_CUSTOM === $all['logo_source'] ? $all['logo'] : 0;
+	}
+
+	/**
+	 * Whether a panel's loading screen shows the logo panels show (#307),
+	 * instead of WaitCast's own mark, the default.
+	 */
+	public static function loadingLogo(): bool {
+		return self::all()['loading_logo'];
 	}
 
 	/**

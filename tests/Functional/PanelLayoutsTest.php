@@ -12,6 +12,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Layouts;
 use WaitCast\Plugin;
+use WaitCast\Admin\SettingsPage;
 use WaitCast\Settings;
 use WP_Error;
 use WP_UnitTestCase;
@@ -172,7 +173,37 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		self::assertSame( 'en-US', $config['locale'] );
 		self::assertSame( '', $config['logo'] );
 		self::assertSame( 'Escola Municipal', $config['site'] );
+		self::assertSame( '', $config['loading'], 'Without a logo the loading screen shows WaitCast\'s mark.' );
 		self::assertSame( array( 'waitcast-device' ), wp_scripts()->registered['waitcast-panel']->deps );
+
+		// The loading screen (#307): hidden in the markup, with its words and WaitCast's mark.
+		self::assertStringContainsString( 'data-wc-panel="loading"', $html );
+		self::assertStringContainsString( 'data-wc-loading-text="Loading"', $html );
+		self::assertStringContainsString( 'data-wc-connecting-text="Connecting"', $html );
+		self::assertMatchesRegularExpression( '/data-wc-loading="mark"><svg/', $html );
+	}
+
+	public function test_the_loading_screen_shows_the_logo_only_when_asked_and_there_is_one(): void {
+		$image = self::factory()->attachment->create_upload_object( DIR_TESTDATA . '/images/canola.jpg' );
+		$loading = static function (): bool {
+			$GLOBALS['wp_scripts'] = null;
+			Page::document();
+			preg_match( '/var waitcastPanel = (\{.*\});/s', (string) wp_scripts()->get_data( 'waitcast-panel', 'data' ), $json );
+			// wp_localize_script() hands a scalar over as a string: '1' or ''.
+			return '' !== json_decode( $json[1], true )['loading'];
+		};
+
+		Settings::update( array( 'loading_logo' => true ) );
+		self::assertFalse( $loading(), 'Asked, but no logo to show.' );
+		Settings::update( array( 'logo' => $image, 'logo_source' => Settings::LOGO_CUSTOM ) );
+		self::assertTrue( $loading() );
+		Settings::update( array( 'loading_logo' => false ) );
+		self::assertFalse( $loading() );
+
+		self::assertTrue( Settings::sanitize( array( 'loading_logo' => '1' ) )['loading_logo'] );
+		self::assertFalse( Settings::sanitize( array( 'loading_logo' => '0' ) )['loading_logo'], 'The hidden 0 before the box unticks it.' );
+		Settings::update( array( 'loading_logo' => true ) );
+		self::assertTrue( SettingsPage::sanitize( array( 'dark_mode' => 'on' ) )['loading_logo'], 'A form without the field keeps it.' );
 	}
 
 	public function test_the_logo_is_the_custom_logo_then_the_site_icon(): void {

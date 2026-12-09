@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -189,7 +189,7 @@ describe( 'the panel', () => {
 		expect( q( '[data-wc-part="paired"]' ).hidden ).toBe( true );
 		expect( root().hidden ).toBe( false );
 		expect( q( '.layout-a' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a is-landscape' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a is-landscape is-loading', 'The loading screen still covers the first board (#307).' );
 		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#f5b942' );
 		expect( root().style.getPropertyValue( '--wc-p-bg-ink' ) ).toBe( '#ffffff' );
 
@@ -467,7 +467,7 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { layout: 'b', orientation: 'portrait' } ) } ) );
 		expect( q( '.layout-a' ) ).toBeNull();
 		expect( q( '.layout-b' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b is-portrait' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b is-portrait is-loading' );
 		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
 	} );
 
@@ -986,6 +986,182 @@ describe( 'the panel', () => {
 		await panel.start();
 		expect( q( '[data-waitcast-panel="clock"]' ).textContent ).not.toBe( '' );
 		expect( q( '[data-waitcast-panel="clock"]' ).getAttribute( 'datetime' ) ).toBe( '2026-12-06T13:05:00.000Z' );
+	} );
+} );
+
+describe( 'the panel\'s loading screen (#307)', () => {
+	const LOADING = '<section data-wc-panel="loading" hidden data-wc-loading-text="Loading" data-wc-connecting-text="Connecting">' +
+		'<span data-wc-loading="mark"></span><img data-wc-loading="logo" alt="" hidden><p data-wc-loading="text"></p></section>';
+	const screen = () => q( '[data-wc-panel="loading"]' );
+	const text = () => q( '[data-wc-loading="text"]' ).textContent;
+	const never = () => new Promise( () => {} );
+	let device;
+	let panel;
+
+	function make( config ) {
+		device = fakeDevice();
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, config || {} ), device } );
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP + LOADING;
+		make();
+	} );
+
+	afterEach( () => {
+		panel.stop();
+		vi.restoreAllMocks();
+		vi.useRealTimers();
+	} );
+
+	it( 'keeps a board without what is bound to a moment', () => {
+		const data = board( { message: { id: 'm' }, emergency: { id: 'e' }, diagnostic: { id: 'd' } } );
+		const kept = keepable( data );
+		expect( kept ).not.toHaveProperty( 'message' );
+		expect( kept ).not.toHaveProperty( 'emergency' );
+		expect( kept ).not.toHaveProperty( 'diagnostic' );
+		expect( kept.current.code ).toBe( 'A023' );
+		expect( data.message.id ).toBe( 'm', 'The board drawn is left alone.' );
+	} );
+
+	it( 'covers the layout until the first board, for at least LOADING_MIN, with WaitCast\'s mark', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( false );
+		expect( root().classList.contains( 'is-loading' ) ).toBe( true );
+		expect( text() ).toBe( 'Loading' );
+		expect( q( '[data-wc-loading="mark"]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-loading="logo"]' ).hidden ).toBe( true );
+		// The board is already drawn under it.
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+
+		await vi.advanceTimersByTimeAsync( LOADING_MIN - 1 );
+		expect( screen().hidden ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( screen().hidden ).toBe( true );
+		expect( root().classList.contains( 'is-loading' ) ).toBe( false );
+		expect( panel.state().loading ).toBe( false );
+		expect( window.localStorage.getItem( BOARD_KEY ) ).toContain( 'A023' );
+	} );
+
+	it( 'shows the site\'s logo when the settings ask for it', async () => {
+		make( { loading: true, logo: 'https://example.org/logo.png' } );
+		device.answers.push( never() );
+		panel.start();
+		expect( q( '[data-wc-loading="logo"]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-loading="logo"]' ).getAttribute( 'src' ) ).toBe( 'https://example.org/logo.png' );
+		expect( q( '[data-wc-loading="mark"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'leaves at once for a board that carries a message or an emergency', async () => {
+		device.answers.push( ok( board( { message: { id: 'm1', title: 'Hi', body: '', seconds: 30 } } ) ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true );
+	} );
+
+	it( 'leaves for a new call that comes while it still shows', async () => {
+		device.answers.push( ok( board(), '"v1"' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( false );
+		panel.draw( board( { current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ) );
+		expect( screen().hidden ).toBe( true );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
+	} );
+
+	it( 'says Connecting from CONNECTING_AT, and draws the stored board at LOADING_GIVE_UP', async () => {
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		device.answers.push( never() );
+		panel.start();
+		await vi.advanceTimersByTimeAsync( CONNECTING_AT - 1 );
+		expect( text() ).toBe( 'Loading' );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( text() ).toBe( 'Connecting' );
+
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP - CONNECTING_AT );
+		expect( screen().hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'ignores a stored board of another day', async () => {
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board( { day: '2026-12-05' } ) ) );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true );
+		expect( panel.state().board ).toBeNull();
+	} );
+
+	it( 'shows what is stored at once when the first poll gets no answer, then asks on BOOT_RETRY', async () => {
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true, 'A failed first poll leaves the loading screen.' );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( false, 'A stored call is not announced again.' );
+
+		let asked = 1;
+		for ( const wait of BOOT_RETRY.concat( [ BOOT_RETRY[ BOOT_RETRY.length - 1 ] ] ) ) {
+			device.answers.push( new Error( 'network' ) );
+			await vi.advanceTimersByTimeAsync( wait - 1 );
+			expect( device.calls ).toHaveLength( asked );
+			await vi.advanceTimersByTimeAsync( 1 );
+			expect( device.calls ).toHaveLength( ++asked );
+		}
+
+		// The first board returns it to the normal poll.
+		device.answers.push( ok( board() ) );
+		await vi.advanceTimersByTimeAsync( BOOT_RETRY[ BOOT_RETRY.length - 1 ] );
+		expect( panel.state().backoff ).toBeNull();
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( true );
+		const before = device.calls.length;
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls ).toHaveLength( before + 1 );
+	} );
+
+	it( 'skips the timings when the browser says it has no network', async () => {
+		vi.spyOn( window.navigator, 'onLine', 'get' ).mockReturnValue( false );
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		await panel.start();
+		expect( device.calls ).toHaveLength( 0 );
+		expect( screen().hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+		device.answers.push( ok( board() ) );
+		await vi.advanceTimersByTimeAsync( BOOT_RETRY[ 0 ] );
+		expect( device.calls ).toHaveLength( 1 );
+	} );
+
+	it( 'leaves for a site error, which is an answer, only on the normal timings', async () => {
+		device.answers.push( { ok: false, status: 503, data: null, headers: headers( null ) } );
+		await panel.start();
+		expect( screen().hidden ).toBe( false );
+		expect( panel.state().backoff ).toBeNull();
+	} );
+
+	it( 'goes straight to black for a closed, dark location, never showing the queue', async () => {
+		device.answers.push( ok( board( { phase: 'closed' } ) ) );
+		await panel.start();
+		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( false );
+		expect( root().classList.contains( 'is-loading' ) ).toBe( true, 'The layout stays hidden under the black.' );
+		await vi.advanceTimersByTimeAsync( LOADING_MIN );
+		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'keeps going where storage is refused', async () => {
+		vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+			throw new Error( 'quota' );
+		} );
+		vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true );
+		device.answers.push( ok( board() ) );
+		await vi.advanceTimersByTimeAsync( BOOT_RETRY[ 0 ] );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
 	} );
 } );
 

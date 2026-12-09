@@ -76,6 +76,12 @@ wp_styles()->do_items();
 	</div>
 	<?php require __DIR__ . '/issuer.php'; ?>
 	<section class="wc-panel" data-wc-panel="root" hidden></section>
+	<section class="wc-panel-loading" data-wc-panel="loading" role="status" hidden data-wc-loading-text="<?php esc_attr_e( 'Loading', 'waitcast' ); ?>" data-wc-connecting-text="<?php esc_attr_e( 'Connecting', 'waitcast' ); ?>">
+		<span class="wc-panel-loading-mark" data-wc-loading="mark"><?php echo Icons::brand( 'wc-panel-loading-brand' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?></span>
+		<img class="wc-panel-loading-logo" data-wc-loading="logo" alt="" hidden>
+		<span class="wc-panel-loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+		<p class="wc-panel-loading-text" data-wc-loading="text"></p>
+	</section>
 	<section class="wc-panel-dark" data-wc-panel="dark" aria-hidden="true" hidden>
 		<time class="wc-panel-dark-clock" data-wc-dark="clock"></time>
 	</section>

@@ -1000,6 +1000,83 @@
 	transform: translate(-50%, -50%);
 }
 
+/* The loading screen (#307): over the layout until the first board, under
+   the blackout and the emergency, so a closed dark panel goes straight to
+   black. */
+.wc-panel.is-loading .wc-panel-layout {
+	visibility: hidden;
+}
+
+.wc-panel-loading {
+	display: flex;
+	position: fixed;
+	z-index: 3;
+	inset: 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4vmin;
+	background: var(--wc-bg);
+	color: var(--wc-ink);
+	cursor: none;
+}
+
+.wc-panel-loading[hidden],
+.wc-panel-loading [hidden] {
+	display: none;
+}
+
+.wc-panel-loading-brand,
+.wc-panel-loading-logo {
+	width: 18vmin;
+	height: 18vmin;
+	object-fit: contain;
+}
+
+.wc-panel-loading-brand {
+	color: var(--wc-accent);
+}
+
+.wc-panel-loading-dots {
+	display: flex;
+	gap: 1.5vmin;
+}
+
+.wc-panel-loading-dots i {
+	width: 1.6vmin;
+	height: 1.6vmin;
+	border-radius: 50%;
+	background: currentcolor;
+	opacity: 0.25;
+	animation: wc-panel-loading 1.2s ease-in-out infinite;
+}
+
+.wc-panel-loading-dots i:nth-child(2) {
+	animation-delay: 0.2s;
+}
+
+.wc-panel-loading-dots i:nth-child(3) {
+	animation-delay: 0.4s;
+}
+
+.wc-panel-loading-text {
+	margin: 0;
+	font-size: max(1rem, 3vmin);
+	opacity: 0.7;
+}
+
+@keyframes wc-panel-loading {
+	50% {
+		opacity: 0.9;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wc-panel-loading-dots i {
+		animation: none;
+	}
+}
+
 /* Sound is blocked until someone taps the screen (#30). */
 
 .wc-panel-sound {
