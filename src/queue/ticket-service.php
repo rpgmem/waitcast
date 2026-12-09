@@ -67,12 +67,12 @@ final class TicketService {
 	/**
 	 * Issue a ticket.
 	 *
-	 * @param int                                            $service Service id.
-	 * @param string                                         $type    `general` or `priority`.
-	 * @param string                                         $name    The person's full name; required from the issuer.
-	 * @param string                                         $source  `issuer`, `console` or `booking`.
-	 * @param array{user_id?: int|null, source_ref?: string} $extra   The account the ticket belongs to, and the producer's reference.
-	 * @param int|null                                       $now     The moment.
+	 * @param int                                                                  $service Service id.
+	 * @param string                                                               $type    `general` or `priority`.
+	 * @param string                                                               $name    The person's full name; required from the issuer.
+	 * @param string                                                               $source  `issuer`, `console` or `booking`.
+	 * @param array{user_id?: int|null, source_ref?: string, device_id?: int|null} $extra The account the ticket belongs to, the producer's reference, and the issuer that issued it (#332).
+	 * @param int|null                                                             $now     The moment.
 	 * @return array{ticket: Ticket, token: string}|WP_Error The ticket and its follow token, which is not stored and cannot be read again.
 	 */
 	public static function issue( int $service, string $type, string $name, string $source, array $extra = array(), ?int $now = null ): array|WP_Error {
@@ -118,6 +118,7 @@ final class TicketService {
 				'user_id'        => isset( $extra['user_id'] ) && $extra['user_id'] > 0 ? (int) $extra['user_id'] : null,
 				'source'         => $source,
 				'source_ref'     => substr( sanitize_text_field( $extra['source_ref'] ?? '' ), 0, 64 ),
+				'device_id'      => isset( $extra['device_id'] ) && $extra['device_id'] > 0 ? (int) $extra['device_id'] : null,
 				'token_hash'     => hash( 'sha256', $token ),
 				'issued_at'      => $now,
 			)

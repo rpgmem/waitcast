@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use RuntimeException;
-use WaitCast\Admin\DevicesPage;
 use WaitCast\Bookings\Booker;
 use WaitCast\Bookings\Sources;
 use WaitCast\Devices\DeviceAuth;
@@ -34,7 +33,6 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Issuer\Mode
  * @covers \WaitCast\Issuer\Issuer
  * @covers \WaitCast\Rest\IssuerController
- * @covers \WaitCast\Admin\DevicesPage
  */
 final class IssuerBookingTest extends WP_UnitTestCase {
 
@@ -529,31 +527,5 @@ final class IssuerBookingTest extends WP_UnitTestCase {
 		self::assertCount( 1, self::$booked );
 		self::assertSame( Settings::BOOK_RATE_MAX, Settings::sanitize( array( 'book_rate' => 999 ) )['book_rate'] );
 		self::assertSame( Settings::BOOK_RATE_DEFAULT, Settings::sanitize( array() )['book_rate'] );
-	}
-
-	public function test_the_devices_screen_saves_an_issuer_s_mode(): void {
-		$id = $this->deviceId( $this->token( Mode::TICKETS ) );
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
-		$redirect             = DevicesPage::process(
-			array(
-				'waitcast_action' => 'mode',
-				'device'          => (string) $id,
-				'mode'            => Mode::BOOKINGS,
-			)
-		);
-		self::assertIsString( $redirect );
-		self::assertStringContainsString( 'done=mode', $redirect );
-		self::assertSame( Mode::BOOKINGS, Mode::of( (array) Devices::find( $id ) ) );
-		self::assertNull(
-			DevicesPage::process(
-				array(
-					'waitcast_action' => 'mode',
-					'device'          => (string) $id,
-					'mode'            => 'nonsense',
-				)
-			)
-		);
-		$_REQUEST = array();
 	}
 }

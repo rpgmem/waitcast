@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Each issuer chooses what it shows** (#332). Its Configure screen on Devices turns off the people ahead and the estimated wait, apart on the issuer and on the follow page of its tickets, hides the "Have a booking?" card, and picks the camera that reads a booking's code; the server leaves out what is off.
+
+### Changed
+
+- **An issuer's mode moved to its Configure screen** (#332), beside its other settings, instead of a select on the device's row.
+
 ## [1.4.0] (2026-12-09) — `e29210a`
 
 ### Added

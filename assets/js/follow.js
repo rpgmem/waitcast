@@ -131,15 +131,23 @@
 				node.hidden = node.getAttribute( 'data-wc-state' ) !== state.status;
 			} );
 
+			// What the issuing device lets the page show (#332); an older
+			// answer without it shows both.
+			var shown = state.display || { ahead: true, estimate: true };
 			var ahead = part( 'ahead' );
 			if ( ahead ) {
 				var count = state.ahead || 0;
 				ahead.textContent = 0 === count ? ahead.dataset.none : ( 1 === count ? ahead.dataset.one : format( ahead.dataset.many, count ) );
+				ahead.hidden = ! shown.ahead;
 			}
 			var estimate = part( 'estimate' );
 			if ( estimate ) {
 				estimate.textContent = null === state.minutes || undefined === state.minutes ? estimate.dataset.none : format( estimate.dataset.about, Math.max( 1, state.minutes ) );
-				estimate.hidden = 0 === state.ahead;
+				estimate.hidden = ! shown.estimate || 0 === state.ahead;
+			}
+			var note = part( 'estimate-note' );
+			if ( note ) {
+				note.hidden = ! shown.estimate;
 			}
 			var counter = part( 'counter' );
 			if ( counter ) {

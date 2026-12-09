@@ -58,7 +58,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: Wait, priority: Wait}}>, bookings: bool, mode: string}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, mode: string, display: array{ahead: bool, estimate: bool}, camera: string}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -70,10 +70,13 @@ final class Issuer {
 				'services'     => array(),
 				'bookings'     => false,
 				'mode'         => Mode::of( $device ),
+				'display'      => self::display( $device ),
+				'camera'       => Display::camera( $device ),
 			);
 		}
 		$id       = (int) $location['id'];
 		$issuing  = OpeningHours::issuing( $id, $now );
+		$display  = self::display( $device );
 		$services = array();
 		foreach ( Services::where(
 			array(
@@ -86,10 +89,12 @@ final class Issuer {
 			$services[] = array(
 				'id'    => $service['id'],
 				'name'  => (string) $row['name'],
-				'waits' => array(
-					TicketService::TYPE_GENERAL  => Estimate::wait( $service, TicketService::TYPE_GENERAL, $now ),
-					TicketService::TYPE_PRIORITY => Estimate::wait( $service, TicketService::TYPE_PRIORITY, $now ),
-				),
+				// Left out with the issuer's estimate off (#332): the server
+				// never sends what the screen may not show.
+				'waits' => $display['estimate'] ? array(
+					TicketService::TYPE_GENERAL  => Display::filter( Estimate::wait( $service, TicketService::TYPE_GENERAL, $now ), $display['ahead'], true ),
+					TicketService::TYPE_PRIORITY => Display::filter( Estimate::wait( $service, TicketService::TYPE_PRIORITY, $now ), $display['ahead'], true ),
+				) : null,
 			);
 		}
 		return array(
@@ -101,10 +106,15 @@ final class Issuer {
 			'next_opening' => $issuing ? null : OpeningHours::nextOpening( $id, $now ),
 			'services'     => $services,
 			// Whether a booking's code can be read here (#60): a source is
-			// registered. Which service it gives is decided when it is read.
-			'bookings'     => array() !== Sources::all(),
+			// registered and the issuer shows the card (#332). Which service
+			// it gives is decided when it is read.
+			'bookings'     => array() !== Sources::all() && Display::of( $device )[ Display::BOOKING_CARD ],
 			// What this issuer offers (#305): tickets, bookings or both.
 			'mode'         => Mode::of( $device ),
+			// What it shows of the wait (#332).
+			'display'      => $display,
+			// Which camera reads a booking's code (#332).
+			'camera'       => Display::camera( $device ),
 		);
 	}
 
@@ -117,7 +127,7 @@ final class Issuer {
 	 * @param string               $type    `general` or `priority`.
 	 * @param string               $name    The full name typed.
 	 * @param int                  $now     The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issue( array $device, int $service, string $type, string $name, int $now ): array|WP_Error {
 		if ( ! Mode::tickets( Mode::of( $device ) ) ) {
@@ -134,7 +144,22 @@ final class Issuer {
 			return new WP_Error( 'waitcast_name_invalid', __( 'Type your full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 
-		return self::answer( TicketService::issue( $service, $type, $name, TicketService::SOURCE_ISSUER, array( 'source_ref' => 'device:' . $device['id'] ), $now ), $row, $now );
+		return self::answer(
+			TicketService::issue(
+				$service,
+				$type,
+				$name,
+				TicketService::SOURCE_ISSUER,
+				array(
+					'source_ref' => 'device:' . $device['id'],
+					'device_id'  => $device['id'],
+				),
+				$now
+			),
+			$row,
+			$device,
+			$now
+		);
 	}
 
 	/**
@@ -191,7 +216,7 @@ final class Issuer {
 	 * @param int                  $service The service chosen or linked.
 	 * @param string               $type    `general` or `priority`.
 	 * @param int                  $now     The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now ): array|WP_Error {
 		$booking = self::readBooking( $device, $scanned, $now );
@@ -211,10 +236,12 @@ final class Issuer {
 				array(
 					'source_ref' => $booking['source'] . ':' . $booking['ref'],
 					'user_id'    => $booking['user'],
+					'device_id'  => $device['id'],
 				),
 				$now
 			),
 			$row,
+			$device,
 			$now
 		);
 	}
@@ -230,7 +257,7 @@ final class Issuer {
 	 * @return ScannedBooking|WP_Error
 	 */
 	private static function readBooking( array $device, string $scanned, int $now ): array|WP_Error {
-		if ( ! Mode::tickets( Mode::of( $device ) ) ) {
+		if ( ! Mode::tickets( Mode::of( $device ) ) || ! Display::of( $device )[ Display::BOOKING_CARD ] ) {
 			return Mode::refused();
 		}
 		if ( ! self::withinRate( $device['id'], $now ) ) {
@@ -257,16 +284,18 @@ final class Issuer {
 	 * @param array<string, mixed>|WP_Error $issued What TicketService::issue() answered.
 	 * @phpstan-param array{ticket: Ticket, token: string}|WP_Error $issued
 	 * @param array<string, mixed>          $row    The service's row.
+	 * @param array<string, mixed>          $device The issuer's row, whose switches decide what is shown (#332).
 	 * @param int                           $now    The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
-	private static function answer( array|WP_Error $issued, array $row, int $now ): array|WP_Error {
+	private static function answer( array|WP_Error $issued, array $row, array $device, int $now ): array|WP_Error {
 		if ( $issued instanceof WP_Error ) {
 			$issued->add_data( array( 'status' => 'waitcast_db' === $issued->get_error_code() ? 500 : 400 ) );
 			return $issued;
 		}
 		$ticket = $issued['ticket'];
-		$wait   = Estimate::wait( self::service( $row ), $ticket['type'], $now, $ticket['id'] );
+		$shown  = self::display( $device );
+		$wait   = Display::filter( Estimate::wait( self::service( $row ), $ticket['type'], $now, $ticket['id'] ), $shown['ahead'], $shown['estimate'] );
 		return array(
 			'code'    => $ticket['code'],
 			'type'    => $ticket['type'],
@@ -274,6 +303,20 @@ final class Issuer {
 			'ahead'   => $wait['ahead'],
 			'minutes' => $wait['minutes'],
 			'follow'  => FollowPage::url( $issued['token'] ),
+		);
+	}
+
+	/**
+	 * What an issuer shows of the wait on its own screen (#332).
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @return array{ahead: bool, estimate: bool}
+	 */
+	private static function display( array $device ): array {
+		$switches = Display::of( $device );
+		return array(
+			'ahead'    => $switches[ Display::ISSUER_AHEAD ],
+			'estimate' => $switches[ Display::ISSUER_ESTIMATE ],
 		);
 	}
 

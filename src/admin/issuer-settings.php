@@ -1,0 +1,128 @@
+<?php
+/**
+ * WaitCast → Devices → an issuer's configuration.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Admin;
+
+use WaitCast\Issuer\Display;
+use WaitCast\Issuer\Mode;
+use WaitCast\Model\Devices;
+use WP_Error;
+
+/**
+ * An issuer's configuration on the devices screen (#332): what it offers
+ * ({@see Mode}, #305), what it and the follow page of its tickets show of
+ * the wait, whether it shows the "Have a booking?" card, and which camera
+ * reads a booking's code ({@see Display}). One form, saved through the two
+ * models, so their rules stay theirs.
+ */
+final class IssuerSettings {
+
+	/**
+	 * A device the screen may configure: an active issuer.
+	 *
+	 * @param int $id Device id.
+	 * @return array<string, mixed>|null The row, or null.
+	 */
+	public static function issuer( int $id ): ?array {
+		$device = Devices::find( $id );
+		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
+			return null;
+		}
+		return $device;
+	}
+
+	/**
+	 * Save a posted configuration. The mode and the camera are checked before
+	 * anything is written, so a refusal leaves the issuer as it was.
+	 *
+	 * @param array<string, mixed>  $post   The post.
+	 * @param array<string, string> $errors Filled with field => reason on a refusal.
+	 * @return string|null Where to go on success, or null to show the errors.
+	 */
+	public static function process( array $post, array &$errors ): ?string {
+		$id     = LocationsPage::int( $post['device'] ?? 0 );
+		$device = self::issuer( $id );
+		if ( null === $device ) {
+			$errors['form'] = __( 'This device is not an active issuer.', 'waitcast' );
+			return null;
+		}
+		$offered = Mode::offered( Mode::of( $device ) );
+		$mode    = isset( $post['mode'] ) ? LocationsPage::text( $post['mode'] ) : null;
+		if ( null !== $mode && ! array_key_exists( $mode, $offered ) ) {
+			$errors['mode'] = __( 'Choose what this issuer offers.', 'waitcast' );
+		}
+		$camera = LocationsPage::text( $post['camera'] ?? Display::CAMERAS[0] );
+		if ( ! in_array( $camera, Display::CAMERAS, true ) ) {
+			$errors['camera'] = __( 'Choose the back or the front camera.', 'waitcast' );
+		}
+		if ( array() !== $errors ) {
+			return null;
+		}
+		if ( null !== $mode && count( $offered ) > 1 ) {
+			$saved = Mode::save( $id, $mode );
+			if ( $saved instanceof WP_Error ) {
+				$errors['form'] = $saved->get_error_message();
+				return null;
+			}
+		}
+		$saved = Display::save( $id, Display::input( $post ), $camera );
+		if ( $saved instanceof WP_Error ) {
+			$errors['form'] = $saved->get_error_message();
+			return null;
+		}
+		return DevicesPage::url(
+			array(
+				'issuer' => $id,
+				'done'   => 'issuer',
+			)
+		);
+	}
+
+	/**
+	 * What the form shows: the stored values, or what a refused post sent.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @param array<string, mixed> $old    A refused post, or nothing.
+	 * @return array{mode: string, camera: string, switches: array<string, bool>}
+	 */
+	public static function values( array $device, array $old ): array {
+		if ( array() === $old ) {
+			return array(
+				'mode'     => Mode::of( $device ),
+				'camera'   => Display::camera( $device ),
+				'switches' => Display::of( $device ),
+			);
+		}
+		return array(
+			'mode'     => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
+			'camera'   => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
+			'switches' => Display::input( $old ),
+		);
+	}
+
+	/**
+	 * The switches in words, in the order the screen shows them, grouped by
+	 * the screen they act on.
+	 *
+	 * @return array{issuer: array<string, string>, follow: array<string, string>}
+	 */
+	public static function labels(): array {
+		return array(
+			'issuer' => array(
+				Display::ISSUER_AHEAD    => __( 'How many people are ahead, on the issued ticket', 'waitcast' ),
+				Display::ISSUER_ESTIMATE => __( 'The estimated wait, on the services and the issued ticket', 'waitcast' ),
+				Display::BOOKING_CARD    => __( 'The "Have a booking?" card, which turns a booking\'s QR code into a ticket', 'waitcast' ),
+			),
+			'follow' => array(
+				Display::FOLLOW_AHEAD    => __( 'How many people are ahead', 'waitcast' ),
+				Display::FOLLOW_ESTIMATE => __( 'The estimated wait', 'waitcast' ),
+			),
+		);
+	}
+}

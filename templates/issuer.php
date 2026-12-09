@@ -91,7 +91,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<template data-wc-issuer="service-template">
 			<button type="button" class="wc-issuer-service"><span class="wc-issuer-service-name" data-wc-field="name"></span><span class="wc-issuer-service-wait wc-muted" data-wc-field="wait"><?php echo Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span data-wc-field="wait-text"></span></span></button>
 		</template>
-		<p class="wc-muted wc-issuer-note"><?php esc_html_e( 'Waits are estimates: the service may move faster or slower.', 'waitcast' ); ?></p>
+		<p class="wc-muted wc-issuer-note" data-wc-issuer="wait-note"><?php esc_html_e( 'Waits are estimates: the service may move faster or slower.', 'waitcast' ); ?></p>
 	</div>
 
 	<div class="wc-issuer-screen" data-wc-screen="name" hidden>

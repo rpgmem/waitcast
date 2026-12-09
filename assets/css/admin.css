@@ -1261,13 +1261,6 @@
 	gap: 8px;
 }
 
-/* What an issuer offers (#305): the select and its button on one line. */
-.wc-device-mode {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-}
-
 .wc-panel-choices {
 	display: flex;
 	flex-direction: column;
@@ -1282,12 +1275,14 @@
 	font-weight: 600;
 }
 
-/* The fields of a panel's card sit one under the other, 16px apart. */
-.wc-panel-settings .wc-admin-card > * + * {
+/* The fields of a panel's or an issuer's card sit one under the other, 16px apart. */
+.wc-panel-settings .wc-admin-card > * + *,
+.wc-issuer-settings .wc-admin-card > * + * {
 	margin-top: 16px;
 }
 
-.wc-panel-settings .wc-admin-card > h2 + * {
+.wc-panel-settings .wc-admin-card > h2 + *,
+.wc-issuer-settings .wc-admin-card > h2 + * {
 	margin-top: 0;
 }
 
@@ -1309,7 +1304,8 @@
 	margin-top: 0;
 }
 
-.wc-panel-settings select {
+.wc-panel-settings select,
+.wc-issuer-settings select {
 	min-width: 180px;
 }
 

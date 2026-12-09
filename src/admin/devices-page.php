@@ -34,7 +34,7 @@ use WP_Error;
  * that answer is the browser's "send again?", and a second code costs
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
- * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, diagnostic: int|null, mode: string, notes: list<string>}
+ * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, diagnostic: int|null, notes: list<string>}
  * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}
  */
 final class DevicesPage {
@@ -109,14 +109,14 @@ final class DevicesPage {
 
 		$action   = is_string( $post['waitcast_action'] ?? null ) ? $post['waitcast_action'] : '';
 		$redirect = match ( $action ) {
-			'pair'       => self::pair( $post ),
-			'repair'     => self::repair( $post ),
-			'revoke'     => self::revoke( $post ),
-			'save_panel' => PanelSettings::process( $post, self::$errors ),
-			'copy_panel' => PanelSettings::copy( $post, self::$errors ),
-			'diagnostic' => self::diagnostic( $post ),
-			'mode'       => self::mode( $post ),
-			default      => null,
+			'pair'        => self::pair( $post ),
+			'repair'      => self::repair( $post ),
+			'revoke'      => self::revoke( $post ),
+			'save_panel'  => PanelSettings::process( $post, self::$errors ),
+			'copy_panel'  => PanelSettings::copy( $post, self::$errors ),
+			'diagnostic'  => self::diagnostic( $post ),
+			'save_issuer' => IssuerSettings::process( $post, self::$errors ),
+			default       => null,
 		};
 		if ( null !== $redirect ) {
 			self::$old = array();
@@ -134,6 +134,7 @@ final class DevicesPage {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- reading the filter and the message of a redirect; nothing is written.
 		$filter    = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) );
 		$panel     = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['panel'] ?? '' ) ) );
+		$issuer    = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['issuer'] ?? '' ) ) );
 		$done      = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
 		$attention = '1' === sanitize_key( (string) wp_unslash( $_GET['attention'] ?? '' ) );
 		$copied    = preg_replace( '/[^0-9,]/', '', sanitize_text_field( (string) wp_unslash( $_GET['copied'] ?? '' ) ) );
@@ -161,6 +162,20 @@ final class DevicesPage {
 				return;
 			}
 			$errors = array( 'form' => __( 'This device is not an active panel.', 'waitcast' ) );
+		}
+
+		if ( $issuer > 0 ) {
+			$device = IssuerSettings::issuer( $issuer );
+			if ( null !== $device ) {
+				$notice   = 'issuer' === $done ? __( 'The issuer\'s configuration was saved. The issuer and the follow pages of its tickets show it at their next request.', 'waitcast' ) : '';
+				$location = $locations[ (int) $device['location_id'] ] ?? '';
+				$values   = IssuerSettings::values( $device, $old );
+				$modes    = Mode::offered( Mode::of( $device ) );
+				$labels   = IssuerSettings::labels();
+				require Plugin::dir() . 'templates/admin/issuer.php';
+				return;
+			}
+			$errors = array( 'form' => __( 'This device is not an active issuer.', 'waitcast' ) );
 		}
 
 		$filter  = isset( $locations[ $filter ] ) ? $filter : 0;
@@ -223,7 +238,6 @@ final class DevicesPage {
 				'storage'       => $revoked ? '' : self::storage( $health ),
 				'warnings'      => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
 				'diagnostic'    => $revoked ? null : ( Diagnostics::current( (int) $described['id'], $now )['seconds'] ?? null ),
-				'mode'          => Mode::of( $device ),
 			);
 			$row['notes'] = array_map( static fn( string $warning ): string => self::warning( $warning, $health ), $row['warnings'] );
 			$rows[]       = $row;
@@ -426,7 +440,6 @@ final class DevicesPage {
 		return match ( $done ) {
 			'diagnostic_shown'  => __( 'The panel shows its diagnostics from its next request, and sends a health report when it opens them.', 'waitcast' ),
 			'diagnostic_hidden' => __( 'The panel hides its diagnostics at its next request.', 'waitcast' ),
-			'mode'              => __( 'The issuer\'s mode was saved. The issuer shows it at its next request.', 'waitcast' ),
 			default             => '',
 		};
 	}
@@ -454,27 +467,6 @@ final class DevicesPage {
 		}
 		if ( '1' === ( $post['attention'] ?? '' ) ) {
 			$args['attention'] = 1;
-		}
-		return self::url( $args );
-	}
-
-	/**
-	 * Save what an issuer offers (#305).
-	 *
-	 * @param array<string, mixed> $post The post.
-	 */
-	private static function mode( array $post ): ?string {
-		$id   = LocationsPage::int( $post['device'] ?? 0 );
-		$mode = LocationsPage::text( $post['mode'] ?? '' );
-		$done = Mode::save( $id, $mode );
-		if ( $done instanceof WP_Error ) {
-			self::$errors['form'] = $done->get_error_message();
-			return null;
-		}
-		$args     = array( 'done' => 'mode' );
-		$location = LocationsPage::int( $post['filter'] ?? 0 );
-		if ( $location > 0 ) {
-			$args['location'] = $location;
 		}
 		return self::url( $args );
 	}

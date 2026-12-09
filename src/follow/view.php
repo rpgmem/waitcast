@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Follow;
 
+use WaitCast\Issuer\Display;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
@@ -32,7 +33,7 @@ use WaitCast\Queue\TicketService;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Calling array{queue: string, code: string, counter: string}
- * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}}
  */
 final class View {
 
@@ -92,7 +93,11 @@ final class View {
 				$ticket['id']
 			);
 		}
-		$desk = self::STATE_CALLED === $state && null !== $ticket['desk_id'] ? Desks::find( $ticket['desk_id'] ) : null;
+		// What the issuing device lets the follow page show (#332); a
+		// figure turned off is never sent.
+		$shown = Display::forTicket( $ticket['device_id'] );
+		$wait  = Display::filter( $wait, $shown[ Display::FOLLOW_AHEAD ], $shown[ Display::FOLLOW_ESTIMATE ] );
+		$desk  = self::STATE_CALLED === $state && null !== $ticket['desk_id'] ? Desks::find( $ticket['desk_id'] ) : null;
 		return array(
 			'code'     => $ticket['code'],
 			'service'  => null === $service ? '' : (string) $service['name'],
@@ -106,13 +111,19 @@ final class View {
 			'location' => (string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
 			'calling'  => self::calling( $ticket['location_id'], $ticket['day'] ),
 			'survey'   => Survey::state( $ticket ),
+			// So the page tells a figure turned off from one not known yet.
+			'display'  => array(
+				'ahead'    => $shown[ Display::FOLLOW_AHEAD ],
+				'estimate' => $shown[ Display::FOLLOW_ESTIMATE ],
+			),
 		);
 	}
 
 	/**
 	 * The tag of the answer: it changes when any ticket of the location
 	 * changes today, as the panel's does, with the location's name, and with
-	 * the survey's state, which a manager turning it on or an answer moves.
+	 * the survey's state, which a manager turning it on or an answer moves,
+	 * and with what the issuing device lets the page show (#332).
 	 *
 	 * A desk opening or closing moves the estimate without touching a ticket;
 	 * the next call or issue refreshes it, as it does on the issuer.
@@ -127,6 +138,7 @@ final class View {
 			Tickets::boardVersion( $ticket['location_id'], $ticket['day'] ),
 			(string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
 			Survey::state( $ticket ),
+			(string) wp_json_encode( Display::forTicket( $ticket['device_id'] ) ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

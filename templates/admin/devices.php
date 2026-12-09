@@ -17,7 +17,6 @@ use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\Menu;
 use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
-use WaitCast\Issuer\Mode;
 use WaitCast\Model\Devices;
 use WaitCast\Panel\Diagnostics;
 use WaitCast\Queue\DailyJob;
@@ -194,11 +193,13 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 											<?php endif; ?>
 										</td>
 										<td><div class="wc-device-actions">
-											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_PANEL === $waitcast_device['kind'] ) : ?>
-												<a class="wc-btn wc-btn-neutral" href="<?php echo esc_url( DevicesPage::url( array( 'panel' => $waitcast_device['id'] ) ) ); ?>">
+											<?php if ( ! $waitcast_device['revoked'] ) : ?>
+												<a class="wc-btn wc-btn-neutral" href="<?php echo esc_url( DevicesPage::url( array( ( Devices::KIND_PANEL === $waitcast_device['kind'] ? 'panel' : 'issuer' ) => $waitcast_device['id'] ) ) ); ?>">
 													<?php echo $waitcast_icon( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 													<span><?php esc_html_e( 'Configure', 'waitcast' ); ?></span>
 												</a>
+											<?php endif; ?>
+											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_PANEL === $waitcast_device['kind'] ) : ?>
 												<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
 													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
 													<input type="hidden" name="waitcast_action" value="diagnostic">
@@ -216,24 +217,6 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 															<span><?php esc_html_e( 'Show diagnostics', 'waitcast' ); ?></span>
 														</button>
 													<?php endif; ?>
-												</form>
-											<?php endif; ?>
-											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_ISSUER === $waitcast_device['kind'] && count( Mode::offered( $waitcast_device['mode'] ) ) > 1 ) : ?>
-												<form class="wc-device-mode" method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
-													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
-													<input type="hidden" name="waitcast_action" value="mode">
-													<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>">
-													<input type="hidden" name="filter" value="<?php echo esc_attr( (string) $filter ); ?>">
-													<label class="screen-reader-text" for="waitcast-mode-<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>"><?php esc_html_e( 'Offers', 'waitcast' ); ?></label>
-													<select id="waitcast-mode-<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>" name="mode">
-														<?php foreach ( Mode::offered( $waitcast_device['mode'] ) as $waitcast_mode => $waitcast_mode_label ) : ?>
-															<option value="<?php echo esc_attr( $waitcast_mode ); ?>" <?php selected( $waitcast_device['mode'], $waitcast_mode ); ?>><?php echo esc_html( $waitcast_mode_label ); ?></option>
-														<?php endforeach; ?>
-													</select>
-													<button type="submit" class="wc-btn wc-btn-neutral">
-														<?php echo $waitcast_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-														<span><?php esc_html_e( 'Save mode', 'waitcast' ); ?></span>
-													</button>
 												</form>
 											<?php endif; ?>
 											<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
