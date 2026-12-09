@@ -109,7 +109,7 @@ final class Shift {
 	/**
 	 * Whether a location's desks are closed to an operator sitting down (#245):
 	 * outside its opening hours and the hour around them, with no ticket of it
-	 * waiting today. The hour before opening and after the last issue stay
+	 * waiting today. The hour before opening and the after phase (#338) stay
 	 * open, and so does a queue still waiting, so nobody waits with no one to
 	 * call; a location with no hours is always open.
 	 *
