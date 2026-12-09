@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: fila, senhas, sinalização digital, totem, recepção
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -48,5 +48,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.3.1 =
-Posts com imagem e fundos de contagem regressiva voltam a aparecer nos painéis; o painel segue o relógio do site, não o do computador; as chamadas se ouvem por cima da música. Detalhes no CHANGELOG.md.
+= 1.4.0 =
+Emissores agendam um dia futuro; os painéis igualam o volume do conteúdo, recebem alertas escolhidos por painel e mostram diagnóstico sob demanda; serviços externos operam por Senha de Aplicativo. Detalhes no CHANGELOG.md.
