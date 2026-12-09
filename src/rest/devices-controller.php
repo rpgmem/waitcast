@@ -16,6 +16,7 @@ use WaitCast\Devices\Page;
 use WaitCast\Devices\Pairing;
 use WaitCast\Devices\Transport;
 use WaitCast\Model\Devices;
+use WaitCast\Panel\SoundTest;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -123,6 +124,30 @@ final class DevicesController {
 		);
 		register_rest_route(
 			self::NAMESPACE,
+			'/devices/(?P<id>\d+)/sound-test',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'soundTest' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'what'    => array(
+						'type'     => 'string',
+						'enum'     => SoundTest::KINDS,
+						'required' => true,
+					),
+					'chime'   => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					'content' => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
 			'/devices/pair',
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
@@ -215,6 +240,21 @@ final class DevicesController {
 		}
 		$device = Devices::find( $id );
 		return self::private( null === $device ? array() : Devices::public( $device ) );
+	}
+
+	/**
+	 * Ask a panel to play a test of the Sound card (#321); the model checks
+	 * the capability, the panel and the levels again.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function soundTest( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$done = SoundTest::send( (int) $request['id'], (string) $request['what'], (int) $request['chime'], (int) $request['content'], time() );
+		if ( $done instanceof WP_Error ) {
+			return $done;
+		}
+		return self::private( array( 'sent' => true ), 202 );
 	}
 
 	/**

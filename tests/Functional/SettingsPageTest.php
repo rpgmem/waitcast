@@ -59,7 +59,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		SettingsPage::enqueue();
 
 		self::assertTrue( wp_script_is( 'waitcast-panel-voice' ) );
-		self::assertSame( array( DevicePage::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-voice']->deps, 'The test call plays a chime file as a panel does (#318).' );
+		self::assertSame( array( DevicePage::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), wp_scripts()->registered['waitcast-panel-voice']->deps, 'The test plays a chime file as a panel does (#318), and the red tone (#321).' );
 	}
 
 	public function test_the_setting_is_registered_for_options_php_with_its_sanitizer(): void {

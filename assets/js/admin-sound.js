@@ -1,14 +1,19 @@
 /**
  * WaitCast → Settings → Panels → Sound (#283): the two volumes and a test
- * call.
+ * beside each sound (#321).
  *
  * The voice is the reference and plays at full volume (#320); the content
  * is never louder than the chime minus the card's gap: lowering the chime
  * below that lowers the content at once and says so, and the content's
  * slider stops there. `Settings::sanitize()` applies the same rule on save,
- * so this script is only the screen's half of it. The test call plays the
- * chime at its volume and the phrase as typed on the card, through the
- * panel's own voice (`WaitCast.voice`). The strings live in the card.
+ * so this script is only the screen's half of it.
+ *
+ * Each row's Test plays its sound at the level the row shows now, saved or
+ * not. On "This computer" it plays through the panel's own voice
+ * (`WaitCast.voice`), with the phrases and chime file as typed on the card;
+ * on a panel it posts `devices/<id>/sound-test` (`waitcastSound`: the REST
+ * root and nonce), which the panel plays at its next request. The content
+ * is tested on a panel only. The strings live in the card.
  */
 ( function ( root ) {
 	'use strict';
@@ -30,7 +35,7 @@
 	 * Wire the card.
 	 *
 	 * @param {Window} win The window.
-	 * @return {{sync: function(boolean): void, test: function(): Promise}|null} The controls, or null without the card.
+	 * @return {{sync: function(boolean): void, test: function(string): Promise}|null} The controls, or null without the card.
 	 */
 	function init( win ) {
 		var doc = win.document;
@@ -83,18 +88,29 @@
 			return el ? String( el.value || el.getAttribute( 'placeholder' ) || '' ).trim() : '';
 		}
 
+		var status = card.querySelector( '[data-wc-sound-status]' );
+		var target = card.querySelector( '[data-wc-sound-target]' );
+		var rest = win.waitcastSound || {};
+
+		function say( key ) {
+			if ( ! status ) {
+				return;
+			}
+			status.textContent = status.getAttribute( 'data-' + key ) || '';
+			status.hidden = '' === status.textContent;
+		}
+
 		/**
-		 * Play a call the way a panel would: the chime at the chosen volume,
-		 * the phrase at full volume.
+		 * Play one sound on this computer, the way a panel would.
 		 *
-		 * @return {Promise} Settles when the call ends.
+		 * @param {string} what `voice`, `chime` or `emergency`.
+		 * @return {Promise} Settles when it ends.
 		 */
-		function test() {
+		function local( what ) {
 			var voice = win.WaitCast && win.WaitCast.voice;
 			if ( ! voice || 'function' !== typeof voice.createVoice ) {
 				return Promise.resolve();
 			}
-			var button = card.querySelector( '[data-wc-sound-test]' );
 			var file = doc.getElementById( 'waitcast-chime' );
 			var player = voice.createVoice( {
 				window: win,
@@ -102,9 +118,53 @@
 					phrases: { desk: field( 'waitcast-call-desk' ), alone: field( 'waitcast-call-alone' ) },
 					chime: file ? String( file.value || '' ).trim() : '',
 					volume: Number( chime.value ) / 100,
+					test: card.getAttribute( 'data-wc-sound-code' ) || 'A012',
 				},
 			} );
-			return player.announce( { code: ( button && button.getAttribute( 'data-wc-sound-code' ) ) || 'A012', counter: '1', service: '' } );
+			return player.test( { what: what, chime: Number( chime.value ) } );
+		}
+
+		/**
+		 * Ask a panel to play one sound at the levels shown.
+		 *
+		 * @param {string} panel The panel's id.
+		 * @param {string} what  The sound.
+		 * @return {Promise} Settles when the site answers.
+		 */
+		function remote( panel, what ) {
+			if ( ! rest.root || 'function' !== typeof win.fetch ) {
+				say( 'failed' );
+				return Promise.resolve();
+			}
+			return win.fetch( rest.root + encodeURIComponent( panel ) + '/sound-test', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': rest.nonce || '' },
+				body: JSON.stringify( { what: what, chime: Number( chime.value ), content: Number( content.value ) } ),
+			} ).then( function ( response ) {
+				say( response.ok ? 'sent' : 'failed' );
+			}, function () {
+				say( 'failed' );
+			} );
+		}
+
+		/**
+		 * Test one sound where the card says.
+		 *
+		 * @param {string} what The sound.
+		 * @return {Promise} Settles when it is played or sent.
+		 */
+		function test( what ) {
+			var panel = target ? String( target.value || '' ) : '';
+			if ( panel ) {
+				return remote( panel, what );
+			}
+			if ( 'content' === what ) {
+				say( 'local' );
+				return Promise.resolve();
+			}
+			say( '' );
+			return local( what );
 		}
 
 		chime.addEventListener( 'input', function () {
@@ -117,7 +177,7 @@
 			var el = event.target && event.target.closest ? event.target.closest( '[data-wc-sound-test]' ) : null;
 			if ( el ) {
 				event.preventDefault();
-				test();
+				test( el.getAttribute( 'data-wc-sound-test' ) || '' );
 			}
 		} );
 		sync( false );

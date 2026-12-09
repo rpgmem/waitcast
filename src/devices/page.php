@@ -324,6 +324,8 @@ final class Page {
 				// The chime's volume, 0–1 (#283); the voice and the emergency
 				// tones play at full scale (#320).
 				'volume'  => Settings::chimeVolume() / 100,
+				// The ticket a test call from Devices says (#321).
+				'test'    => _x( 'A012', 'the ticket of a test call', 'waitcast' ),
 			)
 		);
 	}

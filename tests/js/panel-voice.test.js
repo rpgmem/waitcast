@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
+const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -779,6 +779,43 @@ describe( 'wiring', () => {
 		expect( voice.state().hushed ).toBe( true );
 		document.dispatchEvent( new CustomEvent( 'waitcast:emergency', { detail: null } ) );
 		expect( voice.state().urgent ).toBe( false );
+	} );
+
+	it( 'plays each sound of the Sound card once, and shows the button when blocked (#321)', async () => {
+		const { voice, ctx, site } = setup( { config: { test: 'A012' } } );
+		// Listen once: voices started by earlier tests still hear the document.
+		const listen = vi.spyOn( document, 'addEventListener' );
+		voice.start();
+		const heard = listen.mock.calls.find( ( call ) => 'waitcast:sound-test' === call[ 0 ] );
+		listen.mockRestore();
+		heard[ 1 ]( new CustomEvent( 'waitcast:sound-test', { detail: { id: 't1', what: 'voice', chime: 90 } } ) );
+		await vi.advanceTimersByTimeAsync( 5 * REPEAT_GAP );
+		expect( site.speak.mock.calls ).toEqual( [ [ 'Senha A012, 1', { interrupt: true, volume: 1 } ] ] );
+		expect( ctx.tones ).toEqual( [] );
+
+		const chimed = voice.test( { what: 'chime', chime: 60 } );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await chimed;
+		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK * 0.6, CHIME_PEAK * 0.6 ] );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+
+		const play = vi.fn( () => 100 );
+		const loud = setup( { tones: { play } } );
+		const rung = loud.voice.test( { what: 'emergency' } );
+		await vi.advanceTimersByTimeAsync( 100 );
+		await rung;
+		expect( play ).toHaveBeenCalledWith( loud.ctx, TEST_LEVEL );
+		expect( TEST_LEVEL ).toBe( 'red' );
+		await expect( loud.voice.test( { what: 'content' } ) ).resolves.toBeUndefined();
+		await expect( loud.voice.test( null ) ).resolves.toBeUndefined();
+
+		const denied = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
+		await denied.voice.test( { what: 'voice' } );
+		expect( button().hidden ).toBe( false );
+		denied.site.speak.mockImplementation( () => Promise.resolve( { ok: true } ) );
+		await denied.voice.unlock();
+		expect( denied.site.speak ).toHaveBeenCalledTimes( 2 );
+		expect( button().hidden ).toBe( true );
 	} );
 
 	it( 'boots on the page from waitcastVoice, and starts without a button', () => {

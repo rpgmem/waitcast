@@ -2081,6 +2081,16 @@
 	margin-left: 0;
 }
 
+.wc-sound-test {
+	margin-left: 12px;
+	vertical-align: middle;
+}
+
+.wc-sound-status {
+	margin: 8px 0 0;
+	font-weight: 600;
+}
+
 .wc-sound-notice {
 	margin: 8px 0 0;
 	padding: 8px 12px;

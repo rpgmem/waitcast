@@ -29,6 +29,12 @@
  * level says `speak`, and keeping calls quiet until it leaves (`quiet`): it
  * cuts what was left of a call, the console still calls, and the panel
  * neither chimes nor speaks a call. Without the tones the chime stands in.
+ *
+ * A test from the Sound card (`waitcast:sound-test`, #321) plays one sound
+ * once: the voice's phrase with `config.test` as its ticket, the chime at
+ * the level the test names, or the red emergency tone; the content's test
+ * is the content player's. A blocked one shows the sound button, whose tap
+ * plays it.
  */
 ( function ( root ) {
 	'use strict';
@@ -39,6 +45,9 @@
 	var CHIME_TIMEOUT = 8 * 1000;
 	var RESUME_WAIT = 400;
 	var EMERGENCY_EVERY = 60 * 1000;
+	// The level whose tone the Sound card's test plays (#321): the loudest
+	// pattern a panel plays, which is what the room must hear.
+	var TEST_LEVEL = 'red';
 	// The chime's peak at full scale (#268), scaled by the chime volume
 	// (#283, #320); its two notes overlap for a moment, so each peaks a little
 	// under 1 and the sum never clips.
@@ -100,7 +109,7 @@
 	 *
 	 * @param {Object} env          The environment.
 	 * @param {Window} env.window   The window.
-	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`, `volume`.
+	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`, `volume`, `test`.
 	 * @param {Object} [env.tones]  The alert tones; `WaitCast.alertTones` when absent.
 	 * @param {Object} [env.loudness] The measurement; `WaitCast.loudness` when absent (#318).
 	 * @param {Function} [env.fetch]  The fetch for a chime file; the window's when absent.
@@ -122,6 +131,7 @@
 		var timers = [];
 		var urgent = null;
 		var hushed = false;
+		var waitingTest = null;
 		var alarm = null;
 		// The chime file, fetched and decoded once with its normalising gain
 		// (#318): a promise of `{ buffer, gain }`, or of null where it plays
@@ -493,6 +503,11 @@
 			}
 			var call = waiting;
 			waiting = null;
+			if ( waitingTest ) {
+				var pending = waitingTest;
+				waitingTest = null;
+				return test( pending );
+			}
 			if ( hushed || ( ! call && alarm ) ) {
 				return ring();
 			}
@@ -593,6 +608,41 @@
 			return notice.fresh ? ring() : Promise.resolve();
 		}
 
+		/**
+		 * Play a test from the Sound card (#321), once, cutting what was
+		 * left of a call; the content holds until `waitcast:speaking` says
+		 * false.
+		 *
+		 * @param {?Object} detail `{ what, chime }`, the chime a percent.
+		 * @return {Promise} Settles when it is done.
+		 */
+		function test( detail ) {
+			var what = detail ? detail.what : '';
+			var play;
+			if ( 'voice' === what ) {
+				play = function () {
+					return words( phrase( phrases, { code: config.test || 'A012', counter: '1' } ), 1 );
+				};
+			} else if ( 'chime' === what ) {
+				play = function () {
+					return chime( volume( Number( detail.chime ) / 100 ) );
+				};
+			} else if ( 'emergency' === what ) {
+				play = function () {
+					return tone( TEST_LEVEL );
+				};
+			} else {
+				return Promise.resolve();
+			}
+			cancel();
+			return speaking( play().then( function ( played ) {
+				if ( ! played ) {
+					blocked( null );
+					waitingTest = detail;
+				}
+			} ) );
+		}
+
 		function setOffline( shown ) {
 			offline = !! shown;
 			if ( offline ) {
@@ -620,6 +670,9 @@
 			doc.addEventListener( 'waitcast:emergency', function ( event ) {
 				emergency( event.detail );
 			} );
+			doc.addEventListener( 'waitcast:sound-test', function ( event ) {
+				test( event.detail );
+			} );
 			var el = button();
 			if ( el ) {
 				el.addEventListener( 'click', unlock );
@@ -631,6 +684,7 @@
 			announce: announce,
 			notice: notice,
 			emergency: emergency,
+			test: test,
 			unlock: unlock,
 			offline: setOffline,
 			state: function () {
@@ -652,6 +706,7 @@
 		CHIME_PEAK: CHIME_PEAK,
 		RESUME_WAIT: RESUME_WAIT,
 		EMERGENCY_EVERY: EMERGENCY_EVERY,
+		TEST_LEVEL: TEST_LEVEL,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {

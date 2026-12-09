@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 05:17+0000\n"
+"POT-Creation-Date: 2026-12-09 09:27+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -73,7 +73,7 @@ msgid "You do not have permission to manage content."
 msgstr "Você não tem permissão para gerenciar o conteúdo."
 
 #: src/admin/devices-page.php:103 src/admin/devices-page.php:132
-#: src/panel/diagnostics.php:135
+#: src/panel/diagnostics.php:135 src/panel/sound-test.php:61
 msgid "You do not have permission to manage devices."
 msgstr "Você não tem permissão para gerenciar aparelhos."
 
@@ -83,6 +83,7 @@ msgstr "A configuração do painel foi salva. O painel a aplica no próximo pedi
 
 #: src/admin/devices-page.php:163 src/admin/panel-settings.php:56
 #: src/admin/panel-settings.php:90 src/panel/diagnostics.php:126
+#: src/panel/sound-test.php:65
 msgid "This device is not an active panel."
 msgstr "Este aparelho não é um painel ativo."
 
@@ -281,7 +282,7 @@ msgstr "Alertas"
 msgid "Settings"
 msgstr "Configurações"
 
-#: src/admin/documentation.php:98 templates/admin/settings.php:410
+#: src/admin/documentation.php:98 templates/admin/settings.php:438
 msgid "Privacy"
 msgstr "Privacidade"
 
@@ -595,17 +596,17 @@ msgid "Devices"
 msgstr "Aparelhos"
 
 #: src/admin/menu.php:182 src/admin/tickets-page.php:151
-#: src/devices/page.php:370 templates/admin/location.php:55
+#: src/devices/page.php:372 templates/admin/location.php:55
 #: templates/admin/location.php:104 templates/console.php:164
 msgid "General"
 msgstr "Geral"
 
-#: src/admin/menu.php:189 templates/admin/settings.php:220
+#: src/admin/menu.php:189 templates/admin/settings.php:221
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
 #: src/admin/menu.php:196 templates/admin/content.php:734
-#: templates/admin/settings.php:267
+#: templates/admin/settings.php:268
 msgid "Panels"
 msgstr "Painéis"
 
@@ -864,77 +865,77 @@ msgstr "Operador removido (nº %d)"
 msgid "Deleted (#%d)"
 msgstr "Excluído (#%d)"
 
-#: src/admin/settings-page.php:100
+#: src/admin/settings-page.php:102
 msgid "Keep at least one pause reason. The previous list was kept."
 msgstr "Mantenha ao menos um motivo de pausa. A lista anterior foi mantida."
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:130
+#: src/admin/settings-page.php:132
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada com guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:136
+#: src/admin/settings-page.php:138
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada sem guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
-#: src/admin/settings-page.php:140
+#: src/admin/settings-page.php:142
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr "O sinal sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O sinal anterior foi mantido."
 
-#: src/admin/settings-page.php:185
+#: src/admin/settings-page.php:198
 msgid "Copied. Paste it into wp-config.php."
 msgstr "Copiado. Cole no wp-config.php."
 
-#: src/admin/settings-page.php:186
+#: src/admin/settings-page.php:199
 msgid "Select the line and copy it with Ctrl+C."
 msgstr "Selecione a linha e copie com Ctrl+C."
 
-#: src/admin/settings-page.php:231
+#: src/admin/settings-page.php:274
 msgid "You do not have permission to change these settings."
 msgstr "Você não tem permissão para alterar estas configurações."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:254
+#: src/admin/settings-page.php:298
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr "Os nomes são criptografados com a chave própria do plugin, %s."
 
-#: src/admin/settings-page.php:257
+#: src/admin/settings-page.php:301
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr "Os nomes são criptografados com o salt secure_auth do WordPress. Funciona, mas trocar os salts torna ilegíveis os nomes dos últimos 30 dias. Defina abaixo a chave própria do plugin."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:261
+#: src/admin/settings-page.php:305
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr "Uma chave anterior, %s, ainda é lida. Remova-a 30 dias após a troca, quando a última senha gravada com ela já tiver sido apagada."
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:266
+#: src/admin/settings-page.php:310
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr "%1$s está definida, mas é ignorada: uma chave precisa ter pelo menos %2$d caracteres."
 
-#: src/admin/settings-page.php:269
+#: src/admin/settings-page.php:313
 msgid "The plugin's own key is configured."
 msgstr "A chave própria do plugin está configurada."
 
-#: src/admin/settings-page.php:271
+#: src/admin/settings-page.php:315
 msgid "The key in wp-config.php is too short to be used."
 msgstr "A chave no wp-config.php é curta demais para ser usada."
 
-#: src/admin/settings-page.php:273
+#: src/admin/settings-page.php:317
 msgid "No own key is configured."
 msgstr "Nenhuma chave própria está configurada."
 
-#: src/admin/settings-page.php:277
+#: src/admin/settings-page.php:321
 msgid "Configured"
 msgstr "Configurada"
 
-#: src/admin/settings-page.php:277
+#: src/admin/settings-page.php:321
 msgid "Not configured"
 msgstr "Não configurada"
 
@@ -963,7 +964,7 @@ msgid "Absent"
 msgstr "Ausente"
 
 #: src/admin/tickets-page.php:151 src/console/shortcode.php:147
-#: src/devices/page.php:371 templates/console.php:165
+#: src/devices/page.php:373 templates/console.php:165
 msgid "Priority"
 msgstr "Prioritário"
 
@@ -1349,186 +1350,191 @@ msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor
 msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
+#: src/devices/page.php:328 templates/admin/settings.php:289
+msgctxt "the ticket of a test call"
+msgid "A012"
+msgstr "A012"
+
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:369
+#: src/devices/page.php:371
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:372
+#: src/devices/page.php:374
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:374 templates/follow.php:59
+#: src/devices/page.php:376 templates/follow.php:59
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:375 templates/follow.php:53
+#: src/devices/page.php:377 templates/follow.php:53
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:376 templates/follow.php:54
+#: src/devices/page.php:378 templates/follow.php:54
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:378 templates/follow.php:56
+#: src/devices/page.php:380 templates/follow.php:56
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:380
+#: src/devices/page.php:382
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:382
+#: src/devices/page.php:384
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:383 src/queue/ticket-service.php:90
+#: src/devices/page.php:385 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:384
+#: src/devices/page.php:386
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:385
+#: src/devices/page.php:387
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:386 src/issuer/booking.php:208
+#: src/devices/page.php:388 src/issuer/booking.php:208
 #: src/issuer/issuer.php:134
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:387
+#: src/devices/page.php:389
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:388 src/issuer/issuer.php:127 src/issuer/issuer.php:237
+#: src/devices/page.php:390 src/issuer/issuer.php:127 src/issuer/issuer.php:237
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:389
+#: src/devices/page.php:391
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:391
+#: src/devices/page.php:393
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
 
-#: src/devices/page.php:392
+#: src/devices/page.php:394
 msgid "Reading the booking…"
 msgstr "Lendo o agendamento…"
 
-#: src/devices/page.php:393
+#: src/devices/page.php:395
 msgid "The booking could not be read. Try again."
 msgstr "Não foi possível ler o agendamento. Tente de novo."
 
-#: src/devices/page.php:394
+#: src/devices/page.php:396
 msgid "Point the camera at the QR code on your booking."
 msgstr "Aponte a câmera para o QR code do seu agendamento."
 
-#: src/devices/page.php:395
+#: src/devices/page.php:397
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr "Não foi possível abrir a câmera. Aproxime o código do leitor."
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:397
+#: src/devices/page.php:399
 #, php-format
 msgid "Booking: %s"
 msgstr "Agendamento: %s"
 
-#: src/devices/page.php:398
+#: src/devices/page.php:400
 msgid "No booking can be made here now."
 msgstr "Nenhum agendamento pode ser feito aqui agora."
 
-#: src/devices/page.php:399
+#: src/devices/page.php:401
 msgid "1 place free"
 msgstr "1 vaga livre"
 
 #. translators: %d: free places, two or more.
-#: src/devices/page.php:401
+#: src/devices/page.php:403
 #, php-format
 msgid "%d places free"
 msgstr "%d vagas livres"
 
 #. translators: 1: start time, 2: end time.
-#: src/devices/page.php:403
+#: src/devices/page.php:405
 #, php-format
 msgid "%1$s to %2$s"
 msgstr "%1$s às %2$s"
 
-#: src/devices/page.php:404
+#: src/devices/page.php:406
 msgid "Loading…"
 msgstr "Carregando…"
 
-#: src/devices/page.php:405
+#: src/devices/page.php:407
 msgid "This list could not be loaded. Try again."
 msgstr "Não foi possível carregar esta lista. Tente de novo."
 
-#: src/devices/page.php:406
+#: src/devices/page.php:408
 msgid "No day has a free place now."
 msgstr "Nenhum dia tem vaga agora."
 
-#: src/devices/page.php:407
+#: src/devices/page.php:409
 msgid "No time has a free place on this day. Go back and choose another day."
 msgstr "Nenhum horário tem vaga neste dia. Volte e escolha outro dia."
 
-#: src/devices/page.php:408 src/issuer/booking.php:211
+#: src/devices/page.php:410 src/issuer/booking.php:211
 msgid "Type a valid e-mail address."
 msgstr "Digite um e-mail válido."
 
-#: src/devices/page.php:409
+#: src/devices/page.php:411
 msgid "Type the CPF (11 digits) or the RF (7 digits)."
 msgstr "Digite o CPF (11 dígitos) ou o RF (7 dígitos)."
 
-#: src/devices/page.php:410
+#: src/devices/page.php:412
 msgid "Tick the box to agree before booking."
 msgstr "Marque a caixa para concordar antes de agendar."
 
-#: src/devices/page.php:411
+#: src/devices/page.php:413
 msgid "Booking…"
 msgstr "Agendando…"
 
-#: src/devices/page.php:412 src/issuer/booking.php:141
+#: src/devices/page.php:414 src/issuer/booking.php:141
 msgid "Too many bookings from this issuer. Try again later."
 msgstr "Agendamentos demais neste emissor. Tente novamente mais tarde."
 
-#: src/devices/page.php:413
+#: src/devices/page.php:415
 msgid "The booking could not be made. Try again."
 msgstr "Não foi possível fazer o agendamento. Tente de novo."
 
-#: src/devices/page.php:414
+#: src/devices/page.php:416
 msgid "Booking confirmed"
 msgstr "Agendamento confirmado"
 
-#: src/devices/page.php:415
+#: src/devices/page.php:417
 msgid "Booking awaiting approval"
 msgstr "Agendamento aguardando aprovação"
 
-#: src/devices/page.php:416
+#: src/devices/page.php:418
 msgid "On the waiting list"
 msgstr "Na lista de espera"
 
-#: src/devices/page.php:417
+#: src/devices/page.php:419
 msgid "The booking was sent to your e-mail."
 msgstr "O agendamento foi enviado para o seu e-mail."
 
-#: src/devices/page.php:418
+#: src/devices/page.php:420
 msgid "You receive the answer by e-mail."
 msgstr "Você recebe a resposta por e-mail."
 
-#: src/devices/page.php:419
+#: src/devices/page.php:421
 msgid "You are told by e-mail if a place opens."
 msgstr "Você é avisado por e-mail se abrir uma vaga."
 
@@ -1669,18 +1675,18 @@ msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou deslig
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
-#: src/panel/board.php:236
+#: src/panel/board.php:238
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr "Prioritária"
 
-#: src/panel/board.php:237
+#: src/panel/board.php:239
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
 
 #: src/panel/config.php:170 src/rest/content-controller.php:453
-#: src/rest/content-controller.php:479 src/rest/panel-controller.php:86
+#: src/rest/content-controller.php:479 src/rest/panel-controller.php:87
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
@@ -1790,6 +1796,14 @@ msgstr "Uma mensagem fica de %1$d a %2$d minutos."
 #: src/panel/messages.php:205
 msgid "Choose at least one panel."
 msgstr "Escolha ao menos um painel."
+
+#: src/panel/sound-test.php:68
+msgid "This sound cannot be tested."
+msgstr "Este som não pode ser testado."
+
+#: src/panel/sound-test.php:71
+msgid "These volumes are outside what the Sound card allows."
+msgstr "Estes volumes estão fora do que o cartão Som permite."
 
 #. translators: spoken by the panel. {{ticket}} is the ticket code, {{counter}} the desk; keep both tokens as they are.
 #: src/panel/voice.php:42
@@ -2261,7 +2275,7 @@ msgstr "Usar de novo"
 msgid "Copied"
 msgstr "Copiado"
 
-#: templates/admin/console.php:36 templates/admin/settings.php:435
+#: templates/admin/console.php:36 templates/admin/settings.php:463
 msgid "Copy"
 msgstr "Copiar"
 
@@ -2737,7 +2751,7 @@ msgstr "Álbum"
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr "Salvos na Biblioteca de Mídia, então o arquivo mostra os dados corrigidos onde quer que seja usado. Cada painel escolhe quais deles mostra, em Aparelhos → Configurar."
 
-#: templates/admin/content.php:550 templates/admin/settings.php:291
+#: templates/admin/content.php:550 templates/admin/settings.php:292
 msgid "Sound"
 msgstr "Som"
 
@@ -2913,8 +2927,8 @@ msgstr "Sem fundo: a contagem fica sobre as cores do painel."
 msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
-#: templates/admin/content.php:702 templates/admin/settings.php:145
-#: templates/admin/settings.php:394
+#: templates/admin/content.php:702 templates/admin/settings.php:146
+#: templates/admin/settings.php:422
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
@@ -3534,12 +3548,12 @@ msgid "Booking calendar"
 msgstr "Calendário de agendamento"
 
 #: templates/admin/location/queues.php:124
-#: templates/admin/location/queues.php:158 templates/admin/settings.php:187
+#: templates/admin/location/queues.php:158 templates/admin/settings.php:188
 msgid "Wait target (minutes)"
 msgstr "Meta de espera (minutos)"
 
 #: templates/admin/location/queues.php:126
-#: templates/admin/location/queues.php:160 templates/admin/settings.php:68
+#: templates/admin/location/queues.php:160 templates/admin/settings.php:69
 msgid "On"
 msgstr "Ligado"
 
@@ -3583,7 +3597,7 @@ msgstr "Serviços"
 msgid "Closed days ahead"
 msgstr "Dias fechados à frente"
 
-#: templates/admin/locations.php:81 templates/admin/settings.php:67
+#: templates/admin/locations.php:81 templates/admin/settings.php:68
 msgid "Off"
 msgstr "Desligado"
 
@@ -3779,7 +3793,7 @@ msgstr "Sempre, abreviado"
 msgid "Never"
 msgstr "Nunca"
 
-#: templates/admin/panel.php:54 templates/admin/settings.php:104
+#: templates/admin/panel.php:54 templates/admin/settings.php:105
 msgid "The site's logo"
 msgstr "O logotipo do site"
 
@@ -4050,324 +4064,340 @@ msgstr "A espera vai da emissão à chamada; o atendimento, da chamada à finali
 msgid "Within target counts the tickets called within their service's wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them."
 msgstr "Dentro da meta conta as senhas chamadas dentro da meta de espera do seu serviço, sobre as emitidas, então uma senha nunca chamada conta contra. A taxa de ausência conta as senhas ausentes sobre as chamadas. As pausas não pertencem a nenhum serviço, então o filtro de serviço não as restringe."
 
-#: templates/admin/settings.php:69
+#: templates/admin/settings.php:70
 msgid "Auto"
 msgstr "Automático"
 
-#: templates/admin/settings.php:75
+#: templates/admin/settings.php:76
 msgid "Appearance"
 msgstr "Aparência"
 
-#: templates/admin/settings.php:78
+#: templates/admin/settings.php:79
 msgid "Dark Mode"
 msgstr "Modo Escuro"
 
-#: templates/admin/settings.php:91
+#: templates/admin/settings.php:92
 msgid "Controlled by Free Form Certificate: WaitCast follows its Dark Mode, in FFC Settings → General."
 msgstr "Controlado pelo Free Form Certificate: o WaitCast segue o Modo Escuro dele, em Configurações FFC → Geral."
 
-#: templates/admin/settings.php:92
+#: templates/admin/settings.php:93
 msgid "The WaitCast screens of the WordPress admin. Auto follows the device's preference."
 msgstr "As telas do WaitCast na administração do WordPress. Automático segue a preferência do aparelho."
 
-#: templates/admin/settings.php:105
+#: templates/admin/settings.php:106
 msgid "Custom"
 msgstr "Personalizado"
 
-#: templates/admin/settings.php:111 templates/admin/settings.php:143
+#: templates/admin/settings.php:112 templates/admin/settings.php:144
 msgid "Logo"
 msgstr "Logotipo"
 
-#: templates/admin/settings.php:114
+#: templates/admin/settings.php:115
 msgid "The logo panels and issuers show"
 msgstr "O logotipo que os painéis e emissores mostram"
 
-#: templates/admin/settings.php:123
+#: templates/admin/settings.php:124
 msgid "Switching keeps the custom image, so you can go back to it without choosing it again."
 msgstr "Trocar mantém a imagem personalizada, então dá para voltar a ela sem escolhê-la de novo."
 
-#: templates/admin/settings.php:130
+#: templates/admin/settings.php:131
 msgid "The site has no logo or icon: panels and issuers show none."
 msgstr "O site não tem logotipo nem ícone: painéis e emissores não mostram nenhum."
 
-#: templates/admin/settings.php:130
+#: templates/admin/settings.php:131
 msgid "The theme's logo, or else the site icon."
 msgstr "O logotipo do tema ou, na falta dele, o ícone do site."
 
-#: templates/admin/settings.php:137
+#: templates/admin/settings.php:138
 msgid "No image chosen yet: panels and issuers keep the site's logo."
 msgstr "Nenhuma imagem escolhida ainda: painéis e emissores mantêm o logotipo do site."
 
-#: templates/admin/settings.php:138 templates/admin/settings.php:387
+#: templates/admin/settings.php:139 templates/admin/settings.php:415
 msgid "An image from the Media Library"
 msgstr "Uma imagem da Biblioteca de Mídia"
 
-#: templates/admin/settings.php:143 templates/admin/settings.php:392
+#: templates/admin/settings.php:144 templates/admin/settings.php:420
 msgid "Use this image"
 msgstr "Usar esta imagem"
 
-#: templates/admin/settings.php:148
+#: templates/admin/settings.php:149
 msgid "A JPG, PNG or WebP. Panels and issuers read it when they load their page."
 msgstr "Um JPG, PNG ou WebP. Painéis e emissores o leem ao carregar sua página."
 
-#: templates/admin/settings.php:154
+#: templates/admin/settings.php:155
 msgid "Show this logo on a panel's loading screen"
 msgstr "Mostrar este logotipo na tela de carregamento do painel"
 
-#: templates/admin/settings.php:156
+#: templates/admin/settings.php:157
 msgid "Off, a panel shows WaitCast's mark while it loads."
 msgstr "Desligado, o painel mostra a marca do WaitCast enquanto carrega."
 
-#: templates/admin/settings.php:162
+#: templates/admin/settings.php:163
 msgid "Pause reasons"
 msgstr "Motivos de pausa"
 
-#: templates/admin/settings.php:165
+#: templates/admin/settings.php:166
 msgid "Reasons an operator picks on Pause"
 msgstr "Motivos que o operador escolhe em Pausar"
 
 #. translators: 1: how many reasons at most, 2: how many characters at most.
-#: templates/admin/settings.php:172
+#: templates/admin/settings.php:173
 #, php-format
 msgid "One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name."
 msgstr "Um por linha, na ordem em que o Controle os mostra; no máximo %1$d, de até %2$d caracteres cada. Cada pausa guarda o motivo como estava escrito, então renomear uma linha mantém as pausas anteriores com o nome antigo."
 
-#: templates/admin/settings.php:184
+#: templates/admin/settings.php:185
 msgid "Wait target"
 msgstr "Meta de espera"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:192
+#: templates/admin/settings.php:193
 #, php-format
 msgid "A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location's Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d."
 msgstr "Uma senha chamada até este tempo depois de emitida conta como dentro da meta nos relatórios. Um serviço pode ter a sua na aba Filas e serviços do seu local. Um dia é contado com a meta em vigor quando a rotina diária o fecha. De %1$d a %2$d."
 
-#: templates/admin/settings.php:200
+#: templates/admin/settings.php:201
 msgid "Satisfaction survey"
 msgstr "Pesquisa de satisfação"
 
-#: templates/admin/settings.php:206
+#: templates/admin/settings.php:207
 msgid "Ask for a score on the follow page once the service is finished"
 msgstr "Pedir uma nota na página de acompanhamento quando o atendimento terminar"
 
 #. translators: %d: days a comment is kept.
-#: templates/admin/settings.php:211
+#: templates/admin/settings.php:212
 #, php-format
 msgid "A score from 1 (very bad) to 5 (very good), with an optional comment, given once per ticket on the day it was issued. It carries no name; it is tied to the service, the desk and the operator who called the ticket. Comments are kept for %d days, scores for good."
 msgstr "Uma nota de 1 (muito ruim) a 5 (muito bom), com um comentário opcional, dada uma vez por senha, no dia em que foi emitida. Não leva nome; fica ligada ao serviço, ao guichê e ao operador que chamou a senha. Os comentários são guardados por %d dias; as notas, para sempre."
 
-#: templates/admin/settings.php:223
+#: templates/admin/settings.php:224
 msgid "Device health interval (seconds)"
 msgstr "Intervalo de saúde dos aparelhos (segundos)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:228
+#: templates/admin/settings.php:229
 #, php-format
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr "De quanto em quanto tempo o \"visto por último\" de um aparelho é gravado. Um aparelho conta como on-line enquanto foi visto dentro do dobro desse tempo. De %1$d a %2$d."
 
-#: templates/admin/settings.php:233
+#: templates/admin/settings.php:234
 msgid "Tickets per minute per issuer"
 msgstr "Senhas por minuto por emissor"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:238
+#: templates/admin/settings.php:239
 #, php-format
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr "O máximo de tentativas que um emissor pode fazer em um minuto; uma tentativa recusada também conta. De %1$d a %2$d."
 
-#: templates/admin/settings.php:243
+#: templates/admin/settings.php:244
 msgid "Bookings per hour per issuer"
 msgstr "Agendamentos por hora por emissor"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:248
+#: templates/admin/settings.php:249
 #, php-format
 msgid "The most booking attempts one issuer that books may make in an hour; a refused attempt counts too. The calendar keeps its own limit per person. From %1$d to %2$d."
 msgstr "O máximo de tentativas de agendamento que um emissor que agenda pode fazer em uma hora; uma tentativa recusada também conta. A agenda mantém seu próprio limite por pessoa. De %1$d a %2$d."
 
-#: templates/admin/settings.php:253
+#: templates/admin/settings.php:254
 msgid "Revoke a device not seen for (days)"
 msgstr "Revogar um aparelho sem contato há (dias)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:258
+#: templates/admin/settings.php:259
 #, php-format
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr "A rotina diária revoga um emissor ou painel que não se comunica com o site há esse número de dias, como se um gestor o tivesse revogado: um aparelho perdido ou furtado que foi desligado deixa de funcionar sem que ninguém precise lembrar. Pareá-lo de novo exige um novo código. Aumente o valor antes de um fechamento longo, como as férias escolares. De %1$d a %2$d."
 
-#: templates/admin/settings.php:273
+#: templates/admin/settings.php:274
 msgid "Show names on panels"
 msgstr "Mostrar nomes nos painéis"
 
-#: templates/admin/settings.php:275
+#: templates/admin/settings.php:276
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr "Os painéis mostram só a senha. Ligado, também mostram o primeiro nome e as iniciais dos sobrenomes (\"Maria S. O.\"). Cada painel pode definir outra coisa."
 
-#: templates/admin/settings.php:278
+#: templates/admin/settings.php:279
 msgid "Keep the weather for (minutes)"
 msgstr "Manter o clima por (minutos)"
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:283
+#: templates/admin/settings.php:284
 #, php-format
 msgid "Panels show the weather of their location's coordinates (Locations → General → Weather), and each panel can turn it off. The site keeps the forecast this long before asking Open-Meteo again, in the background; a forecast twice as old, and at least three hours old, is no longer shown. From %1$d to %2$d."
 msgstr "Os painéis mostram o clima das coordenadas do seu local (Locais → Geral → Clima), e cada painel pode desligá-lo. O site guarda a previsão por esse tempo antes de pedir de novo ao Open-Meteo, em segundo plano; uma previsão com o dobro dessa idade, e com pelo menos três horas, deixa de ser mostrada. De %1$d a %2$d."
 
 #. translators: %d: how many points the content stays below the chime.
-#: templates/admin/settings.php:296
+#: templates/admin/settings.php:297
 #, php-format
 msgid "For every panel. The voice is the reference: set the panel's TV or speaker by ear on the voice, then the chime and the content follow it, the content at least %d points below the chime. Emergency tones always play at 100%%. The content pauses during each call and resumes after it. A panel reads these when it loads its page."
 msgstr "Para todos os painéis. A voz é a referência: ajuste a TV ou a caixa de som do painel ouvindo a voz, e o sinal sonoro e o conteúdo seguem a partir dela, o conteúdo pelo menos %d pontos abaixo do sinal sonoro. Os alertas de emergência tocam sempre a 100%%. O conteúdo pausa a cada chamada e volta depois dela. Um painel lê estes valores ao carregar a página."
 
-#: templates/admin/settings.php:300
+#: templates/admin/settings.php:301
+msgid "Play the tests on"
+msgstr "Tocar os testes em"
+
+#: templates/admin/settings.php:303
+msgid "This computer"
+msgstr "Este computador"
+
+#: templates/admin/settings.php:312
+msgid "Each Test plays one sound at the level its row shows now, saved or not. On a panel it plays at the panel's next request, within seconds; stand by the TV or speaker and set the device by the voice first. The content is tested on a panel only, with ten seconds from the middle of a music track it has downloaded."
+msgstr "Cada Testar toca um som no nível que a linha mostra agora, salvo ou não. Num Painel, toca na próxima consulta do Painel, em segundos; fique perto da TV ou da caixa de som e ajuste o aparelho primeiro pela voz. O conteúdo só é testado num Painel, com dez segundos do meio de uma música que ele já baixou."
+
+#: templates/admin/settings.php:314
+msgid "Sent. The panel plays it at its next request; if it shows its sound button, tap the screen once."
+msgstr "Enviado. O Painel toca na próxima consulta; se mostrar o botão de som, toque na tela uma vez."
+
+#: templates/admin/settings.php:315
+msgid "The test could not be sent. Reload the page and try again."
+msgstr "Não foi possível enviar o teste. Recarregue a página e tente de novo."
+
+#: templates/admin/settings.php:316
+msgid "The content can only be tested on a panel."
+msgstr "O conteúdo só pode ser testado num Painel."
+
+#: templates/admin/settings.php:319
 msgid "Emergency tones"
 msgstr "Alertas de emergência"
 
-#: templates/admin/settings.php:302
+#: templates/admin/settings.php:323 templates/admin/settings.php:332
+#: templates/admin/settings.php:342 templates/admin/settings.php:357
+msgid "Test"
+msgstr "Testar"
+
+#: templates/admin/settings.php:325
 msgid "Fixed: an emergency is always the loudest sound of a panel."
 msgstr "Fixo: uma emergência é sempre o som mais alto do painel."
 
-#: templates/admin/settings.php:305 templates/device.php:151
+#: templates/admin/settings.php:328 templates/device.php:151
 msgid "Voice"
 msgstr "Voz"
 
-#: templates/admin/settings.php:307
+#: templates/admin/settings.php:334
 msgid "Fixed: the voice is the device's own and can only be lowered, so it plays at full volume and the panel's TV or speaker is set by it."
 msgstr "Fixo: a voz é a do próprio aparelho e só pode ser reduzida, então toca no volume máximo e a TV ou a caixa de som do painel é ajustada por ela."
 
-#: templates/admin/settings.php:310
+#: templates/admin/settings.php:337
 msgid "Chime volume"
 msgstr "Volume do sinal sonoro"
 
 #. translators: 1: lowest value, 2: highest value, both in percent.
-#: templates/admin/settings.php:316
+#: templates/admin/settings.php:347
 #, php-format
 msgid "From %1$d%% to %2$d%%."
 msgstr "De %1$d%% a %2$d%%."
 
-#: templates/admin/settings.php:321
+#: templates/admin/settings.php:352
 msgid "Content volume (music and videos with sound)"
 msgstr "Volume do conteúdo (música e vídeos com som)"
 
 #. translators: 1: lowest value in percent, 2: the highest value the chime volume allows now, in percent, 3: the points between the chime and the content.
-#: templates/admin/settings.php:327
+#: templates/admin/settings.php:362
 #, php-format
 msgid "From %1$d%% up to %2$s%% now: the chime volume minus %3$d."
 msgstr "De %1$d%% até %2$s%% agora: o volume do sinal sonoro menos %3$d."
 
 #. translators: 1: the content volume, in percent, 2: the points between the chime and the content.
-#: templates/admin/settings.php:337
+#: templates/admin/settings.php:372
 #, php-format
 msgid "The content was lowered to %1$s%% to stay %2$d points below the chime."
 msgstr "O conteúdo foi reduzido para %1$s%% para ficar %2$d pontos abaixo do sinal sonoro."
 
-#: templates/admin/settings.php:346
-msgctxt "the ticket of a test call"
-msgid "A012"
-msgstr "A012"
-
-#: templates/admin/settings.php:348
-msgid "Listen to a test call"
-msgstr "Ouvir uma chamada de teste"
-
-#: templates/admin/settings.php:350
-msgid "Plays the chime at the chime volume and the phrase at full volume, as typed here, on this computer. The voice needs Site PWA."
-msgstr "Toca o sinal sonoro no volume dele e a frase no volume máximo, como digitada aqui, neste computador. A voz precisa do Site PWA."
-
-#: templates/admin/settings.php:352
+#: templates/admin/settings.php:380
 msgid "Phrases and chime"
 msgstr "Frases e sinal sonoro"
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:356
+#: templates/admin/settings.php:384
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr "O que o painel fala ao chamar uma senha. %1$s é o código da senha e precisa ficar; %2$s é o guichê e %3$s o serviço. Deixe um campo vazio para usar o padrão. O painel lê isto ao carregar a página."
 
-#: templates/admin/settings.php:360
+#: templates/admin/settings.php:388
 msgid "A call with a desk"
 msgstr "Chamada com guichê"
 
-#: templates/admin/settings.php:364
+#: templates/admin/settings.php:392
 msgid "A call without a desk"
 msgstr "Chamada sem guichê"
 
-#: templates/admin/settings.php:368
+#: templates/admin/settings.php:396
 msgid "Chime (address of an audio file)"
 msgstr "Sinal sonoro (endereço de um arquivo de áudio)"
 
-#: templates/admin/settings.php:370
+#: templates/admin/settings.php:398
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr "Um MP3 ou OGG deste site, como um enviado à Biblioteca de Mídia. Vazio toca o sinal embutido."
 
-#: templates/admin/settings.php:380 templates/admin/settings.php:392
+#: templates/admin/settings.php:408 templates/admin/settings.php:420
 msgid "Default post image"
 msgstr "Imagem padrão dos posts"
 
-#: templates/admin/settings.php:382
+#: templates/admin/settings.php:410
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr "Um post sem imagem destacada mostra esta imagem no painel. Escolha uma na Biblioteca de Mídia ou mantenha a imagem do plugin."
 
-#: templates/admin/settings.php:386
+#: templates/admin/settings.php:414
 msgid "The built-in image"
 msgstr "A imagem do plugin"
 
-#: templates/admin/settings.php:398
+#: templates/admin/settings.php:426
 msgid "Use the built-in image"
 msgstr "Usar a imagem do plugin"
 
-#: templates/admin/settings.php:401
+#: templates/admin/settings.php:429
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr "Um JPG, PNG ou WebP. A mudança chega aos painéis quando você salva."
 
-#: templates/admin/settings.php:415
+#: templates/admin/settings.php:443
 msgid "Encryption key"
 msgstr "Chave de criptografia"
 
-#: templates/admin/settings.php:428
+#: templates/admin/settings.php:456
 msgid "A new key"
 msgstr "Uma nova chave"
 
-#: templates/admin/settings.php:429
+#: templates/admin/settings.php:457
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr "Esta linha é gerada no seu navegador e nunca é enviada ao site. Copie-a para o wp-config.php, acima da linha que diz \"That's all, stop editing!\" (ou \"Isto é tudo, pode parar de editar!\")."
 
-#: templates/admin/settings.php:430
+#: templates/admin/settings.php:458
 msgid "A line to paste into wp-config.php"
 msgstr "Uma linha para colar no wp-config.php"
 
-#: templates/admin/settings.php:439
+#: templates/admin/settings.php:467
 msgid "Generate another"
 msgstr "Gerar outra"
 
-#: templates/admin/settings.php:444
+#: templates/admin/settings.php:472
 msgid "Rotating the key"
 msgstr "Trocar a chave"
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:449
+#: templates/admin/settings.php:477
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr "No wp-config.php, renomeie %1$s para %2$s, mantendo o valor."
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:455
+#: templates/admin/settings.php:483
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr "Adicione uma nova %s com a linha acima."
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:461
+#: templates/admin/settings.php:489
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr "Depois de 30 dias, quando a última senha gravada com a chave antiga tiver sido apagada, remova %s."
 
-#: templates/admin/settings.php:465
+#: templates/admin/settings.php:493
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes são lidos com a chave atual, depois com a anterior, depois com o salt. Passar do salt para uma chave própria exige só o passo 2. Guarde a chave em lugar seguro: sem ela, os nomes dos últimos 30 dias não podem ser lidos."
 
-#: templates/admin/settings.php:475
+#: templates/admin/settings.php:503
 msgid "Save settings"
 msgstr "Salvar configurações"
 
@@ -5223,24 +5253,28 @@ msgid "Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by
 msgstr "Manter o clima por (minutos), na mesma aba, de 10 a 180 e 30 por padrão: por quanto tempo o site guarda a previsão de um local antes de pedir de novo ao Open-Meteo, em segundo plano, para que o painel nunca espere por ela. Uma previsão com o dobro dessa idade, e com pelo menos três horas, deixa de ser mostrada."
 
 #: templates/docs/settings.php:36
-msgid "Panels, Sound: the volumes of every panel, in a fixed order. The voice is the reference: it is the device's own and can only be lowered, so it always plays at 100%, and the panel's TV or speaker is set by ear on it. Emergency tones always play at 100% too. Chime volume goes from 50% to 100%, 90% by default. Content volume (music and videos with sound) goes from 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so. Listen to a test call plays the chime at its volume and the phrase at 100%, as typed, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change."
-msgstr "Painéis, Som: os volumes de todos os painéis, numa ordem fixa. A voz é a referência: ela é a do próprio aparelho e só pode ser reduzida, então toca sempre a 100%, e a TV ou a caixa de som do painel é ajustada ouvindo-a. Os alertas de emergência também tocam sempre a 100%. O volume do sinal sonoro vai de 50% a 100%, 90% por padrão. O volume do conteúdo (músicas e vídeos com som) vai de 30% a 80%, 70% por padrão, e nunca fica acima do volume do sinal sonoro menos 20 pontos: baixar o sinal sonoro baixa o conteúdo junto, e a tela avisa. Ouvir uma chamada de teste toca o sinal sonoro no volume dele e a frase a 100%, como digitada, neste computador; a voz precisa do Site PWA. Um painel lê os volumes ao carregar, então recarregue-o depois de uma mudança."
+msgid "Panels, Sound: the volumes of every panel, in a fixed order. The voice is the reference: it is the device's own and can only be lowered, so it always plays at 100%, and the panel's TV or speaker is set by ear on it. Emergency tones always play at 100% too. Chime volume goes from 50% to 100%, 90% by default. Content volume (music and videos with sound) goes from 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so. A panel reads the volumes when it loads, so reload it after a change."
+msgstr "Painéis, Som: os volumes de todos os Painéis, em ordem fixa. A voz é a referência: é do próprio aparelho e só pode ser abaixada, então toca sempre a 100%, e a TV ou a caixa de som do Painel é ajustada de ouvido por ela. Os tons de emergência também tocam sempre a 100%. O volume do sinal sonoro vai de 50% a 100%, 90% por padrão. O volume do conteúdo (músicas e vídeos com som) vai de 30% a 80%, 70% por padrão, e nunca passa do volume do sinal sonoro menos 20 pontos: abaixar o sinal sonoro abaixa o conteúdo junto, e a tela avisa. O Painel lê os volumes ao carregar, então recarregue-o depois de uma mudança."
+
+#: templates/docs/settings.php:37
+msgid "Panels, Sound, Test: each row has a Test button that plays its sound once at the level the row shows now, saved or not: the red emergency tone, the test phrase, the chime, or ten seconds from the middle of a music track. Play the tests on chooses where: this computer, or an active panel, which plays the test at its next request, within two minutes; set the TV or speaker by the voice first, then the chime and the content by their sliders. The content is tested on a panel only, from a track it has downloaded, at its measured gain; a panel with no music plays a reference tone. A panel that may not play sound without a tap shows its sound button, and one tap plays the test. Only whoever manages devices sees the panels; the voice needs Site PWA."
+msgstr "Painéis, Som, Testar: cada linha tem um botão Testar que toca seu som uma vez no nível que a linha mostra agora, salvo ou não: o tom de emergência vermelho, a frase de teste, o sinal sonoro ou dez segundos do meio de uma música. Tocar os testes em escolhe onde: este computador ou um Painel ativo, que toca o teste na próxima consulta, em até dois minutos; ajuste a TV ou a caixa de som primeiro pela voz, depois o sinal sonoro e o conteúdo pelos controles deslizantes. O conteúdo só é testado num Painel, com uma música que ele já baixou, no ganho medido; um Painel sem música toca um tom de referência. Um Painel que não pode tocar som sem um toque mostra o botão de som, e um toque toca o teste. Só quem gerencia aparelhos vê os Painéis; a voz precisa do Site PWA."
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/docs/settings.php:41
+#: templates/docs/settings.php:42
 #, php-format
 msgid "Panels, Sound, Phrases and chime: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
 msgstr "Painéis, Som, Frases e sinal sonoro: a frase que um painel fala numa chamada com guichê e numa sem, em que %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O sinal sonoro é um arquivo de áudio deste site; vazio toca o sinal padrão. O painel lê os dois ao carregar, então recarregue-o depois de uma mudança."
 
-#: templates/docs/settings.php:48
+#: templates/docs/settings.php:49
 msgid "A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad. The voice is the device's own and cannot be measured: it follows the call volume over the volume of the device's voice."
 msgstr "Um arquivo de sinal sonoro é levado à mesma intensidade das músicas e dos vídeos antes de o volume da chamada ser aplicado, então um arquivo gravado alto ou baixo toca no mesmo nível, também num iPhone ou iPad. A voz é a do próprio aparelho e não pode ser medida: ela segue o volume da chamada sobre o volume da voz do aparelho."
 
-#: templates/docs/settings.php:49
+#: templates/docs/settings.php:50
 msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
 msgstr "Painéis, Imagem padrão dos posts: a imagem que um post sem imagem destacada mostra no painel. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia, e Usar a imagem do plugin volta à imagem do próprio plugin; a mudança chega aos painéis quando você salva. Uma imagem excluída da Biblioteca de Mídia é substituída pela do plugin."
 
-#: templates/docs/settings.php:50
+#: templates/docs/settings.php:51
 msgid "Encryption key, under Privacy at the end of General: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr "Chave de criptografia, em Privacidade, no fim de Geral: se a chave própria do plugin está configurada, o que o selo ao lado do título diz (Configurada ou Não configurada), de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
 
@@ -5613,6 +5647,24 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "The panel plays the test call at its next request. If it shows its sound button, tap the screen once."
+#~ msgstr "O painel toca a chamada de teste na próxima solicitação. Se ele mostrar o botão de som, toque na tela uma vez."
+
+#~ msgid "Test sound"
+#~ msgstr "Testar som"
+
+#~ msgid "Listen to a test call"
+#~ msgstr "Ouvir uma chamada de teste"
+
+#~ msgid "Plays the chime at the chime volume and the phrase at full volume, as typed here, on this computer. The voice needs Site PWA."
+#~ msgstr "Toca o sinal sonoro no volume dele e a frase no volume máximo, como digitada aqui, neste computador. A voz precisa do Site PWA."
+
+#~ msgid "Test sound, on an active panel's row, plays a test call on that panel at its next request: the chime at its volume and the phrase at full scale, as Settings → Panels → Sound sets them, once. Use it beside the TV or speaker: set the device's volume by the voice, then the chime and the content by their sliders. A panel that may not play sound without a tap shows its sound button, and one tap plays the test. A test that the panel does not pick up within two minutes is dropped. Only whoever manages devices can send it."
+#~ msgstr "Testar som, na linha de um painel ativo, toca uma chamada de teste nesse painel na próxima solicitação dele: o sinal sonoro no volume dele e a frase no volume máximo, como definidos em Configurações → Painéis → Som, uma vez. Use ao lado da TV ou da caixa de som: ajuste o volume do aparelho pela voz e depois o sinal sonoro e o conteúdo pelos controles deslizantes. Um painel que não pode tocar som sem um toque mostra o botão de som, e um toque toca o teste. Um teste que o painel não recebe em dois minutos é descartado. Só quem gerencia aparelhos pode enviá-lo."
+
+#~ msgid "Panels, Sound: the volumes of every panel, in a fixed order. The voice is the reference: it is the device's own and can only be lowered, so it always plays at 100%, and the panel's TV or speaker is set by ear on it. Emergency tones always play at 100% too. Chime volume goes from 50% to 100%, 90% by default. Content volume (music and videos with sound) goes from 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so. Listen to a test call plays the chime at its volume and the phrase at 100%, as typed, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change."
+#~ msgstr "Painéis, Som: os volumes de todos os painéis, numa ordem fixa. A voz é a referência: ela é a do próprio aparelho e só pode ser reduzida, então toca sempre a 100%, e a TV ou a caixa de som do painel é ajustada ouvindo-a. Os alertas de emergência também tocam sempre a 100%. O volume do sinal sonoro vai de 50% a 100%, 90% por padrão. O volume do conteúdo (músicas e vídeos com som) vai de 30% a 80%, 70% por padrão, e nunca fica acima do volume do sinal sonoro menos 20 pontos: baixar o sinal sonoro baixa o conteúdo junto, e a tela avisa. Ouvir uma chamada de teste toca o sinal sonoro no volume dele e a frase a 100%, como digitada, neste computador; a voz precisa do Site PWA. Um painel lê os volumes ao carregar, então recarregue-o depois de uma mudança."
 
 #, php-format
 #~ msgid "For every panel. Emergency tones always play at 100%%; a call plays below them, and the content at least %d points below the call. The content pauses during each call and resumes after it. A panel reads these when it loads its page."

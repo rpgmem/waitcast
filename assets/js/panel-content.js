@@ -118,6 +118,14 @@
 	// so a call and an emergency tone are heard over it (#268, #283, #320). This is
 	// the setting's default, for a page that names none.
 	var CONTENT_VOLUME = 0.7;
+	// The Sound card's content test (#321): ten seconds from the middle of
+	// a music track, or a reference tone at the loudness the tracks are
+	// brought to (loudness.js GAIN_TARGET, -18 dBFS) where there is none.
+	var SAMPLE_SECONDS = 10;
+	var SAMPLE_WAIT = 5000;
+	var REFERENCE_HZ = 440;
+	var REFERENCE_PEAK = Math.pow( 10, -18 / 20 ) * Math.SQRT2;
+	var REFERENCE_SECONDS = 3;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 	// Loudness normalisation (#284): one gain per file, measured once when
@@ -512,6 +520,8 @@
 		var fitted = '';
 		var etag = '';
 		var cached = {};
+		// The element the content test plays through (#321), made once.
+		var sampler = null;
 		// Whether a sync has listed the cache since the page loaded (#316):
 		// until then `cached` is empty because nothing was read, not because
 		// nothing is stored.
@@ -2539,6 +2549,113 @@
 		}
 
 		/**
+		 * Play the Sound card's content test (#321): the music and any video
+		 * hold, then SAMPLE_SECONDS from the middle of the first track that
+		 * can play (cached, or any where there is no cache) at `level`,
+		 * through the same gain as the music; with no track, a reference
+		 * tone. A track the browser refuses shows the sound button.
+		 *
+		 * @param {number} level The content volume to test, 0–1.
+		 * @return {Promise} Settles when the test is done.
+		 */
+		function sample( level ) {
+			var at = contentVolume( level );
+			hold();
+			// The test, not MUSIC_HOLD, decides when the music goes on.
+			clear( 'hold' );
+			var entry = ( ( manifest && manifest.music ) || [] ).filter( function ( item ) {
+				return ! caches || Object.prototype.hasOwnProperty.call( cached, keyOf( item ) );
+			} )[ 0 ];
+			var played = entry ? source( entry ).then( function ( url ) {
+				return url ? excerpt( url, at ) : reference( at );
+			} ) : reference( at );
+			return played.then( function () {
+				release();
+			} );
+		}
+
+		/**
+		 * Play SAMPLE_SECONDS of a track from its middle.
+		 *
+		 * @param {string} url   The track's address.
+		 * @param {number} level The level.
+		 * @return {Promise} Settles when it stops.
+		 */
+		function excerpt( url, level ) {
+			if ( ! sampler ) {
+				sampler = new win.Audio();
+				sampler.preload = 'auto';
+			}
+			var el = sampler;
+			return new Promise( function ( resolve ) {
+				var timer = null;
+				var done = false;
+				function end() {
+					if ( done ) {
+						return;
+					}
+					done = true;
+					win.clearTimeout( timer );
+					el.pause();
+					revoke( url );
+					resolve();
+				}
+				function start() {
+					var length = Number( el.duration );
+					if ( isFinite( length ) && length > SAMPLE_SECONDS ) {
+						el.currentTime = ( length - SAMPLE_SECONDS ) / 2;
+					}
+					win.clearTimeout( timer );
+					timer = win.setTimeout( end, SAMPLE_SECONDS * 1000 );
+					var playing = el.play();
+					if ( playing && 'function' === typeof playing.catch ) {
+						playing.catch( function () {
+							soundButton( true );
+							end();
+						} );
+					}
+				}
+				el.onloadedmetadata = start;
+				el.onerror = end;
+				timer = win.setTimeout( end, SAMPLE_WAIT );
+				el.src = url;
+				amplify( el, url );
+				setLevel( el, level );
+			} );
+		}
+
+		/**
+		 * The reference tone, for a panel with no track to sample.
+		 *
+		 * @param {number} level The level.
+		 * @return {Promise} Settles when it ends.
+		 */
+		function reference( level ) {
+			var context = audioContext();
+			if ( ! context ) {
+				return Promise.resolve();
+			}
+			if ( 'running' !== context.state && 'function' === typeof context.resume ) {
+				context.resume().catch( function () {} );
+			}
+			try {
+				var oscillator = context.createOscillator();
+				var node = context.createGain();
+				oscillator.frequency.value = REFERENCE_HZ;
+				node.gain.value = REFERENCE_PEAK * level;
+				oscillator.connect( node );
+				node.connect( context.destination );
+				oscillator.start();
+				oscillator.stop( context.currentTime + REFERENCE_SECONDS );
+			} catch {
+				return Promise.resolve();
+			}
+			return new Promise( function ( resolve ) {
+				win.setTimeout( resolve, REFERENCE_SECONDS * 1000 );
+			} );
+		}
+
+		/**
 		 * Pause everything for a panel message, or go on after it.
 		 *
 		 * @param {boolean} on Whether a message shows.
@@ -2723,6 +2840,7 @@
 			},
 			hold: hold,
 			release: release,
+			sample: sample,
 			quiet: setQuiet,
 			state: function () {
 				return {
@@ -2773,6 +2891,10 @@
 		PREPARE_AHEAD: PREPARE_AHEAD,
 		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
 		CONTENT_VOLUME: CONTENT_VOLUME,
+		SAMPLE_SECONDS: SAMPLE_SECONDS,
+		SAMPLE_WAIT: SAMPLE_WAIT,
+		REFERENCE_SECONDS: REFERENCE_SECONDS,
+		REFERENCE_PEAK: REFERENCE_PEAK,
 		contentVolume: contentVolume,
 		GAIN_HEADER: GAIN_HEADER,
 		CACHE_NAME: CACHE_NAME,
@@ -2832,6 +2954,19 @@
 	} );
 	doc.addEventListener( 'waitcast:call', function () {
 		if ( content ) {
+			content.hold();
+		}
+	} );
+	// A test from the Sound card (#321): the content's own plays here; the
+	// others hold the content until the voice ends, as a call does.
+	doc.addEventListener( 'waitcast:sound-test', function ( event ) {
+		var detail = event.detail || {};
+		if ( ! content ) {
+			return;
+		}
+		if ( 'content' === detail.what ) {
+			content.sample( Number( detail.content ) / 100 );
+		} else {
 			content.hold();
 		}
 	} );
