@@ -92,17 +92,30 @@ final class OverviewPage {
 	 * The live cards as the screen prints them, for a refresh.
 	 *
 	 * @param int $now Unix UTC timestamp.
-	 * @return array{today: string, attention: string}
+	 * @return array{setup: string, today: string, attention: string}
 	 */
 	public static function partials( int $now ): array {
 		$locations = self::locations( $now );
 		PrivateMedia::refresh( $now );
-		$attention = self::attention( $locations );
-		$steps     = count( array_filter( array_column( Documentation::steps(), 'done' ), static fn( bool $done ): bool => ! $done ) );
 		return array(
+			'setup'     => self::setupHtml( Documentation::steps() ),
 			'today'     => self::today( $locations, $now ),
-			'attention' => self::attentionHtml( $attention, $steps ),
+			'attention' => self::attentionHtml( self::attention( $locations ) ),
 		);
+	}
+
+	/**
+	 * The Getting started card (#288): the steps of
+	 * {@see Documentation::steps()}, read now, while any is left; an empty
+	 * string once every step is done.
+	 *
+	 * @param array<string, array{title: string, help: string, done: bool, screen: string}> $steps The steps.
+	 */
+	public static function setupHtml( array $steps ): string {
+		$left = count( array_filter( $steps, static fn( array $step ): bool => ! $step['done'] ) );
+		ob_start();
+		require Plugin::dir() . 'templates/admin/overview/setup.php';
+		return (string) ob_get_clean();
 	}
 
 	/**
@@ -122,11 +135,9 @@ final class OverviewPage {
 	 * The Needs a look card's content.
 	 *
 	 * @param array<int, array<string, string>> $attention From {@see self::attention()}.
-	 * @param int                               $steps     Setup steps left.
 	 * @phpstan-param list<Attention> $attention
 	 */
-	public static function attentionHtml( array $attention, int $steps ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- both are read by the partial it requires.
-		$docs = Documentation::link( Menu::DOCS );
+	public static function attentionHtml( array $attention ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- read by the partial it requires.
 		ob_start();
 		require Plugin::dir() . 'templates/admin/overview/attention.php';
 		return (string) ob_get_clean();

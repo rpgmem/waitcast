@@ -1,5 +1,6 @@
 /**
- * WaitCast → Overview (#213): refresh the Today and Needs a look cards.
+ * WaitCast → Overview (#213): refresh the Getting started (#288), Today and
+ * Needs a look cards.
  *
  * Every `data-waitcast-live-seconds` while the tab is visible, and at once on
  * a return to it when a refresh is due, the screen asks
@@ -50,6 +51,7 @@
 					return false;
 				}
 				return response.json().then( function ( data ) {
+					place( 'setup', data && data.setup );
 					place( 'today', data && data.today );
 					place( 'attention', data && data.attention );
 					return true;
