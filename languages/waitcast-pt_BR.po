@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 11:20+0000\n"
+"POT-Creation-Date: 2026-12-09 11:34+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1307,8 +1307,8 @@ msgid "Invalid post ID."
 msgstr "ID de post inválido."
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
-#: src/model/desks.php:202 src/rest/content-controller.php:423
-#: src/rest/content-controller.php:664
+#: src/model/desks.php:202 src/rest/alerts-controller.php:302
+#: src/rest/content-controller.php:423 src/rest/content-controller.php:664
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -5076,8 +5076,8 @@ msgid "A ticket that came from a booking belongs to an account. With Site PWA an
 msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma senha sem agendamento não recebe aviso."
 
 #: templates/docs/integrations.php:16
-msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, and watch the devices. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
-msgstr "Outro sistema pode gerenciar o que os painéis mostram: incluir e excluir conteúdo, definir o seu agendamento e os seus painéis, ler e alterar a configuração de cada painel e acompanhar os aparelhos. Tudo continua acontecendo no WaitCast e fica guardado aqui; o outro sistema só lê e envia comandos, e todas as regras destas telas valem para ele também."
+msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, watch the devices, and send messages to the panels, or emergency notices with the role made for them. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
+msgstr "Outro sistema pode gerenciar o que os painéis mostram: incluir e excluir conteúdo, definir o seu agendamento e os seus painéis, ler e alterar a configuração de cada painel, acompanhar os aparelhos e enviar mensagens aos painéis, ou avisos de emergência com o papel feito para isso. Tudo continua acontecendo no WaitCast e fica guardado aqui; o outro sistema só lê e envia comandos, e todas as regras destas telas valem para ele também."
 
 #: templates/docs/integrations.php:17
 msgid "To give a service access:"
@@ -5100,10 +5100,14 @@ msgid "When the service is retired, or the password may have leaked, revoke that
 msgstr "Quando o serviço for desativado, ou a senha puder ter vazado, revogue essa senha no mesmo perfil. O serviço perde o acesso na hora, e nada mais muda."
 
 #: templates/docs/integrations.php:24
+msgid "What a service sends shows under On the air now in Alerts, like any other message or notice, and can be ended there too."
+msgstr "O que um serviço envia aparece em No ar agora, em Alertas, como qualquer outra mensagem ou aviso, e também pode ser encerrado ali."
+
+#: templates/docs/integrations.php:25
 msgid "Application Passwords work only on a site served over HTTPS. The profile shows when each password was last used."
 msgstr "Senhas de aplicativo só funcionam em um site servido por HTTPS. O perfil mostra quando cada senha foi usada pela última vez."
 
-#: templates/docs/integrations.php:25
+#: templates/docs/integrations.php:26
 msgid "The routes a service may rely on, with what each takes and answers, are documented in docs/api.md, in the plugin's repository. Any other route serves WaitCast's own screens and devices and may change."
 msgstr "As rotas em que um serviço pode confiar, com o que cada uma recebe e responde, estão documentadas em docs/api.md, no repositório do plugin. Qualquer outra rota atende às telas e aos aparelhos do próprio WaitCast e pode mudar."
 
@@ -5684,6 +5688,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, and watch the devices. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
+#~ msgstr "Outro sistema pode gerenciar o que os painéis mostram: incluir e excluir conteúdo, definir o seu agendamento e os seus painéis, ler e alterar a configuração de cada painel e acompanhar os aparelhos. Tudo continua acontecendo no WaitCast e fica guardado aqui; o outro sistema só lê e envia comandos, e todas as regras destas telas valem para ele também."
 
 #~ msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
 #~ msgstr "As rotas REST ficam em waitcast/v1. Um aparelho se autentica com o seu token; o controle e a tela de conteúdo, com o login do WordPress e o nonce REST."

@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A panel starts behind a loading screen** (#307). WaitCast's mark, or the site's logo by a setting, covers the layout for at least 2.5 s and until the first board; it says Connecting from 5 s, and at 20 s, or at once without a network, shows today's last board and retries at 10–160 s.
 - **Each sound of the Sound card has a Test button** (#321). It plays the red tone, the voice, the chime or ten seconds from the middle of a music track at the level the row shows, on this computer or, for a manager of devices, on a chosen panel at its next request.
 - **External services manage content and panels with an Application Password** (#326). Two roles, WaitCast - Integration and Integration - Emergencies, hold only what the stable routes of docs/api.md need; a panel's configuration and the locations can now be read, and a test holds the contract.
+- **External services send messages and emergency notices** (#326). `waitcast/v1/messages` and `waitcast/v1/emergencies` list, send and end them through the same rules as Alerts, each under its own capability; an upload through `wp/v2/media` may ask to be panels-only from the start.
 
 ### Changed
 

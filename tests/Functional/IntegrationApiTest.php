@@ -9,6 +9,8 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Panel\Emergency;
+use WaitCast\Panel\Messages;
 use WP_Application_Passwords;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -21,6 +23,7 @@ use WP_UnitTestCase;
  * without the capability, or no account, is refused.
  *
  * @covers \WaitCast\Access\Roles
+ * @covers \WaitCast\Rest\AlertsController
  * @covers \WaitCast\Rest\LocationsController
  * @covers \WaitCast\Rest\PanelController
  */
@@ -44,6 +47,21 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 		'POST /waitcast/v1/devices/{id}/panel',
 		'POST /waitcast/v1/devices/{id}/revoke',
 		'POST /waitcast/v1/devices/{id}/sound-test',
+		'GET /waitcast/v1/messages',
+		'POST /waitcast/v1/messages',
+		'DELETE /waitcast/v1/messages/{id}',
+		'GET /waitcast/v1/emergencies',
+		'POST /waitcast/v1/emergencies',
+		'DELETE /waitcast/v1/emergencies/{id}',
+	);
+
+	/**
+	 * The stable routes only WaitCast - Integration - Emergencies reaches.
+	 */
+	private const EMERGENCY_ONLY = array(
+		'GET /waitcast/v1/emergencies',
+		'POST /waitcast/v1/emergencies',
+		'DELETE /waitcast/v1/emergencies/{id}',
 	);
 
 	private int $location;
@@ -119,17 +137,20 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 	private function call( string $route ): WP_REST_Response {
 		[ $method, $path ] = explode( ' ', $route, 2 );
 		$params            = array( 'location_id' => $this->location );
-		$id                = 0;
-		if ( str_contains( $path, '/content/media/' ) ) {
-			$id = self::factory()->attachment->create_upload_object( dirname( __DIR__ ) . '/fixtures/media/h264.mp4' );
+		$id                = '0';
+		if ( str_contains( $path, '/messages/{id}' ) || str_contains( $path, '/emergencies/{id}' ) ) {
+			$id = $this->alert( str_contains( $path, '/messages/' ) );
+		} elseif ( str_contains( $path, '/content/media/' ) ) {
+			$attachment = self::factory()->attachment->create_upload_object( dirname( __DIR__ ) . '/fixtures/media/h264.mp4' );
 			wp_update_post(
 				array(
-					'ID'          => $id,
+					'ID'          => $attachment,
 					'post_author' => get_current_user_id(),
 				)
 			);
+			$id = (string) $attachment;
 		} elseif ( str_contains( $path, '/content/{id}' ) ) {
-			$id = (int) ContentItems::insert(
+			$id = (string) ContentItems::insert(
 				array(
 					'location_id' => $this->location,
 					'kind'        => ContentItems::KIND_PAGE,
@@ -137,7 +158,7 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 				)
 			);
 		} elseif ( str_contains( $path, '{id}' ) ) {
-			$id = $this->panel();
+			$id = (string) $this->panel();
 		}
 		$params += match ( $route ) {
 			'POST /waitcast/v1/content'                  => array(
@@ -155,13 +176,46 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 				'chime'   => 90,
 				'content' => 70,
 			),
+			'POST /waitcast/v1/messages'                 => array(
+				'panels'  => array( $this->panel() ),
+				'title'   => 'Short break',
+				'minutes' => 5,
+			),
+			'POST /waitcast/v1/emergencies'              => array(
+				'locations' => array( $this->location ),
+				'level'     => 'yellow',
+				'title'     => 'Drill',
+				'minutes'   => 5,
+			),
 			default                                      => array(),
 		};
-		$request = new WP_REST_Request( $method, str_replace( '{id}', (string) $id, $path ) );
+		$request = new WP_REST_Request( $method, str_replace( '{id}', $id, $path ) );
 		foreach ( $params as $key => $value ) {
 			$request->set_param( $key, $value );
 		}
 		return rest_get_server()->dispatch( $request );
+	}
+
+	/**
+	 * A message or a notice showing now, sent by an administrator so the
+	 * account under test needs no capability for it to exist; its id.
+	 *
+	 * @param bool $message A message, or else an emergency notice.
+	 */
+	private function alert( bool $message ): string {
+		$caller = get_current_user_id();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		if ( $message ) {
+			$panel = $this->panel();
+			Messages::send( array( $panel ), 'Short break', '', 5, 'test', time() );
+			$id = Messages::live( time() )[ $panel ]['id'];
+		} else {
+			$notice = Emergency::sendTo( false, array( $this->location ), array(), 'yellow', 'Drill', '', 5, time() );
+			self::assertIsArray( $notice );
+			$id = $notice['id'];
+		}
+		wp_set_current_user( $caller );
+		return $id;
 	}
 
 	public function test_docs_api_lists_exactly_the_stable_routes_and_each_is_registered(): void {
@@ -177,8 +231,9 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 		$routes = rest_get_server()->get_routes();
 		foreach ( self::STABLE as $route ) {
 			[ $method, $path ] = explode( ' ', $route, 2 );
-			$pattern           = str_replace( '{id}', '(?P<id>\d+)', $path );
-			self::assertArrayHasKey( $pattern, $routes, "{$path} is registered." );
+			$found             = array_values( array_filter( array_keys( $routes ), static fn( string $key ): bool => preg_replace( '/\(\?P<id>[^)]*\)/', '{id}', $key ) === $path ) );
+			self::assertCount( 1, $found, "{$path} is registered." );
+			$pattern = $found[0];
 			$methods = array();
 			foreach ( $routes[ $pattern ] as $handler ) {
 				$methods += $handler['methods'];
@@ -213,11 +268,23 @@ final class IntegrationApiTest extends WP_UnitTestCase {
 		self::assertTrue( user_can( self::factory()->user->create( array( 'role' => Roles::INTEGRATION_EMERGENCY ) ), Roles::SEND_EMERGENCY ) );
 	}
 
-	public function test_an_application_password_of_the_integration_reaches_every_stable_route(): void {
+	public function test_an_application_password_of_the_integration_reaches_every_stable_route_but_emergencies(): void {
 		$this->service( Roles::INTEGRATION );
 		foreach ( self::STABLE as $route ) {
 			$status = $this->call( $route )->get_status();
+			if ( in_array( $route, self::EMERGENCY_ONLY, true ) ) {
+				self::assertSame( 403, $status, "{$route} refuses the plain Integration role." );
+				continue;
+			}
 			self::assertContains( $status, array( 200, 201, 202, 204 ), "{$route} answers the integration ({$status})." );
+		}
+	}
+
+	public function test_the_emergencies_role_reaches_every_stable_route(): void {
+		$this->service( Roles::INTEGRATION_EMERGENCY );
+		foreach ( self::STABLE as $route ) {
+			$status = $this->call( $route )->get_status();
+			self::assertContains( $status, array( 200, 201, 202, 204 ), "{$route} answers the Emergencies role ({$status})." );
 		}
 	}
 

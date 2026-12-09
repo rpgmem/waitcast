@@ -87,6 +87,7 @@ final class Plugin {
 		Rest\OverviewController::register();
 		Rest\WeatherController::register();
 		Rest\LocationsController::register();
+		Rest\AlertsController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
 		// The console as an app screen, when Site PWA asks (#66).
