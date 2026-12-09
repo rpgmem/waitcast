@@ -5,14 +5,19 @@ const require = createRequire( import.meta.url );
 const { init, cap } = require( '../../assets/js/admin-sound.js' );
 
 function card( chime = 90, content = 70 ) {
-	document.body.innerHTML = `<section data-wc-sound data-wc-sound-gap="20">
+	document.body.innerHTML = `<section data-wc-sound data-wc-sound-gap="20" data-wc-sound-code="B007">
+		<select data-wc-sound-target><option value="">This computer</option><option value="7">Hall</option></select>
+		<p data-wc-sound-status hidden data-sent="Sent." data-failed="Failed." data-local="Panel only."></p>
 		<input type="range" data-wc-sound-chime min="50" max="100" value="${ chime }">
 		<output data-wc-sound-show="chime"></output>
 		<input type="range" data-wc-sound-content min="30" max="80" value="${ content }">
 		<output data-wc-sound-show="content"></output>
 		<span data-wc-sound-show="cap"></span>
 		<p data-wc-sound-lowered hidden><span data-wc-sound-show="content-plain"></span></p>
-		<button type="button" data-wc-sound-test data-wc-sound-code="B007">Listen</button>
+		<button type="button" data-wc-sound-test="emergency">Test</button>
+		<button type="button" data-wc-sound-test="voice">Test</button>
+		<button type="button" data-wc-sound-test="chime">Test</button>
+		<button type="button" data-wc-sound-test="content">Test</button>
 		<input id="waitcast-call-desk" value="" placeholder="Ticket {{ticket}}, desk {{counter}}">
 		<input id="waitcast-call-alone" value=" Ticket {{ticket}} ">
 		<input id="waitcast-chime" value="">
@@ -87,13 +92,13 @@ describe( 'the Sound card (#283)', () => {
 		expect( q( '[data-wc-sound-lowered]' ).hidden ).toBe( true );
 	} );
 
-	it( 'plays a test call through the panel\'s voice, with the phrases as typed and the chime volume', async () => {
-		const announce = vi.fn( () => Promise.resolve() );
-		const createVoice = vi.fn( () => ( { announce } ) );
+	it( 'tests a row on this computer through the panel\'s voice, with the phrases and the chime as on the card (#321)', async () => {
+		const test = vi.fn( () => Promise.resolve() );
+		const createVoice = vi.fn( () => ( { test } ) );
 		window.WaitCast = { voice: { createVoice } };
 		card( 70, 40 );
 		init( window );
-		q( '[data-wc-sound-test]' ).click();
+		q( '[data-wc-sound-test="chime"]' ).click();
 		await Promise.resolve();
 		expect( createVoice ).toHaveBeenCalledWith( {
 			window,
@@ -101,13 +106,56 @@ describe( 'the Sound card (#283)', () => {
 				phrases: { desk: 'Ticket {{ticket}}, desk {{counter}}', alone: 'Ticket {{ticket}}' },
 				chime: '',
 				volume: 0.7,
+				test: 'B007',
 			},
 		} );
-		expect( announce ).toHaveBeenCalledWith( { code: 'B007', counter: '1', service: '' } );
+		expect( test ).toHaveBeenCalledWith( { what: 'chime', chime: 70 } );
+		q( '[data-wc-sound-test="voice"]' ).click();
+		q( '[data-wc-sound-test="emergency"]' ).click();
+		expect( test.mock.calls.map( ( call ) => call[ 0 ].what ) ).toEqual( [ 'chime', 'voice', 'emergency' ] );
+	} );
+
+	it( 'says the content is tested on a panel only, and plays nothing here (#321)', async () => {
+		const createVoice = vi.fn();
+		window.WaitCast = { voice: { createVoice } };
+		init( window );
+		q( '[data-wc-sound-test="content"]' ).click();
+		await Promise.resolve();
+		expect( createVoice ).not.toHaveBeenCalled();
+		expect( q( '[data-wc-sound-status]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Panel only.' );
+	} );
+
+	it( 'sends a row\'s test to the chosen panel with the levels shown, and says how it went (#321)', async () => {
+		window.waitcastSound = { root: 'https://example.test/wp-json/waitcast/v1/devices/', nonce: 'fake-nonce' };
+		window.fetch = vi.fn( () => Promise.resolve( { ok: true } ) );
+		card( 80, 55 );
+		const controls = init( window );
+		q( '[data-wc-sound-target]' ).value = '7';
+		await controls.test( 'content' );
+		expect( window.fetch ).toHaveBeenCalledWith( 'https://example.test/wp-json/waitcast/v1/devices/7/sound-test', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': 'fake-nonce' },
+			body: JSON.stringify( { what: 'content', chime: 80, content: 55 } ),
+		} );
+		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Sent.' );
+
+		window.fetch = vi.fn( () => Promise.resolve( { ok: false } ) );
+		await controls.test( 'voice' );
+		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Failed.' );
+		window.fetch = vi.fn( () => Promise.reject( new Error( 'offline' ) ) );
+		await controls.test( 'voice' );
+		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Failed.' );
+
+		delete window.waitcastSound;
+		await controls.test( 'voice' );
+		expect( q( '[data-wc-sound-status]' ).textContent ).toBe( 'Failed.' );
+		delete window.fetch;
 	} );
 
 	it( 'stays silent without the panel\'s voice', async () => {
 		const controls = init( window );
-		await expect( controls.test() ).resolves.toBeUndefined();
+		await expect( controls.test( 'voice' ) ).resolves.toBeUndefined();
 	} );
 } );

@@ -870,10 +870,11 @@
 		}
 
 		/**
-		 * Say a test call sent from Devices (#321), once per id: the voice
-		 * plays it as a call, and the content holds while it does.
+		 * Say a test sent from the Sound card (#321), once per id: the voice
+		 * plays the voice, the chime and the emergency tone, the content
+		 * player its music.
 		 *
-		 * @param {?Object} current `{ id }`, or null.
+		 * @param {?Object} current `{ id, what, chime, content }`, or null.
 		 */
 		function soundTest( current ) {
 			var id = current && current.id ? String( current.id ) : '';
@@ -886,7 +887,12 @@
 			} catch ( error ) {
 				// Without storage a reload may play it once more; harmless.
 			}
-			doc.dispatchEvent( new win.CustomEvent( 'waitcast:sound-test', { detail: { id: id } } ) );
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:sound-test', { detail: {
+				id: id,
+				what: String( current.what || '' ),
+				chime: Number( current.chime ) || 0,
+				content: Number( current.content ) || 0,
+			} } ) );
 		}
 
 		/**

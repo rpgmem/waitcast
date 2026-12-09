@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\Menu;
+use WaitCast\Admin\SettingsPage;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Devices;
@@ -14,17 +14,20 @@ use WaitCast\Model\Locations;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\SoundTest;
 use WaitCast\Rest\DevicesController;
+use WaitCast\Settings;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
 
 /**
- * The test call sent to a panel from Devices (#321): who may send it, how
- * long it waits, what the board and its tag carry, and the screen's button.
+ * A sound of the Sound card tested on a panel (#321): who may send it, what
+ * and at which levels, how long it waits, what the board and its tag carry,
+ * the REST route and the card's picker.
  *
  * @covers \WaitCast\Panel\SoundTest
- * @covers \WaitCast\Admin\DevicesPage
+ * @covers \WaitCast\Admin\SettingsPage
+ * @covers \WaitCast\Rest\DevicesController
  * @covers \WaitCast\Panel\Board
  * @covers \WaitCast\Rest\PanelController
  */
@@ -44,22 +47,11 @@ final class PanelSoundTestTest extends WP_UnitTestCase {
 		$this->location                = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		[ $this->panel, $this->token ] = $this->pair( Devices::KIND_PANEL, 'Hall' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
-		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
-		$this->resetPage();
 	}
 
 	public function tear_down(): void {
-		$_GET     = array();
-		$_REQUEST = array();
-		$this->resetPage();
+		$_GET = array();
 		parent::tear_down();
-	}
-
-	private function resetPage(): void {
-		foreach ( array( 'errors' => array(), 'old' => array(), 'code' => null ) as $name => $value ) {
-			$property = new \ReflectionProperty( DevicesPage::class, $name );
-			$property->setValue( null, $value );
-		}
 	}
 
 	/**
@@ -85,66 +77,102 @@ final class PanelSoundTestTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Print the screen for a query.
+	 * Post a test through the REST route.
 	 *
-	 * @param array<string, string> $query The GET arguments.
+	 * @param array<string, mixed> $body The body.
 	 */
-	private function render( array $query = array() ): string {
-		$_GET = $query + array( 'page' => Menu::SLUG, 'section' => Menu::DEVICES );
-		ob_start();
-		DevicesPage::render();
-		return (string) ob_get_clean();
+	private function post( int $panel, array $body ): WP_REST_Response {
+		$request = new WP_REST_Request( 'POST', '/' . DevicesController::NAMESPACE . '/devices/' . $panel . '/sound-test' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body( (string) wp_json_encode( $body ) );
+		return rest_get_server()->dispatch( $request );
 	}
 
-	public function test_a_command_waits_for_its_panel_and_each_send_is_new(): void {
+	public function test_a_command_carries_what_and_the_levels_and_waits_for_its_panel(): void {
 		$now = time();
 		self::assertNull( SoundTest::current( $this->panel, $now ) );
-		self::assertTrue( SoundTest::send( $this->panel, $now ) );
-		$id = SoundTest::current( $this->panel, $now + SoundTest::SECONDS - 1 )['id'] ?? '';
-		self::assertNotSame( '', $id );
+		self::assertTrue( SoundTest::send( $this->panel, 'content', 80, 60, $now ) );
+		$view = SoundTest::current( $this->panel, $now + SoundTest::SECONDS - 1 );
+		self::assertIsArray( $view );
+		self::assertSame( array( 'id', 'what', 'chime', 'content' ), array_keys( $view ), 'Nothing but the test.' );
+		self::assertSame( array( 'content', 80, 60 ), array( $view['what'], $view['chime'], $view['content'] ) );
 		self::assertNull( SoundTest::current( $this->panel, $now + SoundTest::SECONDS ), 'It is dropped at its end.' );
 		self::assertSame( get_current_user_id(), get_option( SoundTest::OPTION )[ $this->panel ]['sent_by'] );
 		self::assertFalse( wp_load_alloptions()[ SoundTest::OPTION ] ?? false, 'The option is not autoloaded.' );
 
-		self::assertTrue( SoundTest::send( $this->panel, $now ) );
-		self::assertNotSame( $id, SoundTest::current( $this->panel, $now )['id'] ?? '', 'Sending again is a new test.' );
+		self::assertTrue( SoundTest::send( $this->panel, 'voice', 90, 70, $now ) );
+		self::assertNotSame( $view['id'], SoundTest::current( $this->panel, $now )['id'] ?? '', 'Sending again is a new test.' );
 
-		self::assertTrue( SoundTest::send( $this->panel, $now + SoundTest::SECONDS ) );
+		self::assertTrue( SoundTest::send( $this->panel, 'chime', 90, 70, $now + SoundTest::SECONDS ) );
 		self::assertCount( 1, SoundTest::live( $now + SoundTest::SECONDS ), 'An expired command is dropped on the next write.' );
 	}
 
-	public function test_the_panel_and_the_capability_are_checked_inside(): void {
-		$now        = time();
+	public function test_the_kind_the_levels_the_panel_and_the_capability_are_checked_inside(): void {
+		$now = time();
+		foreach (
+			array(
+				array( 'music', 90, 70, 'waitcast_sound_test_kind' ),
+				array( 'chime', Settings::CHIME_VOLUME_MIN - 1, 30, 'waitcast_sound_test_volume' ),
+				array( 'chime', Settings::CHIME_VOLUME_MAX + 1, 70, 'waitcast_sound_test_volume' ),
+				array( 'content', 90, Settings::CONTENT_VOLUME_MIN - 1, 'waitcast_sound_test_volume' ),
+				array( 'content', 75, 56, 'waitcast_sound_test_volume' ),
+			) as [ $what, $chime, $content, $code ]
+		) {
+			$refused = SoundTest::send( $this->panel, $what, $chime, $content, $now );
+			self::assertInstanceOf( WP_Error::class, $refused, "$what $chime $content" );
+			self::assertSame( $code, $refused->get_error_code() );
+		}
+		self::assertTrue( SoundTest::send( $this->panel, 'content', 75, 55, $now ), 'The content may reach the chime minus the gap.' );
+
 		[ $issuer ] = $this->pair( Devices::KIND_ISSUER, 'Totem' );
 		[ $gone ]   = $this->pair( Devices::KIND_PANEL, 'Gone' );
 		self::assertTrue( Pairing::revoke( $gone, get_current_user_id(), $now ) );
 		foreach ( array( $issuer, $gone, 999999 ) as $device ) {
-			$refused = SoundTest::send( $device, $now );
+			$refused = SoundTest::send( $device, 'voice', 90, 70, $now );
 			self::assertInstanceOf( WP_Error::class, $refused );
 			self::assertSame( 'waitcast_sound_test_panel', $refused->get_error_code() );
 		}
 
+		delete_option( SoundTest::OPTION );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
-		$refused = SoundTest::send( $this->panel, $now );
+		$refused = SoundTest::send( $this->panel, 'voice', 90, 70, $now );
 		self::assertInstanceOf( WP_Error::class, $refused );
 		self::assertSame( 'waitcast_sound_test_forbidden', $refused->get_error_code() );
 		self::assertNull( SoundTest::current( $this->panel, $now ) );
 	}
 
-	public function test_an_entry_out_of_shape_is_ignored(): void {
+	public function test_an_entry_out_of_shape_is_ignored_and_missing_levels_read_as_the_defaults(): void {
 		update_option(
 			SoundTest::OPTION,
 			array(
-				$this->panel => array( 'id' => 5 ),
-				'x'          => array(
+				$this->panel => array(
 					'id'    => 'a',
+					'what'  => 'voice',
+					'until' => time() + 60,
+				),
+				'x'          => array(
+					'id'    => 'b',
+					'what'  => 'voice',
+					'until' => time() + 60,
+				),
+				999          => array(
+					'id'    => 'c',
+					'what'  => 'loud',
 					'until' => time() + 60,
 				),
 			),
 			false
 		);
-		self::assertNull( SoundTest::current( $this->panel, time() ) );
-		self::assertSame( array(), SoundTest::live( time() ) );
+		self::assertSame(
+			array(
+				'id'      => 'a',
+				'what'    => 'voice',
+				'chime'   => Settings::CHIME_VOLUME_DEFAULT,
+				'content' => Settings::CONTENT_VOLUME_DEFAULT,
+			),
+			SoundTest::current( $this->panel, time() )
+		);
+		self::assertSame( array( $this->panel ), array_keys( SoundTest::live( time() ) ) );
 	}
 
 	public function test_the_board_carries_the_command_and_the_tag_follows_it(): void {
@@ -154,49 +182,101 @@ final class PanelSoundTestTest extends WP_UnitTestCase {
 
 		$etag = (string) $this->poll()->get_headers()['ETag'];
 		self::assertSame( 304, $this->poll( $etag )->get_status() );
-		self::assertTrue( SoundTest::send( $this->panel, time() ) );
+		self::assertTrue( SoundTest::send( $this->panel, 'emergency', 90, 70, time() ) );
 		$moved = $this->poll( $etag );
 		self::assertSame( 200, $moved->get_status(), 'A test changes the tag.' );
-		self::assertSame( array( 'id' ), array_keys( $moved->get_data()['sound_test'] ), 'Nothing but its id.' );
+		self::assertSame( 'emergency', $moved->get_data()['sound_test']['what'] );
 	}
 
-	public function test_the_row_sends_it_and_a_refusal_needs_the_nonce(): void {
-		self::assertStringContainsString( 'Test sound', $this->render() );
-
-		$redirect = (string) DevicesPage::process(
+	public function test_the_rest_route_sends_it_for_a_manager_only(): void {
+		$sent = $this->post(
+			$this->panel,
 			array(
-				'waitcast_action' => 'sound_test',
-				'device'          => (string) $this->panel,
+				'what'    => 'chime',
+				'chime'   => 70,
+				'content' => 40,
 			)
 		);
-		self::assertStringContainsString( 'done=sound_test', $redirect );
-		self::assertNotNull( SoundTest::current( $this->panel, time() ) );
-		self::assertStringContainsString( esc_html( DevicesPage::diagnosticNotice( 'sound_test' ) ), $this->render( array( 'done' => 'sound_test' ) ) );
+		self::assertSame( 202, $sent->get_status() );
+		self::assertSame( 'no-store', $sent->get_headers()['Cache-Control'] );
+		self::assertSame( 70, SoundTest::current( $this->panel, time() )['chime'] ?? 0 );
 
-		$this->resetPage();
-		self::assertNull(
-			DevicesPage::process(
-				array(
-					'waitcast_action' => 'sound_test',
-					'device'          => '999999',
-				)
+		$refused = $this->post(
+			$this->panel,
+			array(
+				'what'    => 'chime',
+				'chime'   => 70,
+				'content' => 70,
 			)
 		);
-		self::assertStringContainsString( 'This device is not an active panel.', $this->render() );
-
-		delete_option( SoundTest::OPTION );
-		$this->resetPage();
-		$_REQUEST = array();
-		try {
-			DevicesPage::process(
+		self::assertSame( 400, $refused->get_status(), 'The content above the chime minus the gap.' );
+		self::assertSame(
+			400,
+			$this->post(
+				$this->panel,
 				array(
-					'waitcast_action' => 'sound_test',
-					'device'          => (string) $this->panel,
+					'what'    => 'loud',
+					'chime'   => 70,
+					'content' => 40,
 				)
-			);
-			self::fail( 'A post without its nonce goes no further.' );
-		} catch ( \WPDieException $e ) {
-			self::assertNull( SoundTest::current( $this->panel, time() ) );
+			)->get_status()
+		);
+		self::assertSame(
+			404,
+			$this->post(
+				999999,
+				array(
+					'what'    => 'voice',
+					'chime'   => 90,
+					'content' => 70,
+				)
+			)->get_status()
+		);
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		self::assertSame(
+			403,
+			$this->post(
+				$this->panel,
+				array(
+					'what'    => 'voice',
+					'chime'   => 90,
+					'content' => 70,
+				)
+			)->get_status()
+		);
+	}
+
+	public function test_the_sound_card_lists_the_active_panels_for_whoever_manages_devices(): void {
+		[ $gone ] = $this->pair( Devices::KIND_PANEL, 'Gone' );
+		self::assertTrue( Pairing::revoke( $gone, get_current_user_id(), time() ) );
+		$this->pair( Devices::KIND_ISSUER, 'Totem' );
+		$groups = SettingsPage::soundPanels();
+		self::assertSame(
+			array(
+				array(
+					'location' => 'Reception',
+					'panels'   => array( $this->panel => 'Hall' ),
+				),
+			),
+			$groups
+		);
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_GET = array(
+			'page'    => Menu::SLUG,
+			'section' => SettingsPage::TAB_PANELS,
+		);
+		ob_start();
+		SettingsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'data-wc-sound-target', $html );
+		self::assertStringContainsString( '<option value="' . $this->panel . '">Hall</option>', $html );
+		foreach ( SoundTest::KINDS as $what ) {
+			self::assertStringContainsString( 'data-wc-sound-test="' . $what . '"', $html, $what );
 		}
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		self::assertSame( array(), SettingsPage::soundPanels(), 'Without managing devices, the tests play on this computer.' );
 	}
 }

@@ -18,7 +18,6 @@ use WaitCast\Issuer\Mode;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Diagnostics;
-use WaitCast\Panel\SoundTest;
 use WaitCast\Plugin;
 use WaitCast\Queue\DailyJob;
 use WP_Error;
@@ -116,7 +115,6 @@ final class DevicesPage {
 			'save_panel' => PanelSettings::process( $post, self::$errors ),
 			'copy_panel' => PanelSettings::copy( $post, self::$errors ),
 			'diagnostic' => self::diagnostic( $post ),
-			'sound_test' => self::soundTest( $post ),
 			'mode'       => self::mode( $post ),
 			default      => null,
 		};
@@ -420,21 +418,6 @@ final class DevicesPage {
 	}
 
 	/**
-	 * Ask a panel to play the test call (#321); the model checks the
-	 * capability again, whoever calls it.
-	 *
-	 * @param array<string, mixed> $post The post.
-	 */
-	private static function soundTest( array $post ): ?string {
-		$done = SoundTest::send( LocationsPage::int( $post['device'] ?? 0 ), time() );
-		if ( $done instanceof WP_Error ) {
-			self::$errors['form'] = $done->get_error_message();
-			return null;
-		}
-		return self::url( array( 'done' => 'sound_test' ) );
-	}
-
-	/**
 	 * What the screen says after a diagnostic command, or nothing.
 	 *
 	 * @param string $done The redirect's `done`.
@@ -444,7 +427,6 @@ final class DevicesPage {
 			'diagnostic_shown'  => __( 'The panel shows its diagnostics from its next request, and sends a health report when it opens them.', 'waitcast' ),
 			'diagnostic_hidden' => __( 'The panel hides its diagnostics at its next request.', 'waitcast' ),
 			'mode'              => __( 'The issuer\'s mode was saved. The issuer shows it at its next request.', 'waitcast' ),
-			'sound_test'        => __( 'The panel plays the test call at its next request. If it shows its sound button, tap the screen once.', 'waitcast' ),
 			default             => '',
 		};
 	}

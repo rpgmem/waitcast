@@ -22,6 +22,10 @@ const {
 	VIDEO_SLACK,
 	VIDEO_WAIT,
 	MUSIC_HOLD,
+	SAMPLE_SECONDS,
+	SAMPLE_WAIT,
+	REFERENCE_SECONDS,
+	REFERENCE_PEAK,
 	PREPARE_AHEAD,
 	MUSIC_FADE_STEP,
 	CONTENT_VOLUME,
@@ -1318,6 +1322,96 @@ describe( 'the music', () => {
 		content.release();
 		expect( content.state().held ).toBe( false );
 		content.stop();
+	} );
+
+	it( 'tests the content with ten seconds from the middle of a downloaded track, at the level asked, then goes on (#321)', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const music = FakeAudio.last;
+		expect( music.paused ).toBe( false );
+		const done = content.sample( 0.5 );
+		await flush();
+		const sampler = FakeAudio.last;
+		expect( sampler ).not.toBe( music );
+		expect( music.paused ).toBe( true );
+		expect( sampler.src ).toMatch( /^blob:wc-/ );
+		expect( sampler.volume ).toBe( 0.5 );
+		sampler.duration = 200;
+		sampler.onloadedmetadata();
+		expect( sampler.currentTime ).toBe( ( 200 - SAMPLE_SECONDS ) / 2 );
+		expect( sampler.paused ).toBe( false );
+		// The music does not come back while the test plays, past MUSIC_HOLD.
+		await vi.advanceTimersByTimeAsync( SAMPLE_SECONDS * 1000 - 1 );
+		expect( music.paused ).toBe( true );
+		await vi.advanceTimersByTimeAsync( 1 );
+		await done;
+		expect( sampler.paused ).toBe( true );
+		expect( music.paused ).toBe( false );
+		expect( content.state().held ).toBe( false );
+
+		// A short track plays from its start; one that never loads gives up.
+		const again = content.sample( 0.4 );
+		await flush();
+		sampler.duration = 6;
+		sampler.currentTime = 0;
+		sampler.onloadedmetadata();
+		expect( sampler.currentTime ).toBe( 0 );
+		await vi.advanceTimersByTimeAsync( SAMPLE_SECONDS * 1000 );
+		await again;
+		const stuck = content.sample( 0.4 );
+		await vi.advanceTimersByTimeAsync( SAMPLE_WAIT );
+		await stuck;
+		expect( content.state().held ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'shows the sound button when the browser refuses the test, and plays a reference tone with no track (#321)', async () => {
+		const button = document.createElement( 'button' );
+		button.setAttribute( 'data-wc-panel', 'sound' );
+		button.hidden = true;
+		document.body.appendChild( button );
+		const { content } = setup();
+		await content.start();
+		await flush();
+		FakeAudio.blocked = true;
+		const done = content.sample( 0.6 );
+		await flush();
+		FakeAudio.last.duration = 100;
+		FakeAudio.last.onloadedmetadata();
+		await flush();
+		await done;
+		expect( button.hidden ).toBe( false );
+		expect( content.state().held ).toBe( false );
+		button.remove();
+		content.stop();
+
+		const bare = setup( { request: () => answer( manifest( { music: [] } ) ) } );
+		await bare.content.start();
+		await flush();
+		await expect( bare.content.sample( 0.5 ) ).resolves.toBeUndefined();
+
+		const tones = [];
+		const context = {
+			state: 'suspended',
+			currentTime: 0,
+			destination: {},
+			resume: vi.fn( () => Promise.resolve() ),
+			createOscillator: () => ( { frequency: {}, connect: () => {}, start: () => tones.push( 'start' ), stop: ( at ) => tones.push( at ) } ),
+			createGain: () => ( { gain: { value: 0 }, connect: () => {} } ),
+		};
+		const toned = setup( { request: () => answer( manifest( { music: [] } ) ) } );
+		toned.env.AudioContext = function () {
+			return context;
+		};
+		await toned.content.start();
+		await flush();
+		const played = toned.content.sample( 0.5 );
+		expect( context.resume ).toHaveBeenCalled();
+		expect( tones ).toEqual( [ 'start', REFERENCE_SECONDS ] );
+		await vi.advanceTimersByTimeAsync( REFERENCE_SECONDS * 1000 );
+		await played;
+		expect( REFERENCE_PEAK ).toBeCloseTo( 0.178, 2 );
 	} );
 
 	it( 'pauses the media and the music for a panel message, and goes on after it', async () => {

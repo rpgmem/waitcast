@@ -10,7 +10,9 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Content\Posts;
+use WaitCast\Access\Roles;
 use WaitCast\Devices\Page;
+use WaitCast\Model\Devices;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
@@ -168,8 +170,19 @@ final class SettingsPage {
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
 			// The test call normalises a chime file as a panel does (#318).
 			wp_register_script( Page::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
-			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( Page::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+			// The emergency row's test on this computer plays the red tone (#321).
+			wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
+			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( Page::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
 			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice' ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
+			// A test on a panel goes through the REST route (#321).
+			wp_localize_script(
+				'waitcast-admin-sound',
+				'waitcastSound',
+				array(
+					'root'  => esc_url_raw( rest_url( 'waitcast/v1/devices/' ) ),
+					'nonce' => wp_create_nonce( 'wp_rest' ),
+				)
+			);
 		}
 		if ( self::TAB_GENERAL !== Menu::current() ) {
 			return;
@@ -224,6 +237,36 @@ final class SettingsPage {
 	}
 
 	/**
+	 * The active panels the Sound card may test on (#321), by location; none
+	 * for a user who may not manage devices, who tests on this computer.
+	 *
+	 * @return list<array{location: string, panels: array<int, string>}>
+	 */
+	public static function soundPanels(): array {
+		if ( ! current_user_can( Roles::MANAGE_DEVICES ) ) {
+			return array();
+		}
+		$names  = DevicesPage::locationNames();
+		$groups = array();
+		foreach ( Devices::where( array( 'kind' => Devices::KIND_PANEL ), 'label' ) as $row ) {
+			if ( null !== $row['revoked_at'] ) {
+				continue;
+			}
+			$location = (int) $row['location_id'];
+			if ( ! isset( $groups[ $location ] ) ) {
+				$groups[ $location ] = array(
+					'location' => $names[ $location ] ?? '',
+					'panels'   => array(),
+				);
+			}
+			$groups[ $location ]['panels'][ (int) $row['id'] ] = (string) $row['label'];
+		}
+		$groups = array_values( $groups );
+		usort( $groups, static fn( array $a, array $b ): int => strtolower( $a['location'] ) <=> strtolower( $b['location'] ) );
+		return $groups;
+	}
+
+	/**
 	 * Print the screen.
 	 */
 	public static function render(): void {
@@ -233,6 +276,7 @@ final class SettingsPage {
 		$tab      = self::tab( Menu::current() );
 		$settings = Settings::all();
 		$status   = Encryption::keyStatus();
+		$panels   = self::TAB_PANELS === $tab ? self::soundPanels() : array();
 		require Plugin::dir() . 'templates/admin/settings.php';
 	}
 

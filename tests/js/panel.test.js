@@ -966,13 +966,13 @@ describe( 'the panel', () => {
 		document.removeEventListener( 'waitcast:diagnostic', heard );
 	} );
 
-	it( 'says a test call once per id, even after a reload (#321)', async () => {
+	it( 'says a sound test once per id, with what and the levels, even after a reload (#321)', async () => {
 		const heard = vi.fn();
 		document.addEventListener( 'waitcast:sound-test', heard );
-		device.answers.push( ok( board( { sound_test: { id: 't1' } } ) ) );
+		device.answers.push( ok( board( { sound_test: { id: 't1', what: 'chime', chime: 75, content: 50 } } ) ) );
 		await panel.start();
 		expect( heard ).toHaveBeenCalledTimes( 1 );
-		expect( heard.mock.calls[ 0 ][ 0 ].detail ).toEqual( { id: 't1' } );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail ).toEqual( { id: 't1', what: 'chime', chime: 75, content: 50 } );
 		expect( window.localStorage.getItem( SOUND_TEST_KEY ) ).toBe( 't1' );
 
 		panel.draw( board( { sound_test: { id: 't1' } } ) );
