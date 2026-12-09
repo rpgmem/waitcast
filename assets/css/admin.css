@@ -1009,6 +1009,21 @@
 	width: 6em;
 }
 
+.wc-structure-move {
+	display: inline-flex;
+	gap: 4px;
+	white-space: nowrap;
+}
+
+.wc-order-status {
+	min-height: 1.5em;
+	margin: 0 0 8px;
+}
+
+.wc-order-status.is-error {
+	color: var(--wc-admin-danger);
+}
+
 .wc-structure-error td {
 	padding-top: 0;
 }
