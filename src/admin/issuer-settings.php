@@ -71,7 +71,8 @@ final class IssuerSettings {
 				return null;
 			}
 		}
-		$saved = Display::save( $id, Display::input( $post ), $camera );
+		$turn  = in_array( $post[ Display::CAMERA_SWITCH ] ?? null, array( 1, '1', 'on' ), true );
+		$saved = Display::save( $id, Display::input( $post ), $camera, $turn );
 		if ( $saved instanceof WP_Error ) {
 			$errors['form'] = $saved->get_error_message();
 			return null;
@@ -89,20 +90,22 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{mode: string, camera: string, switches: array<string, bool>}
+	 * @return array{mode: string, camera: string, camera_switch: bool, switches: array<string, bool>}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
 			return array(
-				'mode'     => Mode::of( $device ),
-				'camera'   => Display::camera( $device ),
-				'switches' => Display::of( $device ),
+				'mode'          => Mode::of( $device ),
+				'camera'        => Display::camera( $device ),
+				'camera_switch' => Display::cameraSwitch( $device ),
+				'switches'      => Display::of( $device ),
 			);
 		}
 		return array(
-			'mode'     => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
-			'camera'   => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
-			'switches' => Display::input( $old ),
+			'mode'          => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
+			'camera'        => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
+			'camera_switch' => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
+			'switches'      => Display::input( $old ),
 		);
 	}
 

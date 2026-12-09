@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Issuer\Display;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -24,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{mode: string, camera: string, switches: array<string, bool>} $values
+ * @var array{mode: string, camera: string, camera_switch: bool, switches: array<string, bool>} $values
  * @var array<string, string> $modes
  * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
  * @var string $notice
@@ -132,6 +133,10 @@ $waitcast_cameras = array(
 					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'camera' ); ?>
+				<label>
+					<input type="checkbox" name="<?php echo esc_attr( Display::CAMERA_SWITCH ); ?>" value="1" <?php checked( $values['camera_switch'] ); ?>>
+					<?php esc_html_e( 'Show a button that switches to the device\'s other camera while reading', 'waitcast' ); ?>
+				</label>
 			</section>
 		</div>
 

@@ -743,7 +743,7 @@ describe( 'a booking at the issuer (#60)', () => {
 
 		click( '[data-wc-issuer="camera"]' );
 		await vi.waitFor( () => expect( scan ).toHaveBeenCalledTimes( 1 ) );
-		expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.', facing: 'environment' } );
+		expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.', facing: 'environment', switchable: false } );
 		await Promise.resolve();
 		expect( el( 'booking-error' ).textContent ).toBe( '' );
 
@@ -758,13 +758,13 @@ describe( 'a booking at the issuer (#60)', () => {
 		expect( device.calls[ 1 ].options.body ).toEqual( { code: CODE } );
 	} );
 
-	it( 'asks Site PWA for the camera the issuer is set to (#332)', async () => {
+	it( 'asks Site PWA for the camera the issuer is set to, and the switch where it is on (#332)', async () => {
 		const scan = vi.fn().mockResolvedValue( { ok: false, error: 'cancelled' } );
 		window.SitePwa = { api: 1, supports: ( name ) => 'scan' === name, scan };
-		await started( [ answer( 200, { ...WITH_BOOKINGS, camera: 'user' } ) ] );
+		await started( [ answer( 200, { ...WITH_BOOKINGS, camera: 'user', camera_switch: true } ) ] );
 		click( '[data-wc-issuer="booking-start"]' );
 		click( '[data-wc-issuer="camera"]' );
-		await vi.waitFor( () => expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.', facing: 'user' } ) );
+		await vi.waitFor( () => expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.', facing: 'user', switchable: true } ) );
 	} );
 
 	it( 'hides the camera where the device cannot scan', async () => {

@@ -501,7 +501,7 @@
 				return Promise.resolve( false );
 			}
 			text( 'booking-error', '' );
-			return Promise.resolve( win.SitePwa.scan( { hint: strings.scanHint, facing: data && 'user' === data.camera ? 'user' : 'environment' } ) ).then( function ( result ) {
+			return Promise.resolve( win.SitePwa.scan( { hint: strings.scanHint, facing: data && 'user' === data.camera ? 'user' : 'environment', switchable: !! ( data && true === data.camera_switch ) } ) ).then( function ( result ) {
 				if ( result && result.ok && result.value ) {
 					return read( result.value.text );
 				}

@@ -58,20 +58,21 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, mode: string, display: array{ahead: bool, estimate: bool}, camera: string}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
 		if ( null === $location || ! $location['active'] ) {
 			return array(
-				'location'     => null,
-				'issuing'      => false,
-				'next_opening' => null,
-				'services'     => array(),
-				'bookings'     => false,
-				'mode'         => Mode::of( $device ),
-				'display'      => self::display( $device ),
-				'camera'       => Display::camera( $device ),
+				'location'      => null,
+				'issuing'       => false,
+				'next_opening'  => null,
+				'services'      => array(),
+				'bookings'      => false,
+				'mode'          => Mode::of( $device ),
+				'display'       => self::display( $device ),
+				'camera'        => Display::camera( $device ),
+				'camera_switch' => Display::cameraSwitch( $device ),
 			);
 		}
 		$id       = (int) $location['id'];
@@ -98,23 +99,24 @@ final class Issuer {
 			);
 		}
 		return array(
-			'location'     => array(
+			'location'      => array(
 				'id'   => $id,
 				'name' => (string) $location['name'],
 			),
-			'issuing'      => $issuing,
-			'next_opening' => $issuing ? null : OpeningHours::nextOpening( $id, $now ),
-			'services'     => $services,
+			'issuing'       => $issuing,
+			'next_opening'  => $issuing ? null : OpeningHours::nextOpening( $id, $now ),
+			'services'      => $services,
 			// Whether a booking's code can be read here (#60): a source is
 			// registered and the issuer shows the card (#332). Which service
 			// it gives is decided when it is read.
-			'bookings'     => array() !== Sources::all() && Display::of( $device )[ Display::BOOKING_CARD ],
+			'bookings'      => array() !== Sources::all() && Display::of( $device )[ Display::BOOKING_CARD ],
 			// What this issuer offers (#305): tickets, bookings or both.
-			'mode'         => Mode::of( $device ),
+			'mode'          => Mode::of( $device ),
 			// What it shows of the wait (#332).
-			'display'      => $display,
+			'display'       => $display,
 			// Which camera reads a booking's code (#332).
-			'camera'       => Display::camera( $device ),
+			'camera'        => Display::camera( $device ),
+			'camera_switch' => Display::cameraSwitch( $device ),
 		);
 	}
 
