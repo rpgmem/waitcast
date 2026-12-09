@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 01:58+0000\n"
+"POT-Creation-Date: 2026-12-09 02:12+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -16,7 +16,51 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Domain: waitcast\n"
 
-#: src/admin/console-page.php:49 src/admin/menu.php:315
+#: src/admin/alerts-page.php:210
+msgid "Choose where the alert shows."
+msgstr "Escolha onde o alerta aparece."
+
+#: src/admin/alerts-page.php:221
+msgid "Message sent. The panels show it within a few seconds."
+msgstr "Mensagem enviada. Os painéis a mostram em poucos segundos."
+
+#: src/admin/alerts-page.php:222
+msgid "Emergency notice sent. The panels show it within a few seconds."
+msgstr "Alerta de emergência enviado. Os painéis o mostram em poucos segundos."
+
+#: src/admin/alerts-page.php:223
+msgid "The alert left the panels."
+msgstr "O alerta saiu dos painéis."
+
+#: src/admin/alerts-page.php:292 templates/admin/alerts.php:50
+#: templates/admin/alerts.php:132
+msgid "Message"
+msgstr "Mensagem"
+
+#: src/admin/alerts-page.php:306 templates/admin/alerts.php:156
+#: templates/admin/alerts.php:157 templates/admin/devices.php:115
+msgid "Every location"
+msgstr "Todos os locais"
+
+#. translators: %s: a location's name.
+#: src/admin/alerts-page.php:434
+#, php-format
+msgid "%s, every panel"
+msgstr "%s, todos os painéis"
+
+#. translators: 1: a location's name, 2: a panel's name.
+#. translators: 1: the panel's name, 2: its location.
+#: src/admin/alerts-page.php:451 templates/admin/alerts.php:178
+#: templates/admin/panel.php:69
+#, php-format
+msgid "%1$s · %2$s"
+msgstr "%1$s · %2$s"
+
+#: src/admin/alerts-page.php:469
+msgid "You do not have permission to send alerts to panels."
+msgstr "Você não tem permissão para enviar alertas aos painéis."
+
+#: src/admin/console-page.php:49 src/admin/menu.php:331
 msgid "You do not have permission to open this page."
 msgstr "Você não tem permissão para abrir esta página."
 
@@ -24,8 +68,7 @@ msgstr "Você não tem permissão para abrir esta página."
 msgid "(no title)"
 msgstr "(sem título)"
 
-#: src/admin/content-page.php:102 src/admin/panel-messages-form.php:45
-#: src/admin/panel-messages-form.php:146
+#: src/admin/content-page.php:102
 msgid "You do not have permission to manage content."
 msgstr "Você não tem permissão para gerenciar o conteúdo."
 
@@ -101,10 +144,9 @@ msgstr[0] "%d item de tela não aparece e é pulado: confira-o na tela Conteúdo
 msgstr[1] "%d itens de tela não aparecem e são pulados: confira-os na tela Conteúdo"
 
 #. translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture".
-#. translators: 1: a panel's name, 2: its location.
 #. translators: 1: a service's name, 2: its location's name.
-#: src/admin/devices-page.php:284 templates/admin/panel-messages.php:70
-#: templates/admin/reports.php:97 templates/admin/tickets.php:81
+#: src/admin/devices-page.php:284 templates/admin/reports.php:97
+#: templates/admin/tickets.php:81
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
@@ -194,17 +236,17 @@ msgstr "Este aparelho não existe mais."
 msgid "How WaitCast works"
 msgstr "Como o WaitCast funciona"
 
-#: src/admin/documentation.php:52 src/admin/menu.php:111
+#: src/admin/documentation.php:52 src/admin/menu.php:118
 #: templates/admin/overview.php:33
 msgid "Overview"
 msgstr "Visão geral"
 
-#: src/admin/documentation.php:57 src/admin/menu.php:118
+#: src/admin/documentation.php:57 src/admin/menu.php:125
 #: templates/admin/panel.php:152 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr "Senhas"
 
-#: src/admin/documentation.php:62 src/admin/menu.php:125
+#: src/admin/documentation.php:62 src/admin/menu.php:132
 #: templates/admin/reports.php:60
 msgid "Reports"
 msgstr "Relatórios"
@@ -221,105 +263,87 @@ msgstr "O controle do operador"
 msgid "Devices and panels"
 msgstr "Aparelhos e painéis"
 
-#: src/admin/documentation.php:82 src/admin/menu.php:153
+#: src/admin/documentation.php:82 src/admin/menu.php:160
 #: templates/admin/content.php:109
 msgid "Content"
 msgstr "Conteúdo"
 
-#: src/admin/documentation.php:87 src/admin/menu.php:160
-#: templates/admin/panel-messages.php:33 templates/admin/panel-messages.php:38
-msgid "Message on panels"
-msgstr "Mensagem nos painéis"
+#: src/admin/documentation.php:87 src/admin/menu.php:167
+#: templates/admin/alerts.php:57
+msgid "Alerts"
+msgstr "Alertas"
 
-#: src/admin/documentation.php:92 src/admin/menu.php:167
-#: templates/admin/emergency.php:36
-msgid "Emergency notice"
-msgstr "Alerta de emergência"
-
-#: src/admin/documentation.php:97 src/admin/menu.php:97
+#: src/admin/documentation.php:92 src/admin/menu.php:103
 msgid "Settings"
 msgstr "Configurações"
 
-#: src/admin/documentation.php:103
+#: src/admin/documentation.php:98
 msgid "Privacy"
 msgstr "Privacidade"
 
-#: src/admin/documentation.php:108
+#: src/admin/documentation.php:103
 msgid "For developers"
 msgstr "Para desenvolvedores"
 
-#: src/admin/documentation.php:173
+#: src/admin/documentation.php:168
 msgid "An encryption key of the site's own"
 msgstr "Uma chave de criptografia própria do site"
 
-#: src/admin/documentation.php:174
+#: src/admin/documentation.php:169
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr "Os nomes são criptografados com o salt do WordPress até que uma chave seja definida no wp-config.php."
 
-#: src/admin/documentation.php:179
+#: src/admin/documentation.php:174
 msgid "A location"
 msgstr "Um local"
 
-#: src/admin/documentation.php:180
+#: src/admin/documentation.php:175
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr "Ele começa com uma fila para todos os serviços. O horário de funcionamento é opcional: sem ele, o local fica sempre aberto."
 
-#: src/admin/documentation.php:185
+#: src/admin/documentation.php:180
 msgid "A desk"
 msgstr "Um guichê"
 
-#: src/admin/documentation.php:186
+#: src/admin/documentation.php:181
 msgid "Operators choose one on the console before they call."
 msgstr "Os operadores escolhem um no controle antes de chamar."
 
-#: src/admin/documentation.php:191
+#: src/admin/documentation.php:186
 msgid "Operators and managers"
 msgstr "Operadores e gestores"
 
-#: src/admin/documentation.php:192
+#: src/admin/documentation.php:187
 msgid "Give an account the role \"WaitCast - Operator\" to call tickets, or \"WaitCast - Manager\" to also run the screens. Administrators already hold every WaitCast permission."
 msgstr "Dê a uma conta o papel \"WaitCast - Operator\" para chamar senhas, ou \"WaitCast - Manager\" para também cuidar das telas. Administradores já têm todas as permissões do WaitCast."
 
-#: src/admin/documentation.php:197
+#: src/admin/documentation.php:192
 msgid "A paired issuer"
 msgstr "Um emissor pareado"
 
-#: src/admin/documentation.php:198
+#: src/admin/documentation.php:193
 msgid "The tablet or totem where people take a ticket."
 msgstr "O tablet ou totem onde as pessoas retiram a senha."
 
-#: src/admin/documentation.php:203
+#: src/admin/documentation.php:198
 msgid "A paired panel"
 msgstr "Um painel pareado"
 
-#: src/admin/documentation.php:204
+#: src/admin/documentation.php:199
 msgid "The screen that calls the tickets and plays the content."
 msgstr "A tela que chama as senhas e passa o conteúdo."
 
-#: src/admin/documentation.php:209
+#: src/admin/documentation.php:204
 msgid "Content for the panels"
 msgstr "Conteúdo para os painéis"
 
-#: src/admin/documentation.php:210
+#: src/admin/documentation.php:205
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr "Imagens, vídeos, páginas e músicas. Um painel sem conteúdo mostra o nome do local."
 
-#: src/admin/documentation.php:282
+#: src/admin/documentation.php:277
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr "Você não tem permissão para ler a documentação do WaitCast."
-
-#: src/admin/emergency-form.php:110
-msgid "Sent. The panels of that place show it within a few seconds."
-msgstr "Enviado. Os painéis desse lugar o mostram em poucos segundos."
-
-#: src/admin/emergency-form.php:111
-msgid "The notice left the panels."
-msgstr "O alerta saiu dos painéis."
-
-#: src/admin/emergency-form.php:135 templates/admin/devices.php:115
-#: templates/admin/emergency.php:100
-msgid "Every location"
-msgstr "Todos os locais"
 
 #. translators: %s: a stored link to a booking calendar, such as "ffc:12".
 #: src/admin/location-structure.php:211
@@ -536,11 +560,11 @@ msgstr "Veja a Visão geral"
 msgid "Panels only (WaitCast): off the internet, played by paired panels."
 msgstr "Só painéis (WaitCast): fora da internet, exibido pelos painéis pareados."
 
-#: src/admin/menu.php:94
+#: src/admin/menu.php:100
 msgid "Operation"
 msgstr "Operação"
 
-#: src/admin/menu.php:95 src/admin/reports-page.php:200
+#: src/admin/menu.php:101 src/admin/reports-page.php:200
 #: src/admin/reports-page.php:442 src/admin/reports-page.php:483
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:117
 #: templates/admin/location/queues.php:138 templates/admin/reports.php:41
@@ -549,20 +573,20 @@ msgstr "Operação"
 msgid "Service"
 msgstr "Serviço"
 
-#: src/admin/menu.php:96
+#: src/admin/menu.php:102
 msgid "Screens"
 msgstr "Telas"
 
-#: src/admin/menu.php:132 templates/admin/console.php:122
+#: src/admin/menu.php:139 templates/admin/console.php:122
 #: templates/admin/locations.php:51
 msgid "Locations"
 msgstr "Locais"
 
-#: src/admin/menu.php:139 templates/admin/console.php:73
+#: src/admin/menu.php:146 templates/admin/console.php:73
 msgid "Operator console"
 msgstr "Controle do operador"
 
-#: src/admin/menu.php:146 templates/admin/devices.php:55
+#: src/admin/menu.php:153 templates/admin/devices.php:55
 msgid "Devices"
 msgstr "Aparelhos"
 
@@ -577,7 +601,7 @@ msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
 #: src/admin/menu.php:188 templates/admin/content.php:734
-#: templates/admin/panel-messages.php:62 templates/admin/settings.php:248
+#: templates/admin/settings.php:248
 msgid "Panels"
 msgstr "Painéis"
 
@@ -589,7 +613,7 @@ msgstr "Chave de criptografia"
 msgid "Documentation"
 msgstr "Documentação"
 
-#: src/admin/menu.php:273 src/privacy/policy.php:36 templates/admin/menu.php:33
+#: src/admin/menu.php:289 src/privacy/policy.php:36 templates/admin/menu.php:35
 msgid "WaitCast"
 msgstr "WaitCast"
 
@@ -617,14 +641,6 @@ msgstr[1] "%1$s: %2$d dispositivos precisam de atenção."
 #: src/admin/overview-page.php:284
 msgid "Panels-only files can be opened from the internet: this web server ignores their folder's deny rule. See the documentation for the rule to add."
 msgstr "Arquivos só para painéis podem ser abertos pela internet: este servidor web ignora a regra de bloqueio da pasta deles. Veja na documentação a regra a acrescentar."
-
-#: src/admin/panel-messages-form.php:104
-msgid "Sent. The panels show it within a few seconds."
-msgstr "Enviada. Os painéis a mostram em poucos segundos."
-
-#: src/admin/panel-messages-form.php:105
-msgid "The message left the panel."
-msgstr "A mensagem saiu do painel."
 
 #: src/admin/panel-settings.php:150
 msgid "A: the tickets in a strip beside the content"
@@ -1078,7 +1094,8 @@ msgid "Rule: set per queue"
 msgstr "Regra: definida por fila"
 
 #. translators: %d: minutes.
-#: src/console/shortcode.php:142
+#. translators: %d: a number of minutes.
+#: src/console/shortcode.php:142 templates/admin/alerts.php:244
 #, php-format
 msgid "%d min"
 msgstr "%d min"
@@ -1564,7 +1581,8 @@ msgstr "Alerta"
 msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. Quick beeps, then the level and the title spoken, every minute; calls go on."
 msgstr "Risco alto: prepare-se, mude a rotina e evite áreas vulneráveis; quem está em área de risco deve estar pronto para sair. Bipes rápidos e, em seguida, o nível e o título falados, a cada minuto; as chamadas continuam."
 
-#: src/panel/emergency.php:101
+#: src/panel/emergency.php:101 templates/admin/alerts.php:51
+#: templates/admin/alerts.php:142
 msgid "Emergency"
 msgstr "Emergência"
 
@@ -1580,47 +1598,51 @@ msgstr "Risco extremo"
 msgid "Severe threat: act at once to leave risk areas and preserve life. A rising sweep, then the level and the title spoken, every 30 seconds; calls go quiet."
 msgstr "Ameaça severa: aja imediatamente para sair das áreas de risco e preservar a vida. Um som que sobe continuamente e, em seguida, o nível e o título falados, a cada 30 segundos; as chamadas ficam em silêncio."
 
-#: src/panel/emergency.php:241
+#: src/panel/emergency.php:288
 msgid "You do not have permission to send an emergency notice."
 msgstr "Você não tem permissão para enviar um alerta de emergência."
 
-#: src/panel/emergency.php:242
+#: src/panel/emergency.php:289
 msgid "Give the notice a title."
 msgstr "Dê um título ao alerta."
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/emergency.php:244
+#: src/panel/emergency.php:291
 #, php-format
 msgid "A notice shows for %1$d to %2$d minutes."
 msgstr "Um alerta fica de %1$d a %2$d minutos na tela."
 
-#: src/panel/emergency.php:245
+#: src/panel/emergency.php:292
 msgid "Choose a location, or every location."
 msgstr "Escolha um local, ou todos os locais."
 
-#: src/panel/emergency.php:246
+#: src/panel/emergency.php:293
 msgid "Choose the level of the notice."
 msgstr "Escolha o nível do alerta."
 
-#: src/panel/emergency.php:247
+#: src/panel/emergency.php:294
 msgid "Choose at least one active panel."
 msgstr "Escolha pelo menos um painel ativo."
 
-#: src/panel/messages.php:200
+#: src/panel/emergency.php:295
+msgid "Choose where the notice shows: every location, a location or a panel."
+msgstr "Escolha onde o alerta aparece: todos os locais, um local ou um painel."
+
+#: src/panel/messages.php:201
 msgid "You do not have permission to send messages to panels."
 msgstr "Você não tem permissão para enviar mensagens aos painéis."
 
-#: src/panel/messages.php:201
+#: src/panel/messages.php:202
 msgid "Give the message a title."
 msgstr "Dê um título à mensagem."
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/messages.php:203
+#: src/panel/messages.php:204
 #, php-format
 msgid "A message shows for %1$d to %2$d minutes."
 msgstr "Uma mensagem fica de %1$d a %2$d minutos."
 
-#: src/panel/messages.php:204
+#: src/panel/messages.php:205
 msgid "Choose at least one panel."
 msgstr "Escolha ao menos um painel."
 
@@ -1650,9 +1672,9 @@ msgstr "Senha"
 msgid "General service"
 msgstr "Atendimento geral"
 
-#: src/privacy/personal-data.php:106 templates/admin/devices.php:140
-#: templates/admin/devices.php:275 templates/admin/locations.php:151
-#: templates/admin/tickets.php:134
+#: src/privacy/personal-data.php:106 templates/admin/alerts.php:125
+#: templates/admin/devices.php:140 templates/admin/devices.php:275
+#: templates/admin/locations.php:151 templates/admin/tickets.php:134
 msgid "Kind"
 msgstr "Tipo"
 
@@ -1964,6 +1986,132 @@ msgstr "Outro"
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr "A verificação de integridade do pacote de atualização (SHA-256) falhou. Instalação cancelada."
 
+#: templates/admin/alerts.php:59
+msgid "Use alerts sparingly: one that shows too often stops being read. A message is for a passing announcement; an emergency notice only for a real risk."
+msgstr "Use alertas com critério: um alerta frequente deixa de ser lido. Mensagem é para um aviso pontual; alerta de emergência, só quando há risco real."
+
+#: templates/admin/alerts.php:78
+msgid "On the air now"
+msgstr "No ar agora"
+
+#. translators: 1: where an alert shows (places separated by commas), 2: a time.
+#: templates/admin/alerts.php:89
+#, php-format
+msgid "%1$s, until %2$s"
+msgstr "%1$s, até %2$s"
+
+#: templates/admin/alerts.php:101
+msgid "End now"
+msgstr "Encerrar agora"
+
+#: templates/admin/alerts.php:114
+msgid "New alert"
+msgstr "Novo alerta"
+
+#: templates/admin/alerts.php:118
+msgid "No location is active yet."
+msgstr "Nenhum local está ativo ainda."
+
+#: templates/admin/alerts.php:134
+msgid "A short announcement in the content area: the media and the music pause, the chime plays once, and a call still takes its turn."
+msgstr "Um aviso curto na área de conteúdo: as mídias e a música pausam, o sinal sonoro toca uma vez e as chamadas continuam na sua vez."
+
+#: templates/admin/alerts.php:144
+msgid "The whole screen in the colour of its level, with its alert tone; from red up, calls go quiet on the panel."
+msgstr "A tela inteira na cor do nível, com o seu som de alerta; do vermelho para cima, as chamadas ficam em silêncio no painel."
+
+#: templates/admin/alerts.php:151 templates/admin/alerts.php:274
+msgid "Where"
+msgstr "Onde"
+
+#. translators: 1: a location's name, 2: how many panels it has.
+#: templates/admin/alerts.php:164
+#, php-format
+msgid "%1$s, every panel (%2$d)"
+msgid_plural "%1$s, every panel (%2$d)"
+msgstr[0] "%1$s, todos os painéis (%2$d)"
+msgstr[1] "%1$s, todos os painéis (%2$d)"
+
+#: templates/admin/alerts.php:191
+msgid "An emergency notice to a location, or to every location, reaches the panels paired while it lasts too; one to single panels reaches those panels only."
+msgstr "Um alerta de emergência para um local, ou para todos os locais, chega também aos painéis pareados enquanto dura; um para painéis avulsos chega só a esses painéis."
+
+#: templates/admin/alerts.php:197 templates/admin/alerts.php:272
+msgid "Level"
+msgstr "Nível"
+
+#: templates/admin/alerts.php:198
+msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides its alert tone, how often it plays and whether calls go quiet. Listen plays a level's tone here, as the panels will."
+msgstr "Os níveis seguem a escala de cores da Defesa Civil, que as pessoas já reconhecem como risco. Escolha o que corresponde ao que está acontecendo: a cor e o nome aparecem nos painéis, e o nível decide o seu toque de alerta, com que frequência ele soa e se as chamadas ficam em silêncio. Ouvir toca aqui o som de um nível, como os painéis vão tocar."
+
+#. translators: %s: an emergency level's name.
+#: templates/admin/alerts.php:206
+#, php-format
+msgid "Listen to the %s tone"
+msgstr "Ouvir o toque de %s"
+
+#: templates/admin/alerts.php:210
+msgid "Listen"
+msgstr "Ouvir"
+
+#: templates/admin/alerts.php:218 templates/admin/content.php:54
+#: templates/admin/content.php:375 templates/admin/content.php:638
+msgid "Title"
+msgstr "Título"
+
+#: templates/admin/alerts.php:222 templates/admin/content.php:379
+#: templates/admin/content.php:642
+msgid "Text"
+msgstr "Texto"
+
+#: templates/admin/alerts.php:224
+msgid "It is a public screen: write no names."
+msgstr "É uma tela pública: não escreva nomes."
+
+#: templates/admin/alerts.php:228
+msgid "Duration"
+msgstr "Duração"
+
+#: templates/admin/alerts.php:251
+msgid "Other…"
+msgstr "Outro…"
+
+#: templates/admin/alerts.php:255 templates/admin/alerts.php:276
+msgid "Minutes on screen"
+msgstr "Minutos na tela"
+
+#: templates/admin/alerts.php:261
+msgid "Preview on the panel"
+msgstr "Prévia no painel"
+
+#: templates/admin/alerts.php:270
+msgid "Send this emergency notice?"
+msgstr "Enviar este alerta de emergência?"
+
+#: templates/admin/alerts.php:282
+msgid "Send now"
+msgstr "Enviar agora"
+
+#: templates/admin/alerts.php:286 templates/issuer.php:24
+msgid "Back"
+msgstr "Voltar"
+
+#: templates/admin/alerts.php:294
+msgid "Send message"
+msgstr "Enviar mensagem"
+
+#: templates/admin/alerts.php:295
+msgid "Send emergency notice…"
+msgstr "Enviar alerta de emergência…"
+
+#: templates/admin/alerts.php:306
+msgid "Recent"
+msgstr "Recentes"
+
+#: templates/admin/alerts.php:315
+msgid "Use again"
+msgstr "Usar de novo"
+
 #: templates/admin/console.php:34
 msgid "Copied"
 msgstr "Copiado"
@@ -2085,12 +2233,6 @@ msgstr "Dias, horas, minutos e segundos"
 #: templates/admin/content.php:49
 msgid "Hours, minutes and seconds"
 msgstr "Horas, minutos e segundos"
-
-#: templates/admin/content.php:54 templates/admin/content.php:375
-#: templates/admin/content.php:638 templates/admin/emergency.php:126
-#: templates/admin/panel-messages.php:90
-msgid "Title"
-msgstr "Título"
 
 #: templates/admin/content.php:58
 msgid "Count down to"
@@ -2314,11 +2456,6 @@ msgstr "Novo cartão de link"
 #: templates/admin/content.php:371 templates/admin/content.php:634
 msgid "Address for the QR code"
 msgstr "Endereço do QR code"
-
-#: templates/admin/content.php:379 templates/admin/content.php:642
-#: templates/admin/emergency.php:130 templates/admin/panel-messages.php:94
-msgid "Text"
-msgstr "Texto"
 
 #: templates/admin/content.php:404
 msgid "New: the latest posts"
@@ -2898,66 +3035,6 @@ msgstr "Buscar na documentação…"
 msgid "Nothing matches."
 msgstr "Nada encontrado."
 
-#: templates/admin/emergency.php:56
-msgid "Showing now"
-msgstr "Na tela agora"
-
-#. translators: 1: where a notice shows (a location, or every location), 2: its title, 3: a time.
-#: templates/admin/emergency.php:65
-#, php-format
-msgid "%1$s: \"%2$s\" until %3$s"
-msgstr "%1$s: \"%2$s\" até %3$s"
-
-#: templates/admin/emergency.php:74 templates/admin/panel-messages.php:82
-msgid "End now"
-msgstr "Encerrar agora"
-
-#: templates/admin/emergency.php:86
-msgid "Send a notice"
-msgstr "Enviar um alerta"
-
-#: templates/admin/emergency.php:88
-msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set, in the colour of its level; the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
-msgstr "Um alerta de emergência ocupa a tela inteira de todos os painéis do local, inclusive os pareados enquanto ele durar, pelos minutos que você definir, na cor do seu nível; as mídias e a música pausam. Um novo alerta substitui o do mesmo lugar. É uma tela pública: não escreva nomes."
-
-#: templates/admin/emergency.php:91
-msgid "No location is active yet."
-msgstr "Nenhum local está ativo ainda."
-
-#: templates/admin/emergency.php:97
-msgid "Where"
-msgstr "Onde"
-
-#: templates/admin/emergency.php:99
-msgid "Choose…"
-msgstr "Escolha…"
-
-#: templates/admin/emergency.php:107
-msgid "Level"
-msgstr "Nível"
-
-#: templates/admin/emergency.php:108
-msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides its alert tone, how often it plays and whether calls go quiet. Listen plays a level's tone here, as the panels will."
-msgstr "Os níveis seguem a escala de cores da Defesa Civil, que as pessoas já reconhecem como risco. Escolha o que corresponde ao que está acontecendo: a cor e o nome aparecem nos painéis, e o nível decide o seu toque de alerta, com que frequência ele soa e se as chamadas ficam em silêncio. Ouvir toca aqui o som de um nível, como os painéis vão tocar."
-
-#. translators: %s: an emergency level's name.
-#: templates/admin/emergency.php:116
-#, php-format
-msgid "Listen to the %s tone"
-msgstr "Ouvir o toque de %s"
-
-#: templates/admin/emergency.php:120
-msgid "Listen"
-msgstr "Ouvir"
-
-#: templates/admin/emergency.php:134 templates/admin/panel-messages.php:98
-msgid "Minutes on screen"
-msgstr "Minutos na tela"
-
-#: templates/admin/emergency.php:140
-msgid "Send the emergency notice"
-msgstr "Enviar o alerta de emergência"
-
 #: templates/admin/location.php:56
 msgid "Hours and holidays"
 msgstr "Horário e feriados"
@@ -3420,9 +3497,17 @@ msgstr "Começa com uma fila para todos os serviços, como a maioria dos atendim
 msgid "Add location"
 msgstr "Adicionar local"
 
-#: templates/admin/menu.php:38
+#: templates/admin/menu.php:40
 msgid "WaitCast sections"
 msgstr "Seções do WaitCast"
+
+#. translators: %d: how many alerts show on panels now.
+#: templates/admin/menu.php:53
+#, php-format
+msgid "%d on the air"
+msgid_plural "%d on the air"
+msgstr[0] "%d no ar"
+msgstr[1] "%d no ar"
 
 #: templates/admin/overview.php:66
 msgid "Go to"
@@ -3536,24 +3621,6 @@ msgstr "há %s"
 msgid "The day so far, refreshed every %1$d seconds while this screen is open; last read at %2$s. The reports hold the closed days."
 msgstr "O dia até agora, atualizado a cada %1$d segundos enquanto esta tela está aberta; última leitura às %2$s. Os relatórios guardam os dias encerrados."
 
-#: templates/admin/panel-messages.php:40
-msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
-msgstr "Um aviso curto ocupa a área de conteúdo dos painéis escolhidos pelos minutos definidos: as mídias e a música pausam, o sinal sonoro toca uma vez e ele sai sozinho. Uma nova mensagem substitui a que o painel mostra; uma chamada continua tendo a sua vez."
-
-#: templates/admin/panel-messages.php:56
-msgid "No panel is paired yet."
-msgstr "Nenhum painel pareado ainda."
-
-#. translators: 1: a message's title, 2: a time.
-#: templates/admin/panel-messages.php:77
-#, php-format
-msgid "Showing \"%1$s\" until %2$s"
-msgstr "Mostrando \"%1$s\" até %2$s"
-
-#: templates/admin/panel-messages.php:104
-msgid "Send now"
-msgstr "Enviar agora"
-
 #: templates/admin/panel.php:47
 msgid "As the WaitCast settings say"
 msgstr "Conforme as configurações do WaitCast"
@@ -3601,12 +3668,6 @@ msgstr "Bolinhas de posição em imagens, vídeos e páginas da web"
 #: templates/admin/panel.php:60
 msgid "Position dots on posts"
 msgstr "Bolinhas de posição nos posts"
-
-#. translators: 1: the panel's name, 2: its location.
-#: templates/admin/panel.php:69
-#, php-format
-msgid "%1$s · %2$s"
-msgstr "%1$s · %2$s"
 
 #: templates/admin/panel.php:73
 msgid "← All devices"
@@ -4377,6 +4438,38 @@ msgstr "Resolução"
 msgid "Tap to turn on the sound"
 msgstr "Toque para ligar o som"
 
+#: templates/docs/alerts.php:17
+msgid "Alerts puts something on the panels over the calls and the content. Use it sparingly: an alert that shows every day stops being read. A message is for a passing announcement; an emergency notice only for a real risk."
+msgstr "Alertas põe algo nos painéis por cima das chamadas e do conteúdo. Use com critério: um alerta que aparece todo dia deixa de ser lido. Mensagem é para um aviso pontual; alerta de emergência, só quando há risco real."
+
+#: templates/docs/alerts.php:18
+msgid "On the air now, at the top, lists every message and emergency notice showing, with where it shows and until when; End now takes it off every panel it reached. While anything is on the air, the menu shows how many beside Alerts."
+msgstr "No ar agora, no topo, lista cada mensagem e alerta de emergência em exibição, com onde aparece e até quando; Encerrar agora o tira de todos os painéis a que chegou. Enquanto houver algo no ar, o menu mostra quantos ao lado de Alertas."
+
+#: templates/docs/alerts.php:19
+msgid "To send one, choose the Kind, then Where: every location (emergency only), a location's every panel, or single panels. Write a title and an optional text, pick a Duration (or Other… for 1 to 240 minutes) and send. It is a public screen: write no names. The preview shows how the panel will look, and Recent keeps the last alerts sent, with Use again to fill the form with one."
+msgstr "Para enviar, escolha o Tipo e depois Onde: todos os locais (só emergência), todos os painéis de um local ou painéis avulsos. Escreva um título e um texto opcional, escolha a Duração (ou Outro… para 1 a 240 minutos) e envie. É uma tela pública: não escreva nomes. A prévia mostra como o painel vai ficar, e Recentes guarda os últimos alertas enviados, com Usar de novo para preencher o formulário com um deles."
+
+#: templates/docs/alerts.php:20
+msgid "A message takes the content area: the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, and a call still takes its turn. Sending one needs the permission to manage content."
+msgstr "Uma mensagem ocupa a área de conteúdo: as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba ela sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, e as chamadas continuam na sua vez. Enviar uma exige a permissão de gerenciar o conteúdo."
+
+#: templates/docs/alerts.php:21
+msgid "An emergency notice takes the whole screen, in the colour of its level, and asks you to confirm before it goes. Sent to a location or to every location, it reaches the panels paired while it lasts too; sent to single panels, it reaches those only. A new notice replaces the one of the same place; when a panel has more than one, it shows the newer."
+msgstr "Um alerta de emergência ocupa a tela inteira, na cor do seu nível, e pede confirmação antes de sair. Enviado a um local ou a todos os locais, chega também aos painéis pareados enquanto dura; enviado a painéis avulsos, chega só a esses. Um novo alerta substitui o do mesmo lugar; quando um painel tem mais de um, mostra o mais recente."
+
+#: templates/docs/alerts.php:22
+msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
+msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o seu toque uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) toca a cada minuto e roxo (Risco extremo) a cada 30 segundos, e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca o sinal sonoro nem fala nenhuma chamada."
+
+#: templates/docs/alerts.php:23
+msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
+msgstr "Cada nível tem o seu próprio toque de alerta, que o distingue de ouvido de uma chamada e dos outros níveis: um toque suave (verde), dois toques ascendentes (amarelo), bipes rápidos de três em três (laranja), um toque alternado agudo e grave (vermelho) e um som que sobe continuamente (roxo). Do laranja em diante, o painel fala o nível e o título depois do toque, quando o aparelho tem uma voz no idioma do site. Os toques são gerados pelo próprio painel, então funcionam offline, e o sinal sonoro escolhido nas configurações continua sendo o som das chamadas. Ouvir, ao lado de cada nível no formulário, toca o som no seu navegador."
+
+#: templates/docs/alerts.php:24
+msgid "At every level the media and the music pause while it shows. Only an account with the WaitCast - Manager role, or an administrator, may send or end an emergency notice: managing content is not enough, and without that permission the Emergency kind does not show."
+msgstr "Em todos os níveis as mídias e a música pausam enquanto ele aparece. Só uma conta com o papel WaitCast - Gestor, ou um administrador, pode enviar ou encerrar um alerta de emergência: gerenciar o conteúdo não basta, e sem essa permissão o tipo Emergência não aparece."
+
 #. translators: %s: the console's shortcode.
 #: templates/docs/console.php:23
 #, php-format
@@ -4686,26 +4779,6 @@ msgstr "O aparelho carrega sozinho uma versão mais nova. Cada resposta do site 
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 
-#: templates/docs/emergency.php:16
-msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too."
-msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram."
-
-#: templates/docs/emergency.php:17
-msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
-msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o seu toque uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) toca a cada minuto e roxo (Risco extremo) a cada 30 segundos, e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca o sinal sonoro nem fala nenhuma chamada."
-
-#: templates/docs/emergency.php:18
-msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
-msgstr "Cada nível tem o seu próprio toque de alerta, que o distingue de ouvido de uma chamada e dos outros níveis: um toque suave (verde), dois toques ascendentes (amarelo), bipes rápidos de três em três (laranja), um toque alternado agudo e grave (vermelho) e um som que sobe continuamente (roxo). Do laranja em diante, o painel fala o nível e o título depois do toque, quando o aparelho tem uma voz no idioma do site. Os toques são gerados pelo próprio painel, então funcionam offline, e o sinal sonoro escolhido nas configurações continua sendo o som das chamadas. Ouvir, ao lado de cada nível no formulário, toca o som no seu navegador."
-
-#: templates/docs/emergency.php:19
-msgid "At every level the media and the music pause while it shows. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
-msgstr "Em todos os níveis, as mídias e a música pausam enquanto ele está na tela. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
-
-#: templates/docs/emergency.php:20
-msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end a notice: managing content is not enough. It is a public screen: write no names."
-msgstr "Só uma conta com o papel WaitCast - Manager, ou um administrador, pode enviar ou encerrar um alerta: gerenciar conteúdo não basta. É uma tela pública: não escreva nomes."
-
 #: templates/docs/how-it-works.php:16
 msgid "A location is one reception, with its own opening hours, queues, services, desks and screens. People take a ticket on an issuer, a tablet or totem paired to the location. A panel, a screen paired to the same location, calls the ticket aloud, and an operator calls the next one from the console at a desk."
 msgstr "Um local é uma recepção, com o seu próprio horário de funcionamento, filas, serviços, guichês e telas. As pessoas retiram a senha num emissor, um tablet ou totem pareado ao local. Um painel, uma tela pareada ao mesmo local, chama a senha em voz alta, e um operador chama a próxima no controle, num guichê."
@@ -4773,10 +4846,6 @@ msgstr "Uma exclusão que quebraria o dia é recusada: uma fila com serviços ou
 #: templates/docs/locations.php:26
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um Calendário de agendamento. No emissor, Tenho agendamento lê o código com um leitor de mão, ou com a câmera do aparelho quando o Site PWA pode usá-la; depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar o nome; sem serviço vinculado, ou com vários, a pessoa escolhe um. Finalizar essa senha num guichê marca o agendamento como comparecido; Ausente não registra nada."
-
-#: templates/docs/messages.php:16
-msgid "Message on panels puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
-msgstr "Mensagem nos painéis coloca um comunicado curto nos painéis marcados: um título, um texto opcional e os minutos que ele fica. Ele ocupa a área de conteúdo na hora; as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba, ele sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, Encerrar agora a retira, e uma chamada continua tendo a sua vez. É uma tela pública: não escreva nomes."
 
 #: templates/docs/overview.php:18
 msgid "WaitCast → Overview is where the menu opens. It shows each active location today: whether it is issuing tickets or when it opens next, how many tickets wait and how many of them are priority, the open desks with how many operators are on a pause, and the tickets served and absent so far with the mean wait."
@@ -5024,10 +5093,6 @@ msgstr "Chamando agora"
 msgid "No connection. The page keeps trying."
 msgstr "Sem conexão. A página continua tentando."
 
-#: templates/issuer.php:24
-msgid "Back"
-msgstr "Voltar"
-
 #: templates/issuer.php:35
 msgid "How will you be served?"
 msgstr "Como você será atendido?"
@@ -5239,6 +5304,65 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Message on panels"
+#~ msgstr "Mensagem nos painéis"
+
+#~ msgid "Emergency notice"
+#~ msgstr "Alerta de emergência"
+
+#~ msgid "Sent. The panels of that place show it within a few seconds."
+#~ msgstr "Enviado. Os painéis desse lugar o mostram em poucos segundos."
+
+#~ msgid "The notice left the panels."
+#~ msgstr "O alerta saiu dos painéis."
+
+#~ msgid "Sent. The panels show it within a few seconds."
+#~ msgstr "Enviada. Os painéis a mostram em poucos segundos."
+
+#~ msgid "The message left the panel."
+#~ msgstr "A mensagem saiu do painel."
+
+#~ msgid "Showing now"
+#~ msgstr "Na tela agora"
+
+#, php-format
+#~ msgid "%1$s: \"%2$s\" until %3$s"
+#~ msgstr "%1$s: \"%2$s\" até %3$s"
+
+#~ msgid "Send a notice"
+#~ msgstr "Enviar um alerta"
+
+#~ msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set, in the colour of its level; the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
+#~ msgstr "Um alerta de emergência ocupa a tela inteira de todos os painéis do local, inclusive os pareados enquanto ele durar, pelos minutos que você definir, na cor do seu nível; as mídias e a música pausam. Um novo alerta substitui o do mesmo lugar. É uma tela pública: não escreva nomes."
+
+#~ msgid "Choose…"
+#~ msgstr "Escolha…"
+
+#~ msgid "Send the emergency notice"
+#~ msgstr "Enviar o alerta de emergência"
+
+#~ msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
+#~ msgstr "Um aviso curto ocupa a área de conteúdo dos painéis escolhidos pelos minutos definidos: as mídias e a música pausam, o sinal sonoro toca uma vez e ele sai sozinho. Uma nova mensagem substitui a que o painel mostra; uma chamada continua tendo a sua vez."
+
+#~ msgid "No panel is paired yet."
+#~ msgstr "Nenhum painel pareado ainda."
+
+#, php-format
+#~ msgid "Showing \"%1$s\" until %2$s"
+#~ msgstr "Mostrando \"%1$s\" até %2$s"
+
+#~ msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too."
+#~ msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram."
+
+#~ msgid "At every level the media and the music pause while it shows. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
+#~ msgstr "Em todos os níveis, as mídias e a música pausam enquanto ele está na tela. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
+
+#~ msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end a notice: managing content is not enough. It is a public screen: write no names."
+#~ msgstr "Só uma conta com o papel WaitCast - Manager, ou um administrador, pode enviar ou encerrar um alerta: gerenciar conteúdo não basta. É uma tela pública: não escreva nomes."
+
+#~ msgid "Message on panels puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
+#~ msgstr "Mensagem nos painéis coloca um comunicado curto nos painéis marcados: um título, um texto opcional e os minutos que ele fica. Ele ocupa a área de conteúdo na hora; as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba, ele sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, Encerrar agora a retira, e uma chamada continua tendo a sua vez. É uma tela pública: não escreva nomes."
 
 #~ msgid "Panel voice"
 #~ msgstr "Voz do painel"
