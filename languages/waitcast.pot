@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 01:19+0000\n"
+"POT-Creation-Date: 2026-12-09 01:30+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -556,7 +556,7 @@ msgid "Devices"
 msgstr ""
 
 #: src/admin/menu.php:174 src/admin/tickets-page.php:151
-#: src/devices/page.php:350 templates/admin/location.php:55
+#: src/devices/page.php:356 templates/admin/location.php:55
 #: templates/admin/location.php:104 templates/console.php:164
 msgid "General"
 msgstr ""
@@ -570,7 +570,7 @@ msgstr ""
 msgid "Panels"
 msgstr ""
 
-#: src/admin/menu.php:195 templates/admin/settings.php:328
+#: src/admin/menu.php:195 templates/admin/settings.php:383
 msgid "Encryption key"
 msgstr ""
 
@@ -840,57 +840,57 @@ msgstr ""
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:172
+#: src/admin/settings-page.php:180
 msgid "Copied. Paste it into wp-config.php."
 msgstr ""
 
-#: src/admin/settings-page.php:173
+#: src/admin/settings-page.php:181
 msgid "Select the line and copy it with Ctrl+C."
 msgstr ""
 
-#: src/admin/settings-page.php:219
+#: src/admin/settings-page.php:227
 msgid "You do not have permission to change these settings."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:242
+#: src/admin/settings-page.php:250
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr ""
 
-#: src/admin/settings-page.php:245
+#: src/admin/settings-page.php:253
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:249
+#: src/admin/settings-page.php:257
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr ""
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:254
+#: src/admin/settings-page.php:262
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr ""
 
-#: src/admin/settings-page.php:257
+#: src/admin/settings-page.php:265
 msgid "The plugin's own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:259
+#: src/admin/settings-page.php:267
 msgid "The key in wp-config.php is too short to be used."
 msgstr ""
 
-#: src/admin/settings-page.php:261
+#: src/admin/settings-page.php:269
 msgid "No own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:265
+#: src/admin/settings-page.php:273
 msgid "Configured"
 msgstr ""
 
-#: src/admin/settings-page.php:265
+#: src/admin/settings-page.php:273
 msgid "Not configured"
 msgstr ""
 
@@ -919,7 +919,7 @@ msgid "Absent"
 msgstr ""
 
 #: src/admin/tickets-page.php:151 src/console/shortcode.php:147
-#: src/devices/page.php:351 templates/console.php:165
+#: src/devices/page.php:357 templates/console.php:165
 msgid "Priority"
 msgstr ""
 
@@ -1301,99 +1301,99 @@ msgid "Ticket issuer"
 msgstr ""
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:349
+#: src/devices/page.php:355
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr ""
 
-#: src/devices/page.php:352
+#: src/devices/page.php:358
 msgid "No wait now"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:354 templates/follow.php:59
+#: src/devices/page.php:360 templates/follow.php:59
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr ""
 
-#: src/devices/page.php:355 templates/follow.php:53
+#: src/devices/page.php:361 templates/follow.php:53
 msgid "You are next"
 msgstr ""
 
-#: src/devices/page.php:356 templates/follow.php:54
+#: src/devices/page.php:362 templates/follow.php:54
 msgid "1 person ahead of you"
 msgstr ""
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:358 templates/follow.php:56
+#: src/devices/page.php:364 templates/follow.php:56
 #, php-format
 msgid "%d people ahead of you"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:360
+#: src/devices/page.php:366
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr ""
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:362
+#: src/devices/page.php:368
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr ""
 
-#: src/devices/page.php:363 src/queue/ticket-service.php:90
+#: src/devices/page.php:369 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr ""
 
-#: src/devices/page.php:364
+#: src/devices/page.php:370
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr ""
 
-#: src/devices/page.php:365
+#: src/devices/page.php:371
 msgid "No service is taking tickets now."
 msgstr ""
 
-#: src/devices/page.php:366 src/issuer/issuer.php:128
+#: src/devices/page.php:372 src/issuer/issuer.php:128
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
 
-#: src/devices/page.php:367
+#: src/devices/page.php:373
 msgid "Issuing…"
 msgstr ""
 
-#: src/devices/page.php:368 src/issuer/issuer.php:121 src/issuer/issuer.php:228
+#: src/devices/page.php:374 src/issuer/issuer.php:121 src/issuer/issuer.php:228
 msgid "Wait a moment before issuing another ticket."
 msgstr ""
 
-#: src/devices/page.php:369
+#: src/devices/page.php:375
 msgid "The ticket could not be issued. Try again."
 msgstr ""
 
 #. translators: %d: seconds.
-#: src/devices/page.php:371
+#: src/devices/page.php:377
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr ""
 
-#: src/devices/page.php:372
+#: src/devices/page.php:378
 msgid "Reading the booking…"
 msgstr ""
 
-#: src/devices/page.php:373
+#: src/devices/page.php:379
 msgid "The booking could not be read. Try again."
 msgstr ""
 
-#: src/devices/page.php:374
+#: src/devices/page.php:380
 msgid "Point the camera at the QR code on your booking."
 msgstr ""
 
-#: src/devices/page.php:375
+#: src/devices/page.php:381
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr ""
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:377
+#: src/devices/page.php:383
 #, php-format
 msgid "Booking: %s"
 msgstr ""
@@ -1918,23 +1918,23 @@ msgstr ""
 msgid "The place search did not answer."
 msgstr ""
 
-#: src/settings.php:131
+#: src/settings.php:150
 msgid "Break"
 msgstr ""
 
-#: src/settings.php:135
+#: src/settings.php:154
 msgid "Lunch"
 msgstr ""
 
-#: src/settings.php:139
+#: src/settings.php:158
 msgid "Meeting"
 msgstr ""
 
-#: src/settings.php:143
+#: src/settings.php:162
 msgid "Training"
 msgstr ""
 
-#: src/settings.php:147
+#: src/settings.php:166
 msgid "Other"
 msgstr ""
 
@@ -1946,7 +1946,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: templates/admin/console.php:36 templates/admin/settings.php:348
+#: templates/admin/console.php:36 templates/admin/settings.php:403
 msgid "Copy"
 msgstr ""
 
@@ -2431,7 +2431,7 @@ msgstr ""
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr ""
 
-#: templates/admin/content.php:550
+#: templates/admin/content.php:550 templates/admin/settings.php:272
 msgid "Sound"
 msgstr ""
 
@@ -2608,7 +2608,7 @@ msgid "A picture of your own, from the Media Library."
 msgstr ""
 
 #: templates/admin/content.php:702 templates/admin/settings.php:144
-#: templates/admin/settings.php:315
+#: templates/admin/settings.php:370
 msgid "Choose an image"
 msgstr ""
 
@@ -3800,11 +3800,11 @@ msgstr ""
 msgid "No image chosen yet: panels and issuers keep the site's logo."
 msgstr ""
 
-#: templates/admin/settings.php:137 templates/admin/settings.php:308
+#: templates/admin/settings.php:137 templates/admin/settings.php:363
 msgid "An image from the Media Library"
 msgstr ""
 
-#: templates/admin/settings.php:142 templates/admin/settings.php:313
+#: templates/admin/settings.php:142 templates/admin/settings.php:368
 msgid "Use this image"
 msgstr ""
 
@@ -3898,95 +3898,148 @@ msgstr ""
 msgid "Panels show the weather of their location's coordinates (Locations → General → Weather), and each panel can turn it off. The site keeps the forecast this long before asking Open-Meteo again, in the background; a forecast twice as old, and at least three hours old, is no longer shown. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:272
-msgid "Panel voice"
+#. translators: %d: how many points the content stays below the call.
+#: templates/admin/settings.php:277
+#, php-format
+msgid "For every panel. Emergency tones always play at 100%%; a call plays below them, and the content at least %d points below the call. The content pauses during each call and resumes after it. A panel reads these when it loads its page."
+msgstr ""
+
+#: templates/admin/settings.php:281
+msgid "Emergency tones"
+msgstr ""
+
+#: templates/admin/settings.php:283
+msgid "Fixed: an emergency is always the loudest sound of a panel."
+msgstr ""
+
+#: templates/admin/settings.php:286
+msgid "Call volume (chime and voice)"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value, both in percent.
+#: templates/admin/settings.php:292
+#, php-format
+msgid "From %1$d%% to %2$d%%."
+msgstr ""
+
+#: templates/admin/settings.php:297
+msgid "Content volume (music and videos with sound)"
+msgstr ""
+
+#. translators: 1: lowest value in percent, 2: the highest value the call volume allows now, in percent, 3: the points between the call and the content.
+#: templates/admin/settings.php:303
+#, php-format
+msgid "From %1$d%% up to %2$s%% now: the call volume minus %3$d."
+msgstr ""
+
+#. translators: 1: the content volume, in percent, 2: the points between the call and the content.
+#: templates/admin/settings.php:313
+#, php-format
+msgid "The content was lowered to %1$s%% to stay %2$d points below the call."
+msgstr ""
+
+#: templates/admin/settings.php:322
+msgctxt "the ticket of a test call"
+msgid "A012"
+msgstr ""
+
+#: templates/admin/settings.php:324
+msgid "Listen to a test call"
+msgstr ""
+
+#: templates/admin/settings.php:326
+msgid "Plays the chime and the phrase at the call volume, as typed here, on this computer. The voice needs Site PWA."
+msgstr ""
+
+#: templates/admin/settings.php:328
+msgid "Phrases and chime"
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:277
+#: templates/admin/settings.php:332
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr ""
 
-#: templates/admin/settings.php:281
+#: templates/admin/settings.php:336
 msgid "A call with a desk"
 msgstr ""
 
-#: templates/admin/settings.php:285
+#: templates/admin/settings.php:340
 msgid "A call without a desk"
 msgstr ""
 
-#: templates/admin/settings.php:289
+#: templates/admin/settings.php:344
 msgid "Chime (address of an audio file)"
 msgstr ""
 
-#: templates/admin/settings.php:291
+#: templates/admin/settings.php:346
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr ""
 
-#: templates/admin/settings.php:301 templates/admin/settings.php:313
+#: templates/admin/settings.php:356 templates/admin/settings.php:368
 msgid "Default post image"
 msgstr ""
 
-#: templates/admin/settings.php:303
+#: templates/admin/settings.php:358
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr ""
 
-#: templates/admin/settings.php:307
+#: templates/admin/settings.php:362
 msgid "The built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:319
+#: templates/admin/settings.php:374
 msgid "Use the built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:322
+#: templates/admin/settings.php:377
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr ""
 
-#: templates/admin/settings.php:341
+#: templates/admin/settings.php:396
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:342
+#: templates/admin/settings.php:397
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:343
+#: templates/admin/settings.php:398
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:352
+#: templates/admin/settings.php:407
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:357
+#: templates/admin/settings.php:412
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:362
+#: templates/admin/settings.php:417
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:368
+#: templates/admin/settings.php:423
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:374
+#: templates/admin/settings.php:429
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:378
+#: templates/admin/settings.php:433
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:391
+#: templates/admin/settings.php:446
 msgid "Save settings"
 msgstr ""
 
@@ -4287,8 +4340,7 @@ msgid "The music plays one track after another with no pause between them: the p
 msgstr ""
 
 #: templates/docs/content.php:46
-#, php-format
-msgid "The music plays at 80% of the device's volume, and the call chime and the emergency tones at full volume, so a call is heard over the music; set the device's own volume for the room. On an iPhone or iPad the music plays at the device's volume, since the page cannot lower it."
+msgid "The music and the videos with sound play at the Content volume set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content; set the device's own volume for the room. On an iPhone or iPad the content plays at the device's volume, since the page cannot lower it."
 msgstr ""
 
 #: templates/docs/content.php:47
@@ -4702,17 +4754,21 @@ msgstr ""
 msgid "Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by default: how long the site keeps a location's forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown."
 msgstr ""
 
-#. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/docs/settings.php:39
-#, php-format
-msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
+#: templates/docs/settings.php:35
+msgid "Panels, Sound: the volumes of every panel, in a fixed order. Emergency tones always play at 100%, the loudest sound of a panel. Call volume (chime and voice) goes from 50% to 90%, 90% by default. Content volume (music and videos with sound) goes from 30% to 70%, 50% by default, and never above the call volume minus 20 points: lowering the call lowers the content with it, and the screen says so. Listen to a test call plays the chime and the phrase as typed, at the call volume, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change."
 msgstr ""
 
-#: templates/docs/settings.php:46
-msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
+#. translators: 1: the ticket token, 2: the desk token, 3: the service token.
+#: templates/docs/settings.php:40
+#, php-format
+msgid "Panels, Sound, Phrases and chime: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
 msgstr ""
 
 #: templates/docs/settings.php:47
+msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
+msgstr ""
+
+#: templates/docs/settings.php:48
 msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr ""
 

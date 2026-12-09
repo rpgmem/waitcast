@@ -39,10 +39,13 @@
 	var CHIME_TIMEOUT = 8 * 1000;
 	var RESUME_WAIT = 400;
 	var EMERGENCY_EVERY = 60 * 1000;
-	// The chime plays at full scale, over music at 80% (#268); its two notes
-	// overlap for a moment, so each peaks a little under 1 and the sum never
-	// clips.
+	// The chime's peak at full scale (#268), scaled by the call's volume
+	// (#283); its two notes overlap for a moment, so each peaks a little
+	// under 1 and the sum never clips.
 	var CHIME_PEAK = 0.95;
+	// What a call plays at when the page names no volume (#283): the
+	// setting's default, below the emergency tones at full scale.
+	var CALL_VOLUME = 0.9;
 	var CHIME_NOTES = [
 		{ at: 0, frequency: 880 },
 		{ at: 0.3, frequency: 659.25 },
@@ -70,6 +73,17 @@
 	}
 
 	/**
+	 * The call's volume, 0–1: the page's, or CALL_VOLUME when it names none.
+	 *
+	 * @param {*} value The configuration's value.
+	 * @return {number} The volume.
+	 */
+	function volume( value ) {
+		var level = Number( value );
+		return isFinite( level ) && level > 0 && level <= 1 ? level : CALL_VOLUME;
+	}
+
+	/**
 	 * How many more times a call is said, held to 0…REPEAT_MAX.
 	 *
 	 * @param {*} value The configuration's value.
@@ -85,7 +99,7 @@
 	 *
 	 * @param {Object} env          The environment.
 	 * @param {Window} env.window   The window.
-	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`.
+	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`, `volume`.
 	 * @param {Object} [env.tones]  The alert tones; `WaitCast.alertTones` when absent.
 	 * @return {Object} The voice.
 	 */
@@ -95,6 +109,9 @@
 		var doc = win.document;
 		var config = env.config || {};
 		var phrases = config.phrases || {};
+		// The chime and the voice of a call play at this; an emergency's
+		// tone and words at full scale (#283).
+		var level = volume( config.volume );
 		var audio = null;
 		var waiting = null;
 		var generation = 0;
@@ -172,7 +189,7 @@
 			} ) ] );
 		}
 
-		function chimeTones( ctx ) {
+		function chimeTones( ctx, gainAt ) {
 			CHIME_NOTES.forEach( function ( note ) {
 				var start = ctx.currentTime + note.at;
 				var oscillator = ctx.createOscillator();
@@ -180,7 +197,7 @@
 				oscillator.type = 'sine';
 				oscillator.frequency.value = note.frequency;
 				gain.gain.setValueAtTime( 0.0001, start );
-				gain.gain.exponentialRampToValueAtTime( CHIME_PEAK, start + 0.02 );
+				gain.gain.exponentialRampToValueAtTime( CHIME_PEAK * gainAt, start + 0.02 );
 				gain.gain.exponentialRampToValueAtTime( 0.0001, start + 0.8 );
 				oscillator.connect( gain );
 				gain.connect( ctx.destination );
@@ -194,9 +211,10 @@
 		 *
 		 * @return {Promise<boolean>} False when the browser blocked it.
 		 */
-		function file() {
+		function file( gainAt ) {
 			return new Promise( function ( resolve ) {
 				var sound = new win.Audio( config.chime );
+				sound.volume = gainAt;
 				var settled = false;
 				function done( played ) {
 					if ( ! settled ) {
@@ -223,11 +241,13 @@
 		/**
 		 * Play the chime.
 		 *
+		 * @param {number} [gainAt] Its volume, 0–1; the call's when absent.
 		 * @return {Promise<boolean>} False when the browser blocked sound.
 		 */
-		function chime() {
+		function chime( gainAt ) {
+			var at = 'number' === typeof gainAt ? gainAt : level;
 			if ( config.chime ) {
-				return file();
+				return file( at );
 			}
 			var ctx = context();
 			if ( ! ctx ) {
@@ -237,7 +257,7 @@
 				if ( ! ok ) {
 					return false;
 				}
-				chimeTones( ctx );
+				chimeTones( ctx, at );
 				return later( CHIME_LENGTH ).then( function () {
 					return true;
 				} );
@@ -252,7 +272,7 @@
 		 */
 		function tone( level ) {
 			if ( ! tones ) {
-				return chime();
+				return chime( 1 );
 			}
 			var ctx = context();
 			if ( ! ctx ) {
@@ -275,21 +295,22 @@
 		 * @return {Promise<boolean>} False when the browser blocked the voice.
 		 */
 		function say( call ) {
-			return words( phrase( phrases, call ) );
+			return words( phrase( phrases, call ), level );
 		}
 
 		/**
 		 * Speak some words through Site PWA.
 		 *
-		 * @param {string} text The words.
+		 * @param {string} text     The words.
+		 * @param {number} [gainAt] Their volume, 0–1; full scale when absent.
 		 * @return {Promise<boolean>} False when the browser blocked the voice.
 		 */
-		function words( text ) {
+		function words( text, gainAt ) {
 			var api = win.SitePwa;
 			if ( ! text || ! api || ! ( api.api >= 1 ) || 'function' !== typeof api.speak ) {
 				return Promise.resolve( true );
 			}
-			return Promise.resolve( api.speak( text, { interrupt: true } ) ).then( function ( result ) {
+			return Promise.resolve( api.speak( text, { interrupt: true, volume: 'number' === typeof gainAt ? gainAt : 1 } ) ).then( function ( result ) {
 				return ! ( result && ! result.ok && 'denied' === result.error );
 			}, function () {
 				return true;
@@ -529,6 +550,8 @@
 		createVoice: createVoice,
 		phrase: phrase,
 		repeats: repeats,
+		volume: volume,
+		CALL_VOLUME: CALL_VOLUME,
 		REPEAT_MAX: REPEAT_MAX,
 		REPEAT_GAP: REPEAT_GAP,
 		CHIME_LENGTH: CHIME_LENGTH,
@@ -543,5 +566,11 @@
 		return;
 	}
 
-	createVoice( { window: root, config: root.waitcastVoice || {} } ).start();
+	// The settings screen plays a test call through the same voice (#283);
+	// only the device page, which names `waitcastVoice`, starts one.
+	root.WaitCast = root.WaitCast || {};
+	root.WaitCast.voice = api;
+	if ( root.waitcastVoice ) {
+		createVoice( { window: root, config: root.waitcastVoice } ).start();
+	}
 }( typeof window !== 'undefined' ? window : this ) );

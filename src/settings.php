@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -95,6 +95,23 @@ final class Settings {
 	public const WEATHER_MINUTES_DEFAULT = 30;
 
 	/**
+	 * The volume of a call, the chime and the voice, in percent (#283). It
+	 * stays below the emergency tones, which always play at full scale.
+	 */
+	public const CALL_VOLUME_MIN     = 50;
+	public const CALL_VOLUME_MAX     = 90;
+	public const CALL_VOLUME_DEFAULT = 90;
+
+	/**
+	 * The volume of the content, the music and the videos with sound, in
+	 * percent; never above the call's minus CONTENT_GAP points (#283).
+	 */
+	public const CONTENT_VOLUME_MIN     = 30;
+	public const CONTENT_VOLUME_MAX     = 70;
+	public const CONTENT_VOLUME_DEFAULT = 50;
+	public const CONTENT_GAP            = 20;
+
+	/**
 	 * The default value of each setting.
 	 *
 	 * @return Values
@@ -116,6 +133,8 @@ final class Settings {
 			'wait_target'     => self::WAIT_TARGET_DEFAULT,
 			'survey'          => false,
 			'weather_minutes' => self::WEATHER_MINUTES_DEFAULT,
+			'call_volume'     => self::CALL_VOLUME_DEFAULT,
+			'content_volume'  => self::CONTENT_VOLUME_DEFAULT,
 		);
 	}
 
@@ -177,6 +196,7 @@ final class Settings {
 	 */
 	public static function sanitize( array $values ): array {
 		$defaults = self::defaults();
+		$call     = self::clamp( $values['call_volume'] ?? null, self::CALL_VOLUME_MIN, self::CALL_VOLUME_MAX, $defaults['call_volume'] );
 		return array(
 			'seen_interval'   => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
 			'issue_rate'      => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
@@ -193,6 +213,8 @@ final class Settings {
 			'wait_target'     => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
 			'survey'          => isset( $values['survey'] ) ? in_array( $values['survey'], array( true, 1, '1', 'on' ), true ) : $defaults['survey'],
 			'weather_minutes' => self::clamp( $values['weather_minutes'] ?? null, self::WEATHER_MINUTES_MIN, self::WEATHER_MINUTES_MAX, $defaults['weather_minutes'] ),
+			'call_volume'     => $call,
+			'content_volume'  => min( self::contentCap( $call ), self::clamp( $values['content_volume'] ?? null, self::CONTENT_VOLUME_MIN, self::CONTENT_VOLUME_MAX, $defaults['content_volume'] ) ),
 		);
 	}
 
@@ -350,6 +372,32 @@ final class Settings {
 	 */
 	public static function callAlone(): string {
 		return self::all()['call_alone'];
+	}
+
+	/**
+	 * The highest content volume a call volume allows: CONTENT_GAP points
+	 * below it, within the content's range. The ranges meet the rule at both
+	 * ends (a call at 50 allows 30, at 90 allows 70).
+	 *
+	 * @param int $call The call volume, in percent.
+	 */
+	public static function contentCap( int $call ): int {
+		return max( self::CONTENT_VOLUME_MIN, min( self::CONTENT_VOLUME_MAX, $call - self::CONTENT_GAP ) );
+	}
+
+	/**
+	 * The volume of a call (the chime and the voice), in percent.
+	 */
+	public static function callVolume(): int {
+		return self::all()['call_volume'];
+	}
+
+	/**
+	 * The volume of the content (the music and the videos with sound), in
+	 * percent.
+	 */
+	public static function contentVolume(): int {
+		return self::all()['content_volume'];
 	}
 
 	/**

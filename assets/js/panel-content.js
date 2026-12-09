@@ -111,9 +111,11 @@
 	var MUSIC_FADE_MAX = 4000;
 	var MUSIC_FADE_FROM = 20;
 	var MUSIC_FADE_STEP = 100;
-	// Music plays below full scale, so the call chime and the emergency tones,
-	// which play at full scale, are heard over it (#268).
-	var MUSIC_VOLUME = 0.8;
+	// The content (music and videos with sound) plays at the page's volume,
+	// set on Settings → Panels and always at least 20 points below the call's,
+	// so a call and an emergency tone are heard over it (#268, #283). This is
+	// the setting's default, for a page that names none.
+	var CONTENT_VOLUME = 0.5;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 
@@ -470,10 +472,23 @@
 		return Math.round( Math.min( MUSIC_FADE_MAX, Math.max( MUSIC_FADE_MIN, duration * 1000 * MUSIC_FADE_SHARE ) ) );
 	}
 
+	/**
+	 * The content's volume, 0–1: the page's, or CONTENT_VOLUME when it names
+	 * none.
+	 *
+	 * @param {*} value The page's value.
+	 * @return {number} The volume.
+	 */
+	function contentVolume( value ) {
+		var level = Number( value );
+		return isFinite( level ) && level > 0 && level <= 1 ? level : CONTENT_VOLUME;
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
 		var config = env.config || {};
+		var MUSIC_VOLUME = contentVolume( config.volume );
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
 		var manifest = null;
 		var told = '';
@@ -1272,6 +1287,7 @@
 					var sound = true === entry.sound;
 					video.className = 'wc-panel-video';
 					video.muted = ! sound;
+					video.volume = MUSIC_VOLUME;
 					video.autoplay = ! sound;
 					video.playsInline = true;
 					if ( ! sound ) {
@@ -2521,7 +2537,8 @@
 		MUSIC_HOLD: MUSIC_HOLD,
 		PREPARE_AHEAD: PREPARE_AHEAD,
 		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
-		MUSIC_VOLUME: MUSIC_VOLUME,
+		CONTENT_VOLUME: CONTENT_VOLUME,
+		contentVolume: contentVolume,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};

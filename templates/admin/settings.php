@@ -32,7 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int} $settings
+ * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -266,11 +266,66 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 					</p>
 				</div>
 			</section>
-			<section class="wc-admin-card">
+			<section class="wc-admin-card" data-wc-sound data-wc-sound-gap="<?php echo esc_attr( (string) Settings::CONTENT_GAP ); ?>">
 				<h2>
 					<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Panel voice', 'waitcast' ); ?></span>
+					<span><?php esc_html_e( 'Sound', 'waitcast' ); ?></span>
 				</h2>
+				<p class="description">
+					<?php
+					/* translators: %d: how many points the content stays below the call. */
+					echo esc_html( sprintf( __( 'For every panel. Emergency tones always play at 100%%; a call plays below them, and the content at least %d points below the call. The content pauses during each call and resumes after it. A panel reads these when it loads its page.', 'waitcast' ), Settings::CONTENT_GAP ) );
+					?>
+				</p>
+				<div class="wc-admin-field">
+					<span class="wc-sound-label"><?php esc_html_e( 'Emergency tones', 'waitcast' ); ?></span>
+					<strong class="wc-sound-value">100%</strong>
+					<p class="description"><?php esc_html_e( 'Fixed: an emergency is always the loudest sound of a panel.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-call-volume"><?php esc_html_e( 'Call volume (chime and voice)', 'waitcast' ); ?></label>
+					<input id="waitcast-call-volume" class="wc-sound-range" type="range" data-wc-sound-call name="<?php echo esc_attr( $waitcast_name ); ?>[call_volume]" value="<?php echo esc_attr( (string) $settings['call_volume'] ); ?>" min="<?php echo esc_attr( (string) Settings::CALL_VOLUME_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::CALL_VOLUME_MAX ); ?>" step="1">
+					<output class="wc-sound-value" for="waitcast-call-volume" data-wc-sound-show="call"><?php echo esc_html( $settings['call_volume'] . '%' ); ?></output>
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value, both in percent. */
+						echo esc_html( sprintf( __( 'From %1$d%% to %2$d%%.', 'waitcast' ), Settings::CALL_VOLUME_MIN, Settings::CALL_VOLUME_MAX ) );
+						?>
+					</p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-content-volume"><?php esc_html_e( 'Content volume (music and videos with sound)', 'waitcast' ); ?></label>
+					<input id="waitcast-content-volume" class="wc-sound-range" type="range" data-wc-sound-content name="<?php echo esc_attr( $waitcast_name ); ?>[content_volume]" value="<?php echo esc_attr( (string) $settings['content_volume'] ); ?>" min="<?php echo esc_attr( (string) Settings::CONTENT_VOLUME_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::CONTENT_VOLUME_MAX ); ?>" step="1">
+					<output class="wc-sound-value" for="waitcast-content-volume" data-wc-sound-show="content"><?php echo esc_html( $settings['content_volume'] . '%' ); ?></output>
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value in percent, 2: the highest value the call volume allows now, in percent, 3: the points between the call and the content. */
+						$waitcast_cap = __( 'From %1$d%% up to %2$s%% now: the call volume minus %3$d.', 'waitcast' );
+						echo wp_kses(
+							sprintf( esc_html( $waitcast_cap ), Settings::CONTENT_VOLUME_MIN, '<span data-wc-sound-show="cap">' . esc_html( (string) Settings::contentCap( $settings['call_volume'] ) ) . '</span>', Settings::CONTENT_GAP ),
+							array( 'span' => array( 'data-wc-sound-show' => true ) )
+						);
+						?>
+					</p>
+					<p class="wc-sound-notice" data-wc-sound-lowered hidden>
+						<?php
+						/* translators: 1: the content volume, in percent, 2: the points between the call and the content. */
+						$waitcast_lowered = __( 'The content was lowered to %1$s%% to stay %2$d points below the call.', 'waitcast' );
+						echo wp_kses(
+							sprintf( esc_html( $waitcast_lowered ), '<span data-wc-sound-show="content-plain"></span>', Settings::CONTENT_GAP ),
+							array( 'span' => array( 'data-wc-sound-show' => true ) )
+						);
+						?>
+					</p>
+				</div>
+				<div class="wc-admin-field">
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-sound-test data-wc-sound-code="<?php echo esc_attr_x( 'A012', 'the ticket of a test call', 'waitcast' ); ?>">
+						<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Listen to a test call', 'waitcast' ); ?></span>
+					</button>
+					<p class="description"><?php esc_html_e( 'Plays the chime and the phrase at the call volume, as typed here, on this computer. The voice needs Site PWA.', 'waitcast' ); ?></p>
+				</div>
+				<h3><?php esc_html_e( 'Phrases and chime', 'waitcast' ); ?></h3>
 				<p class="description">
 					<?php
 					/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */

@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
+const { createVoice, phrase, repeats, volume, CALL_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -98,16 +98,35 @@ describe( 'the voice (#30)', () => {
 		const done = voice.announce( CALL );
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( ctx.tones ).toEqual( [ 880, 659.25 ] );
-		// Near full scale, over music at 80%, and the two overlapping notes never sum past 1 (#268).
-		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK, CHIME_PEAK ] );
+		// At the call's volume, the default when the page names none (#283), and the two overlapping notes never sum past 1 (#268).
+		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK * CALL_VOLUME, CHIME_PEAK * CALL_VOLUME ] );
 		expect( CHIME_PEAK ).toBeGreaterThanOrEqual( 0.9 );
 		expect( CHIME_PEAK * ( 1 + Math.pow( 0.0001 / CHIME_PEAK, 0.3 / 0.78 ) ) ).toBeLessThanOrEqual( 1 );
 		expect( site.speak ).not.toHaveBeenCalled();
 
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await done;
-		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true } );
+		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: CALL_VOLUME } );
 		expect( button().hidden ).toBe( true );
+	} );
+
+	it( 'plays the chime and says the call at the page\'s call volume (#283)', async () => {
+		const { voice, ctx, site } = setup( { config: { volume: 0.6 } } );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK * 0.6, CHIME_PEAK * 0.6 ] );
+		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: 0.6 } );
+	} );
+
+	it( 'reads a volume only within 0–1, the default otherwise (#283)', () => {
+		expect( volume( 0.5 ) ).toBe( 0.5 );
+		expect( volume( '0.7' ) ).toBe( 0.7 );
+		expect( volume( 1 ) ).toBe( 1 );
+		expect( volume( 0 ) ).toBe( CALL_VOLUME );
+		expect( volume( 2 ) ).toBe( CALL_VOLUME );
+		expect( volume( undefined ) ).toBe( CALL_VOLUME );
+		expect( volume( 'x' ) ).toBe( CALL_VOLUME );
 	} );
 
 	it( 'repeats as the call says, REPEAT_GAP apart', async () => {
@@ -322,11 +341,12 @@ describe( 'a chime file', () => {
 			setTimeout( () => listeners.ended(), 500 );
 			return Promise.resolve();
 		} );
-		const { voice, ctx, site } = setup( { config: { chime: 'https://example.org/chime.mp3' } } );
+		const { voice, ctx, site } = setup( { config: { chime: 'https://example.org/chime.mp3', volume: 0.7 } } );
 		const done = voice.announce( CALL );
 		await vi.advanceTimersByTimeAsync( 500 );
 		await done;
 		expect( made[ 0 ].url ).toBe( 'https://example.org/chime.mp3' );
+		expect( made[ 0 ].volume ).toBe( 0.7 );
 		expect( ctx.tones ).toHaveLength( 0 );
 		expect( site.speak ).toHaveBeenCalledTimes( 1 );
 	} );
@@ -505,7 +525,7 @@ describe( 'alert tones by level (#253)', () => {
 
 		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
 		await done;
-		expect( site.speak ).toHaveBeenCalledWith( 'Emergency. Leave by the stairs', { interrupt: true } );
+		expect( site.speak ).toHaveBeenCalledWith( 'Emergency. Leave by the stairs', { interrupt: true, volume: 1 } );
 		await voice.emergency( null );
 	} );
 
@@ -529,7 +549,7 @@ describe( 'alert tones by level (#253)', () => {
 		done = voice.emergency( Object.assign( {}, RED, { id: 'e2', label: '', title: ' Leave ' } ) );
 		await vi.advanceTimersByTimeAsync( tones.duration( 'red' ) );
 		await done;
-		expect( site.speak ).toHaveBeenCalledWith( 'Leave', { interrupt: true } );
+		expect( site.speak ).toHaveBeenCalledWith( 'Leave', { interrupt: true, volume: 1 } );
 		await voice.emergency( null );
 	} );
 
@@ -635,6 +655,18 @@ describe( 'wiring', () => {
 		window.waitcastVoice = { phrases: PHRASES };
 		// Run under its real name, without module, as the browser loads it.
 		expect( () => runInThisContext( readFileSync( path, 'utf8' ), { filename: path } ) ).not.toThrow();
+		expect( typeof window.WaitCast.voice.createVoice ).toBe( 'function' );
 		delete window.waitcastVoice;
+	} );
+
+	it( 'only lends itself where the page names no voice, as on the settings screen (#283)', () => {
+		delete window.waitcastVoice;
+		delete window.WaitCast;
+		const listen = vi.spyOn( document, 'addEventListener' );
+		runInThisContext( readFileSync( path, 'utf8' ), { filename: path } );
+		expect( typeof window.WaitCast.voice.createVoice ).toBe( 'function' );
+		expect( listen.mock.calls.map( ( call ) => call[ 0 ] ) ).not.toContain( 'waitcast:call' );
+		listen.mockRestore();
+		delete window.WaitCast;
 	} );
 } );

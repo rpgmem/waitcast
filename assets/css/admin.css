@@ -1867,3 +1867,41 @@
 	background: var(--wc-admin-code-bg);
 	color: var(--wc-admin-ink);
 }
+
+/*
+ * The Sound card on Settings → Panels (#283): each volume is a slider with
+ * its value beside it, and a notice when lowering the call lowered the
+ * content.
+ */
+.wc-sound-label {
+	display: block;
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.wc-sound-range {
+	width: min(100%, 360px);
+	vertical-align: middle;
+	accent-color: var(--wc-admin-accent);
+}
+
+.wc-sound-value {
+	display: inline-block;
+	min-width: 3.5em;
+	margin-left: 8px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	vertical-align: middle;
+}
+
+.wc-admin-field > .wc-sound-value:first-of-type {
+	margin-left: 0;
+}
+
+.wc-sound-notice {
+	margin: 8px 0 0;
+	padding: 8px 12px;
+	border-left: 4px solid var(--wc-admin-warning-border);
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-warning);
+}

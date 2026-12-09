@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The panel's burn-in step rides the change of content** (#276). The layout steps when another item reaches the stage, at least 15 s after the last step, and otherwise every 30 s, never during a call; the move hides in the change and comes more often. The count survives a reload.
 - **A site error is no longer a connection warning** (#281). A panel lights its connection glyph only for a poll with no answer; a 5xx or maintenance answer is counted apart, and Devices warns of it as an error of the site, not of the device. Both still lead to the offline screen.
 - **A panel video may last up to four minutes** (#285). The length limit rises from 60 to 240 seconds; the 50 MB size limit stays, so it remains what usually bounds a video.
+- **The panels' volumes are set on one Sound card** (#283). Settings → Panels: emergency tones always at 100%, the call (chime and voice) at 50–90%, and the content (music and videos with sound) at 30–70%, never above the call minus 20 points, with a test call. Videos with sound no longer play at full volume.
 
 ## [1.3.1] (2026-12-08) — `dabfba6`
 

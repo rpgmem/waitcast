@@ -24,7 +24,8 @@ const {
 	MUSIC_HOLD,
 	PREPARE_AHEAD,
 	MUSIC_FADE_STEP,
-	MUSIC_VOLUME,
+	CONTENT_VOLUME,
+	contentVolume,
 	fadeFor,
 	MANIFEST_KEY,
 	typeFits,
@@ -198,7 +199,7 @@ function setup( options ) {
 		device.now = () => Date.now() + opts.offset;
 	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -1407,15 +1408,15 @@ describe( 'the music', () => {
 		first.emit( 'ended' );
 		expect( content.state().track.id ).toBe( 5 );
 		await vi.advanceTimersByTimeAsync( 1750 );
-		expect( next.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
-		expect( first.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
+		expect( next.volume ).toBeCloseTo( CONTENT_VOLUME * Math.SQRT1_2, 1 );
+		expect( first.volume ).toBeCloseTo( CONTENT_VOLUME * Math.SQRT1_2, 1 );
 		await vi.advanceTimersByTimeAsync( 1750 + MUSIC_FADE_STEP );
 		expect( content.state().fading ).toBe( false );
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( first.loads ).toBe( 1, 'The old track\'s buffer is let go at once.' );
-		expect( next.volume ).toBe( MUSIC_VOLUME );
-		expect( MUSIC_VOLUME ).toBe( 0.8, 'Music stays under the chime and the alert tones (#268).' );
+		expect( next.volume ).toBe( CONTENT_VOLUME );
+		expect( CONTENT_VOLUME ).toBe( 0.5, 'Without a volume on the page, the content plays at the setting\'s default (#283).' );
 		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( firstUrl );
 		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
 
@@ -1446,7 +1447,7 @@ describe( 'the music', () => {
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( next.paused ).toBe( true );
-		expect( next.volume ).toBe( MUSIC_VOLUME );
+		expect( next.volume ).toBe( CONTENT_VOLUME );
 		content.release();
 		expect( next.paused ).toBe( false );
 		expect( first.paused ).toBe( true );
@@ -1813,9 +1814,10 @@ describe( 'a video with its sound (#188)', () => {
 		vi.restoreAllMocks();
 	} );
 
-	const start = async ( sound ) => {
+	const start = async ( sound, volume ) => {
 		const ctx = setup( {
 			caches: false,
+			volume,
 			request: () => answer( manifest( {
 				items: [ entry( 2, 'video', { sound } ), entry( 1, 'image' ) ],
 				music: [ entry( 4, 'music' ) ],
@@ -1825,6 +1827,19 @@ describe( 'a video with its sound (#188)', () => {
 		await flush();
 		return ctx;
 	};
+
+	it( 'plays its sound and the music at the page\'s content volume (#283)', async () => {
+		const { media } = await start( true, 0.4 );
+		expect( media.querySelector( 'video' ).volume ).toBe( 0.4 );
+		expect( FakeAudio.last.volume ).toBe( 0.4 );
+	} );
+
+	it( 'reads a content volume only within 0–1, the default otherwise (#283)', () => {
+		expect( contentVolume( 0.3 ) ).toBe( 0.3 );
+		expect( contentVolume( 0 ) ).toBe( CONTENT_VOLUME );
+		expect( contentVolume( 1.5 ) ).toBe( CONTENT_VOLUME );
+		expect( contentVolume( undefined ) ).toBe( CONTENT_VOLUME );
+	} );
 
 	it( 'pauses the music while it plays and gives the sound back when it ends', async () => {
 		const { content, media } = await start( true );
