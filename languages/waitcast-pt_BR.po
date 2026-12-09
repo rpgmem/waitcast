@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 04:51+0000\n"
+"POT-Creation-Date: 2026-12-09 05:00+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -203,7 +203,7 @@ msgstr "Mídia ainda baixando"
 msgid "Issuer"
 msgstr "Emissor"
 
-#: src/admin/devices-page.php:329 src/devices/page.php:266
+#: src/admin/devices-page.php:329 src/devices/page.php:272
 #: templates/device.php:119
 msgid "Panel"
 msgstr "Painel"
@@ -595,7 +595,7 @@ msgid "Devices"
 msgstr "Aparelhos"
 
 #: src/admin/menu.php:182 src/admin/tickets-page.php:151
-#: src/devices/page.php:361 templates/admin/location.php:55
+#: src/devices/page.php:370 templates/admin/location.php:55
 #: templates/admin/location.php:104 templates/console.php:164
 msgid "General"
 msgstr "Geral"
@@ -864,77 +864,77 @@ msgstr "Operador removido (nº %d)"
 msgid "Deleted (#%d)"
 msgstr "Excluído (#%d)"
 
-#: src/admin/settings-page.php:99
+#: src/admin/settings-page.php:100
 msgid "Keep at least one pause reason. The previous list was kept."
 msgstr "Mantenha ao menos um motivo de pausa. A lista anterior foi mantida."
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:129
+#: src/admin/settings-page.php:130
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada com guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:135
+#: src/admin/settings-page.php:136
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr "A chamada sem guichê precisa conter %1$s e ter no máximo %2$d caracteres. A frase anterior foi mantida."
 
-#: src/admin/settings-page.php:139
+#: src/admin/settings-page.php:140
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr "O sinal sonoro precisa ser um endereço deste site, como um arquivo da Biblioteca de Mídia. O sinal anterior foi mantido."
 
-#: src/admin/settings-page.php:182
+#: src/admin/settings-page.php:185
 msgid "Copied. Paste it into wp-config.php."
 msgstr "Copiado. Cole no wp-config.php."
 
-#: src/admin/settings-page.php:183
+#: src/admin/settings-page.php:186
 msgid "Select the line and copy it with Ctrl+C."
 msgstr "Selecione a linha e copie com Ctrl+C."
 
-#: src/admin/settings-page.php:228
+#: src/admin/settings-page.php:231
 msgid "You do not have permission to change these settings."
 msgstr "Você não tem permissão para alterar estas configurações."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:251
+#: src/admin/settings-page.php:254
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr "Os nomes são criptografados com a chave própria do plugin, %s."
 
-#: src/admin/settings-page.php:254
+#: src/admin/settings-page.php:257
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr "Os nomes são criptografados com o salt secure_auth do WordPress. Funciona, mas trocar os salts torna ilegíveis os nomes dos últimos 30 dias. Defina abaixo a chave própria do plugin."
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:258
+#: src/admin/settings-page.php:261
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr "Uma chave anterior, %s, ainda é lida. Remova-a 30 dias após a troca, quando a última senha gravada com ela já tiver sido apagada."
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:263
+#: src/admin/settings-page.php:266
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr "%1$s está definida, mas é ignorada: uma chave precisa ter pelo menos %2$d caracteres."
 
-#: src/admin/settings-page.php:266
+#: src/admin/settings-page.php:269
 msgid "The plugin's own key is configured."
 msgstr "A chave própria do plugin está configurada."
 
-#: src/admin/settings-page.php:268
+#: src/admin/settings-page.php:271
 msgid "The key in wp-config.php is too short to be used."
 msgstr "A chave no wp-config.php é curta demais para ser usada."
 
-#: src/admin/settings-page.php:270
+#: src/admin/settings-page.php:273
 msgid "No own key is configured."
 msgstr "Nenhuma chave própria está configurada."
 
-#: src/admin/settings-page.php:274
+#: src/admin/settings-page.php:277
 msgid "Configured"
 msgstr "Configurada"
 
-#: src/admin/settings-page.php:274
+#: src/admin/settings-page.php:277
 msgid "Not configured"
 msgstr "Não configurada"
 
@@ -963,7 +963,7 @@ msgid "Absent"
 msgstr "Ausente"
 
 #: src/admin/tickets-page.php:151 src/console/shortcode.php:147
-#: src/devices/page.php:362 templates/console.php:165
+#: src/devices/page.php:371 templates/console.php:165
 msgid "Priority"
 msgstr "Prioritário"
 
@@ -1325,210 +1325,210 @@ msgstr "Este aparelho não está pareado."
 msgid "This device was removed by a manager. Pair it again to use it."
 msgstr "Este aparelho foi removido por um gestor. Pareie-o novamente para usá-lo."
 
-#: src/devices/page.php:161
+#: src/devices/page.php:167
 msgid "A WaitCast panel or issuer, paired to this site."
 msgstr "Um painel ou emissor do WaitCast, pareado com este site."
 
-#: src/devices/page.php:261
+#: src/devices/page.php:267
 msgid "Pairing…"
 msgstr "Pareando…"
 
-#: src/devices/page.php:262
+#: src/devices/page.php:268
 msgid "The site could not be reached. Check the connection and try again."
 msgstr "Não foi possível acessar o site. Verifique a conexão e tente de novo."
 
-#: src/devices/page.php:263
+#: src/devices/page.php:269
 msgid "Type the whole code."
 msgstr "Digite o código completo."
 
-#: src/devices/page.php:264
+#: src/devices/page.php:270
 msgid "This device is no longer paired. Ask a manager for a new code."
 msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor."
 
-#: src/devices/page.php:265
+#: src/devices/page.php:271
 msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:360
+#: src/devices/page.php:369
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:363
+#: src/devices/page.php:372
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:365 templates/follow.php:59
+#: src/devices/page.php:374 templates/follow.php:59
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:366 templates/follow.php:53
+#: src/devices/page.php:375 templates/follow.php:53
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:367 templates/follow.php:54
+#: src/devices/page.php:376 templates/follow.php:54
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:369 templates/follow.php:56
+#: src/devices/page.php:378 templates/follow.php:56
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:371
+#: src/devices/page.php:380
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:373
+#: src/devices/page.php:382
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:374 src/queue/ticket-service.php:90
+#: src/devices/page.php:383 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:375
+#: src/devices/page.php:384
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:376
+#: src/devices/page.php:385
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:377 src/issuer/booking.php:208
+#: src/devices/page.php:386 src/issuer/booking.php:208
 #: src/issuer/issuer.php:134
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:378
+#: src/devices/page.php:387
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:379 src/issuer/issuer.php:127 src/issuer/issuer.php:237
+#: src/devices/page.php:388 src/issuer/issuer.php:127 src/issuer/issuer.php:237
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:380
+#: src/devices/page.php:389
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:382
+#: src/devices/page.php:391
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
 
-#: src/devices/page.php:383
+#: src/devices/page.php:392
 msgid "Reading the booking…"
 msgstr "Lendo o agendamento…"
 
-#: src/devices/page.php:384
+#: src/devices/page.php:393
 msgid "The booking could not be read. Try again."
 msgstr "Não foi possível ler o agendamento. Tente de novo."
 
-#: src/devices/page.php:385
+#: src/devices/page.php:394
 msgid "Point the camera at the QR code on your booking."
 msgstr "Aponte a câmera para o QR code do seu agendamento."
 
-#: src/devices/page.php:386
+#: src/devices/page.php:395
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr "Não foi possível abrir a câmera. Aproxime o código do leitor."
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:388
+#: src/devices/page.php:397
 #, php-format
 msgid "Booking: %s"
 msgstr "Agendamento: %s"
 
-#: src/devices/page.php:389
+#: src/devices/page.php:398
 msgid "No booking can be made here now."
 msgstr "Nenhum agendamento pode ser feito aqui agora."
 
-#: src/devices/page.php:390
+#: src/devices/page.php:399
 msgid "1 place free"
 msgstr "1 vaga livre"
 
 #. translators: %d: free places, two or more.
-#: src/devices/page.php:392
+#: src/devices/page.php:401
 #, php-format
 msgid "%d places free"
 msgstr "%d vagas livres"
 
 #. translators: 1: start time, 2: end time.
-#: src/devices/page.php:394
+#: src/devices/page.php:403
 #, php-format
 msgid "%1$s to %2$s"
 msgstr "%1$s às %2$s"
 
-#: src/devices/page.php:395
+#: src/devices/page.php:404
 msgid "Loading…"
 msgstr "Carregando…"
 
-#: src/devices/page.php:396
+#: src/devices/page.php:405
 msgid "This list could not be loaded. Try again."
 msgstr "Não foi possível carregar esta lista. Tente de novo."
 
-#: src/devices/page.php:397
+#: src/devices/page.php:406
 msgid "No day has a free place now."
 msgstr "Nenhum dia tem vaga agora."
 
-#: src/devices/page.php:398
+#: src/devices/page.php:407
 msgid "No time has a free place on this day. Go back and choose another day."
 msgstr "Nenhum horário tem vaga neste dia. Volte e escolha outro dia."
 
-#: src/devices/page.php:399 src/issuer/booking.php:211
+#: src/devices/page.php:408 src/issuer/booking.php:211
 msgid "Type a valid e-mail address."
 msgstr "Digite um e-mail válido."
 
-#: src/devices/page.php:400
+#: src/devices/page.php:409
 msgid "Type the CPF (11 digits) or the RF (7 digits)."
 msgstr "Digite o CPF (11 dígitos) ou o RF (7 dígitos)."
 
-#: src/devices/page.php:401
+#: src/devices/page.php:410
 msgid "Tick the box to agree before booking."
 msgstr "Marque a caixa para concordar antes de agendar."
 
-#: src/devices/page.php:402
+#: src/devices/page.php:411
 msgid "Booking…"
 msgstr "Agendando…"
 
-#: src/devices/page.php:403 src/issuer/booking.php:141
+#: src/devices/page.php:412 src/issuer/booking.php:141
 msgid "Too many bookings from this issuer. Try again later."
 msgstr "Agendamentos demais neste emissor. Tente novamente mais tarde."
 
-#: src/devices/page.php:404
+#: src/devices/page.php:413
 msgid "The booking could not be made. Try again."
 msgstr "Não foi possível fazer o agendamento. Tente de novo."
 
-#: src/devices/page.php:405
+#: src/devices/page.php:414
 msgid "Booking confirmed"
 msgstr "Agendamento confirmado"
 
-#: src/devices/page.php:406
+#: src/devices/page.php:415
 msgid "Booking awaiting approval"
 msgstr "Agendamento aguardando aprovação"
 
-#: src/devices/page.php:407
+#: src/devices/page.php:416
 msgid "On the waiting list"
 msgstr "Na lista de espera"
 
-#: src/devices/page.php:408
+#: src/devices/page.php:417
 msgid "The booking was sent to your e-mail."
 msgstr "O agendamento foi enviado para o seu e-mail."
 
-#: src/devices/page.php:409
+#: src/devices/page.php:418
 msgid "You receive the answer by e-mail."
 msgstr "Você recebe a resposta por e-mail."
 
-#: src/devices/page.php:410
+#: src/devices/page.php:419
 msgid "You are told by e-mail if a place opens."
 msgstr "Você é avisado por e-mail se abrir uma vaga."
 
@@ -5229,10 +5229,14 @@ msgid "Panels, Sound, Phrases and chime: the phrase a panel speaks for a call wi
 msgstr "Painéis, Som, Frases e sinal sonoro: a frase que um painel fala numa chamada com guichê e numa sem, em que %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O sinal sonoro é um arquivo de áudio deste site; vazio toca o sinal padrão. O painel lê os dois ao carregar, então recarregue-o depois de uma mudança."
 
 #: templates/docs/settings.php:48
+msgid "A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad. The voice is the device's own and cannot be measured: it follows the call volume over the volume of the device's voice."
+msgstr "Um arquivo de sinal sonoro é levado à mesma intensidade das músicas e dos vídeos antes de o volume da chamada ser aplicado, então um arquivo gravado alto ou baixo toca no mesmo nível, também num iPhone ou iPad. A voz é a do próprio aparelho e não pode ser medida: ela segue o volume da chamada sobre o volume da voz do aparelho."
+
+#: templates/docs/settings.php:49
 msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
 msgstr "Painéis, Imagem padrão dos posts: a imagem que um post sem imagem destacada mostra no painel. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia, e Usar a imagem do plugin volta à imagem do próprio plugin; a mudança chega aos painéis quando você salva. Uma imagem excluída da Biblioteca de Mídia é substituída pela do plugin."
 
-#: templates/docs/settings.php:49
+#: templates/docs/settings.php:50
 msgid "Encryption key, under Privacy at the end of General: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr "Chave de criptografia, em Privacidade, no fim de Geral: se a chave própria do plugin está configurada, o que o selo ao lado do título diz (Configurada ou Não configurada), de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
 

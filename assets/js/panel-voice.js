@@ -101,6 +101,8 @@
 	 * @param {Window} env.window   The window.
 	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`, `volume`.
 	 * @param {Object} [env.tones]  The alert tones; `WaitCast.alertTones` when absent.
+	 * @param {Object} [env.loudness] The measurement; `WaitCast.loudness` when absent (#318).
+	 * @param {Function} [env.fetch]  The fetch for a chime file; the window's when absent.
 	 * @return {Object} The voice.
 	 */
 	function createVoice( env ) {
@@ -120,6 +122,10 @@
 		var urgent = null;
 		var hushed = false;
 		var alarm = null;
+		// The chime file, fetched and decoded once with its normalising gain
+		// (#318): a promise of `{ buffer, gain }`, or of null where it plays
+		// through an element instead.
+		var chimeFile = null;
 
 		function later( ms ) {
 			return new Promise( function ( resolve ) {
@@ -207,11 +213,96 @@
 		}
 
 		/**
-		 * The site's own chime file.
+		 * The chime file decoded, with the gain that brings it to the
+		 * content's loudness (#318). Null without Web Audio, `fetch` or the
+		 * measurement, or when the file cannot be decoded; a failed fetch is
+		 * asked again at the next chime, since the site may be back.
 		 *
+		 * @return {Promise<?{buffer: AudioBuffer, gain: number}>} The chime.
+		 */
+		function loadChime() {
+			if ( chimeFile ) {
+				return chimeFile;
+			}
+			var ctx = context();
+			var normal = env.loudness || ( win.WaitCast && win.WaitCast.loudness ) || null;
+			var get = env.fetch || ( 'function' === typeof win.fetch ? win.fetch.bind( win ) : null );
+			if ( ! ctx || 'function' !== typeof ctx.decodeAudioData || ! normal || ! get ) {
+				chimeFile = Promise.resolve( null );
+				return chimeFile;
+			}
+			chimeFile = Promise.resolve( get( config.chime, { credentials: 'same-origin' } ) ).then( function ( response ) {
+				if ( ! response || ! response.ok ) {
+					throw new Error( 'fetch' );
+				}
+				return response.arrayBuffer();
+			} ).then( function ( data ) {
+				return new Promise( function ( resolve, reject ) {
+					var pending = ctx.decodeAudioData( data, resolve, reject );
+					if ( pending && 'function' === typeof pending.then ) {
+						pending.then( resolve, reject );
+					}
+				} ).then( function ( decoded ) {
+					return { buffer: decoded, gain: normal.gainOf( decoded ) };
+				}, function () {
+					return null;
+				} );
+			}, function () {
+				chimeFile = null;
+				return null;
+			} );
+			return chimeFile;
+		}
+
+		/**
+		 * The site's own chime file, normalised and played through a gain
+		 * node, which also sets its level where a device ignores an
+		 * element's volume (iOS, #301); through an element where it cannot
+		 * be decoded.
+		 *
+		 * @param {number} gainAt The call's volume, 0–1.
 		 * @return {Promise<boolean>} False when the browser blocked it.
 		 */
 		function file( gainAt ) {
+			return loadChime().then( function ( loaded ) {
+				if ( ! loaded ) {
+					return element( gainAt );
+				}
+				var ctx = context();
+				return running( ctx ).then( function ( ok ) {
+					if ( ! ok ) {
+						return false;
+					}
+					return new Promise( function ( resolve ) {
+						var settled = false;
+						function done() {
+							if ( ! settled ) {
+								settled = true;
+								resolve( true );
+							}
+						}
+						var source = ctx.createBufferSource();
+						var gain = ctx.createGain();
+						source.buffer = loaded.buffer;
+						// The gain never takes the file's peak past full scale (#284).
+						gain.gain.value = loaded.gain * gainAt;
+						source.connect( gain );
+						gain.connect( ctx.destination );
+						source.onended = done;
+						timers.push( win.setTimeout( done, CHIME_TIMEOUT ) );
+						source.start();
+					} );
+				} );
+			} );
+		}
+
+		/**
+		 * The chime file through an element, as before #318.
+		 *
+		 * @param {number} gainAt The call's volume, 0–1.
+		 * @return {Promise<boolean>} False when the browser blocked it.
+		 */
+		function element( gainAt ) {
 			return new Promise( function ( resolve ) {
 				var sound = new win.Audio( config.chime );
 				sound.volume = gainAt;
@@ -393,7 +484,8 @@
 			if ( el ) {
 				el.hidden = true;
 			}
-			var ctx = config.chime && ! ( alarm && tones ) ? null : context();
+			// A chime file plays through the context too (#318).
+			var ctx = context();
 			if ( ctx && 'suspended' === ctx.state && ctx.resume ) {
 				// Inside the tap, which is what lets it resume.
 				ctx.resume();

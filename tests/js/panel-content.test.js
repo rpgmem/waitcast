@@ -33,15 +33,11 @@ const {
 	declared,
 	REJECT_AFTER,
 	STALL_AFTER,
-	loudness,
-	gainFor,
-	parseGain,
-	measure,
 	GAIN_HEADER,
-	GAIN_MAX,
-	GAIN_TARGET,
-	MEASURE_RATE,
 } = require( path );
+// The shared measurement (#318), which the player reads from WaitCast.loudness.
+const normal = require( '../../assets/js/loudness.js' );
+const { loudness, gainFor, parseGain, measure, GAIN_MAX, GAIN_TARGET, MEASURE_RATE } = normal;
 
 // Each file's size by URL, as the manifest gives it, so a fake download
 // answers with the length and type the panel checks (#243).
@@ -177,6 +173,7 @@ let urls = 0;
 
 function win( caches ) {
 	return {
+		WaitCast: { loudness: normal },
 		document,
 		localStorage: window.localStorage,
 		caches: caches ? caches.api : undefined,

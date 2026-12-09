@@ -77,6 +77,12 @@ final class Page {
 	public const SITE_PWA_API = 1;
 
 	/**
+	 * The loudness measurement's script handle (#318), which the panel's
+	 * content and voice, and the Sound card's test call, depend on.
+	 */
+	public const LOUDNESS_HANDLE = 'waitcast-loudness';
+
+	/**
 	 * Hook the rule on `init` (rules are added there, before WordPress parses
 	 * the request), the query variable, and the render on `template_redirect`
 	 * at priority 1, ahead of `redirect_canonical()` at 10, so the page is
@@ -299,13 +305,16 @@ final class Page {
 		// reads the site's timezone from `waitcastPanel`; a post's card (#100)
 		// draws its code through the QR script.
 		Qr::register();
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// The loudness measurement (#318), shared by the content and the
+		// voice's chime file.
+		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE, self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
 		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
 		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
 		// and plays an emergency's alert tone (#253).
 		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel', 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel', 'waitcast-alert-tones', self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
 		wp_localize_script(
 			'waitcast-panel-voice',
 			'waitcastVoice',
