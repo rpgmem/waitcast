@@ -16,6 +16,15 @@
  * taken from the answer with the shortest round trip of the last few, kept
  * for a restart without a connection, and read through `now()`, so an app
  * follows the site's time even when the computer's clock is wrong.
+ *
+ * Every device route also answers the device page's revision in
+ * X-WaitCast-Revision (#278). When it differs from the page's own, the page
+ * is outdated, and the app of the device's kind calls `update()` at a moment
+ * nobody would notice. `update()` reloads at most once per revision within
+ * RELOAD_GUARD, so a page cache serving the old page cannot loop; and a
+ * caller that plays sound passes `sound`, which reloads only where the last
+ * load played sound without a tap (`sound()` records it), so an update never
+ * leaves a panel silent until someone touches it.
  */
 ( function ( root ) {
 	'use strict';
@@ -24,6 +33,10 @@
 	var HEADER = 'X-WaitCast-Device';
 	var NEXT_HEADER = 'X-WaitCast-Device-Next';
 	var TIME_HEADER = 'X-WaitCast-Time';
+	var REVISION_HEADER = 'X-WaitCast-Revision';
+	var RELOAD_KEY = 'waitcast-reload';
+	var RELOAD_GUARD = 4 * 60 * 60 * 1000;
+	var SOUND_KEY = 'waitcast-sound';
 	var OFFSET_KEY = 'waitcast-clock-offset';
 	var CLOCK_SAMPLES = 5;
 	var CLOCK_MAX_TRIP = 10 * 1000;
@@ -117,6 +130,7 @@
 		var reporters = [];
 		var samples = [];
 		var offset = storedOffset();
+		var latest = '';
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-part="' + name + '"]' );
@@ -238,6 +252,10 @@
 				cache: 'no-store',
 			} ).then( function ( response ) {
 				measure( sent, response.headers );
+				var revision = response.headers.get( REVISION_HEADER );
+				if ( revision && config.revision && revision !== String( config.revision ) ) {
+					latest = revision;
+				}
 				var next = response.headers.get( NEXT_HEADER );
 				if ( next && current ) {
 					keep( next );
@@ -478,7 +496,81 @@
 			}
 		}
 
+		/**
+		 * Whether the site serves a newer device page than this one.
+		 *
+		 * @return {boolean} Outdated.
+		 */
+		function outdated() {
+			return '' !== latest;
+		}
+
+		/**
+		 * Record whether this load played sound without a tap.
+		 *
+		 * @param {string} state `free` or `tap`.
+		 */
+		function sound( state ) {
+			if ( 'free' !== state && 'tap' !== state ) {
+				return;
+			}
+			try {
+				win.localStorage.setItem( SOUND_KEY, state );
+			} catch {
+				// Without storage the sound guard keeps the page as it is.
+			}
+		}
+
+		function read( key ) {
+			try {
+				return win.localStorage.getItem( key );
+			} catch {
+				return null;
+			}
+		}
+
+		/**
+		 * Reload into the newer page, when the guards allow it. The caller
+		 * has already decided the moment is safe.
+		 *
+		 * @param {Object}  [options]       Options.
+		 * @param {boolean} [options.sound] The page plays sound: reload only
+		 *                                  where the last load played it
+		 *                                  without a tap.
+		 * @return {boolean} Whether the page reloads.
+		 */
+		function update( options ) {
+			if ( ! latest ) {
+				return false;
+			}
+			if ( options && options.sound && 'free' !== read( SOUND_KEY ) ) {
+				return false;
+			}
+			var last = null;
+			try {
+				last = JSON.parse( read( RELOAD_KEY ) || 'null' );
+			} catch {
+				last = null;
+			}
+			if ( last && last.revision === latest && Date.now() - Number( last.at ) < RELOAD_GUARD ) {
+				return false;
+			}
+			try {
+				win.localStorage.setItem( RELOAD_KEY, JSON.stringify( { revision: latest, at: Date.now() } ) );
+			} catch {
+				// Without storage the guard cannot hold, so the page stays.
+				return false;
+			}
+			( env.reload || function () {
+				win.location.reload();
+			} )();
+			return true;
+		}
+
 		return {
+			outdated: outdated,
+			update: update,
+			sound: sound,
 			boot: boot,
 			pair: pair,
 			request: request,
@@ -500,6 +592,10 @@
 		TOKEN_KEY: TOKEN_KEY,
 		OFFSET_KEY: OFFSET_KEY,
 		TIME_HEADER: TIME_HEADER,
+		REVISION_HEADER: REVISION_HEADER,
+		RELOAD_KEY: RELOAD_KEY,
+		RELOAD_GUARD: RELOAD_GUARD,
+		SOUND_KEY: SOUND_KEY,
 		HEALTH_EVERY: HEALTH_EVERY,
 	};
 

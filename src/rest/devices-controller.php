@@ -12,6 +12,7 @@ namespace WaitCast\Rest;
 use WaitCast\Access\Roles;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\DeviceHealth;
+use WaitCast\Devices\Page;
 use WaitCast\Devices\Pairing;
 use WaitCast\Devices\Transport;
 use WaitCast\Model\Devices;
@@ -51,6 +52,12 @@ final class DevicesController {
 	 * epoch, on every device answer (#266).
 	 */
 	public const TIME_HEADER = 'X-WaitCast-Time';
+
+	/**
+	 * The header that carries the revision of the device page (#278), which
+	 * a device running an older page reloads for.
+	 */
+	public const REVISION_HEADER = 'X-WaitCast-Revision';
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -287,7 +294,8 @@ final class DevicesController {
 	/**
 	 * An answer that offers the next token, when there is one, and carries
 	 * the site's time in {@see self::TIME_HEADER}, which a device follows
-	 * instead of its own clock (#266).
+	 * instead of its own clock (#266), and the device page's revision in
+	 * {@see self::REVISION_HEADER}, which an older page reloads for (#278).
 	 *
 	 * @param WP_REST_Response $response The answer.
 	 * @param string|null      $next     The next token.
@@ -297,6 +305,7 @@ final class DevicesController {
 			$response->header( DeviceAuth::NEXT_HEADER, $next );
 		}
 		$response->header( self::TIME_HEADER, (string) (int) floor( microtime( true ) * 1000 ) );
+		$response->header( self::REVISION_HEADER, Page::revision() );
 		return $response;
 	}
 

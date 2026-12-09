@@ -546,9 +546,29 @@
 				if ( answer.ok && answer.data ) {
 					apply( answer.data );
 				}
+				renew();
 			}, function () {
 				// The last state stays until the site answers again.
 			} );
+		}
+
+		/**
+		 * Reload into a newer device page while the issuer sits on its start
+		 * or closed screen, with nobody halfway through taking a ticket
+		 * (#278). The device controller adds its once-per-revision guard; an
+		 * issuer plays no sound, so the sound guard does not apply.
+		 *
+		 * @return {boolean} Whether the page reloads.
+		 */
+		function renew() {
+			var device = env.device;
+			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() ) {
+				return false;
+			}
+			if ( 'type' !== step && 'closed' !== step ) {
+				return false;
+			}
+			return device.update();
 		}
 
 		function tick() {

@@ -119,6 +119,22 @@ final class Page {
 	}
 
 	/**
+	 * The revision of the page a device runs (#278): the plugin's version
+	 * with the time of the device script, and Site PWA's version while the
+	 * page loads its device library. Every device route sends it, so a
+	 * device running an older page notices and reloads at a safe moment.
+	 * The file's time moves with every deploy to testes too, where the
+	 * version stays the same for a whole batch.
+	 */
+	public static function revision(): string {
+		$revision = Plugin::assetVersion( 'js/device.js' );
+		if ( self::sitePwa() && defined( 'SITE_PWA_VERSION' ) && is_string( SITE_PWA_VERSION ) ) {
+			$revision .= '+' . SITE_PWA_VERSION;
+		}
+		return $revision;
+	}
+
+	/**
 	 * The address of the page's web app manifest.
 	 */
 	public static function manifestUrl(): string {
@@ -238,6 +254,7 @@ final class Page {
 			array(
 				'rest'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/' ) ),
 				'version'  => Plugin::VERSION,
+				'revision' => self::revision(),
 				'alphabet' => Pairing::ALPHABET,
 				'length'   => Pairing::CODE_LENGTH,
 				'strings'  => array(

@@ -122,7 +122,21 @@
 			return doc.querySelector( '[data-wc-panel="sound"]' );
 		}
 
+		/**
+		 * Tell the device page whether this load plays sound without a tap,
+		 * which its automatic reload asks before it reloads a panel (#278).
+		 *
+		 * @param {string} state `free` or `tap`.
+		 */
+		function heard( state ) {
+			var device = win.WaitCast && win.WaitCast.device;
+			if ( device && 'function' === typeof device.sound ) {
+				device.sound( state );
+			}
+		}
+
 		function blocked( call ) {
+			heard( 'tap' );
 			waiting = call;
 			var el = button();
 			if ( el ) {
@@ -474,6 +488,12 @@
 		}
 
 		function start() {
+			// A browser that lets this page play sound starts its audio
+			// running; one that waits for a tap starts it suspended.
+			var ctx = context();
+			if ( ctx ) {
+				heard( 'suspended' === ctx.state ? 'tap' : 'free' );
+			}
 			doc.addEventListener( 'waitcast:call', function ( event ) {
 				announce( event.detail );
 			} );

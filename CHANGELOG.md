@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **The device page installs as an app** (#279). Chrome offers to install it as WaitCast, scoped to the device page alone; an installed app may play sound without a tap, so a panel on a PC keeps its voice after a reload. Devices documentation gives the steps.
+- **A device loads a newer version by itself** (#278). Every device answer names the page's revision; a panel reloads when nothing is on screen or waiting, after a stage change or while closed, and only where its sound starts without a tap; an issuer at its first screen. Once per version in four hours.
 
 ### Changed
 

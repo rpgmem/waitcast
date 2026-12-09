@@ -256,6 +256,49 @@ describe( 'the voice (#30)', () => {
 	} );
 } );
 
+describe( 'what the device page learns about sound (#278)', () => {
+	/** A voice on a document of its own, so start() leaves no listener behind. */
+	function apart( ctx, device ) {
+		const doc = document.implementation.createHTMLDocument( '' );
+		const win = {
+			document: doc,
+			AudioContext: function () {
+				return ctx;
+			},
+			WaitCast: device ? { device } : undefined,
+			setTimeout,
+			clearTimeout,
+		};
+		return createVoice( { window: win, config: { phrases: PHRASES, chime: '' } } );
+	}
+
+	it( 'records sound as free when the audio starts running', () => {
+		const device = { sound: vi.fn() };
+		apart( audioContext(), device ).start();
+		expect( device.sound ).toHaveBeenCalledWith( 'free' );
+	} );
+
+	it( 'records a tap when the audio starts suspended', () => {
+		const device = { sound: vi.fn() };
+		apart( audioContext( 'suspended' ), device ).start();
+		expect( device.sound ).toHaveBeenCalledWith( 'tap' );
+	} );
+
+	it( 'records a tap when a call is blocked', async () => {
+		window.WaitCast = { device: { sound: vi.fn() } };
+		const { voice } = setup( { ctx: audioContext( 'suspended' ) } );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await done;
+		expect( window.WaitCast.device.sound ).toHaveBeenCalledWith( 'tap' );
+		delete window.WaitCast;
+	} );
+
+	it( 'goes on without the device library', () => {
+		expect( () => apart( audioContext() ).start() ).not.toThrow();
+	} );
+} );
+
 describe( 'a chime file', () => {
 	function audioFile( behaviour ) {
 		const made = [];

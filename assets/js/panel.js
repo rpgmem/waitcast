@@ -901,6 +901,7 @@
 				}
 				if ( 304 === answer.status ) {
 					answered();
+					renew( false );
 					return;
 				}
 				if ( ! answer.ok || ! answer.data ) {
@@ -910,7 +911,38 @@
 				answered();
 				etag = ( answer.headers && answer.headers.get( 'ETag' ) ) || '';
 				draw( answer.data );
+				renew( false );
 			}, failed );
+		}
+
+		/**
+		 * Reload into a newer device page, at a moment nobody would notice
+		 * (#278): no message and no emergency notice, nobody waiting, no
+		 * call lit, and either another item has just reached the stage or
+		 * the location is closed. The device controller adds its own
+		 * guards (once per revision in four hours, and only where the last
+		 * load played sound without a tap).
+		 *
+		 * @param {boolean} change Called for a new item on the stage.
+		 * @return {boolean} Whether the page reloads.
+		 */
+		function renew( change ) {
+			var device = env.device;
+			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() || ! board ) {
+				return false;
+			}
+			if ( [ 'has-message', 'has-emergency', 'is-calling' ].some( function ( name ) {
+				return rootEl.classList.contains( name );
+			} ) ) {
+				return false;
+			}
+			if ( ( board.current && ! resting ) || ( Number( ( board.waiting || {} ).total ) || 0 ) > 0 ) {
+				return false;
+			}
+			if ( true !== change && 'closed' !== board.phase ) {
+				return false;
+			}
+			return device.update( { sound: true } );
 		}
 
 		function schedule() {
@@ -962,6 +994,7 @@
 			speaking: setSpeaking,
 			changed: function () {
 				step( true );
+				renew( true );
 			},
 			health: health,
 			state: function () {
