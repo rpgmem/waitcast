@@ -118,6 +118,22 @@
 	var CONTENT_VOLUME = 0.5;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
+	// Loudness normalisation (#284): one gain per file, measured once when
+	// it enters the cache and kept as a header of the stored response, so
+	// it leaves with the file. The decode runs at MEASURE_RATE, enough for
+	// a loudness figure at a fraction of the memory; blocks of
+	// MEASURE_BLOCK seconds are gated below GATE_ABSOLUTE dBFS (silence)
+	// and GATE_RELATIVE dB under the mean of the rest, and the gated mean
+	// is brought to GAIN_TARGET dBFS RMS, an absolute target, so no track
+	// changes another's gain. The gain never takes the peak above full
+	// scale and never raises a track by more than GAIN_MAX.
+	var GAIN_HEADER = 'X-WaitCast-Gain';
+	var MEASURE_RATE = 16000;
+	var MEASURE_BLOCK = 0.4;
+	var GATE_ABSOLUTE = -60;
+	var GATE_RELATIVE = -10;
+	var GAIN_TARGET = -18;
+	var GAIN_MAX = 4;
 
 	/**
 	 * The cache key of an entry: its address with its version, so a file
@@ -484,11 +500,129 @@
 		return isFinite( level ) && level > 0 && level <= 1 ? level : CONTENT_VOLUME;
 	}
 
+	/**
+	 * A decoded track's gated loudness and its peak (#284): the mean power
+	 * of the blocks above the absolute gate, then of those within the
+	 * relative gate of that mean, the channels averaged.
+	 *
+	 * @param {Float32Array[]} channels The samples, one array per channel.
+	 * @param {number}         rate     Samples per second.
+	 * @return {{power: number, peak: number}} Mean power (0 when nothing passed the gates) and the largest sample.
+	 */
+	function loudness( channels, rate ) {
+		var peak = 0;
+		var length = channels.length ? channels[ 0 ].length : 0;
+		var size = Math.max( 1, Math.round( rate * MEASURE_BLOCK ) );
+		var blocks = [];
+		for ( var start = 0; start < length; start += size ) {
+			var end = Math.min( length, start + size );
+			var sum = 0;
+			for ( var c = 0; c < channels.length; c++ ) {
+				var data = channels[ c ];
+				for ( var i = start; i < end; i++ ) {
+					var sample = data[ i ];
+					sum += sample * sample;
+					var level = sample < 0 ? -sample : sample;
+					if ( level > peak ) {
+						peak = level;
+					}
+				}
+			}
+			blocks.push( sum / ( ( end - start ) * channels.length ) );
+		}
+		var floor = Math.pow( 10, GATE_ABSOLUTE / 10 );
+		var loud = blocks.filter( function ( power ) {
+			return power > floor;
+		} );
+		if ( 0 === loud.length ) {
+			return { power: 0, peak: peak };
+		}
+		var relative = mean( loud ) * Math.pow( 10, GATE_RELATIVE / 10 );
+		return {
+			power: mean( loud.filter( function ( power ) {
+				return power > relative;
+			} ) ),
+			peak: peak,
+		};
+	}
+
+	function mean( list ) {
+		var sum = 0;
+		list.forEach( function ( value ) {
+			sum += value;
+		} );
+		return list.length ? sum / list.length : 0;
+	}
+
+	/**
+	 * The gain that brings a track to the target: 1 for silence, never
+	 * past full scale at the peak, never above GAIN_MAX.
+	 *
+	 * @param {{power: number, peak: number}} measured What {@link loudness} found.
+	 * @return {number} The gain, rounded to three decimals.
+	 */
+	function gainFor( measured ) {
+		if ( ! measured || ! ( measured.power > 0 ) || ! ( measured.peak > 0 ) ) {
+			return 1;
+		}
+		var gain = Math.pow( 10, GAIN_TARGET / 20 ) / Math.sqrt( measured.power );
+		gain = Math.min( gain, GAIN_MAX, 1 / measured.peak );
+		return Math.max( 0.001, Math.floor( gain * 1000 ) / 1000 );
+	}
+
+	/**
+	 * A stored gain, or 1 when the header is missing or out of range.
+	 *
+	 * @param {*} value The header's value.
+	 * @return {number} The gain.
+	 */
+	function parseGain( value ) {
+		var gain = Number( value );
+		return null !== value && '' !== value && isFinite( gain ) && gain > 0 && gain <= GAIN_MAX ? gain : 1;
+	}
+
+	/**
+	 * Decode a file at MEASURE_RATE and work out its gain: null where the
+	 * device has no Web Audio, so nothing is stored and nothing retried,
+	 * and 1 for a file it cannot decode, kept so it is not decoded again.
+	 *
+	 * @param {Window}      win    The window.
+	 * @param {ArrayBuffer} buffer The file.
+	 * @return {Promise<?number>} The gain.
+	 */
+	function measure( win, buffer ) {
+		var Offline = win.OfflineAudioContext || win.webkitOfflineAudioContext;
+		if ( 'function' !== typeof Offline ) {
+			return Promise.resolve( null );
+		}
+		return new Promise( function ( resolve, reject ) {
+			var context = new Offline( 1, 1, MEASURE_RATE );
+			var pending = context.decodeAudioData( buffer, resolve, reject );
+			if ( pending && 'function' === typeof pending.then ) {
+				pending.then( resolve, reject );
+			}
+		} ).then( function ( decoded ) {
+			var channels = [];
+			for ( var c = 0; c < decoded.numberOfChannels; c++ ) {
+				channels.push( decoded.getChannelData( c ) );
+			}
+			return gainFor( loudness( channels, decoded.sampleRate ) );
+		} ).catch( function () {
+			return 1;
+		} );
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
 		var config = env.config || {};
 		var MUSIC_VOLUME = contentVolume( config.volume );
+		var measurable = 'function' === typeof ( win.OfflineAudioContext || win.webkitOfflineAudioContext );
+		// The gain of each object URL in play, and the players routed
+		// through a GainNode (#284).
+		var gains = {};
+		var routes = [];
+		var listening = null;
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
 		var manifest = null;
 		var told = '';
@@ -644,6 +778,7 @@
 						entries[ file.key ] = file.entry;
 					} );
 					var present = {};
+					var unmeasured = [];
 					return Promise.all( requests.map( function ( request ) {
 						if ( ! keep[ request.url ] ) {
 							return cache.delete( request );
@@ -653,6 +788,10 @@
 							var entry = entries[ request.url ];
 							if ( stored && matches( entry, stored.headers.get( 'Content-Type' ), declared( stored.headers ) ) ) {
 								present[ request.url ] = true;
+								if ( needsGain( entry ) && null === stored.headers.get( GAIN_HEADER ) ) {
+									// A video whose sound was turned on later (#284).
+									unmeasured.push( request );
+								}
 								return null;
 							}
 							return cache.delete( request );
@@ -674,7 +813,13 @@
 								}
 								return download( cache, file );
 							} );
-						}, Promise.resolve() );
+						}, Promise.resolve() ).then( function () {
+							return unmeasured.reduce( function ( chain, request ) {
+								return chain.then( function () {
+									return remeasure( cache, request );
+								} );
+							}, Promise.resolve() );
+						} );
 					} );
 				} );
 			} ).catch( function () {} ).then( function () {
@@ -711,6 +856,11 @@
 					if ( ! body ) {
 						return null;
 					}
+					return needsGain( file.entry ) ? gained( body ) : body;
+				} ).then( function ( body ) {
+					if ( ! body ) {
+						return null;
+					}
 					return cache.put( file.key, body ).then( function () {
 						stored( file );
 					} );
@@ -740,6 +890,138 @@
 					return refuse( file );
 				}
 				return new win.Response( blob, { status: response.status, statusText: response.statusText, headers: response.headers } );
+			} );
+		}
+
+		/**
+		 * Whether an entry's sound plays, so its file gets a gain (#284):
+		 * music, and a video with its sound on; a muted video is never
+		 * decoded.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {boolean} Whether it does, on a device that can measure.
+		 */
+		function needsGain( entry ) {
+			return measurable && !! entry && ( 'music' === entry.kind || ( 'video' === entry.kind && true === entry.sound ) );
+		}
+
+		/**
+		 * The response with its measured gain as a header; the response as
+		 * it was when the device cannot measure.
+		 *
+		 * @param {Response} response The file.
+		 * @return {Promise<Response>} What to store.
+		 */
+		function gained( response ) {
+			return response.blob().then( function ( blob ) {
+				var read = 'function' === typeof blob.arrayBuffer ? blob.arrayBuffer() : new win.Response( blob ).arrayBuffer();
+				return read.then( function ( buffer ) {
+					return measure( win, buffer );
+				} ).then( function ( gain ) {
+					var headers = new win.Headers( response.headers );
+					if ( null !== gain ) {
+						headers.set( GAIN_HEADER, String( gain ) );
+					}
+					return new win.Response( blob, { status: response.status, statusText: response.statusText, headers: headers } );
+				} );
+			} );
+		}
+
+		/**
+		 * Measure a file already in the cache and store it again with its
+		 * gain, without downloading it.
+		 *
+		 * @param {Cache}   cache   The cache.
+		 * @param {Request} request Its key.
+		 * @return {Promise<void>} Settles when done or failed.
+		 */
+		function remeasure( cache, request ) {
+			return cache.match( request ).then( function ( stored ) {
+				if ( ! stored ) {
+					return null;
+				}
+				return gained( stored ).then( function ( body ) {
+					return cache.put( request, body );
+				} );
+			} ).catch( function () {} );
+		}
+
+		/**
+		 * Apply a file's gain to the element playing it (#284). A player is
+		 * routed through a GainNode once, and only while the audio context
+		 * runs, since a suspended context would silence it; until then, and
+		 * without Web Audio, it plays at unity gain. The element's volume
+		 * still applies on top, which is the content volume and the
+		 * crossfade.
+		 *
+		 * @param {HTMLMediaElement} el  The element.
+		 * @param {string}           url The object URL it plays.
+		 */
+		function amplify( el, url ) {
+			var gain = gains[ url ] || 1;
+			var route = routes.filter( function ( item ) {
+				return item.el === el;
+			} )[ 0 ];
+			if ( route ) {
+				route.node.gain.value = gain;
+				return;
+			}
+			if ( 1 === gain ) {
+				return;
+			}
+			var context = audioContext();
+			if ( ! context ) {
+				return;
+			}
+			if ( 'running' !== context.state ) {
+				if ( 'function' === typeof context.resume ) {
+					context.resume().catch( function () {} );
+				}
+				return;
+			}
+			try {
+				var input = context.createMediaElementSource( el );
+				var node = context.createGain();
+				node.gain.value = gain;
+				input.connect( node );
+				node.connect( context.destination );
+				routes.push( { el: el, input: input, node: node } );
+			} catch {
+				// The element plays at unity gain.
+			}
+		}
+
+		/**
+		 * The audio context the gains play through, made on first need;
+		 * null without Web Audio.
+		 *
+		 * @return {?AudioContext} The context.
+		 */
+		function audioContext() {
+			if ( null === listening ) {
+				var Context = win.AudioContext || win.webkitAudioContext;
+				try {
+					listening = 'function' === typeof Context ? new Context() : false;
+				} catch {
+					listening = false;
+				}
+			}
+			return listening || null;
+		}
+
+		/**
+		 * Let go of the routes of videos other than the one placed.
+		 *
+		 * @param {Element} keep The element placed.
+		 */
+		function unroute( keep ) {
+			routes = routes.filter( function ( item ) {
+				if ( item.el === keep || 'VIDEO' !== item.el.tagName ) {
+					return true;
+				}
+				item.input.disconnect();
+				item.node.disconnect();
+				return false;
 			} );
 		}
 
@@ -934,7 +1216,9 @@
 				return cache.match( keyOf( entry ) );
 			} ).then( function ( response ) {
 				return response ? response.blob().then( function ( blob ) {
-					return win.URL.createObjectURL( blob );
+					var url = win.URL.createObjectURL( blob );
+					gains[ url ] = parseGain( response.headers.get( GAIN_HEADER ) );
+					return url;
 				} ) : '';
 			} ).catch( function () {
 				return '';
@@ -945,6 +1229,7 @@
 			if ( url && 0 === url.indexOf( 'blob:' ) ) {
 				win.URL.revokeObjectURL( url );
 			}
+			delete gains[ url ];
 		}
 
 		/**
@@ -1298,6 +1583,9 @@
 					video.addEventListener( 'ended', advance );
 					video.addEventListener( 'error', advance );
 					video.src = url;
+					if ( sound ) {
+						amplify( video, url );
+					}
 					// The old item stays until the new video has its first
 					// frame, or for VIDEO_WAIT at most.
 					reach( 'first-frame', entry );
@@ -1799,6 +2087,7 @@
 			revoke( shownUrl );
 			shownUrl = url;
 			onScreen = '';
+			unroute( el );
 			media.replaceChildren( el );
 			mark();
 			media.hidden = false;
@@ -1922,6 +2211,7 @@
 				revoke( trackUrl );
 				trackUrl = url;
 				audio.src = url;
+				amplify( audio, url );
 				audio.volume = MUSIC_VOLUME;
 				name( label( entry ) );
 				if ( musicMay() ) {
@@ -2040,6 +2330,7 @@
 				}
 				var next = spare();
 				next.src = url;
+				amplify( next, url );
 				prepared = { choice: choice, url: url, player: next, token: token };
 			} );
 		}
@@ -2539,6 +2830,14 @@
 		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
 		CONTENT_VOLUME: CONTENT_VOLUME,
 		contentVolume: contentVolume,
+		loudness: loudness,
+		gainFor: gainFor,
+		parseGain: parseGain,
+		measure: measure,
+		GAIN_HEADER: GAIN_HEADER,
+		GAIN_MAX: GAIN_MAX,
+		GAIN_TARGET: GAIN_TARGET,
+		MEASURE_RATE: MEASURE_RATE,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};
