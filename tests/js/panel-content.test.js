@@ -33,6 +33,14 @@ const {
 	declared,
 	REJECT_AFTER,
 	STALL_AFTER,
+	loudness,
+	gainFor,
+	parseGain,
+	measure,
+	GAIN_HEADER,
+	GAIN_MAX,
+	GAIN_TARGET,
+	MEASURE_RATE,
 } = require( path );
 
 // Each file's size by URL, as the manifest gives it, so a fake download
@@ -110,11 +118,16 @@ function fakeCaches() {
 		keys: async () => Array.from( store.keys() ).map( ( url ) => ( { url } ) ),
 		delete: async ( request ) => store.delete( request.url ),
 		put: async ( key, response ) => {
-			store.set( key, response );
+			store.set( 'string' === typeof key ? key : key.url, response );
 		},
 		match: async ( key ) => {
 			const url = 'string' === typeof key ? key : key.url;
-			return store.has( url ) ? { headers: store.get( url ).headers || new Headers(), blob: async () => new Blob( [ url ] ) } : undefined;
+			if ( ! store.has( url ) ) {
+				return undefined;
+			}
+			const kept = store.get( url );
+			// A body Node can read (#284) is handed back as it was stored.
+			return kept instanceof Response || kept.readable ? kept : { headers: kept.headers || new Headers(), blob: async () => new Blob( [ url ] ) };
 		},
 	};
 	return { store, api: { open: vi.fn( async () => cache ) } };
@@ -168,6 +181,7 @@ function win( caches ) {
 		localStorage: window.localStorage,
 		caches: caches ? caches.api : undefined,
 		Response,
+		Headers,
 		setTimeout: ( fn, ms ) => setTimeout( fn, ms ),
 		clearTimeout: ( id ) => clearTimeout( id ),
 		setInterval: ( fn, ms ) => setInterval( fn, ms ),
@@ -2201,5 +2215,273 @@ describe( 'the frequency of an item (#198)', () => {
 
 	it( 'alternates more-often items with each other when nothing else plays', async () => {
 		expect( await run( [ page( 8, MORE ), page( 9, MORE ) ], {}, 4 ) ).toEqual( [ 8, 9, 8, 9 ] );
+	} );
+} );
+
+/**
+ * A sine of `amplitude` for `seconds`, with `pad` seconds of silence on
+ * each side, at MEASURE_RATE.
+ */
+function tone( amplitude, seconds, pad ) {
+	const silence = Math.round( ( pad || 0 ) * MEASURE_RATE );
+	const length = Math.round( seconds * MEASURE_RATE );
+	const data = new Float32Array( length + 2 * silence );
+	for ( let i = 0; i < length; i++ ) {
+		data[ silence + i ] = amplitude * Math.sin( 2 * Math.PI * 440 * i / MEASURE_RATE );
+	}
+	return data;
+}
+
+function dbOf( gain, measured ) {
+	return 20 * Math.log10( gain * Math.sqrt( measured.power ) );
+}
+
+/**
+ * An OfflineAudioContext that decodes into `channels`, or fails.
+ */
+function offline( channels, fail ) {
+	const made = [];
+	class Offline {
+		constructor( count, length, rate ) {
+			made.push( { count, length, rate } );
+		}
+
+		decodeAudioData() {
+			if ( fail ) {
+				return Promise.reject( new Error( 'EncodingError' ) );
+			}
+			return Promise.resolve( {
+				numberOfChannels: channels.length,
+				sampleRate: MEASURE_RATE,
+				getChannelData: ( c ) => channels[ c ],
+			} );
+		}
+	}
+	Offline.made = made;
+	return Offline;
+}
+
+describe( 'loudness normalisation (#284)', () => {
+	it( 'raises a quiet track and lowers a loud one to the same target', () => {
+		const quiet = loudness( [ tone( 0.06, 5 ) ], MEASURE_RATE );
+		const loud = loudness( [ tone( 0.6, 5 ) ], MEASURE_RATE );
+		expect( gainFor( quiet ) ).toBeGreaterThan( 1 );
+		expect( gainFor( loud ) ).toBeLessThan( 1 );
+		expect( dbOf( gainFor( quiet ), quiet ) ).toBeCloseTo( GAIN_TARGET, 0 );
+		expect( dbOf( gainFor( loud ), loud ) ).toBeCloseTo( GAIN_TARGET, 0 );
+	} );
+
+	it( 'gates the silence out, so padding does not change the gain', () => {
+		const bare = gainFor( loudness( [ tone( 0.1, 4 ) ], MEASURE_RATE ) );
+		const padded = gainFor( loudness( [ tone( 0.1, 4, 6 ) ], MEASURE_RATE ) );
+		expect( padded ).toBeCloseTo( bare, 2 );
+	} );
+
+	it( 'never takes the peak past full scale, nor raises a track past GAIN_MAX', () => {
+		// A clipped track: square-ish, its peak at full scale, quiet on average.
+		const clipped = tone( 0.02, 4 );
+		clipped[ 100 ] = 1;
+		clipped[ 101 ] = -1;
+		const measured = loudness( [ clipped ], MEASURE_RATE );
+		expect( measured.peak ).toBe( 1 );
+		expect( gainFor( measured ) ).toBeLessThanOrEqual( 1 );
+		const spiky = tone( 0.001, 4 );
+		spiky[ 50 ] = 0.05;
+		const faint = loudness( [ spiky ], MEASURE_RATE );
+		expect( gainFor( faint ) ).toBeLessThanOrEqual( GAIN_MAX );
+		expect( gainFor( faint ) * faint.peak ).toBeLessThanOrEqual( 1 );
+	} );
+
+	it( 'leaves silence and an empty track at unity, and averages the channels', () => {
+		expect( gainFor( loudness( [ new Float32Array( MEASURE_RATE ) ], MEASURE_RATE ) ) ).toBe( 1 );
+		expect( gainFor( loudness( [], MEASURE_RATE ) ) ).toBe( 1 );
+		expect( gainFor( null ) ).toBe( 1 );
+		const mono = loudness( [ tone( 0.2, 2 ) ], MEASURE_RATE );
+		const stereo = loudness( [ tone( 0.2, 2 ), tone( 0.2, 2 ) ], MEASURE_RATE );
+		expect( stereo.power ).toBeCloseTo( mono.power, 6 );
+	} );
+
+	it( 'reads a stored gain, and unity for anything out of range', () => {
+		expect( parseGain( '0.5' ) ).toBe( 0.5 );
+		expect( parseGain( String( GAIN_MAX ) ) ).toBe( GAIN_MAX );
+		[ null, '', 'x', '0', '-1', String( GAIN_MAX + 1 ) ].forEach( ( value ) => {
+			expect( parseGain( value ) ).toBe( 1, String( value ) );
+		} );
+	} );
+
+	it( 'decodes at 16 kHz; unity for a failed decode, nothing without Web Audio', async () => {
+		const Offline = offline( [ tone( 0.6, 2 ) ] );
+		const gain = await measure( { OfflineAudioContext: Offline }, new ArrayBuffer( 4 ) );
+		expect( gain ).toBeLessThan( 1 );
+		expect( Offline.made[ 0 ].rate ).toBe( MEASURE_RATE );
+		expect( await measure( { OfflineAudioContext: offline( [], true ) }, new ArrayBuffer( 4 ) ) ).toBe( 1 );
+		expect( await measure( {}, new ArrayBuffer( 4 ) ) ).toBe( null );
+		class Callback {
+			decodeAudioData( buffer, done ) {
+				done( { numberOfChannels: 1, sampleRate: MEASURE_RATE, getChannelData: () => tone( 0.6, 1 ) } );
+			}
+		}
+		expect( await measure( { webkitOfflineAudioContext: Callback }, new ArrayBuffer( 4 ) ) ).toBeLessThan( 1 );
+	} );
+
+	/**
+	 * A download whose body a Response can read.
+	 */
+	function readable( url ) {
+		const response = served( url );
+		response.blob = async () => new NodeBlob( [ 'x'.repeat( SIZES.get( url ) || 100 ) ] );
+		response.readable = true;
+		return response;
+	}
+
+	it( 'stores a gain with music and a video with sound, never with an image or a muted video', async () => {
+		// The player reads the Web Audio constructors when it is made.
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { OfflineAudioContext: offline( [ tone( 0.6, 2 ) ] ) } );
+		const items = [ entry( 1, 'image' ), entry( 2, 'video' ), entry( 6, 'video', { sound: true } ) ];
+		const device = { request: vi.fn( () => answer( manifest( { items, music: [ entry( 4, 'music' ) ] } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => readable( url ) ) } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await content.sync();
+		const gainAt = ( name ) => {
+			const key = Array.from( caches.store.keys() ).find( ( k ) => k.includes( '/' + name + '?' ) );
+			const stored = caches.store.get( key );
+			return stored.headers.get( GAIN_HEADER );
+		};
+		expect( Number( gainAt( '4.mp3' ) || 9 ) ).toBeLessThan( 1 );
+		expect( Number( gainAt( '6.mp4' ) || 9 ) ).toBeLessThan( 1 );
+		expect( gainAt( '2.mp4' ) ).toBe( null );
+		expect( gainAt( '1.jpg' ) ).toBe( null );
+		expect( content.report().pending_items ).toBe( 0 );
+		content.stop();
+	} );
+
+	it( 'measures a cached video whose sound was turned on, once, without downloading it again', async () => {
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { OfflineAudioContext: offline( [ tone( 0.6, 2 ) ] ) } );
+		const video = entry( 7, 'video', { sound: true } );
+		const key = keyOf( video );
+		caches.store.set( key, readable( video.url ) );
+		const fetch = vi.fn( async ( url ) => readable( url ) );
+		const device = { request: vi.fn( () => answer( manifest( { items: [ video ], music: [] } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await content.sync();
+		expect( fetch ).not.toHaveBeenCalled();
+		const stored = caches.store.get( key ).headers.get( GAIN_HEADER );
+		expect( stored ).not.toBe( null );
+		expect( Number( stored ) ).toBeLessThan( 1 );
+		expect( env.OfflineAudioContext.made ).toHaveLength( 1 );
+		await content.sync();
+		expect( env.OfflineAudioContext.made ).toHaveLength( 1, 'A measured file is not decoded again.' );
+		content.stop();
+	} );
+
+	it( 'stores nothing extra without Web Audio, and plays as before', async () => {
+		const { content, caches } = setup( { fetch: async ( url ) => readable( url ) } );
+		await content.start();
+		const key = Array.from( caches.store.keys() ).find( ( k ) => k.includes( '4.mp3' ) );
+		expect( caches.store.get( key ).headers.get( GAIN_HEADER ) ).toBe( null );
+		content.stop();
+	} );
+
+	/**
+	 * An AudioContext that records what is routed.
+	 */
+	function listener( state ) {
+		const routed = [];
+		class Context {
+			constructor() {
+				this.state = state;
+				this.destination = {};
+				this.resume = vi.fn( async () => {
+					this.state = 'running';
+				} );
+				Context.last = this;
+			}
+
+			createMediaElementSource( el ) {
+				const input = { el, connect: vi.fn(), disconnect: vi.fn() };
+				routed.push( input );
+				return input;
+			}
+
+			createGain() {
+				return { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
+			}
+		}
+		Context.routed = routed;
+		return Context;
+	}
+
+	function playing( gain, state, items ) {
+		const caches = fakeCaches();
+		const Context = listener( state );
+		const env = Object.assign( win( caches ), { AudioContext: Context } );
+		const music = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+		music.concat( items || [] ).forEach( ( item ) => {
+			caches.store.set( keyOf( item ), { headers: new Headers( { 'Content-Type': typeOf( item.url ), 'Content-Length': String( item.bytes ), [ GAIN_HEADER ]: String( gain ) } ) } );
+		} );
+		const device = { request: vi.fn( () => answer( manifest( { items: items || [], music } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => served( url ) ) } );
+		const media = document.createElement( 'div' );
+		content.attach( { media, playlist: document.createElement( 'div' ) } );
+		return { content, Context, media };
+	}
+
+	it( 'routes a track through a GainNode at its stored gain, the content volume on top', async () => {
+		const { content, Context } = playing( 1.5, 'running' );
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		expect( Context.routed ).toHaveLength( 1 );
+		expect( Context.routed[ 0 ].el ).toBe( audio );
+		const node = Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ];
+		expect( node.gain.value ).toBe( 1.5 );
+		expect( audio.volume ).toBe( CONTENT_VOLUME );
+		audio.emit( 'ended' );
+		await flush();
+		expect( Context.routed ).toHaveLength( 1, 'A player is routed once.' );
+		expect( node.gain.value ).toBe( 1.5 );
+		content.stop();
+	} );
+
+	it( 'plays at unity while the audio context is suspended, and asks it to resume', async () => {
+		const { content, Context } = playing( 0.5, 'suspended' );
+		await content.start();
+		await flush();
+		expect( Context.routed ).toHaveLength( 0 );
+		expect( Context.last.resume ).toHaveBeenCalled();
+		content.stop();
+	} );
+
+	it( 'routes no track at unity gain, and none without Web Audio', async () => {
+		const unity = playing( 1, 'running' );
+		await unity.content.start();
+		await flush();
+		expect( unity.Context.routed ).toHaveLength( 0 );
+		unity.content.stop();
+		const { content } = setup();
+		await content.start();
+		await flush();
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'routes a video with sound and lets it go when the next item shows', async () => {
+		const items = [ entry( 6, 'video', { sound: true } ), entry( 1, 'image' ) ];
+		const { content, Context, media } = playing( 0.8, 'running', items );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video' );
+		expect( video ).not.toBe( null );
+		const route = Context.routed.find( ( input ) => input.el === video );
+		expect( route ).toBeTruthy();
+		video.dispatchEvent( new Event( 'ended' ) );
+		await vi.advanceTimersByTimeAsync( VIDEO_WAIT + 100 );
+		expect( route.disconnect ).toHaveBeenCalled();
+		content.stop();
 	} );
 } );
