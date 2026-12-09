@@ -34,6 +34,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **A closed, dark panel goes dark without playing an item first** (#313). The panel tells the content player where the location stands before it hands over the stage, so the first pick after a load already knows the location is closed and dark, and an item marked Always no longer plays once before the dark clock.
+- **Devices no longer shows a reloaded panel's cache as empty** (#316). A panel leaves its storage figures out until it has listed what it keeps, then sends one report, instead of reporting every stored file as downloading for five minutes.
 
 
 ## [1.3.1] (2026-12-08) — `dabfba6`
