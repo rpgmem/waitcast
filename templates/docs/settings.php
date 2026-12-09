@@ -32,11 +32,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 <p><?php esc_html_e( 'Devices and issuing: how often a device\'s visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by default: how long the site keeps a location\'s forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Panels, Sound: the volumes of every panel, in a fixed order. Emergency tones always play at 100%, the loudest sound of a panel. Call volume (chime and voice) goes from 50% to 90%, 90% by default. Content volume (music and videos with sound) goes from 30% to 70%, 50% by default, and never above the call volume minus 20 points: lowering the call lowers the content with it, and the screen says so. Listen to a test call plays the chime and the phrase as typed, at the call volume, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change.', 'waitcast' ); ?></p>
 <p>
 	<?php
 	printf(
 		/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
-		esc_html__( 'Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change.', 'waitcast' ),
+		esc_html__( 'Panels, Sound, Phrases and chime: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change.', 'waitcast' ),
 		'<code>{{ticket}}</code>',
 		'<code>{{counter}}</code>',
 		'<code>{{service}}</code>'

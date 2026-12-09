@@ -88,7 +88,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int}
+	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -161,6 +161,14 @@ final class SettingsPage {
 					'post_image' => Posts::builtInUrl(),
 				)
 			);
+		}
+		if ( self::TAB_PANELS === Menu::current() ) {
+			// The Sound card (#283): the volumes' live rule and a test call,
+			// played through the panel's own voice; Site PWA's device library,
+			// where it is active, gives the test its spoken phrase.
+			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
+			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array(), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice' ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
 		}
 		wp_enqueue_script( 'waitcast-admin-key', Plugin::asset( 'js/admin-key.js' ), array(), Plugin::assetVersion( 'js/admin-key.js' ), true );
 		wp_localize_script(

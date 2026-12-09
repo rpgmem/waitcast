@@ -79,6 +79,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'wait_target'   => Settings::WAIT_TARGET_MAX,
 				'survey'          => true,
 				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
+				'call_volume'     => Settings::CALL_VOLUME_DEFAULT,
+				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -231,6 +233,54 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="waitcast_settings[call_desk]" value="" placeholder="Ticket {{ticket}}, {{counter}}"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[call_alone]" value="Senha &quot;{{ticket}}&quot;"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[chime]"', $html );
+	}
+
+	public function test_the_volumes_keep_their_ranges_and_the_content_twenty_points_below_the_call(): void {
+		$defaults = Settings::sanitize( array() );
+		self::assertSame( 90, $defaults['call_volume'] );
+		self::assertSame( 50, $defaults['content_volume'] );
+
+		$cases = array(
+			// call, content posted => call, content kept.
+			array( 90, 70, 90, 70 ),
+			array( 90, 80, 90, 70 ),
+			array( 70, 60, 70, 50 ),
+			array( 50, 50, 50, 30 ),
+			array( 30, 20, 50, 30 ),
+			array( 100, 10, 90, 30 ),
+			array( 'loud', 'x', 90, 50 ),
+			array( 55, 'x', 55, 35 ),
+		);
+		foreach ( $cases as [ $call, $content, $call_kept, $content_kept ] ) {
+			$clean = Settings::sanitize(
+				array(
+					'call_volume'    => $call,
+					'content_volume' => $content,
+				)
+			);
+			self::assertSame( array( $call_kept, $content_kept ), array( $clean['call_volume'], $clean['content_volume'] ), var_export( array( $call, $content ), true ) );
+			self::assertLessThanOrEqual( $clean['call_volume'] - Settings::CONTENT_GAP, $clean['content_volume'] );
+		}
+
+		// Lowering the call alone lowers the stored content with it.
+		Settings::update( array( 'call_volume' => 90, 'content_volume' => 70 ) );
+		self::assertSame( 55, SettingsPage::sanitize( array( 'call_volume' => '75' ) )['content_volume'] );
+		self::assertSame( 70, Settings::contentVolume(), 'Nothing is stored by a sanitize alone.' );
+		Settings::update( array( 'call_volume' => 60 ) );
+		self::assertSame( array( 60, 40 ), array( Settings::callVolume(), Settings::contentVolume() ) );
+		self::assertSame( array( 30, 30, 70 ), array( Settings::contentCap( 40 ), Settings::contentCap( 50 ), Settings::contentCap( 95 ) ) );
+	}
+
+	public function test_the_panels_tab_prints_the_sound_card(): void {
+		Settings::update( array( 'call_volume' => 80, 'content_volume' => 45 ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$html = $this->screen( SettingsPage::TAB_PANELS );
+		self::assertStringContainsString( 'data-wc-sound data-wc-sound-gap="20"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[call_volume]" value="80" min="50" max="90"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[content_volume]" value="45" min="30" max="70"', $html );
+		self::assertStringContainsString( '<span data-wc-sound-show="cap">60</span>', $html );
+		self::assertStringContainsString( 'data-wc-sound-test', $html );
+		self::assertStringContainsString( '100%', $html );
 	}
 
 	public function test_the_default_post_image_takes_an_image_attachment_only(): void {

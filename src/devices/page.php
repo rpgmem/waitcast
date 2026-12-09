@@ -287,6 +287,9 @@ final class Page {
 				'timezone' => wp_timezone_string(),
 				'logo'     => esc_url_raw( self::logo() ),
 				'site'     => get_bloginfo( 'name' ),
+				// The content's volume, 0–1, for the music and the videos
+				// with sound (#283); read when the page loads, as the voice's.
+				'volume'   => Settings::contentVolume() / 100,
 			)
 		);
 		// The content player (#34) takes the stage the panel hands over and
@@ -304,6 +307,9 @@ final class Page {
 			array(
 				'phrases' => Voice::phrases(),
 				'chime'   => Voice::chime(),
+				// The call's volume, 0–1, for the chime and the voice (#283);
+				// the emergency tones stay at full scale.
+				'volume'  => Settings::callVolume() / 100,
 			)
 		);
 	}

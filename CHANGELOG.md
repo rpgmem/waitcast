@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Today's figures are drawn as tiles** (#274). Each number sits in a tile of the same width, headed by its icon and label, with "about" on its own line above the wait, so the two numbers align at one size; one tile alone stays centred.
 - **The panel's burn-in step rides the change of content** (#276). The layout steps when another item reaches the stage, at least 15 s after the last step, and otherwise every 30 s, never during a call; the move hides in the change and comes more often. The count survives a reload.
 - **A site error is no longer a connection warning** (#281). A panel lights its connection glyph only for a poll with no answer; a 5xx or maintenance answer is counted apart, and Devices warns of it as an error of the site, not of the device. Both still lead to the offline screen.
+- **The panels' volumes are set on one Sound card** (#283). Settings → Panels: emergency tones always at 100%, the call (chime and voice) at 50–90%, and the content (music and videos with sound) at 30–70%, never above the call minus 20 points, with a test call. Videos with sound no longer play at full volume.
 
 ## [1.3.1] (2026-12-08) — `dabfba6`
 
