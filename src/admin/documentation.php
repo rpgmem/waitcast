@@ -99,6 +99,11 @@ final class Documentation {
 				'icon'   => 'shield',
 				'screen' => '',
 			),
+			'integrations' => array(
+				'title'  => __( 'Integrations', 'waitcast' ),
+				'icon'   => 'api',
+				'screen' => '',
+			),
 			'developers'   => array(
 				'title'  => __( 'For developers', 'waitcast' ),
 				'icon'   => 'code',

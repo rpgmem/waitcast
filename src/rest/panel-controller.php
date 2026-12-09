@@ -65,9 +65,16 @@ final class PanelController {
 			DevicesController::NAMESPACE,
 			'/devices/(?P<id>\d+)/panel',
 			array(
-				'methods'             => WP_REST_Server::CREATABLE,
-				'callback'            => array( self::class, 'configure' ),
-				'permission_callback' => array( DevicesController::class, 'canManage' ),
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( self::class, 'configuration' ),
+					'permission_callback' => array( DevicesController::class, 'canManage' ),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( self::class, 'configure' ),
+					'permission_callback' => array( DevicesController::class, 'canManage' ),
+				),
 			)
 		);
 	}
@@ -97,6 +104,21 @@ final class PanelController {
 		$response->header( 'ETag', $etag );
 		$response->header( 'Cache-Control', 'no-store' );
 		return DevicesController::withNext( $response, $auth['next'] );
+	}
+
+	/**
+	 * A panel's configuration as it draws it, the same values a save
+	 * answers, so an external service reads what it would write (#326).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function configuration( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$device = Devices::find( (int) $request['id'] );
+		if ( null === $device || Devices::KIND_PANEL !== $device['kind'] ) {
+			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		return new WP_REST_Response( Config::of( $device ), 200, array( 'Cache-Control' => 'no-store' ) );
 	}
 
 	/**

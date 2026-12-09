@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 10:26+0000\n"
+"POT-Creation-Date: 2026-12-09 11:20+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -287,66 +287,70 @@ msgid "Privacy"
 msgstr "Privacidade"
 
 #: src/admin/documentation.php:103
+msgid "Integrations"
+msgstr "Integrações"
+
+#: src/admin/documentation.php:108
 msgid "For developers"
 msgstr "Para desenvolvedores"
 
-#: src/admin/documentation.php:168
+#: src/admin/documentation.php:173
 msgid "An encryption key of the site's own"
 msgstr "Uma chave de criptografia própria do site"
 
-#: src/admin/documentation.php:169
+#: src/admin/documentation.php:174
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr "Os nomes são criptografados com o salt do WordPress até que uma chave seja definida no wp-config.php."
 
-#: src/admin/documentation.php:174
+#: src/admin/documentation.php:179
 msgid "A location"
 msgstr "Um local"
 
-#: src/admin/documentation.php:175
+#: src/admin/documentation.php:180
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr "Ele começa com uma fila para todos os serviços. O horário de funcionamento é opcional: sem ele, o local fica sempre aberto."
 
-#: src/admin/documentation.php:180
+#: src/admin/documentation.php:185
 msgid "A desk"
 msgstr "Um guichê"
 
-#: src/admin/documentation.php:181
+#: src/admin/documentation.php:186
 msgid "Operators choose one on the console before they call."
 msgstr "Os operadores escolhem um no controle antes de chamar."
 
-#: src/admin/documentation.php:186
+#: src/admin/documentation.php:191
 msgid "Operators and managers"
 msgstr "Operadores e gestores"
 
-#: src/admin/documentation.php:187
+#: src/admin/documentation.php:192
 msgid "Give an account the role \"WaitCast - Operator\" to call tickets, or \"WaitCast - Manager\" to also run the screens. Administrators already hold every WaitCast permission."
 msgstr "Dê a uma conta o papel \"WaitCast - Operator\" para chamar senhas, ou \"WaitCast - Manager\" para também cuidar das telas. Administradores já têm todas as permissões do WaitCast."
 
-#: src/admin/documentation.php:192
+#: src/admin/documentation.php:197
 msgid "A paired issuer"
 msgstr "Um emissor pareado"
 
-#: src/admin/documentation.php:193
+#: src/admin/documentation.php:198
 msgid "The tablet or totem where people take a ticket."
 msgstr "O tablet ou totem onde as pessoas retiram a senha."
 
-#: src/admin/documentation.php:198
+#: src/admin/documentation.php:203
 msgid "A paired panel"
 msgstr "Um painel pareado"
 
-#: src/admin/documentation.php:199
+#: src/admin/documentation.php:204
 msgid "The screen that calls the tickets and plays the content."
 msgstr "A tela que chama as senhas e passa o conteúdo."
 
-#: src/admin/documentation.php:204
+#: src/admin/documentation.php:209
 msgid "Content for the panels"
 msgstr "Conteúdo para os painéis"
 
-#: src/admin/documentation.php:205
+#: src/admin/documentation.php:210
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr "Imagens, vídeos, páginas e músicas. Um painel sem conteúdo mostra o nome do local."
 
-#: src/admin/documentation.php:277
+#: src/admin/documentation.php:282
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr "Você não tem permissão para ler a documentação do WaitCast."
 
@@ -1304,7 +1308,7 @@ msgstr "ID de post inválido."
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
 #: src/model/desks.php:202 src/rest/content-controller.php:423
-#: src/rest/content-controller.php:661
+#: src/rest/content-controller.php:664
 msgid "The record no longer exists."
 msgstr "O registro não existe mais."
 
@@ -1686,7 +1690,8 @@ msgid "General"
 msgstr "Geral"
 
 #: src/panel/config.php:170 src/rest/content-controller.php:453
-#: src/rest/content-controller.php:479 src/rest/panel-controller.php:87
+#: src/rest/content-controller.php:479 src/rest/panel-controller.php:94
+#: src/rest/panel-controller.php:119
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
@@ -2076,17 +2081,17 @@ msgstr "Este arquivo não está disponível para este painel."
 msgid "This file is not available."
 msgstr "Este arquivo não está disponível."
 
-#: src/rest/content-controller.php:527
+#: src/rest/content-controller.php:530
 msgid "You cannot change this file."
 msgstr "Você não pode alterar este arquivo."
 
-#: src/rest/content-controller.php:590 templates/admin/content.php:41
+#: src/rest/content-controller.php:593 templates/admin/content.php:41
 #: templates/admin/content.php:168
 msgid "Today's figures"
 msgstr "Números do dia"
 
 #. translators: 1: how many posts play, 2: how many of the newest are skipped.
-#: src/rest/content-controller.php:615
+#: src/rest/content-controller.php:618
 #, php-format
 msgid "The latest %1$d post, after the %2$d newest"
 msgid_plural "The latest %1$d posts, after the %2$d newest"
@@ -2094,7 +2099,7 @@ msgstr[0] "Post mais recente: %1$d, depois dos %2$d mais novos"
 msgstr[1] "Posts mais recentes: %1$d, depois dos %2$d mais novos"
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:618
+#: src/rest/content-controller.php:621
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -2102,7 +2107,7 @@ msgstr[0] "Post mais recente: %d"
 msgstr[1] "Posts mais recentes: %d"
 
 #. translators: 1: the latest posts the item plays, 2: how many days back they may be published.
-#: src/rest/content-controller.php:624
+#: src/rest/content-controller.php:627
 #, php-format
 msgid "%1$s, of the last %2$d day"
 msgid_plural "%1$s, of the last %2$d days"
@@ -4912,8 +4917,8 @@ msgid "registers a plugin's bookings as a source of tickets: its calendars, how 
 msgstr "registra os agendamentos de um plugin como fonte de senhas: os seus calendários, como um código lido indica um agendamento e o que fazer quando a pessoa é atendida. Um agendamento que indica a conta da pessoa dá à senha os avisos no aplicativo. O contrato está documentado em docs/bookings.md, no repositório do plugin."
 
 #: templates/docs/developers.php:29
-msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
-msgstr "As rotas REST ficam em waitcast/v1. Um aparelho se autentica com o seu token; o controle e a tela de conteúdo, com o login do WordPress e o nonce REST."
+msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce; an external service with an Application Password, as Integrations explains."
+msgstr "As rotas REST ficam em waitcast/v1. Um aparelho se autentica com o seu token; o Controle e a tela de conteúdo, com o login do WordPress e o nonce da REST; um serviço externo, com uma senha de aplicativo, como Integrações explica."
 
 #. translators: %d: how many minutes a pairing code lasts.
 #: templates/docs/devices.php:24
@@ -5069,6 +5074,38 @@ msgstr "Um painel também pode passar só conteúdo, com o layout D, onde não h
 #: templates/docs/how-it-works.php:21
 msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
 msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma senha sem agendamento não recebe aviso."
+
+#: templates/docs/integrations.php:16
+msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, and watch the devices. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
+msgstr "Outro sistema pode gerenciar o que os painéis mostram: incluir e excluir conteúdo, definir o seu agendamento e os seus painéis, ler e alterar a configuração de cada painel e acompanhar os aparelhos. Tudo continua acontecendo no WaitCast e fica guardado aqui; o outro sistema só lê e envia comandos, e todas as regras destas telas valem para ele também."
+
+#: templates/docs/integrations.php:17
+msgid "To give a service access:"
+msgstr "Para dar acesso a um serviço:"
+
+#: templates/docs/integrations.php:19
+msgid "Create a WordPress account for that service alone, never a person's account and never an administrator."
+msgstr "Crie uma conta do WordPress só para esse serviço, nunca a conta de uma pessoa e nunca um administrador."
+
+#: templates/docs/integrations.php:20
+msgid "Give it the role WaitCast - Integration. Choose WaitCast - Integration - Emergencies only for a service that must send emergency notices, since an emergency takes over every panel it reaches."
+msgstr "Dê a ela o papel WaitCast - Integration. Escolha WaitCast - Integration - Emergencies só para um serviço que precise enviar avisos de emergência, porque uma emergência toma todos os painéis que alcança."
+
+#: templates/docs/integrations.php:21
+msgid "On that account's profile, under Application Passwords, add one named after the service and copy it into the service. WordPress shows it once."
+msgstr "No perfil dessa conta, em Senhas de aplicativo, adicione uma com o nome do serviço e copie-a para o serviço. O WordPress a mostra uma única vez."
+
+#: templates/docs/integrations.php:22
+msgid "When the service is retired, or the password may have leaked, revoke that password on the same profile. The service loses access at once and nothing else changes."
+msgstr "Quando o serviço for desativado, ou a senha puder ter vazado, revogue essa senha no mesmo perfil. O serviço perde o acesso na hora, e nada mais muda."
+
+#: templates/docs/integrations.php:24
+msgid "Application Passwords work only on a site served over HTTPS. The profile shows when each password was last used."
+msgstr "Senhas de aplicativo só funcionam em um site servido por HTTPS. O perfil mostra quando cada senha foi usada pela última vez."
+
+#: templates/docs/integrations.php:25
+msgid "The routes a service may rely on, with what each takes and answers, are documented in docs/api.md, in the plugin's repository. Any other route serves WaitCast's own screens and devices and may change."
+msgstr "As rotas em que um serviço pode confiar, com o que cada uma recebe e responde, estão documentadas em docs/api.md, no repositório do plugin. Qualquer outra rota atende às telas e aos aparelhos do próprio WaitCast e pode mudar."
 
 #: templates/docs/locations.php:16
 msgid "WaitCast → Locations lists every location with its opening hours, services, desks and the closed days ahead. A new location starts with one queue for every service, as most receptions need."
@@ -5647,6 +5684,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
+#~ msgstr "As rotas REST ficam em waitcast/v1. Um aparelho se autentica com o seu token; o controle e a tela de conteúdo, com o login do WordPress e o nonce REST."
 
 #~ msgid "Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures how loud it is, leaving the silences out, and keeps one gain with the file, which raises a quiet track or lowers a loud one, never past the loudest point the file can take. A track keeps its own dynamics, a soft opening stays soft. The measurement is made once per file, and again only when the file is replaced; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged."
 #~ msgstr "As faixas e os vídeos vêm gravados com volumes diferentes, por isso o painel os nivela: quando uma música ou um vídeo com som entra no cache, o painel mede o quanto ele é alto, deixando os silêncios de fora, e guarda um ganho junto com o arquivo, que aumenta uma faixa baixa ou diminui uma alta, nunca além do ponto mais alto que o arquivo suporta. A faixa mantém a própria dinâmica: um início suave continua suave. A medição é feita uma vez por arquivo, e de novo só quando o arquivo é substituído; um vídeo cujo som é ligado depois é medido a partir da cópia que o painel já tem. Um arquivo que o painel não consegue ler, um navegador sem os recursos de áudio ou um painel cujo som ainda não começou toca o arquivo sem alteração."
