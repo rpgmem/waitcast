@@ -244,7 +244,10 @@
 				headers[ 'Content-Type' ] = 'application/json';
 			}
 			var sent = Date.now();
-			return env.fetch( config.rest + path, {
+			// A query in the path joins the base's own one (`?rest_route=`
+			// where the site has no pretty permalinks).
+			var url = config.rest + ( -1 !== String( config.rest ).indexOf( '?' ) ? String( path ).replace( '?', '&' ) : path );
+			return env.fetch( url, {
 				method: opts.method || 'GET',
 				headers: headers,
 				body: opts.body === undefined ? undefined : JSON.stringify( opts.body ),
