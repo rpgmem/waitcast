@@ -48,7 +48,7 @@ final class Media {
 
 	public const MUSIC_BYTES = 20 * self::MB;
 
-	public const VIDEO_SECONDS = 60;
+	public const VIDEO_SECONDS = 240;
 
 	/**
 	 * The longest side of a video: 1080p in either orientation.
