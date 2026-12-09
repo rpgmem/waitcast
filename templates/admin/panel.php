@@ -6,7 +6,8 @@
  * panel's row), `$location` (its location's name), `$values` (what the form
  * shows), `$layouts` (id => description), `$queues` (the location's queues,
  * id => name), `$card` (the diagnostic card it shows, #292), `$notice`,
- * `$errors` and `$old`.
+ * `$others` (the other active panels by location, #287), `$errors` and
+ * `$old`.
  *
  * @package WaitCast
  */
@@ -31,6 +32,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var array{id: string, seconds: int}|null $card
+ * @var list<array{location: string, same: bool, panels: array<int, string>}> $others
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
@@ -247,6 +249,42 @@ $waitcast_shows   = array(
 					</button>
 				<?php endif; ?>
 			</section>
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-copy-title">
+				<h2 id="waitcast-panel-copy-title">
+					<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Apply to other panels', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'Copies this panel\'s saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel\'s location; the others keep theirs. Save this panel first if you changed something above.', 'waitcast' ); ?></p>
+				<?php if ( array() === $others ) : ?>
+					<p><?php esc_html_e( 'There is no other active panel yet.', 'waitcast' ); ?></p>
+				<?php else : ?>
+					<?php foreach ( $others as $waitcast_group ) : ?>
+						<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'targets' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+							<legend>
+								<?php
+								echo esc_html(
+									$waitcast_group['same']
+										/* translators: %s: a location's name. */
+										? sprintf( __( '%s (this panel\'s location, queues included)', 'waitcast' ), $waitcast_group['location'] )
+										: $waitcast_group['location']
+								);
+								?>
+							</legend>
+							<?php foreach ( $waitcast_group['panels'] as $waitcast_other => $waitcast_label ) : ?>
+								<label>
+									<input type="checkbox" name="targets[]" value="<?php echo esc_attr( (string) $waitcast_other ); ?>" form="waitcast-panel-copy">
+									<?php echo esc_html( $waitcast_label ); ?>
+								</label>
+							<?php endforeach; ?>
+						</fieldset>
+					<?php endforeach; ?>
+					<?php $waitcast_reason( 'targets' ); ?>
+					<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-panel-copy">
+						<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Apply to the ticked panels', 'waitcast' ); ?></span>
+					</button>
+				<?php endif; ?>
+			</section>
 		</div>
 
 		<aside class="wc-admin-side">
@@ -257,6 +295,11 @@ $waitcast_shows   = array(
 				</button>
 			</div>
 		</aside>
+	</form>
+	<form id="waitcast-panel-copy" method="post" action="<?php echo esc_url( DevicesPage::url( array( 'panel' => $waitcast_id ) ) ); ?>">
+		<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+		<input type="hidden" name="waitcast_action" value="copy_panel">
+		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 	</form>
 	<form id="waitcast-panel-diagnostic" method="post" action="<?php echo esc_url( DevicesPage::url( array( 'panel' => $waitcast_id ) ) ); ?>">
 		<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>

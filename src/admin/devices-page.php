@@ -112,6 +112,7 @@ final class DevicesPage {
 			'repair'     => self::repair( $post ),
 			'revoke'     => self::revoke( $post ),
 			'save_panel' => PanelSettings::process( $post, self::$errors ),
+			'copy_panel' => PanelSettings::copy( $post, self::$errors ),
 			'diagnostic' => self::diagnostic( $post ),
 			default      => null,
 		};
@@ -133,6 +134,8 @@ final class DevicesPage {
 		$panel     = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['panel'] ?? '' ) ) );
 		$done      = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
 		$attention = '1' === sanitize_key( (string) wp_unslash( $_GET['attention'] ?? '' ) );
+		$copied    = preg_replace( '/[^0-9,]/', '', sanitize_text_field( (string) wp_unslash( $_GET['copied'] ?? '' ) ) );
+		$refused   = preg_replace( '/[^0-9,]/', '', sanitize_text_field( (string) wp_unslash( $_GET['refused'] ?? '' ) ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$locations = self::locationNames();
 		$errors    = self::$errors;
@@ -141,7 +144,12 @@ final class DevicesPage {
 		if ( $panel > 0 ) {
 			$device = PanelSettings::panel( $panel );
 			if ( null !== $device ) {
-				$notice   = 'panel' === $done ? __( 'The panel\'s configuration was saved. The panel draws it at its next request.', 'waitcast' ) : self::diagnosticNotice( $done );
+				$notice = match ( $done ) {
+					'panel'  => __( 'The panel\'s configuration was saved. The panel draws it at its next request.', 'waitcast' ),
+					'copied' => PanelSettings::summary( (string) $copied, (string) $refused ),
+					default  => self::diagnosticNotice( $done ),
+				};
+				$others   = PanelSettings::others( $device, $locations );
 				$card     = Diagnostics::current( $panel, time() );
 				$location = $locations[ (int) $device['location_id'] ] ?? '';
 				$values   = PanelSettings::values( $device, $old );
