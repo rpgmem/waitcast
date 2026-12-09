@@ -351,6 +351,35 @@ final class IssuerBookingTest extends WP_UnitTestCase {
 		self::assertSame( Mode::TICKETS, Mode::of( (array) Devices::find( $id ) ) );
 	}
 
+	public function test_the_booking_modes_are_offered_only_while_a_source_books(): void {
+		$id = $this->deviceId( $this->token( Mode::TICKETS ) );
+		self::assertTrue( Sources::books() );
+		self::assertSame( Mode::labels(), Mode::offered( Mode::TICKETS ) );
+
+		remove_action( Sources::ACTION, array( self::class, 'register' ), 10 );
+		Sources::reset();
+		add_action(
+			Sources::ACTION,
+			static function ( Sources $sources ): void {
+				$sources->add(
+					'half',
+					array(
+						'label'     => 'Half',
+						'calendars' => static fn(): array => array( '1' => 'Half' ),
+						'resolve'   => static fn(): mixed => null,
+						'attended'  => static function (): void {},
+						'terms'     => array( self::class, 'terms' ),
+					)
+				);
+			}
+		);
+		self::assertFalse( Sources::books(), 'a source that only resolves codes does not book' );
+		self::assertSame( array( Mode::TICKETS ), array_keys( Mode::offered( Mode::TICKETS ) ) );
+		self::assertSame( array( Mode::TICKETS, Mode::BOTH ), array_keys( Mode::offered( Mode::BOTH ) ), 'the mode an issuer holds stays listed' );
+		self::assertInstanceOf( WP_Error::class, Mode::save( $id, Mode::BOOKINGS ) );
+		self::assertTrue( Mode::save( $id, Mode::TICKETS ) );
+	}
+
 	public function test_the_calendars_are_the_linked_ones_the_source_books(): void {
 		$data = $this->call( 'GET', '/issuer/book', $this->token() )->get_data();
 		self::assertSame(

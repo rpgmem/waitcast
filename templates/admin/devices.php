@@ -218,7 +218,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													<?php endif; ?>
 												</form>
 											<?php endif; ?>
-											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_ISSUER === $waitcast_device['kind'] ) : ?>
+											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_ISSUER === $waitcast_device['kind'] && count( Mode::offered( $waitcast_device['mode'] ) ) > 1 ) : ?>
 												<form class="wc-device-mode" method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
 													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
 													<input type="hidden" name="waitcast_action" value="mode">
@@ -226,7 +226,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													<input type="hidden" name="filter" value="<?php echo esc_attr( (string) $filter ); ?>">
 													<label class="screen-reader-text" for="waitcast-mode-<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>"><?php esc_html_e( 'Offers', 'waitcast' ); ?></label>
 													<select id="waitcast-mode-<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>" name="mode">
-														<?php foreach ( Mode::labels() as $waitcast_mode => $waitcast_mode_label ) : ?>
+														<?php foreach ( Mode::offered( $waitcast_device['mode'] ) as $waitcast_mode => $waitcast_mode_label ) : ?>
 															<option value="<?php echo esc_attr( $waitcast_mode ); ?>" <?php selected( $waitcast_device['mode'], $waitcast_mode ); ?>><?php echo esc_html( $waitcast_mode_label ); ?></option>
 														<?php endforeach; ?>
 													</select>

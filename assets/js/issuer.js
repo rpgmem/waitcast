@@ -4,6 +4,13 @@
  * camera (#60), which gives the name and, when the booking's calendar is
  * linked to one, the service.
  *
+ * An issuer whose mode includes bookings (#306) also books a later day of a
+ * calendar a source offers: calendar, day, time, full name, e-mail, CPF or
+ * RF, consent, then the receipt with its QR. WaitCast only carries these to
+ * the source, which books on its own path. The CPF or RF is typed on a
+ * keypad, never drawn in clear, and, like everything typed, leaves memory on
+ * the receipt, Back and the idle return.
+ *
  * It starts when the device page reports a paired device of the issuer kind
  * (`waitcast:device`), and reaches the routes through the device controller,
  * so the token and its rotation stay in one place. The location's state is
@@ -22,6 +29,18 @@
 	var IDLE_ISSUED = 15;
 	var CLOCK_EVERY = 15 * 1000;
 	var NAME_MAX = 100;
+	var EMAIL_MAX = 254;
+	var IDLE_RECEIPT = 45;
+
+	// The e-mail keyboard's rows; @, .com, .br, delete and clear are buttons
+	// of the template.
+	var EMAIL_ROWS = [ '1234567890', 'qwertyuiop', 'asdfghjkl.', 'zxcvbnm_-' ];
+
+	// The order of the booking steps; `calendar` is skipped with one only.
+	var BOOK_STEPS = [ 'calendar', 'day', 'slot', 'name', 'email', 'document', 'consent' ];
+
+	// An address the site will accept (Booking::person() asks is_email()).
+	var EMAIL = /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/;
 
 	// The keyboard's letter rows; the space, delete and clear keys are buttons
 	// of the template.
@@ -88,6 +107,46 @@
 	 */
 	function isFullName( text ) {
 		return FULL_NAME.test( cleanName( text ) );
+	}
+
+	/**
+	 * Whether an e-mail address looks complete.
+	 *
+	 * @param {string} text The address.
+	 * @return {boolean} Whether it does.
+	 */
+	function isEmail( text ) {
+		return EMAIL.test( String( text || '' ) );
+	}
+
+	/**
+	 * Whether a CPF or RF has its length: 11 digits or 7.
+	 *
+	 * @param {string} digits The digits.
+	 * @return {boolean} Whether it does.
+	 */
+	function isDocument( digits ) {
+		return /^(?:\d{7}|\d{11})$/.test( String( digits || '' ) );
+	}
+
+	/**
+	 * A CPF or RF as the screen shows it: one dot per digit, never a digit.
+	 *
+	 * @param {string} digits The digits.
+	 * @return {string} The mask.
+	 */
+	function mask( digits ) {
+		return '•'.repeat( String( digits || '' ).length );
+	}
+
+	/**
+	 * The steps of a booking, given how many calendars are offered.
+	 *
+	 * @param {number} calendars How many calendars.
+	 * @return {Array<string>} The steps, in order.
+	 */
+	function bookSteps( calendars ) {
+		return calendars > 1 ? BOOK_STEPS.slice() : BOOK_STEPS.slice( 1 );
 	}
 
 	/**
@@ -190,6 +249,14 @@
 		var booking = null;
 		var bound = false;
 		var timers = { poll: null, clock: null, idle: null, countdown: null };
+		// The booking of a later day (#306): the calendars offered, then what
+		// the person chose and typed. The document is digits only, never drawn.
+		var calendars = [];
+		var flow = 'ticket';
+		var plan = null;
+		var email = '';
+		var documentDigits = '';
+		var sending = false;
 
 		function part( key ) {
 			return doc.querySelector( '[data-wc-issuer="' + key + '"]' );
@@ -257,6 +324,10 @@
 		}
 
 		function header() {
+			if ( 'book' === flow ) {
+				bookHeader();
+				return;
+			}
 			var numbers = { type: 1, service: 2, name: 3 };
 			// A booking skips the name, and maybe the service: no count.
 			text( 'step', ! booking && numbers[ step ] ? format( strings.step, numbers[ step ], 3 ) : '' );
@@ -286,6 +357,9 @@
 		 * @return {boolean} Whether a step past the first is open.
 		 */
 		function midway() {
+			if ( 'book' === flow && -1 !== BOOK_STEPS.indexOf( step ) ) {
+				return true;
+			}
 			return 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
 		}
 
@@ -307,18 +381,25 @@
 		function go( next, keepBooking ) {
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next ) {
+			if ( 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next ) {
 				kind = null;
 				service = null;
 				typeName( 'clear' );
 				if ( ! keepBooking ) {
 					booking = null;
 				}
+				// Everything typed for a booking leaves with it (#306).
+				forgetBook();
+			}
+			if ( 'issued' !== next && 'receipt' !== next ) {
+				clear( 'countdown' );
 			}
 			if ( 'issued' !== next ) {
-				clear( 'countdown' );
 				// The follow address leaves the screen with the ticket.
 				follow( '' );
+			}
+			if ( 'receipt' !== next ) {
+				receiptCode( '' );
 			}
 			doc.querySelectorAll( '[data-wc-screen]' ).forEach( function ( screen ) {
 				screen.hidden = screen.getAttribute( 'data-wc-screen' ) !== next;
@@ -332,8 +413,10 @@
 			if ( 'booking' === next ) {
 				openBooking();
 			}
-			text( 'name-error', '' );
-			text( 'flow-error', '' );
+			enterBookStep( next );
+			[ 'name', 'flow', 'day', 'slot', 'email', 'document', 'consent' ].forEach( function ( key ) {
+				text( key + '-error', '' );
+			} );
 			header();
 			armIdle();
 		}
@@ -470,6 +553,446 @@
 			} );
 		}
 
+		function show( key, visible ) {
+			var el = part( key );
+			if ( el ) {
+				el.hidden = ! visible;
+			}
+		}
+
+		/**
+		 * Draw a booking's QR on the receipt, or clear it.
+		 *
+		 * @param {string} [code] The booking's code; none clears.
+		 */
+		function receiptCode( code ) {
+			var figure = part( 'receipt-qr' );
+			var holder = part( 'receipt-code' );
+			if ( ! figure || ! holder ) {
+				return;
+			}
+			holder.textContent = '';
+			var svg = code && win.WaitCast && 'function' === typeof win.WaitCast.qr ? win.WaitCast.qr( code, doc ) : null;
+			if ( svg ) {
+				holder.appendChild( svg );
+			}
+			figure.hidden = ! svg;
+		}
+
+		/**
+		 * Forget the booking being made: what was chosen and typed.
+		 */
+		function forgetBook() {
+			flow = 'ticket';
+			plan = null;
+			email = '';
+			documentDigits = '';
+			showEmail();
+			showDocument();
+			var box = part( 'consent' );
+			if ( box ) {
+				box.checked = false;
+			}
+		}
+
+		/**
+		 * Ask for the calendars this issuer books, when its mode includes
+		 * bookings; none otherwise, or when the site does not answer.
+		 *
+		 * @param {Object} state The answer of GET issuer.
+		 * @return {Promise<void>} Settles when the list is in.
+		 */
+		function loadCalendars( state ) {
+			if ( ! state.location || 'tickets' === ( state.mode || 'tickets' ) ) {
+				calendars = [];
+				return Promise.resolve();
+			}
+			return env.device.request( 'issuer/book' ).then( function ( answer ) {
+				calendars = answer.ok && Array.isArray( answer.data ) ? answer.data : [];
+			}, function () {
+				// The last list stays until the site answers again.
+			} );
+		}
+
+		function startBook() {
+			if ( ! calendars.length ) {
+				return;
+			}
+			go( 'type' );
+			flow = 'book';
+			plan = { calendar: 1 === calendars.length ? calendars[ 0 ] : null, day: null, slot: null, days: [], slots: [] };
+			go( plan.calendar ? 'day' : 'calendar' );
+		}
+
+		function bookHeader() {
+			var steps = bookSteps( calendars.length );
+			var at = steps.indexOf( step );
+			text( 'step', -1 !== at ? format( strings.step, at + 1, steps.length ) : '' );
+			show( 'back', midway() );
+			var chip = part( 'chip' );
+			if ( chip ) {
+				var label = plan && plan.calendar && 'calendar' !== step ? plan.calendar.name : '';
+				chip.textContent = label;
+				chip.hidden = '' === label;
+				chip.classList.remove( 'is-priority' );
+			}
+		}
+
+		/**
+		 * Back from a booking step: the step before, or the start from the
+		 * first. The CPF or RF is forgotten on the way back.
+		 */
+		function backBook() {
+			var steps = bookSteps( calendars.length );
+			var at = steps.indexOf( step );
+			if ( 'document' === step ) {
+				documentDigits = '';
+				showDocument();
+			}
+			go( at > 0 ? steps[ at - 1 ] : 'type' );
+		}
+
+		/**
+		 * Fill the booking step being shown.
+		 *
+		 * @param {string} next The step.
+		 */
+		function enterBookStep( next ) {
+			var booking = 'book' === flow;
+			show( 'issue-label', ! booking );
+			show( 'next-label', booking );
+			show( 'name-privacy', ! booking );
+			if ( ! booking ) {
+				return;
+			}
+			if ( 'calendar' === next ) {
+				renderCalendars();
+			} else if ( 'day' === next ) {
+				loadDays();
+			} else if ( 'slot' === next ) {
+				loadSlots( plan.gone );
+				plan.gone = '';
+			} else if ( 'email' === next ) {
+				showEmail();
+			} else if ( 'document' === next ) {
+				showDocument();
+			} else if ( 'consent' === next ) {
+				renderConsent();
+			}
+		}
+
+		/**
+		 * A list of choice buttons.
+		 *
+		 * @param {string}   key   The list's part.
+		 * @param {Array}    items The items.
+		 * @param {string}   attr  The attribute naming the item.
+		 * @param {Function} label The item's lines: [main, detail].
+		 */
+		function choices( key, items, attr, label ) {
+			var list = part( key );
+			if ( ! list ) {
+				return;
+			}
+			list.textContent = '';
+			items.forEach( function ( item, index ) {
+				var lines = label( item, index );
+				var button = doc.createElement( 'button' );
+				button.type = 'button';
+				button.className = 'wc-issuer-service';
+				button.setAttribute( attr, lines[ 2 ] );
+				var main = doc.createElement( 'span' );
+				main.className = 'wc-issuer-service-name';
+				main.textContent = lines[ 0 ];
+				button.appendChild( main );
+				if ( lines[ 1 ] ) {
+					var detail = doc.createElement( 'span' );
+					detail.className = 'wc-issuer-service-wait wc-muted';
+					detail.textContent = lines[ 1 ];
+					button.appendChild( detail );
+				}
+				list.appendChild( button );
+			} );
+		}
+
+		function freeText( free ) {
+			return 1 === free ? strings.freeOne : format( strings.freeMany, free );
+		}
+
+		function dayText( day, options ) {
+			return dateFormat( config, Object.assign( { timeZone: 'UTC' }, options ) ).format( new Date( day + 'T12:00:00Z' ) );
+		}
+
+		function timeText( slot ) {
+			var range = format( strings.timeRange, slot.start, slot.end );
+			return slot.label ? range + ' · ' + slot.label : range;
+		}
+
+		function renderCalendars() {
+			choices( 'calendars', calendars, 'data-wc-calendar', function ( item, index ) {
+				return [ item.name, '', String( index ) ];
+			} );
+		}
+
+		/**
+		 * Ask the site for a booking list and draw it, or say why there is none.
+		 *
+		 * @param {string}   path    The route, with its query.
+		 * @param {string}   key     The list's part.
+		 * @param {string}   error   The error's part.
+		 * @param {string}   empty   What to say with nothing to choose.
+		 * @param {Function} draw    Draws the items.
+		 * @return {Promise<Array>} The items.
+		 */
+		function loadList( path, key, error, empty, draw ) {
+			var list = part( key );
+			var asked = step;
+			if ( list ) {
+				list.textContent = '';
+			}
+			text( error, strings.loading );
+			return env.device.request( path ).then( function ( answer ) {
+				if ( asked !== step || 'book' !== flow ) {
+					return [];
+				}
+				if ( ! answer.ok || ! Array.isArray( answer.data ) ) {
+					text( error, answer.status < 500 && answer.data && answer.data.message ? answer.data.message : strings.loadFailed );
+					return [];
+				}
+				text( error, answer.data.length ? '' : empty );
+				draw( answer.data );
+				return answer.data;
+			}, function () {
+				text( error, strings.loadFailed );
+				return [];
+			} );
+		}
+
+		function loadDays() {
+			return loadList( 'issuer/book/days?calendar=' + encodeURIComponent( plan.calendar.calendar ), 'days', 'day-error', strings.noDays, function ( days ) {
+				plan.days = days;
+				choices( 'days', days, 'data-wc-day', function ( item ) {
+					return [ dayText( item.day, { weekday: 'long', day: 'numeric', month: 'long' } ), freeText( item.free ), item.day ];
+				} );
+			} );
+		}
+
+		/**
+		 * Ask for the chosen day's times.
+		 *
+		 * @param {string} [message] What to say over the list, once it is in.
+		 * @return {Promise<Array>} The times.
+		 */
+		function loadSlots( message ) {
+			text( 'slot-day', dayText( plan.day, { weekday: 'long', day: 'numeric', month: 'long' } ) );
+			var path = 'issuer/book/slots?calendar=' + encodeURIComponent( plan.calendar.calendar ) + '&day=' + encodeURIComponent( plan.day );
+			return loadList( path, 'slots', 'slot-error', strings.noSlots, function ( slots ) {
+				plan.slots = slots;
+				choices( 'slots', slots, 'data-wc-slot', function ( item, index ) {
+					return [ timeText( item ), freeText( item.free ), String( index ) ];
+				} );
+			} ).then( function ( slots ) {
+				if ( message ) {
+					text( 'slot-error', message );
+				}
+				return slots;
+			} );
+		}
+
+		function nameNext() {
+			if ( ! isFullName( name ) ) {
+				text( 'name-error', strings.nameShort );
+				return false;
+			}
+			go( 'email' );
+			return true;
+		}
+
+		function showEmail() {
+			var input = part( 'email' );
+			if ( input ) {
+				input.value = email;
+			}
+		}
+
+		/**
+		 * Press a key of the e-mail keyboard.
+		 *
+		 * @param {string} key A character, a suffix, backspace or clear.
+		 */
+		function typeEmail( key ) {
+			if ( 'clear' === key ) {
+				email = '';
+			} else if ( 'backspace' === key ) {
+				email = email.slice( 0, -1 );
+			} else if ( '@' === key && -1 !== email.indexOf( '@' ) ) {
+				return;
+			} else if ( email.length + key.length <= EMAIL_MAX ) {
+				email += key.toLowerCase();
+			}
+			text( 'email-error', '' );
+			showEmail();
+		}
+
+		function emailNext() {
+			if ( ! isEmail( email ) ) {
+				text( 'email-error', strings.emailInvalid );
+				return false;
+			}
+			go( 'document' );
+			return true;
+		}
+
+		function showDocument() {
+			text( 'document', mask( documentDigits ) );
+		}
+
+		/**
+		 * Press a key of the CPF or RF keypad.
+		 *
+		 * @param {string} key A digit, backspace or clear.
+		 */
+		function typeDocument( key ) {
+			if ( 'clear' === key ) {
+				documentDigits = '';
+			} else if ( 'backspace' === key ) {
+				documentDigits = documentDigits.slice( 0, -1 );
+			} else if ( /^\d$/.test( key ) && documentDigits.length < 11 ) {
+				documentDigits += key;
+			}
+			text( 'document-error', '' );
+			showDocument();
+		}
+
+		function documentNext() {
+			if ( ! isDocument( documentDigits ) ) {
+				text( 'document-error', strings.documentInvalid );
+				return false;
+			}
+			go( 'consent' );
+			return true;
+		}
+
+		/**
+		 * A key of the template's own rows, for the screen being shown.
+		 *
+		 * @param {string} key The key.
+		 */
+		function press( key ) {
+			if ( 'email' === step ) {
+				typeEmail( key );
+			} else if ( 'document' === step ) {
+				typeDocument( key );
+			} else {
+				typeName( key );
+			}
+		}
+
+		function renderConsent() {
+			text( 'summary', [ plan.calendar.name, dayText( plan.day, { weekday: 'long', day: 'numeric', month: 'long' } ), timeText( plan.slot ) ].join( ' · ' ) );
+			text( 'consent-text', plan.calendar.consent );
+			show( 'approval', !! plan.calendar.approval );
+			var box = part( 'consent' );
+			if ( box ) {
+				box.checked = false;
+			}
+		}
+
+		/**
+		 * Send the booking. A refusal opens the step it concerns.
+		 *
+		 * @return {Promise<boolean>} Whether it was booked.
+		 */
+		function book() {
+			var box = part( 'consent' );
+			if ( sending || 'book' !== flow || ! plan || ! plan.slot ) {
+				return Promise.resolve( false );
+			}
+			if ( ! box || ! box.checked ) {
+				text( 'consent-error', strings.consentNeeded );
+				return Promise.resolve( false );
+			}
+			sending = true;
+			var button = part( 'book' );
+			if ( button ) {
+				button.disabled = true;
+			}
+			text( 'consent-error', strings.booking );
+			function done() {
+				sending = false;
+				if ( button ) {
+					button.disabled = false;
+				}
+			}
+			return env.device.request( 'issuer/book', {
+				method: 'POST',
+				body: {
+					calendar: plan.calendar.calendar,
+					day: plan.day,
+					slot: plan.slot.id,
+					name: cleanName( name ),
+					email: email,
+					document: documentDigits,
+					consent: true,
+				},
+			} ).then( function ( answer ) {
+				done();
+				var body = answer.data || {};
+				if ( answer.ok && body.code ) {
+					showReceipt( body );
+					return true;
+				}
+				if ( 'book' !== flow ) {
+					return false;
+				}
+				var field = body.data && body.data.field;
+				if ( 429 === answer.status ) {
+					text( 'consent-error', strings.bookRate );
+				} else if ( 409 === answer.status ) {
+					// The times are asked again on the way in, and the reason
+					// stays over the new list.
+					plan.gone = body.message || '';
+					go( 'slot' );
+				} else if ( 400 === answer.status && -1 !== [ 'name', 'email', 'document', 'consent' ].indexOf( field ) ) {
+					go( field );
+					text( field + '-error', body.message || '' );
+				} else {
+					text( 'consent-error', answer.status < 500 && body.message ? body.message : strings.bookFailed );
+				}
+				return false;
+			}, function () {
+				done();
+				text( 'consent-error', strings.bookFailed );
+				return false;
+			} );
+		}
+
+		/**
+		 * The booking made: the day, the time and the code to photograph.
+		 *
+		 * @param {Object} made The answer of POST issuer/book.
+		 */
+		function showReceipt( made ) {
+			go( 'receipt' );
+			var status = 'pending' === made.status || 'waitlist' === made.status ? made.status : 'confirmed';
+			text( 'receipt-head', { confirmed: strings.booked, pending: strings.bookedPending, waitlist: strings.bookedWaitlist }[ status ] );
+			text( 'receipt-note', { confirmed: strings.receiptSent, pending: strings.receiptPending, waitlist: strings.receiptWaitlist }[ status ] );
+			text( 'receipt-calendar', made.calendar );
+			text( 'receipt-day', dayText( made.day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } ) );
+			text( 'receipt-time', timeText( made ) );
+			receiptCode( made.code );
+			var left = IDLE_RECEIPT;
+			text( 'receipt-countdown', format( strings.returning, left ) );
+			timers.countdown = win.setInterval( function () {
+				left -= 1;
+				if ( left <= 0 ) {
+					go( 'type' );
+					return;
+				}
+				text( 'receipt-countdown', format( strings.returning, left ) );
+			}, 1000 );
+		}
+
 		function renderServices() {
 			var list = part( 'services' );
 			var template = part( 'service-template' );
@@ -502,6 +1025,10 @@
 				text( 'closed-text', strings.noLocation );
 				return;
 			}
+			if ( 'bookings' === data.mode ) {
+				text( 'closed-text', strings.bookNone );
+				return;
+			}
 			if ( data.next_opening ) {
 				var when = dateFormat( config, { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' } ).format( new Date( data.next_opening * 1000 ) );
 				text( 'closed-text', format( strings.closedAt, when ) );
@@ -518,11 +1045,15 @@
 		function apply( state ) {
 			data = state;
 			text( 'location', state.location ? state.location.name : '' );
-			var card = part( 'booking-card' );
-			if ( card ) {
-				card.hidden = ! state.bookings;
-			}
-			var open = !! ( state.location && state.issuing );
+			var mode = state.mode || 'tickets';
+			var tickets = !! ( state.location && state.issuing && 'bookings' !== mode );
+			var books = !! ( state.location && 'tickets' !== mode && calendars.length );
+			show( 'types', tickets );
+			show( 'type-title', tickets );
+			show( 'book-title', ! tickets );
+			show( 'booking-card', tickets && !! state.bookings );
+			show( 'book-card', books );
+			var open = tickets || books;
 			if ( ! open && ( 'type' === step || 'closed' === step ) ) {
 				go( 'closed' );
 			} else if ( open && 'closed' === step ) {
@@ -543,9 +1074,13 @@
 				return Promise.resolve();
 			}
 			return env.device.request( 'issuer' ).then( function ( answer ) {
-				if ( answer.ok && answer.data ) {
-					apply( answer.data );
+				if ( ! answer.ok || ! answer.data ) {
+					return null;
 				}
+				return loadCalendars( answer.data ).then( function () {
+					apply( answer.data );
+				} );
+			} ).then( function () {
 				renew();
 			}, function () {
 				// The last state stays until the site answers again.
@@ -693,6 +1228,12 @@
 					return Array.from( row );
 				} ), typeName );
 			}
+			var emailKeys = part( 'email-keys' );
+			if ( emailKeys ) {
+				env.keyboard( emailKeys, EMAIL_ROWS.map( function ( row ) {
+					return Array.from( row );
+				} ), typeEmail );
+			}
 			section.addEventListener( 'click', function ( event ) {
 				var target = event.target.closest( 'button' );
 				if ( ! target || ! section.contains( target ) ) {
@@ -717,17 +1258,36 @@
 				} else if ( 'camera' === target.getAttribute( 'data-wc-issuer' ) ) {
 					camera();
 				} else if ( 'back' === target.getAttribute( 'data-wc-issuer' ) ) {
-					if ( 'name' === step ) {
+					if ( 'book' === flow ) {
+						backBook();
+					} else if ( 'name' === step ) {
 						go( 'service' );
 					} else if ( 'service' === step && booking ) {
 						go( 'type', true );
 					} else {
 						go( 'type' );
 					}
-				} else if ( 'done' === target.getAttribute( 'data-wc-issuer' ) ) {
+				} else if ( 'done' === target.getAttribute( 'data-wc-issuer' ) || 'receipt-done' === target.getAttribute( 'data-wc-issuer' ) ) {
 					go( 'type' );
-				} else if ( target.hasAttribute( 'data-wc-key' ) && ! ( keys && keys.contains( target ) ) ) {
-					typeName( target.getAttribute( 'data-wc-key' ) );
+				} else if ( 'book-start' === target.getAttribute( 'data-wc-issuer' ) ) {
+					startBook();
+				} else if ( target.hasAttribute( 'data-wc-calendar' ) ) {
+					plan.calendar = calendars[ Number( target.getAttribute( 'data-wc-calendar' ) ) ] || null;
+					if ( plan.calendar ) {
+						go( 'day' );
+					}
+				} else if ( target.hasAttribute( 'data-wc-day' ) ) {
+					plan.day = target.getAttribute( 'data-wc-day' );
+					go( 'slot' );
+				} else if ( target.hasAttribute( 'data-wc-slot' ) ) {
+					plan.slot = plan.slots[ Number( target.getAttribute( 'data-wc-slot' ) ) ] || null;
+					if ( plan.slot ) {
+						go( 'name' );
+					}
+				} else if ( 'book' === target.getAttribute( 'data-wc-issuer' ) ) {
+					book();
+				} else if ( target.hasAttribute( 'data-wc-key' ) && ! ( keys && keys.contains( target ) ) && ! ( emailKeys && emailKeys.contains( target ) ) ) {
+					press( target.getAttribute( 'data-wc-key' ) );
 				}
 			} );
 			section.addEventListener( 'pointerdown', armIdle );
@@ -735,7 +1295,25 @@
 			if ( form ) {
 				form.addEventListener( 'submit', function ( event ) {
 					event.preventDefault();
-					issue();
+					if ( 'book' === flow ) {
+						nameNext();
+					} else {
+						issue();
+					}
+				} );
+			}
+			var emailForm = part( 'email-form' );
+			if ( emailForm ) {
+				emailForm.addEventListener( 'submit', function ( event ) {
+					event.preventDefault();
+					emailNext();
+				} );
+			}
+			var documentForm = part( 'document-form' );
+			if ( documentForm ) {
+				documentForm.addEventListener( 'submit', function ( event ) {
+					event.preventDefault();
+					documentNext();
 				} );
 			}
 			var bookingForm = part( 'booking-form' );
@@ -805,8 +1383,11 @@
 			type: typeName,
 			issue: issue,
 			read: read,
+			startBook: startBook,
+			book: book,
+			press: press,
 			state: function () {
-				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data, booking: booking };
+				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data, booking: booking, flow: flow, plan: plan, email: email, document: documentDigits, calendars: calendars };
 			},
 		};
 	}
@@ -817,6 +1398,12 @@
 		capitalize: capitalize,
 		cleanName: cleanName,
 		isFullName: isFullName,
+		isEmail: isEmail,
+		isDocument: isDocument,
+		mask: mask,
+		bookSteps: bookSteps,
+		EMAIL_ROWS: EMAIL_ROWS,
+		IDLE_RECEIPT: IDLE_RECEIPT,
 		waitText: waitText,
 		aheadText: aheadText,
 		format: format,

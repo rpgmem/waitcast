@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 03:30+0000\n"
+"POT-Creation-Date: 2026-12-09 03:57+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -245,7 +245,7 @@ msgstr "Como o WaitCast funciona"
 msgid "Overview"
 msgstr "Visão geral"
 
-#: src/admin/documentation.php:57 src/admin/menu.php:133 src/issuer/mode.php:55
+#: src/admin/documentation.php:57 src/admin/menu.php:133 src/issuer/mode.php:56
 #: templates/admin/panel.php:154 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr "Senhas"
@@ -980,16 +980,16 @@ msgid "The booking could not be made now. Try again later."
 msgstr "Não foi possível fazer o agendamento agora. Tente novamente mais tarde."
 
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
-#: src/bookings/sources.php:198
+#: src/bookings/sources.php:211
 #, php-format
 msgid "%1$s: %2$s"
 msgstr "%1$s: %2$s"
 
-#: src/bookings/sources.php:243 src/bookings/sources.php:253
+#: src/bookings/sources.php:256 src/bookings/sources.php:266
 msgid "This booking could not be read now. Take a ticket without it."
 msgstr "Não foi possível ler este agendamento agora. Retire uma senha sem ele."
 
-#: src/bookings/sources.php:258
+#: src/bookings/sources.php:271
 msgid "This code is not a booking. Take a ticket without it."
 msgstr "Este código não é um agendamento. Retire uma senha sem ele."
 
@@ -1448,6 +1448,90 @@ msgstr "Não foi possível abrir a câmera. Aproxime o código do leitor."
 msgid "Booking: %s"
 msgstr "Agendamento: %s"
 
+#: src/devices/page.php:386
+msgid "No booking can be made here now."
+msgstr "Nenhum agendamento pode ser feito aqui agora."
+
+#: src/devices/page.php:387
+msgid "1 place free"
+msgstr "1 vaga livre"
+
+#. translators: %d: free places, two or more.
+#: src/devices/page.php:389
+#, php-format
+msgid "%d places free"
+msgstr "%d vagas livres"
+
+#. translators: 1: start time, 2: end time.
+#: src/devices/page.php:391
+#, php-format
+msgid "%1$s to %2$s"
+msgstr "%1$s às %2$s"
+
+#: src/devices/page.php:392
+msgid "Loading…"
+msgstr "Carregando…"
+
+#: src/devices/page.php:393
+msgid "This list could not be loaded. Try again."
+msgstr "Não foi possível carregar esta lista. Tente de novo."
+
+#: src/devices/page.php:394
+msgid "No day has a free place now."
+msgstr "Nenhum dia tem vaga agora."
+
+#: src/devices/page.php:395
+msgid "No time has a free place on this day. Go back and choose another day."
+msgstr "Nenhum horário tem vaga neste dia. Volte e escolha outro dia."
+
+#: src/devices/page.php:396 src/issuer/booking.php:211
+msgid "Type a valid e-mail address."
+msgstr "Digite um e-mail válido."
+
+#: src/devices/page.php:397
+msgid "Type the CPF (11 digits) or the RF (7 digits)."
+msgstr "Digite o CPF (11 dígitos) ou o RF (7 dígitos)."
+
+#: src/devices/page.php:398
+msgid "Tick the box to agree before booking."
+msgstr "Marque a caixa para concordar antes de agendar."
+
+#: src/devices/page.php:399
+msgid "Booking…"
+msgstr "Agendando…"
+
+#: src/devices/page.php:400 src/issuer/booking.php:141
+msgid "Too many bookings from this issuer. Try again later."
+msgstr "Agendamentos demais neste emissor. Tente novamente mais tarde."
+
+#: src/devices/page.php:401
+msgid "The booking could not be made. Try again."
+msgstr "Não foi possível fazer o agendamento. Tente de novo."
+
+#: src/devices/page.php:402
+msgid "Booking confirmed"
+msgstr "Agendamento confirmado"
+
+#: src/devices/page.php:403
+msgid "Booking awaiting approval"
+msgstr "Agendamento aguardando aprovação"
+
+#: src/devices/page.php:404
+msgid "On the waiting list"
+msgstr "Na lista de espera"
+
+#: src/devices/page.php:405
+msgid "The booking was sent to your e-mail."
+msgstr "O agendamento foi enviado para o seu e-mail."
+
+#: src/devices/page.php:406
+msgid "You receive the answer by e-mail."
+msgstr "Você recebe a resposta por e-mail."
+
+#: src/devices/page.php:407
+msgid "You are told by e-mail if a place opens."
+msgstr "Você é avisado por e-mail se abrir uma vaga."
+
 #: src/devices/pairing.php:136
 msgid "Too many wrong codes from this network. Try again later."
 msgstr "Muitos códigos errados a partir desta rede. Tente novamente mais tarde."
@@ -1498,17 +1582,9 @@ msgstr "Escolha uma nota de %1$d a %2$d."
 msgid "This ticket was already rated. Thank you."
 msgstr "Esta senha já foi avaliada. Obrigado."
 
-#: src/issuer/booking.php:141
-msgid "Too many bookings from this issuer. Try again later."
-msgstr "Agendamentos demais neste emissor. Tente novamente mais tarde."
-
 #: src/issuer/booking.php:162
 msgid "This time is no longer free. Choose another."
 msgstr "Este horário não está mais livre. Escolha outro."
-
-#: src/issuer/booking.php:211
-msgid "Type a valid e-mail address."
-msgstr "Digite um e-mail válido."
 
 #: src/issuer/booking.php:214
 msgid "Type your CPF (11 digits) or your RF (7 digits)."
@@ -1539,23 +1615,23 @@ msgstr "Este agendamento é para outro dia."
 msgid "This booking already has a ticket today."
 msgstr "Este agendamento já tem uma senha hoje."
 
-#: src/issuer/mode.php:56
+#: src/issuer/mode.php:57
 msgid "Bookings"
 msgstr "Agendamentos"
 
-#: src/issuer/mode.php:57
+#: src/issuer/mode.php:58
 msgid "Tickets and bookings"
 msgstr "Senhas e agendamentos"
 
-#: src/issuer/mode.php:100
+#: src/issuer/mode.php:117
 msgid "This device is not an active issuer."
 msgstr "Este aparelho não é um emissor ativo."
 
-#: src/issuer/mode.php:103
+#: src/issuer/mode.php:120
 msgid "Choose what this issuer offers."
 msgstr "Escolha o que este emissor oferece."
 
-#: src/issuer/mode.php:116
+#: src/issuer/mode.php:133
 msgid "This issuer does not offer this."
 msgstr "Este emissor não oferece isto."
 
@@ -1737,7 +1813,7 @@ msgstr "Senhas de atendimento"
 msgid "Ticket"
 msgstr "Senha"
 
-#: src/privacy/personal-data.php:106 templates/issuer.php:39
+#: src/privacy/personal-data.php:106 templates/issuer.php:40
 msgid "General service"
 msgstr "Atendimento geral"
 
@@ -1747,7 +1823,7 @@ msgstr "Atendimento geral"
 msgid "Kind"
 msgstr "Tipo"
 
-#: src/privacy/personal-data.php:106 templates/issuer.php:44
+#: src/privacy/personal-data.php:106 templates/issuer.php:45
 msgid "Priority service"
 msgstr "Atendimento prioritário"
 
@@ -3352,7 +3428,7 @@ msgstr "%1$s em pausa: %2$s, desde %3$s"
 
 #: templates/admin/location/desks.php:132
 #: templates/admin/location/queues.php:164 templates/device.php:57
-#: templates/issuer.php:105
+#: templates/issuer.php:118 templates/issuer.php:193 templates/issuer.php:235
 msgid "Delete"
 msgstr "Apagar"
 
@@ -3895,7 +3971,8 @@ msgstr "Este site não usa HTTPS e a exigência está desligada: qualquer pessoa
 msgid "Nothing was saved where a field is marked below. Check it and save again."
 msgstr "Nada foi salvo onde um campo está marcado abaixo. Confira e salve de novo."
 
-#: templates/admin/partials/steps.php:33 templates/issuer.php:136
+#: templates/admin/partials/steps.php:33 templates/issuer.php:149
+#: templates/issuer.php:276
 msgid "Done"
 msgstr "Concluir"
 
@@ -4327,6 +4404,7 @@ msgid "Page %1$d of %2$d"
 msgstr "Página %1$d de %2$d"
 
 #: templates/admin/tickets.php:169 templates/console.php:98
+#: templates/issuer.php:104 templates/issuer.php:177 templates/issuer.php:209
 msgid "Next"
 msgstr "Próxima"
 
@@ -4418,7 +4496,7 @@ msgstr "Encaminhar torna a senha a próxima do serviço escolhido. Ausente encer
 msgid "Served today"
 msgstr "Atendidos hoje"
 
-#: templates/console.php:157 templates/issuer.php:91
+#: templates/console.php:157 templates/issuer.php:103
 msgid "Issue ticket"
 msgstr "Emitir senha"
 
@@ -4454,7 +4532,8 @@ msgstr "Digite o código de pareamento que um gestor criou para este aparelho."
 msgid "Pairing code"
 msgstr "Código de pareamento"
 
-#: templates/device.php:61 templates/issuer.php:109
+#: templates/device.php:61 templates/issuer.php:122 templates/issuer.php:197
+#: templates/issuer.php:230
 msgid "Clear"
 msgstr "Limpar"
 
@@ -4825,79 +4904,87 @@ msgid "An active issuer's row chooses what it offers, with Save mode: Tickets (t
 msgstr "A linha de um emissor ativo escolhe o que ele oferece, com Salvar modo: Senhas (o padrão), Agendamentos, ou Senhas e agendamentos. Agendamentos permite que uma pessoa agende um dia futuro de uma agenda vinculada a um dos serviços do local, quando o plugin dono da agenda permite isso a partir de um emissor; a pessoa digita um nome, um e-mail e o CPF ou RF, que vão para esse plugin e nunca são guardados pelo WaitCast. Um emissor em Agendamentos não emite senhas. O emissor aplica o novo modo na próxima solicitação."
 
 #: templates/docs/devices.php:38
+msgid "Bookings and Tickets and bookings are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars; without one, the row has no mode to choose. Nothing new is created for a booking: the issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt, and the booking is listed there like any other."
+msgstr "Agendamentos e Senhas e agendamentos só aparecem enquanto houver um plugin ativo que agenda, como o Free Form Certificate com suas agendas pessoais; sem ele, a linha não tem modo a escolher. Nada novo é criado para um agendamento: o emissor apenas leva o que a pessoa digita até esse plugin, cujas próprias regras decidem os dias e horários, a aprovação, os e-mails e o comprovante, e o agendamento aparece lá como qualquer outro."
+
+#: templates/docs/devices.php:39
+msgid "On the issuer, Book opens the steps: the calendar (when there are several), the day, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
+msgstr "No emissor, Agendar abre as etapas: a agenda (quando há mais de uma), o dia, o horário, o nome, o e-mail, o CPF ou RF num teclado numérico, mostrado só como pontos, e os termos. O comprovante mostra o dia, o horário e um QR para fotografar, e a tela volta ao início após 45 segundos. Tudo o que foi digitado sai da tela com o comprovante, com Voltar ou quando a pessoa se afasta."
+
+#: templates/docs/devices.php:40
 msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr "Filtre a lista por local e marque Só os que precisam de atenção para manter os dispositivos ativos que relatam um aviso. WaitCast → Visão geral leva até lá."
 
-#: templates/docs/devices.php:39
+#: templates/docs/devices.php:41
 msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr "Revogue um aparelho perdido ou substituído: o token dele para de funcionar na hora, e pareá-lo de novo exige um novo código."
 
-#: templates/docs/devices.php:40
+#: templates/docs/devices.php:42
 msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
 msgstr "Parear de novo, em qualquer aparelho da lista, gera um código para esse mesmo aparelho: quando o navegador perdeu a chave, o aparelho foi trocado ou foi revogado. O aparelho mantém o nome, o local e as configurações do painel e volta ativo; quando o código for usado, a chave que ele tinha deixa de funcionar. No aparelho, abra o endereço ou leia o QR, que já leva o código, mesmo que a página ainda mostre o pareamento antigo."
 
-#: templates/docs/devices.php:41
+#: templates/docs/devices.php:43
 msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr "Um aparelho revogado fica na lista, por último, por 30 dias, com a data em que sai abaixo do seu estado; depois a rotina diária o exclui, junto com o relatório de saúde. Um aparelho que não foi revogado nunca é excluído."
 
-#: templates/docs/devices.php:42
+#: templates/docs/devices.php:44
 msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Aparelhos e emissão (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
 
-#: templates/docs/devices.php:43
+#: templates/docs/devices.php:45
 msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
 
-#: templates/docs/devices.php:44
+#: templates/docs/devices.php:46
 msgid "Apply to other panels, at the end of Configure, copies the panel's saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited."
 msgstr "Aplicar a outros painéis, no fim de Configurar, copia a configuração salva do painel para os painéis marcados ali, agrupados por local: layout, orientação, o que aparece na tela, cores, senhas e proteção da tela. Nomes, locais e pareamento nunca são copiados. As filas exibidas pertencem a um local, então só chegam aos painéis do mesmo local; um painel de outro local mantém as suas. A tela então lista os painéis atualizados e os que ficaram como estavam. Salve antes: a cópia leva o que está salvo, não o que está sendo editado."
 
-#: templates/docs/devices.php:45
+#: templates/docs/devices.php:47
 msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
 msgstr "Ao lado do relógio, o painel mostra o clima do seu local: um ícone das condições, a temperatura e a máxima e a mínima de hoje, em graus Celsius. O layout A põe o logotipo numa linha própria e o clima com o relógio na seguinte. O clima precisa das coordenadas do local (Locais → Geral → Clima); \"O clima, onde o local tem coordenadas\" em Configurar o desliga num painel, e Manter o clima por, em WaitCast → Painéis, diz com que frequência o site pede uma nova previsão."
 
-#: templates/docs/devices.php:46
+#: templates/docs/devices.php:48
 msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
 msgstr "À direita do relógio, o painel mostra sinais pequenos e discretos da própria situação, para quem cuida dele, e nada quando está tudo bem: um wi-fi fraco, alternando com um wi-fi vazio com um x, desde a primeira vez que fica sem resposta do site até a próxima resposta, nunca por um erro do site, já que a conexão está boa (depois de algumas falhas seguidas, o aviso \"Sem conexão\" cobre a tela, como antes); uma seta de download num anel que enche enquanto a mídia baixa, que some quando tudo estiver guardado; e um cilindro de armazenamento com um ponto de exclamação enquanto um arquivo não couber no limite de armazenamento, mostrado só depois que os downloads terminam, para que os dois nunca apareçam juntos. Os sinais saem de cena durante uma chamada, uma mensagem e uma emergência, e não trazem número nem nome."
 
-#: templates/docs/devices.php:47
+#: templates/docs/devices.php:49
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr "Um painel com senhas mostra o tipo de cada chamada (prioritária ou geral) ao lado do serviço e informa, abaixo das próximas senhas, quantas aguardam, gerais e prioritárias separadamente."
 
-#: templates/docs/devices.php:48
+#: templates/docs/devices.php:50
 msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
 msgstr "Quando nenhum guichê está atendendo uma senha das filas do painel, porque cada operador finalizou ou marcou como ausente a última e ninguém chamou de novo, o painel deixa de mostrar essa senha como chamada: ela passa para Anterior, e o lugar da chamada pede que as pessoas aguardem ser chamadas ou, quando ninguém aguarda, que retirem a senha no emissor. A próxima chamada traz o painel de volta e é anunciada como sempre."
 
-#: templates/docs/devices.php:49
+#: templates/docs/devices.php:51
 msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
 msgstr "O painel segue o horário de funcionamento do local, pela mesma regra do Emissor. Fora dele, depois da última emissão ou num dia fechado, um painel sem ninguém aguardando mostra \"Atendimento encerrado\" e quando o local reabre, em vez de pedir que retirem uma senha; enquanto ainda há pessoas aguardando, continua pedindo que aguardem ser chamadas. Um local sem horário definido está sempre aberto."
 
-#: templates/docs/devices.php:50
+#: templates/docs/devices.php:52
 #, php-format
 msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two. It steps when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted. Hiding the step in the change of content keeps the move unnoticed, while stepping more often protects better. Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on from where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
 msgstr "Uma tela que fica horas na mesma imagem pode guardar uma sombra dela: por um tempo no LCD, para sempre no OLED e no plasma. Por isso o painel nunca fica parado. O layout fica um pouco para dentro da tela, com uma margem de 2% do lado menor da tela em cada lado, e se move dentro dessa margem um passo de um ou dois pixels. O passo acontece quando o conteúdo troca, desde que o último tenha pelo menos 15 segundos, e senão a cada 30 segundos; nunca enquanto uma chamada está em destaque. Escondido na troca do conteúdo, o movimento passa despercebido, e passos mais frequentes protegem melhor. Cada lado percorre a margem inteira e volta em 20 a 40 minutos, e um reinício continua de onde parou, para que nenhuma borda do logotipo, do relógio ou dos quadros fique nos mesmos pixels. O fundo ocupa a tela toda e não se move. Isso é proteção, não defeito: o painel foi feito para ficar um pouco para dentro da tela e se deslocar de vez em quando, em todos os layouts, e não dá para desligar. A margem também ajuda uma TV que corta as bordas."
 
-#: templates/docs/devices.php:51
+#: templates/docs/devices.php:53
 msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
 msgstr "\"Apagar fora do horário\", em Configurar → Proteção da tela, vem ligado em todo painel. Enquanto o local está fechado, depois da hora após o fechamento e nos dias fechados, só tocam os itens marcados \"Fora do horário\", nunca os marcados \"Sempre\"; sem nenhum para tocar, a tela fica preta com um pequeno relógio discreto que muda de lugar a cada poucos minutos, e acende de novo uma hora antes da abertura. Uma mensagem, um aviso de emergência e uma chamada acendem o painel enquanto duram. A página mantém a tela acordada, para que o painel esteja pronto na abertura; um navegador não consegue desligar uma TV, então para desligar de verdade use o timer da própria TV ou uma tomada inteligente. Desligado, o painel toca \"Sempre\" à noite como antes: tudo bem num painel só de conteúdo, cujo conteúdo muda o tempo todo, mas um painel com senhas fica com o layout aceso a noite toda."
 
-#: templates/docs/devices.php:52
+#: templates/docs/devices.php:54
 msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
 msgstr "O bloco colorido da chamada acende só em torno de uma chamada. Ele mostra a senha enquanto a voz a chama e por \"Segundos de destaque da chamada\" depois que a voz termina, 20 por padrão, definidos em Configurar → Senhas de 10 a 120. Depois o bloco vira um contorno escuro com \"Aguarde sua chamada\", e a senha, com o guichê, continua legível em \"Última chamada\", no lugar da anterior, para quem estava olhando para outro lado. A próxima chamada acende o bloco de novo. O logotipo, os rótulos e as molduras ficam sempre um pouco esmaecidos, pelo mesmo motivo."
 
-#: templates/docs/devices.php:53
+#: templates/docs/devices.php:55
 msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
 msgstr "Numa TV OLED, ligue também as proteções da própria TV, muitas vezes chamadas de deslocamento de pixels (pixel shift) e luminância do logotipo; elas somam às do painel, não atrapalham."
 
-#: templates/docs/devices.php:54
+#: templates/docs/devices.php:56
 msgid "A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome, install the device page as an app: on the panel, click Install in the address bar, and the panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site's storage. An installed app may play sound without a tap. Then open chrome://apps, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts. The app covers the device page only, nothing else of the site. Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site's address, which allows the sound without installing anything."
 msgstr "O navegador bloqueia o som de uma página em que ninguém tocou, então, depois de recarregar ou quando o computador liga, um painel aberto numa aba mostra o botão de som e fica mudo até alguém tocar nele. No Chrome, instale a página do aparelho como aplicativo: no painel, clique em Instalar na barra de endereço, e o painel abre numa janela própria como o aplicativo WaitCast, mantendo o pareamento, porque o aplicativo e o navegador compartilham o armazenamento do site. Um aplicativo instalado pode tocar som sem toque. Depois abra chrome://apps, clique com o botão direito no WaitCast e escolha abrir o aplicativo ao entrar no computador, para o painel voltar sozinho quando o computador reiniciar. O aplicativo cobre só a página do aparelho, nada mais do site. Onde o Chrome é gerenciado e a instalação de aplicativos está bloqueada, peça a quem o gerencia a política AutoplayAllowlist com o endereço do site, que libera o som sem instalar nada."
 
-#: templates/docs/devices.php:55
+#: templates/docs/devices.php:57
 msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
 msgstr "O aparelho carrega sozinho uma versão mais nova. Cada resposta do site informa a versão da página do aparelho e, quando ela difere da que o aparelho roda, ele recarrega num momento em que ninguém notaria. O painel espera não haver mensagem nem aviso de emergência na tela, nenhuma chamada em destaque e ninguém aguardando nas suas filas, e então a próxima troca no palco ou o local fechado. O emissor espera estar na primeira tela, ou o local fechado. O painel só recarrega onde a última abertura tocou som sem toque, como no aplicativo instalado, para que uma recarga nunca o deixe mudo; nos demais casos mantém o alerta em Aparelhos, e uma recarga manual o atualiza. O aparelho recarrega no máximo uma vez a cada quatro horas para a mesma versão."
 
-#: templates/docs/devices.php:56
+#: templates/docs/devices.php:58
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 
@@ -5141,7 +5228,7 @@ msgstr "Uma página mostra %d senhas, na ordem em que foram emitidas. A tela nã
 msgid "The screen needs the \"view tickets\" capability, which the WaitCast - Manager role holds; the Operator role does not."
 msgstr "A tela exige a permissão \"ver senhas\", que a função WaitCast - Gestor tem; a função Operador não."
 
-#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:121
+#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:134
 msgid "Your ticket"
 msgstr "Sua senha"
 
@@ -5223,79 +5310,139 @@ msgstr "Sem conexão. A página continua tentando."
 msgid "How will you be served?"
 msgstr "Como você será atendido?"
 
-#: templates/issuer.php:40
+#: templates/issuer.php:36
+msgid "Book a service"
+msgstr "Agende um atendimento"
+
+#: templates/issuer.php:41
 msgid "For everyone."
 msgstr "Para todas as pessoas."
 
-#: templates/issuer.php:45
+#: templates/issuer.php:46
 msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
 msgstr "Pessoas com 60 anos ou mais, com deficiência ou transtorno do espectro autista, gestantes, lactantes, pessoas com criança de colo e pessoas obesas."
 
-#: templates/issuer.php:51
+#: templates/issuer.php:52
 msgid "Have a booking?"
 msgstr "Tem agendamento?"
 
-#: templates/issuer.php:52
+#: templates/issuer.php:53
 msgid "Show the QR code of your booking. Your details come filled in."
 msgstr "Mostre o QR Code do seu agendamento. Seus dados já vêm preenchidos."
 
-#: templates/issuer.php:56
+#: templates/issuer.php:57
 msgid "Read the QR code"
 msgstr "Ler QR Code"
 
 #: templates/issuer.php:63
+msgid "Book another day"
+msgstr "Agendar outro dia"
+
+#: templates/issuer.php:64
+msgid "Choose a day and a time from tomorrow on. You receive the booking by e-mail."
+msgstr "Escolha um dia e um horário a partir de amanhã. Você recebe o agendamento por e-mail."
+
+#: templates/issuer.php:68 templates/issuer.php:252
+msgid "Book"
+msgstr "Agendar"
+
+#: templates/issuer.php:75
 msgid "Show your booking"
 msgstr "Mostre seu agendamento"
 
-#: templates/issuer.php:64
+#: templates/issuer.php:76
 msgid "Hold the QR code on your booking to the reader."
 msgstr "Aproxime do leitor o QR code do seu agendamento."
 
-#: templates/issuer.php:66
+#: templates/issuer.php:78
 msgid "Booking code"
 msgstr "Código do agendamento"
 
-#: templates/issuer.php:71
+#: templates/issuer.php:83
 msgid "Use the camera"
 msgstr "Usar a câmera"
 
-#: templates/issuer.php:77
+#: templates/issuer.php:89
 msgid "Which service do you need?"
 msgstr "Qual serviço você precisa?"
 
-#: templates/issuer.php:82
+#: templates/issuer.php:94
 msgid "Waits are estimates: the service may move faster or slower."
 msgstr "As esperas são estimativas: o atendimento pode andar mais rápido ou mais devagar."
 
-#: templates/issuer.php:87
+#: templates/issuer.php:99
 msgid "Type your full name"
 msgstr "Digite seu nome completo"
 
-#: templates/issuer.php:98
+#: templates/issuer.php:111
 msgid "Your name is used only for your service and is deleted after 30 days. On the panel it appears abbreviated (e.g. Maria S. O.), and only if the panels here show names."
 msgstr "Seu nome serve só para o seu atendimento e é apagado em 30 dias. No painel, aparece abreviado (ex.: Maria S. O.) e apenas se os painéis daqui mostrarem nomes."
 
-#: templates/issuer.php:102
+#: templates/issuer.php:115
 msgid "Space"
 msgstr "Espaço"
 
-#: templates/issuer.php:118
+#: templates/issuer.php:131
 msgid "Ticket issued"
 msgstr "Senha emitida"
 
-#: templates/issuer.php:125
+#: templates/issuer.php:138
 msgid "The service may move faster or slower. Watch the panel and listen for the call."
 msgstr "O atendimento pode andar mais rápido ou mais devagar. Fique atento ao painel e à chamada por voz."
 
-#: templates/issuer.php:130
+#: templates/issuer.php:143
 msgid "Follow on your phone"
 msgstr "Acompanhe pelo celular"
 
-#: templates/issuer.php:131
+#: templates/issuer.php:144
 msgid "Point the camera. The link shows your place and the estimated wait, and is valid today only."
 msgstr "Aponte a câmera. O link mostra sua posição e o tempo estimado, e vale só hoje."
 
-#: templates/issuer.php:142
+#: templates/issuer.php:154
+msgid "What do you want to book?"
+msgstr "O que você quer agendar?"
+
+#: templates/issuer.php:159
+msgid "Choose the day"
+msgstr "Escolha o dia"
+
+#: templates/issuer.php:165
+msgid "Choose the time"
+msgstr "Escolha o horário"
+
+#: templates/issuer.php:173
+msgid "Type your e-mail"
+msgstr "Digite seu e-mail"
+
+#: templates/issuer.php:184
+msgid "The booking and its QR code are sent to this address."
+msgstr "O agendamento e seu QR code são enviados para este endereço."
+
+#: templates/issuer.php:205
+msgid "Type your CPF or RF, digits only"
+msgstr "Digite seu CPF ou RF, só números"
+
+#: templates/issuer.php:216
+msgid "It is never shown on this screen and is not kept here: it goes only to the booking."
+msgstr "Ele nunca aparece nesta tela e não fica guardado aqui: vai apenas para o agendamento."
+
+#: templates/issuer.php:242
+msgid "Confirm the booking"
+msgstr "Confirme o agendamento"
+
+#: templates/issuer.php:244
+msgid "This booking waits for approval. You receive the answer by e-mail."
+msgstr "Este agendamento aguarda aprovação. Você recebe a resposta por e-mail."
+
+#: templates/issuer.php:270
+msgid "Your booking"
+msgstr "Seu agendamento"
+
+#: templates/issuer.php:271
+msgid "Take a picture of this code. It was also sent to your e-mail."
+msgstr "Fotografe este código. Ele também foi enviado para o seu e-mail."
+
+#: templates/issuer.php:282
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 

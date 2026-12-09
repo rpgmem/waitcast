@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Issuer;
 
+use WaitCast\Bookings\Sources;
 use WaitCast\Model\Devices;
 use WP_Error;
 
@@ -59,6 +60,22 @@ final class Mode {
 	}
 
 	/**
+	 * The modes the Devices screen offers for an issuer (#306): every mode
+	 * while some source books, tickets alone otherwise. The issuer's current
+	 * mode stays listed, so the screen never shows a mode it does not hold.
+	 *
+	 * @param string $current The issuer's mode.
+	 * @return array<string, string>
+	 */
+	public static function offered( string $current ): array {
+		$labels = self::labels();
+		if ( Sources::books() ) {
+			return $labels;
+		}
+		return array_intersect_key( $labels, array_flip( array_unique( array( self::TICKETS, $current ) ) ) );
+	}
+
+	/**
 	 * A device's mode, read leniently.
 	 *
 	 * @param array<string, mixed> $device The device's row.
@@ -99,7 +116,7 @@ final class Mode {
 		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 400 ) );
 		}
-		if ( ! in_array( $mode, self::ALL, true ) ) {
+		if ( ! array_key_exists( $mode, self::offered( self::of( $device ) ) ) ) {
 			return new WP_Error( 'waitcast_mode_invalid', __( 'Choose what this issuer offers.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		$stored         = is_string( $device['settings'] ) ? json_decode( $device['settings'], true ) : null;

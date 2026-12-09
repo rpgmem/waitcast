@@ -227,6 +227,17 @@ describe( 'the device page', () => {
 		expect( typeof answer.headers.get ).toBe( 'function' );
 	} );
 
+	it( 'joins a path\'s query to a REST address that already has one (#306)', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const plain = fakeFetch( [ () => ( { status: 200, body: [] } ) ] );
+		await device( plain ).request( 'issuer/book/days?calendar=ffc%3A7' );
+		expect( plain.calls[ 0 ].url ).toBe( 'https://example.test/wp-json/waitcast/v1/issuer/book/days?calendar=ffc%3A7' );
+		const fetch = fakeFetch( [ () => ( { status: 200, body: [] } ) ] );
+		const page = createDevice( { window, config: Object.assign( {}, CONFIG, { rest: 'https://example.test/?rest_route=/waitcast/v1/' } ), fetch } );
+		await page.request( 'issuer/book/slots?calendar=ffc%3A7&day=2026-12-10' );
+		expect( fetch.calls[ 0 ].url ).toBe( 'https://example.test/?rest_route=/waitcast/v1/issuer/book/slots&calendar=ffc%3A7&day=2026-12-10' );
+	} );
+
 	it( 'reports whether a panel has a voice, and nothing about it for an issuer (#30)', async () => {
 		const panelDevice = Object.assign( {}, DEVICE, { kind: 'panel' } );
 		const body = ( fetch ) => JSON.parse( fetch.calls[ 1 ].init.body );
