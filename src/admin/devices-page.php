@@ -25,7 +25,8 @@ use WP_Error;
 /**
  * The paired issuers and panels, their health, a pairing code and revoke
  * (#48), as #1's "Admin · Dispositivos" mockup lays them out, and a
- * panel's configuration ({@see PanelSettings}, #50).
+ * panel's configuration ({@see PanelSettings}, #50), and the consoles in
+ * use today ({@see Consoles}, #336).
  *
  * Server-rendered and posting back to itself like {@see LocationsPage}, with
  * one difference: a pairing code is shown on the answer to the post that
@@ -116,6 +117,7 @@ final class DevicesPage {
 			'copy_panel'  => PanelSettings::copy( $post, self::$errors ),
 			'diagnostic'  => self::diagnostic( $post ),
 			'save_issuer' => IssuerSettings::process( $post, self::$errors ),
+			'release'     => Consoles::release( $post, self::$errors ),
 			default       => null,
 		};
 		if ( null !== $redirect ) {
@@ -178,10 +180,15 @@ final class DevicesPage {
 			$errors = array( 'form' => __( 'This device is not an active issuer.', 'waitcast' ) );
 		}
 
-		$filter  = isset( $locations[ $filter ] ) ? $filter : 0;
-		$devices = self::devices( $filter, $locations, time(), $attention );
-		$code    = self::$code;
-		$notice  = 'revoked' === $done ? __( 'The device was revoked. Its next request is refused.', 'waitcast' ) : self::diagnosticNotice( $done );
+		$filter   = isset( $locations[ $filter ] ) ? $filter : 0;
+		$devices  = self::devices( $filter, $locations, time(), $attention );
+		$consoles = Consoles::rows( $filter, $locations, time() );
+		$code     = self::$code;
+		$notice   = match ( $done ) {
+			'revoked'       => __( 'The device was revoked. Its next request is refused.', 'waitcast' ),
+			'desk_released' => __( 'The desk was released. Its operator chooses a desk again on the console.', 'waitcast' ),
+			default         => self::diagnosticNotice( $done ),
+		};
 		require Plugin::dir() . 'templates/admin/devices.php';
 	}
 

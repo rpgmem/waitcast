@@ -15,6 +15,7 @@ use WaitCast\Console\Shift;
 use WaitCast\Console\State;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Issuer\Issuer;
+use WaitCast\Model\Desks;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
 use WP_Error;
@@ -302,7 +303,14 @@ final class ConsoleController {
 		if ( $result instanceof WP_Error ) {
 			return self::refused( $result );
 		}
-		return new WP_REST_Response( State::forUser( get_current_user_id(), time() ), 200, array( 'Cache-Control' => 'no-store' ) );
+		$user = get_current_user_id();
+		$now  = time();
+		$desk = Shift::desk( $user, $now );
+		if ( null !== $desk ) {
+			// The console answered; Devices shows it online from this (#336).
+			Desks::seen( (int) $desk['id'], $user, $now );
+		}
+		return new WP_REST_Response( State::forUser( $user, $now ), 200, array( 'Cache-Control' => 'no-store' ) );
 	}
 
 	/**
