@@ -118,12 +118,16 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="waitcast_settings[issue_rate]" value="9"', $form );
 		self::assertStringContainsString( 'form="waitcast-settings"', $form, 'Save in the side column posts the settings form.' );
 
-		$html = $this->screen( SettingsPage::TAB_KEY );
+		$html = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertStringContainsString( 'id="waitcast-privacy"', $html, 'The key sits under a Privacy heading.' );
+		self::assertStringContainsString( '<section class="wc-admin-card" id="waitcast-key"', $html, 'The old address lands on the card.' );
+		self::assertLessThan( strpos( $html, 'id="waitcast-privacy"' ), strpos( $html, '</form>' ), 'The card is outside the settings form, so Save never posts it.' );
 		self::assertMatchesRegularExpression( '/<textarea[^>]*data-wc-key-line[^>]*>/', $html );
 		$state = SettingsPage::keyState( Encryption::keyStatus() );
 		self::assertMatchesRegularExpression( '/<span class="wc-admin-badge is-' . ( $state['configured'] ? 'success' : 'warning' ) . '" data-wc-key-badge>' . preg_quote( esc_html( $state['badge'] ), '/' ) . '<\/span>/', $html, 'The card\'s title says whether a key is configured.' );
 		self::assertStringContainsString( '<p class="wc-admin-state-title">' . esc_html( $state['title'] ) . '</p>', $html );
-		self::assertDoesNotMatchRegularExpression( '/<textarea[^>]*name=/', $html, 'The suggested key is never a form field.' );
+		self::assertDoesNotMatchRegularExpression( '/<textarea[^>]*data-wc-key-line[^>]*name=/', $html, 'The suggested key is never a form field.' );
+		self::assertDoesNotMatchRegularExpression( '/<textarea[^>]*name=[^>]*data-wc-key-line/', $html );
 		self::assertStringNotContainsString( wp_salt( 'secure_auth' ), $html );
 		if ( defined( Encryption::KEY_CONSTANT ) ) {
 			self::assertStringNotContainsString( (string) constant( Encryption::KEY_CONSTANT ), $html );
@@ -401,11 +405,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( '[seen_interval]', $panels );
 		self::assertStringContainsString( 'form="waitcast-settings"', $panels );
 
-		$key = $this->screen( SettingsPage::TAB_KEY );
-		self::assertStringContainsString( 'data-wc-key-line', $key );
-		self::assertStringNotContainsString( 'options.php', $key, 'The key tab has no form.' );
-		self::assertStringNotContainsString( 'form="waitcast-settings"', $key, 'and so no Save.' );
-		self::assertStringContainsString( '<aside class="wc-admin-side">', $key, 'The side column stays, so the panel keeps its width.' );
+		self::assertStringNotContainsString( 'data-wc-key-line', $devices, 'The key card shows on General only.' );
+		self::assertStringNotContainsString( 'data-wc-key-line', $panels );
 	}
 
 	public function test_a_tab_opens_with_its_own_icon(): void {
@@ -421,7 +422,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( 'nope' ) );
 		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( null ) );
 		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( array( 'key' ) ) );
-		self::assertSame( SettingsPage::TAB_KEY, SettingsPage::tab( 'KEY' ), 'sanitize_key lowers the case' );
+		self::assertSame( SettingsPage::TAB_PANELS, SettingsPage::tab( 'PANELS' ), 'sanitize_key lowers the case' );
+		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( 'key' ), 'The old key tab opens General.' );
 	}
 
 	public function test_saving_one_tab_keeps_the_other_tabs_values(): void {

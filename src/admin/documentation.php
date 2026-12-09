@@ -92,7 +92,7 @@ final class Documentation {
 				'title'  => __( 'Settings', 'waitcast' ),
 				'icon'   => 'settings',
 				'screen' => Menu::GENERAL,
-				'also'   => array( Menu::ISSUING, Menu::PANELS, Menu::KEY ),
+				'also'   => array( Menu::ISSUING, Menu::PANELS ),
 			),
 			'privacy'      => array(
 				'title'  => __( 'Privacy', 'waitcast' ),
@@ -168,7 +168,7 @@ final class Documentation {
 				'title'  => __( 'An encryption key of the site\'s own', 'waitcast' ),
 				'help'   => __( 'Names are encrypted with the WordPress salt until a key is set in wp-config.php.', 'waitcast' ),
 				'done'   => Encryption::hasOwnKey(),
-				'screen' => Menu::KEY,
+				'screen' => Menu::GENERAL,
 			),
 			'location' => array(
 				'title'  => __( 'A location', 'waitcast' ),

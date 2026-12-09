@@ -16,9 +16,9 @@ use WaitCast\Privacy\Encryption;
 use WaitCast\Settings;
 
 /**
- * The plugin's settings screen: the general settings, and the encryption key
- * card that says where the key comes from and helps an administrator put one
- * in `wp-config.php`.
+ * The plugin's settings screen: the general settings, with, under Privacy,
+ * the encryption key card that says where the key comes from and helps an
+ * administrator put one in `wp-config.php` (a section of its own until #289).
  *
  * The settings save through `options.php` (the Settings API), which checks
  * the screen's nonce and `manage_options` and passes the values through
@@ -55,8 +55,6 @@ final class SettingsPage {
 	public const TAB_DEVICES = Menu::ISSUING;
 
 	public const TAB_PANELS = Menu::PANELS;
-
-	public const TAB_KEY = Menu::KEY;
 
 	/**
 	 * Register the setting on `admin_init`, where `options.php` looks for it
@@ -143,8 +141,8 @@ final class SettingsPage {
 	}
 
 	/**
-	 * The key's script, and on General and Panels the Media Library for the
-	 * image fields; {@see Menu::enqueue()} calls it on these sections only.
+	 * On General the key's script, on General and Panels the Media Library
+	 * for the image fields; {@see Menu::enqueue()} calls it on these sections only.
 	 */
 	public static function enqueue(): void {
 		if ( in_array( Menu::current(), array( self::TAB_GENERAL, self::TAB_PANELS ), true ) ) {
@@ -170,6 +168,10 @@ final class SettingsPage {
 			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array(), Plugin::assetVersion( 'js/panel-voice.js' ), true );
 			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice' ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
 		}
+		if ( self::TAB_GENERAL !== Menu::current() ) {
+			return;
+		}
+		// The Encryption key card sits on General (#289).
 		wp_enqueue_script( 'waitcast-admin-key', Plugin::asset( 'js/admin-key.js' ), array(), Plugin::assetVersion( 'js/admin-key.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-key',
@@ -195,7 +197,6 @@ final class SettingsPage {
 			self::TAB_GENERAL => true,
 			self::TAB_DEVICES => true,
 			self::TAB_PANELS  => true,
-			self::TAB_KEY     => false,
 		);
 	}
 

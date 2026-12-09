@@ -58,17 +58,25 @@ final class Menu {
 
 	public const PANELS = 'panels';
 
-	public const KEY = 'key';
-
 	public const DOCS = 'docs';
 
 	/**
 	 * Sections that became another, old key => new key, so an address
-	 * saved before the move still opens the screen (#286).
+	 * saved before the move still opens the screen (#286, #289).
 	 */
 	public const ALIASES = array(
 		'messages'  => self::ALERTS,
 		'emergency' => self::ALERTS,
+		'key'       => self::GENERAL,
+	);
+
+	/**
+	 * Where an old section now sits inside its new one, old key => the
+	 * card's id: the Encryption key card on General (#289). An address of
+	 * the old section is redirected to the card.
+	 */
+	public const ANCHORS = array(
+		'key' => 'waitcast-key',
 	);
 
 	/**
@@ -190,13 +198,6 @@ final class Menu {
 				'cap'   => SettingsPage::CAPABILITY,
 				'page'  => SettingsPage::class,
 			),
-			self::KEY       => array(
-				'group' => 'settings',
-				'label' => __( 'Encryption key', 'waitcast' ),
-				'icon'  => 'encryption',
-				'cap'   => SettingsPage::CAPABILITY,
-				'page'  => SettingsPage::class,
-			),
 			self::DOCS      => array(
 				'group' => 'settings',
 				'label' => __( 'Documentation', 'waitcast' ),
@@ -294,9 +295,28 @@ final class Menu {
 
 
 	/**
+	 * Where an old section's address goes when that section became a card
+	 * of another (#289): the new section at the card, for a user who may
+	 * open it; null otherwise.
+	 *
+	 * @param string $requested The requested section.
+	 */
+	public static function moved( string $requested ): ?string {
+		if ( ! isset( self::ANCHORS[ $requested ], self::ALIASES[ $requested ] ) || ! self::can( self::ALIASES[ $requested ] ) ) {
+			return null;
+		}
+		return self::url( self::ALIASES[ $requested ] ) . '#' . self::ANCHORS[ $requested ];
+	}
+
+	/**
 	 * Run the open section's forms, where it has them.
 	 */
 	public static function load(): void {
+		$redirect = self::moved( sanitize_key( wp_unslash( (string) ( $_GET['section'] ?? '' ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which section to show; nothing is written.
+		if ( null !== $redirect ) {
+			wp_safe_redirect( $redirect );
+			exit;
+		}
 		$page = self::page( self::current() );
 		if ( null !== $page && method_exists( $page, 'handle' ) ) {
 			$page::handle();

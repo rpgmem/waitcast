@@ -788,6 +788,16 @@
 	font-size: 1.3em;
 }
 
+/* A group of cards inside a section, such as Privacy on General (#289). */
+.wc-settings-group {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 8px 0 0;
+	font-size: 1.15em;
+	color: var(--wc-admin-ink);
+}
+
 /* Cards printed straight in a section stack with the layout's gap. */
 .wc-section > .wc-admin-card + .wc-admin-card {
 	margin-top: 16px;
