@@ -522,7 +522,7 @@ describe( 'the panel', () => {
 		await panel.start();
 		const net = () => q( '[data-waitcast-status="net"]' );
 		expect( net().hidden ).toBe( true );
-		expect( panel.health() ).toEqual( { failures: 0 } );
+		expect( panel.health() ).toEqual( { failures: 0, site_errors: 0 } );
 
 		device.answers.push( new Error( 'network' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
@@ -536,9 +536,35 @@ describe( 'the panel', () => {
 
 		// The count and the seconds since the last, never the device's clock.
 		vi.setSystemTime( Date.now() + 30 * 1000 );
-		expect( panel.health() ).toEqual( { failures: 1, failure_ago: 32 } );
+		expect( panel.health() ).toEqual( { failures: 1, site_errors: 0, failure_ago: 32 } );
 		vi.setSystemTime( Date.now() + FAILURES_FOR );
-		expect( panel.health() ).toEqual( { failures: 0 } );
+		expect( panel.health() ).toEqual( { failures: 0, site_errors: 0 } );
+	} );
+
+	it( 'keeps the connection glyph off when the site answers with an error, and reports those apart (#281)', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		const net = () => q( '[data-waitcast-status="net"]' );
+
+		device.answers.push( { ok: false, status: 503, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( net().hidden ).toBe( true );
+		expect( panel.state().failures ).toBe( 1 );
+		expect( panel.state().dropped ).toBe( 0 );
+
+		// A poll with no answer after it lights the glyph.
+		device.answers.push( new Error( 'network' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( net().hidden ).toBe( false );
+
+		vi.setSystemTime( Date.now() + 10 * 1000 );
+		expect( panel.health() ).toEqual( { failures: 1, site_errors: 1, failure_ago: 10, site_error_ago: 12 } );
+
+		// Both kinds count towards the offline screen: the board is stale either way.
+		device.answers.push( { ok: false, status: 500, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( panel.state().failures ).toBe( OFFLINE_AFTER );
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( false );
 	} );
 
 	it( 'shows the download ring and the storage glyph as the content player says, across a redraw (#238)', async () => {
@@ -978,7 +1004,7 @@ describe( 'the panel on the device page', () => {
 		expect( device.calls ).toHaveLength( 1 );
 		expect( root().hidden ).toBe( false );
 		expect( q( '[data-waitcast-status="download"]' ).hidden ).toBe( false );
-		expect( reporter() ).toEqual( { failures: 0 } );
+		expect( reporter() ).toEqual( { failures: 0, site_errors: 0 } );
 		document.dispatchEvent( new CustomEvent( 'waitcast:media', { detail: null } ) );
 		expect( q( '[data-waitcast-status="download"]' ).hidden ).toBe( true );
 		// And whether something plays, which lights a closed panel (#239).

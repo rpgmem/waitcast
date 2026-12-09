@@ -291,6 +291,10 @@ final class DevicesPage {
 			/* translators: 1: a number of failed requests, 2: a time of day. */
 			return sprintf( _n( 'Unstable connection: %1$d failure in the last hour, the last at %2$s', 'Unstable connection: %1$d failures in the last hour, the last at %2$s', max( 1, $count( 'failures' ) ), 'waitcast' ), max( 1, $count( 'failures' ) ), $time( 'failed_at' ) );
 		}
+		if ( DeviceHealth::WARN_SITE_ERRORS === $warning ) {
+			/* translators: 1: a number of requests the site answered with an error, 2: a time of day. */
+			return sprintf( _n( 'The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device', 'The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device', max( 1, $count( 'site_errors' ) ), 'waitcast' ), max( 1, $count( 'site_errors' ) ), $time( 'site_error_at' ) );
+		}
 		return match ( $warning ) {
 			DeviceHealth::WARN_OFFLINE        => __( 'Offline', 'waitcast' ),
 			DeviceHealth::WARN_OUTDATED       => __( 'Runs an older version: reload it', 'waitcast' ),

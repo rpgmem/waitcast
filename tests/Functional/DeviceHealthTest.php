@@ -125,9 +125,11 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'stalled_items'  => null,
 				'stall_step'     => null,
 				'failures'       => null,
+				'site_errors'    => null,
 				'clock_offset'   => null,
 				'pending_since'  => null,
 				'failed_at'      => null,
+				'site_error_at'  => null,
 			),
 			$clean
 		);
@@ -183,6 +185,38 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 		// No failure in the last hour clears it at once.
 		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'failures' => 0 ), self::NOW + 10 );
 		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 11 )['warnings'] );
+	}
+
+	public function test_a_site_error_is_kept_and_warned_apart_from_an_unstable_connection(): void {
+		$device = $this->device();
+		$kept   = DeviceHealth::report(
+			$device,
+			array(
+				'version'        => Plugin::VERSION,
+				'failures'       => 0,
+				'site_errors'    => 4,
+				'site_error_ago' => 150,
+				'site_error_at'  => 5,
+			),
+			self::NOW + 30
+		);
+		self::assertSame( 4, $kept['site_errors'] );
+		self::assertSame( intdiv( self::NOW + 30 - 150, 60 ) * 60, $kept['site_error_at'] );
+		self::assertNull( $kept['failed_at'] );
+		self::assertArrayNotHasKey( 'site_error_ago', $kept );
+
+		$device = $this->reload( (int) $device['id'] );
+		self::assertSame( array( DeviceHealth::WARN_SITE_ERRORS ), DeviceHealth::describe( $device, self::NOW + 31 )['warnings'] );
+		self::assertTrue( DeviceHealth::siteErrors( $kept, self::NOW + 31 ) );
+		self::assertFalse( DeviceHealth::siteErrors( $kept, (int) $kept['site_error_at'] + HOUR_IN_SECONDS ) );
+
+		// Both kinds at once raise both warnings, the connection first.
+		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'failures' => 1, 'failure_ago' => 10, 'site_errors' => 1, 'site_error_ago' => 20 ), self::NOW + 40 );
+		self::assertSame( array( DeviceHealth::WARN_UNSTABLE, DeviceHealth::WARN_SITE_ERRORS ), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 41 )['warnings'] );
+
+		// No site error in the last hour clears it at once.
+		DeviceHealth::report( $device, array( 'version' => Plugin::VERSION, 'failures' => 0, 'site_errors' => 0 ), self::NOW + 50 );
+		self::assertSame( array(), DeviceHealth::describe( $this->reload( (int) $device['id'] ), self::NOW + 51 )['warnings'] );
 	}
 
 	public function test_a_panel_warns_of_files_that_do_not_match_the_site(): void {
