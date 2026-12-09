@@ -13,6 +13,7 @@ use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
 use WaitCast\Follow\View;
 use WaitCast\Issuer\Display;
+use WaitCast\Issuer\Issuer;
 use WaitCast\Issuer\Mode;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
@@ -195,6 +196,7 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 		self::assertSame( array( 'ahead' => true, 'estimate' => true ), $state['display'] );
 		self::assertSame( 'environment', $state['camera'] );
 		self::assertFalse( $state['camera_switch'], 'the camera switch is off until saved on' );
+		self::assertSame( '', $state['closed_title'], 'the closed screen keeps its default title' );
 		self::assertIsArray( $state['services'][0]['waits'] );
 		$issued = $this->issue( $token );
 		self::assertSame( 0, $issued['ahead'] );
@@ -313,6 +315,37 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 		self::assertCount( 3, IssuerSettings::labels()['issuer'] );
 	}
 
+	public function test_an_issuer_s_closed_title_saves_as_plain_text_and_empty_means_the_default(): void {
+		$id = $this->deviceId( $this->token() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_REQUEST['_wpnonce'] = wp_create_nonce( DevicesPage::NONCE );
+		$post                 = static fn( string $title ): array => array(
+			'waitcast_action'     => 'save_issuer',
+			'device'              => (string) $id,
+			Display::CLOSED_TITLE => $title,
+		);
+
+		self::assertSame( '', Display::closedTitle( (array) Devices::find( $id ) ), 'no title until one is saved' );
+		self::assertIsString( DevicesPage::process( $post( '  <b>Closed</b> for today  ' ) ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame( 'Closed for today', Display::closedTitle( $device ), 'tags and the spaces around are dropped' );
+		self::assertSame( 'Closed for today', Issuer::state( $device, time() )['closed_title'] );
+
+		self::assertNull( DevicesPage::process( $post( str_repeat( 'a', Display::CLOSED_TITLE_MAX + 1 ) ) ) );
+		self::assertSame( 'Closed for today', Display::closedTitle( (array) Devices::find( $id ) ), 'a refusal writes nothing' );
+		self::assertInstanceOf( WP_Error::class, Display::save( $id, array(), null, null, str_repeat( 'a', Display::CLOSED_TITLE_MAX + 1 ) ) );
+		self::assertSame( str_repeat( 'a', Display::CLOSED_TITLE_MAX ), IssuerSettings::values( (array) Devices::find( $id ), array( Display::CLOSED_TITLE => str_repeat( 'a', Display::CLOSED_TITLE_MAX ) ) )['closed_title'], 'a refused post shows what was posted' );
+
+		self::assertTrue( Display::save( $id, array(), 'user' ), 'saving other settings keeps the title' );
+		self::assertSame( 'Closed for today', Display::closedTitle( (array) Devices::find( $id ) ) );
+
+		self::assertIsString( DevicesPage::process( $post( '' ) ) );
+		$device = (array) Devices::find( $id );
+		self::assertSame( '', Display::closedTitle( $device ), 'empty brings the default back' );
+		self::assertStringNotContainsString( Display::CLOSED_TITLE, (string) $device['settings'] );
+		unset( $_REQUEST['_wpnonce'] );
+	}
+
 	public function test_the_screen_renders_an_issuer_and_refuses_what_is_not_one(): void {
 		$id = $this->deviceId( $this->token() );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
@@ -324,6 +357,7 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="' . Display::BOOKING_CARD . '"', $html );
 		self::assertStringContainsString( 'name="camera" value="user"', $html );
 		self::assertStringContainsString( 'name="' . Display::CAMERA_SWITCH . '"', $html );
+		self::assertStringContainsString( 'name="' . Display::CLOSED_TITLE . '"', $html );
 		self::assertStringNotContainsString( 'name="mode"', $html, 'with no source that books, there is no mode to choose' );
 
 		$_GET['issuer'] = '999999';

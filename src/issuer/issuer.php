@@ -58,7 +58,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -73,6 +73,7 @@ final class Issuer {
 				'display'       => self::display( $device ),
 				'camera'        => Display::camera( $device ),
 				'camera_switch' => Display::cameraSwitch( $device ),
+				'closed_title'  => Display::closedTitle( $device ),
 			);
 		}
 		$id       = (int) $location['id'];
@@ -117,6 +118,8 @@ final class Issuer {
 			// Which camera reads a booking's code (#332).
 			'camera'        => Display::camera( $device ),
 			'camera_switch' => Display::cameraSwitch( $device ),
+			// The closed screen's own heading, '' for the default (#342).
+			'closed_title'  => Display::closedTitle( $device ),
 		);
 	}
 

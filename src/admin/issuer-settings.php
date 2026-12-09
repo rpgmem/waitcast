@@ -61,6 +61,11 @@ final class IssuerSettings {
 		if ( ! in_array( $camera, Display::CAMERAS, true ) ) {
 			$errors['camera'] = __( 'Choose the back or the front camera.', 'waitcast' );
 		}
+		$title = LocationsPage::text( $post[ Display::CLOSED_TITLE ] ?? '' );
+		if ( mb_strlen( $title ) > Display::CLOSED_TITLE_MAX ) {
+			/* translators: %d: the most characters the title may have. */
+			$errors[ Display::CLOSED_TITLE ] = sprintf( __( 'Write the title in %d characters or fewer.', 'waitcast' ), Display::CLOSED_TITLE_MAX );
+		}
 		if ( array() !== $errors ) {
 			return null;
 		}
@@ -72,7 +77,7 @@ final class IssuerSettings {
 			}
 		}
 		$turn  = in_array( $post[ Display::CAMERA_SWITCH ] ?? null, array( 1, '1', 'on' ), true );
-		$saved = Display::save( $id, Display::input( $post ), $camera, $turn );
+		$saved = Display::save( $id, Display::input( $post ), $camera, $turn, $title );
 		if ( $saved instanceof WP_Error ) {
 			$errors['form'] = $saved->get_error_message();
 			return null;
@@ -90,7 +95,7 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{mode: string, camera: string, camera_switch: bool, switches: array<string, bool>}
+	 * @return array{mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
@@ -98,6 +103,7 @@ final class IssuerSettings {
 				'mode'          => Mode::of( $device ),
 				'camera'        => Display::camera( $device ),
 				'camera_switch' => Display::cameraSwitch( $device ),
+				'closed_title'  => Display::closedTitle( $device ),
 				'switches'      => Display::of( $device ),
 			);
 		}
@@ -105,6 +111,7 @@ final class IssuerSettings {
 			'mode'          => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
 			'camera'        => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
 			'camera_switch' => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
+			'closed_title'  => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
 			'switches'      => Display::input( $old ),
 		);
 	}

@@ -79,7 +79,7 @@ const MARKUP = `
 		<span data-wc-issuer="countdown"></span>
 		<button type="button" data-wc-issuer="done">Done</button>
 	</div>
-	<div data-wc-screen="closed" hidden><p data-wc-issuer="closed-text"></p></div>
+	<div data-wc-screen="closed" hidden><h1 data-wc-issuer="closed-title" data-wc-default="Issuing is closed">Issuing is closed</h1><p data-wc-issuer="closed-text"></p></div>
 </section>`;
 
 const OPEN = {
@@ -478,6 +478,16 @@ describe( 'the issuer', () => {
 		expect( el( 'closed-text' ).textContent ).toBe( 'Not issuing now.' );
 		await issuer.refresh();
 		expect( el( 'closed-text' ).textContent ).toBe( 'No location.' );
+	} );
+
+	it( 'shows the issuer\'s own closed title, and the default without one (#342)', async () => {
+		const { issuer } = await started( [
+			() => ( { status: 200, data: { ...OPEN, issuing: false, closed_title: 'Closed for today' } } ),
+			() => ( { status: 200, data: { ...OPEN, issuing: false, closed_title: '' } } ),
+		] );
+		expect( el( 'closed-title' ).textContent ).toBe( 'Closed for today' );
+		await issuer.refresh();
+		expect( el( 'closed-title' ).textContent ).toBe( 'Issuing is closed' );
 	} );
 
 	it( 'keeps a person mid-way when the location closes, and redraws the services', async () => {

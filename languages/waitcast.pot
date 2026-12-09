@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 21:27+0000\n"
+"POT-Creation-Date: 2026-12-09 21:35+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -107,7 +107,7 @@ msgid "The issuer's configuration was saved. The issuer and the follow pages of 
 msgstr ""
 
 #: src/admin/devices-page.php:180 src/admin/issuer-settings.php:52
-#: src/issuer/display.php:195 src/issuer/mode.php:117
+#: src/issuer/display.php:218 src/issuer/mode.php:117
 msgid "This device is not an active issuer."
 msgstr ""
 
@@ -383,27 +383,33 @@ msgstr ""
 msgid "Choose what this issuer offers."
 msgstr ""
 
-#: src/admin/issuer-settings.php:62 src/issuer/display.php:198
+#: src/admin/issuer-settings.php:62 src/issuer/display.php:221
 msgid "Choose the back or the front camera."
 msgstr ""
 
-#: src/admin/issuer-settings.php:121
+#. translators: %d: the most characters the title may have.
+#: src/admin/issuer-settings.php:67 src/issuer/display.php:225
+#, php-format
+msgid "Write the title in %d characters or fewer."
+msgstr ""
+
+#: src/admin/issuer-settings.php:128
 msgid "How many people are ahead, on the issued ticket"
 msgstr ""
 
-#: src/admin/issuer-settings.php:122
+#: src/admin/issuer-settings.php:129
 msgid "The estimated wait, on the services and the issued ticket"
 msgstr ""
 
-#: src/admin/issuer-settings.php:123
+#: src/admin/issuer-settings.php:130
 msgid "The \"Have a booking?\" card, which turns a booking's QR code into a ticket"
 msgstr ""
 
-#: src/admin/issuer-settings.php:126
+#: src/admin/issuer-settings.php:133
 msgid "How many people are ahead"
 msgstr ""
 
-#: src/admin/issuer-settings.php:127
+#: src/admin/issuer-settings.php:134
 msgid "The estimated wait"
 msgstr ""
 
@@ -1477,7 +1483,7 @@ msgid "No service is taking tickets now."
 msgstr ""
 
 #: src/devices/page.php:388 src/issuer/booking.php:208
-#: src/issuer/issuer.php:146
+#: src/issuer/issuer.php:149
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
 
@@ -1485,7 +1491,7 @@ msgstr ""
 msgid "Issuing…"
 msgstr ""
 
-#: src/devices/page.php:390 src/issuer/issuer.php:139 src/issuer/issuer.php:266
+#: src/devices/page.php:390 src/issuer/issuer.php:142 src/issuer/issuer.php:269
 msgid "Wait a moment before issuing another ticket."
 msgstr ""
 
@@ -1675,16 +1681,16 @@ msgstr ""
 msgid "Choose a day from tomorrow on."
 msgstr ""
 
-#: src/issuer/issuer.php:143 src/issuer/issuer.php:230
+#: src/issuer/issuer.php:146 src/issuer/issuer.php:233
 #: src/queue/ticket-service.php:440 src/rest/console-controller.php:263
 msgid "This service is not available."
 msgstr ""
 
-#: src/issuer/issuer.php:274
+#: src/issuer/issuer.php:277
 msgid "This booking is for another day."
 msgstr ""
 
-#: src/issuer/issuer.php:277
+#: src/issuer/issuer.php:280
 msgid "This booking already has a ticket today."
 msgstr ""
 
@@ -3326,27 +3332,39 @@ msgstr ""
 msgid "What is turned off is left out of what the site sends, not only hidden on the screen."
 msgstr ""
 
-#: templates/admin/issuer.php:106 templates/admin/issuer.php:110
+#: templates/admin/issuer.php:102
+msgid "Closed screen title"
+msgstr ""
+
+#: templates/admin/issuer.php:103 templates/issuer.php:282
+msgid "Ticket issuing is closed"
+msgstr ""
+
+#: templates/admin/issuer.php:104
+msgid "The heading shown while this issuer cannot issue. Left empty, it reads \"Ticket issuing is closed\"."
+msgstr ""
+
+#: templates/admin/issuer.php:112 templates/admin/issuer.php:116
 msgid "On the follow page"
 msgstr ""
 
-#: templates/admin/issuer.php:108
+#: templates/admin/issuer.php:114
 msgid "The page the ticket's QR code opens on a phone, for the tickets this issuer gives."
 msgstr ""
 
-#: templates/admin/issuer.php:123 templates/admin/issuer.php:127
+#: templates/admin/issuer.php:129 templates/admin/issuer.php:133
 msgid "Camera"
 msgstr ""
 
-#: templates/admin/issuer.php:125
+#: templates/admin/issuer.php:131
 msgid "The camera that reads a booking's QR code, where the device can read with its camera."
 msgstr ""
 
-#: templates/admin/issuer.php:138
+#: templates/admin/issuer.php:144
 msgid "Show a button that switches to the device's other camera while reading"
 msgstr ""
 
-#: templates/admin/issuer.php:147
+#: templates/admin/issuer.php:153
 msgid "Save issuer"
 msgstr ""
 
@@ -5116,103 +5134,107 @@ msgid "The same screen chooses what the issuer shows, each switch on until it is
 msgstr ""
 
 #: templates/docs/devices.php:41
-msgid "Camera chooses which camera reads a booking's QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. The choice needs a Site PWA that honours it; an older one keeps the back camera."
+msgid "Closed screen title, in the same card, is the heading the issuer shows while it cannot issue, in up to 80 characters of plain text. Left empty, it reads \"Ticket issuing is closed\"; the line under it, which says when issuing opens again, stays as it is."
 msgstr ""
 
 #: templates/docs/devices.php:42
-msgid "Below it, a switch shows a button over the camera that turns to the device's other camera for that reading, for a person whose code the chosen camera cannot see. It is off by default, shows only on a device with two cameras, and the next reading opens the camera chosen above again."
+msgid "Camera chooses which camera reads a booking's QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. The choice needs a Site PWA that honours it; an older one keeps the back camera."
 msgstr ""
 
 #: templates/docs/devices.php:43
-msgid "On the issuer, Book opens the steps: the calendar (when there are several), the day, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
+msgid "Below it, a switch shows a button over the camera that turns to the device's other camera for that reading, for a person whose code the chosen camera cannot see. It is off by default, shows only on a device with two cameras, and the next reading opens the camera chosen above again."
 msgstr ""
 
 #: templates/docs/devices.php:44
-msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
+msgid "On the issuer, Book opens the steps: the calendar (when there are several), the day, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
 msgstr ""
 
 #: templates/docs/devices.php:45
-msgid "Consoles in use today, below the devices, lists every desk an operator holds or left for a pause today, under the same location filter: the operator and since when, what the desk is doing (serving a ticket, shown by its code, free, or on a pause with its reason) and whether its console is online. A console counts as online while it was heard from in the last three minutes; a console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk."
+msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr ""
 
 #: templates/docs/devices.php:46
-msgid "Release frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first. The operator then chooses a desk again on the console."
+msgid "Consoles in use today, below the devices, lists every desk an operator holds or left for a pause today, under the same location filter: the operator and since when, what the desk is doing (serving a ticket, shown by its code, free, or on a pause with its reason) and whether its console is online. A console counts as online while it was heard from in the last three minutes; a console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk."
 msgstr ""
 
 #: templates/docs/devices.php:47
-msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
+msgid "Release frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first. The operator then chooses a desk again on the console."
 msgstr ""
 
 #: templates/docs/devices.php:48
-msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
+msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr ""
 
 #: templates/docs/devices.php:49
-msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
+msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
 msgstr ""
 
 #: templates/docs/devices.php:50
-msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr ""
 
 #: templates/docs/devices.php:51
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr ""
 
 #: templates/docs/devices.php:52
-msgid "Apply to other panels, at the end of Configure, copies the panel's saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr ""
 
 #: templates/docs/devices.php:53
-msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
+msgid "Apply to other panels, at the end of Configure, copies the panel's saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited."
 msgstr ""
 
 #: templates/docs/devices.php:54
-msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
+msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
 msgstr ""
 
 #: templates/docs/devices.php:55
-msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
+msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
 msgstr ""
 
 #: templates/docs/devices.php:56
-msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr ""
 
 #: templates/docs/devices.php:57
-msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
 msgstr ""
 
 #: templates/docs/devices.php:58
+msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgstr ""
+
+#: templates/docs/devices.php:59
 #, php-format
 msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two. It steps when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted. Hiding the step in the change of content keeps the move unnoticed, while stepping more often protects better. Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on from where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
 msgstr ""
 
-#: templates/docs/devices.php:59
+#: templates/docs/devices.php:60
 msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
 msgstr ""
 
-#: templates/docs/devices.php:60
+#: templates/docs/devices.php:61
 msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
 msgstr ""
 
-#: templates/docs/devices.php:61
+#: templates/docs/devices.php:62
 msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
 msgstr ""
 
-#: templates/docs/devices.php:62
+#: templates/docs/devices.php:63
 msgid "A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome, install the device page as an app: on the panel, click Install in the address bar, and the panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site's storage. An installed app may play sound without a tap. Then open chrome://apps, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts. The app covers the device page only, nothing else of the site. Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site's address, which allows the sound without installing anything."
 msgstr ""
 
-#: templates/docs/devices.php:63
+#: templates/docs/devices.php:64
 msgid "While a panel starts, it shows a loading screen with WaitCast's mark, or the site's logo where Settings asks for it, and nothing of its layout. The screen stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice, and a closed location goes straight to black. After five seconds it says Connecting; after twenty without an answer it shows the last board the panel kept today and goes on as offline. A panel started without a connection skips the wait: it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until the site answers and it returns to its usual pace. The board it keeps leaves out messages, emergency notices and the diagnostic card."
 msgstr ""
 
-#: templates/docs/devices.php:64
+#: templates/docs/devices.php:65
 msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
 msgstr ""
 
-#: templates/docs/devices.php:65
+#: templates/docs/devices.php:66
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 
@@ -5724,10 +5746,6 @@ msgstr ""
 
 #: templates/issuer.php:271
 msgid "Take a picture of this code. It was also sent to your e-mail."
-msgstr ""
-
-#: templates/issuer.php:282
-msgid "Ticket issuing is closed"
 msgstr ""
 
 #: templates/panel/part-call.php:28
