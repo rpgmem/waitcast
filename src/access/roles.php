@@ -10,9 +10,14 @@ declare(strict_types=1);
 namespace WaitCast\Access;
 
 /**
- * Two roles in Free Form Certificate's pattern, each holding the one below
- * it: "WaitCast - Operator" calls tickets and nothing else, "WaitCast -
- * Manager" also pairs devices and, as its screens arrive, configures. A
+ * Two roles for people in Free Form Certificate's pattern, each holding the
+ * one below it: "WaitCast - Operator" calls tickets and nothing else,
+ * "WaitCast - Manager" also pairs devices and, as its screens arrive,
+ * configures. Two more are for an external service signing in with an
+ * Application Password (#326): "WaitCast - Integration" reads and changes
+ * the content and the panels, and "WaitCast - Integration - Emergencies"
+ * may also send an emergency notice, so a leaked password of an ordinary
+ * integration can never take over every panel. A
  * `manage_options` holder has every WaitCast capability through
  * `user_has_cap`, so no capability is ever written onto WordPress's own
  * roles and uninstall has nothing to take back from them.
@@ -63,11 +68,22 @@ final class Roles {
 	public const MANAGER  = 'waitcast_manager';
 
 	/**
+	 * An external service's account: content and panels, never tickets,
+	 * locations or reports (#326).
+	 */
+	public const INTEGRATION = 'waitcast_integration';
+
+	/**
+	 * An external service that may also send an emergency notice (#326).
+	 */
+	public const INTEGRATION_EMERGENCY = 'waitcast_integration_emergency';
+
+	/**
 	 * Revision of the definitions below. Bump it when a role gains a
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 6;
+	public const REVISION = 7;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -101,15 +117,35 @@ final class Roles {
 	 */
 	public static function definitions(): array {
 		return array(
-			self::OPERATOR => array(
+			self::OPERATOR              => array(
 				'label' => 'WaitCast - Operator',
 				'caps'  => array( 'read', self::CALL ),
 			),
-			self::MANAGER  => array(
+			self::MANAGER               => array(
 				'label' => 'WaitCast - Manager',
 				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY ),
 			),
+			self::INTEGRATION           => array(
+				'label' => 'WaitCast - Integration',
+				'caps'  => self::integrationCaps(),
+			),
+			self::INTEGRATION_EMERGENCY => array(
+				'label' => 'WaitCast - Integration - Emergencies',
+				'caps'  => array_merge( self::integrationCaps(), array( self::SEND_EMERGENCY ) ),
+			),
 		);
+	}
+
+	/**
+	 * What an integration needs for the stable routes of docs/api.md: the
+	 * content and the panels, and `upload_files` to add a file through
+	 * `wp/v2/media`. Nothing else of WordPress's: making a file panels-only
+	 * also checks `edit_post` on it, which an uploader holds on its own file.
+	 *
+	 * @return list<string>
+	 */
+	private static function integrationCaps(): array {
+		return array( 'read', 'upload_files', self::MANAGE_CONTENT, self::MANAGE_DEVICES );
 	}
 
 	/**

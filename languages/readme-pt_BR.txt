@@ -22,6 +22,8 @@ O WaitCast cuida da fila e das telas de uma recepção a partir do WordPress, no
 
 O Site PWA, quando ativo, dá aos aparelhos tela cheia, tela sempre ligada, a voz e avisos: para a pessoa conectada quando sua senha está perto ou é chamada e para os gestores quando um aparelho para de responder. O Free Form Certificate pode alimentá-lo com senhas dos seus agendamentos. Nenhum dos dois é obrigatório.
 
+Outro sistema pode gerenciar o conteúdo e os painéis pela API REST, entrando com uma senha de aplicativo de uma conta só dele, com o papel WaitCast - Integration. O WaitCast guarda todos os registros e aplica todas as regras; o outro sistema só lê e envia comandos.
+
 WaitCast → Documentação, a última entrada do seu menu, começa pelos passos de configuração, cada um marcado como feito ou a fazer conforme o site está, e explica cada tela.
 
 == Installation ==

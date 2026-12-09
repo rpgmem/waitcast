@@ -63,6 +63,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// capability onto WordPress's own roles (Roles::grant() is a filter).
 	remove_role( 'waitcast_operator' );
 	remove_role( 'waitcast_manager' );
+	remove_role( 'waitcast_integration' );
+	remove_role( 'waitcast_integration_emergency' );
 	delete_option( 'waitcast_roles_revision' );
 	// The pairing lockouts, one transient per address that sent a wrong code.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a hash cannot be listed any other way; they expire on their own where an object cache holds them.

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 10:26+0000\n"
+"POT-Creation-Date: 2026-12-09 11:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -289,66 +289,70 @@ msgid "Privacy"
 msgstr ""
 
 #: src/admin/documentation.php:103
+msgid "Integrations"
+msgstr ""
+
+#: src/admin/documentation.php:108
 msgid "For developers"
 msgstr ""
 
-#: src/admin/documentation.php:168
+#: src/admin/documentation.php:173
 msgid "An encryption key of the site's own"
 msgstr ""
 
-#: src/admin/documentation.php:169
+#: src/admin/documentation.php:174
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr ""
 
-#: src/admin/documentation.php:174
+#: src/admin/documentation.php:179
 msgid "A location"
 msgstr ""
 
-#: src/admin/documentation.php:175
+#: src/admin/documentation.php:180
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr ""
 
-#: src/admin/documentation.php:180
+#: src/admin/documentation.php:185
 msgid "A desk"
 msgstr ""
 
-#: src/admin/documentation.php:181
+#: src/admin/documentation.php:186
 msgid "Operators choose one on the console before they call."
 msgstr ""
 
-#: src/admin/documentation.php:186
+#: src/admin/documentation.php:191
 msgid "Operators and managers"
 msgstr ""
 
-#: src/admin/documentation.php:187
+#: src/admin/documentation.php:192
 msgid "Give an account the role \"WaitCast - Operator\" to call tickets, or \"WaitCast - Manager\" to also run the screens. Administrators already hold every WaitCast permission."
 msgstr ""
 
-#: src/admin/documentation.php:192
+#: src/admin/documentation.php:197
 msgid "A paired issuer"
 msgstr ""
 
-#: src/admin/documentation.php:193
+#: src/admin/documentation.php:198
 msgid "The tablet or totem where people take a ticket."
 msgstr ""
 
-#: src/admin/documentation.php:198
+#: src/admin/documentation.php:203
 msgid "A paired panel"
 msgstr ""
 
-#: src/admin/documentation.php:199
+#: src/admin/documentation.php:204
 msgid "The screen that calls the tickets and plays the content."
 msgstr ""
 
-#: src/admin/documentation.php:204
+#: src/admin/documentation.php:209
 msgid "Content for the panels"
 msgstr ""
 
-#: src/admin/documentation.php:205
+#: src/admin/documentation.php:210
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr ""
 
-#: src/admin/documentation.php:277
+#: src/admin/documentation.php:282
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr ""
 
@@ -1306,7 +1310,7 @@ msgstr ""
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
 #: src/model/desks.php:202 src/rest/content-controller.php:423
-#: src/rest/content-controller.php:661
+#: src/rest/content-controller.php:664
 msgid "The record no longer exists."
 msgstr ""
 
@@ -1688,7 +1692,8 @@ msgid "General"
 msgstr ""
 
 #: src/panel/config.php:170 src/rest/content-controller.php:453
-#: src/rest/content-controller.php:479 src/rest/panel-controller.php:87
+#: src/rest/content-controller.php:479 src/rest/panel-controller.php:94
+#: src/rest/panel-controller.php:119
 msgid "This device is not a panel."
 msgstr ""
 
@@ -2078,17 +2083,17 @@ msgstr ""
 msgid "This file is not available."
 msgstr ""
 
-#: src/rest/content-controller.php:527
+#: src/rest/content-controller.php:530
 msgid "You cannot change this file."
 msgstr ""
 
-#: src/rest/content-controller.php:590 templates/admin/content.php:41
+#: src/rest/content-controller.php:593 templates/admin/content.php:41
 #: templates/admin/content.php:168
 msgid "Today's figures"
 msgstr ""
 
 #. translators: 1: how many posts play, 2: how many of the newest are skipped.
-#: src/rest/content-controller.php:615
+#: src/rest/content-controller.php:618
 #, php-format
 msgid "The latest %1$d post, after the %2$d newest"
 msgid_plural "The latest %1$d posts, after the %2$d newest"
@@ -2096,7 +2101,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:618
+#: src/rest/content-controller.php:621
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -2104,7 +2109,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: the latest posts the item plays, 2: how many days back they may be published.
-#: src/rest/content-controller.php:624
+#: src/rest/content-controller.php:627
 #, php-format
 msgid "%1$s, of the last %2$d day"
 msgid_plural "%1$s, of the last %2$d days"
@@ -4914,7 +4919,7 @@ msgid "registers a plugin's bookings as a source of tickets: its calendars, how 
 msgstr ""
 
 #: templates/docs/developers.php:29
-msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
+msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce; an external service with an Application Password, as Integrations explains."
 msgstr ""
 
 #. translators: %d: how many minutes a pairing code lasts.
@@ -5070,6 +5075,38 @@ msgstr ""
 
 #: templates/docs/how-it-works.php:21
 msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
+msgstr ""
+
+#: templates/docs/integrations.php:16
+msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, and watch the devices. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
+msgstr ""
+
+#: templates/docs/integrations.php:17
+msgid "To give a service access:"
+msgstr ""
+
+#: templates/docs/integrations.php:19
+msgid "Create a WordPress account for that service alone, never a person's account and never an administrator."
+msgstr ""
+
+#: templates/docs/integrations.php:20
+msgid "Give it the role WaitCast - Integration. Choose WaitCast - Integration - Emergencies only for a service that must send emergency notices, since an emergency takes over every panel it reaches."
+msgstr ""
+
+#: templates/docs/integrations.php:21
+msgid "On that account's profile, under Application Passwords, add one named after the service and copy it into the service. WordPress shows it once."
+msgstr ""
+
+#: templates/docs/integrations.php:22
+msgid "When the service is retired, or the password may have leaked, revoke that password on the same profile. The service loses access at once and nothing else changes."
+msgstr ""
+
+#: templates/docs/integrations.php:24
+msgid "Application Passwords work only on a site served over HTTPS. The profile shows when each password was last used."
+msgstr ""
+
+#: templates/docs/integrations.php:25
+msgid "The routes a service may rely on, with what each takes and answers, are documented in docs/api.md, in the plugin's repository. Any other route serves WaitCast's own screens and devices and may change."
 msgstr ""
 
 #: templates/docs/locations.php:16

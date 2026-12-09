@@ -22,6 +22,8 @@ WaitCast runs a reception's queue and its screens from WordPress, on the tablets
 
 Site PWA, when active, gives the devices fullscreen, a screen that stays on, the voice and push notices: to a signed-in person when their ticket is near or called, and to managers when a device stops answering. Free Form Certificate can feed it tickets from its bookings. Neither is required.
 
+Another system can manage the content and the panels through the REST API, signing in with an Application Password of an account kept for it, with the WaitCast - Integration role. WaitCast keeps every record and applies every rule; the other system only reads and sends commands.
+
 WaitCast → Documentation, the last entry of its menu, opens with the setup steps, each marked done or to do from the site as it is, and explains every screen.
 
 == Installation ==
