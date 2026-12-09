@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 02:30+0000\n"
+"POT-Creation-Date: 2026-12-09 03:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4648,7 +4648,7 @@ msgid "During opening hours the choices add up: Always, During opening hours and
 msgstr ""
 
 #: templates/docs/content.php:53
-msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Skip the newest counts each item's own posts, before any is skipped."
+msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Nor do items whose time windows do not overlap, such as one in the morning and one in the afternoon, because they play to different people; an item without a time window plays all day, so it overlaps every other. Skip the newest counts each item's own posts, before any is skipped."
 msgstr ""
 
 #: templates/docs/content.php:54

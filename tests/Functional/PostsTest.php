@@ -267,6 +267,34 @@ final class PostsTest extends WP_UnitTestCase {
 		self::assertSame( array( $post, $next ), array_column( $this->entries(), 'post' ), 'An item on every panel shares a panel with both, so it skips there.' );
 	}
 
+	public function test_items_in_separate_time_windows_may_play_the_same_post(): void {
+		$latest   = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
+		$older    = $this->post( 2, array( 'post_category' => array( $this->news ) ) );
+		$morning  = $this->item( array( 'post_count' => 1, 'post_categories' => (string) $this->news, 'time_from' => '08:00', 'time_to' => '12:00' ) );
+		$evening  = $this->item( array( 'post_count' => 1, 'post_categories' => (string) $this->news, 'time_from' => '12:00', 'time_to' => '18:00', 'position' => 1 ) );
+		self::assertIsInt( $morning );
+		self::assertIsInt( $evening );
+		self::assertSame( array( $latest, $latest ), array_column( $this->entries(), 'post' ), 'Windows that only touch play to different people, so both show the newest post (#303).' );
+
+		ContentItems::update( $evening, array( 'time_from' => '11:00:00' ) );
+		self::assertSame( array( $latest, $older ), array_column( $this->entries(), 'post' ), 'Overlapping windows still skip.' );
+
+		ContentItems::update( $evening, array( 'time_from' => null, 'time_to' => null ) );
+		self::assertSame( array( $latest, $older ), array_column( $this->entries(), 'post' ), 'An item without a window plays all day, so it overlaps every other.' );
+	}
+
+	public function test_a_post_chosen_by_hand_is_left_alone_only_where_its_window_overlaps(): void {
+		$latest = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
+		$older  = $this->post( 2, array( 'post_category' => array( $this->news ) ) );
+		$this->item( array( 'post_count' => 1, 'post_categories' => (string) $this->news, 'time_from' => '13:00', 'time_to' => '17:00' ) );
+		$hand = $this->item( array( 'post_id' => $latest, 'time_from' => '08:00', 'time_to' => '12:00', 'position' => 1 ) );
+		self::assertIsInt( $hand );
+		self::assertSame( array( $latest, $latest ), array_column( $this->entries(), 'post' ), 'The afternoon list keeps the newest post the morning plays by hand.' );
+
+		ContentItems::update( $hand, array( 'time_from' => null, 'time_to' => null ) );
+		self::assertSame( array( $older, $latest ), array_column( $this->entries(), 'post' ), 'A post chosen by hand for the whole day is skipped by every list.' );
+	}
+
 	public function test_the_card_shows_what_the_item_asks_for(): void {
 		$post = $this->post( 1, array( 'post_category' => array( $this->news ) ) );
 		$this->item( array( 'post_id' => $post ) );

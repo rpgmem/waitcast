@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Messages and emergency notices are one Alerts section** (#286). What is on the air comes first, with End now and a count in the menu; one form picks the kind, where (every location, a location or single panels), the level, a preset duration, shows a preview and asks before an emergency goes. The old addresses open it.
 - **The encryption key sits in Settings → General, under Privacy** (#289). The card, its status and the key made in the browser are unchanged and still show only to an administrator; the Encryption key section leaves the menu, and its old address opens General at the card.
 - **The content volume rides the audio route** (#301). A cached file played through Web Audio carries the content volume and the crossfade on its GainNode, so a device that ignores an element's volume (iOS) keeps music under the calls and crossfades; without the route, nothing changes.
+- **Posts items in separate time windows may play the same post** (#303). Two items on one panel skip each other's posts only when their windows overlap, so a morning and an afternoon item both show the newest posts; an item without a window still overlaps every other.
 
 
 ## [1.3.1] (2026-12-08) — `dabfba6`
