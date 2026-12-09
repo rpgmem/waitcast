@@ -25,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{mode: string, camera: string, camera_switch: bool, switches: array<string, bool>} $values
+ * @var array{mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>} $values
  * @var array<string, string> $modes
  * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
  * @var string $notice
@@ -98,6 +98,12 @@ $waitcast_cameras = array(
 						</label>
 					<?php endforeach; ?>
 				</fieldset>
+				<div class="wc-admin-field">
+					<label for="waitcast-issuer-closed-title"><?php esc_html_e( 'Closed screen title', 'waitcast' ); ?></label>
+					<input type="text" id="waitcast-issuer-closed-title" class="regular-text" name="<?php echo esc_attr( Display::CLOSED_TITLE ); ?>" maxlength="<?php echo esc_attr( (string) Display::CLOSED_TITLE_MAX ); ?>" value="<?php echo esc_attr( $values['closed_title'] ); ?>" placeholder="<?php esc_attr_e( 'Ticket issuing is closed', 'waitcast' ); ?>" <?php echo $waitcast_invalid( Display::CLOSED_TITLE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<p class="description"><?php esc_html_e( 'The heading shown while this issuer cannot issue. Left empty, it reads "Ticket issuing is closed".', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( Display::CLOSED_TITLE ); ?>
+				</div>
 			</section>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-follow-title">

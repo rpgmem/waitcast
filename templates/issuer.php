@@ -279,7 +279,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<div class="wc-issuer-screen wc-issuer-closed" data-wc-screen="closed" hidden>
 		<?php echo Icons::svg( 'clock', 'wc-issuer-closed-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-		<h1><?php esc_html_e( 'Ticket issuing is closed', 'waitcast' ); ?></h1>
+		<?php $waitcast_closed = __( 'Ticket issuing is closed', 'waitcast' ); ?>
+		<h1 data-wc-issuer="closed-title" data-wc-default="<?php echo esc_attr( $waitcast_closed ); ?>"><?php echo esc_html( $waitcast_closed ); ?></h1>
 		<p class="wc-muted" data-wc-issuer="closed-text"></p>
 	</div>
 </section>

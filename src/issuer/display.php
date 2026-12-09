@@ -85,6 +85,17 @@ final class Display {
 	public const CAMERA_SWITCH = 'camera_switch';
 
 	/**
+	 * The heading of the issuer's closed screen (#342), plain text. Not
+	 * saved, or saved empty, the issuer shows its translated default.
+	 */
+	public const CLOSED_TITLE = 'closed_title';
+
+	/**
+	 * The longest closed screen title, in characters.
+	 */
+	public const CLOSED_TITLE_MAX = 80;
+
+	/**
 	 * Every switch on.
 	 *
 	 * @return Switches
@@ -132,6 +143,17 @@ final class Display {
 	public static function cameraSwitch( array $device ): bool {
 		$stored = is_string( $device['settings'] ?? null ) ? json_decode( $device['settings'], true ) : null;
 		return is_array( $stored ) && true === ( $stored[ self::CAMERA_SWITCH ] ?? null );
+	}
+
+	/**
+	 * The heading an issuer's closed screen shows, or '' for the default.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 */
+	public static function closedTitle( array $device ): string {
+		$stored = is_string( $device['settings'] ?? null ) ? json_decode( $device['settings'], true ) : null;
+		$title  = is_array( $stored ) ? ( $stored[ self::CLOSED_TITLE ] ?? null ) : null;
+		return is_string( $title ) ? $title : '';
 	}
 
 	/**
@@ -187,9 +209,10 @@ final class Display {
 	 * @param array<string, bool> $switches The switches; one left out keeps its value.
 	 * @param string|null         $camera   One of {@see self::CAMERAS}, or null to keep it.
 	 * @param bool|null           $turn     Whether the camera dialog offers the switch, or null to keep it.
+	 * @param string|null         $title    The closed screen's title, '' for the default, or null to keep it.
 	 * @return true|WP_Error
 	 */
-	public static function save( int $id, array $switches, ?string $camera = null, ?bool $turn = null ): true|WP_Error {
+	public static function save( int $id, array $switches, ?string $camera = null, ?bool $turn = null, ?string $title = null ): true|WP_Error {
 		$device = Devices::find( $id );
 		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 400 ) );
@@ -197,8 +220,20 @@ final class Display {
 		if ( null !== $camera && ! in_array( $camera, self::CAMERAS, true ) ) {
 			return new WP_Error( 'waitcast_camera_invalid', __( 'Choose the back or the front camera.', 'waitcast' ), array( 'status' => 400 ) );
 		}
+		if ( null !== $title && mb_strlen( $title ) > self::CLOSED_TITLE_MAX ) {
+			/* translators: %d: the most characters the title may have. */
+			return new WP_Error( 'waitcast_closed_title_long', sprintf( __( 'Write the title in %d characters or fewer.', 'waitcast' ), self::CLOSED_TITLE_MAX ), array( 'status' => 400 ) );
+		}
 		$stored = is_string( $device['settings'] ) ? json_decode( $device['settings'], true ) : null;
 		$stored = is_array( $stored ) ? $stored : array();
+		if ( null !== $title ) {
+			$title = trim( sanitize_text_field( $title ) );
+			if ( '' === $title ) {
+				unset( $stored[ self::CLOSED_TITLE ] );
+			} else {
+				$stored[ self::CLOSED_TITLE ] = $title;
+			}
+		}
 		if ( null !== $camera ) {
 			$stored[ self::CAMERA ] = $camera;
 		}

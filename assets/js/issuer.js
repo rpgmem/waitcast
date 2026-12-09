@@ -1026,6 +1026,10 @@
 		}
 
 		function renderClosed() {
+			var title = part( 'closed-title' );
+			if ( title ) {
+				title.textContent = ( data && data.closed_title ) || title.getAttribute( 'data-wc-default' ) || title.textContent;
+			}
 			if ( ! data || ! data.location ) {
 				text( 'closed-text', strings.noLocation );
 				return;
