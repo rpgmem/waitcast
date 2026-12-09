@@ -141,7 +141,7 @@ final class ContentTest extends WP_UnitTestCase {
 					Media::MB,
 					array(
 						'codec'  => 'H.264/MPEG-4 AVC',
-						'length' => 61,
+						'length' => Media::VIDEO_SECONDS + 1,
 					)
 				),
 				ContentItems::KIND_VIDEO,
@@ -153,6 +153,10 @@ final class ContentTest extends WP_UnitTestCase {
 			self::assertSame( $code, $error->get_error_code() );
 			self::assertSame( 400, $error->get_error_data()['status'] );
 		}
+
+		// Four minutes is the longest a video may last (#285).
+		self::assertSame( 240, Media::VIDEO_SECONDS );
+		self::assertTrue( Media::check( $this->attachment( 'video/mp4', Media::MB, array( 'codec' => 'H.264/MPEG-4 AVC', 'length' => 240 ) ), ContentItems::KIND_VIDEO ) );
 
 		$hevc = Media::check( $this->upload( 'hevc.mp4' ), ContentItems::KIND_VIDEO );
 		self::assertStringContainsString( 'HEVC', $hevc->get_error_message(), 'The refusal names the rule.' );
