@@ -312,27 +312,60 @@
 			} );
 		}
 
+		/**
+		 * The health report's body, given what the voice answered.
+		 *
+		 * @param {boolean|undefined} speaks Whether the voice is available.
+		 * @return {Object} The body.
+		 */
+		function bodyOf( speaks ) {
+			var body = {
+				version: config.version,
+				fullscreen: !! doc.fullscreenElement || !! ( win.matchMedia && win.matchMedia( '(display-mode: fullscreen)' ).matches ),
+			};
+			if ( undefined !== speaks ) {
+				body.voice = speaks;
+			}
+			if ( null !== offset ) {
+				body.clock_offset = Math.round( offset / 1000 );
+			}
+			reporters.forEach( function ( reporter ) {
+				try {
+					Object.assign( body, reporter() || {} );
+				} catch {
+					// A reporter that fails leaves its fields out.
+				}
+			} );
+			return body;
+		}
+
+		/**
+		 * What the device reports, without sending it: the diagnostic card
+		 * (#292) shows the same figures.
+		 *
+		 * @return {Promise<Object>} The report's body.
+		 */
+		function snapshot() {
+			return voice().then( bodyOf );
+		}
+
 		function health() {
 			return voice().then( function ( speaks ) {
-				var body = {
-					version: config.version,
-					fullscreen: !! doc.fullscreenElement || !! ( win.matchMedia && win.matchMedia( '(display-mode: fullscreen)' ).matches ),
-				};
-				if ( undefined !== speaks ) {
-					body.voice = speaks;
-				}
-				if ( null !== offset ) {
-					body.clock_offset = Math.round( offset / 1000 );
-				}
-				reporters.forEach( function ( reporter ) {
-					try {
-						Object.assign( body, reporter() || {} );
-					} catch {
-						// A reporter that fails leaves its fields out.
-					}
-				} );
-				return request( 'devices/health', { method: 'POST', body: body } );
+				return request( 'devices/health', { method: 'POST', body: bodyOf( speaks ) } );
 			} ).catch( function () {} );
+		}
+
+		/**
+		 * Who the device is, for the diagnostic card: never its token.
+		 *
+		 * @return {{label: string, version: string, revision: string}} The facts.
+		 */
+		function about() {
+			return {
+				label: device && device.label ? String( device.label ) : '',
+				version: String( config.version || '' ),
+				revision: String( config.revision || '' ),
+			};
 		}
 
 		function sitePwa() {
@@ -576,6 +609,8 @@
 			request: request,
 			now: now,
 			health: health,
+			snapshot: snapshot,
+			about: about,
 			report: report,
 			device: function () {
 				return device;

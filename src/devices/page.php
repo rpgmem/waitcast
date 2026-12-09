@@ -297,6 +297,8 @@ final class Page {
 		// draws its code through the QR script.
 		Qr::register();
 		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
+		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
 		// and plays an emergency's alert tone (#253).
 		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );

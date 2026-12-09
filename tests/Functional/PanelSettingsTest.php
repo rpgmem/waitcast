@@ -186,8 +186,9 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		$parts = explode( '<aside class="wc-admin-side">', $html );
 		self::assertCount( 2, $parts );
 		self::assertStringContainsString( 'waitcast-panel-shows-title', $parts[0], 'On the screen is a card of the main column.' );
-		self::assertStringNotContainsString( 'name="', $parts[1], 'The side column holds no field.' );
-		self::assertStringContainsString( 'type="submit"', $parts[1] );
+		$side = explode( '</aside>', $parts[1] )[0];
+		self::assertStringNotContainsString( 'name="', $side, 'The side column holds no field.' );
+		self::assertStringContainsString( 'type="submit"', $side );
 	}
 
 	public function test_turning_off_outside_the_hours_is_on_by_default_and_saves_both_ways(): void {

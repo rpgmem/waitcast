@@ -931,6 +931,28 @@ describe( 'the panel', () => {
 		document.removeEventListener( 'waitcast:emergency', heard );
 	} );
 
+	it( 'says when the diagnostic card comes and goes, once per card, with what the panel knows (#292)', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:diagnostic', heard );
+		device.answers.push( ok( board( { diagnostic: { id: 'd1', seconds: 180 } } ) ) );
+		await panel.start();
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		const detail = heard.mock.calls[ 0 ][ 0 ].detail;
+		expect( detail ).toMatchObject( { id: 'd1', seconds: 180 } );
+		expect( typeof detail.location ).toBe( 'string' );
+		expect( detail.read() ).toMatchObject( { failures: 0, answered: Date.now() } );
+		expect( panel.state().diagnostic ).toBe( 'd1' );
+
+		panel.draw( board( { diagnostic: { id: 'd1', seconds: 120 } } ) );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+
+		panel.draw( board( { diagnostic: null } ) );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+		expect( heard.mock.calls[ 1 ][ 0 ].detail ).toBeNull();
+		expect( panel.state().diagnostic ).toBe( '' );
+		document.removeEventListener( 'waitcast:diagnostic', heard );
+	} );
+
 	it( 'keeps the offline class across a redraw', async () => {
 		device.answers.push( ok( board() ) );
 		await panel.start();

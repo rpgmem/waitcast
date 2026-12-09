@@ -14,6 +14,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Emergency;
+use WaitCast\Panel\Diagnostics;
 use WaitCast\Panel\Messages;
 use WaitCast\Panel\Weather;
 use WaitCast\Queue\Tickets;
@@ -120,7 +121,8 @@ final class PanelController {
 	 * message that runs out changes it too (#88), as does an emergency notice
 	 * (#215), and so does the location
 	 * starting or stopping issuing, or its next opening (#184), and a new
-	 * forecast or one that grew too old to show (#225).
+	 * forecast or one that grew too old to show (#225), and the diagnostic
+	 * card shown or taken off (#292).
 	 *
 	 * @param array<string, mixed> $device The panel.
 	 * @param string               $day    The day, `Y-m-d`.
@@ -137,6 +139,7 @@ final class PanelController {
 			Emergency::current( $device['location_id'], time() )['id'] ?? '',
 			implode( ',', Board::hours( $device['location_id'], time() ) ),
 			(string) ( Weather::forLocation( $device['location_id'], time() )['fetched_at'] ?? '' ),
+			Diagnostics::current( $device['id'], time() )['id'] ?? '',
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

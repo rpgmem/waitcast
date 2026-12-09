@@ -5,7 +5,8 @@
  * Printed by Admin\DevicesPage::render(), which hands it `$device` (the
  * panel's row), `$location` (its location's name), `$values` (what the form
  * shows), `$layouts` (id => description), `$queues` (the location's queues,
- * id => name), `$notice`, `$errors` and `$old`.
+ * id => name), `$card` (the diagnostic card it shows, #292), `$notice`,
+ * `$errors` and `$old`.
  *
  * @package WaitCast
  */
@@ -14,6 +15,7 @@ declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Panel\Config;
+use WaitCast\Panel\Diagnostics;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -28,6 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
+ * @var array{id: string, seconds: int}|null $card
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
@@ -207,6 +210,43 @@ $waitcast_shows   = array(
 				<p id="waitcast-panel-dark-closed-help" class="description"><?php esc_html_e( 'While the location is closed, the screen turns black with a small clock that moves around, and only items marked "Outside opening hours" play; it outranks "Always". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'dark_closed' ); ?>
 			</section>
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-diagnostic-title">
+				<h2 id="waitcast-panel-diagnostic-title">
+					<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Diagnostics', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'Shows a card in a corner of the panel with what it knows about itself: its clock, its connection, its media and its sound. It never covers a call, a message or an emergency notice.', 'waitcast' ); ?></p>
+				<?php if ( null !== $card ) : ?>
+					<p>
+						<?php
+						/* translators: %d: minutes left. */
+						echo esc_html( sprintf( _n( 'Showing, for about %d more minute.', 'Showing, for about %d more minutes.', max( 1, (int) ceil( $card['seconds'] / 60 ) ), 'waitcast' ), max( 1, (int) ceil( $card['seconds'] / 60 ) ) ) );
+						?>
+					</p>
+					<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-panel-diagnostic">
+						<?php echo $waitcast_icon( 'eye-off' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Hide diagnostics', 'waitcast' ); ?></span>
+					</button>
+				<?php else : ?>
+					<p>
+						<label for="waitcast-panel-diagnostic-minutes"><?php esc_html_e( 'For how long', 'waitcast' ); ?></label>
+						<select id="waitcast-panel-diagnostic-minutes" name="minutes" form="waitcast-panel-diagnostic">
+							<?php for ( $waitcast_minute = Diagnostics::MINUTES_MIN; $waitcast_minute <= Diagnostics::MINUTES_MAX; $waitcast_minute++ ) : ?>
+								<option value="<?php echo esc_attr( (string) $waitcast_minute ); ?>" <?php selected( Diagnostics::MINUTES_DEFAULT, $waitcast_minute ); ?>>
+									<?php
+									/* translators: %d: minutes. */
+									echo esc_html( sprintf( _n( '%d minute', '%d minutes', $waitcast_minute, 'waitcast' ), $waitcast_minute ) );
+									?>
+								</option>
+							<?php endfor; ?>
+						</select>
+					</p>
+					<button type="submit" class="wc-btn wc-btn-neutral" form="waitcast-panel-diagnostic">
+						<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Show diagnostics', 'waitcast' ); ?></span>
+					</button>
+				<?php endif; ?>
+			</section>
 		</div>
 
 		<aside class="wc-admin-side">
@@ -217,5 +257,14 @@ $waitcast_shows   = array(
 				</button>
 			</div>
 		</aside>
+	</form>
+	<form id="waitcast-panel-diagnostic" method="post" action="<?php echo esc_url( DevicesPage::url( array( 'panel' => $waitcast_id ) ) ); ?>">
+		<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+		<input type="hidden" name="waitcast_action" value="diagnostic">
+		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+		<input type="hidden" name="back" value="panel">
+		<?php if ( null !== $card ) : ?>
+			<input type="hidden" name="hide" value="1">
+		<?php endif; ?>
 	</form>
 </div>
