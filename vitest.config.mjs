@@ -12,8 +12,10 @@ export default defineConfig( {
 			// The `.min.js` build outputs are the same code, minified.
 			exclude: [ 'assets/js/**/*.min.js' ],
 			reporter: [ 'text-summary' ],
-			// The floor rule of CLAUDE.md ("Quality gates"): never below 90%.
-			thresholds: { lines: 90 },
+			// The floor rule of CLAUDE.md ("Quality gates"): the highest of 90%, the
+			// measured figure minus 5 points, and its current value. Raised to 92.2
+			// after #310 measured 97.28% of lines.
+			thresholds: { lines: 92.2 },
 		},
 	},
 } );
