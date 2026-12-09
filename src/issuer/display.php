@@ -77,6 +77,14 @@ final class Display {
 	public const CAMERAS = array( 'environment', 'user' );
 
 	/**
+	 * Whether the camera dialog shows a button that turns to the device's
+	 * other camera for that reading. Off unless saved on: the issuer opens
+	 * the camera chosen above, and the button is only a way out for the
+	 * person in front of it.
+	 */
+	public const CAMERA_SWITCH = 'camera_switch';
+
+	/**
 	 * Every switch on.
 	 *
 	 * @return Switches
@@ -113,6 +121,17 @@ final class Display {
 		$stored = is_string( $device['settings'] ?? null ) ? json_decode( $device['settings'], true ) : null;
 		$camera = is_array( $stored ) ? ( $stored[ self::CAMERA ] ?? null ) : null;
 		return in_array( $camera, self::CAMERAS, true ) ? $camera : self::CAMERAS[0];
+	}
+
+	/**
+	 * Whether an issuer's camera dialog offers the switch: off unless saved
+	 * on.
+	 *
+	 * @param array<string, mixed> $device The device's row.
+	 */
+	public static function cameraSwitch( array $device ): bool {
+		$stored = is_string( $device['settings'] ?? null ) ? json_decode( $device['settings'], true ) : null;
+		return is_array( $stored ) && true === ( $stored[ self::CAMERA_SWITCH ] ?? null );
 	}
 
 	/**
@@ -167,9 +186,10 @@ final class Display {
 	 * @param int                 $id       The device's id.
 	 * @param array<string, bool> $switches The switches; one left out keeps its value.
 	 * @param string|null         $camera   One of {@see self::CAMERAS}, or null to keep it.
+	 * @param bool|null           $turn     Whether the camera dialog offers the switch, or null to keep it.
 	 * @return true|WP_Error
 	 */
-	public static function save( int $id, array $switches, ?string $camera = null ): true|WP_Error {
+	public static function save( int $id, array $switches, ?string $camera = null, ?bool $turn = null ): true|WP_Error {
 		$device = Devices::find( $id );
 		if ( null === $device || Devices::KIND_ISSUER !== $device['kind'] || null !== $device['revoked_at'] ) {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an active issuer.', 'waitcast' ), array( 'status' => 400 ) );
@@ -181,6 +201,9 @@ final class Display {
 		$stored = is_array( $stored ) ? $stored : array();
 		if ( null !== $camera ) {
 			$stored[ self::CAMERA ] = $camera;
+		}
+		if ( null !== $turn ) {
+			$stored[ self::CAMERA_SWITCH ] = $turn;
 		}
 		foreach ( self::KEYS as $key ) {
 			if ( array_key_exists( $key, $switches ) ) {

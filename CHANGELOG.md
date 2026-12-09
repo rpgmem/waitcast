@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 
 - **Each issuer chooses what it shows** (#332). Its Configure screen on Devices turns off the people ahead and the estimated wait, apart on the issuer and on the follow page of its tickets, hides the "Have a booking?" card, and picks the camera that reads a booking's code; the server leaves out what is off.
+- **An issuer can offer a camera switch while reading** (#334). A switch on its Configure screen, off by default, shows a button in the camera dialog that turns to the device's other camera for that reading; the next one opens the camera chosen again.
 
 ### Changed
 

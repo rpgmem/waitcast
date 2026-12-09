@@ -194,6 +194,7 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 		$state = $this->call( 'GET', '/issuer', $token )->get_data();
 		self::assertSame( array( 'ahead' => true, 'estimate' => true ), $state['display'] );
 		self::assertSame( 'environment', $state['camera'] );
+		self::assertFalse( $state['camera_switch'], 'the camera switch is off until saved on' );
 		self::assertIsArray( $state['services'][0]['waits'] );
 		$issued = $this->issue( $token );
 		self::assertSame( 0, $issued['ahead'] );
@@ -271,6 +272,7 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 				'device'                 => (string) $id,
 				'mode'                   => Mode::BOOKINGS,
 				'camera'                 => 'user',
+				Display::CAMERA_SWITCH   => '1',
 				Display::ISSUER_ESTIMATE => '1',
 				Display::FOLLOW_AHEAD    => '1',
 			)
@@ -281,6 +283,11 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 		$device = (array) Devices::find( $id );
 		self::assertSame( Mode::BOOKINGS, Mode::of( $device ) );
 		self::assertSame( 'user', Display::camera( $device ) );
+		self::assertTrue( Display::cameraSwitch( $device ) );
+		self::assertTrue( Display::save( $id, array(), null, false ) );
+		self::assertFalse( Display::cameraSwitch( (array) Devices::find( $id ) ) );
+		self::assertTrue( Display::save( $id, array(), null, true ) );
+		$device = (array) Devices::find( $id );
 		self::assertSame(
 			array(
 				Display::ISSUER_AHEAD    => false,
@@ -316,6 +323,7 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'value="save_issuer"', $html );
 		self::assertStringContainsString( 'name="' . Display::BOOKING_CARD . '"', $html );
 		self::assertStringContainsString( 'name="camera" value="user"', $html );
+		self::assertStringContainsString( 'name="' . Display::CAMERA_SWITCH . '"', $html );
 		self::assertStringNotContainsString( 'name="mode"', $html, 'with no source that books, there is no mode to choose' );
 
 		$_GET['issuer'] = '999999';
