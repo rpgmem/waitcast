@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The content volume rides the audio route** (#301). A cached file played through Web Audio carries the content volume and the crossfade on its GainNode, so a device that ignores an element's volume (iOS) keeps music under the calls and crossfades; without the route, nothing changes.
 - **Posts items in separate time windows may play the same post** (#303). Two items on one panel skip each other's posts only when their windows overlap, so a morning and an afternoon item both show the newest posts; an item without a window still overlaps every other.
 - **Every colour the stylesheets paint is a token, and its contrast is measured** (#312). The admin, the panel and the media modal read their colours from `--wc-*` properties, including the emergency levels; a unit test refuses a literal, an undeclared token and a text pair below 4.5:1 in each theme.
+- **A chime file is normalised like the content** (#318). A panel measures the chime file once and plays it through a gain node at the content's loudness times the call volume, which also sets its level on iOS; the measurement moved to `assets/js/loudness.js`, shared by both.
 
 ### Fixed
 

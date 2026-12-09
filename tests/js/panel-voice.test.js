@@ -377,6 +377,137 @@ describe( 'a chime file', () => {
 	} );
 } );
 
+describe( 'a chime file, normalised (#318)', () => {
+	const loudness = require( '../../assets/js/loudness.js' );
+
+	/** One second of a 440 Hz tone at the amplitude given. */
+	function decodedTone( amplitude ) {
+		const data = new Float32Array( loudness.MEASURE_RATE );
+		for ( let i = 0; i < data.length; i++ ) {
+			data[ i ] = amplitude * Math.sin( 2 * Math.PI * 440 * i / loudness.MEASURE_RATE );
+		}
+		return { numberOfChannels: 1, sampleRate: loudness.MEASURE_RATE, getChannelData: () => data };
+	}
+
+	/** A context that decodes the file and plays it through a buffer source. */
+	function decodingContext( decoded, state ) {
+		const ctx = audioContext( state );
+		ctx.gains = [];
+		ctx.sources = [];
+		ctx.decodeAudioData = vi.fn( ( data, ok, fail ) => ( decoded ? ok( decoded ) : fail( new Error( 'decode' ) ) ) );
+		ctx.createGain = () => {
+			const node = { gain: { value: 1 }, connect: () => {} };
+			ctx.gains.push( node );
+			return node;
+		};
+		ctx.createBufferSource = () => {
+			const source = {
+				connect: () => {},
+				start: () => setTimeout( () => source.onended(), 300 ),
+			};
+			ctx.sources.push( source );
+			return source;
+		};
+		return ctx;
+	}
+
+	function voiceWith( ctx, fetch, volume ) {
+		window.AudioContext = function () {
+			return ctx;
+		};
+		window.SitePwa = sitePwa();
+		const voice = createVoice( { window, loudness, fetch, config: { phrases: PHRASES, chime: '/chime.mp3', volume } } );
+		return { voice, site: window.SitePwa };
+	}
+
+	const served = () => vi.fn( () => Promise.resolve( { ok: true, arrayBuffer: () => Promise.resolve( new ArrayBuffer( 8 ) ) } ) );
+
+	it( 'plays the file at its normalising gain times the call volume, fetched once', async () => {
+		const decoded = decodedTone( 0.05 );
+		const ctx = decodingContext( decoded );
+		const fetch = served();
+		const { voice, site } = voiceWith( ctx, fetch, 0.7 );
+
+		const first = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 300 );
+		await first;
+		const expected = loudness.gainOf( decoded ) * 0.7;
+		expect( loudness.gainOf( decoded ) ).toBeGreaterThan( 1, 'A quiet file is raised to the target.' );
+		expect( ctx.gains[ 0 ].gain.value ).toBeCloseTo( expected, 5 );
+		expect( ctx.sources[ 0 ].buffer ).toBe( decoded );
+		expect( ctx.tones ).toHaveLength( 0 );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+
+		const second = voice.announce( Object.assign( {}, CALL, { key: '7-101' } ) );
+		await vi.advanceTimersByTimeAsync( 300 );
+		await second;
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		expect( ctx.sources ).toHaveLength( 2 );
+	} );
+
+	it( 'brings a loud and a quiet file to the same level', async () => {
+		const quiet = decodingContext( decodedTone( 0.05 ) );
+		const loud = decodingContext( decodedTone( 0.6 ) );
+		const a = voiceWith( quiet, served(), 0.9 );
+		const doneA = a.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 300 );
+		await doneA;
+		const b = voiceWith( loud, served(), 0.9 );
+		const doneB = b.voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 300 );
+		await doneB;
+		expect( 0.05 * quiet.gains[ 0 ].gain.value ).toBeCloseTo( 0.6 * loud.gains[ 0 ].gain.value, 3 );
+	} );
+
+	it( 'plays through an element when the file cannot be decoded', async () => {
+		const made = [];
+		window.Audio = function ( url ) {
+			const sound = { url, addEventListener: () => {}, play: () => Promise.resolve() };
+			made.push( sound );
+			return sound;
+		};
+		const ctx = decodingContext( null );
+		const { voice } = voiceWith( ctx, served(), 0.7 );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_TIMEOUT );
+		await done;
+		expect( made ).toHaveLength( 1 );
+		expect( made[ 0 ].volume ).toBe( 0.7 );
+		expect( ctx.sources ).toHaveLength( 0 );
+	} );
+
+	it( 'asks for the file again after a failed fetch', async () => {
+		window.Audio = function () {
+			return { addEventListener: () => {}, play: () => Promise.resolve() };
+		};
+		const ctx = decodingContext( decodedTone( 0.2 ) );
+		const fetch = vi.fn()
+			.mockImplementationOnce( () => Promise.reject( new Error( 'offline' ) ) )
+			.mockImplementation( () => Promise.resolve( { ok: true, arrayBuffer: () => Promise.resolve( new ArrayBuffer( 8 ) ) } ) );
+		const { voice } = voiceWith( ctx, fetch, 0.7 );
+		const first = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( CHIME_TIMEOUT );
+		await first;
+		expect( ctx.sources ).toHaveLength( 0 );
+		const second = voice.announce( Object.assign( {}, CALL, { key: '7-101' } ) );
+		await vi.advanceTimersByTimeAsync( 300 );
+		await second;
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		expect( ctx.sources ).toHaveLength( 1 );
+	} );
+
+	it( 'asks for a tap when the audio stays suspended', async () => {
+		const ctx = decodingContext( decodedTone( 0.2 ), 'suspended' );
+		const { voice, site } = voiceWith( ctx, served(), 0.7 );
+		const done = voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await done;
+		expect( button().hidden ).toBe( false );
+		expect( site.speak ).not.toHaveBeenCalled();
+		expect( ctx.sources ).toHaveLength( 0 );
+	} );
+} );
+
 describe( 'panel messages (#88)', () => {
 	it( 'chimes once for a fresh message and says nothing', async () => {
 		const { voice, ctx, site } = setup();

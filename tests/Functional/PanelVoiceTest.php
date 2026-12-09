@@ -89,12 +89,13 @@ final class PanelVoiceTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'data-wc-panel="sound"', $html );
 		self::assertStringContainsString( 'Tap to turn on the sound', $html );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-voice', $html );
-		self::assertSame( array( 'waitcast-panel', 'waitcast-alert-tones' ), wp_scripts()->registered['waitcast-panel-voice']->deps );
+		self::assertSame( array( 'waitcast-panel', 'waitcast-alert-tones', Page::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-voice']->deps );
+		self::assertStringContainsString( Plugin::url() . 'assets/js/loudness', $html, 'A chime file is normalised like the content (#318).' );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/alert-tones', $html, 'An emergency plays its level\'s tone (#253).' );
 		// The content player (#34) follows the panel too, beside the media
 		// layer, and draws a post's code (#100) through the QR script.
 		self::assertStringContainsString( Plugin::url() . 'assets/js/panel-content', $html );
-		self::assertSame( array( 'waitcast-panel', Qr::HANDLE ), wp_scripts()->registered['waitcast-panel-content']->deps );
+		self::assertSame( array( 'waitcast-panel', Qr::HANDLE, Page::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-content']->deps );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/qr', $html );
 		self::assertStringContainsString( '<template data-waitcast-post>', $html );
 		self::assertStringContainsString( 'data-waitcast-media', $html );

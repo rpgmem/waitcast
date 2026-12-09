@@ -53,6 +53,15 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		return (string) ob_get_clean();
 	}
 
+	public function test_the_sound_card_test_call_normalises_a_chime_file_like_a_panel(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_GET['section'] = SettingsPage::TAB_PANELS;
+		SettingsPage::enqueue();
+
+		self::assertTrue( wp_script_is( 'waitcast-panel-voice' ) );
+		self::assertSame( array( DevicePage::LOUDNESS_HANDLE ), wp_scripts()->registered['waitcast-panel-voice']->deps, 'The test call plays a chime file as a panel does (#318).' );
+	}
+
 	public function test_the_setting_is_registered_for_options_php_with_its_sanitizer(): void {
 		SettingsPage::registerSetting();
 		$registered = get_registered_settings();

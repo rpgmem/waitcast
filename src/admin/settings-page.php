@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Content\Posts;
+use WaitCast\Devices\Page;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
@@ -165,7 +166,9 @@ final class SettingsPage {
 			// played through the panel's own voice; Site PWA's device library,
 			// where it is active, gives the test its spoken phrase.
 			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
-			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array(), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+			// The test call normalises a chime file as a panel does (#318).
+			wp_register_script( Page::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
+			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( Page::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
 			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice' ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
 		}
 		if ( self::TAB_GENERAL !== Menu::current() ) {
