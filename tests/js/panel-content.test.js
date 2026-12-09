@@ -38,10 +38,12 @@ const {
 	REJECT_AFTER,
 	STALL_AFTER,
 	GAIN_HEADER,
+	METHOD_HEADER,
+	MAKEUP_HEADER,
 } = require( path );
 // The shared measurement (#318), which the player reads from WaitCast.loudness.
 const normal = require( '../../assets/js/loudness.js' );
-const { loudness, gainFor, parseGain, measure, GAIN_MAX, GAIN_TARGET, MEASURE_RATE } = normal;
+const { loudness, truePeak, gainFor, parseGain, parseMakeup, compressor, measure, GAIN_MAX, GAIN_TARGET, CEILING, METHOD, COMPRESSOR, MAKEUP_MIN, MAKEUP_MAX, MEASURE_RATE } = normal;
 
 // Each file's size by URL, as the manifest gives it, so a fake download
 // answers with the length and type the panel checks (#243).
@@ -1411,7 +1413,7 @@ describe( 'the music', () => {
 		expect( tones ).toEqual( [ 'start', REFERENCE_SECONDS ] );
 		await vi.advanceTimersByTimeAsync( REFERENCE_SECONDS * 1000 );
 		await played;
-		expect( REFERENCE_PEAK ).toBeCloseTo( 0.178, 2 );
+		expect( loudness( [ tone( REFERENCE_PEAK, 3 ) ], MEASURE_RATE ).lufs ).toBeCloseTo( GAIN_TARGET, 0 );
 	} );
 
 	it( 'pauses the media and the music for a panel message, and goes on after it', async () => {
@@ -2362,37 +2364,83 @@ function tone( amplitude, seconds, pad ) {
 }
 
 function dbOf( gain, measured ) {
-	return 20 * Math.log10( gain * Math.sqrt( measured.power ) );
+	return measured.lufs + 20 * Math.log10( gain );
 }
 
 /**
- * An OfflineAudioContext that decodes into `channels`, or fails.
+ * A sine of `hz` at `amplitude` for `seconds`, starting at `phase`.
  */
-function offline( channels, fail ) {
+function sine( hz, amplitude, seconds, phase ) {
+	const data = new Float32Array( Math.round( seconds * MEASURE_RATE ) );
+	for ( let i = 0; i < data.length; i++ ) {
+		data[ i ] = amplitude * Math.sin( 2 * Math.PI * hz * i / MEASURE_RATE + ( phase || 0 ) );
+	}
+	return data;
+}
+
+/**
+ * A buffer as decodeAudioData gives it.
+ */
+function buffered( channels ) {
+	return {
+		numberOfChannels: channels.length,
+		sampleRate: MEASURE_RATE,
+		length: channels.length ? channels[ 0 ].length : 0,
+		getChannelData: ( c ) => channels[ c ],
+	};
+}
+
+/**
+ * An OfflineAudioContext that decodes into `channels`, or fails; with
+ * `louder`, it also renders, the compressor's makeup multiplying what the
+ * gain lets through by `louder`.
+ */
+function offline( channels, fail, louder ) {
 	const made = [];
+	let decoded = 0;
 	class Offline {
 		constructor( count, length, rate ) {
 			made.push( { count, length, rate } );
 		}
 
 		decodeAudioData() {
+			decoded++;
+			Offline.decoded = decoded;
 			if ( fail ) {
 				return Promise.reject( new Error( 'EncodingError' ) );
 			}
-			return Promise.resolve( {
-				numberOfChannels: channels.length,
-				sampleRate: MEASURE_RATE,
-				getChannelData: ( c ) => channels[ c ],
-			} );
+			return Promise.resolve( buffered( channels ) );
 		}
 	}
+	if ( louder ) {
+		Object.assign( Offline.prototype, {
+			destination: {},
+			createBufferSource() {
+				return { connect: () => {}, start: () => {} };
+			},
+			createGain() {
+				this.level = { gain: { value: 1 }, connect: () => {} };
+				return this.level;
+			},
+			createDynamicsCompressor() {
+				const param = () => ( { value: 0 } );
+				this.squeeze = { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: () => {} };
+				return this.squeeze;
+			},
+			startRendering() {
+				const factor = this.level.gain.value * louder;
+				return Promise.resolve( buffered( channels.map( ( data ) => data.map( ( v ) => v * factor ) ) ) );
+			},
+		} );
+	}
 	Offline.made = made;
+	Offline.decoded = 0;
 	return Offline;
 }
 
-describe( 'loudness normalisation (#284)', () => {
-	it( 'raises a quiet track and lowers a loud one to the same target', () => {
-		const quiet = loudness( [ tone( 0.06, 5 ) ], MEASURE_RATE );
+describe( 'loudness normalisation (#284, #324)', () => {
+	it( 'raises a quiet track and lowers a loud one to the same target in LUFS', () => {
+		const quiet = loudness( [ tone( 0.05, 5 ) ], MEASURE_RATE );
 		const loud = loudness( [ tone( 0.6, 5 ) ], MEASURE_RATE );
 		expect( gainFor( quiet ) ).toBeGreaterThan( 1 );
 		expect( gainFor( loud ) ).toBeLessThan( 1 );
@@ -2400,57 +2448,130 @@ describe( 'loudness normalisation (#284)', () => {
 		expect( dbOf( gainFor( loud ), loud ) ).toBeCloseTo( GAIN_TARGET, 0 );
 	} );
 
+	it( 'reads a 1 kHz sine on one channel at the BS.1770 reference, and a bass tone quieter (K-weighting)', () => {
+		const silent = new Float32Array( MEASURE_RATE * 5 );
+		expect( loudness( [ sine( 1000, 1, 5 ), silent ], MEASURE_RATE ).lufs ).toBeCloseTo( -3.01, 0 );
+		const bass = loudness( [ sine( 60, 0.3, 5 ) ], MEASURE_RATE ).lufs;
+		const middle = loudness( [ sine( 1000, 0.3, 5 ) ], MEASURE_RATE ).lufs;
+		expect( middle - bass ).toBeGreaterThan( 3 );
+	} );
+
 	it( 'gates the silence out, so padding does not change the gain', () => {
 		const bare = gainFor( loudness( [ tone( 0.1, 4 ) ], MEASURE_RATE ) );
 		const padded = gainFor( loudness( [ tone( 0.1, 4, 6 ) ], MEASURE_RATE ) );
-		expect( padded ).toBeCloseTo( bare, 2 );
+		// The blocks overlapping an edge count partly, as BS.1770's do.
+		expect( Math.abs( 20 * Math.log10( padded / bare ) ) ).toBeLessThan( 0.5 );
 	} );
 
-	it( 'never takes the peak past full scale, nor raises a track past GAIN_MAX', () => {
-		// A clipped track: square-ish, its peak at full scale, quiet on average.
+	it( 'reads the true peak between samples, and keeps it under the ceiling', () => {
+		// A quarter of the rate at 45 degrees: every sample at 0.707, the wave at 1.
+		const between = sine( MEASURE_RATE / 4, 1, 1, Math.PI / 4 );
+		expect( Math.max( ...between.map( Math.abs ) ) ).toBeCloseTo( 0.707, 2 );
+		expect( truePeak( [ between ] ) ).toBeGreaterThan( 0.98 );
+		const ceiling = Math.pow( 10, CEILING / 20 );
+		const faint = sine( MEASURE_RATE / 4, 0.05, 4, Math.PI / 4 );
+		const measured = loudness( [ faint ], MEASURE_RATE );
+		expect( gainFor( measured ) * measured.peak ).toBeLessThanOrEqual( ceiling );
 		const clipped = tone( 0.02, 4 );
 		clipped[ 100 ] = 1;
 		clipped[ 101 ] = -1;
-		const measured = loudness( [ clipped ], MEASURE_RATE );
-		expect( measured.peak ).toBe( 1 );
-		expect( gainFor( measured ) ).toBeLessThanOrEqual( 1 );
+		expect( gainFor( loudness( [ clipped ], MEASURE_RATE ) ) ).toBeLessThan( 1 );
 		const spiky = tone( 0.001, 4 );
 		spiky[ 50 ] = 0.05;
-		const faint = loudness( [ spiky ], MEASURE_RATE );
-		expect( gainFor( faint ) ).toBeLessThanOrEqual( GAIN_MAX );
-		expect( gainFor( faint ) * faint.peak ).toBeLessThanOrEqual( 1 );
+		expect( gainFor( loudness( [ spiky ], MEASURE_RATE ) ) ).toBeLessThanOrEqual( GAIN_MAX );
 	} );
 
-	it( 'leaves silence and an empty track at unity, and averages the channels', () => {
+	it( 'leaves silence and an empty track at unity, and reads mono as stereo', () => {
 		expect( gainFor( loudness( [ new Float32Array( MEASURE_RATE ) ], MEASURE_RATE ) ) ).toBe( 1 );
 		expect( gainFor( loudness( [], MEASURE_RATE ) ) ).toBe( 1 );
 		expect( gainFor( null ) ).toBe( 1 );
 		const mono = loudness( [ tone( 0.2, 2 ) ], MEASURE_RATE );
 		const stereo = loudness( [ tone( 0.2, 2 ), tone( 0.2, 2 ) ], MEASURE_RATE );
-		expect( stereo.power ).toBeCloseTo( mono.power, 6 );
+		expect( stereo.lufs ).toBeCloseTo( mono.lufs, 6 );
+		expect( loudness( [ tone( 0.2, 0.1 ) ], MEASURE_RATE ).lufs ).toBeCloseTo( mono.lufs, 0, 'Shorter than a block is one block.' );
 	} );
 
-	it( 'reads a stored gain, and unity for anything out of range', () => {
+	it( 'reads a stored gain and makeup, and unity or none for anything out of range', () => {
 		expect( parseGain( '0.5' ) ).toBe( 0.5 );
 		expect( parseGain( String( GAIN_MAX ) ) ).toBe( GAIN_MAX );
 		[ null, '', 'x', '0', '-1', String( GAIN_MAX + 1 ) ].forEach( ( value ) => {
 			expect( parseGain( value ) ).toBe( 1, String( value ) );
 		} );
+		expect( parseMakeup( '0.8' ) ).toBe( 0.8 );
+		[ null, '', 'x', String( MAKEUP_MIN / 2 ), String( MAKEUP_MAX + 1 ) ].forEach( ( value ) => {
+			expect( parseMakeup( value ) ).toBe( null, String( value ) );
+		} );
 	} );
 
-	it( 'decodes at 16 kHz; unity for a failed decode, nothing without Web Audio', async () => {
+	it( 'sets the compressor to its settings, and none where the context has none', () => {
+		const param = () => ( { value: 0 } );
+		const made = { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() };
+		const node = compressor( { createDynamicsCompressor: () => made } );
+		expect( node ).toBe( made );
+		Object.keys( COMPRESSOR ).forEach( ( name ) => expect( made[ name ].value ).toBe( COMPRESSOR[ name ] ) );
+		expect( compressor( {} ) ).toBe( null );
+		expect( compressor( null ) ).toBe( null );
+		expect( compressor( { createDynamicsCompressor: () => {
+			throw new Error( 'no' );
+		} } ) ).toBe( null );
+	} );
+
+	it( 'decodes at 16 kHz; unity for a failed decode, nothing without Web Audio, no makeup without rendering', async () => {
 		const Offline = offline( [ tone( 0.6, 2 ) ] );
-		const gain = await measure( { OfflineAudioContext: Offline }, new ArrayBuffer( 4 ) );
-		expect( gain ).toBeLessThan( 1 );
+		const measured = await measure( { OfflineAudioContext: Offline }, new ArrayBuffer( 4 ) );
+		expect( measured.gain ).toBeLessThan( 1 );
+		expect( measured.makeup ).toBe( null );
 		expect( Offline.made[ 0 ].rate ).toBe( MEASURE_RATE );
-		expect( await measure( { OfflineAudioContext: offline( [], true ) }, new ArrayBuffer( 4 ) ) ).toBe( 1 );
+		expect( await measure( { OfflineAudioContext: offline( [], true ) }, new ArrayBuffer( 4 ) ) ).toEqual( { gain: 1, makeup: null } );
 		expect( await measure( {}, new ArrayBuffer( 4 ) ) ).toBe( null );
 		class Callback {
 			decodeAudioData( buffer, done ) {
-				done( { numberOfChannels: 1, sampleRate: MEASURE_RATE, getChannelData: () => tone( 0.6, 1 ) } );
+				done( buffered( [ tone( 0.6, 1 ) ] ) );
 			}
 		}
-		expect( await measure( { webkitOfflineAudioContext: Callback }, new ArrayBuffer( 4 ) ) ).toBeLessThan( 1 );
+		expect( ( await measure( { webkitOfflineAudioContext: Callback }, new ArrayBuffer( 4 ) ) ).gain ).toBeLessThan( 1 );
+	} );
+
+	it( 'renders the file through its gain and the compressor, and takes the compressor\'s makeup back to the target', async () => {
+		const track = tone( 0.3, 3 );
+		const Offline = offline( [ track ], false, 2 );
+		const measured = await measure( { OfflineAudioContext: Offline }, new ArrayBuffer( 4 ) );
+		expect( Offline.made[ 1 ] ).toEqual( { count: 1, length: track.length, rate: MEASURE_RATE } );
+		expect( measured.makeup ).toBeCloseTo( 0.5, 2 );
+		const after = loudness( [ track.map( ( v ) => v * measured.gain * 2 * measured.makeup ) ], MEASURE_RATE );
+		expect( Math.abs( after.lufs - GAIN_TARGET ) ).toBeLessThan( 1 );
+
+		// A makeup that would pass the ceiling stops there, within its range.
+		const loud = await measure( { OfflineAudioContext: offline( [ tone( 0.001, 3 ) ], false, 0.01 ) }, new ArrayBuffer( 4 ) );
+		expect( loud.makeup ).toBeLessThanOrEqual( MAKEUP_MAX );
+		expect( ( await measure( { OfflineAudioContext: offline( [ new Float32Array( 3 * MEASURE_RATE ) ], false, 2 ) }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( 1 );
+
+		// A render that fails, or a context that cannot be made again, plays uncompressed.
+		const failing = offline( [ track ], false, 2 );
+		failing.prototype.startRendering = () => Promise.reject( new Error( 'no' ) );
+		expect( ( await measure( { OfflineAudioContext: failing }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( null );
+		const oncomplete = offline( [ track ], false, 2 );
+		const render = oncomplete.prototype.startRendering;
+		oncomplete.prototype.startRendering = function () {
+			render.call( this ).then( ( buffer ) => this.oncomplete( { renderedBuffer: buffer } ) );
+		};
+		expect( ( await measure( { OfflineAudioContext: oncomplete }, new ArrayBuffer( 4 ) ) ).makeup ).toBeCloseTo( 0.5, 2 );
+		let first = true;
+		class Once extends offline( [ track ], false, 2 ) {
+			constructor( ...args ) {
+				super( ...args );
+				if ( ! first ) {
+					throw new Error( 'NotSupportedError' );
+				}
+				first = false;
+			}
+		}
+		expect( ( await measure( { OfflineAudioContext: Once }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( null );
+		const broken = offline( [ track ], false, 2 );
+		broken.prototype.createBufferSource = () => {
+			throw new Error( 'no' );
+		};
+		expect( ( await measure( { OfflineAudioContext: broken }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( null );
 	} );
 
 	/**
@@ -2502,9 +2623,10 @@ describe( 'loudness normalisation (#284)', () => {
 		const stored = caches.store.get( key ).headers.get( GAIN_HEADER );
 		expect( stored ).not.toBe( null );
 		expect( Number( stored ) ).toBeLessThan( 1 );
-		expect( env.OfflineAudioContext.made ).toHaveLength( 1 );
+		expect( env.OfflineAudioContext.decoded ).toBe( 1 );
+		expect( caches.store.get( key ).headers.get( METHOD_HEADER ) ).toBe( String( METHOD ) );
 		await content.sync();
-		expect( env.OfflineAudioContext.made ).toHaveLength( 1, 'A measured file is not decoded again.' );
+		expect( env.OfflineAudioContext.decoded ).toBe( 1, 'A measured file is not decoded again.' );
 		content.stop();
 	} );
 
@@ -2574,6 +2696,77 @@ describe( 'loudness normalisation (#284)', () => {
 		await flush();
 		expect( Context.routed ).toHaveLength( 1, 'A player is routed once.' );
 		expect( node.gain.value ).toBeCloseTo( 1.5 * CONTENT_VOLUME );
+		content.stop();
+	} );
+
+	it( 'plays a track through its gain, the compressor and its makeup times the level (#324)', async () => {
+		const setUp = ( makeup ) => {
+			const Context = listener( 'running' );
+			const param = () => ( { value: 0 } );
+			Context.prototype.createDynamicsCompressor = function () {
+				this.squeeze = { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: vi.fn(), disconnect: vi.fn() };
+				return this.squeeze;
+			};
+			const caches = fakeCaches();
+			const music = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+			music.forEach( ( item ) => {
+				const headers = { 'Content-Type': typeOf( item.url ), 'Content-Length': String( item.bytes ), [ GAIN_HEADER ]: '1.5', [ METHOD_HEADER ]: String( METHOD ) };
+				if ( makeup ) {
+					headers[ MAKEUP_HEADER ] = makeup;
+				}
+				caches.store.set( keyOf( item ), { headers: new Headers( headers ) } );
+			} );
+			const env = Object.assign( win( caches ), { AudioContext: Context } );
+			const device = { request: vi.fn( () => answer( manifest( { items: [], music } ), 200, '"e1"' ) ), token: () => 't' };
+			const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => served( url ) ) } );
+			content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+			return { content, Context };
+		};
+
+		const { content, Context } = setUp( '0.8' );
+		await content.start();
+		await flush();
+		expect( Context.routed ).toHaveLength( 1 );
+		const pre = Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ];
+		const squeeze = Context.last.squeeze;
+		// The file's gain comes before the compressor, the makeup and the level after it.
+		expect( pre.gain.value ).toBeCloseTo( 1.5 );
+		expect( pre.connect ).toHaveBeenCalledWith( squeeze );
+		const last = squeeze.connect.mock.calls[ 0 ][ 0 ];
+		expect( last.connect ).toHaveBeenCalledWith( Context.last.destination );
+		expect( last.gain.value ).toBeCloseTo( 0.8 * CONTENT_VOLUME );
+		expect( squeeze.ratio.value ).toBe( COMPRESSOR.ratio );
+		expect( squeeze.threshold.value ).toBe( COMPRESSOR.threshold );
+		content.stop();
+
+		const bare = setUp( null );
+		await bare.content.start();
+		await flush();
+		const plain = bare.Context.last.squeeze;
+		expect( plain.ratio.value ).toBe( 1, 'With no makeup the compressor lets the sound through.' );
+		expect( plain.connect.mock.calls[ 0 ][ 0 ].gain.value ).toBeCloseTo( CONTENT_VOLUME );
+		bare.content.stop();
+	} );
+
+	it( 'measures again from the cache a file an older method measured (#324)', async () => {
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { OfflineAudioContext: offline( [ tone( 0.6, 2 ) ] ) } );
+		const track = entry( 4, 'music' );
+		const key = keyOf( track );
+		const old = readable( track.url );
+		old.headers.set( GAIN_HEADER, '1.2' );
+		caches.store.set( key, old );
+		const fetch = vi.fn( async ( url ) => readable( url ) );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music: [ track ] } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await content.sync();
+		expect( fetch ).not.toHaveBeenCalled();
+		const headers = caches.store.get( key ).headers;
+		expect( headers.get( METHOD_HEADER ) ).toBe( String( METHOD ) );
+		expect( Number( headers.get( GAIN_HEADER ) ) ).toBeLessThan( 1 );
+		expect( headers.get( MAKEUP_HEADER ) ).toBe( null, 'No render here, so no makeup: it plays uncompressed.' );
 		content.stop();
 	} );
 

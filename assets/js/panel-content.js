@@ -120,19 +120,25 @@
 	var CONTENT_VOLUME = 0.7;
 	// The Sound card's content test (#321): ten seconds from the middle of
 	// a music track, or a reference tone at the loudness the tracks are
-	// brought to (loudness.js GAIN_TARGET, -18 dBFS) where there is none.
+	// brought to (loudness.js GAIN_TARGET, -18 LUFS, #324) where there is
+	// none: a sine on both speakers reads its mean square plus 0.691 dB, the
+	// K-weighting adding next to nothing at REFERENCE_HZ.
 	var SAMPLE_SECONDS = 10;
 	var SAMPLE_WAIT = 5000;
 	var REFERENCE_HZ = 440;
-	var REFERENCE_PEAK = Math.pow( 10, -18 / 20 ) * Math.SQRT2;
+	var REFERENCE_PEAK = Math.pow( 10, ( -18 + 0.691 ) / 20 );
 	var REFERENCE_SECONDS = 3;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 	// Loudness normalisation (#284): one gain per file, measured once when
 	// it enters the cache by `WaitCast.loudness` (assets/js/loudness.js, #318)
 	// and kept as this header of the stored response, so it leaves with the
-	// file.
+	// file. Beside it, the measurement that wrote it, so a file measured by
+	// an older one is measured again (#324), and the makeup gain after the
+	// compressor, without which the file plays uncompressed.
 	var GAIN_HEADER = 'X-WaitCast-Gain';
+	var METHOD_HEADER = 'X-WaitCast-Loudness';
+	var MAKEUP_HEADER = 'X-WaitCast-Makeup';
 
 	/**
 	 * The cache key of an entry: its address with its version, so a file
@@ -507,9 +513,10 @@
 		// The shared measurement (#318); without it nothing is normalised.
 		var normal = env.loudness || ( win.WaitCast && win.WaitCast.loudness ) || null;
 		var measurable = null !== normal && 'function' === typeof ( win.OfflineAudioContext || win.webkitOfflineAudioContext );
-		// The gain of each object URL in play, and the players routed
-		// through a GainNode (#284).
+		// The gain and the makeup gain of each object URL in play, and the
+		// players routed through Web Audio (#284, #324).
 		var gains = {};
+		var makeups = {};
 		var routes = [];
 		var listening = null;
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
@@ -683,8 +690,9 @@
 							var entry = entries[ request.url ];
 							if ( stored && matches( entry, stored.headers.get( 'Content-Type' ), declared( stored.headers ) ) ) {
 								present[ request.url ] = true;
-								if ( needsGain( entry ) && null === stored.headers.get( GAIN_HEADER ) ) {
-									// A video whose sound was turned on later (#284).
+								if ( needsGain( entry ) && String( normal.METHOD ) !== stored.headers.get( METHOD_HEADER ) ) {
+									// A video whose sound was turned on later (#284),
+									// or a file measured by an older method (#324).
 									unmeasured.push( request );
 								}
 								return null;
@@ -809,8 +817,9 @@
 		}
 
 		/**
-		 * The response with its measured gain as a header; the response as
-		 * it was when the device cannot measure.
+		 * The response with its measured gain, the method and the makeup
+		 * gain as headers; the response as it was when the device cannot
+		 * measure.
 		 *
 		 * @param {Response} response The file.
 		 * @return {Promise<Response>} What to store.
@@ -820,10 +829,16 @@
 				var read = 'function' === typeof blob.arrayBuffer ? blob.arrayBuffer() : new win.Response( blob ).arrayBuffer();
 				return read.then( function ( buffer ) {
 					return normal ? normal.measure( win, buffer ) : null;
-				} ).then( function ( gain ) {
+				} ).then( function ( measured ) {
 					var headers = new win.Headers( response.headers );
-					if ( null !== gain ) {
-						headers.set( GAIN_HEADER, String( gain ) );
+					if ( measured ) {
+						headers.set( GAIN_HEADER, String( measured.gain ) );
+						headers.set( METHOD_HEADER, String( normal.METHOD ) );
+						if ( null === measured.makeup ) {
+							headers.delete( MAKEUP_HEADER );
+						} else {
+							headers.set( MAKEUP_HEADER, String( measured.makeup ) );
+						}
 					}
 					return new win.Response( blob, { status: response.status, statusText: response.statusText, headers: headers } );
 				} );
@@ -850,11 +865,16 @@
 		}
 
 		/**
-		 * Route the element playing a cached file through a GainNode (#284,
-		 * #301). A player is routed once, and only while the audio context
-		 * runs, since a suspended context would silence it. Routed, the node
-		 * carries the file's gain times the element's level (the content
-		 * volume and the crossfade), and the element stays at full volume,
+		 * Route the element playing a cached file through Web Audio (#284,
+		 * #301, #324). A player is routed once, and only while the audio
+		 * context runs, since a suspended context would silence it. Routed,
+		 * it plays through the file's gain, the compressor and a last node
+		 * carrying the makeup gain times the element's level (the content
+		 * volume and the crossfade), so the compressor acts on the
+		 * normalised sound whatever the level; a file with no makeup gain
+		 * passes the compressor at a ratio of 1, untouched, and a context
+		 * that cannot make one puts the gain times the level on one node.
+		 * The element stays at full volume,
 		 * which is what lets the level work where the device will not set an
 		 * element's volume (iOS). Not routed (a suspended context, no Web
 		 * Audio, a file played from the site), the element's volume carries
@@ -867,7 +887,7 @@
 			var route = routeOf( el );
 			if ( route ) {
 				route.url = url;
-				route.node.gain.value = ( gains[ url ] || 1 ) * route.level;
+				tune( route );
 				return;
 			}
 			if ( ! Object.prototype.hasOwnProperty.call( gains, url ) ) {
@@ -886,14 +906,39 @@
 			try {
 				var input = context.createMediaElementSource( el );
 				var node = context.createGain();
-				var made = { el: el, input: input, node: node, url: url, level: MUSIC_VOLUME };
-				input.connect( node );
+				var squeeze = normal && 'function' === typeof normal.compressor ? normal.compressor( context ) : null;
+				var pre = squeeze ? context.createGain() : null;
+				var made = { el: el, input: input, pre: pre, squeeze: squeeze, node: node, url: url, level: MUSIC_VOLUME };
+				if ( squeeze ) {
+					input.connect( pre );
+					pre.connect( squeeze );
+					squeeze.connect( node );
+				} else {
+					input.connect( node );
+				}
 				node.connect( context.destination );
 				routes.push( made );
 				setLevel( el, MUSIC_VOLUME );
 			} catch {
 				// The element plays at unity gain.
 			}
+		}
+
+		/**
+		 * Put a route's file and level on its nodes.
+		 *
+		 * @param {Object} route The route.
+		 */
+		function tune( route ) {
+			var gain = gains[ route.url ] || 1;
+			if ( ! route.squeeze ) {
+				route.node.gain.value = gain * route.level;
+				return;
+			}
+			var back = Object.prototype.hasOwnProperty.call( makeups, route.url ) ? makeups[ route.url ] : null;
+			route.pre.gain.value = gain;
+			route.squeeze.ratio.value = null === back ? 1 : normal.COMPRESSOR.ratio;
+			route.node.gain.value = ( null === back ? 1 : back ) * route.level;
 		}
 
 		/**
@@ -909,8 +954,8 @@
 		}
 
 		/**
-		 * Set the level an element plays at, 0–1: on its GainNode when it
-		 * is routed, times the file's gain, otherwise on its volume.
+		 * Set the level an element plays at, 0–1: on its last node when it
+		 * is routed, otherwise on its volume.
 		 *
 		 * @param {HTMLMediaElement} el    The element.
 		 * @param {number}           value The level.
@@ -919,7 +964,7 @@
 			var route = routeOf( el );
 			if ( route ) {
 				route.level = value;
-				route.node.gain.value = ( gains[ route.url ] || 1 ) * value;
+				tune( route );
 				el.volume = 1;
 				return;
 			}
@@ -965,8 +1010,11 @@
 				if ( item.el === keep || 'VIDEO' !== item.el.tagName ) {
 					return true;
 				}
-				item.input.disconnect();
-				item.node.disconnect();
+				[ item.input, item.pre, item.squeeze, item.node ].forEach( function ( node ) {
+					if ( node ) {
+						node.disconnect();
+					}
+				} );
 				return false;
 			} );
 		}
@@ -1171,6 +1219,7 @@
 				return response ? response.blob().then( function ( blob ) {
 					var url = win.URL.createObjectURL( blob );
 					gains[ url ] = normal ? normal.parseGain( response.headers.get( GAIN_HEADER ) ) : 1;
+					makeups[ url ] = normal ? normal.parseMakeup( response.headers.get( MAKEUP_HEADER ) ) : null;
 					return url;
 				} ) : '';
 			} ).catch( function () {
@@ -1183,6 +1232,7 @@
 				win.URL.revokeObjectURL( url );
 			}
 			delete gains[ url ];
+			delete makeups[ url ];
 		}
 
 		/**
@@ -2897,6 +2947,8 @@
 		REFERENCE_PEAK: REFERENCE_PEAK,
 		contentVolume: contentVolume,
 		GAIN_HEADER: GAIN_HEADER,
+		METHOD_HEADER: METHOD_HEADER,
+		MAKEUP_HEADER: MAKEUP_HEADER,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};
