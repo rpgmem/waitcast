@@ -842,6 +842,39 @@ describe( 'the manifest and the cache', () => {
 		content.stop();
 	} );
 
+	it( 'reports no cache figures until a sync has listed the cache, then asks for one report (#316)', async () => {
+		const { content, device } = setup();
+		device.health = vi.fn();
+		expect( content.report() ).toEqual( {}, 'Before the cache is read, nothing is known.' );
+		await content.start();
+		await flush();
+		expect( content.report() ).toEqual( reported( 400, 0 ) );
+		expect( device.health ).toHaveBeenCalledTimes( 1 );
+		await content.sync();
+		await flush();
+		expect( device.health ).toHaveBeenCalledTimes( 1, 'Only the first listing sends a report.' );
+		content.stop();
+	} );
+
+	it( 'reports what a reloaded page finds stored, not an empty cache (#316)', async () => {
+		const first = setup();
+		await first.content.start();
+		await flush();
+		first.content.stop();
+		const health = vi.fn();
+		const device = { request: () => answer( manifest(), 200, '"e1"' ), token: () => 'tok-1', health };
+		const fetch = vi.fn( async ( url ) => served( url ) );
+		const again = createContent( { window: first.env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+		again.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		expect( again.report() ).toEqual( {} );
+		await again.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		expect( again.report() ).toEqual( reported( 400, 0 ) );
+		expect( health ).toHaveBeenCalledTimes( 1 );
+		again.stop();
+	} );
+
 	it( 'runs once more when a manifest arrives during a sync', async () => {
 		const { content, fetch } = setup();
 		const first = content.start();
@@ -862,7 +895,7 @@ describe( 'the manifest and the cache', () => {
 		const failing = setup( { request: () => Promise.reject( new Error( 'down' ) ) } );
 		await failing.content.start();
 		expect( failing.content.state().manifest ).toBe( null );
-		expect( failing.content.report() ).toEqual( reported( 0, 0, { cache_limit: 0 } ) );
+		expect( failing.content.report() ).toEqual( {}, 'Without a manifest the cache was never listed (#316).' );
 		failing.content.stop();
 		expect( fetch ).not.toHaveBeenCalled();
 	} );

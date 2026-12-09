@@ -633,6 +633,10 @@
 		var fitted = '';
 		var etag = '';
 		var cached = {};
+		// Whether a sync has listed the cache since the page loaded (#316):
+		// until then `cached` is empty because nothing was read, not because
+		// nothing is stored.
+		var read = false;
 		// Failed checks in a row by file and size (#243).
 		var rejects = {};
 		var syncing = null;
@@ -800,6 +804,14 @@
 						} );
 					} ) ).then( function () {
 						cached = present;
+						if ( ! read ) {
+							read = true;
+							// The report sent at start knew nothing of the
+							// cache: say what is there now (#316).
+							if ( env.device && 'function' === typeof env.device.health ) {
+								env.device.health();
+							}
+						}
 						tell();
 						// What the cache already held plays at once.
 						if ( ! shown ) {
@@ -1123,6 +1135,10 @@
 		 * The screen items that stopped before reaching the screen add
 		 * `stalled_items` and `stall_step` (#256), and only while one is stuck.
 		 *
+		 * Until a sync has listed the cache the figures are left out, and the
+		 * server stores them as unknown (#316): a report sent before then
+		 * would read an empty cache and every file as pending.
+		 *
 		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number, rejected_items: number, stalled_items?: number, stall_step?: string}} The figures.
 		 */
 		function report() {
@@ -1132,6 +1148,9 @@
 			var refused = 0;
 			var total = 0;
 			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
+			if ( caches && ! read ) {
+				return stallReport();
+			}
 			if ( manifest && caches ) {
 				files( manifest ).forEach( function ( file ) {
 					total += file.entry.bytes;
