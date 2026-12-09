@@ -670,7 +670,8 @@
 			} else if ( 'day' === next ) {
 				loadDays();
 			} else if ( 'slot' === next ) {
-				loadSlots();
+				loadSlots( plan.gone );
+				plan.gone = '';
 			} else if ( 'email' === next ) {
 				showEmail();
 			} else if ( 'document' === next ) {
@@ -948,9 +949,10 @@
 				if ( 429 === answer.status ) {
 					text( 'consent-error', strings.bookRate );
 				} else if ( 409 === answer.status ) {
+					// The times are asked again on the way in, and the reason
+					// stays over the new list.
+					plan.gone = body.message || '';
 					go( 'slot' );
-					text( 'slot-error', body.message || '' );
-					loadSlots( body.message || '' );
 				} else if ( 400 === answer.status && -1 !== [ 'name', 'email', 'document', 'consent' ].indexOf( field ) ) {
 					go( field );
 					text( field + '-error', body.message || '' );

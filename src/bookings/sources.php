@@ -178,6 +178,19 @@ final class Sources {
 	}
 
 	/**
+	 * Whether some registered source can book (#306), which is what makes an
+	 * issuer's booking modes worth offering.
+	 */
+	public static function books(): bool {
+		foreach ( self::all() as $source ) {
+			if ( null !== $source['booking'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Forget the registered sources, so the action runs again. For tests.
 	 */
 	public static function reset(): void {

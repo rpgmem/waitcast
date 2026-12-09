@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A panel's configuration applies to other panels** (#287). Configure ends with Apply to other panels: the saved configuration reaches the ticked panels through the same checks as a save, queues only within the same location, and the screen names the panels updated and any left as they were.
 - **The Overview opens with Getting started while a step is left** (#288). The setup steps the documentation lists, read from the site on each view and each refresh, each linking to its screen for whoever may open it; the card leaves once every step is done, and Needs a look no longer counts them.
 - **An issuer can take bookings for a future day** (#305). A booking source may add four calls (terms, days, slots, book); Devices sets each issuer to tickets, bookings or both, and new issuer routes list calendars, days and times and book one, at most a set number an hour. The CPF or RF goes to the source and is never kept.
+- **The issuer books a future day on screen** (#306). Book walks the calendar, day, time, name, e-mail, a CPF or RF typed on a keypad and shown as dots, and the terms, then shows a receipt QR for 45 s. Devices offers the booking modes only while a source books; nothing new is created.
 
 ### Changed
 

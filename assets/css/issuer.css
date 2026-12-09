@@ -284,6 +284,77 @@
 	font-size: 0.85rem;
 }
 
+/* Booking a later day (#306): the days and times are smaller choices than a
+   service, and the CPF or RF is typed on a keypad and shown only as dots. */
+.wc-issuer-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 16px;
+	overflow-y: auto;
+}
+
+.wc-issuer-choices .wc-issuer-service {
+	min-height: 96px;
+	padding: 16px 20px;
+}
+
+.wc-issuer-choices .wc-issuer-service-name {
+	font-size: 1.25rem;
+}
+
+.wc-issuer-masked {
+	display: flex;
+	align-items: center;
+	letter-spacing: 0.3em;
+}
+
+.wc-keypad {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 120px));
+	justify-content: center;
+	gap: 12px;
+	margin-top: auto;
+}
+
+.wc-keypad .wc-key {
+	max-width: none;
+	min-height: 76px;
+}
+
+.wc-issuer-summary {
+	margin: 0;
+	font-size: 1.3rem;
+	font-weight: 600;
+}
+
+.wc-issuer-consent {
+	display: flex;
+	align-items: flex-start;
+	gap: 16px;
+	padding: 20px;
+	border: 2px solid var(--wc-line);
+	border-radius: 14px;
+	background: var(--wc-surface);
+	font-size: 1.05rem;
+	line-height: 1.4;
+	cursor: pointer;
+}
+
+.wc-issuer-consent input {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	accent-color: var(--wc-accent);
+}
+
+.wc-issuer-receipt-day {
+	font-family: var(--wc-font-display);
+	font-size: clamp(2rem, 6vw, 3.4rem);
+	font-weight: 700;
+	line-height: 1.05;
+}
+
 /* The follow QR (#40): large enough to read from a step back, on its own
    white ground whatever the palette. */
 .wc-issuer-follow {
