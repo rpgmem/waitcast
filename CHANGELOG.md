@@ -5,21 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.4.0] (2026-12-09)
+
 ### Added
 
 - **The device page installs as an app** (#279). Chrome offers to install it as WaitCast, scoped to the device page alone; an installed app may play sound without a tap, so a panel on a PC keeps its voice after a reload. Devices documentation gives the steps.
 - **A device loads a newer version by itself** (#278). Every device answer names the page's revision; a panel reloads when nothing is on screen or waiting, after a stage change or while closed, and only where its sound starts without a tap; an issuer at its first screen. Once per version in four hours.
-- **Music and videos with sound play at an even loudness** (#284). A panel measures each file once when it enters its cache, with silence left out, and keeps one gain with it, never above full scale at the peak; the content volume applies on top. A file it cannot decode plays unchanged.
+- **Music, videos with sound and the chime play at an even loudness** (#284, #318, #324). A panel measures each file once as it caches it, per ITU-R BS.1770 at −18 LUFS under a −1 dBTP ceiling, and plays it through a gentle compressor brought back to that target; a file it cannot decode plays unchanged.
 - **A panel shows its diagnostics on demand** (#292). Show diagnostics, on a panel's row or its Configure screen, puts a card in a corner for 1–10 minutes: clock, connection, storage, media and sound, never a name or the key. It steps aside for calls, messages and emergencies, and sends a health report when it opens.
 - **An emergency notice can reach chosen panels** (#286). Beside a location and every location, a notice may go to single panels, of any location, and reaches those panels only; it is one notice with one id, ended everywhere at once. The screen that sends it comes with the Alerts section.
 - **A panel's configuration applies to other panels** (#287). Configure ends with Apply to other panels: the saved configuration reaches the ticked panels through the same checks as a save, queues only within the same location, and the screen names the panels updated and any left as they were.
 - **The Overview opens with Getting started while a step is left** (#288). The setup steps the documentation lists, read from the site on each view and each refresh, each linking to its screen for whoever may open it; the card leaves once every step is done, and Needs a look no longer counts them.
-- **An issuer can take bookings for a future day** (#305). A booking source may add four calls (terms, days, slots, book); Devices sets each issuer to tickets, bookings or both, and new issuer routes list calendars, days and times and book one, at most a set number an hour. The CPF or RF goes to the source and is never kept.
-- **The issuer books a future day on screen** (#306). Book walks the calendar, day, time, name, e-mail, a CPF or RF typed on a keypad and shown as dots, and the terms, then shows a receipt QR for 45 s. Devices offers the booking modes only while a source books; nothing new is created.
+- **An issuer can book a future day** (#305, #306). A booking source may add four calls (terms, days, slots, book); Devices sets each issuer to tickets, bookings or both, and the issuer walks calendar, day, time, name, e-mail, CPF or RF and terms, then shows a receipt QR. The CPF or RF goes to the source and is never kept.
 - **A panel starts behind a loading screen** (#307). WaitCast's mark, or the site's logo by a setting, covers the layout for at least 2.5 s and until the first board; it says Connecting from 5 s, and at 20 s, or at once without a network, shows today's last board and retries at 10–160 s.
 - **Each sound of the Sound card has a Test button** (#321). It plays the red tone, the voice, the chime or ten seconds from the middle of a music track at the level the row shows, on this computer or, for a manager of devices, on a chosen panel at its next request.
-- **External services manage content and panels with an Application Password** (#326). Two roles, WaitCast - Integration and Integration - Emergencies, hold only what the stable routes of docs/api.md need; a panel's configuration and the locations can now be read, and a test holds the contract.
-- **External services send messages and emergency notices** (#326). `waitcast/v1/messages` and `waitcast/v1/emergencies` list, send and end them through the same rules as Alerts, each under its own capability; an upload through `wp/v2/media` may ask to be panels-only from the start.
+- **External services manage content, panels and alerts with an Application Password** (#326). Two roles, WaitCast - Integration and Integration - Emergencies, hold only what the stable routes of `docs/api.md` need, messages and emergency notices included; an upload may be panels-only from the start.
 
 ### Changed
 
@@ -27,15 +27,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The panel's burn-in step rides the change of content** (#276). The layout steps when another item reaches the stage, at least 15 s after the last step, and otherwise every 30 s, never during a call; the move hides in the change and comes more often. The count survives a reload.
 - **A site error is no longer a connection warning** (#281). A panel lights its connection glyph only for a poll with no answer; a 5xx or maintenance answer is counted apart, and Devices warns of it as an error of the site, not of the device. Both still lead to the offline screen.
 - **A panel video may last up to four minutes** (#285). The length limit rises from 60 to 240 seconds; the 50 MB size limit stays, so it remains what usually bounds a video.
-- **The panels' volumes are set on one Sound card** (#283). Settings → Panels: emergency tones always at 100%, the call (chime and voice) at 50–90%, and the content (music and videos with sound) at 30–70%, never above the call minus 20 points, with a test call. Videos with sound no longer play at full volume.
+- **The panels' volumes are set on one Sound card, with the voice as reference** (#283, #301, #320). Emergency tones and the call's voice always play at 100%, the chime at 50–100% and the content at 30–80%, 20 points below the chime; the level rides the audio route, so iOS keeps music under the calls.
 - **Messages and emergency notices are one Alerts section** (#286). What is on the air comes first, with End now and a count in the menu; one form picks the kind, where (every location, a location or single panels), the level, a preset duration, shows a preview and asks before an emergency goes. The old addresses open it.
 - **The encryption key sits in Settings → General, under Privacy** (#289). The card, its status and the key made in the browser are unchanged and still show only to an administrator; the Encryption key section leaves the menu, and its old address opens General at the card.
-- **The content volume rides the audio route** (#301). A cached file played through Web Audio carries the content volume and the crossfade on its GainNode, so a device that ignores an element's volume (iOS) keeps music under the calls and crossfades; without the route, nothing changes.
 - **Posts items in separate time windows may play the same post** (#303). Two items on one panel skip each other's posts only when their windows overlap, so a morning and an afternoon item both show the newest posts; an item without a window still overlaps every other.
 - **Every colour the stylesheets paint is a token, and its contrast is measured** (#312). The admin, the panel and the media modal read their colours from `--wc-*` properties, including the emergency levels; a unit test refuses a literal, an undeclared token and a text pair below 4.5:1 in each theme.
-- **A chime file is normalised like the content** (#318). A panel measures the chime file once and plays it through a gain node at the content's loudness times the call volume, which also sets its level on iOS; the measurement moved to `assets/js/loudness.js`, shared by both.
-- **The voice is the panels' sound reference** (#320). A call's phrase always plays at 100%, since speech synthesis can only be lowered, and the device is set by it; the Sound card's call volume becomes the chime volume (50–100%, default 90%), and the content goes up to 80%, default 70%, still 20 points below.
-- **Music and videos are evened out in LUFS, under a true-peak ceiling, and gently compressed** (#324). The panel measures each file per ITU-R BS.1770 (K-weighted, -18 LUFS) with its true peak at -1 dBTP, then plays it through a compressor whose own makeup gain is measured once and taken back to the target; cached files are measured again.
 
 ### Fixed
 
