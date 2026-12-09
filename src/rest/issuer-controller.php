@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Rest;
 
+use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Devices;
 use WaitCast\Queue\TicketService;
@@ -18,7 +19,8 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * The two routes a paired issuer calls: what it may issue, and issue one.
+ * The routes a paired issuer calls: what it may issue, issue one, read a
+ * booking's code and, where its mode books (#305), book a later day.
  *
  * Both carry the device's token, checked in the callback like every device
  * route ({@see DevicesController::device()}), and answer only a device of
@@ -118,6 +120,90 @@ final class IssuerController {
 				),
 			)
 		);
+
+		$calendar = array(
+			'type'      => 'string',
+			'minLength' => 3,
+			'maxLength' => 62,
+			'required'  => true,
+		);
+		$day      = array(
+			'type'     => 'string',
+			'pattern'  => '^\\d{4}-\\d{2}-\\d{2}$',
+			'required' => true,
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/book',
+			array(
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( self::class, 'calendars' ),
+					// The device's token is checked in the callback.
+					'permission_callback' => '__return_true',
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( self::class, 'book' ),
+					// The device's token is checked in the callback.
+					'permission_callback' => '__return_true',
+					'args'                => array(
+						'calendar' => $calendar,
+						'day'      => $day,
+						'slot'     => array(
+							'type'      => 'string',
+							'minLength' => 1,
+							'maxLength' => 40,
+							'required'  => true,
+						),
+						'name'     => array(
+							'type'      => 'string',
+							'maxLength' => 200,
+							'required'  => true,
+						),
+						'email'    => array(
+							'type'      => 'string',
+							'maxLength' => 200,
+							'required'  => true,
+						),
+						'document' => array(
+							'type'      => 'string',
+							'maxLength' => 20,
+							'required'  => true,
+						),
+						'consent'  => array(
+							'type'     => 'boolean',
+							'required' => true,
+						),
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/book/days',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'days' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array( 'calendar' => $calendar ),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/book/slots',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => array( self::class, 'slots' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'calendar' => $calendar,
+					'day'      => $day,
+				),
+			)
+		);
 	}
 
 	/**
@@ -187,6 +273,84 @@ final class IssuerController {
 			return $ticket;
 		}
 		return DevicesController::withNext( self::private( $ticket, 201 ), $auth['next'] );
+	}
+
+	/**
+	 * The calendars this issuer books, with their terms (#305).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function calendars( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		return self::answer( Booking::calendars( $auth['device'] ), $auth['next'] );
+	}
+
+	/**
+	 * A calendar's days with free places, from tomorrow.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function days( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		return self::answer( Booking::days( $auth['device'], (string) $request['calendar'], time() ), $auth['next'] );
+	}
+
+	/**
+	 * A day's free slots.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function slots( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		return self::answer( Booking::slots( $auth['device'], (string) $request['calendar'], (string) $request['day'], time() ), $auth['next'] );
+	}
+
+	/**
+	 * Book a slot. A POST, so the person's details stay out of the address
+	 * and every log that keeps one; the answer never repeats them.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function book( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$input = array();
+		foreach ( array( 'calendar', 'day', 'slot', 'name', 'email', 'document', 'consent' ) as $key ) {
+			$input[ $key ] = $request[ $key ];
+		}
+		$booked = Booking::book( $auth['device'], $input, time() );
+		if ( $booked instanceof WP_Error ) {
+			return $booked;
+		}
+		return DevicesController::withNext( self::private( $booked, 201 ), $auth['next'] );
+	}
+
+	/**
+	 * A booking answer with the device's next token, or the refusal.
+	 *
+	 * @param mixed       $data What the issuer's booking answered.
+	 * @param string|null $next The next token offered.
+	 */
+	private static function answer( mixed $data, ?string $next ): WP_REST_Response|WP_Error {
+		if ( $data instanceof WP_Error ) {
+			return $data;
+		}
+		return DevicesController::withNext( self::private( $data ), $next );
 	}
 
 	/**
