@@ -2918,12 +2918,13 @@
 		if ( ! device || 'panel' !== device.kind || ! player() ) {
 			return;
 		}
+		// The status first, so the first pick on the stage knows it (#313).
+		content.status( standing );
+		content.quiet( messaging || alarming );
+		content.figures( numbers );
 		if ( stage ) {
 			content.attach( stage );
 		}
-		content.quiet( messaging || alarming );
-		content.figures( numbers );
-		content.status( standing );
 		content.start();
 	}
 	var doc = root.document;

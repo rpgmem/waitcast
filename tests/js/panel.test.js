@@ -286,6 +286,19 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
 	} );
 
+	it( 'says where the location stands before it hands over the stage (#313)', async () => {
+		const said = [];
+		const status = () => said.push( 'status' );
+		const stage = () => said.push( 'stage' );
+		document.addEventListener( 'waitcast:status', status );
+		document.addEventListener( 'waitcast:stage', stage );
+		device.answers.push( ok( board( { phase: 'closed' } ) ) );
+		await panel.start();
+		document.removeEventListener( 'waitcast:status', status );
+		document.removeEventListener( 'waitcast:stage', stage );
+		expect( said ).toEqual( [ 'status', 'stage' ] );
+	} );
+
 	it( 'hands each board\'s figures to the content player (#186)', async () => {
 		const seen = [];
 		const hear = ( event ) => seen.push( event.detail );
