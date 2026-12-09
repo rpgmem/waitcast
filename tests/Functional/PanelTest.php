@@ -413,7 +413,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( array( 'issuing' => false, 'opens' => '', 'phase' => 'closed' ), Board::hours( $this->location, $monday + 12 * HOUR_IN_SECONDS + 7 * DAY_IN_SECONDS ), 'No opening in the look-ahead leaves it empty.' );
 	}
 
-	public function test_the_phase_marks_the_hour_before_and_the_hour_after(): void {
+	public function test_the_phase_marks_the_hour_before_and_the_hour_after_closing(): void {
 		$at = static fn( string $when ): int => ( new \DateTimeImmutable( $when, wp_timezone() ) )->getTimestamp();
 		// Monday 08:00 to a last issue at 16:00; Tuesday from 09:00.
 		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:00' ) );
@@ -423,9 +423,15 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-07 07:00:00' ) ), 'An hour before the opening is before.' );
 		self::assertSame( OpeningHours::PHASE_OPEN, OpeningHours::phase( $this->location, $at( '2026-12-07 08:00:00' ) ) );
 		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 16:00:00' ) ), 'After starts at the last issue, as the closed call card does.' );
-		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 16:59:59' ) ) );
-		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-07 17:00:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 17:00:00' ) ), 'The location still serves until it closes.' );
+		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-07 17:59:59' ) ), 'After lasts an hour past the closing, not the last issue (#338).' );
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-07 18:00:00' ) ) );
 		self::assertSame( OpeningHours::PHASE_BEFORE, OpeningHours::phase( $this->location, $at( '2026-12-08 08:30:00' ) ) );
+
+		// The reported case: last issue 16:30, closing 17:00 (#338).
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 5, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:30' ) );
+		self::assertSame( OpeningHours::PHASE_AFTER, OpeningHours::phase( $this->location, $at( '2026-12-11 17:30:00' ) ) );
+		self::assertSame( OpeningHours::PHASE_CLOSED, OpeningHours::phase( $this->location, $at( '2026-12-11 18:00:00' ) ) );
 
 		// Windows that meet: before wins.
 		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 3, 'opens' => '08:00', 'closes' => '23:00', 'last_issue' => '22:30' ) );

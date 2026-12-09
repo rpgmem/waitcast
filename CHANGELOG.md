@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An issuer's mode moved to its Configure screen** (#332), beside its other settings, instead of a select on the device's row.
 - **Queues, services and desks move with ↑ and ↓, as Content does** (#340). A move saves at once and leaves what was typed on the tab alone; the Order number fields are gone, so Save no longer changes the order. Services move within their queue.
 
+### Fixed
+
+- **"After closing" lasts until an hour after the location closes** (#338). It ended an hour after the last issue, so with a 16:30 last issue and a 17:00 close, a panel's after-closing content and its lit screen gave way to the dark clock at 17:30 instead of 18:00.
+
 ## [1.4.0] (2026-12-09) — `e29210a`
 
 ### Added
