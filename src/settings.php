@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -63,6 +63,13 @@ final class Settings {
 	public const ISSUE_RATE_DEFAULT = 6;
 
 	/**
+	 * Bounds and default of the bookings one issuer may make per hour (#305).
+	 */
+	public const BOOK_RATE_MIN     = 1;
+	public const BOOK_RATE_MAX     = 60;
+	public const BOOK_RATE_DEFAULT = 10;
+
+	/**
 	 * Bounds and default of the days a device may go unseen before the daily
 	 * job revokes it (#78).
 	 */
@@ -95,6 +102,25 @@ final class Settings {
 	public const WEATHER_MINUTES_DEFAULT = 30;
 
 	/**
+	 * The volume of a call's chime, in percent (#283). The voice is the
+	 * reference (#320): speech synthesis can only be lowered, so it always
+	 * plays at full scale and the device is set by it; the chime follows.
+	 * The stored key stays `call_volume`, which once held both.
+	 */
+	public const CHIME_VOLUME_MIN     = 50;
+	public const CHIME_VOLUME_MAX     = 100;
+	public const CHIME_VOLUME_DEFAULT = 90;
+
+	/**
+	 * The volume of the content, the music and the videos with sound, in
+	 * percent; never above the chime's minus CONTENT_GAP points (#283).
+	 */
+	public const CONTENT_VOLUME_MIN     = 30;
+	public const CONTENT_VOLUME_MAX     = 80;
+	public const CONTENT_VOLUME_DEFAULT = 70;
+	public const CONTENT_GAP            = 20;
+
+	/**
 	 * The default value of each setting.
 	 *
 	 * @return Values
@@ -103,6 +129,7 @@ final class Settings {
 		return array(
 			'seen_interval'   => self::SEEN_INTERVAL_MIN,
 			'issue_rate'      => self::ISSUE_RATE_DEFAULT,
+			'book_rate'       => self::BOOK_RATE_DEFAULT,
 			'revoke_idle'     => self::REVOKE_IDLE_DEFAULT,
 			'panel_names'     => false,
 			'call_desk'       => '',
@@ -116,6 +143,9 @@ final class Settings {
 			'wait_target'     => self::WAIT_TARGET_DEFAULT,
 			'survey'          => false,
 			'weather_minutes' => self::WEATHER_MINUTES_DEFAULT,
+			'call_volume'     => self::CHIME_VOLUME_DEFAULT,
+			'content_volume'  => self::CONTENT_VOLUME_DEFAULT,
+			'loading_logo'    => false,
 		);
 	}
 
@@ -177,9 +207,11 @@ final class Settings {
 	 */
 	public static function sanitize( array $values ): array {
 		$defaults = self::defaults();
+		$chime    = self::clamp( $values['call_volume'] ?? null, self::CHIME_VOLUME_MIN, self::CHIME_VOLUME_MAX, $defaults['call_volume'] );
 		return array(
 			'seen_interval'   => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
 			'issue_rate'      => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
+			'book_rate'       => self::clamp( $values['book_rate'] ?? null, self::BOOK_RATE_MIN, self::BOOK_RATE_MAX, $defaults['book_rate'] ),
 			'revoke_idle'     => self::clamp( $values['revoke_idle'] ?? null, self::REVOKE_IDLE_MIN, self::REVOKE_IDLE_MAX, $defaults['revoke_idle'] ),
 			'panel_names'     => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
 			'call_desk'       => Voice::phrase( $values['call_desk'] ?? '' ),
@@ -193,6 +225,9 @@ final class Settings {
 			'wait_target'     => self::clamp( $values['wait_target'] ?? null, self::WAIT_TARGET_MIN, self::WAIT_TARGET_MAX, $defaults['wait_target'] ),
 			'survey'          => isset( $values['survey'] ) ? in_array( $values['survey'], array( true, 1, '1', 'on' ), true ) : $defaults['survey'],
 			'weather_minutes' => self::clamp( $values['weather_minutes'] ?? null, self::WEATHER_MINUTES_MIN, self::WEATHER_MINUTES_MAX, $defaults['weather_minutes'] ),
+			'call_volume'     => $chime,
+			'content_volume'  => min( self::contentCap( $chime ), self::clamp( $values['content_volume'] ?? null, self::CONTENT_VOLUME_MIN, self::CONTENT_VOLUME_MAX, $defaults['content_volume'] ) ),
+			'loading_logo'    => isset( $values['loading_logo'] ) ? in_array( $values['loading_logo'], array( true, 1, '1', 'on' ), true ) : $defaults['loading_logo'],
 		);
 	}
 
@@ -315,6 +350,13 @@ final class Settings {
 	}
 
 	/**
+	 * Bookings one issuer may make per hour (#305).
+	 */
+	public static function bookRate(): int {
+		return self::all()['book_rate'];
+	}
+
+	/**
 	 * Days a device may go unseen before the daily job revokes it.
 	 */
 	public static function revokeIdle(): int {
@@ -353,6 +395,33 @@ final class Settings {
 	}
 
 	/**
+	 * The highest content volume a chime volume allows: CONTENT_GAP points
+	 * below it, within the content's range. The ranges meet the rule at both
+	 * ends (a chime at 50 allows 30, at 100 allows 80).
+	 *
+	 * @param int $chime The chime volume, in percent.
+	 */
+	public static function contentCap( int $chime ): int {
+		return max( self::CONTENT_VOLUME_MIN, min( self::CONTENT_VOLUME_MAX, $chime - self::CONTENT_GAP ) );
+	}
+
+	/**
+	 * The volume of a call's chime, in percent; the voice plays at full
+	 * scale (#320).
+	 */
+	public static function chimeVolume(): int {
+		return self::all()['call_volume'];
+	}
+
+	/**
+	 * The volume of the content (the music and the videos with sound), in
+	 * percent.
+	 */
+	public static function contentVolume(): int {
+		return self::all()['content_volume'];
+	}
+
+	/**
 	 * The chime's address on this site, or empty for the drawn chime.
 	 */
 	public static function chime(): string {
@@ -376,6 +445,14 @@ final class Settings {
 	public static function logo(): int {
 		$all = self::all();
 		return self::LOGO_CUSTOM === $all['logo_source'] ? $all['logo'] : 0;
+	}
+
+	/**
+	 * Whether a panel's loading screen shows the logo panels show (#307),
+	 * instead of WaitCast's own mark, the default.
+	 */
+	public static function loadingLogo(): bool {
+		return self::all()['loading_logo'];
 	}
 
 	/**

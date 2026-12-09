@@ -61,12 +61,13 @@ final class Schedule {
 		foreach ( $items as $item ) {
 			if ( ContentItems::KIND_POST === $item['kind'] ) {
 				// A posts item plays as one card per post (#100), and a post
-				// another item of this panel plays is left to that item (#261).
+				// another item of this panel plays in an overlapping time
+				// window is left to that item (#261, #303).
 				$fixed = null !== $item['post_id'];
-				foreach ( Posts::entries( $item, self::window( $item ), $fixed ? array() : $claimed ) as $entry ) {
+				foreach ( Posts::entries( $item, self::window( $item ), $fixed ? array() : self::taken( $claimed, $item ) ) as $entry ) {
 					$bytes    += $entry['bytes'];
 					$visual[]  = $entry;
-					$claimed[] = (int) ( $entry['post'] ?? 0 );
+					$claimed[] = self::claim( (int) ( $entry['post'] ?? 0 ), $item );
 				}
 				continue;
 			}
@@ -102,7 +103,7 @@ final class Schedule {
 	 *
 	 * @param list<array<string, mixed>> $items The panel's items for the day.
 	 * @phpstan-param list<Item> $items
-	 * @return list<int>
+	 * @return list<array{post: int, from: string, to: string}>
 	 */
 	private static function fixedPosts( array $items ): array {
 		$fixed = array();
@@ -111,10 +112,50 @@ final class Schedule {
 				continue;
 			}
 			foreach ( Posts::posts( $item ) as $post ) {
-				$fixed[] = (int) $post->ID;
+				$fixed[] = self::claim( (int) $post->ID, $item );
 			}
 		}
 		return $fixed;
+	}
+
+	/**
+	 * A post claimed by an item, with the part of the day the item plays:
+	 * its time window, or the whole day without one. A window runs from
+	 * `time_from` up to, not including, `time_to`, and never crosses
+	 * midnight, so `HH:MM:SS` strings compare in order.
+	 *
+	 * @param int                  $post The post's id.
+	 * @param array<string, mixed> $item The item that plays it.
+	 * @phpstan-param Item $item
+	 * @return array{post: int, from: string, to: string}
+	 */
+	private static function claim( int $post, array $item ): array {
+		return array(
+			'post' => $post,
+			'from' => $item['time_from'] ?? '00:00:00',
+			'to'   => $item['time_to'] ?? '24:00:00',
+		);
+	}
+
+	/**
+	 * The claimed posts an item must leave alone (#303): those claimed for
+	 * a part of the day that overlaps its own. Items in separate windows
+	 * play to different people, so a post may play in both.
+	 *
+	 * @param list<array{post: int, from: string, to: string}> $claimed The claims so far.
+	 * @param array<string, mixed>                             $item    The item about to read.
+	 * @phpstan-param Item $item
+	 * @return list<int>
+	 */
+	private static function taken( array $claimed, array $item ): array {
+		$own   = self::claim( 0, $item );
+		$taken = array();
+		foreach ( $claimed as $claim ) {
+			if ( $claim['from'] < $own['to'] && $own['from'] < $claim['to'] ) {
+				$taken[] = $claim['post'];
+			}
+		}
+		return array_values( array_unique( $taken ) );
 	}
 
 	/**

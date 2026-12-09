@@ -35,6 +35,10 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_settings' );
 	delete_option( 'waitcast_panel_messages' );
 	delete_option( 'waitcast_panel_emergency' );
+	// The alerts sent last, offered again on the Alerts screen (#286).
+	delete_option( 'waitcast_alert_recent' );
+	delete_option( 'waitcast_panel_diagnostics' );
+	delete_option( 'waitcast_panel_sound_tests' );
 	delete_option( 'waitcast_holidays' );
 	// What a panel shows of a page that refuses its frame, and the pictures
 	// copied for it under uploads (#52).
@@ -59,6 +63,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// capability onto WordPress's own roles (Roles::grant() is a filter).
 	remove_role( 'waitcast_operator' );
 	remove_role( 'waitcast_manager' );
+	remove_role( 'waitcast_integration' );
+	remove_role( 'waitcast_integration_emergency' );
 	delete_option( 'waitcast_roles_revision' );
 	// The pairing lockouts, one transient per address that sent a wrong code.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a hash cannot be listed any other way; they expire on their own where an object cache holds them.
@@ -66,6 +72,9 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// Each issuer's count of the current minute, one transient per device.
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within a minute where an object cache holds them.
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_issue_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_issue_' ) . '%' ) );
+	// Each issuer's count of booking attempts in the current hour (#305).
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within an hour where an object cache holds them.
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_book_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_book_' ) . '%' ) );
 	wp_clear_scheduled_hook( 'waitcast_daily' );
 	wp_clear_scheduled_hook( 'waitcast_device_alert' );
 	delete_option( 'waitcast_device_alerts' );

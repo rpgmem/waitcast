@@ -453,6 +453,24 @@ describe( 'the issuer', () => {
 		expect( screen() ).toBe( 'service' );
 	} );
 
+	it( 'loads a newer page only at the first step or while closed (#278)', async () => {
+		const { device, issuer } = await started();
+		device.outdated = vi.fn( () => true );
+		device.update = vi.fn( () => true );
+		click( '[data-wc-type="general"]' );
+		await issuer.refresh();
+		expect( device.update ).not.toHaveBeenCalled();
+
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenCalledTimes( 1 );
+
+		device.outdated.mockReturnValue( false );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'lists no service when none takes tickets', async () => {
 		await started( [ () => ( { status: 200, data: { ...OPEN, services: [] } } ) ] );
 		click( '[data-wc-type="general"]' );
@@ -703,5 +721,334 @@ describe( 'a booking at the issuer (#60)', () => {
 		window.SitePwa = { api: 1, supports: () => false, scan: vi.fn() };
 		await atBooking();
 		expect( el( 'camera' ).hidden ).toBe( true );
+	} );
+} );
+
+describe( 'booking a later day at the issuer (#306)', () => {
+	const { isEmail, isDocument, mask, bookSteps, EMAIL_ROWS, IDLE_RECEIPT } = issuerApi;
+	const BOOK_STRINGS = Object.assign( {}, STRINGS, {
+		bookNone: 'No booking here.',
+		freeOne: '1 free',
+		freeMany: '%d free',
+		timeRange: '%1$s–%2$s',
+		loading: 'Loading…',
+		loadFailed: 'Could not load.',
+		noDays: 'No day free.',
+		noSlots: 'No time free.',
+		emailInvalid: 'Bad e-mail.',
+		documentInvalid: 'Bad document.',
+		consentNeeded: 'Tick the box.',
+		booking: 'Booking…',
+		bookRate: 'Too many.',
+		bookFailed: 'Could not book.',
+		booked: 'Confirmed',
+		bookedPending: 'Awaiting approval',
+		bookedWaitlist: 'Waiting list',
+		receiptSent: 'Sent by e-mail.',
+		receiptPending: 'Answer by e-mail.',
+		receiptWaitlist: 'Told by e-mail.',
+	} );
+	const BOOK_CONFIG = Object.assign( {}, CONFIG, { strings: BOOK_STRINGS } );
+	const SCREENS = `
+	<div data-wc-screen="calendar" hidden><div data-wc-issuer="calendars"></div></div>
+	<div data-wc-screen="day" hidden><p data-wc-issuer="day-error"></p><div data-wc-issuer="days"></div></div>
+	<div data-wc-screen="slot" hidden><p data-wc-issuer="slot-day"></p><p data-wc-issuer="slot-error"></p><div data-wc-issuer="slots"></div></div>
+	<div data-wc-screen="email" hidden>
+		<form data-wc-issuer="email-form"><input data-wc-issuer="email" readonly><p data-wc-issuer="email-error"></p>
+		<div data-wc-issuer="email-keys"></div>
+		<button type="button" data-wc-key="@">@</button><button type="button" data-wc-key=".com">.com</button></form>
+	</div>
+	<div data-wc-screen="document" hidden>
+		<form data-wc-issuer="document-form"><output data-wc-issuer="document"></output><p data-wc-issuer="document-error"></p>
+		<div class="wc-keypad">${ '0123456789'.split( '' ).map( ( d ) => `<button type="button" data-wc-key="${ d }" data-keypad>${ d }</button>` ).join( '' ) }</div></form>
+	</div>
+	<div data-wc-screen="consent" hidden>
+		<p data-wc-issuer="summary"></p><p data-wc-issuer="approval" hidden></p>
+		<label><input type="checkbox" data-wc-issuer="consent"><span data-wc-issuer="consent-text"></span></label>
+		<p data-wc-issuer="consent-error"></p><button type="button" data-wc-issuer="book">Book</button>
+	</div>
+	<div data-wc-screen="receipt" hidden>
+		<span data-wc-issuer="receipt-head"></span><span data-wc-issuer="receipt-calendar"></span><span data-wc-issuer="receipt-day"></span>
+		<span data-wc-issuer="receipt-time"></span><span data-wc-issuer="receipt-note"></span>
+		<figure data-wc-issuer="receipt-qr" hidden><div data-wc-issuer="receipt-code"></div></figure>
+		<span data-wc-issuer="receipt-countdown"></span><button type="button" data-wc-issuer="receipt-done">Done</button>
+	</div>`;
+	const BOOK_MARKUP = MARKUP
+		.replace( '<div data-wc-screen="type">', '<div data-wc-screen="type"><h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><div data-wc-issuer="types">' )
+		.replace( '<div data-wc-issuer="booking-card"', '</div><div data-wc-issuer="book-card" hidden><button type="button" data-wc-issuer="book-start">Book</button></div><div data-wc-issuer="booking-card"' )
+		.replace( '<button type="submit" data-wc-issuer="issue">Issue</button>', '<button type="submit" data-wc-issuer="issue"><span data-wc-issuer="issue-label">Issue</span><span data-wc-issuer="next-label" hidden>Next</span></button><p data-wc-issuer="name-privacy"></p>' )
+		.replace( '<div data-wc-screen="closed"', SCREENS + '<div data-wc-screen="closed"' );
+	const CALENDAR = { calendar: 'ffc:7', name: 'Visits', consent: 'I agree.', approval: false };
+	const SLOT = { id: '09:00', start: '09:00', end: '09:30', free: 2, label: '' };
+
+	function answer( status, data ) {
+		return () => ( { status, data } );
+	}
+
+	async function booking( mode, calendars, answers ) {
+		const device = fakeDevice( [ answer( 200, { ...OPEN, mode } ), answer( 200, calendars ), ...( answers || [] ) ] );
+		const issuer = createIssuer( { window, config: BOOK_CONFIG, device, keyboard } );
+		await issuer.start();
+		return { device, issuer };
+	}
+
+	function keypad( digits ) {
+		digits.split( '' ).forEach( ( d ) => click( `[data-keypad][data-wc-key="${ d }"]` ) );
+	}
+
+	function emailKey( key ) {
+		click( '@' === key ? '[data-wc-key="@"]' : `[data-wc-issuer="email-keys"] [data-wc-key="${ key }"]` );
+	}
+
+	function submit( key ) {
+		el( key ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+	}
+
+	async function toConsent( issuer, answers ) {
+		click( '[data-wc-issuer="book-start"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		click( '[data-wc-day="2026-12-10"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
+		click( '[data-wc-slot="0"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'souza' );
+		submit( 'name-form' );
+		Array.from( 'ana@x' ).forEach( emailKey );
+		click( '[data-wc-key=".com"]' );
+		submit( 'email-form' );
+		keypad( '51817842080' );
+		submit( 'document-form' );
+		return answers;
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		document.body.innerHTML = BOOK_MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+		delete window.WaitCast;
+	} );
+
+	it( 'checks an e-mail and a CPF or RF as the site does, and never shows the digits', () => {
+		expect( isEmail( 'ana@example.org' ) ).toBe( true );
+		expect( isEmail( 'ana@example' ) ).toBe( false );
+		expect( isEmail( 'ana example.org' ) ).toBe( false );
+		expect( isDocument( '5181784' ) ).toBe( true );
+		expect( isDocument( '51817842080' ) ).toBe( true );
+		expect( isDocument( '518178420' ) ).toBe( false );
+		expect( mask( '518' ) ).toBe( '•••' );
+		expect( bookSteps( 1 ) ).toEqual( [ 'day', 'slot', 'name', 'email', 'document', 'consent' ] );
+		expect( bookSteps( 2 )[ 0 ] ).toBe( 'calendar' );
+		expect( EMAIL_ROWS.join( '' ) ).toContain( '.' );
+	} );
+
+	it( 'offers no booking in the tickets mode and asks nothing for it', async () => {
+		const device = fakeDevice( [] );
+		const issuer = createIssuer( { window, config: BOOK_CONFIG, device, keyboard } );
+		await issuer.start();
+		expect( device.calls.map( ( c ) => c.path ) ).toEqual( [ 'issuer' ] );
+		expect( el( 'book-card' ).hidden ).toBe( true );
+		expect( el( 'types' ).hidden ).toBe( false );
+	} );
+
+	it( 'shows only the booking in the bookings mode, and closes without a calendar', async () => {
+		await booking( 'bookings', [ CALENDAR ] );
+		expect( el( 'types' ).hidden ).toBe( true );
+		expect( el( 'type-title' ).hidden ).toBe( true );
+		expect( el( 'book-title' ).hidden ).toBe( false );
+		expect( el( 'book-card' ).hidden ).toBe( false );
+		expect( screen() ).toBe( 'type' );
+
+		document.body.innerHTML = BOOK_MARKUP;
+		await booking( 'bookings', [] );
+		expect( screen() ).toBe( 'closed' );
+		expect( el( 'closed-text' ).textContent ).toBe( 'No booking here.' );
+	} );
+
+	it( 'walks a booking to its receipt and forgets what was typed', async () => {
+		window.WaitCast = { qr: () => document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' ) };
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [
+			answer( 200, [ { day: '2026-12-10', free: 3 } ] ),
+			answer( 200, [ SLOT ] ),
+			answer( 201, { status: 'confirmed', code: 'https://example.org/r/abc', day: '2026-12-10', start: '09:00', end: '09:30', label: '', calendar: 'Visits' } ),
+		] );
+		click( '[data-wc-issuer="book-start"]' );
+		expect( screen() ).toBe( 'day' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 6' );
+		expect( el( 'chip' ).textContent ).toBe( 'Visits' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
+		expect( device.calls[ 2 ].path ).toBe( 'issuer/book/days?calendar=ffc%3A7' );
+		expect( document.querySelector( '[data-wc-day]' ).textContent ).toContain( '3 free' );
+
+		click( '[data-wc-day="2026-12-10"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
+		expect( device.calls[ 3 ].path ).toBe( 'issuer/book/slots?calendar=ffc%3A7&day=2026-12-10' );
+		expect( document.querySelector( '[data-wc-slot]' ).textContent ).toContain( '09:00–09:30' );
+
+		click( '[data-wc-slot="0"]' );
+		expect( screen() ).toBe( 'name' );
+		expect( el( 'next-label' ).hidden ).toBe( false );
+		expect( el( 'issue-label' ).hidden ).toBe( true );
+		expect( el( 'name-privacy' ).hidden ).toBe( true );
+		typeWord( 'ana' );
+		submit( 'name-form' );
+		expect( el( 'name-error' ).textContent ).toBe( 'Full name, please.' );
+		press( 'space' );
+		typeWord( 'souza' );
+		submit( 'name-form' );
+		expect( screen() ).toBe( 'email' );
+
+		Array.from( 'ana@x' ).forEach( emailKey );
+		emailKey( '@' );
+		submit( 'email-form' );
+		expect( el( 'email-error' ).textContent ).toBe( 'Bad e-mail.' );
+		click( '[data-wc-key=".com"]' );
+		expect( el( 'email' ).value ).toBe( 'ana@x.com' );
+		submit( 'email-form' );
+		expect( screen() ).toBe( 'document' );
+
+		keypad( '518178420' );
+		submit( 'document-form' );
+		expect( el( 'document-error' ).textContent ).toBe( 'Bad document.' );
+		keypad( '80' );
+		expect( el( 'document' ).textContent ).toBe( '•••••••••••' );
+		expect( document.body.innerHTML ).not.toContain( '51817842080' );
+		submit( 'document-form' );
+		expect( screen() ).toBe( 'consent' );
+		expect( el( 'consent-text' ).textContent ).toBe( 'I agree.' );
+		expect( el( 'approval' ).hidden ).toBe( true );
+
+		click( '[data-wc-issuer="book"]' );
+		expect( el( 'consent-error' ).textContent ).toBe( 'Tick the box.' );
+		el( 'consent' ).checked = true;
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'receipt' ) );
+		expect( device.calls[ 4 ] ).toEqual( {
+			path: 'issuer/book',
+			options: { method: 'POST', body: { calendar: 'ffc:7', day: '2026-12-10', slot: '09:00', name: 'Ana Souza', email: 'ana@x.com', document: '51817842080', consent: true } },
+		} );
+		expect( el( 'receipt-head' ).textContent ).toBe( 'Confirmed' );
+		expect( el( 'receipt-note' ).textContent ).toBe( 'Sent by e-mail.' );
+		expect( el( 'receipt-qr' ).hidden ).toBe( false );
+		expect( issuer.state() ).toMatchObject( { name: '', email: '', document: '', plan: null, flow: 'ticket' } );
+
+		vi.advanceTimersByTime( IDLE_RECEIPT * 1000 );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'receipt-qr' ).hidden ).toBe( true );
+	} );
+
+	it( 'lists the calendars when there are several, and steps back one at a time', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR, { ...CALENDAR, calendar: 'ffc:8', name: 'Meetings', approval: true } ], [
+			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
+		] );
+		click( '[data-wc-issuer="book-start"]' );
+		expect( screen() ).toBe( 'calendar' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 7' );
+		click( '[data-wc-calendar="1"]' );
+		expect( screen() ).toBe( 'day' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ).textContent ).toContain( '1 free' ) );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'calendar' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		expect( issuer.state().flow ).toBe( 'ticket' );
+	} );
+
+	it( 'says why a list is empty or failed', async () => {
+		await booking( 'both', [ CALENDAR ], [ answer( 200, [] ) ] );
+		click( '[data-wc-issuer="book-start"]' );
+		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( 'No day free.' ) );
+
+		document.body.innerHTML = BOOK_MARKUP;
+		await booking( 'both', [ CALENDAR ], [ answer( 503, { message: 'down' } ) ] );
+		click( '[data-wc-issuer="book-start"]' );
+		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( 'Could not load.' ) );
+
+		document.body.innerHTML = BOOK_MARKUP;
+		await booking( 'both', [ CALENDAR ], [ () => new Error( 'offline' ) ] );
+		click( '[data-wc-issuer="book-start"]' );
+		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( 'Could not load.' ) );
+	} );
+
+	it( 'routes each refusal to the step it concerns', async () => {
+		const days = answer( 200, [ { day: '2026-12-10', free: 3 } ] );
+		const slots = answer( 200, [ SLOT ] );
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ days, slots, answer( 400, { code: 'waitcast_book_invalid', message: 'Check the e-mail.', data: { field: 'email' } } ) ] );
+		await toConsent( issuer );
+		el( 'consent' ).checked = true;
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'email' ) );
+		expect( el( 'email-error' ).textContent ).toBe( 'Check the e-mail.' );
+		expect( issuer.state().document ).toBe( '51817842080' );
+
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'name' );
+	} );
+
+	it( 'reloads the times when the slot is gone, and says when it is too many or failed', async () => {
+		const { device, issuer } = await booking( 'both', [ CALENDAR ], [
+			answer( 200, [ { day: '2026-12-10', free: 3 } ] ),
+			answer( 200, [ SLOT ] ),
+			answer( 409, { code: 'waitcast_slot_gone', message: 'Taken.' } ),
+			answer( 200, [ SLOT ] ),
+		] );
+		await toConsent( issuer );
+		el( 'consent' ).checked = true;
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'slot' ) );
+		await vi.waitFor( () => expect( device.calls ).toHaveLength( 6 ) );
+		await vi.waitFor( () => expect( el( 'slot-error' ).textContent ).toBe( 'Taken.' ) );
+
+		click( '[data-wc-slot="0"]' );
+		expect( screen() ).toBe( 'name' );
+		expect( issuer.state().name ).toBe( 'Ana Souza' );
+
+		submit( 'name-form' );
+		submit( 'email-form' );
+		submit( 'document-form' );
+		el( 'consent' ).checked = true;
+		device.request.mockImplementationOnce( () => Promise.resolve( { ok: false, status: 429, data: { message: 'x' } } ) );
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( el( 'consent-error' ).textContent ).toBe( 'Too many.' ) );
+		device.request.mockImplementationOnce( () => Promise.resolve( { ok: false, status: 503, data: { message: 'raw' } } ) );
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( el( 'consent-error' ).textContent ).toBe( 'Could not book.' ) );
+		device.request.mockImplementationOnce( () => Promise.resolve( { ok: false, status: 400, data: { message: 'Closed that day.' } } ) );
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( el( 'consent-error' ).textContent ).toBe( 'Closed that day.' ) );
+		device.request.mockImplementationOnce( () => Promise.reject( new Error( 'offline' ) ) );
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( el( 'consent-error' ).textContent ).toBe( 'Could not book.' ) );
+	} );
+
+	it( 'says a pending or waiting-list booking as such', async () => {
+		const { issuer } = await booking( 'both', [ { ...CALENDAR, approval: true } ], [
+			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
+			answer( 200, [ { ...SLOT, label: 'Room 2', free: 1 } ] ),
+			answer( 201, { status: 'pending', code: 'tok', day: '2026-12-10', start: '09:00', end: '09:30', label: 'Room 2', calendar: 'Visits' } ),
+		] );
+		await toConsent( issuer );
+		expect( el( 'approval' ).hidden ).toBe( false );
+		el( 'consent' ).checked = true;
+		click( '[data-wc-issuer="book"]' );
+		await vi.waitFor( () => expect( screen() ).toBe( 'receipt' ) );
+		expect( el( 'receipt-head' ).textContent ).toBe( 'Awaiting approval' );
+		expect( el( 'receipt-time' ).textContent ).toBe( '09:00–09:30 · Room 2' );
+		expect( el( 'receipt-qr' ).hidden ).toBe( true );
+		click( '[data-wc-issuer="receipt-done"]' );
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'forgets the booking when the person walks away', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR ], [ answer( 200, [ { day: '2026-12-10', free: 1 } ] ), answer( 200, [ SLOT ] ) ] );
+		await toConsent( issuer );
+		expect( issuer.state().document ).toBe( '51817842080' );
+		vi.advanceTimersByTime( IDLE_STEPS * 1000 );
+		expect( screen() ).toBe( 'type' );
+		expect( issuer.state() ).toMatchObject( { name: '', email: '', document: '', plan: null } );
 	} );
 } );

@@ -1,7 +1,8 @@
 <?php
 /**
- * WaitCast → the settings' sections (Devices and issuing, Panels,
- * Encryption key).
+ * WaitCast → the settings' sections (General, Devices and issuing, Panels).
+ * General ends with Privacy and the Encryption key card (#289), outside the
+ * settings form: the card posts nothing, and only `manage_options` sees it.
  *
  * Printed by Admin\SettingsPage::render(), which hands it `$tab` (the open
  * tab), `$settings` (the stored settings) and `$status` (where the encryption
@@ -32,8 +33,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int} $settings
+ * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
+ * @var list<array{location: string, panels: array<int, string>}> $panels
  */
 $waitcast_state = SettingsPage::keyState( $status );
 $waitcast_name  = Settings::OPTION;
@@ -146,6 +148,14 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 					</div>
 					<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. Panels and issuers read it when they load their page.', 'waitcast' ); ?></p>
 				</div>
+				<div class="wc-admin-field">
+					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[loading_logo]" value="0">
+					<label for="waitcast-loading-logo">
+						<input id="waitcast-loading-logo" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[loading_logo]" value="1" <?php checked( $settings['loading_logo'] ); ?>>
+						<?php esc_html_e( 'Show this logo on a panel\'s loading screen', 'waitcast' ); ?>
+					</label>
+					<p class="description"><?php esc_html_e( 'Off, a panel shows WaitCast\'s mark while it loads.', 'waitcast' ); ?></p>
+				</div>
 			</section>
 			<section class="wc-admin-card">
 				<h2>
@@ -231,6 +241,16 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 					</p>
 				</div>
 				<div class="wc-admin-field">
+					<label for="waitcast-book-rate"><?php esc_html_e( 'Bookings per hour per issuer', 'waitcast' ); ?></label>
+					<input id="waitcast-book-rate" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[book_rate]" value="<?php echo esc_attr( (string) $settings['book_rate'] ); ?>" min="<?php echo esc_attr( (string) Settings::BOOK_RATE_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::BOOK_RATE_MAX ); ?>" step="1">
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value. */
+						echo esc_html( sprintf( __( 'The most booking attempts one issuer that books may make in an hour; a refused attempt counts too. The calendar keeps its own limit per person. From %1$d to %2$d.', 'waitcast' ), Settings::BOOK_RATE_MIN, Settings::BOOK_RATE_MAX ) );
+						?>
+					</p>
+				</div>
+				<div class="wc-admin-field">
 					<label for="waitcast-revoke-idle"><?php esc_html_e( 'Revoke a device not seen for (days)', 'waitcast' ); ?></label>
 					<input id="waitcast-revoke-idle" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[revoke_idle]" value="<?php echo esc_attr( (string) $settings['revoke_idle'] ); ?>" min="<?php echo esc_attr( (string) Settings::REVOKE_IDLE_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::REVOKE_IDLE_MAX ); ?>" step="1">
 					<p class="description">
@@ -266,11 +286,98 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 					</p>
 				</div>
 			</section>
-			<section class="wc-admin-card">
+			<section class="wc-admin-card" data-wc-sound data-wc-sound-gap="<?php echo esc_attr( (string) Settings::CONTENT_GAP ); ?>" data-wc-sound-code="<?php echo esc_attr_x( 'A012', 'the ticket of a test call', 'waitcast' ); ?>">
 				<h2>
 					<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Panel voice', 'waitcast' ); ?></span>
+					<span><?php esc_html_e( 'Sound', 'waitcast' ); ?></span>
 				</h2>
+				<p class="description">
+					<?php
+					/* translators: %d: how many points the content stays below the chime. */
+					echo esc_html( sprintf( __( 'For every panel. The voice is the reference: set the panel\'s TV or speaker by ear on the voice, then the chime and the content follow it, the content at least %d points below the chime. Emergency tones always play at 100%%. The content pauses during each call and resumes after it. A panel reads these when it loads its page.', 'waitcast' ), Settings::CONTENT_GAP ) );
+					?>
+				</p>
+				<div class="wc-admin-field" data-wc-sound-where>
+					<label for="waitcast-sound-target"><?php esc_html_e( 'Play the tests on', 'waitcast' ); ?></label>
+					<select id="waitcast-sound-target" data-wc-sound-target>
+						<option value=""><?php esc_html_e( 'This computer', 'waitcast' ); ?></option>
+						<?php foreach ( $panels as $waitcast_group ) : ?>
+							<optgroup label="<?php echo esc_attr( $waitcast_group['location'] ); ?>">
+								<?php foreach ( $waitcast_group['panels'] as $waitcast_panel_id => $waitcast_panel_label ) : ?>
+									<option value="<?php echo esc_attr( (string) $waitcast_panel_id ); ?>"><?php echo esc_html( $waitcast_panel_label ); ?></option>
+								<?php endforeach; ?>
+							</optgroup>
+						<?php endforeach; ?>
+					</select>
+					<p class="description"><?php esc_html_e( 'Each Test plays one sound at the level its row shows now, saved or not. On a panel it plays at the panel\'s next request, within seconds; stand by the TV or speaker and set the device by the voice first. The content is tested on a panel only, with ten seconds from the middle of a music track it has downloaded.', 'waitcast' ); ?></p>
+					<p class="wc-sound-status" data-wc-sound-status role="status" aria-live="polite" hidden
+						data-sent="<?php esc_attr_e( 'Sent. The panel plays it at its next request; if it shows its sound button, tap the screen once.', 'waitcast' ); ?>"
+						data-failed="<?php esc_attr_e( 'The test could not be sent. Reload the page and try again.', 'waitcast' ); ?>"
+						data-local="<?php esc_attr_e( 'The content can only be tested on a panel.', 'waitcast' ); ?>"></p>
+				</div>
+				<div class="wc-admin-field">
+					<span class="wc-sound-label"><?php esc_html_e( 'Emergency tones', 'waitcast' ); ?></span>
+					<strong class="wc-sound-value">100%</strong>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline wc-sound-test" data-wc-sound-test="emergency">
+						<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Test', 'waitcast' ); ?></span>
+					</button>
+					<p class="description"><?php esc_html_e( 'Fixed: an emergency is always the loudest sound of a panel.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-admin-field">
+					<span class="wc-sound-label"><?php esc_html_e( 'Voice', 'waitcast' ); ?></span>
+					<strong class="wc-sound-value">100%</strong>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline wc-sound-test" data-wc-sound-test="voice">
+						<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Test', 'waitcast' ); ?></span>
+					</button>
+					<p class="description"><?php esc_html_e( 'Fixed: the voice is the device\'s own and can only be lowered, so it plays at full volume and the panel\'s TV or speaker is set by it.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-chime-volume"><?php esc_html_e( 'Chime volume', 'waitcast' ); ?></label>
+					<input id="waitcast-chime-volume" class="wc-sound-range" type="range" data-wc-sound-chime name="<?php echo esc_attr( $waitcast_name ); ?>[call_volume]" value="<?php echo esc_attr( (string) $settings['call_volume'] ); ?>" min="<?php echo esc_attr( (string) Settings::CHIME_VOLUME_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::CHIME_VOLUME_MAX ); ?>" step="1">
+					<output class="wc-sound-value" for="waitcast-chime-volume" data-wc-sound-show="chime"><?php echo esc_html( $settings['call_volume'] . '%' ); ?></output>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline wc-sound-test" data-wc-sound-test="chime">
+						<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Test', 'waitcast' ); ?></span>
+					</button>
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value, both in percent. */
+						echo esc_html( sprintf( __( 'From %1$d%% to %2$d%%.', 'waitcast' ), Settings::CHIME_VOLUME_MIN, Settings::CHIME_VOLUME_MAX ) );
+						?>
+					</p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-content-volume"><?php esc_html_e( 'Content volume (music and videos with sound)', 'waitcast' ); ?></label>
+					<input id="waitcast-content-volume" class="wc-sound-range" type="range" data-wc-sound-content name="<?php echo esc_attr( $waitcast_name ); ?>[content_volume]" value="<?php echo esc_attr( (string) $settings['content_volume'] ); ?>" min="<?php echo esc_attr( (string) Settings::CONTENT_VOLUME_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::CONTENT_VOLUME_MAX ); ?>" step="1">
+					<output class="wc-sound-value" for="waitcast-content-volume" data-wc-sound-show="content"><?php echo esc_html( $settings['content_volume'] . '%' ); ?></output>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline wc-sound-test" data-wc-sound-test="content">
+						<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Test', 'waitcast' ); ?></span>
+					</button>
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value in percent, 2: the highest value the chime volume allows now, in percent, 3: the points between the chime and the content. */
+						$waitcast_cap = __( 'From %1$d%% up to %2$s%% now: the chime volume minus %3$d.', 'waitcast' );
+						echo wp_kses(
+							sprintf( esc_html( $waitcast_cap ), Settings::CONTENT_VOLUME_MIN, '<span data-wc-sound-show="cap">' . esc_html( (string) Settings::contentCap( $settings['call_volume'] ) ) . '</span>', Settings::CONTENT_GAP ),
+							array( 'span' => array( 'data-wc-sound-show' => true ) )
+						);
+						?>
+					</p>
+					<p class="wc-sound-notice" data-wc-sound-lowered hidden>
+						<?php
+						/* translators: 1: the content volume, in percent, 2: the points between the chime and the content. */
+						$waitcast_lowered = __( 'The content was lowered to %1$s%% to stay %2$d points below the chime.', 'waitcast' );
+						echo wp_kses(
+							sprintf( esc_html( $waitcast_lowered ), '<span data-wc-sound-show="content-plain"></span>', Settings::CONTENT_GAP ),
+							array( 'span' => array( 'data-wc-sound-show' => true ) )
+						);
+						?>
+					</p>
+				</div>
+				<h3><?php esc_html_e( 'Phrases and chime', 'waitcast' ); ?></h3>
 				<p class="description">
 					<?php
 					/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
@@ -321,8 +428,16 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				</div>
 				<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. The change reaches the panels when you save.', 'waitcast' ); ?></p>
 			</section>
-			<?php else : ?>
-			<section class="wc-admin-card" aria-labelledby="waitcast-key-title">
+			<?php endif; ?>
+			<?php if ( $waitcast_form ) : ?>
+			</form>
+			<?php endif; ?>
+			<?php if ( SettingsPage::TAB_GENERAL === $tab && current_user_can( 'manage_options' ) ) : ?>
+			<h2 class="wc-settings-group" id="waitcast-privacy">
+				<?php echo Icons::svg( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Privacy', 'waitcast' ); ?></span>
+			</h2>
+			<section class="wc-admin-card" id="waitcast-key" aria-labelledby="waitcast-key-title">
 				<h2 id="waitcast-key-title">
 					<?php echo Icons::svg( 'encryption' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Encryption key', 'waitcast' ); ?></span>
@@ -377,9 +492,6 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				</ol>
 				<p class="description"><?php esc_html_e( 'No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read.', 'waitcast' ); ?></p>
 			</section>
-			<?php endif; ?>
-			<?php if ( $waitcast_form ) : ?>
-			</form>
 			<?php endif; ?>
 		</div>
 

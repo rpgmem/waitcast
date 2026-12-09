@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\PanelMessagesForm;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Devices;
@@ -21,10 +20,9 @@ use WP_UnitTestCase;
 
 /**
  * Panel messages (#88): what is stored and refused, what a panel is told,
- * the contract another plugin sends through, and the content screen's card.
+ * and the contract another plugin sends through.
  *
  * @covers \WaitCast\Panel\Messages
- * @covers \WaitCast\Admin\PanelMessagesForm
  * @covers \WaitCast\Panel\Board
  * @covers \WaitCast\Rest\PanelController
  */
@@ -177,14 +175,16 @@ final class PanelMessagesTest extends WP_UnitTestCase {
 		self::assertSame(
 			array(
 				array(
-					'id'       => $this->other,
-					'label'    => 'Annex',
-					'location' => 'Reception',
+					'id'          => $this->other,
+					'label'       => 'Annex',
+					'location'    => 'Reception',
+					'location_id' => $this->location,
 				),
 				array(
-					'id'       => $this->panel,
-					'label'    => 'Hall',
-					'location' => 'Reception',
+					'id'          => $this->panel,
+					'label'       => 'Hall',
+					'location'    => 'Reception',
+					'location_id' => $this->location,
 				),
 			),
 			Messages::panels()
@@ -253,82 +253,21 @@ final class PanelMessagesTest extends WP_UnitTestCase {
 		);
 	}
 
-	public function test_the_card_sends_ends_and_says_why(): void {
+	public function test_a_message_ends_on_every_panel_it_reached(): void {
 		$now = time();
-		self::assertSame(
-			array( 'wc_message' => 'sent' ),
-			PanelMessagesForm::process(
-				array(
-					'panels'  => array( (string) $this->panel ),
-					'title'   => 'From the card',
-					'body'    => "Line one\nline two",
-					'minutes' => '5',
-				),
-				$now
-			)
-		);
-		self::assertSame( 'Line one line two', Messages::current( $this->panel, $now )['body'] ?? '' );
-		self::assertSame( array( 'wc_message_error' => 'waitcast_message_panels' ), PanelMessagesForm::process( array( 'title' => 'T', 'minutes' => '5' ), $now ) );
+		self::assertIsArray( Messages::send( array( $this->panel, $this->other ), 'Both', '', 5, 'waitcast', $now ) );
+		self::assertIsArray( Messages::send( array( $this->other ), 'Other', '', 5, 'waitcast', $now ) );
+		$id = Messages::current( $this->panel, $now )['id'] ?? '';
 
-		$rows = PanelMessagesForm::rows( $now );
-		self::assertSame( array( 'Annex', 'Hall' ), array_column( $rows, 'label' ) );
-		self::assertNull( $rows[0]['message'] );
-		self::assertSame( 'From the card', $rows[1]['message']['title'] ?? '' );
-
-		self::assertSame(
-			array(
-				'notice' => 'Sent. The panels show it within a few seconds.',
-				'error'  => '',
-			),
-			PanelMessagesForm::feedback( array( 'wc_message' => 'sent' ) )
-		);
-		self::assertSame( 'Choose at least one panel.', PanelMessagesForm::feedback( array( 'wc_message_error' => 'waitcast_message_panels' ) )['error'] );
-		self::assertSame(
-			array(
-				'notice' => '',
-				'error'  => '',
-			),
-			PanelMessagesForm::feedback( array( 'wc_message' => '<x>', 'wc_message_error' => array() ) ),
-			'An unknown key prints nothing.'
-		);
-	}
-
-	public function test_the_section_prints_the_card_escaped(): void {
-		self::assertIsArray( Messages::send( array( $this->panel ), 'Say "hi" & <go>', '', 5, 'waitcast', time() ) );
-		$_GET = array( 'wc_message_error' => 'waitcast_message_title' );
-		ob_start();
-		PanelMessagesForm::render();
-		$html = (string) ob_get_clean();
-		$_GET = array();
-
-		self::assertStringContainsString( 'id="waitcast-message"', $html );
-		self::assertStringContainsString( 'name="action" value="' . PanelMessagesForm::SEND_ACTION . '"', $html );
-		self::assertStringContainsString( 'name="action" value="' . PanelMessagesForm::END_ACTION . '"', $html );
-		self::assertStringContainsString( 'form="waitcast-message-end-' . $this->panel . '"', $html );
-		self::assertStringContainsString( 'Give the message a title.', $html );
-		self::assertStringContainsString( 'Say &quot;hi&quot; &amp;', $html );
-		self::assertStringNotContainsString( '<go>', $html );
-		self::assertSame( 1, substr_count( $html, 'End now' ), 'Only the panel showing a message can end it.' );
-	}
-
-	public function test_the_card_actions_check_the_capability_first(): void {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
-		foreach ( array( array( PanelMessagesForm::class, 'send' ), array( PanelMessagesForm::class, 'end' ) ) as $action ) {
-			try {
-				call_user_func( $action );
-				self::fail( $action[1] . ' ran for an operator.' );
-			} catch ( \WPDieException $e ) {
-				self::assertStringContainsString( 'permission', $e->getMessage() );
-			}
-		}
+		self::assertTrue( Messages::endMessage( $id, $now ) );
+		self::assertNull( Messages::current( $this->panel, $now ) );
+		self::assertSame( 'Other', Messages::current( $this->other, $now )['title'] ?? '', 'A message that replaced it stays.' );
+		self::assertFalse( Messages::endMessage( $id, $now ), 'Nothing left to end.' );
 	}
 
 	public function test_the_hooks_are_registered(): void {
 		self::assertSame( 10, has_filter( Messages::PANELS_FILTER, array( Messages::class, 'panelsFilter' ) ) );
 		self::assertSame( 10, has_filter( Messages::SEND_FILTER, array( Messages::class, 'sendFilter' ) ) );
-		PanelMessagesForm::register();
-		self::assertSame( 10, has_action( 'admin_post_' . PanelMessagesForm::SEND_ACTION, array( PanelMessagesForm::class, 'send' ) ) );
-		self::assertSame( 10, has_action( 'admin_post_' . PanelMessagesForm::END_ACTION, array( PanelMessagesForm::class, 'end' ) ) );
 	}
 
 	/**

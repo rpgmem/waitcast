@@ -25,8 +25,10 @@
  * The music items play one after another on a loop, with no gap: the next
  * track is read into a second player PREPARE_AHEAD seconds before the end,
  * and fades in over the last seconds of the one playing ({@link fadeFor});
- * where the device will not set a volume (iOS) it starts at the end, with no
- * fade. Anything that pauses the music ends a fade first. The playlist region
+ * the fade runs on the players' GainNodes when both are routed through Web
+ * Audio ({@link setLevel}), and on their volumes otherwise, so only where
+ * neither works (iOS without a running audio context) does it start at the
+ * end, with no fade. Anything that pauses the music ends a fade first. The playlist region
  * names the track by what the panel's configuration shows of its name,
  * artist and album (#121). A call
  * (`waitcast:call`) pauses the music, and the voice finishing
@@ -111,11 +113,32 @@
 	var MUSIC_FADE_MAX = 4000;
 	var MUSIC_FADE_FROM = 20;
 	var MUSIC_FADE_STEP = 100;
-	// Music plays below full scale, so the call chime and the emergency tones,
-	// which play at full scale, are heard over it (#268).
-	var MUSIC_VOLUME = 0.8;
+	// The content (music and videos with sound) plays at the page's volume,
+	// set on Settings → Panels and always at least 20 points below the chime's,
+	// so a call and an emergency tone are heard over it (#268, #283, #320). This is
+	// the setting's default, for a page that names none.
+	var CONTENT_VOLUME = 0.7;
+	// The Sound card's content test (#321): ten seconds from the middle of
+	// a music track, or a reference tone at the loudness the tracks are
+	// brought to (loudness.js GAIN_TARGET, -18 LUFS, #324) where there is
+	// none: a sine on both speakers reads its mean square plus 0.691 dB, the
+	// K-weighting adding next to nothing at REFERENCE_HZ.
+	var SAMPLE_SECONDS = 10;
+	var SAMPLE_WAIT = 5000;
+	var REFERENCE_HZ = 440;
+	var REFERENCE_PEAK = Math.pow( 10, ( -18 + 0.691 ) / 20 );
+	var REFERENCE_SECONDS = 3;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
+	// Loudness normalisation (#284): one gain per file, measured once when
+	// it enters the cache by `WaitCast.loudness` (assets/js/loudness.js, #318)
+	// and kept as this header of the stored response, so it leaves with the
+	// file. Beside it, the measurement that wrote it, so a file measured by
+	// an older one is measured again (#324), and the makeup gain after the
+	// compressor, without which the file plays uncompressed.
+	var GAIN_HEADER = 'X-WaitCast-Gain';
+	var METHOD_HEADER = 'X-WaitCast-Loudness';
+	var MAKEUP_HEADER = 'X-WaitCast-Makeup';
 
 	/**
 	 * The cache key of an entry: its address with its version, so a file
@@ -470,10 +493,32 @@
 		return Math.round( Math.min( MUSIC_FADE_MAX, Math.max( MUSIC_FADE_MIN, duration * 1000 * MUSIC_FADE_SHARE ) ) );
 	}
 
+	/**
+	 * The content's volume, 0–1: the page's, or CONTENT_VOLUME when it names
+	 * none.
+	 *
+	 * @param {*} value The page's value.
+	 * @return {number} The volume.
+	 */
+	function contentVolume( value ) {
+		var level = Number( value );
+		return isFinite( level ) && level > 0 && level <= 1 ? level : CONTENT_VOLUME;
+	}
+
 	function createContent( env ) {
 		var win = env.window;
 		var doc = win.document;
 		var config = env.config || {};
+		var MUSIC_VOLUME = contentVolume( config.volume );
+		// The shared measurement (#318); without it nothing is normalised.
+		var normal = env.loudness || ( win.WaitCast && win.WaitCast.loudness ) || null;
+		var measurable = null !== normal && 'function' === typeof ( win.OfflineAudioContext || win.webkitOfflineAudioContext );
+		// The gain and the makeup gain of each object URL in play, and the
+		// players routed through Web Audio (#284, #324).
+		var gains = {};
+		var makeups = {};
+		var routes = [];
+		var listening = null;
 		var caches = win.caches && 'function' === typeof win.caches.open ? win.caches : null;
 		var manifest = null;
 		var told = '';
@@ -482,6 +527,12 @@
 		var fitted = '';
 		var etag = '';
 		var cached = {};
+		// The element the content test plays through (#321), made once.
+		var sampler = null;
+		// Whether a sync has listed the cache since the page loaded (#316):
+		// until then `cached` is empty because nothing was read, not because
+		// nothing is stored.
+		var read = false;
 		// Failed checks in a row by file and size (#243).
 		var rejects = {};
 		var syncing = null;
@@ -629,6 +680,7 @@
 						entries[ file.key ] = file.entry;
 					} );
 					var present = {};
+					var unmeasured = [];
 					return Promise.all( requests.map( function ( request ) {
 						if ( ! keep[ request.url ] ) {
 							return cache.delete( request );
@@ -638,12 +690,25 @@
 							var entry = entries[ request.url ];
 							if ( stored && matches( entry, stored.headers.get( 'Content-Type' ), declared( stored.headers ) ) ) {
 								present[ request.url ] = true;
+								if ( needsGain( entry ) && String( normal.METHOD ) !== stored.headers.get( METHOD_HEADER ) ) {
+									// A video whose sound was turned on later (#284),
+									// or a file measured by an older method (#324).
+									unmeasured.push( request );
+								}
 								return null;
 							}
 							return cache.delete( request );
 						} );
 					} ) ).then( function () {
 						cached = present;
+						if ( ! read ) {
+							read = true;
+							// The report sent at start knew nothing of the
+							// cache: say what is there now (#316).
+							if ( env.device && 'function' === typeof env.device.health ) {
+								env.device.health();
+							}
+						}
 						tell();
 						// What the cache already held plays at once.
 						if ( ! shown ) {
@@ -659,7 +724,13 @@
 								}
 								return download( cache, file );
 							} );
-						}, Promise.resolve() );
+						}, Promise.resolve() ).then( function () {
+							return unmeasured.reduce( function ( chain, request ) {
+								return chain.then( function () {
+									return remeasure( cache, request );
+								} );
+							}, Promise.resolve() );
+						} );
 					} );
 				} );
 			} ).catch( function () {} ).then( function () {
@@ -696,6 +767,11 @@
 					if ( ! body ) {
 						return null;
 					}
+					return needsGain( file.entry ) ? gained( body ) : body;
+				} ).then( function ( body ) {
+					if ( ! body ) {
+						return null;
+					}
 					return cache.put( file.key, body ).then( function () {
 						stored( file );
 					} );
@@ -725,6 +801,221 @@
 					return refuse( file );
 				}
 				return new win.Response( blob, { status: response.status, statusText: response.statusText, headers: response.headers } );
+			} );
+		}
+
+		/**
+		 * Whether an entry's sound plays, so its file gets a gain (#284):
+		 * music, and a video with its sound on; a muted video is never
+		 * decoded.
+		 *
+		 * @param {Object} entry A manifest entry.
+		 * @return {boolean} Whether it does, on a device that can measure.
+		 */
+		function needsGain( entry ) {
+			return measurable && !! entry && ( 'music' === entry.kind || ( 'video' === entry.kind && true === entry.sound ) );
+		}
+
+		/**
+		 * The response with its measured gain, the method and the makeup
+		 * gain as headers; the response as it was when the device cannot
+		 * measure.
+		 *
+		 * @param {Response} response The file.
+		 * @return {Promise<Response>} What to store.
+		 */
+		function gained( response ) {
+			return response.blob().then( function ( blob ) {
+				var read = 'function' === typeof blob.arrayBuffer ? blob.arrayBuffer() : new win.Response( blob ).arrayBuffer();
+				return read.then( function ( buffer ) {
+					return normal ? normal.measure( win, buffer ) : null;
+				} ).then( function ( measured ) {
+					var headers = new win.Headers( response.headers );
+					if ( measured ) {
+						headers.set( GAIN_HEADER, String( measured.gain ) );
+						headers.set( METHOD_HEADER, String( normal.METHOD ) );
+						if ( null === measured.makeup ) {
+							headers.delete( MAKEUP_HEADER );
+						} else {
+							headers.set( MAKEUP_HEADER, String( measured.makeup ) );
+						}
+					}
+					return new win.Response( blob, { status: response.status, statusText: response.statusText, headers: headers } );
+				} );
+			} );
+		}
+
+		/**
+		 * Measure a file already in the cache and store it again with its
+		 * gain, without downloading it.
+		 *
+		 * @param {Cache}   cache   The cache.
+		 * @param {Request} request Its key.
+		 * @return {Promise<void>} Settles when done or failed.
+		 */
+		function remeasure( cache, request ) {
+			return cache.match( request ).then( function ( stored ) {
+				if ( ! stored ) {
+					return null;
+				}
+				return gained( stored ).then( function ( body ) {
+					return cache.put( request, body );
+				} );
+			} ).catch( function () {} );
+		}
+
+		/**
+		 * Route the element playing a cached file through Web Audio (#284,
+		 * #301, #324). A player is routed once, and only while the audio
+		 * context runs, since a suspended context would silence it. Routed,
+		 * it plays through the file's gain, the compressor and a last node
+		 * carrying the makeup gain times the element's level (the content
+		 * volume and the crossfade), so the compressor acts on the
+		 * normalised sound whatever the level; a file with no makeup gain
+		 * passes the compressor at a ratio of 1, untouched, and a context
+		 * that cannot make one puts the gain times the level on one node.
+		 * The element stays at full volume,
+		 * which is what lets the level work where the device will not set an
+		 * element's volume (iOS). Not routed (a suspended context, no Web
+		 * Audio, a file played from the site), the element's volume carries
+		 * the level and the file plays at unity gain.
+		 *
+		 * @param {HTMLMediaElement} el  The element.
+		 * @param {string}           url The object URL it plays.
+		 */
+		function amplify( el, url ) {
+			var route = routeOf( el );
+			if ( route ) {
+				route.url = url;
+				tune( route );
+				return;
+			}
+			if ( ! Object.prototype.hasOwnProperty.call( gains, url ) ) {
+				return;
+			}
+			var context = audioContext();
+			if ( ! context ) {
+				return;
+			}
+			if ( 'running' !== context.state ) {
+				if ( 'function' === typeof context.resume ) {
+					context.resume().catch( function () {} );
+				}
+				return;
+			}
+			try {
+				var input = context.createMediaElementSource( el );
+				var node = context.createGain();
+				var squeeze = normal && 'function' === typeof normal.compressor ? normal.compressor( context ) : null;
+				var pre = squeeze ? context.createGain() : null;
+				var made = { el: el, input: input, pre: pre, squeeze: squeeze, node: node, url: url, level: MUSIC_VOLUME };
+				if ( squeeze ) {
+					input.connect( pre );
+					pre.connect( squeeze );
+					squeeze.connect( node );
+				} else {
+					input.connect( node );
+				}
+				node.connect( context.destination );
+				routes.push( made );
+				setLevel( el, MUSIC_VOLUME );
+			} catch {
+				// The element plays at unity gain.
+			}
+		}
+
+		/**
+		 * Put a route's file and level on its nodes.
+		 *
+		 * @param {Object} route The route.
+		 */
+		function tune( route ) {
+			var gain = gains[ route.url ] || 1;
+			if ( ! route.squeeze ) {
+				route.node.gain.value = gain * route.level;
+				return;
+			}
+			var back = Object.prototype.hasOwnProperty.call( makeups, route.url ) ? makeups[ route.url ] : null;
+			route.pre.gain.value = gain;
+			route.squeeze.ratio.value = null === back ? 1 : normal.COMPRESSOR.ratio;
+			route.node.gain.value = ( null === back ? 1 : back ) * route.level;
+		}
+
+		/**
+		 * The route of an element, or null.
+		 *
+		 * @param {HTMLMediaElement} el The element.
+		 * @return {?Object} The route.
+		 */
+		function routeOf( el ) {
+			return routes.filter( function ( item ) {
+				return item.el === el;
+			} )[ 0 ] || null;
+		}
+
+		/**
+		 * Set the level an element plays at, 0–1: on its last node when it
+		 * is routed, otherwise on its volume.
+		 *
+		 * @param {HTMLMediaElement} el    The element.
+		 * @param {number}           value The level.
+		 */
+		function setLevel( el, value ) {
+			var route = routeOf( el );
+			if ( route ) {
+				route.level = value;
+				tune( route );
+				el.volume = 1;
+				return;
+			}
+			el.volume = value;
+		}
+
+		/**
+		 * Whether the page can change an element's level: a routed element
+		 * always, otherwise where the device sets a volume.
+		 *
+		 * @param {HTMLMediaElement} el The element.
+		 * @return {boolean} Whether it can.
+		 */
+		function canLevel( el ) {
+			return null !== routeOf( el ) || volumeSettable( el );
+		}
+
+		/**
+		 * The audio context the gains play through, made on first need;
+		 * null without Web Audio.
+		 *
+		 * @return {?AudioContext} The context.
+		 */
+		function audioContext() {
+			if ( null === listening ) {
+				var Context = win.AudioContext || win.webkitAudioContext;
+				try {
+					listening = 'function' === typeof Context ? new Context() : false;
+				} catch {
+					listening = false;
+				}
+			}
+			return listening || null;
+		}
+
+		/**
+		 * Let go of the routes of videos other than the one placed.
+		 *
+		 * @param {Element} keep The element placed.
+		 */
+		function unroute( keep ) {
+			routes = routes.filter( function ( item ) {
+				if ( item.el === keep || 'VIDEO' !== item.el.tagName ) {
+					return true;
+				}
+				[ item.input, item.pre, item.squeeze, item.node ].forEach( function ( node ) {
+					if ( node ) {
+						node.disconnect();
+					}
+				} );
+				return false;
 			} );
 		}
 
@@ -781,6 +1072,10 @@
 		 * The screen items that stopped before reaching the screen add
 		 * `stalled_items` and `stall_step` (#256), and only while one is stuck.
 		 *
+		 * Until a sync has listed the cache the figures are left out, and the
+		 * server stores them as unknown (#316): a report sent before then
+		 * would read an empty cache and every file as pending.
+		 *
 		 * @return {{cache_bytes: number, cache_limit: number, pending_items: number, excluded_items: number, short_bytes: number, rejected_items: number, stalled_items?: number, stall_step?: string}} The figures.
 		 */
 		function report() {
@@ -790,6 +1085,9 @@
 			var refused = 0;
 			var total = 0;
 			var limit = manifest ? Number( manifest.limit ) || 0 : 0;
+			if ( caches && ! read ) {
+				return stallReport();
+			}
 			if ( manifest && caches ) {
 				files( manifest ).forEach( function ( file ) {
 					total += file.entry.bytes;
@@ -919,7 +1217,10 @@
 				return cache.match( keyOf( entry ) );
 			} ).then( function ( response ) {
 				return response ? response.blob().then( function ( blob ) {
-					return win.URL.createObjectURL( blob );
+					var url = win.URL.createObjectURL( blob );
+					gains[ url ] = normal ? normal.parseGain( response.headers.get( GAIN_HEADER ) ) : 1;
+					makeups[ url ] = normal ? normal.parseMakeup( response.headers.get( MAKEUP_HEADER ) ) : null;
+					return url;
 				} ) : '';
 			} ).catch( function () {
 				return '';
@@ -930,6 +1231,8 @@
 			if ( url && 0 === url.indexOf( 'blob:' ) ) {
 				win.URL.revokeObjectURL( url );
 			}
+			delete gains[ url ];
+			delete makeups[ url ];
 		}
 
 		/**
@@ -1272,6 +1575,7 @@
 					var sound = true === entry.sound;
 					video.className = 'wc-panel-video';
 					video.muted = ! sound;
+					video.volume = MUSIC_VOLUME;
 					video.autoplay = ! sound;
 					video.playsInline = true;
 					if ( ! sound ) {
@@ -1282,6 +1586,9 @@
 					video.addEventListener( 'ended', advance );
 					video.addEventListener( 'error', advance );
 					video.src = url;
+					if ( sound ) {
+						amplify( video, url );
+					}
 					// The old item stays until the new video has its first
 					// frame, or for VIDEO_WAIT at most.
 					reach( 'first-frame', entry );
@@ -1366,6 +1673,9 @@
 			settled();
 		}
 
+		// The entry last placed, so the same one placed again is no change.
+		var lastPlaced = null;
+
 		/**
 		 * The item on stage reached the screen: the watch ends, and a mark it
 		 * left while stuck goes.
@@ -1376,6 +1686,16 @@
 				delete stuck[ entryKey( shown ) ];
 			}
 			reach( 'placed', shown );
+			// The panel steps its burn-in orbit on a change the eye expects
+			// (#276): another item, never the same one placed again.
+			var placed = shown ? entryKey( shown ) : null;
+			if ( placed === lastPlaced ) {
+				return;
+			}
+			lastPlaced = placed;
+			if ( 'function' === typeof win.CustomEvent ) {
+				doc.dispatchEvent( new win.CustomEvent( 'waitcast:shown' ) );
+			}
 		}
 
 		/**
@@ -1770,6 +2090,7 @@
 			revoke( shownUrl );
 			shownUrl = url;
 			onScreen = '';
+			unroute( el );
 			media.replaceChildren( el );
 			mark();
 			media.hidden = false;
@@ -1893,7 +2214,8 @@
 				revoke( trackUrl );
 				trackUrl = url;
 				audio.src = url;
-				audio.volume = MUSIC_VOLUME;
+				amplify( audio, url );
+				setLevel( audio, MUSIC_VOLUME );
 				name( label( entry ) );
 				if ( musicMay() ) {
 					play();
@@ -1950,7 +2272,8 @@
 
 		/**
 		 * Whether the device lets the page set a player's volume; iOS does
-		 * not, and there the tracks change without a crossfade.
+		 * not, and there a player that is not routed changes track without
+		 * a crossfade.
 		 *
 		 * @param {HTMLAudioElement} el A player.
 		 * @return {boolean} Whether it does.
@@ -1981,10 +2304,10 @@
 			if ( left <= PREPARE_AHEAD ) {
 				prepare();
 			}
-			var fade = volumeSettable( audio ) ? fadeFor( duration ) : 0;
+			var fade = fadeFor( duration );
 			if ( fade > 0 && left * 1000 <= fade && musicMay() ) {
 				var ready = usable( musicList() );
-				if ( ready ) {
+				if ( ready && canLevel( audio ) && canLevel( ready.player ) ) {
 					switchTo( ready, Math.max( MUSIC_FADE_STEP, left * 1000 ) );
 				}
 			}
@@ -2011,6 +2334,7 @@
 				}
 				var next = spare();
 				next.src = url;
+				amplify( next, url );
 				prepared = { choice: choice, url: url, player: next, token: token };
 			} );
 		}
@@ -2067,12 +2391,12 @@
 			trackUrl = ready.url;
 			name( label( track ) );
 			if ( fade > 0 && outgoing && musicMay() ) {
-				audio.volume = 0;
+				setLevel( audio, 0 );
 				fading = { out: outgoing, url: outUrl, start: Date.now(), ms: fade };
 				timers.fade = win.setInterval( step, MUSIC_FADE_STEP );
 			} else {
 				retire( outgoing, outUrl );
-				audio.volume = MUSIC_VOLUME;
+				setLevel( audio, MUSIC_VOLUME );
 			}
 			if ( musicMay() ) {
 				play();
@@ -2089,8 +2413,8 @@
 				return;
 			}
 			var share = Math.min( 1, ( Date.now() - fading.start ) / fading.ms );
-			audio.volume = MUSIC_VOLUME * Math.sin( share * Math.PI / 2 );
-			fading.out.volume = MUSIC_VOLUME * Math.cos( share * Math.PI / 2 );
+			setLevel( audio, MUSIC_VOLUME * Math.sin( share * Math.PI / 2 ) );
+			setLevel( fading.out, MUSIC_VOLUME * Math.cos( share * Math.PI / 2 ) );
 			if ( share >= 1 ) {
 				finishFade();
 			}
@@ -2108,7 +2432,7 @@
 			retire( fading.out, fading.url );
 			fading = null;
 			if ( audio ) {
-				audio.volume = MUSIC_VOLUME;
+				setLevel( audio, MUSIC_VOLUME );
 			}
 		}
 
@@ -2116,7 +2440,7 @@
 			if ( el ) {
 				el.pause();
 				empty( el );
-				el.volume = MUSIC_VOLUME;
+				setLevel( el, MUSIC_VOLUME );
 			}
 			revoke( url );
 		}
@@ -2272,6 +2596,113 @@
 			if ( musicMay() ) {
 				play();
 			}
+		}
+
+		/**
+		 * Play the Sound card's content test (#321): the music and any video
+		 * hold, then SAMPLE_SECONDS from the middle of the first track that
+		 * can play (cached, or any where there is no cache) at `level`,
+		 * through the same gain as the music; with no track, a reference
+		 * tone. A track the browser refuses shows the sound button.
+		 *
+		 * @param {number} level The content volume to test, 0–1.
+		 * @return {Promise} Settles when the test is done.
+		 */
+		function sample( level ) {
+			var at = contentVolume( level );
+			hold();
+			// The test, not MUSIC_HOLD, decides when the music goes on.
+			clear( 'hold' );
+			var entry = ( ( manifest && manifest.music ) || [] ).filter( function ( item ) {
+				return ! caches || Object.prototype.hasOwnProperty.call( cached, keyOf( item ) );
+			} )[ 0 ];
+			var played = entry ? source( entry ).then( function ( url ) {
+				return url ? excerpt( url, at ) : reference( at );
+			} ) : reference( at );
+			return played.then( function () {
+				release();
+			} );
+		}
+
+		/**
+		 * Play SAMPLE_SECONDS of a track from its middle.
+		 *
+		 * @param {string} url   The track's address.
+		 * @param {number} level The level.
+		 * @return {Promise} Settles when it stops.
+		 */
+		function excerpt( url, level ) {
+			if ( ! sampler ) {
+				sampler = new win.Audio();
+				sampler.preload = 'auto';
+			}
+			var el = sampler;
+			return new Promise( function ( resolve ) {
+				var timer = null;
+				var done = false;
+				function end() {
+					if ( done ) {
+						return;
+					}
+					done = true;
+					win.clearTimeout( timer );
+					el.pause();
+					revoke( url );
+					resolve();
+				}
+				function start() {
+					var length = Number( el.duration );
+					if ( isFinite( length ) && length > SAMPLE_SECONDS ) {
+						el.currentTime = ( length - SAMPLE_SECONDS ) / 2;
+					}
+					win.clearTimeout( timer );
+					timer = win.setTimeout( end, SAMPLE_SECONDS * 1000 );
+					var playing = el.play();
+					if ( playing && 'function' === typeof playing.catch ) {
+						playing.catch( function () {
+							soundButton( true );
+							end();
+						} );
+					}
+				}
+				el.onloadedmetadata = start;
+				el.onerror = end;
+				timer = win.setTimeout( end, SAMPLE_WAIT );
+				el.src = url;
+				amplify( el, url );
+				setLevel( el, level );
+			} );
+		}
+
+		/**
+		 * The reference tone, for a panel with no track to sample.
+		 *
+		 * @param {number} level The level.
+		 * @return {Promise} Settles when it ends.
+		 */
+		function reference( level ) {
+			var context = audioContext();
+			if ( ! context ) {
+				return Promise.resolve();
+			}
+			if ( 'running' !== context.state && 'function' === typeof context.resume ) {
+				context.resume().catch( function () {} );
+			}
+			try {
+				var oscillator = context.createOscillator();
+				var node = context.createGain();
+				oscillator.frequency.value = REFERENCE_HZ;
+				node.gain.value = REFERENCE_PEAK * level;
+				oscillator.connect( node );
+				node.connect( context.destination );
+				oscillator.start();
+				oscillator.stop( context.currentTime + REFERENCE_SECONDS );
+			} catch {
+				return Promise.resolve();
+			}
+			return new Promise( function ( resolve ) {
+				win.setTimeout( resolve, REFERENCE_SECONDS * 1000 );
+			} );
 		}
 
 		/**
@@ -2459,6 +2890,7 @@
 			},
 			hold: hold,
 			release: release,
+			sample: sample,
 			quiet: setQuiet,
 			state: function () {
 				return {
@@ -2508,7 +2940,15 @@
 		MUSIC_HOLD: MUSIC_HOLD,
 		PREPARE_AHEAD: PREPARE_AHEAD,
 		MUSIC_FADE_STEP: MUSIC_FADE_STEP,
-		MUSIC_VOLUME: MUSIC_VOLUME,
+		CONTENT_VOLUME: CONTENT_VOLUME,
+		SAMPLE_SECONDS: SAMPLE_SECONDS,
+		SAMPLE_WAIT: SAMPLE_WAIT,
+		REFERENCE_SECONDS: REFERENCE_SECONDS,
+		REFERENCE_PEAK: REFERENCE_PEAK,
+		contentVolume: contentVolume,
+		GAIN_HEADER: GAIN_HEADER,
+		METHOD_HEADER: METHOD_HEADER,
+		MAKEUP_HEADER: MAKEUP_HEADER,
 		CACHE_NAME: CACHE_NAME,
 		MANIFEST_KEY: MANIFEST_KEY,
 	};
@@ -2543,12 +2983,13 @@
 		if ( ! device || 'panel' !== device.kind || ! player() ) {
 			return;
 		}
+		// The status first, so the first pick on the stage knows it (#313).
+		content.status( standing );
+		content.quiet( messaging || alarming );
+		content.figures( numbers );
 		if ( stage ) {
 			content.attach( stage );
 		}
-		content.quiet( messaging || alarming );
-		content.figures( numbers );
-		content.status( standing );
 		content.start();
 	}
 	var doc = root.document;
@@ -2565,6 +3006,19 @@
 	} );
 	doc.addEventListener( 'waitcast:call', function () {
 		if ( content ) {
+			content.hold();
+		}
+	} );
+	// A test from the Sound card (#321): the content's own plays here; the
+	// others hold the content until the voice ends, as a call does.
+	doc.addEventListener( 'waitcast:sound-test', function ( event ) {
+		var detail = event.detail || {};
+		if ( ! content ) {
+			return;
+		}
+		if ( 'content' === detail.what ) {
+			content.sample( Number( detail.content ) / 100 );
+		} else {
 			content.hold();
 		}
 	} );

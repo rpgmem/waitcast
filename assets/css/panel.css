@@ -152,10 +152,12 @@
 }
 
 .wc-panel-page {
+	--wc-p-page: #fff;
+
 	width: 100%;
 	height: 100%;
 	border: 0;
-	background: #fff;
+	background: var(--wc-p-page);
 }
 
 /*
@@ -234,18 +236,34 @@
 	line-height: 1.1;
 }
 
+/*
+ * Each figure is a tile of the same width (#274): its icon and label head
+ * it, the value sits below, and "about" takes a line of its own above the
+ * wait, which the served tile keeps empty so the two numbers align.
+ */
 .wc-figures-grid {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-auto-columns: minmax(0, calc(var(--wc-p-unit) * 32));
+	grid-auto-flow: column;
+	gap: calc(var(--wc-p-unit) * 3);
 	justify-content: center;
-	gap: calc(var(--wc-p-unit) * 3) calc(var(--wc-p-unit) * 6);
+	width: 100%;
 }
 
 .wc-figures-figure {
-	display: flex;
-	flex-direction: column;
+	display: grid;
+	grid-template-areas:
+		"icon label"
+		"value value";
+	grid-template-columns: auto 1fr;
+	gap: calc(var(--wc-p-unit) * 2) calc(var(--wc-p-unit) * 1.4);
 	align-items: center;
-	gap: calc(var(--wc-p-unit) * 0.8);
+	justify-items: start;
+	padding: calc(var(--wc-p-unit) * 3);
+	border-top: calc(var(--wc-p-unit) * 0.5) solid var(--wc-p-accent);
+	border-radius: calc(var(--wc-p-unit) * 1.6);
+	background: color-mix(in srgb, var(--wc-p-bg-ink) 7%, transparent);
+	text-align: left;
 }
 
 .wc-figures-figure[hidden] {
@@ -253,29 +271,46 @@
 }
 
 .wc-figures-figure svg {
-	width: clamp(calc(var(--wc-p-unit) * 3), 10cqh, calc(var(--wc-p-unit) * 6));
+	grid-area: icon;
+	width: clamp(calc(var(--wc-p-unit) * 2.4), 8cqh, calc(var(--wc-p-unit) * 4));
 	height: auto;
 	color: var(--wc-p-accent);
+}
+
+.wc-figures-label {
+	grid-area: label;
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
+	white-space: nowrap;
+	opacity: 0.9;
+}
+
+.wc-figures-value {
+	display: flex;
+	grid-area: value;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.wc-figures-prefix {
+	min-height: 1.2em;
+	font-size: clamp(calc(var(--wc-p-unit) * 1.4), 4.5cqh, calc(var(--wc-p-unit) * 2.4));
+	line-height: 1.2;
+	opacity: 0.8;
 }
 
 .wc-figures-number {
 	display: inline-flex;
 	align-items: baseline;
-	gap: 0.12em;
+	gap: 0.1em;
 	font-family: var(--wc-font-display);
-	font-size: clamp(calc(var(--wc-p-unit) * 5), 26cqh, calc(var(--wc-p-unit) * 13));
+	font-size: clamp(calc(var(--wc-p-unit) * 5), 22cqh, calc(var(--wc-p-unit) * 11));
 	font-weight: 700;
 	line-height: 1;
 }
 
 .wc-figures-number small {
-	font-size: 0.22em;
+	font-size: 0.3em;
 	font-weight: 600;
-}
-
-.wc-figures-label {
-	font-size: clamp(calc(var(--wc-p-unit) * 1.6), 5cqh, calc(var(--wc-p-unit) * 2.6));
-	opacity: 0.85;
 }
 
 /* A countdown (#196): the title, the count by unit, a smaller text. */
@@ -442,13 +477,15 @@
 }
 
 .wc-post-qr {
+	--wc-p-qr-ground: #fff;
+
 	box-sizing: border-box;
 	flex: none;
 	width: clamp(calc(var(--wc-p-unit) * 7), 20cqh, calc(var(--wc-p-unit) * 13));
 	aspect-ratio: 1;
 	padding: calc(var(--wc-p-unit) * 0.7);
 	border-radius: var(--wc-p-unit);
-	background: #fff;
+	background: var(--wc-p-qr-ground);
 }
 
 .wc-post-qr svg {
@@ -944,10 +981,13 @@
  */
 
 .wc-panel-dark {
+	--wc-p-off: #000;
+	--wc-p-off-ink: #fff;
+
 	position: fixed;
 	z-index: 4;
 	inset: 0;
-	background: #000;
+	background: var(--wc-p-off);
 	cursor: none;
 }
 
@@ -959,12 +999,89 @@
 	position: absolute;
 	top: var(--wc-p-dark-y, 50%);
 	left: var(--wc-p-dark-x, 50%);
-	color: #fff;
+	color: var(--wc-p-off-ink);
 	font-family: var(--wc-font-display);
 	font-size: max(1rem, 4vmin);
 	font-variant-numeric: tabular-nums;
 	opacity: 0.3;
 	transform: translate(-50%, -50%);
+}
+
+/* The loading screen (#307): over the layout until the first board, under
+   the blackout and the emergency, so a closed dark panel goes straight to
+   black. */
+.wc-panel.is-loading .wc-panel-layout {
+	visibility: hidden;
+}
+
+.wc-panel-loading {
+	display: flex;
+	position: fixed;
+	z-index: 3;
+	inset: 0;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4vmin;
+	background: var(--wc-bg);
+	color: var(--wc-ink);
+	cursor: none;
+}
+
+.wc-panel-loading[hidden],
+.wc-panel-loading [hidden] {
+	display: none;
+}
+
+.wc-panel-loading-brand,
+.wc-panel-loading-logo {
+	width: 18vmin;
+	height: 18vmin;
+	object-fit: contain;
+}
+
+.wc-panel-loading-brand {
+	color: var(--wc-accent);
+}
+
+.wc-panel-loading-dots {
+	display: flex;
+	gap: 1.5vmin;
+}
+
+.wc-panel-loading-dots i {
+	width: 1.6vmin;
+	height: 1.6vmin;
+	border-radius: 50%;
+	background: currentcolor;
+	opacity: 0.25;
+	animation: wc-panel-loading 1.2s ease-in-out infinite;
+}
+
+.wc-panel-loading-dots i:nth-child(2) {
+	animation-delay: 0.2s;
+}
+
+.wc-panel-loading-dots i:nth-child(3) {
+	animation-delay: 0.4s;
+}
+
+.wc-panel-loading-text {
+	margin: 0;
+	font-size: max(1rem, 3vmin);
+	opacity: 0.7;
+}
+
+@keyframes wc-panel-loading {
+	50% {
+		opacity: 0.9;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wc-panel-loading-dots i {
+		animation: none;
+	}
 }
 
 /* Sound is blocked until someone taps the screen (#30). */
@@ -1424,10 +1541,12 @@
 
 /* Downloading: the arrow inside a thin ring that fills by bytes. */
 .wc-panel-status-download::before {
+	--wc-p-ring-track: rgb(255 255 255 / 25%);
+
 	position: absolute;
 	inset: -0.2em;
 	border-radius: 50%;
-	background: conic-gradient(currentcolor calc(var(--wc-p-progress, 0) * 1%), rgb(255 255 255 / 25%) 0);
+	background: conic-gradient(currentcolor calc(var(--wc-p-progress, 0) * 1%), var(--wc-p-ring-track) 0);
 	content: "";
 	mask: radial-gradient(farthest-side, transparent calc(100% - 0.1em), #000 calc(100% - 0.08em));
 }
@@ -1462,10 +1581,12 @@
 }
 
 .wc-panel-status-mark {
+	--wc-p-status: #f5b942;
+
 	position: absolute;
 	top: -0.35em;
 	right: -0.3em;
-	color: #f5b942;
+	color: var(--wc-p-status);
 	font-size: 0.8em;
 	font-weight: 800;
 	line-height: 1;
@@ -1485,4 +1606,66 @@
 	.wc-panel-status-lost {
 		display: none;
 	}
+}
+
+/*
+ * The diagnostic card (#292): a corner, over the layout and under an
+ * emergency notice, which it never covers; the script hides it during a
+ * call, a message or an emergency. Fixed colours, so it reads on any
+ * panel's palette.
+ */
+
+.wc-panel-diagnostic {
+	--wc-p-diag: rgb(16 18 22 / 92%);
+	--wc-p-diag-ink: #f2f3f5;
+	--wc-p-diag-muted: #b9bec7;
+
+	position: fixed;
+	z-index: 4;
+	top: 2vmin;
+	right: 2vmin;
+	box-sizing: border-box;
+	max-width: min(28rem, 46vw);
+	max-height: 96vh;
+	padding: max(0.75rem, 1.6vmin);
+	overflow: hidden;
+	border-radius: 8px;
+	background: var(--wc-p-diag);
+	color: var(--wc-p-diag-ink);
+	font-size: max(0.75rem, 1.5vmin);
+	line-height: 1.35;
+}
+
+.wc-panel-diagnostic[hidden] {
+	display: none;
+}
+
+.wc-panel-diagnostic-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+	margin: 0 0 0.5em;
+	font-size: 1.15em;
+}
+
+.wc-panel-diagnostic-title svg {
+	width: 1.2em;
+	height: 1.2em;
+}
+
+.wc-panel-diagnostic-list {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.15em 1em;
+	margin: 0;
+}
+
+.wc-panel-diagnostic-list dt {
+	color: var(--wc-p-diag-muted);
+}
+
+.wc-panel-diagnostic-list dd {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
 }

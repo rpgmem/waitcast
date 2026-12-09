@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: fila, senhas, sinalização digital, totem, recepção
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -21,6 +21,8 @@ O WaitCast cuida da fila e das telas de uma recepção a partir do WordPress, no
 * **Relatórios:** números diários por local e serviço, com exportação em CSV. O nome de uma senha é criptografado e apagado após 30 dias; os relatórios nunca guardam nomes.
 
 O Site PWA, quando ativo, dá aos aparelhos tela cheia, tela sempre ligada, a voz e avisos: para a pessoa conectada quando sua senha está perto ou é chamada e para os gestores quando um aparelho para de responder. O Free Form Certificate pode alimentá-lo com senhas dos seus agendamentos. Nenhum dos dois é obrigatório.
+
+Outro sistema pode gerenciar o conteúdo e os painéis pela API REST, entrando com uma senha de aplicativo de uma conta só dele, com o papel WaitCast - Integration. O WaitCast guarda todos os registros e aplica todas as regras; o outro sistema só lê e envia comandos.
 
 WaitCast → Documentação, a última entrada do seu menu, começa pelos passos de configuração, cada um marcado como feito ou a fazer conforme o site está, e explica cada tela.
 
@@ -46,5 +48,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.3.1 =
-Posts com imagem e fundos de contagem regressiva voltam a aparecer nos painéis; o painel segue o relógio do site, não o do computador; as chamadas se ouvem por cima da música. Detalhes no CHANGELOG.md.
+= 1.4.0 =
+Emissores agendam um dia futuro; os painéis igualam o volume do conteúdo, recebem alertas escolhidos por painel e mostram diagnóstico sob demanda; serviços externos operam por Senha de Aplicativo. Detalhes no CHANGELOG.md.

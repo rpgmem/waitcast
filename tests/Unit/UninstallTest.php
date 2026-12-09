@@ -25,10 +25,11 @@ final class UninstallTest extends TestCase {
 	 */
 	private const KNOWN = array(
 		'self::REVISION_OPTION' => \WaitCast\Database\Migrator::REVISION_OPTION,
-		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Panel\Emergency::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION, \WaitCast\Model\Holidays::OPTION ),
+		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Panel\Emergency::OPTION, \WaitCast\Panel\Diagnostics::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION, \WaitCast\Model\Holidays::OPTION ),
 		'self::REWRITE_OPTION'  => \WaitCast\Devices\Page::REWRITE_OPTION,
 		'self::ROLES_OPTION'    => \WaitCast\Access\Roles::ROLES_OPTION,
 		'self::CHECK_OPTION'    => \WaitCast\Content\PrivateMedia::CHECK_OPTION,
+		'self::RECENT_OPTION'   => \WaitCast\Admin\AlertsPage::RECENT_OPTION,
 	);
 
 	public function test_every_known_option_is_deleted(): void {

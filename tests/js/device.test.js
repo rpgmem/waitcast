@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, HEALTH_EVERY } = require( '../../assets/js/device.js' );
+const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY } = require( '../../assets/js/device.js' );
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -227,6 +227,17 @@ describe( 'the device page', () => {
 		expect( typeof answer.headers.get ).toBe( 'function' );
 	} );
 
+	it( 'joins a path\'s query to a REST address that already has one (#306)', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const plain = fakeFetch( [ () => ( { status: 200, body: [] } ) ] );
+		await device( plain ).request( 'issuer/book/days?calendar=ffc%3A7' );
+		expect( plain.calls[ 0 ].url ).toBe( 'https://example.test/wp-json/waitcast/v1/issuer/book/days?calendar=ffc%3A7' );
+		const fetch = fakeFetch( [ () => ( { status: 200, body: [] } ) ] );
+		const page = createDevice( { window, config: Object.assign( {}, CONFIG, { rest: 'https://example.test/?rest_route=/waitcast/v1/' } ), fetch } );
+		await page.request( 'issuer/book/slots?calendar=ffc%3A7&day=2026-12-10' );
+		expect( fetch.calls[ 0 ].url ).toBe( 'https://example.test/?rest_route=/waitcast/v1/issuer/book/slots&calendar=ffc%3A7&day=2026-12-10' );
+	} );
+
 	it( 'reports whether a panel has a voice, and nothing about it for an issuer (#30)', async () => {
 		const panelDevice = Object.assign( {}, DEVICE, { kind: 'panel' } );
 		const body = ( fetch ) => JSON.parse( fetch.calls[ 1 ].init.body );
@@ -323,6 +334,23 @@ describe( 'the device page', () => {
 		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { version: '0.1.0', fullscreen: false, cache_bytes: 300, pending_items: 2 } );
 	} );
 
+	it( 'reads the health without sending it, and says who it is without the token (#292)', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [ () => ( { status: 200, body: {} } ) ] );
+		const page = device( fetch );
+		page.report( () => ( { pending_items: 4 } ) );
+		const body = await page.snapshot();
+		expect( fetch.calls ).toHaveLength( 0 );
+		expect( body ).toMatchObject( { version: '0.1.0', fullscreen: false, pending_items: 4 } );
+		await page.health();
+		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( body );
+
+		const about = page.about();
+		expect( Object.keys( about ) ).toEqual( [ 'label', 'version', 'revision' ] );
+		expect( about.version ).toBe( '0.1.0' );
+		expect( JSON.stringify( about ) ).not.toContain( 'fake-token-1' );
+	} );
+
 	it( 'follows the site’s clock from the answer with the shortest round trip, and reports how far off it is (#266)', async () => {
 		vi.useFakeTimers();
 		const start = Date.UTC( 2026, 11, 8, 12, 0, 0 );
@@ -363,6 +391,105 @@ describe( 'the device page', () => {
 
 		await page.health();
 		expect( JSON.parse( fetch.mock.calls[ 3 ][ 1 ].body ).clock_offset ).toBe( 300 );
+	} );
+
+	describe( 'a newer device page (#278)', () => {
+		const answering = ( revision ) => vi.fn( () => Promise.resolve( {
+			ok: true,
+			status: 200,
+			headers: { get: ( name ) => ( REVISION_HEADER === name ? revision : null ) },
+			json: () => Promise.resolve( {} ),
+		} ) );
+		const page = ( fetch, reload ) => createDevice( { window, config: Object.assign( {}, CONFIG, { revision: '1.3.1.100' } ), fetch, reload } );
+
+		beforeEach( () => {
+			localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		} );
+
+		it( 'is outdated only when an answer names another revision', async () => {
+			expect( REVISION_HEADER ).toBe( 'X-WaitCast-Revision' );
+			const same = page( answering( '1.3.1.100' ), vi.fn() );
+			await same.request( 'panel' );
+			expect( same.outdated() ).toBe( false );
+			expect( same.update() ).toBe( false );
+
+			const none = page( answering( null ), vi.fn() );
+			await none.request( 'panel' );
+			expect( none.outdated() ).toBe( false );
+
+			const reload = vi.fn();
+			const newer = page( answering( '1.3.2.200' ), reload );
+			await newer.request( 'panel' );
+			expect( newer.outdated() ).toBe( true );
+			expect( newer.update() ).toBe( true );
+			expect( reload ).toHaveBeenCalledTimes( 1 );
+			expect( JSON.parse( localStorage.getItem( RELOAD_KEY ) ).revision ).toBe( '1.3.2.200' );
+		} );
+
+		it( 'reloads once per revision within four hours, so a cached old page cannot loop', async () => {
+			vi.useFakeTimers();
+			vi.setSystemTime( Date.UTC( 2026, 11, 9, 12, 0, 0 ) );
+			expect( RELOAD_GUARD ).toBe( 4 * 60 * 60 * 1000 );
+			const reload = vi.fn();
+			const first = page( answering( '1.3.2.200' ), reload );
+			await first.request( 'panel' );
+			expect( first.update() ).toBe( true );
+
+			// The reload brought the old page back (a page cache): it waits.
+			const again = page( answering( '1.3.2.200' ), reload );
+			await again.request( 'panel' );
+			expect( again.update() ).toBe( false );
+			// Another revision is another update.
+			const other = page( answering( '1.3.3.300' ), reload );
+			await other.request( 'panel' );
+			expect( other.update() ).toBe( true );
+
+			vi.setSystemTime( Date.now() + RELOAD_GUARD );
+			await again.request( 'panel' );
+			expect( again.update() ).toBe( true );
+			expect( reload ).toHaveBeenCalledTimes( 3 );
+		} );
+
+		it( 'reloads a page that plays sound only where its last load played it without a tap', async () => {
+			const reload = vi.fn();
+			const panel = page( answering( '1.3.2.200' ), reload );
+			await panel.request( 'panel' );
+			expect( SOUND_KEY ).toBe( 'waitcast-sound' );
+			expect( panel.update( { sound: true } ) ).toBe( false );
+			panel.sound( 'tap' );
+			expect( panel.update( { sound: true } ) ).toBe( false );
+			panel.sound( 'loud' );
+			expect( localStorage.getItem( SOUND_KEY ) ).toBe( 'tap' );
+			panel.sound( 'free' );
+			expect( panel.update( { sound: true } ) ).toBe( true );
+			expect( reload ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'stays as it is where the browser keeps nothing', async () => {
+			const reload = vi.fn();
+			const panel = page( answering( '1.3.2.200' ), reload );
+			await panel.request( 'panel' );
+			const set = vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+				throw new Error( 'refused' );
+			} );
+			const get = vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+				throw new Error( 'refused' );
+			} );
+			panel.sound( 'free' );
+			expect( panel.update( { sound: true } ) ).toBe( false );
+			expect( panel.update() ).toBe( false );
+			set.mockRestore();
+			get.mockRestore();
+			expect( reload ).not.toHaveBeenCalled();
+		} );
+
+		it( 'reads a broken record of the last reload as none', async () => {
+			localStorage.setItem( RELOAD_KEY, '{broken' );
+			const reload = vi.fn();
+			const panel = page( answering( '1.3.2.200' ), reload );
+			await panel.request( 'panel' );
+			expect( panel.update() ).toBe( true );
+		} );
 	} );
 
 	it( 'keeps the offset for a restart without a connection, and ignores one it cannot read (#266)', async () => {

@@ -12,7 +12,7 @@ if ( ! is_array( $answer ) || 1 !== ( $answer['api'] ?? 0 ) ) {
 	return; // WaitCast is not active, or speaks a version you do not know.
 }
 foreach ( $answer['panels'] as $panel ) {
-	// $panel = array{ id: int, label: string, location: string }
+	// $panel = array{ id: int, label: string, location: string, location_id: int }
 }
 ```
 

@@ -203,13 +203,13 @@ final class DocumentationTest extends WP_UnitTestCase {
 
 	public function test_a_step_links_only_to_a_screen_the_user_opens(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
-		self::assertSame( '', Documentation::link( Menu::KEY ), 'a manager cannot open Settings' );
+		self::assertSame( '', Documentation::link( Menu::GENERAL ), 'a manager cannot open Settings' );
 		self::assertSame( '', Documentation::link( 'unknown' ) );
 		self::assertSame( Menu::url( Menu::DEVICES ), Documentation::link( Menu::DEVICES ) );
-		self::assertStringNotContainsString( 'section=' . Menu::KEY . '"', $this->render() );
+		self::assertStringNotContainsString( 'section=' . Menu::GENERAL . '"', $this->render() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		self::assertStringContainsString( 'section=' . Menu::KEY . '"', $this->render() );
+		self::assertStringContainsString( 'section=' . Menu::GENERAL . '"', $this->render() );
 	}
 
 	public function test_an_operator_is_refused(): void {

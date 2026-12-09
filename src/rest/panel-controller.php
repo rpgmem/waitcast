@@ -14,6 +14,8 @@ use WaitCast\Model\Locations;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Emergency;
+use WaitCast\Panel\Diagnostics;
+use WaitCast\Panel\SoundTest;
 use WaitCast\Panel\Messages;
 use WaitCast\Panel\Weather;
 use WaitCast\Queue\Tickets;
@@ -63,9 +65,16 @@ final class PanelController {
 			DevicesController::NAMESPACE,
 			'/devices/(?P<id>\d+)/panel',
 			array(
-				'methods'             => WP_REST_Server::CREATABLE,
-				'callback'            => array( self::class, 'configure' ),
-				'permission_callback' => array( DevicesController::class, 'canManage' ),
+				array(
+					'methods'             => WP_REST_Server::READABLE,
+					'callback'            => array( self::class, 'configuration' ),
+					'permission_callback' => array( DevicesController::class, 'canManage' ),
+				),
+				array(
+					'methods'             => WP_REST_Server::CREATABLE,
+					'callback'            => array( self::class, 'configure' ),
+					'permission_callback' => array( DevicesController::class, 'canManage' ),
+				),
 			)
 		);
 	}
@@ -98,6 +107,21 @@ final class PanelController {
 	}
 
 	/**
+	 * A panel's configuration as it draws it, the same values a save
+	 * answers, so an external service reads what it would write (#326).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function configuration( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$device = Devices::find( (int) $request['id'] );
+		if ( null === $device || Devices::KIND_PANEL !== $device['kind'] ) {
+			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		return new WP_REST_Response( Config::of( $device ), 200, array( 'Cache-Control' => 'no-store' ) );
+	}
+
+	/**
 	 * Set a panel's configuration; answers what was saved.
 	 *
 	 * @param WP_REST_Request $request The request.
@@ -120,7 +144,9 @@ final class PanelController {
 	 * message that runs out changes it too (#88), as does an emergency notice
 	 * (#215), and so does the location
 	 * starting or stopping issuing, or its next opening (#184), and a new
-	 * forecast or one that grew too old to show (#225).
+	 * forecast or one that grew too old to show (#225), and the diagnostic
+	 * card shown or taken off (#292), and a test call sent from Devices
+	 * (#321).
 	 *
 	 * @param array<string, mixed> $device The panel.
 	 * @param string               $day    The day, `Y-m-d`.
@@ -134,9 +160,11 @@ final class PanelController {
 			Settings::panelNames() ? '1' : '0',
 			(string) ( Locations::find( $device['location_id'] )['name'] ?? '' ),
 			Messages::current( $device['id'], time() )['id'] ?? '',
-			Emergency::current( $device['location_id'], time() )['id'] ?? '',
+			Emergency::current( $device['location_id'], time(), $device['id'] )['id'] ?? '',
 			implode( ',', Board::hours( $device['location_id'], time() ) ),
 			(string) ( Weather::forLocation( $device['location_id'], time() )['fetched_at'] ?? '' ),
+			Diagnostics::current( $device['id'], time() )['id'] ?? '',
+			SoundTest::current( $device['id'], time() )['id'] ?? '',
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

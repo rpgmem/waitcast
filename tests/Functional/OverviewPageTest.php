@@ -26,6 +26,7 @@ use WP_UnitTestCase;
  *
  * @covers \WaitCast\Admin\OverviewPage
  * @covers \WaitCast\Rest\OverviewController
+ * @covers \WaitCast\Admin\Documentation
  */
 final class OverviewPageTest extends WP_UnitTestCase {
 
@@ -148,8 +149,9 @@ final class OverviewPageTest extends WP_UnitTestCase {
 	public function test_a_quiet_day_needs_nothing_and_the_setup_steps_still_show(): void {
 		self::assertSame( array(), OverviewPage::attention( OverviewPage::locations( time() ) ) );
 		$html = $this->render();
-		self::assertStringContainsString( 'Setup:', $html, 'No device is paired, so setup is not done.' );
-		self::assertStringContainsString( 'section=' . Menu::DOCS . '#waitcast-doc-start', $html );
+		self::assertStringContainsString( 'waitcast-setup-title', $html, 'No device is paired, so the Getting started card shows.' );
+		self::assertStringContainsString( 'data-waitcast-step="panel"', $html );
+		self::assertStringContainsString( 'Nothing right now.', $html, 'What is left to set up is no longer a line of Needs a look.' );
 		self::assertStringContainsString( 'Reception', $html );
 		self::assertSame( array( 'Content', 'Locations', 'Devices', 'Reports' ), array_column( OverviewPage::links(), 'title' ) );
 	}
@@ -253,11 +255,60 @@ final class OverviewPageTest extends WP_UnitTestCase {
 		$data = $response->get_data();
 		self::assertIsArray( $data );
 		self::assertStringContainsString( 'Now at Reception', $data['today'] );
-		self::assertStringContainsString( 'Setup:', $data['attention'] );
+		self::assertStringContainsString( 'waitcast-setup-title', $data['setup'] );
+		self::assertStringNotContainsString( 'Setup:', $data['attention'] );
 		self::assertIsInt( $data['at'] );
 		self::assertSame( 'no-store', $response->get_headers()['Cache-Control'] ?? '' );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
 		self::assertSame( 403, rest_get_server()->dispatch( $request )->get_status() );
+	}
+
+	public function test_the_getting_started_card_comes_first_while_a_step_is_left(): void {
+		$html  = $this->render();
+		$setup = strpos( $html, 'waitcast-setup-title' );
+		self::assertIsInt( $setup );
+		self::assertLessThan( (int) strpos( $html, 'waitcast-today-title' ), $setup, 'The card opens the main column.' );
+		self::assertStringContainsString( '<li class="is-done" data-waitcast-step="location">', $html, 'A location exists, so its step reads as done.' );
+		self::assertStringContainsString( '<li class="is-todo" data-waitcast-step="panel">', $html );
+		self::assertStringContainsString( esc_url( Menu::url( Menu::DEVICES ) ), $html, 'A manager of devices gets the link to their screen.' );
+	}
+
+	public function test_a_step_links_only_to_a_screen_the_user_opens(): void {
+		$user = self::factory()->user->create();
+		get_user_by( 'id', $user )->add_cap( Roles::VIEW_REPORTS );
+		wp_set_current_user( $user );
+		$html = OverviewPage::setupHtml( \WaitCast\Admin\Documentation::steps() );
+		self::assertStringContainsString( 'data-waitcast-step="panel"', $html, 'The steps still show.' );
+		self::assertStringNotContainsString( 'Open the screen', $html, 'No step links to a screen the reader cannot open.' );
+	}
+
+	public function test_the_card_leaves_once_every_step_is_done(): void {
+		$done = array(
+			'a' => array(
+				'title'  => 'A',
+				'help'   => '',
+				'done'   => true,
+				'screen' => Menu::DEVICES,
+			),
+		);
+		self::assertSame( '', OverviewPage::setupHtml( $done ) );
+		$done['b'] = array(
+			'title'  => 'B',
+			'help'   => '',
+			'done'   => false,
+			'screen' => Menu::DEVICES,
+		);
+		$html      = OverviewPage::setupHtml( $done );
+		self::assertStringContainsString( '1 step to go.', $html );
+	}
+
+	public function test_the_steps_are_read_on_each_view(): void {
+		self::assertFalse( \WaitCast\Admin\Documentation::steps()['panel']['done'] );
+		$pairing = Pairing::create( Devices::KIND_PANEL, $this->location, 'Hall', 1, time() );
+		self::assertIsArray( $pairing );
+		self::assertIsArray( Pairing::claim( $pairing['code'], '203.0.113.7', time() ) );
+		self::assertTrue( \WaitCast\Admin\Documentation::steps()['panel']['done'], 'Nothing is stored: the next read sees the paired panel.' );
+		self::assertStringContainsString( '<li class="is-done" data-waitcast-step="panel">', $this->render() );
 	}
 }

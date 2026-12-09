@@ -48,7 +48,23 @@ final class Page {
 	 * activation hook, and the stored revision falling behind is what flushes
 	 * them.
 	 */
-	public const REWRITE_REVISION = 2;
+	public const REWRITE_REVISION = 3;
+
+	/**
+	 * The query variable's value for the page's web app manifest.
+	 */
+	public const MANIFEST = 'manifest';
+
+	/**
+	 * The manifest's file name under the page's path.
+	 */
+	public const MANIFEST_FILE = 'manifest.webmanifest';
+
+	/**
+	 * The background and theme colour of the installed app: the brand
+	 * icon's ground, which the boot screen also uses.
+	 */
+	public const APP_COLOR = '#0f1720';
 
 	/**
 	 * The option holding the revision of the rules last flushed.
@@ -59,6 +75,12 @@ final class Page {
 	 * Site PWA's device library contract version this page speaks.
 	 */
 	public const SITE_PWA_API = 1;
+
+	/**
+	 * The loudness measurement's script handle (#318), which the panel's
+	 * content and voice, and the Sound card's test call, depend on.
+	 */
+	public const LOUDNESS_HANDLE = 'waitcast-loudness';
 
 	/**
 	 * Hook the rule on `init` (rules are added there, before WordPress parses
@@ -77,6 +99,7 @@ final class Page {
 	 */
 	public static function rules(): void {
 		add_rewrite_rule( '^' . self::PATH . '/?$', 'index.php?' . self::QUERY_VAR . '=1', 'top' );
+		add_rewrite_rule( '^' . self::PATH . '/' . preg_quote( self::MANIFEST_FILE, '/' ) . '$', 'index.php?' . self::QUERY_VAR . '=' . self::MANIFEST, 'top' );
 		if ( (int) get_option( self::REWRITE_OPTION, 0 ) !== self::REWRITE_REVISION ) {
 			flush_rewrite_rules( false );
 			update_option( self::REWRITE_OPTION, self::REWRITE_REVISION, true );
@@ -102,9 +125,83 @@ final class Page {
 	}
 
 	/**
-	 * Print the page and stop, when the request is for it.
+	 * The revision of the page a device runs (#278): the plugin's version
+	 * with the time of the device script, and Site PWA's version while the
+	 * page loads its device library. Every device route sends it, so a
+	 * device running an older page notices and reloads at a safe moment.
+	 * The file's time moves with every deploy to testes too, where the
+	 * version stays the same for a whole batch.
+	 */
+	public static function revision(): string {
+		$revision = Plugin::assetVersion( 'js/device.js' );
+		if ( self::sitePwa() && defined( 'SITE_PWA_VERSION' ) && is_string( SITE_PWA_VERSION ) ) {
+			$revision .= '+' . SITE_PWA_VERSION;
+		}
+		return $revision;
+	}
+
+	/**
+	 * The address of the page's web app manifest.
+	 */
+	public static function manifestUrl(): string {
+		return home_url( '/' . self::PATH . '/' . self::MANIFEST_FILE );
+	}
+
+	/**
+	 * The web app manifest that makes the page installable (#279).
+	 *
+	 * Chrome lets an app installed on a desktop play sound without a tap,
+	 * which a panel on a PC wired to a TV needs after every load. Site PWA's
+	 * app does not cover this page, whose address is outside its scope, so
+	 * the page is an app of its own, scoped to itself: it is linked from this
+	 * page only, and installing it adds nothing to the rest of the site.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function manifest(): array {
+		$icons = Plugin::url() . 'assets/img/brand/';
+		return array(
+			'id'               => self::url(),
+			'name'             => 'WaitCast',
+			'short_name'       => 'WaitCast',
+			'description'      => __( 'A WaitCast panel or issuer, paired to this site.', 'waitcast' ),
+			'lang'             => get_bloginfo( 'language' ),
+			'start_url'        => self::url(),
+			'scope'            => self::url(),
+			'display'          => 'fullscreen',
+			'background_color' => self::APP_COLOR,
+			'theme_color'      => self::APP_COLOR,
+			'icons'            => array(
+				array(
+					'src'   => $icons . 'icon-192.png',
+					'sizes' => '192x192',
+					'type'  => 'image/png',
+				),
+				array(
+					'src'   => $icons . 'icon-512.png',
+					'sizes' => '512x512',
+					'type'  => 'image/png',
+				),
+				array(
+					'src'   => $icons . 'icon.svg',
+					'sizes' => 'any',
+					'type'  => 'image/svg+xml',
+				),
+			),
+		);
+	}
+
+	/**
+	 * Print the page, or its manifest, and stop, when the request is for it.
 	 */
 	public static function render(): void {
+		if ( self::manifestRequested() ) {
+			nocache_headers();
+			header( 'Content-Type: application/manifest+json; charset=utf-8' );
+			header( 'X-Robots-Tag: noindex, nofollow' );
+			echo (string) wp_json_encode( self::manifest(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON, encoded by wp_json_encode().
+			exit;
+		}
 		if ( ! self::requested() ) {
 			return;
 		}
@@ -121,6 +218,13 @@ final class Page {
 	 */
 	public static function requested(): bool {
 		return '1' === (string) get_query_var( self::QUERY_VAR );
+	}
+
+	/**
+	 * Whether the current request is for the page's manifest.
+	 */
+	public static function manifestRequested(): bool {
+		return self::MANIFEST === (string) get_query_var( self::QUERY_VAR );
 	}
 
 	/**
@@ -156,6 +260,7 @@ final class Page {
 			array(
 				'rest'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/' ) ),
 				'version'  => Plugin::VERSION,
+				'revision' => self::revision(),
 				'alphabet' => Pairing::ALPHABET,
 				'length'   => Pairing::CODE_LENGTH,
 				'strings'  => array(
@@ -188,23 +293,39 @@ final class Page {
 				'timezone' => wp_timezone_string(),
 				'logo'     => esc_url_raw( self::logo() ),
 				'site'     => get_bloginfo( 'name' ),
+				// The content's volume, 0–1, for the music and the videos
+				// with sound (#283); read when the page loads, as the voice's.
+				'volume'   => Settings::contentVolume() / 100,
+				// The loading screen's mark (#307): the logo above, or
+				// WaitCast's own, which the template prints.
+				'loading'  => Settings::loadingLogo() && '' !== self::logo(),
 			)
 		);
 		// The content player (#34) takes the stage the panel hands over and
 		// reads the site's timezone from `waitcastPanel`; a post's card (#100)
 		// draws its code through the QR script.
 		Qr::register();
-		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// The loudness measurement (#318), shared by the content and the
+		// voice's chime file.
+		wp_register_script( self::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-content', Plugin::asset( 'js/panel-content.js' ), array( 'waitcast-panel', Qr::HANDLE, self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-content.js' ), true );
+		// The diagnostic card (#292) hears the panel's `waitcast:diagnostic`.
+		wp_enqueue_script( 'waitcast-panel-diagnostic', Plugin::asset( 'js/panel-diagnostic.js' ), array( 'waitcast-panel' ), Plugin::assetVersion( 'js/panel-diagnostic.js' ), true );
 		// The voice (#30) follows the panel, whose `waitcast:call` it hears,
 		// and plays an emergency's alert tone (#253).
 		wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
-		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel', 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+		wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( 'waitcast-panel', 'waitcast-alert-tones', self::LOUDNESS_HANDLE ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
 		wp_localize_script(
 			'waitcast-panel-voice',
 			'waitcastVoice',
 			array(
 				'phrases' => Voice::phrases(),
 				'chime'   => Voice::chime(),
+				// The chime's volume, 0–1 (#283); the voice and the emergency
+				// tones play at full scale (#320).
+				'volume'  => Settings::chimeVolume() / 100,
+				// The ticket a test call from Devices says (#321).
+				'test'    => _x( 'A012', 'the ticket of a test call', 'waitcast' ),
 			)
 		);
 	}
@@ -247,35 +368,57 @@ final class Page {
 				'site'     => get_bloginfo( 'name' ),
 				'strings'  => array(
 					/* translators: 1: the step's number, 2: the number of steps. */
-					'step'          => __( 'Step %1$d of %2$d', 'waitcast' ),
-					'general'       => __( 'General', 'waitcast' ),
-					'priority'      => __( 'Priority', 'waitcast' ),
-					'noWait'        => __( 'No wait now', 'waitcast' ),
+					'step'            => __( 'Step %1$d of %2$d', 'waitcast' ),
+					'general'         => __( 'General', 'waitcast' ),
+					'priority'        => __( 'Priority', 'waitcast' ),
+					'noWait'          => __( 'No wait now', 'waitcast' ),
 					/* translators: %d: minutes. */
-					'waitAbout'     => __( 'Estimated wait: about %d min', 'waitcast' ),
-					'aheadNone'     => __( 'You are next', 'waitcast' ),
-					'aheadOne'      => __( '1 person ahead of you', 'waitcast' ),
+					'waitAbout'       => __( 'Estimated wait: about %d min', 'waitcast' ),
+					'aheadNone'       => __( 'You are next', 'waitcast' ),
+					'aheadOne'        => __( '1 person ahead of you', 'waitcast' ),
 					/* translators: %d: people ahead, two or more. */
-					'aheadMany'     => __( '%d people ahead of you', 'waitcast' ),
+					'aheadMany'       => __( '%d people ahead of you', 'waitcast' ),
 					/* translators: %d: minutes. */
-					'estimate'      => __( 'estimated wait of about %d min', 'waitcast' ),
+					'estimate'        => __( 'estimated wait of about %d min', 'waitcast' ),
 					/* translators: %s: the day and time tickets are issued again. */
-					'closedAt'      => __( 'Tickets are issued again on %s.', 'waitcast' ),
-					'closedUnknown' => __( 'Tickets are not being issued now.', 'waitcast' ),
-					'noLocation'    => __( 'This issuer has no location. Ask a manager to set one.', 'waitcast' ),
-					'noServices'    => __( 'No service is taking tickets now.', 'waitcast' ),
-					'nameShort'     => __( 'Type your full name, with at least a first and a last name.', 'waitcast' ),
-					'issuing'       => __( 'Issuing…', 'waitcast' ),
-					'rate'          => __( 'Wait a moment before issuing another ticket.', 'waitcast' ),
-					'failed'        => __( 'The ticket could not be issued. Try again.', 'waitcast' ),
+					'closedAt'        => __( 'Tickets are issued again on %s.', 'waitcast' ),
+					'closedUnknown'   => __( 'Tickets are not being issued now.', 'waitcast' ),
+					'noLocation'      => __( 'This issuer has no location. Ask a manager to set one.', 'waitcast' ),
+					'noServices'      => __( 'No service is taking tickets now.', 'waitcast' ),
+					'nameShort'       => __( 'Type your full name, with at least a first and a last name.', 'waitcast' ),
+					'issuing'         => __( 'Issuing…', 'waitcast' ),
+					'rate'            => __( 'Wait a moment before issuing another ticket.', 'waitcast' ),
+					'failed'          => __( 'The ticket could not be issued. Try again.', 'waitcast' ),
 					/* translators: %d: seconds. */
-					'returning'     => __( 'This screen returns to the start in %d s.', 'waitcast' ),
-					'reading'       => __( 'Reading the booking…', 'waitcast' ),
-					'readFailed'    => __( 'The booking could not be read. Try again.', 'waitcast' ),
-					'scanHint'      => __( 'Point the camera at the QR code on your booking.', 'waitcast' ),
-					'cameraFailed'  => __( 'The camera could not be opened. Hold the code to the reader.', 'waitcast' ),
+					'returning'       => __( 'This screen returns to the start in %d s.', 'waitcast' ),
+					'reading'         => __( 'Reading the booking…', 'waitcast' ),
+					'readFailed'      => __( 'The booking could not be read. Try again.', 'waitcast' ),
+					'scanHint'        => __( 'Point the camera at the QR code on your booking.', 'waitcast' ),
+					'cameraFailed'    => __( 'The camera could not be opened. Hold the code to the reader.', 'waitcast' ),
 					/* translators: %s: the booked name, shortened. */
-					'bookingFor'    => __( 'Booking: %s', 'waitcast' ),
+					'bookingFor'      => __( 'Booking: %s', 'waitcast' ),
+					'bookNone'        => __( 'No booking can be made here now.', 'waitcast' ),
+					'freeOne'         => __( '1 place free', 'waitcast' ),
+					/* translators: %d: free places, two or more. */
+					'freeMany'        => __( '%d places free', 'waitcast' ),
+					/* translators: 1: start time, 2: end time. */
+					'timeRange'       => __( '%1$s to %2$s', 'waitcast' ),
+					'loading'         => __( 'Loading…', 'waitcast' ),
+					'loadFailed'      => __( 'This list could not be loaded. Try again.', 'waitcast' ),
+					'noDays'          => __( 'No day has a free place now.', 'waitcast' ),
+					'noSlots'         => __( 'No time has a free place on this day. Go back and choose another day.', 'waitcast' ),
+					'emailInvalid'    => __( 'Type a valid e-mail address.', 'waitcast' ),
+					'documentInvalid' => __( 'Type the CPF (11 digits) or the RF (7 digits).', 'waitcast' ),
+					'consentNeeded'   => __( 'Tick the box to agree before booking.', 'waitcast' ),
+					'booking'         => __( 'Booking…', 'waitcast' ),
+					'bookRate'        => __( 'Too many bookings from this issuer. Try again later.', 'waitcast' ),
+					'bookFailed'      => __( 'The booking could not be made. Try again.', 'waitcast' ),
+					'booked'          => __( 'Booking confirmed', 'waitcast' ),
+					'bookedPending'   => __( 'Booking awaiting approval', 'waitcast' ),
+					'bookedWaitlist'  => __( 'On the waiting list', 'waitcast' ),
+					'receiptSent'     => __( 'The booking was sent to your e-mail.', 'waitcast' ),
+					'receiptPending'  => __( 'You receive the answer by e-mail.', 'waitcast' ),
+					'receiptWaitlist' => __( 'You are told by e-mail if a place opens.', 'waitcast' ),
 				),
 			)
 		);

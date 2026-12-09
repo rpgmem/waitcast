@@ -22,9 +22,14 @@ const {
 	VIDEO_SLACK,
 	VIDEO_WAIT,
 	MUSIC_HOLD,
+	SAMPLE_SECONDS,
+	SAMPLE_WAIT,
+	REFERENCE_SECONDS,
+	REFERENCE_PEAK,
 	PREPARE_AHEAD,
 	MUSIC_FADE_STEP,
-	MUSIC_VOLUME,
+	CONTENT_VOLUME,
+	contentVolume,
 	fadeFor,
 	MANIFEST_KEY,
 	typeFits,
@@ -32,7 +37,13 @@ const {
 	declared,
 	REJECT_AFTER,
 	STALL_AFTER,
+	GAIN_HEADER,
+	METHOD_HEADER,
+	MAKEUP_HEADER,
 } = require( path );
+// The shared measurement (#318), which the player reads from WaitCast.loudness.
+const normal = require( '../../assets/js/loudness.js' );
+const { loudness, truePeak, gainFor, parseGain, parseMakeup, compressor, measure, GAIN_MAX, GAIN_TARGET, CEILING, METHOD, COMPRESSOR, MAKEUP_MIN, MAKEUP_MAX, MEASURE_RATE } = normal;
 
 // Each file's size by URL, as the manifest gives it, so a fake download
 // answers with the length and type the panel checks (#243).
@@ -109,11 +120,16 @@ function fakeCaches() {
 		keys: async () => Array.from( store.keys() ).map( ( url ) => ( { url } ) ),
 		delete: async ( request ) => store.delete( request.url ),
 		put: async ( key, response ) => {
-			store.set( key, response );
+			store.set( 'string' === typeof key ? key : key.url, response );
 		},
 		match: async ( key ) => {
 			const url = 'string' === typeof key ? key : key.url;
-			return store.has( url ) ? { headers: store.get( url ).headers || new Headers(), blob: async () => new Blob( [ url ] ) } : undefined;
+			if ( ! store.has( url ) ) {
+				return undefined;
+			}
+			const kept = store.get( url );
+			// A body Node can read (#284) is handed back as it was stored.
+			return kept instanceof Response || kept.readable ? kept : { headers: kept.headers || new Headers(), blob: async () => new Blob( [ url ] ) };
 		},
 	};
 	return { store, api: { open: vi.fn( async () => cache ) } };
@@ -163,10 +179,12 @@ let urls = 0;
 
 function win( caches ) {
 	return {
+		WaitCast: { loudness: normal },
 		document,
 		localStorage: window.localStorage,
 		caches: caches ? caches.api : undefined,
 		Response,
+		Headers,
 		setTimeout: ( fn, ms ) => setTimeout( fn, ms ),
 		clearTimeout: ( id ) => clearTimeout( id ),
 		setInterval: ( fn, ms ) => setInterval( fn, ms ),
@@ -176,6 +194,7 @@ function win( caches ) {
 			revokeObjectURL: vi.fn(),
 		},
 		Audio: FakeAudio,
+		CustomEvent: window.CustomEvent,
 	};
 }
 
@@ -197,7 +216,7 @@ function setup( options ) {
 		device.now = () => Date.now() + opts.offset;
 	}
 	const fetch = vi.fn( opts.fetch || ( async ( url ) => served( url ) ) );
-	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch, qr: opts.qr, random: opts.random } );
+	const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo', volume: opts.volume }, device, fetch, qr: opts.qr, random: opts.random } );
 	const media = document.createElement( 'div' );
 	media.hidden = true;
 	const playlist = document.createElement( 'div' );
@@ -826,6 +845,39 @@ describe( 'the manifest and the cache', () => {
 		content.stop();
 	} );
 
+	it( 'reports no cache figures until a sync has listed the cache, then asks for one report (#316)', async () => {
+		const { content, device } = setup();
+		device.health = vi.fn();
+		expect( content.report() ).toEqual( {}, 'Before the cache is read, nothing is known.' );
+		await content.start();
+		await flush();
+		expect( content.report() ).toEqual( reported( 400, 0 ) );
+		expect( device.health ).toHaveBeenCalledTimes( 1 );
+		await content.sync();
+		await flush();
+		expect( device.health ).toHaveBeenCalledTimes( 1, 'Only the first listing sends a report.' );
+		content.stop();
+	} );
+
+	it( 'reports what a reloaded page finds stored, not an empty cache (#316)', async () => {
+		const first = setup();
+		await first.content.start();
+		await flush();
+		first.content.stop();
+		const health = vi.fn();
+		const device = { request: () => answer( manifest(), 200, '"e1"' ), token: () => 'tok-1', health };
+		const fetch = vi.fn( async ( url ) => served( url ) );
+		const again = createContent( { window: first.env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+		again.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		expect( again.report() ).toEqual( {} );
+		await again.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		expect( again.report() ).toEqual( reported( 400, 0 ) );
+		expect( health ).toHaveBeenCalledTimes( 1 );
+		again.stop();
+	} );
+
 	it( 'runs once more when a manifest arrives during a sync', async () => {
 		const { content, fetch } = setup();
 		const first = content.start();
@@ -846,7 +898,7 @@ describe( 'the manifest and the cache', () => {
 		const failing = setup( { request: () => Promise.reject( new Error( 'down' ) ) } );
 		await failing.content.start();
 		expect( failing.content.state().manifest ).toBe( null );
-		expect( failing.content.report() ).toEqual( reported( 0, 0, { cache_limit: 0 } ) );
+		expect( failing.content.report() ).toEqual( {}, 'Without a manifest the cache was never listed (#316).' );
 		failing.content.stop();
 		expect( fetch ).not.toHaveBeenCalled();
 	} );
@@ -905,6 +957,19 @@ describe( 'the sequence', () => {
 		expect( media.querySelector( 'video' ) ).not.toBe( null );
 		await vi.advanceTimersByTimeAsync( 20 * 1000 + VIDEO_SLACK );
 		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'says when a new item reaches the stage, and not while the same one stays (#276)', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:shown', heard );
+		onTestFinished( () => document.removeEventListener( 'waitcast:shown', heard ) );
+		const { content } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( heard ).toHaveBeenCalledTimes( 1, 'A lone image kept on screen is no change.' );
 		content.stop();
 	} );
 
@@ -1261,6 +1326,96 @@ describe( 'the music', () => {
 		content.stop();
 	} );
 
+	it( 'tests the content with ten seconds from the middle of a downloaded track, at the level asked, then goes on (#321)', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const music = FakeAudio.last;
+		expect( music.paused ).toBe( false );
+		const done = content.sample( 0.5 );
+		await flush();
+		const sampler = FakeAudio.last;
+		expect( sampler ).not.toBe( music );
+		expect( music.paused ).toBe( true );
+		expect( sampler.src ).toMatch( /^blob:wc-/ );
+		expect( sampler.volume ).toBe( 0.5 );
+		sampler.duration = 200;
+		sampler.onloadedmetadata();
+		expect( sampler.currentTime ).toBe( ( 200 - SAMPLE_SECONDS ) / 2 );
+		expect( sampler.paused ).toBe( false );
+		// The music does not come back while the test plays, past MUSIC_HOLD.
+		await vi.advanceTimersByTimeAsync( SAMPLE_SECONDS * 1000 - 1 );
+		expect( music.paused ).toBe( true );
+		await vi.advanceTimersByTimeAsync( 1 );
+		await done;
+		expect( sampler.paused ).toBe( true );
+		expect( music.paused ).toBe( false );
+		expect( content.state().held ).toBe( false );
+
+		// A short track plays from its start; one that never loads gives up.
+		const again = content.sample( 0.4 );
+		await flush();
+		sampler.duration = 6;
+		sampler.currentTime = 0;
+		sampler.onloadedmetadata();
+		expect( sampler.currentTime ).toBe( 0 );
+		await vi.advanceTimersByTimeAsync( SAMPLE_SECONDS * 1000 );
+		await again;
+		const stuck = content.sample( 0.4 );
+		await vi.advanceTimersByTimeAsync( SAMPLE_WAIT );
+		await stuck;
+		expect( content.state().held ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'shows the sound button when the browser refuses the test, and plays a reference tone with no track (#321)', async () => {
+		const button = document.createElement( 'button' );
+		button.setAttribute( 'data-wc-panel', 'sound' );
+		button.hidden = true;
+		document.body.appendChild( button );
+		const { content } = setup();
+		await content.start();
+		await flush();
+		FakeAudio.blocked = true;
+		const done = content.sample( 0.6 );
+		await flush();
+		FakeAudio.last.duration = 100;
+		FakeAudio.last.onloadedmetadata();
+		await flush();
+		await done;
+		expect( button.hidden ).toBe( false );
+		expect( content.state().held ).toBe( false );
+		button.remove();
+		content.stop();
+
+		const bare = setup( { request: () => answer( manifest( { music: [] } ) ) } );
+		await bare.content.start();
+		await flush();
+		await expect( bare.content.sample( 0.5 ) ).resolves.toBeUndefined();
+
+		const tones = [];
+		const context = {
+			state: 'suspended',
+			currentTime: 0,
+			destination: {},
+			resume: vi.fn( () => Promise.resolve() ),
+			createOscillator: () => ( { frequency: {}, connect: () => {}, start: () => tones.push( 'start' ), stop: ( at ) => tones.push( at ) } ),
+			createGain: () => ( { gain: { value: 0 }, connect: () => {} } ),
+		};
+		const toned = setup( { request: () => answer( manifest( { music: [] } ) ) } );
+		toned.env.AudioContext = function () {
+			return context;
+		};
+		await toned.content.start();
+		await flush();
+		const played = toned.content.sample( 0.5 );
+		expect( context.resume ).toHaveBeenCalled();
+		expect( tones ).toEqual( [ 'start', REFERENCE_SECONDS ] );
+		await vi.advanceTimersByTimeAsync( REFERENCE_SECONDS * 1000 );
+		await played;
+		expect( loudness( [ tone( REFERENCE_PEAK, 3 ) ], MEASURE_RATE ).lufs ).toBeCloseTo( GAIN_TARGET, 0 );
+	} );
+
 	it( 'pauses the media and the music for a panel message, and goes on after it', async () => {
 		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video' ), entry( 1, 'image' ) ], music: [ entry( 4, 'music' ) ] } ) ) } );
 		await content.start();
@@ -1393,15 +1548,15 @@ describe( 'the music', () => {
 		first.emit( 'ended' );
 		expect( content.state().track.id ).toBe( 5 );
 		await vi.advanceTimersByTimeAsync( 1750 );
-		expect( next.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
-		expect( first.volume ).toBeCloseTo( MUSIC_VOLUME * Math.SQRT1_2, 1 );
+		expect( next.volume ).toBeCloseTo( CONTENT_VOLUME * Math.SQRT1_2, 1 );
+		expect( first.volume ).toBeCloseTo( CONTENT_VOLUME * Math.SQRT1_2, 1 );
 		await vi.advanceTimersByTimeAsync( 1750 + MUSIC_FADE_STEP );
 		expect( content.state().fading ).toBe( false );
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( first.loads ).toBe( 1, 'The old track\'s buffer is let go at once.' );
-		expect( next.volume ).toBe( MUSIC_VOLUME );
-		expect( MUSIC_VOLUME ).toBe( 0.8, 'Music stays under the chime and the alert tones (#268).' );
+		expect( next.volume ).toBe( CONTENT_VOLUME );
+		expect( CONTENT_VOLUME ).toBe( 0.7, 'Without a volume on the page, the content plays at the setting\'s default (#283).' );
 		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( firstUrl );
 		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
 
@@ -1432,7 +1587,7 @@ describe( 'the music', () => {
 		expect( first.paused ).toBe( true );
 		expect( first.src ).toBe( '' );
 		expect( next.paused ).toBe( true );
-		expect( next.volume ).toBe( MUSIC_VOLUME );
+		expect( next.volume ).toBe( CONTENT_VOLUME );
 		content.release();
 		expect( next.paused ).toBe( false );
 		expect( first.paused ).toBe( true );
@@ -1563,6 +1718,11 @@ describe( 'wiring', () => {
 		document.dispatchEvent( new CustomEvent( 'waitcast:call', { detail: {} } ) );
 		expect( audio.paused ).toBe( true );
 		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: true } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: false } ) );
+		expect( audio.paused ).toBe( false );
+		// A test call from Devices holds it the same way (#321).
+		document.dispatchEvent( new CustomEvent( 'waitcast:sound-test', { detail: { id: 't1' } } ) );
 		expect( audio.paused ).toBe( true );
 		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: false } ) );
 		expect( audio.paused ).toBe( false );
@@ -1799,9 +1959,10 @@ describe( 'a video with its sound (#188)', () => {
 		vi.restoreAllMocks();
 	} );
 
-	const start = async ( sound ) => {
+	const start = async ( sound, volume ) => {
 		const ctx = setup( {
 			caches: false,
+			volume,
 			request: () => answer( manifest( {
 				items: [ entry( 2, 'video', { sound } ), entry( 1, 'image' ) ],
 				music: [ entry( 4, 'music' ) ],
@@ -1811,6 +1972,19 @@ describe( 'a video with its sound (#188)', () => {
 		await flush();
 		return ctx;
 	};
+
+	it( 'plays its sound and the music at the page\'s content volume (#283)', async () => {
+		const { media } = await start( true, 0.4 );
+		expect( media.querySelector( 'video' ).volume ).toBe( 0.4 );
+		expect( FakeAudio.last.volume ).toBe( 0.4 );
+	} );
+
+	it( 'reads a content volume only within 0–1, the default otherwise (#283)', () => {
+		expect( contentVolume( 0.3 ) ).toBe( 0.3 );
+		expect( contentVolume( 0 ) ).toBe( CONTENT_VOLUME );
+		expect( contentVolume( 1.5 ) ).toBe( CONTENT_VOLUME );
+		expect( contentVolume( undefined ) ).toBe( CONTENT_VOLUME );
+	} );
 
 	it( 'pauses the music while it plays and gives the sound back when it ends', async () => {
 		const { content, media } = await start( true );
@@ -2172,5 +2346,506 @@ describe( 'the frequency of an item (#198)', () => {
 
 	it( 'alternates more-often items with each other when nothing else plays', async () => {
 		expect( await run( [ page( 8, MORE ), page( 9, MORE ) ], {}, 4 ) ).toEqual( [ 8, 9, 8, 9 ] );
+	} );
+} );
+
+/**
+ * A sine of `amplitude` for `seconds`, with `pad` seconds of silence on
+ * each side, at MEASURE_RATE.
+ */
+function tone( amplitude, seconds, pad ) {
+	const silence = Math.round( ( pad || 0 ) * MEASURE_RATE );
+	const length = Math.round( seconds * MEASURE_RATE );
+	const data = new Float32Array( length + 2 * silence );
+	for ( let i = 0; i < length; i++ ) {
+		data[ silence + i ] = amplitude * Math.sin( 2 * Math.PI * 440 * i / MEASURE_RATE );
+	}
+	return data;
+}
+
+function dbOf( gain, measured ) {
+	return measured.lufs + 20 * Math.log10( gain );
+}
+
+/**
+ * A sine of `hz` at `amplitude` for `seconds`, starting at `phase`.
+ */
+function sine( hz, amplitude, seconds, phase ) {
+	const data = new Float32Array( Math.round( seconds * MEASURE_RATE ) );
+	for ( let i = 0; i < data.length; i++ ) {
+		data[ i ] = amplitude * Math.sin( 2 * Math.PI * hz * i / MEASURE_RATE + ( phase || 0 ) );
+	}
+	return data;
+}
+
+/**
+ * A buffer as decodeAudioData gives it.
+ */
+function buffered( channels ) {
+	return {
+		numberOfChannels: channels.length,
+		sampleRate: MEASURE_RATE,
+		length: channels.length ? channels[ 0 ].length : 0,
+		getChannelData: ( c ) => channels[ c ],
+	};
+}
+
+/**
+ * An OfflineAudioContext that decodes into `channels`, or fails; with
+ * `louder`, it also renders, the compressor's makeup multiplying what the
+ * gain lets through by `louder`.
+ */
+function offline( channels, fail, louder ) {
+	const made = [];
+	let decoded = 0;
+	class Offline {
+		constructor( count, length, rate ) {
+			made.push( { count, length, rate } );
+		}
+
+		decodeAudioData() {
+			decoded++;
+			Offline.decoded = decoded;
+			if ( fail ) {
+				return Promise.reject( new Error( 'EncodingError' ) );
+			}
+			return Promise.resolve( buffered( channels ) );
+		}
+	}
+	if ( louder ) {
+		Object.assign( Offline.prototype, {
+			destination: {},
+			createBufferSource() {
+				return { connect: () => {}, start: () => {} };
+			},
+			createGain() {
+				this.level = { gain: { value: 1 }, connect: () => {} };
+				return this.level;
+			},
+			createDynamicsCompressor() {
+				const param = () => ( { value: 0 } );
+				this.squeeze = { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: () => {} };
+				return this.squeeze;
+			},
+			startRendering() {
+				const factor = this.level.gain.value * louder;
+				return Promise.resolve( buffered( channels.map( ( data ) => data.map( ( v ) => v * factor ) ) ) );
+			},
+		} );
+	}
+	Offline.made = made;
+	Offline.decoded = 0;
+	return Offline;
+}
+
+describe( 'loudness normalisation (#284, #324)', () => {
+	it( 'raises a quiet track and lowers a loud one to the same target in LUFS', () => {
+		const quiet = loudness( [ tone( 0.05, 5 ) ], MEASURE_RATE );
+		const loud = loudness( [ tone( 0.6, 5 ) ], MEASURE_RATE );
+		expect( gainFor( quiet ) ).toBeGreaterThan( 1 );
+		expect( gainFor( loud ) ).toBeLessThan( 1 );
+		expect( dbOf( gainFor( quiet ), quiet ) ).toBeCloseTo( GAIN_TARGET, 0 );
+		expect( dbOf( gainFor( loud ), loud ) ).toBeCloseTo( GAIN_TARGET, 0 );
+	} );
+
+	it( 'reads a 1 kHz sine on one channel at the BS.1770 reference, and a bass tone quieter (K-weighting)', () => {
+		const silent = new Float32Array( MEASURE_RATE * 5 );
+		expect( loudness( [ sine( 1000, 1, 5 ), silent ], MEASURE_RATE ).lufs ).toBeCloseTo( -3.01, 0 );
+		const bass = loudness( [ sine( 60, 0.3, 5 ) ], MEASURE_RATE ).lufs;
+		const middle = loudness( [ sine( 1000, 0.3, 5 ) ], MEASURE_RATE ).lufs;
+		expect( middle - bass ).toBeGreaterThan( 3 );
+	} );
+
+	it( 'gates the silence out, so padding does not change the gain', () => {
+		const bare = gainFor( loudness( [ tone( 0.1, 4 ) ], MEASURE_RATE ) );
+		const padded = gainFor( loudness( [ tone( 0.1, 4, 6 ) ], MEASURE_RATE ) );
+		// The blocks overlapping an edge count partly, as BS.1770's do.
+		expect( Math.abs( 20 * Math.log10( padded / bare ) ) ).toBeLessThan( 0.5 );
+	} );
+
+	it( 'reads the true peak between samples, and keeps it under the ceiling', () => {
+		// A quarter of the rate at 45 degrees: every sample at 0.707, the wave at 1.
+		const between = sine( MEASURE_RATE / 4, 1, 1, Math.PI / 4 );
+		expect( Math.max( ...between.map( Math.abs ) ) ).toBeCloseTo( 0.707, 2 );
+		expect( truePeak( [ between ] ) ).toBeGreaterThan( 0.98 );
+		const ceiling = Math.pow( 10, CEILING / 20 );
+		const faint = sine( MEASURE_RATE / 4, 0.05, 4, Math.PI / 4 );
+		const measured = loudness( [ faint ], MEASURE_RATE );
+		expect( gainFor( measured ) * measured.peak ).toBeLessThanOrEqual( ceiling );
+		const clipped = tone( 0.02, 4 );
+		clipped[ 100 ] = 1;
+		clipped[ 101 ] = -1;
+		expect( gainFor( loudness( [ clipped ], MEASURE_RATE ) ) ).toBeLessThan( 1 );
+		const spiky = tone( 0.001, 4 );
+		spiky[ 50 ] = 0.05;
+		expect( gainFor( loudness( [ spiky ], MEASURE_RATE ) ) ).toBeLessThanOrEqual( GAIN_MAX );
+	} );
+
+	it( 'leaves silence and an empty track at unity, and reads mono as stereo', () => {
+		expect( gainFor( loudness( [ new Float32Array( MEASURE_RATE ) ], MEASURE_RATE ) ) ).toBe( 1 );
+		expect( gainFor( loudness( [], MEASURE_RATE ) ) ).toBe( 1 );
+		expect( gainFor( null ) ).toBe( 1 );
+		const mono = loudness( [ tone( 0.2, 2 ) ], MEASURE_RATE );
+		const stereo = loudness( [ tone( 0.2, 2 ), tone( 0.2, 2 ) ], MEASURE_RATE );
+		expect( stereo.lufs ).toBeCloseTo( mono.lufs, 6 );
+		expect( loudness( [ tone( 0.2, 0.1 ) ], MEASURE_RATE ).lufs ).toBeCloseTo( mono.lufs, 0, 'Shorter than a block is one block.' );
+	} );
+
+	it( 'reads a stored gain and makeup, and unity or none for anything out of range', () => {
+		expect( parseGain( '0.5' ) ).toBe( 0.5 );
+		expect( parseGain( String( GAIN_MAX ) ) ).toBe( GAIN_MAX );
+		[ null, '', 'x', '0', '-1', String( GAIN_MAX + 1 ) ].forEach( ( value ) => {
+			expect( parseGain( value ) ).toBe( 1, String( value ) );
+		} );
+		expect( parseMakeup( '0.8' ) ).toBe( 0.8 );
+		[ null, '', 'x', String( MAKEUP_MIN / 2 ), String( MAKEUP_MAX + 1 ) ].forEach( ( value ) => {
+			expect( parseMakeup( value ) ).toBe( null, String( value ) );
+		} );
+	} );
+
+	it( 'sets the compressor to its settings, and none where the context has none', () => {
+		const param = () => ( { value: 0 } );
+		const made = { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() };
+		const node = compressor( { createDynamicsCompressor: () => made } );
+		expect( node ).toBe( made );
+		Object.keys( COMPRESSOR ).forEach( ( name ) => expect( made[ name ].value ).toBe( COMPRESSOR[ name ] ) );
+		expect( compressor( {} ) ).toBe( null );
+		expect( compressor( null ) ).toBe( null );
+		expect( compressor( { createDynamicsCompressor: () => {
+			throw new Error( 'no' );
+		} } ) ).toBe( null );
+	} );
+
+	it( 'decodes at 16 kHz; unity for a failed decode, nothing without Web Audio, no makeup without rendering', async () => {
+		const Offline = offline( [ tone( 0.6, 2 ) ] );
+		const measured = await measure( { OfflineAudioContext: Offline }, new ArrayBuffer( 4 ) );
+		expect( measured.gain ).toBeLessThan( 1 );
+		expect( measured.makeup ).toBe( null );
+		expect( Offline.made[ 0 ].rate ).toBe( MEASURE_RATE );
+		expect( await measure( { OfflineAudioContext: offline( [], true ) }, new ArrayBuffer( 4 ) ) ).toEqual( { gain: 1, makeup: null } );
+		expect( await measure( {}, new ArrayBuffer( 4 ) ) ).toBe( null );
+		class Callback {
+			decodeAudioData( buffer, done ) {
+				done( buffered( [ tone( 0.6, 1 ) ] ) );
+			}
+		}
+		expect( ( await measure( { webkitOfflineAudioContext: Callback }, new ArrayBuffer( 4 ) ) ).gain ).toBeLessThan( 1 );
+	} );
+
+	it( 'renders the file through its gain and the compressor, and takes the compressor\'s makeup back to the target', async () => {
+		const track = tone( 0.3, 3 );
+		const Offline = offline( [ track ], false, 2 );
+		const measured = await measure( { OfflineAudioContext: Offline }, new ArrayBuffer( 4 ) );
+		expect( Offline.made[ 1 ] ).toEqual( { count: 1, length: track.length, rate: MEASURE_RATE } );
+		expect( measured.makeup ).toBeCloseTo( 0.5, 2 );
+		const after = loudness( [ track.map( ( v ) => v * measured.gain * 2 * measured.makeup ) ], MEASURE_RATE );
+		expect( Math.abs( after.lufs - GAIN_TARGET ) ).toBeLessThan( 1 );
+
+		// A makeup that would pass the ceiling stops there, within its range.
+		const loud = await measure( { OfflineAudioContext: offline( [ tone( 0.001, 3 ) ], false, 0.01 ) }, new ArrayBuffer( 4 ) );
+		expect( loud.makeup ).toBeLessThanOrEqual( MAKEUP_MAX );
+		expect( ( await measure( { OfflineAudioContext: offline( [ new Float32Array( 3 * MEASURE_RATE ) ], false, 2 ) }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( 1 );
+
+		// A render that fails, or a context that cannot be made again, plays uncompressed.
+		const failing = offline( [ track ], false, 2 );
+		failing.prototype.startRendering = () => Promise.reject( new Error( 'no' ) );
+		expect( ( await measure( { OfflineAudioContext: failing }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( null );
+		const oncomplete = offline( [ track ], false, 2 );
+		const render = oncomplete.prototype.startRendering;
+		oncomplete.prototype.startRendering = function () {
+			render.call( this ).then( ( buffer ) => this.oncomplete( { renderedBuffer: buffer } ) );
+		};
+		expect( ( await measure( { OfflineAudioContext: oncomplete }, new ArrayBuffer( 4 ) ) ).makeup ).toBeCloseTo( 0.5, 2 );
+		let first = true;
+		class Once extends offline( [ track ], false, 2 ) {
+			constructor( ...args ) {
+				super( ...args );
+				if ( ! first ) {
+					throw new Error( 'NotSupportedError' );
+				}
+				first = false;
+			}
+		}
+		expect( ( await measure( { OfflineAudioContext: Once }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( null );
+		const broken = offline( [ track ], false, 2 );
+		broken.prototype.createBufferSource = () => {
+			throw new Error( 'no' );
+		};
+		expect( ( await measure( { OfflineAudioContext: broken }, new ArrayBuffer( 4 ) ) ).makeup ).toBe( null );
+	} );
+
+	/**
+	 * A download whose body a Response can read.
+	 */
+	function readable( url ) {
+		const response = served( url );
+		response.blob = async () => new NodeBlob( [ 'x'.repeat( SIZES.get( url ) || 100 ) ] );
+		response.readable = true;
+		return response;
+	}
+
+	it( 'stores a gain with music and a video with sound, never with an image or a muted video', async () => {
+		// The player reads the Web Audio constructors when it is made.
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { OfflineAudioContext: offline( [ tone( 0.6, 2 ) ] ) } );
+		const items = [ entry( 1, 'image' ), entry( 2, 'video' ), entry( 6, 'video', { sound: true } ) ];
+		const device = { request: vi.fn( () => answer( manifest( { items, music: [ entry( 4, 'music' ) ] } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => readable( url ) ) } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await content.sync();
+		const gainAt = ( name ) => {
+			const key = Array.from( caches.store.keys() ).find( ( k ) => k.includes( '/' + name + '?' ) );
+			const stored = caches.store.get( key );
+			return stored.headers.get( GAIN_HEADER );
+		};
+		expect( Number( gainAt( '4.mp3' ) || 9 ) ).toBeLessThan( 1 );
+		expect( Number( gainAt( '6.mp4' ) || 9 ) ).toBeLessThan( 1 );
+		expect( gainAt( '2.mp4' ) ).toBe( null );
+		expect( gainAt( '1.jpg' ) ).toBe( null );
+		expect( content.report().pending_items ).toBe( 0 );
+		content.stop();
+	} );
+
+	it( 'measures a cached video whose sound was turned on, once, without downloading it again', async () => {
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { OfflineAudioContext: offline( [ tone( 0.6, 2 ) ] ) } );
+		const video = entry( 7, 'video', { sound: true } );
+		const key = keyOf( video );
+		caches.store.set( key, readable( video.url ) );
+		const fetch = vi.fn( async ( url ) => readable( url ) );
+		const device = { request: vi.fn( () => answer( manifest( { items: [ video ], music: [] } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await content.sync();
+		expect( fetch ).not.toHaveBeenCalled();
+		const stored = caches.store.get( key ).headers.get( GAIN_HEADER );
+		expect( stored ).not.toBe( null );
+		expect( Number( stored ) ).toBeLessThan( 1 );
+		expect( env.OfflineAudioContext.decoded ).toBe( 1 );
+		expect( caches.store.get( key ).headers.get( METHOD_HEADER ) ).toBe( String( METHOD ) );
+		await content.sync();
+		expect( env.OfflineAudioContext.decoded ).toBe( 1, 'A measured file is not decoded again.' );
+		content.stop();
+	} );
+
+	it( 'stores nothing extra without Web Audio, and plays as before', async () => {
+		const { content, caches } = setup( { fetch: async ( url ) => readable( url ) } );
+		await content.start();
+		const key = Array.from( caches.store.keys() ).find( ( k ) => k.includes( '4.mp3' ) );
+		expect( caches.store.get( key ).headers.get( GAIN_HEADER ) ).toBe( null );
+		content.stop();
+	} );
+
+	/**
+	 * An AudioContext that records what is routed.
+	 */
+	function listener( state ) {
+		const routed = [];
+		class Context {
+			constructor() {
+				this.state = state;
+				this.destination = {};
+				this.resume = vi.fn( async () => {
+					this.state = 'running';
+				} );
+				Context.last = this;
+			}
+
+			createMediaElementSource( el ) {
+				const input = { el, connect: vi.fn(), disconnect: vi.fn() };
+				routed.push( input );
+				return input;
+			}
+
+			createGain() {
+				return { gain: { value: 1 }, connect: vi.fn(), disconnect: vi.fn() };
+			}
+		}
+		Context.routed = routed;
+		return Context;
+	}
+
+	function playing( gain, state, items ) {
+		const caches = fakeCaches();
+		const Context = listener( state );
+		const env = Object.assign( win( caches ), { AudioContext: Context } );
+		const music = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+		music.concat( items || [] ).forEach( ( item ) => {
+			caches.store.set( keyOf( item ), { headers: new Headers( { 'Content-Type': typeOf( item.url ), 'Content-Length': String( item.bytes ), [ GAIN_HEADER ]: String( gain ) } ) } );
+		} );
+		const device = { request: vi.fn( () => answer( manifest( { items: items || [], music } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => served( url ) ) } );
+		const media = document.createElement( 'div' );
+		content.attach( { media, playlist: document.createElement( 'div' ) } );
+		return { content, Context, media };
+	}
+
+	it( 'routes a track through a GainNode at its stored gain times the content volume', async () => {
+		const { content, Context } = playing( 1.5, 'running' );
+		await content.start();
+		await flush();
+		const audio = FakeAudio.last;
+		expect( Context.routed ).toHaveLength( 1 );
+		expect( Context.routed[ 0 ].el ).toBe( audio );
+		const node = Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ];
+		expect( node.gain.value ).toBeCloseTo( 1.5 * CONTENT_VOLUME );
+		expect( audio.volume ).toBe( 1, 'The element stays at full volume; the node carries the level.' );
+		audio.emit( 'ended' );
+		await flush();
+		expect( Context.routed ).toHaveLength( 1, 'A player is routed once.' );
+		expect( node.gain.value ).toBeCloseTo( 1.5 * CONTENT_VOLUME );
+		content.stop();
+	} );
+
+	it( 'plays a track through its gain, the compressor and its makeup times the level (#324)', async () => {
+		const setUp = ( makeup ) => {
+			const Context = listener( 'running' );
+			const param = () => ( { value: 0 } );
+			Context.prototype.createDynamicsCompressor = function () {
+				this.squeeze = { threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: vi.fn(), disconnect: vi.fn() };
+				return this.squeeze;
+			};
+			const caches = fakeCaches();
+			const music = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+			music.forEach( ( item ) => {
+				const headers = { 'Content-Type': typeOf( item.url ), 'Content-Length': String( item.bytes ), [ GAIN_HEADER ]: '1.5', [ METHOD_HEADER ]: String( METHOD ) };
+				if ( makeup ) {
+					headers[ MAKEUP_HEADER ] = makeup;
+				}
+				caches.store.set( keyOf( item ), { headers: new Headers( headers ) } );
+			} );
+			const env = Object.assign( win( caches ), { AudioContext: Context } );
+			const device = { request: vi.fn( () => answer( manifest( { items: [], music } ), 200, '"e1"' ) ), token: () => 't' };
+			const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => served( url ) ) } );
+			content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+			return { content, Context };
+		};
+
+		const { content, Context } = setUp( '0.8' );
+		await content.start();
+		await flush();
+		expect( Context.routed ).toHaveLength( 1 );
+		const pre = Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ];
+		const squeeze = Context.last.squeeze;
+		// The file's gain comes before the compressor, the makeup and the level after it.
+		expect( pre.gain.value ).toBeCloseTo( 1.5 );
+		expect( pre.connect ).toHaveBeenCalledWith( squeeze );
+		const last = squeeze.connect.mock.calls[ 0 ][ 0 ];
+		expect( last.connect ).toHaveBeenCalledWith( Context.last.destination );
+		expect( last.gain.value ).toBeCloseTo( 0.8 * CONTENT_VOLUME );
+		expect( squeeze.ratio.value ).toBe( COMPRESSOR.ratio );
+		expect( squeeze.threshold.value ).toBe( COMPRESSOR.threshold );
+		content.stop();
+
+		const bare = setUp( null );
+		await bare.content.start();
+		await flush();
+		const plain = bare.Context.last.squeeze;
+		expect( plain.ratio.value ).toBe( 1, 'With no makeup the compressor lets the sound through.' );
+		expect( plain.connect.mock.calls[ 0 ][ 0 ].gain.value ).toBeCloseTo( CONTENT_VOLUME );
+		bare.content.stop();
+	} );
+
+	it( 'measures again from the cache a file an older method measured (#324)', async () => {
+		const caches = fakeCaches();
+		const env = Object.assign( win( caches ), { OfflineAudioContext: offline( [ tone( 0.6, 2 ) ] ) } );
+		const track = entry( 4, 'music' );
+		const key = keyOf( track );
+		const old = readable( track.url );
+		old.headers.set( GAIN_HEADER, '1.2' );
+		caches.store.set( key, old );
+		const fetch = vi.fn( async ( url ) => readable( url ) );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music: [ track ] } ), 200, '"e1"' ) ), token: () => 't' };
+		const content = createContent( { window: env, config: { timezone: 'America/Sao_Paulo' }, device, fetch } );
+		content.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await content.sync();
+		expect( fetch ).not.toHaveBeenCalled();
+		const headers = caches.store.get( key ).headers;
+		expect( headers.get( METHOD_HEADER ) ).toBe( String( METHOD ) );
+		expect( Number( headers.get( GAIN_HEADER ) ) ).toBeLessThan( 1 );
+		expect( headers.get( MAKEUP_HEADER ) ).toBe( null, 'No render here, so no makeup: it plays uncompressed.' );
+		content.stop();
+	} );
+
+	it( 'crossfades on the GainNodes where the device will not set a volume', async () => {
+		class FixedVolume extends FakeAudio {
+			get volume() {
+				return 1;
+			}
+
+			set volume( value ) {}
+		}
+		const Context = listener( 'running' );
+		const caches = fakeCaches();
+		const music = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+		music.forEach( ( item ) => {
+			caches.store.set( keyOf( item ), { headers: new Headers( { 'Content-Type': typeOf( item.url ), 'Content-Length': String( item.bytes ), [ GAIN_HEADER ]: '2' } ) } );
+		} );
+		const fixedEnv = Object.assign( win( caches ), { AudioContext: Context, Audio: FixedVolume } );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music } ), 200, '"e1"' ) ), token: () => 't' };
+		const player = createContent( { window: fixedEnv, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => served( url ) ) } );
+		player.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await player.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 178;
+		first.emit( 'timeupdate' );
+		await flush();
+		const next = FakeAudio.last;
+		expect( next ).not.toBe( first );
+		first.emit( 'timeupdate' );
+		expect( player.state().fading ).toBe( true );
+		const nodeOf = ( el ) => Context.routed.find( ( input ) => input.el === el ).connect.mock.calls[ 0 ][ 0 ];
+		expect( nodeOf( next ).gain.value ).toBe( 0 );
+		expect( nodeOf( first ).gain.value ).toBeCloseTo( 2 * CONTENT_VOLUME );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( nodeOf( next ).gain.value ).toBeGreaterThan( 0 );
+		expect( nodeOf( first ).gain.value ).toBeLessThan( 2 * CONTENT_VOLUME );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		expect( player.state().fading ).toBe( false );
+		expect( nodeOf( next ).gain.value ).toBeCloseTo( 2 * CONTENT_VOLUME );
+		player.stop();
+	} );
+
+	it( 'plays at unity while the audio context is suspended, and asks it to resume', async () => {
+		const { content, Context } = playing( 0.5, 'suspended' );
+		await content.start();
+		await flush();
+		expect( Context.routed ).toHaveLength( 0 );
+		expect( Context.last.resume ).toHaveBeenCalled();
+		content.stop();
+	} );
+
+	it( 'routes a cached track at unity gain too, so the node carries the content volume, and none without Web Audio', async () => {
+		const unity = playing( 1, 'running' );
+		await unity.content.start();
+		await flush();
+		expect( unity.Context.routed ).toHaveLength( 1 );
+		expect( unity.Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ].gain.value ).toBeCloseTo( CONTENT_VOLUME );
+		unity.content.stop();
+		const { content } = setup();
+		await content.start();
+		await flush();
+		expect( FakeAudio.last.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'routes a video with sound and lets it go when the next item shows', async () => {
+		const items = [ entry( 6, 'video', { sound: true } ), entry( 1, 'image' ) ];
+		const { content, Context, media } = playing( 0.8, 'running', items );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video' );
+		expect( video ).not.toBe( null );
+		const route = Context.routed.find( ( input ) => input.el === video );
+		expect( route ).toBeTruthy();
+		video.dispatchEvent( new Event( 'ended' ) );
+		await vi.advanceTimersByTimeAsync( VIDEO_WAIT + 100 );
+		expect( route.disconnect ).toHaveBeenCalled();
+		content.stop();
 	} );
 } );

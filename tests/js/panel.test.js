@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -126,12 +126,12 @@ describe( 'panel helpers', () => {
 			xs.add( at.x );
 			ys.add( at.y );
 		}
-		expect( xs.size ).toBe( 2 * ORBIT_REACH + 1, 'An hour at the step covers the whole width of the margin.' );
+		expect( xs.size ).toBe( 2 * ORBIT_REACH + 1, 'A sweep and back covers the whole width of the margin.' );
 		expect( ys.size ).toBe( 39 );
-		expect( orbit( 80 ) ).not.toEqual( orbit( 0 ), 'The periods differ, so the next hour takes another path.' );
+		expect( orbit( 80 ) ).not.toEqual( orbit( 0 ), 'The periods differ, so the next sweep takes another path.' );
 		expect( orbit( -1 ) ).toEqual( orbit( 80 * 76 - 1 ) );
-		// About an hour for a sweep and back.
-		expect( 80 * ORBIT_EVERY / 60000 ).toBe( 60 );
+		// A sweep and back takes 20 to 40 minutes, a step every 15 to 30 s (#276).
+		expect( [ 80 * ORBIT_MIN / 60000, 80 * ORBIT_EVERY / 60000 ] ).toEqual( [ 20, 40 ] );
 	} );
 
 	it( 'rounds an orbit step to whole pixels of the screen\'s short side', () => {
@@ -171,6 +171,7 @@ describe( 'the panel', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
 		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
 		document.body.innerHTML = MARKUP;
 		device = fakeDevice();
 		panel = createPanel( { window, config: CONFIG, device } );
@@ -188,7 +189,7 @@ describe( 'the panel', () => {
 		expect( q( '[data-wc-part="paired"]' ).hidden ).toBe( true );
 		expect( root().hidden ).toBe( false );
 		expect( q( '.layout-a' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a is-landscape' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-a is-landscape is-loading', 'The loading screen still covers the first board (#307).' );
 		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#f5b942' );
 		expect( root().style.getPropertyValue( '--wc-p-bg-ink' ) ).toBe( '#ffffff' );
 
@@ -283,6 +284,19 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="call"] .t' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="previous"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'says where the location stands before it hands over the stage (#313)', async () => {
+		const said = [];
+		const status = () => said.push( 'status' );
+		const stage = () => said.push( 'stage' );
+		document.addEventListener( 'waitcast:status', status );
+		document.addEventListener( 'waitcast:stage', stage );
+		device.answers.push( ok( board( { phase: 'closed' } ) ) );
+		await panel.start();
+		document.removeEventListener( 'waitcast:status', status );
+		document.removeEventListener( 'waitcast:stage', stage );
+		expect( said ).toEqual( [ 'status', 'stage' ] );
 	} );
 
 	it( 'hands each board\'s figures to the content player (#186)', async () => {
@@ -466,7 +480,7 @@ describe( 'the panel', () => {
 		panel.draw( board( { config: options( { layout: 'b', orientation: 'portrait' } ) } ) );
 		expect( q( '.layout-a' ) ).toBeNull();
 		expect( q( '.layout-b' ) ).not.toBeNull();
-		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b is-portrait' );
+		expect( root().className ).toBe( 'wc-panel wc-panel-layout-b is-portrait is-loading' );
 		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
 	} );
 
@@ -521,7 +535,7 @@ describe( 'the panel', () => {
 		await panel.start();
 		const net = () => q( '[data-waitcast-status="net"]' );
 		expect( net().hidden ).toBe( true );
-		expect( panel.health() ).toEqual( { failures: 0 } );
+		expect( panel.health() ).toEqual( { failures: 0, site_errors: 0 } );
 
 		device.answers.push( new Error( 'network' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
@@ -535,9 +549,35 @@ describe( 'the panel', () => {
 
 		// The count and the seconds since the last, never the device's clock.
 		vi.setSystemTime( Date.now() + 30 * 1000 );
-		expect( panel.health() ).toEqual( { failures: 1, failure_ago: 32 } );
+		expect( panel.health() ).toEqual( { failures: 1, site_errors: 0, failure_ago: 32 } );
 		vi.setSystemTime( Date.now() + FAILURES_FOR );
-		expect( panel.health() ).toEqual( { failures: 0 } );
+		expect( panel.health() ).toEqual( { failures: 0, site_errors: 0 } );
+	} );
+
+	it( 'keeps the connection glyph off when the site answers with an error, and reports those apart (#281)', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		const net = () => q( '[data-waitcast-status="net"]' );
+
+		device.answers.push( { ok: false, status: 503, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( net().hidden ).toBe( true );
+		expect( panel.state().failures ).toBe( 1 );
+		expect( panel.state().dropped ).toBe( 0 );
+
+		// A poll with no answer after it lights the glyph.
+		device.answers.push( new Error( 'network' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( net().hidden ).toBe( false );
+
+		vi.setSystemTime( Date.now() + 10 * 1000 );
+		expect( panel.health() ).toEqual( { failures: 1, site_errors: 1, failure_ago: 10, site_error_ago: 12 } );
+
+		// Both kinds count towards the offline screen: the board is stale either way.
+		device.answers.push( { ok: false, status: 500, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( panel.state().failures ).toBe( OFFLINE_AFTER );
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( false );
 	} );
 
 	it( 'shows the download ring and the storage glyph as the content player says, across a redraw (#238)', async () => {
@@ -573,7 +613,6 @@ describe( 'the panel', () => {
 	it( 'moves the layout a whole pixel at a time, never while a call is highlighted (#239)', async () => {
 		window.innerWidth = 1920;
 		window.innerHeight = 1080;
-		vi.setSystemTime( 0 );
 		device.answers.push( ok( board( { current: null } ) ) );
 		await panel.start();
 		const x = () => root().style.getPropertyValue( '--wc-p-orbit-x' );
@@ -584,20 +623,130 @@ describe( 'the panel', () => {
 		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
 		expect( x() ).toBe( '-21px' );
 
-		// A call holds the layout still while it is highlighted.
-		// Called at 47 s, lit for 60 s: the orbit's tick at 90 s is skipped.
+		// A call holds the layout still while it is highlighted: called at
+		// 32 s and lit for 60 s, the step due at 60 s waits for the rest.
 		device.answers.push( ok( board( { config: { ...board().config, highlight: 60 }, current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v2"' ) );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
 		const held = x();
+		panel.changed();
+		expect( x() ).toBe( held, 'A new item on the stage does not move it during a call either.' );
 		await vi.advanceTimersByTimeAsync( CALL_HOLD );
 		expect( root().classList.contains( 'is-calling' ) ).toBe( false );
 		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
 		expect( panel.state().resting ).toBe( false );
 		expect( x() ).toBe( held, 'Lit after the hold, the call still holds the layout.' );
-		await vi.advanceTimersByTimeAsync( 5 * 1000 );
+		await vi.advanceTimersByTimeAsync( 25 * 1000 );
 		expect( panel.state().resting ).toBe( true );
 		expect( x() ).not.toBe( held, 'At rest, the layout takes the step it missed.' );
+	} );
+
+	it( 'reloads into a newer page only at a moment nobody would notice (#278)', async () => {
+		const updates = [];
+		device.outdated = () => true;
+		device.update = ( options ) => {
+			updates.push( options );
+			return true;
+		};
+		const quiet = { current: null, waiting: { total: 0, general: 0, priority: 0 } };
+
+		// Open, nobody waiting, nothing lit: only a new item on the stage.
+		device.answers.push( ok( board( quiet ) ) );
+		await panel.start();
+		expect( updates ).toHaveLength( 0 );
+		panel.changed();
+		expect( updates ).toEqual( [ { sound: true } ] );
+
+		// Somebody waiting holds it, a new item or not.
+		panel.draw( board( { current: null } ) );
+		panel.changed();
+		expect( updates ).toHaveLength( 1 );
+
+		// A call lit holds it.
+		panel.draw( board( { waiting: quiet.waiting } ) );
+		panel.changed();
+		expect( updates ).toHaveLength( 1 );
+
+		// A message or an emergency holds it, even closed.
+		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed', message: { id: 'm1', title: 'Hi', body: '', seconds: 30 } } ) ) );
+		panel.changed();
+		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed', emergency: { id: 'e1', title: 'Leave', body: '', seconds: 30, level: 'red', label: 'Red' } } ) ) );
+		panel.changed();
+		expect( updates ).toHaveLength( 1 );
+		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed' } ) ) );
+		expect( updates ).toHaveLength( 1, 'The emergency is still showing.' );
+	} );
+
+	it( 'reloads a closed location on its poll, without waiting for a new item (#278)', async () => {
+		let outdated = false;
+		const update = vi.fn( () => true );
+		device.outdated = () => outdated;
+		device.update = update;
+		const closed = { current: null, phase: 'closed', waiting: { total: 0, general: 0, priority: 0 } };
+		device.answers.push( ok( board( closed ) ) );
+		await panel.start();
+		expect( update ).not.toHaveBeenCalled();
+
+		outdated = true;
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( '"v1"' ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( update ).toHaveBeenCalledWith( { sound: true } );
+	} );
+
+	it( 'leaves the page alone with a device that cannot update (#278)', async () => {
+		device.answers.push( ok( board( { current: null, waiting: { total: 0 } } ) ) );
+		await panel.start();
+		expect( () => panel.changed() ).not.toThrow();
+	} );
+
+	it( 'steps on a new item on the stage once ORBIT_MIN has passed, and keeps the count for a reload (#276)', async () => {
+		window.innerWidth = 1920;
+		window.innerHeight = 1080;
+		device.answers.push( ok( board( { current: null } ) ) );
+		await panel.start();
+		expect( panel.state().orbit ).toBe( 0 );
+
+		await vi.advanceTimersByTimeAsync( ORBIT_MIN - 1000 );
+		panel.changed();
+		expect( panel.state().orbit ).toBe( 0, 'Too soon after the last step: the change waits.' );
+
+		await vi.advanceTimersByTimeAsync( 1000 );
+		panel.changed();
+		expect( panel.state().orbit ).toBe( 1, 'A change after ORBIT_MIN takes the step.' );
+		expect( root().style.getPropertyValue( '--wc-p-orbit-x' ) ).toBe( '-21px' );
+		expect( window.localStorage.getItem( ORBIT_KEY ) ).toBe( '1' );
+
+		// Without a change, the step comes ORBIT_EVERY after the last one.
+		await vi.advanceTimersByTimeAsync( ORBIT_EVERY - 1000 );
+		expect( panel.state().orbit ).toBe( 1 );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( panel.state().orbit ).toBe( 2 );
+		panel.stop();
+
+		// A reload carries on along the path.
+		const again = createPanel( { window, config: CONFIG, device } );
+		device.answers.push( ok( board( { current: null } ) ) );
+		await again.start();
+		expect( again.state().orbit ).toBe( 2 );
+		expect( root().style.getPropertyValue( '--wc-p-orbit-x' ) ).toBe( orbitPixels( orbit( 2 ).x, 1080 ) + 'px' );
+		again.stop();
+	} );
+
+	it( 'still moves where the browser refuses storage (#276)', async () => {
+		const get = vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		const set = vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		const fresh = createPanel( { window, config: CONFIG, device } );
+		device.answers.push( ok( board( { current: null } ) ) );
+		await fresh.start();
+		await vi.advanceTimersByTimeAsync( ORBIT_EVERY );
+		expect( fresh.state().orbit ).toBe( 1 );
+		fresh.stop();
+		get.mockRestore();
+		set.mockRestore();
 	} );
 
 	it( 'turns the call block neutral after the highlight time, counted from the end of the voice (#239)', async () => {
@@ -795,6 +944,50 @@ describe( 'the panel', () => {
 		document.removeEventListener( 'waitcast:emergency', heard );
 	} );
 
+	it( 'says when the diagnostic card comes and goes, once per card, with what the panel knows (#292)', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:diagnostic', heard );
+		device.answers.push( ok( board( { diagnostic: { id: 'd1', seconds: 180 } } ) ) );
+		await panel.start();
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		const detail = heard.mock.calls[ 0 ][ 0 ].detail;
+		expect( detail ).toMatchObject( { id: 'd1', seconds: 180 } );
+		expect( typeof detail.location ).toBe( 'string' );
+		expect( detail.read() ).toMatchObject( { failures: 0, answered: Date.now() } );
+		expect( panel.state().diagnostic ).toBe( 'd1' );
+
+		panel.draw( board( { diagnostic: { id: 'd1', seconds: 120 } } ) );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+
+		panel.draw( board( { diagnostic: null } ) );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+		expect( heard.mock.calls[ 1 ][ 0 ].detail ).toBeNull();
+		expect( panel.state().diagnostic ).toBe( '' );
+		document.removeEventListener( 'waitcast:diagnostic', heard );
+	} );
+
+	it( 'says a sound test once per id, with what and the levels, even after a reload (#321)', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:sound-test', heard );
+		device.answers.push( ok( board( { sound_test: { id: 't1', what: 'chime', chime: 75, content: 50 } } ) ) );
+		await panel.start();
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail ).toEqual( { id: 't1', what: 'chime', chime: 75, content: 50 } );
+		expect( window.localStorage.getItem( SOUND_TEST_KEY ) ).toBe( 't1' );
+
+		panel.draw( board( { sound_test: { id: 't1' } } ) );
+		panel.draw( board( { sound_test: null } ) );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		expect( keepable( board( { sound_test: { id: 't1' } } ) ) ).not.toHaveProperty( 'sound_test' );
+
+		const reloaded = createPanel( { window, config: CONFIG, device } );
+		reloaded.draw( board( { sound_test: { id: 't1' } } ) );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		reloaded.draw( board( { sound_test: { id: 't2' } } ) );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+		document.removeEventListener( 'waitcast:sound-test', heard );
+	} );
+
 	it( 'keeps the offline class across a redraw', async () => {
 		device.answers.push( ok( board() ) );
 		await panel.start();
@@ -831,6 +1024,182 @@ describe( 'the panel', () => {
 	} );
 } );
 
+describe( 'the panel\'s loading screen (#307)', () => {
+	const LOADING = '<section data-wc-panel="loading" hidden data-wc-loading-text="Loading" data-wc-connecting-text="Connecting">' +
+		'<span data-wc-loading="mark"></span><img data-wc-loading="logo" alt="" hidden><p data-wc-loading="text"></p></section>';
+	const screen = () => q( '[data-wc-panel="loading"]' );
+	const text = () => q( '[data-wc-loading="text"]' ).textContent;
+	const never = () => new Promise( () => {} );
+	let device;
+	let panel;
+
+	function make( config ) {
+		device = fakeDevice();
+		panel = createPanel( { window, config: Object.assign( {}, CONFIG, config || {} ), device } );
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP + LOADING;
+		make();
+	} );
+
+	afterEach( () => {
+		panel.stop();
+		vi.restoreAllMocks();
+		vi.useRealTimers();
+	} );
+
+	it( 'keeps a board without what is bound to a moment', () => {
+		const data = board( { message: { id: 'm' }, emergency: { id: 'e' }, diagnostic: { id: 'd' } } );
+		const kept = keepable( data );
+		expect( kept ).not.toHaveProperty( 'message' );
+		expect( kept ).not.toHaveProperty( 'emergency' );
+		expect( kept ).not.toHaveProperty( 'diagnostic' );
+		expect( kept.current.code ).toBe( 'A023' );
+		expect( data.message.id ).toBe( 'm', 'The board drawn is left alone.' );
+	} );
+
+	it( 'covers the layout until the first board, for at least LOADING_MIN, with WaitCast\'s mark', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( false );
+		expect( root().classList.contains( 'is-loading' ) ).toBe( true );
+		expect( text() ).toBe( 'Loading' );
+		expect( q( '[data-wc-loading="mark"]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-loading="logo"]' ).hidden ).toBe( true );
+		// The board is already drawn under it.
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+
+		await vi.advanceTimersByTimeAsync( LOADING_MIN - 1 );
+		expect( screen().hidden ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( screen().hidden ).toBe( true );
+		expect( root().classList.contains( 'is-loading' ) ).toBe( false );
+		expect( panel.state().loading ).toBe( false );
+		expect( window.localStorage.getItem( BOARD_KEY ) ).toContain( 'A023' );
+	} );
+
+	it( 'shows the site\'s logo when the settings ask for it', async () => {
+		make( { loading: true, logo: 'https://example.org/logo.png' } );
+		device.answers.push( never() );
+		panel.start();
+		expect( q( '[data-wc-loading="logo"]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-loading="logo"]' ).getAttribute( 'src' ) ).toBe( 'https://example.org/logo.png' );
+		expect( q( '[data-wc-loading="mark"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'leaves at once for a board that carries a message or an emergency', async () => {
+		device.answers.push( ok( board( { message: { id: 'm1', title: 'Hi', body: '', seconds: 30 } } ) ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true );
+	} );
+
+	it( 'leaves for a new call that comes while it still shows', async () => {
+		device.answers.push( ok( board(), '"v1"' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( false );
+		panel.draw( board( { current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ) );
+		expect( screen().hidden ).toBe( true );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( true );
+	} );
+
+	it( 'says Connecting from CONNECTING_AT, and draws the stored board at LOADING_GIVE_UP', async () => {
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		device.answers.push( never() );
+		panel.start();
+		await vi.advanceTimersByTimeAsync( CONNECTING_AT - 1 );
+		expect( text() ).toBe( 'Loading' );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( text() ).toBe( 'Connecting' );
+
+		await vi.advanceTimersByTimeAsync( LOADING_GIVE_UP - CONNECTING_AT );
+		expect( screen().hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'ignores a stored board of another day', async () => {
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board( { day: '2026-12-05' } ) ) );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true );
+		expect( panel.state().board ).toBeNull();
+	} );
+
+	it( 'shows what is stored at once when the first poll gets no answer, then asks on BOOT_RETRY', async () => {
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true, 'A failed first poll leaves the loading screen.' );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+		expect( root().classList.contains( 'is-calling' ) ).toBe( false, 'A stored call is not announced again.' );
+
+		let asked = 1;
+		for ( const wait of BOOT_RETRY.concat( [ BOOT_RETRY[ BOOT_RETRY.length - 1 ] ] ) ) {
+			device.answers.push( new Error( 'network' ) );
+			await vi.advanceTimersByTimeAsync( wait - 1 );
+			expect( device.calls ).toHaveLength( asked );
+			await vi.advanceTimersByTimeAsync( 1 );
+			expect( device.calls ).toHaveLength( ++asked );
+		}
+
+		// The first board returns it to the normal poll.
+		device.answers.push( ok( board() ) );
+		await vi.advanceTimersByTimeAsync( BOOT_RETRY[ BOOT_RETRY.length - 1 ] );
+		expect( panel.state().backoff ).toBeNull();
+		expect( q( '[data-waitcast-panel="offline"]' ).hidden ).toBe( true );
+		const before = device.calls.length;
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls ).toHaveLength( before + 1 );
+	} );
+
+	it( 'skips the timings when the browser says it has no network', async () => {
+		vi.spyOn( window.navigator, 'onLine', 'get' ).mockReturnValue( false );
+		window.localStorage.setItem( BOARD_KEY, JSON.stringify( board() ) );
+		await panel.start();
+		expect( device.calls ).toHaveLength( 0 );
+		expect( screen().hidden ).toBe( true );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+		device.answers.push( ok( board() ) );
+		await vi.advanceTimersByTimeAsync( BOOT_RETRY[ 0 ] );
+		expect( device.calls ).toHaveLength( 1 );
+	} );
+
+	it( 'leaves for a site error, which is an answer, only on the normal timings', async () => {
+		device.answers.push( { ok: false, status: 503, data: null, headers: headers( null ) } );
+		await panel.start();
+		expect( screen().hidden ).toBe( false );
+		expect( panel.state().backoff ).toBeNull();
+	} );
+
+	it( 'goes straight to black for a closed, dark location, never showing the queue', async () => {
+		device.answers.push( ok( board( { phase: 'closed' } ) ) );
+		await panel.start();
+		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( false );
+		expect( root().classList.contains( 'is-loading' ) ).toBe( true, 'The layout stays hidden under the black.' );
+		await vi.advanceTimersByTimeAsync( LOADING_MIN );
+		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'keeps going where storage is refused', async () => {
+		vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+			throw new Error( 'quota' );
+		} );
+		vi.spyOn( Storage.prototype, 'getItem' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		device.answers.push( new Error( 'network' ) );
+		await panel.start();
+		expect( screen().hidden ).toBe( true );
+		device.answers.push( ok( board() ) );
+		await vi.advanceTimersByTimeAsync( BOOT_RETRY[ 0 ] );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A023' );
+	} );
+} );
+
 describe( 'the panel on the device page', () => {
 	afterEach( () => {
 		delete window.WaitCast;
@@ -843,7 +1212,7 @@ describe( 'the panel on the device page', () => {
 		vi.useFakeTimers();
 		document.body.innerHTML = MARKUP;
 		const device = fakeDevice();
-		device.answers.push( ok( board( { phase: 'closed' } ) ) );
+		device.answers.push( ok( board( { phase: 'closed', current: null } ) ) );
 		let current = { kind: 'issuer' };
 		window.WaitCast = { device: Object.assign( device, { device: () => current } ) };
 		window.waitcastPanel = CONFIG;
@@ -868,12 +1237,17 @@ describe( 'the panel on the device page', () => {
 		expect( device.calls ).toHaveLength( 1 );
 		expect( root().hidden ).toBe( false );
 		expect( q( '[data-waitcast-status="download"]' ).hidden ).toBe( false );
-		expect( reporter() ).toEqual( { failures: 0 } );
+		expect( reporter() ).toEqual( { failures: 0, site_errors: 0 } );
 		document.dispatchEvent( new CustomEvent( 'waitcast:media', { detail: null } ) );
 		expect( q( '[data-waitcast-status="download"]' ).hidden ).toBe( true );
 		// And whether something plays, which lights a closed panel (#239).
 		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( false );
 		document.dispatchEvent( new CustomEvent( 'waitcast:playing', { detail: true } ) );
 		expect( q( '[data-wc-panel="dark"]' ).hidden ).toBe( true );
+		// And a new item on the stage, which takes the orbit's step (#276).
+		const before = window.localStorage.getItem( 'waitcast-orbit' );
+		await vi.advanceTimersByTimeAsync( 15 * 1000 );
+		document.dispatchEvent( new CustomEvent( 'waitcast:shown' ) );
+		expect( window.localStorage.getItem( 'waitcast-orbit' ) ).not.toBe( before );
 	} );
 } );

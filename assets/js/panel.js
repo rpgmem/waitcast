@@ -35,19 +35,26 @@
  * which the voice reads to chime and, by the level, keep calls quiet, and
  * the content player to pause.
  *
- * Right of the clock, the device's own state (#238): a failed poll shows the
- * connection glyph until the next answer, the content player's
- * `waitcast:media` shows the download ring and the storage glyph. The poll
- * failures of the last hour go to the device's health report, as a count and
- * the seconds since the last one, so the device's clock never reaches the
- * site.
+ * Right of the clock, the device's own state (#238): a poll that got no
+ * answer shows the connection glyph until the next answer, the content
+ * player's `waitcast:media` shows the download ring and the storage glyph.
+ * A poll the site answered with an error (a 5xx, the 503 of WordPress's
+ * maintenance mode during an update) is the site's, not the panel's
+ * connection, so it never lights the glyph (#281); either kind counts
+ * towards the offline screen, because the board is stale either way. The
+ * failures of the last hour go to the device's health report apart, each as
+ * a count and the seconds since the last one, so the device's clock never
+ * reaches the site.
  *
  * Burn-in protection (#239). The layout sits inside a margin of ORBIT_REACH
- * steps of 0.1vmin on each side and moves one step on each axis every
- * ORBIT_EVERY, by the clock, so a reload keeps the path ({@link orbit}):
- * each axis sweeps the whole margin and back, in about an hour, on periods
- * that differ, so the corners are visited in turn. Each offset is rounded to
- * whole pixels, and no step is taken while a call is highlighted. With the
+ * steps of 0.1vmin on each side and moves one step on each axis along a path
+ * ({@link orbit}) on which each axis sweeps the whole margin and back, on
+ * periods that differ, so the corners are visited in turn. A step is taken
+ * when the content player puts a new item on the stage (`waitcast:shown`)
+ * and ORBIT_MIN has passed since the last one, so the move hides in a change
+ * the eye expects; ORBIT_EVERY without one takes it anyway (#276). The steps
+ * are counted in localStorage, so a reload keeps the path. Each offset is
+ * rounded to whole pixels, and no step is taken while a call is highlighted. With the
  * configuration's `dark_closed` the location's closed phase blacks the
  * screen out when the content player (`waitcast:playing`) has nothing on the
  * stage, with a dim clock that moves every DARK_MOVE ({@link darkSpot}); a
@@ -67,7 +74,11 @@
 	var CALL_HOLD = 10 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
 	var FAILURES_FOR = 60 * 60 * 1000;
-	var ORBIT_EVERY = 45 * 1000;
+	var ORBIT_EVERY = 30 * 1000;
+	var ORBIT_MIN = 15 * 1000;
+	var ORBIT_KEY = 'waitcast-orbit';
+	// The last test call played (#321).
+	var SOUND_TEST_KEY = 'waitcast-sound-test';
 	var ORBIT_REACH = 20;
 	var ORBIT_PERIOD_X = 80;
 	var ORBIT_PERIOD_Y = 76;
@@ -75,6 +86,32 @@
 	var HIGHLIGHT_MIN = 10;
 	var HIGHLIGHT_MAX = 120;
 	var HIGHLIGHT_DEFAULT = 20;
+	// The loading screen (#307): at least LOADING_MIN, "Connecting" from
+	// CONNECTING_AT, and the stored board at LOADING_GIVE_UP.
+	var LOADING_MIN = 2500;
+	var CONNECTING_AT = 5 * 1000;
+	var LOADING_GIVE_UP = 20 * 1000;
+	// A panel started without a network asks again after these, then every
+	// last one, until the site answers.
+	var BOOT_RETRY = [ 10 * 1000, 20 * 1000, 40 * 1000, 80 * 1000, 160 * 1000 ];
+	var BOARD_KEY = 'waitcast-board';
+
+	/**
+	 * A board as it is kept for a restart without a network (#307): what is
+	 * bound to a moment (a message, an emergency, the diagnostic card) is
+	 * left out, since its seconds would be counted again from the restart.
+	 *
+	 * @param {Object} data The panel route's answer.
+	 * @return {Object} The board to keep.
+	 */
+	function keepable( data ) {
+		var kept = Object.assign( {}, data );
+		delete kept.message;
+		delete kept.emergency;
+		delete kept.diagnostic;
+		delete kept.sound_test;
+		return kept;
+	}
 
 	/**
 	 * How long a call stays highlighted (#239), from the configuration's
@@ -242,7 +279,9 @@
 		var lastKey = null;
 		var board = null;
 		var failures = 0;
+		var dropped = 0;
 		var lost = [];
+		var refused = [];
 		var media = { downloading: false, progress: 0, full: false };
 		var playing = false;
 		var dark = false;
@@ -260,11 +299,19 @@
 		}
 		var speaking = false;
 		var running = false;
-		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null };
+		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null, orbit: null, connecting: null, giveUp: null, loaded: null };
+		var orbitCount = storedOrbit();
+		var orbitAt = null;
 		var messageId = '';
+		var diagnosticId = '';
+		var soundTestId = storedSoundTest();
+		var lastAnswer = 0;
 		var emergencyId = '';
 		var drawn = false;
 		var clockFormat = null;
+		var loading = false;
+		var loadingAt = 0;
+		var backoff = null;
 		var stageSaid = { media: undefined, playlist: undefined, dots: undefined, track: undefined };
 
 		function clear( name ) {
@@ -326,7 +373,7 @@
 				}
 				return el;
 			}
-			show( 'net', failures > 0 );
+			show( 'net', dropped > 0 );
 			var ring = show( 'download', media.downloading );
 			if ( ring ) {
 				ring.style.setProperty( '--wc-p-progress', String( Math.round( media.progress * 100 ) ) );
@@ -361,18 +408,62 @@
 		}
 
 		/**
-		 * Move the layout to the orbit's step of now (#239), unless a call
-		 * is highlighted (held, or lit before it rests), which keeps it where
-		 * people are reading it.
+		 * The steps taken so far, kept by the browser so a reload carries on
+		 * along the path; 0 where storage is refused.
+		 *
+		 * @return {number} The count.
 		 */
-		function step() {
-			if ( rootEl.classList.contains( 'is-calling' ) || ( board && board.current && ! resting ) ) {
-				return;
+		function storedOrbit() {
+			try {
+				var value = parseInt( win.localStorage.getItem( ORBIT_KEY ), 10 );
+				return isFinite( value ) && value >= 0 ? value : 0;
+			} catch ( e ) {
+				return 0;
 			}
-			var at = orbit( Math.floor( siteNow() / ORBIT_EVERY ) );
+		}
+
+		/**
+		 * Put the layout where the orbit stands.
+		 */
+		function place() {
+			var at = orbit( orbitCount );
 			var short = Math.min( win.innerWidth || 0, win.innerHeight || 0 );
 			rootEl.style.setProperty( '--wc-p-orbit-x', orbitPixels( at.x, short ) + 'px' );
 			rootEl.style.setProperty( '--wc-p-orbit-y', orbitPixels( at.y, short ) + 'px' );
+		}
+
+		/**
+		 * Take the orbit's next step (#239, #276) when one is due: on a new
+		 * item on the stage once ORBIT_MIN has passed, otherwise once
+		 * ORBIT_EVERY has; never while a call is highlighted (held, or lit
+		 * before it rests), which keeps it where people are reading it.
+		 *
+		 * @param {boolean} [change] Whether the stage just changed.
+		 */
+		function step( change ) {
+			if ( null === orbitAt ) {
+				orbitAt = Date.now();
+				place();
+			}
+			clear( 'orbit' );
+			timers.orbit = win.setTimeout( step, ORBIT_EVERY );
+			if ( rootEl.classList.contains( 'is-calling' ) || ( board && board.current && ! resting ) ) {
+				return;
+			}
+			var since = Date.now() - orbitAt;
+			if ( since < ( true === change ? ORBIT_MIN : ORBIT_EVERY ) ) {
+				clear( 'orbit' );
+				timers.orbit = win.setTimeout( step, ORBIT_EVERY - since );
+				return;
+			}
+			orbitCount += 1;
+			orbitAt = Date.now();
+			try {
+				win.localStorage.setItem( ORBIT_KEY, String( orbitCount ) );
+			} catch ( e ) {
+				// The step still moves the screen; only a reload restarts the path.
+			}
+			place();
 		}
 
 		/**
@@ -412,19 +503,25 @@
 		}
 
 		/**
-		 * What the panel adds to the device's health report (#238): its
-		 * failed polls of the last hour and the seconds since the last.
+		 * What the panel adds to the device's health report (#238): the polls
+		 * of the last hour that got no answer and those the site answered
+		 * with an error (#281), each with the seconds since the last.
 		 *
 		 * @return {Object} The fields.
 		 */
 		function health() {
 			var now = Date.now();
-			lost = lost.filter( function ( at ) {
+			var recent = function ( at ) {
 				return now - at < FAILURES_FOR;
-			} );
-			var fields = { failures: lost.length };
+			};
+			lost = lost.filter( recent );
+			refused = refused.filter( recent );
+			var fields = { failures: lost.length, site_errors: refused.length };
 			if ( lost.length ) {
 				fields.failure_ago = Math.max( 0, Math.round( ( now - lost[ lost.length - 1 ] ) / 1000 ) );
+			}
+			if ( refused.length ) {
+				fields.site_error_ago = Math.max( 0, Math.round( ( now - refused[ refused.length - 1 ] ) / 1000 ) );
 			}
 			return fields;
 		}
@@ -494,7 +591,7 @@
 		 * @param {Object} options The configuration.
 		 */
 		function style( options ) {
-			var kept = [ 'is-calling', 'is-resting', 'is-offline', 'has-message', 'has-emergency' ].filter( function ( name ) {
+			var kept = [ 'is-calling', 'is-resting', 'is-offline', 'is-loading', 'has-message', 'has-emergency' ].filter( function ( name ) {
 				return rootEl.classList.contains( name );
 			} );
 			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout,
@@ -688,6 +785,8 @@
 			if ( first || ! current ) {
 				return;
 			}
+			// A call is never kept behind the loading screen (#307).
+			leaveLoading();
 			// A call that arrives while another holds restarts the return
 			// bar: the class comes off, a reflow, and it goes back on.
 			rootEl.classList.remove( 'is-calling' );
@@ -731,6 +830,69 @@
 				}, current.seconds * 1000 );
 			}
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:message', { detail: shown ? Object.assign( {}, current, { fresh: drawn } ) : null } ) );
+		}
+
+		/**
+		 * Say the diagnostic card the board carries (#292), when it changes:
+		 * `panel-diagnostic.js` draws it, reading the panel's own figures
+		 * through `read`.
+		 *
+		 * @param {?Object} current `{ id, seconds }`, or null.
+		 */
+		function diagnostic( current ) {
+			var id = current && current.id ? String( current.id ) : '';
+			if ( id === diagnosticId ) {
+				return;
+			}
+			diagnosticId = id;
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:diagnostic', { detail: id ? {
+				id: id,
+				seconds: Number( current.seconds ) || 0,
+				location: board ? board.location : '',
+				read: function () {
+					return Object.assign( health(), { answered: lastAnswer } );
+				},
+			} : null } ) );
+		}
+
+		/**
+		 * The last test call this panel played, kept so a reload within the
+		 * command's life does not play it again (#321).
+		 *
+		 * @return {string} Its id, or ''.
+		 */
+		function storedSoundTest() {
+			try {
+				return String( win.localStorage.getItem( SOUND_TEST_KEY ) || '' );
+			} catch ( error ) {
+				return '';
+			}
+		}
+
+		/**
+		 * Say a test sent from the Sound card (#321), once per id: the voice
+		 * plays the voice, the chime and the emergency tone, the content
+		 * player its music.
+		 *
+		 * @param {?Object} current `{ id, what, chime, content }`, or null.
+		 */
+		function soundTest( current ) {
+			var id = current && current.id ? String( current.id ) : '';
+			if ( ! id || id === soundTestId ) {
+				return;
+			}
+			soundTestId = id;
+			try {
+				win.localStorage.setItem( SOUND_TEST_KEY, id );
+			} catch ( error ) {
+				// Without storage a reload may play it once more; harmless.
+			}
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:sound-test', { detail: {
+				id: id,
+				what: String( current.what || '' ),
+				chime: Number( current.chime ) || 0,
+				content: Number( current.content ) || 0,
+			} } ) );
 		}
 
 		/**
@@ -795,6 +957,10 @@
 				return;
 			}
 			style( options );
+			// Where the location stands, for the items' play rules (#189). Said
+			// before the stage, so the content player's first pick on a new
+			// stage already knows a closed, dark location (#313).
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0, dark: false !== options.dark_closed } : null } ) );
 			stage( options );
 			fill( 'content', { location: data.location } );
 			drawCall();
@@ -802,10 +968,10 @@
 			fillNext( data );
 			message( data.message || null );
 			emergency( data.emergency || null );
+			diagnostic( data.diagnostic || null );
+			soundTest( data.sound_test || null );
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
-			// Where the location stands, for the items' play rules (#189).
-			doc.dispatchEvent( new win.CustomEvent( 'waitcast:status', { detail: data.phase ? { phase: data.phase, waiting: Number( ( data.waiting || {} ).total ) || 0, dark: false !== options.dark_closed } : null } ) );
 			announce( data.current, options.repeat );
 			drawn = true;
 			shade();
@@ -820,9 +986,24 @@
 			rootEl.classList.toggle( 'is-offline', shown );
 		}
 
-		function failed() {
+		/**
+		 * Count a failed poll.
+		 *
+		 * @param {boolean} answered True when the site answered with an error,
+		 *                           false (or an Error) when no answer came.
+		 */
+		function failed( answered ) {
+			if ( true !== answered && loading && ! lastAnswer ) {
+				// No network at the first ask (#307): what is stored, at once.
+				bootOffline();
+			}
 			failures++;
-			lost.push( Date.now() );
+			if ( true === answered ) {
+				refused.push( Date.now() );
+			} else {
+				dropped++;
+				lost.push( Date.now() );
+			}
 			if ( failures >= OFFLINE_AFTER ) {
 				offline( true );
 			}
@@ -830,7 +1011,10 @@
 		}
 
 		function answered() {
+			backoff = null;
+			lastAnswer = Date.now();
 			failures = 0;
+			dropped = 0;
 			offline( false );
 			glyphs();
 		}
@@ -850,26 +1034,209 @@
 				}
 				if ( 304 === answer.status ) {
 					answered();
+					leaveLoading();
+					renew( false );
 					return;
 				}
 				if ( ! answer.ok || ! answer.data ) {
-					failed();
+					// The site answered: an error of the site, not the connection.
+					failed( true );
 					return;
 				}
 				answered();
 				etag = ( answer.headers && answer.headers.get( 'ETag' ) ) || '';
 				draw( answer.data );
+				store( answer.data );
+				loaded( answer.data );
+				renew( false );
 			}, failed );
+		}
+
+		/**
+		 * Reload into a newer device page, at a moment nobody would notice
+		 * (#278): no message and no emergency notice, nobody waiting, no
+		 * call lit, and either another item has just reached the stage or
+		 * the location is closed. The device controller adds its own
+		 * guards (once per revision in four hours, and only where the last
+		 * load played sound without a tap).
+		 *
+		 * @param {boolean} change Called for a new item on the stage.
+		 * @return {boolean} Whether the page reloads.
+		 */
+		function renew( change ) {
+			var device = env.device;
+			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() || ! board ) {
+				return false;
+			}
+			if ( [ 'has-message', 'has-emergency', 'is-calling' ].some( function ( name ) {
+				return rootEl.classList.contains( name );
+			} ) ) {
+				return false;
+			}
+			if ( ( board.current && ! resting ) || ( Number( ( board.waiting || {} ).total ) || 0 ) > 0 ) {
+				return false;
+			}
+			if ( true !== change && 'closed' !== board.phase ) {
+				return false;
+			}
+			return device.update( { sound: true } );
 		}
 
 		function schedule() {
 			if ( ! running ) {
 				return;
 			}
+			var wait = failures >= OFFLINE_AFTER ? POLL_OFFLINE : POLL_EVERY;
+			if ( null !== backoff ) {
+				wait = BOOT_RETRY[ Math.min( backoff, BOOT_RETRY.length - 1 ) ];
+				backoff++;
+			}
 			timers.poll = win.setTimeout( function () {
 				timers.poll = null;
 				poll().then( schedule );
-			}, failures >= OFFLINE_AFTER ? POLL_OFFLINE : POLL_EVERY );
+			}, wait );
+		}
+
+		function loadingEl() {
+			return doc.querySelector( '[data-wc-panel="loading"]' );
+		}
+
+		function loadingText( which ) {
+			var el = loadingEl();
+			var text = el && el.querySelector( '[data-wc-loading="text"]' );
+			if ( text ) {
+				text.textContent = el.getAttribute( 'data-wc-' + which + '-text' ) || '';
+			}
+		}
+
+		/**
+		 * Cover the layout until the first board is drawn (#307), with the
+		 * logo where the settings ask for it and WaitCast's mark otherwise.
+		 */
+		function showLoading() {
+			var el = loadingEl();
+			loading = true;
+			loadingAt = Date.now();
+			rootEl.classList.add( 'is-loading' );
+			if ( ! el ) {
+				return;
+			}
+			var logo = el.querySelector( '[data-wc-loading="logo"]' );
+			var mark = el.querySelector( '[data-wc-loading="mark"]' );
+			var useLogo = !! ( config.loading && config.logo && logo );
+			if ( useLogo ) {
+				logo.src = config.logo;
+			}
+			if ( logo ) {
+				logo.hidden = ! useLogo;
+			}
+			if ( mark ) {
+				mark.hidden = useLogo;
+			}
+			loadingText( 'loading' );
+			el.hidden = false;
+			timers.connecting = win.setTimeout( function () {
+				timers.connecting = null;
+				loadingText( 'connecting' );
+			}, CONNECTING_AT );
+			timers.giveUp = win.setTimeout( function () {
+				timers.giveUp = null;
+				// No board in time: what is stored, and the normal logic.
+				leaveLoading();
+				restore();
+				offline( true );
+			}, LOADING_GIVE_UP );
+		}
+
+		function leaveLoading() {
+			[ 'connecting', 'giveUp', 'loaded' ].forEach( clear );
+			if ( ! loading ) {
+				return;
+			}
+			loading = false;
+			rootEl.classList.remove( 'is-loading' );
+			var el = loadingEl();
+			if ( el ) {
+				el.hidden = true;
+			}
+		}
+
+		/**
+		 * The first board is in: leave the loading screen, after LOADING_MIN
+		 * so it never flashes, or at once when the board carries a message
+		 * or an emergency.
+		 *
+		 * @param {Object} data The board.
+		 */
+		function loaded( data ) {
+			if ( ! loading ) {
+				return;
+			}
+			var left = LOADING_MIN - ( Date.now() - loadingAt );
+			if ( left <= 0 || data.message || data.emergency ) {
+				leaveLoading();
+				return;
+			}
+			clear( 'connecting' );
+			clear( 'giveUp' );
+			if ( ! timers.loaded ) {
+				timers.loaded = win.setTimeout( leaveLoading, left );
+			}
+		}
+
+		/**
+		 * Started without a network: the stored board at once, and the
+		 * slower asks of BOOT_RETRY until the site answers.
+		 */
+		function bootOffline() {
+			leaveLoading();
+			restore();
+			offline( true );
+			backoff = 0;
+		}
+
+		/**
+		 * Today on the site's clock, as the board's `day`.
+		 *
+		 * @return {string} The day, `Y-m-d`.
+		 */
+		function today() {
+			try {
+				return new Intl.DateTimeFormat( 'en-CA', { timeZone: config.timezone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' } ).format( new Date( siteNow() ) );
+			} catch {
+				return new Intl.DateTimeFormat( 'en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' } ).format( new Date( siteNow() ) );
+			}
+		}
+
+		function store( data ) {
+			try {
+				win.localStorage.setItem( BOARD_KEY, JSON.stringify( keepable( data ) ) );
+			} catch {
+				// Without storage, a restart offline shows the layout alone.
+			}
+		}
+
+		/**
+		 * Draw the board kept from the last answer, when it is today's and
+		 * no board was drawn since the load.
+		 *
+		 * @return {boolean} Whether one was drawn.
+		 */
+		function restore() {
+			if ( board ) {
+				return false;
+			}
+			var kept = null;
+			try {
+				kept = JSON.parse( win.localStorage.getItem( BOARD_KEY ) || 'null' );
+			} catch {
+				kept = null;
+			}
+			if ( ! kept || 'object' !== typeof kept || kept.day !== today() ) {
+				return false;
+			}
+			draw( kept );
+			return true;
 		}
 
 		/**
@@ -889,6 +1256,12 @@
 				env.device.report( health );
 			}
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );
+			showLoading();
+			if ( false === ( win.navigator || {} ).onLine ) {
+				bootOffline();
+				schedule();
+				return Promise.resolve();
+			}
 			return poll().then( schedule );
 		}
 
@@ -897,6 +1270,7 @@
 		 */
 		function stop() {
 			running = false;
+			leaveLoading();
 			Object.keys( timers ).forEach( clear );
 			shade();
 		}
@@ -909,9 +1283,13 @@
 			media: setMedia,
 			playing: setPlaying,
 			speaking: setSpeaking,
+			changed: function () {
+				step( true );
+				renew( true );
+			},
 			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark, resting: resting };
+				return { loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
 			},
 		};
 	}
@@ -927,6 +1305,9 @@
 		CALL_HOLD: CALL_HOLD,
 		FAILURES_FOR: FAILURES_FOR,
 		ORBIT_EVERY: ORBIT_EVERY,
+		ORBIT_MIN: ORBIT_MIN,
+		ORBIT_KEY: ORBIT_KEY,
+		SOUND_TEST_KEY: SOUND_TEST_KEY,
 		ORBIT_REACH: ORBIT_REACH,
 		DARK_MOVE: DARK_MOVE,
 		orbit: orbit,
@@ -936,6 +1317,12 @@
 		HIGHLIGHT_MAX: HIGHLIGHT_MAX,
 		HIGHLIGHT_DEFAULT: HIGHLIGHT_DEFAULT,
 		highlightFor: highlightFor,
+		LOADING_MIN: LOADING_MIN,
+		CONNECTING_AT: CONNECTING_AT,
+		LOADING_GIVE_UP: LOADING_GIVE_UP,
+		BOOT_RETRY: BOOT_RETRY,
+		BOARD_KEY: BOARD_KEY,
+		keepable: keepable,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
@@ -965,6 +1352,12 @@
 		mediaState = event.detail || null;
 		if ( panel ) {
 			panel.media( mediaState );
+		}
+	} );
+	// A new item on the stage is when the orbit steps (#276).
+	root.document.addEventListener( 'waitcast:shown', function () {
+		if ( panel ) {
+			panel.changed();
 		}
 	} );
 	// Kept for the same reason (#239).

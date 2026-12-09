@@ -10,15 +10,18 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Content\Posts;
+use WaitCast\Access\Roles;
+use WaitCast\Devices\Page;
+use WaitCast\Model\Devices;
 use WaitCast\Panel\Voice;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Settings;
 
 /**
- * The plugin's settings screen: the general settings, and the encryption key
- * card that says where the key comes from and helps an administrator put one
- * in `wp-config.php`.
+ * The plugin's settings screen: the general settings, with, under Privacy,
+ * the encryption key card that says where the key comes from and helps an
+ * administrator put one in `wp-config.php` (a section of its own until #289).
  *
  * The settings save through `options.php` (the Settings API), which checks
  * the screen's nonce and `manage_options` and passes the values through
@@ -56,8 +59,6 @@ final class SettingsPage {
 
 	public const TAB_PANELS = Menu::PANELS;
 
-	public const TAB_KEY = Menu::KEY;
-
 	/**
 	 * Register the setting on `admin_init`, where `options.php` looks for it
 	 * when the form posts, at the default priority: nothing there depends on
@@ -88,7 +89,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int}
+	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();
@@ -143,8 +144,8 @@ final class SettingsPage {
 	}
 
 	/**
-	 * The key's script, and on General and Panels the Media Library for the
-	 * image fields; {@see Menu::enqueue()} calls it on these sections only.
+	 * On General the key's script, on General and Panels the Media Library
+	 * for the image fields; {@see Menu::enqueue()} calls it on these sections only.
 	 */
 	public static function enqueue(): void {
 		if ( in_array( Menu::current(), array( self::TAB_GENERAL, self::TAB_PANELS ), true ) ) {
@@ -162,6 +163,31 @@ final class SettingsPage {
 				)
 			);
 		}
+		if ( self::TAB_PANELS === Menu::current() ) {
+			// The Sound card (#283): the volumes' live rule and a test call,
+			// played through the panel's own voice; Site PWA's device library,
+			// where it is active, gives the test its spoken phrase.
+			do_action( 'site_pwa_device' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Site PWA's action, which loads its device library.
+			// The test call normalises a chime file as a panel does (#318).
+			wp_register_script( Page::LOUDNESS_HANDLE, Plugin::asset( 'js/loudness.js' ), array(), Plugin::assetVersion( 'js/loudness.js' ), true );
+			// The emergency row's test on this computer plays the red tone (#321).
+			wp_enqueue_script( 'waitcast-alert-tones', Plugin::asset( 'js/alert-tones.js' ), array(), Plugin::assetVersion( 'js/alert-tones.js' ), true );
+			wp_enqueue_script( 'waitcast-panel-voice', Plugin::asset( 'js/panel-voice.js' ), array( Page::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), Plugin::assetVersion( 'js/panel-voice.js' ), true );
+			wp_enqueue_script( 'waitcast-admin-sound', Plugin::asset( 'js/admin-sound.js' ), array( 'waitcast-panel-voice' ), Plugin::assetVersion( 'js/admin-sound.js' ), true );
+			// A test on a panel goes through the REST route (#321).
+			wp_localize_script(
+				'waitcast-admin-sound',
+				'waitcastSound',
+				array(
+					'root'  => esc_url_raw( rest_url( 'waitcast/v1/devices/' ) ),
+					'nonce' => wp_create_nonce( 'wp_rest' ),
+				)
+			);
+		}
+		if ( self::TAB_GENERAL !== Menu::current() ) {
+			return;
+		}
+		// The Encryption key card sits on General (#289).
 		wp_enqueue_script( 'waitcast-admin-key', Plugin::asset( 'js/admin-key.js' ), array(), Plugin::assetVersion( 'js/admin-key.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-key',
@@ -187,7 +213,6 @@ final class SettingsPage {
 			self::TAB_GENERAL => true,
 			self::TAB_DEVICES => true,
 			self::TAB_PANELS  => true,
-			self::TAB_KEY     => false,
 		);
 	}
 
@@ -212,6 +237,36 @@ final class SettingsPage {
 	}
 
 	/**
+	 * The active panels the Sound card may test on (#321), by location; none
+	 * for a user who may not manage devices, who tests on this computer.
+	 *
+	 * @return list<array{location: string, panels: array<int, string>}>
+	 */
+	public static function soundPanels(): array {
+		if ( ! current_user_can( Roles::MANAGE_DEVICES ) ) {
+			return array();
+		}
+		$names  = DevicesPage::locationNames();
+		$groups = array();
+		foreach ( Devices::where( array( 'kind' => Devices::KIND_PANEL ), 'label' ) as $row ) {
+			if ( null !== $row['revoked_at'] ) {
+				continue;
+			}
+			$location = (int) $row['location_id'];
+			if ( ! isset( $groups[ $location ] ) ) {
+				$groups[ $location ] = array(
+					'location' => $names[ $location ] ?? '',
+					'panels'   => array(),
+				);
+			}
+			$groups[ $location ]['panels'][ (int) $row['id'] ] = (string) $row['label'];
+		}
+		$groups = array_values( $groups );
+		usort( $groups, static fn( array $a, array $b ): int => strtolower( $a['location'] ) <=> strtolower( $b['location'] ) );
+		return $groups;
+	}
+
+	/**
 	 * Print the screen.
 	 */
 	public static function render(): void {
@@ -221,6 +276,7 @@ final class SettingsPage {
 		$tab      = self::tab( Menu::current() );
 		$settings = Settings::all();
 		$status   = Encryption::keyStatus();
+		$panels   = self::TAB_PANELS === $tab ? self::soundPanels() : array();
 		require Plugin::dir() . 'templates/admin/settings.php';
 	}
 

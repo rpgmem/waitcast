@@ -41,9 +41,14 @@ use WP_Error;
  * - `attended( string $ref )` is told when the ticket born from the
  *   booking is finished.
  *
+ * A source may also let the issuer book (#305): `terms`, `days`, `slots` and
+ * `book`, all four or none, read by {@see Booker}. A source with some of
+ * them, or one that cannot be called, books nothing and still gives tickets.
+ *
  * The contract is documented in docs/bookings.md.
  *
- * @phpstan-type Source array{id: string, label: string, calendars: callable, resolve: callable, attended: callable}
+ * @phpstan-type Booking_Calls array{terms: callable, days: callable, slots: callable, book: callable}
+ * @phpstan-type Source array{id: string, label: string, calendars: callable, resolve: callable, attended: callable, booking: Booking_Calls|null}
  * @phpstan-type Booking array{source: string, ref: string, name: string, calendar: string, day: string, user: int|null}
  */
 final class Sources {
@@ -69,6 +74,11 @@ final class Sources {
 	 * A calendar id or a booking reference, as stored.
 	 */
 	public const REF_PATTERN = '/^[A-Za-z0-9_-]{1,40}$/';
+
+	/**
+	 * The callables a source registers to let the issuer book (#305).
+	 */
+	public const BOOKING_CALLS = array( 'terms', 'days', 'slots', 'book' );
 
 	/**
 	 * The registered sources, once the action has run.
@@ -116,8 +126,41 @@ final class Sources {
 			'calendars' => $source['calendars'],
 			'resolve'   => $source['resolve'],
 			'attended'  => $source['attended'],
+			'booking'   => self::bookingCalls( $source ),
 		);
 		return true;
+	}
+
+	/**
+	 * The four booking callables, when every one of them can be called.
+	 *
+	 * @param array<string, mixed> $source What the producer registered.
+	 * @return Booking_Calls|null
+	 */
+	private static function bookingCalls( array $source ): ?array {
+		$terms = $source['terms'] ?? null;
+		$days  = $source['days'] ?? null;
+		$slots = $source['slots'] ?? null;
+		$book  = $source['book'] ?? null;
+		if ( ! is_callable( $terms ) || ! is_callable( $days ) || ! is_callable( $slots ) || ! is_callable( $book ) ) {
+			return null;
+		}
+		return array(
+			'terms' => $terms,
+			'days'  => $days,
+			'slots' => $slots,
+			'book'  => $book,
+		);
+	}
+
+	/**
+	 * One registered source, or null.
+	 *
+	 * @param string $id The source's id.
+	 * @return Source|null
+	 */
+	public static function get( string $id ): ?array {
+		return self::all()[ $id ] ?? null;
 	}
 
 	/**
@@ -132,6 +175,19 @@ final class Sources {
 			self::$sources = $registry->added;
 		}
 		return self::$sources;
+	}
+
+	/**
+	 * Whether some registered source can book (#306), which is what makes an
+	 * issuer's booking modes worth offering.
+	 */
+	public static function books(): bool {
+		foreach ( self::all() as $source ) {
+			if ( null !== $source['booking'] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -150,17 +206,33 @@ final class Sources {
 	public static function calendars(): array {
 		$calendars = array();
 		foreach ( self::all() as $id => $source ) {
-			try {
-				$listed = call_user_func( $source['calendars'] );
-			} catch ( Throwable $e ) {
-				continue;
+			foreach ( self::listed( $source ) as $calendar => $name ) {
+				/* translators: 1: a booking source, such as a plugin's name, 2: one of its calendars. */
+				$calendars[ $id . ':' . $calendar ] = sprintf( __( '%1$s: %2$s', 'waitcast' ), $source['label'], $name );
 			}
-			foreach ( is_array( $listed ) ? $listed : array() as $calendar => $name ) {
-				$calendar = (string) $calendar;
-				if ( 1 === preg_match( self::REF_PATTERN, $calendar ) && is_string( $name ) && '' !== trim( $name ) ) {
-					/* translators: 1: a booking source, such as a plugin's name, 2: one of its calendars. */
-					$calendars[ $id . ':' . $calendar ] = sprintf( __( '%1$s: %2$s', 'waitcast' ), $source['label'], trim( wp_strip_all_tags( $name ) ) );
-				}
+		}
+		return $calendars;
+	}
+
+	/**
+	 * One source's calendars, id => name as plain text. A source that fails
+	 * or answers nothing usable lists none.
+	 *
+	 * @param array<string, mixed> $source The registered source.
+	 * @phpstan-param Source $source
+	 * @return array<string, string>
+	 */
+	public static function listed( array $source ): array {
+		try {
+			$listed = call_user_func( $source['calendars'] );
+		} catch ( Throwable $e ) {
+			return array();
+		}
+		$calendars = array();
+		foreach ( is_array( $listed ) ? $listed : array() as $calendar => $name ) {
+			$calendar = (string) $calendar;
+			if ( 1 === preg_match( self::REF_PATTERN, $calendar ) && is_string( $name ) && '' !== trim( $name ) ) {
+				$calendars[ $calendar ] = trim( wp_strip_all_tags( $name ) );
 			}
 		}
 		return $calendars;
@@ -255,7 +327,7 @@ final class Sources {
 		if ( 2 !== count( $parts ) || 1 !== preg_match( self::REF_PATTERN, $parts[1] ) ) {
 			return;
 		}
-		$source = self::all()[ $parts[0] ] ?? null;
+		$source = self::get( $parts[0] );
 		if ( null === $source ) {
 			return;
 		}

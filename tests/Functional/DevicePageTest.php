@@ -53,6 +53,53 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertFalse( Page::requested() );
 	}
 
+	public function test_the_manifest_has_an_address_of_its_own_under_the_page(): void {
+		delete_option( Page::REWRITE_OPTION );
+		Page::rules();
+		self::assertSame( home_url( '/waitcast/device/manifest.webmanifest' ), Page::manifestUrl() );
+
+		$this->go_to( Page::manifestUrl() );
+		self::assertTrue( Page::manifestRequested() );
+		self::assertFalse( Page::requested(), 'The manifest is not the page.' );
+		$this->go_to( Page::url() );
+		self::assertFalse( Page::manifestRequested() );
+		$this->go_to( home_url( '/waitcast/device/other.webmanifest' ) );
+		self::assertFalse( Page::manifestRequested() );
+		self::assertFalse( Page::requested() );
+	}
+
+	public function test_the_manifest_makes_the_page_an_app_scoped_to_itself(): void {
+		$manifest = Page::manifest();
+
+		self::assertSame( Page::url(), $manifest['start_url'] );
+		self::assertSame( Page::url(), $manifest['scope'], 'Installing the device app covers this page and nothing else of the site (#279).' );
+		self::assertSame( Page::url(), $manifest['id'] );
+		self::assertSame( 'fullscreen', $manifest['display'] );
+		self::assertSame( Page::APP_COLOR, $manifest['background_color'] );
+
+		$sizes = array();
+		foreach ( $manifest['icons'] as $icon ) {
+			$sizes[] = $icon['sizes'];
+			$file    = Plugin::dir() . substr( $icon['src'], strlen( Plugin::url() ) );
+			self::assertFileExists( $file, $icon['src'] );
+			if ( 'any' !== $icon['sizes'] ) {
+				$info = getimagesize( $file );
+				self::assertIsArray( $info );
+				self::assertSame( $icon['sizes'], $info[0] . 'x' . $info[1], 'Chrome picks an icon by its declared size.' );
+			}
+		}
+		self::assertSame( array( '192x192', '512x512', 'any' ), $sizes, 'Chrome installs an app that declares a 192 and a 512 icon.' );
+	}
+
+	public function test_the_page_links_the_manifest_and_the_site_does_not(): void {
+		$html = Page::document();
+		self::assertStringContainsString( '<link rel="manifest" href="' . esc_url( Page::manifestUrl() ) . '">', $html );
+
+		ob_start();
+		do_action( 'wp_head' );
+		self::assertStringNotContainsString( Page::MANIFEST_FILE, (string) ob_get_clean(), 'Only the device page links the device app.' );
+	}
+
 	public function test_render_does_nothing_on_any_other_request(): void {
 		$this->go_to( home_url( '/' ) );
 		ob_start();
@@ -92,13 +139,14 @@ final class DevicePageTest extends WP_UnitTestCase {
 	public function test_the_document_carries_the_issuer_app(): void {
 		$html = Page::document();
 
-		foreach ( array( 'type', 'booking', 'service', 'name', 'issued', 'closed' ) as $screen ) {
+		foreach ( array( 'type', 'booking', 'service', 'name', 'issued', 'closed', 'calendar', 'day', 'slot', 'email', 'document', 'consent', 'receipt' ) as $screen ) {
 			self::assertStringContainsString( 'data-wc-screen="' . $screen . '"', $html, $screen );
 		}
-		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'logo', 'closed-text', 'booking-card', 'booking-start', 'booking-form', 'booking-code', 'camera', 'booking-error', 'flow-error' ) as $part ) {
+		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'logo', 'closed-text', 'booking-card', 'booking-start', 'booking-form', 'booking-code', 'camera', 'booking-error', 'flow-error', 'book-card', 'book-start', 'email-keys', 'document', 'consent', 'book', 'receipt-code' ) as $part ) {
 			self::assertStringContainsString( 'data-wc-issuer="' . $part . '"', $html, $part );
 		}
-		self::assertSame( 3, substr_count( $html, 'inputmode="none"' ), 'Neither the pairing code, the name nor a booking\'s code opens the device\'s keyboard.' );
+		self::assertSame( 4, substr_count( $html, 'inputmode="none"' ), 'Neither the pairing code, the name, a booking\'s code nor the e-mail opens the device\'s keyboard.' );
+		self::assertStringNotContainsString( '<input id="wc-issuer-document"', $html, 'The CPF or RF is drawn as dots, never held in a field.' );
 		self::assertStringContainsString( Plugin::url() . 'assets/js/issuer', $html );
 		self::assertStringContainsString( Plugin::url() . 'assets/css/issuer', $html );
 		self::assertLessThan( strpos( $html, 'assets/js/issuer' ), strpos( $html, 'assets/js/device' ), 'The issuer loads after the device script it uses.' );
@@ -130,6 +178,7 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertSame( Pairing::ALPHABET, $config['alphabet'] );
 		self::assertSame( Pairing::CODE_LENGTH, (int) $config['length'], 'wp_localize_script() hands numbers over as strings.' );
 		self::assertSame( Plugin::VERSION, $config['version'] );
+		self::assertSame( Page::revision(), $config['revision'] );
 		self::assertSame( array( 'pairing', 'failed', 'short', 'unpaired', 'issuer', 'panel' ), array_keys( $config['strings'] ) );
 	}
 
@@ -148,6 +197,20 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertTrue( Page::sitePwa() );
 		Page::document();
 		self::assertSame( 1, $asked );
+	}
+
+	public function test_the_revision_follows_the_script_and_the_lent_library(): void {
+		$own = Plugin::assetVersion( 'js/device.js' );
+		self::assertSame( $own, Page::revision(), 'Without Site PWA the revision is the device script alone.' );
+
+		if ( ! defined( 'SITE_PWA_VERSION' ) ) {
+			// Only Page::revision() reads it, and only while the filter below holds.
+			define( 'SITE_PWA_VERSION', '9.9.9' );
+		}
+		self::assertSame( $own, Page::revision(), 'A Site PWA that does not lend the library leaves it out.' );
+
+		add_filter( 'site_pwa_device_api', static fn(): int => 1 );
+		self::assertSame( $own . '+' . SITE_PWA_VERSION, Page::revision() );
 	}
 
 	public function test_assets_are_the_minified_build_with_the_file_time(): void {

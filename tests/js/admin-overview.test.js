@@ -8,6 +8,7 @@ const URL = 'https://example.test/wp-json/waitcast/v1/overview';
 
 function screen() {
 	document.body.innerHTML = `<div data-waitcast-live-url="${ URL }" data-waitcast-live-nonce="fake-nonce" data-waitcast-live-seconds="30">
+		<div data-waitcast-live="setup"><p>old setup</p></div>
 		<div data-waitcast-live="today"><p>old today</p></div>
 		<div data-waitcast-live="attention"><p>old attention</p></div>
 	</div>`;
@@ -52,6 +53,12 @@ describe( 'the Overview refresh', () => {
 		expect( fetch ).toHaveBeenCalledWith( URL, { credentials: 'same-origin', headers: { 'X-WP-Nonce': 'fake-nonce' } } );
 		expect( text( 'today' ) ).toBe( 'new today' );
 		expect( text( 'attention' ) ).toBe( 'new attention' );
+	} );
+
+	it( 'empties the Getting started card once the site says every step is done (#288)', async () => {
+		controls = init( { document, fetch: answer( { setup: '', today: '<p>t</p>', attention: '<p>a</p>' } ), setInterval, clearInterval } );
+		expect( await controls.refresh() ).toBe( true );
+		expect( text( 'setup' ) ).toBe( '' );
 	} );
 
 	it( 'keeps what is shown when the request fails or is refused', async () => {

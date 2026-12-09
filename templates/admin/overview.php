@@ -3,7 +3,8 @@
  * WaitCast → Overview (#84).
  *
  * Printed by Admin\OverviewPage::render(), which hands it the `$partials`
- * of the two live cards (OverviewPage::partials()), the `$links` to the
+ * of the live cards (OverviewPage::partials(): Getting started, #288, while a
+ * step is left, Today and Needs a look), the `$links` to the
  * other screens and the `$live` refresh: the REST address, its nonce and the
  * interval (#213).
  *
@@ -21,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var array{today: string, attention: string} $partials
+ * @var array{setup: string, today: string, attention: string} $partials
  * @var array{url: string, nonce: string, seconds: int} $live
  * @var list<array{title: string, icon: string, url: string}> $links
  */
@@ -37,6 +38,9 @@ $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 
 	<div class="wc-admin-layout">
 		<div class="wc-admin-main">
+			<div data-waitcast-live="setup">
+				<?php echo $partials['setup']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- printed by the setup partial, which escapes every value. ?>
+			</div>
 			<section class="wc-admin-card" aria-labelledby="waitcast-today-title">
 				<h2 id="waitcast-today-title">
 					<?php echo $waitcast_icon( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

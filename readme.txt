@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.3.1
+Stable tag: 1.4.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -21,6 +21,8 @@ WaitCast runs a reception's queue and its screens from WordPress, on the tablets
 * **Reports:** daily figures per location and service, with a CSV export. A ticket's name is encrypted and deleted after 30 days; the reports never keep one.
 
 Site PWA, when active, gives the devices fullscreen, a screen that stays on, the voice and push notices: to a signed-in person when their ticket is near or called, and to managers when a device stops answering. Free Form Certificate can feed it tickets from its bookings. Neither is required.
+
+Another system can manage the content and the panels through the REST API, signing in with an Application Password of an account kept for it, with the WaitCast - Integration role. WaitCast keeps every record and applies every rule; the other system only reads and sends commands.
 
 WaitCast → Documentation, the last entry of its menu, opens with the setup steps, each marked done or to do from the site as it is, and explains every screen.
 
@@ -46,5 +48,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.3.1 =
-Image posts and countdown backgrounds show on panels again; a panel follows the site's clock, not the computer's; calls are heard over the music. Details in CHANGELOG.md.
+= 1.4.0 =
+Issuers can book a future day; panels even out the content's loudness, send alerts to chosen panels and show diagnostics on demand; external services work through an Application Password. Details in CHANGELOG.md.

@@ -33,7 +33,7 @@ use WP_Error;
  *
  * @phpstan-type Message array{id: string, title: string, body: string, until: int, sent_at: int, sent_by: int, source: string}
  * @phpstan-type MessageView array{id: string, title: string, body: string, seconds: int}
- * @phpstan-type PanelChoice array{id: int, label: string, location: string}
+ * @phpstan-type PanelChoice array{id: int, label: string, location: string, location_id: int}
  */
 final class Messages {
 
@@ -128,9 +128,10 @@ final class Messages {
 				continue;
 			}
 			$panels[] = array(
-				'id'       => $device['id'],
-				'label'    => $device['label'],
-				'location' => $names[ $device['location_id'] ],
+				'id'          => $device['id'],
+				'label'       => $device['label'],
+				'location'    => $names[ $device['location_id'] ],
+				'location_id' => $device['location_id'],
 			);
 		}
 		usort(
@@ -229,6 +230,24 @@ final class Messages {
 		}
 		unset( $all[ $panel ] );
 		update_option( self::OPTION, $all, false );
+		return true;
+	}
+
+	/**
+	 * End a message on every panel it went to. The caller checks the
+	 * capability.
+	 *
+	 * @param string $id  The message's id.
+	 * @param int    $now Unix UTC timestamp.
+	 * @return bool Whether there was a message to end.
+	 */
+	public static function endMessage( string $id, int $now ): bool {
+		$all  = self::live( $now );
+		$kept = array_filter( $all, static fn( array $message ): bool => $message['id'] !== $id );
+		if ( count( $kept ) === count( $all ) ) {
+			return false;
+		}
+		update_option( self::OPTION, $kept, false );
 		return true;
 	}
 

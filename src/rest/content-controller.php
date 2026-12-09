@@ -513,7 +513,9 @@ final class ContentController {
 
 	/**
 	 * Make a public file panels only (#255), for a manager who may also edit
-	 * the attachment, since its old address stops working wherever it is used.
+	 * the attachment, since its old address stops working wherever it is used;
+	 * or who uploaded it (#326): an integration holds `upload_files` and no
+	 * `edit_posts`, and WordPress maps editing even its own file to the latter.
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -523,7 +525,8 @@ final class ContentController {
 		if ( 'attachment' !== get_post_type( $id ) ) {
 			return self::missing();
 		}
-		if ( ! current_user_can( 'edit_post', $id ) ) {
+		$uploader = current_user_can( 'upload_files' ) && get_current_user_id() === (int) get_post_field( 'post_author', $id );
+		if ( ! $uploader && ! current_user_can( 'edit_post', $id ) ) {
 			return new WP_Error( 'waitcast_forbidden', __( 'You cannot change this file.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		$done = PrivateMedia::move( $id );

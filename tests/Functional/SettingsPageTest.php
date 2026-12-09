@@ -53,6 +53,15 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		return (string) ob_get_clean();
 	}
 
+	public function test_the_sound_card_test_call_normalises_a_chime_file_like_a_panel(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_GET['section'] = SettingsPage::TAB_PANELS;
+		SettingsPage::enqueue();
+
+		self::assertTrue( wp_script_is( 'waitcast-panel-voice' ) );
+		self::assertSame( array( DevicePage::LOUDNESS_HANDLE, 'waitcast-alert-tones' ), wp_scripts()->registered['waitcast-panel-voice']->deps, 'The test plays a chime file as a panel does (#318), and the red tone (#321).' );
+	}
+
 	public function test_the_setting_is_registered_for_options_php_with_its_sanitizer(): void {
 		SettingsPage::registerSetting();
 		$registered = get_registered_settings();
@@ -66,6 +75,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 			array(
 				'seen_interval' => Settings::SEEN_INTERVAL_MIN,
 				'issue_rate'    => Settings::ISSUE_RATE_MAX,
+				'book_rate'     => Settings::BOOK_RATE_DEFAULT,
 				'revoke_idle'   => Settings::REVOKE_IDLE_DEFAULT,
 				'panel_names'   => true,
 				'call_desk'     => '',
@@ -79,6 +89,9 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'wait_target'   => Settings::WAIT_TARGET_MAX,
 				'survey'          => true,
 				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
+				'call_volume'     => Settings::CHIME_VOLUME_DEFAULT,
+				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
+				'loading_logo'    => false,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -116,12 +129,16 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="waitcast_settings[issue_rate]" value="9"', $form );
 		self::assertStringContainsString( 'form="waitcast-settings"', $form, 'Save in the side column posts the settings form.' );
 
-		$html = $this->screen( SettingsPage::TAB_KEY );
+		$html = $this->screen( SettingsPage::TAB_GENERAL );
+		self::assertStringContainsString( 'id="waitcast-privacy"', $html, 'The key sits under a Privacy heading.' );
+		self::assertStringContainsString( '<section class="wc-admin-card" id="waitcast-key"', $html, 'The old address lands on the card.' );
+		self::assertLessThan( strpos( $html, 'id="waitcast-privacy"' ), strpos( $html, '</form>' ), 'The card is outside the settings form, so Save never posts it.' );
 		self::assertMatchesRegularExpression( '/<textarea[^>]*data-wc-key-line[^>]*>/', $html );
 		$state = SettingsPage::keyState( Encryption::keyStatus() );
 		self::assertMatchesRegularExpression( '/<span class="wc-admin-badge is-' . ( $state['configured'] ? 'success' : 'warning' ) . '" data-wc-key-badge>' . preg_quote( esc_html( $state['badge'] ), '/' ) . '<\/span>/', $html, 'The card\'s title says whether a key is configured.' );
 		self::assertStringContainsString( '<p class="wc-admin-state-title">' . esc_html( $state['title'] ) . '</p>', $html );
-		self::assertDoesNotMatchRegularExpression( '/<textarea[^>]*name=/', $html, 'The suggested key is never a form field.' );
+		self::assertDoesNotMatchRegularExpression( '/<textarea[^>]*data-wc-key-line[^>]*name=/', $html, 'The suggested key is never a form field.' );
+		self::assertDoesNotMatchRegularExpression( '/<textarea[^>]*name=[^>]*data-wc-key-line/', $html );
 		self::assertStringNotContainsString( wp_salt( 'secure_auth' ), $html );
 		if ( defined( Encryption::KEY_CONSTANT ) ) {
 			self::assertStringNotContainsString( (string) constant( Encryption::KEY_CONSTANT ), $html );
@@ -231,6 +248,58 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="waitcast_settings[call_desk]" value="" placeholder="Ticket {{ticket}}, {{counter}}"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[call_alone]" value="Senha &quot;{{ticket}}&quot;"', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[chime]"', $html );
+	}
+
+	public function test_the_volumes_keep_their_ranges_and_the_content_twenty_points_below_the_chime(): void {
+		$defaults = Settings::sanitize( array() );
+		self::assertSame( 90, $defaults['call_volume'], 'The stored key keeps its name; it holds the chime alone (#320).' );
+		self::assertSame( 70, $defaults['content_volume'], 'The content defaults to 20 points below the chime (#320).' );
+
+		$cases = array(
+			// chime, content posted => chime, content kept.
+			array( 90, 70, 90, 70 ),
+			array( 90, 80, 90, 70 ),
+			array( 100, 80, 100, 80 ),
+			array( 100, 90, 100, 80 ),
+			array( 70, 60, 70, 50 ),
+			array( 50, 50, 50, 30 ),
+			array( 30, 20, 50, 30 ),
+			array( 120, 10, 100, 30 ),
+			array( 'loud', 'x', 90, 70 ),
+			array( 55, 'x', 55, 35 ),
+		);
+		foreach ( $cases as [ $call, $content, $call_kept, $content_kept ] ) {
+			$clean = Settings::sanitize(
+				array(
+					'call_volume'    => $call,
+					'content_volume' => $content,
+				)
+			);
+			self::assertSame( array( $call_kept, $content_kept ), array( $clean['call_volume'], $clean['content_volume'] ), var_export( array( $call, $content ), true ) );
+			self::assertLessThanOrEqual( $clean['call_volume'] - Settings::CONTENT_GAP, $clean['content_volume'] );
+		}
+
+		// Lowering the call alone lowers the stored content with it.
+		Settings::update( array( 'call_volume' => 90, 'content_volume' => 70 ) );
+		self::assertSame( 55, SettingsPage::sanitize( array( 'call_volume' => '75' ) )['content_volume'] );
+		self::assertSame( 70, Settings::contentVolume(), 'Nothing is stored by a sanitize alone.' );
+		Settings::update( array( 'call_volume' => 60 ) );
+		self::assertSame( array( 60, 40 ), array( Settings::chimeVolume(), Settings::contentVolume() ) );
+		self::assertSame( array( 30, 30, 75, 80 ), array( Settings::contentCap( 40 ), Settings::contentCap( 50 ), Settings::contentCap( 95 ), Settings::contentCap( 110 ) ) );
+	}
+
+	public function test_the_panels_tab_prints_the_sound_card(): void {
+		Settings::update( array( 'call_volume' => 80, 'content_volume' => 45 ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$html = $this->screen( SettingsPage::TAB_PANELS );
+		self::assertStringContainsString( 'data-wc-sound data-wc-sound-gap="20"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[call_volume]" value="80" min="50" max="100"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[content_volume]" value="45" min="30" max="80"', $html );
+		self::assertStringContainsString( 'Chime volume', $html );
+		self::assertMatchesRegularExpression( '#<span class="wc-sound-label">Voice</span>\s*<strong class="wc-sound-value">100%</strong>#', $html, 'The voice shows as the fixed reference (#320).' );
+		self::assertStringContainsString( '<span data-wc-sound-show="cap">60</span>', $html );
+		self::assertStringContainsString( 'data-wc-sound-test', $html );
+		self::assertStringContainsString( '100%', $html );
 	}
 
 	public function test_the_default_post_image_takes_an_image_attachment_only(): void {
@@ -351,11 +420,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( '[seen_interval]', $panels );
 		self::assertStringContainsString( 'form="waitcast-settings"', $panels );
 
-		$key = $this->screen( SettingsPage::TAB_KEY );
-		self::assertStringContainsString( 'data-wc-key-line', $key );
-		self::assertStringNotContainsString( 'options.php', $key, 'The key tab has no form.' );
-		self::assertStringNotContainsString( 'form="waitcast-settings"', $key, 'and so no Save.' );
-		self::assertStringContainsString( '<aside class="wc-admin-side">', $key, 'The side column stays, so the panel keeps its width.' );
+		self::assertStringNotContainsString( 'data-wc-key-line', $devices, 'The key card shows on General only.' );
+		self::assertStringNotContainsString( 'data-wc-key-line', $panels );
 	}
 
 	public function test_a_tab_opens_with_its_own_icon(): void {
@@ -371,7 +437,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( 'nope' ) );
 		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( null ) );
 		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( array( 'key' ) ) );
-		self::assertSame( SettingsPage::TAB_KEY, SettingsPage::tab( 'KEY' ), 'sanitize_key lowers the case' );
+		self::assertSame( SettingsPage::TAB_PANELS, SettingsPage::tab( 'PANELS' ), 'sanitize_key lowers the case' );
+		self::assertSame( SettingsPage::TAB_GENERAL, SettingsPage::tab( 'key' ), 'The old key tab opens General.' );
 	}
 
 	public function test_saving_one_tab_keeps_the_other_tabs_values(): void {

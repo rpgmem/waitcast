@@ -83,25 +83,25 @@ final class Documentation {
 				'icon'   => 'list',
 				'screen' => Menu::CONTENT,
 			),
-			'messages'     => array(
-				'title'  => __( 'Message on panels', 'waitcast' ),
+			'alerts'       => array(
+				'title'  => __( 'Alerts', 'waitcast' ),
 				'icon'   => 'megaphone',
-				'screen' => Menu::MESSAGES,
-			),
-			'emergency'    => array(
-				'title'  => __( 'Emergency notice', 'waitcast' ),
-				'icon'   => 'warning',
-				'screen' => Menu::EMERGENCY,
+				'screen' => Menu::ALERTS,
 			),
 			'settings'     => array(
 				'title'  => __( 'Settings', 'waitcast' ),
 				'icon'   => 'settings',
 				'screen' => Menu::GENERAL,
-				'also'   => array( Menu::ISSUING, Menu::PANELS, Menu::KEY ),
+				'also'   => array( Menu::ISSUING, Menu::PANELS ),
 			),
 			'privacy'      => array(
 				'title'  => __( 'Privacy', 'waitcast' ),
 				'icon'   => 'shield',
+				'screen' => '',
+			),
+			'integrations' => array(
+				'title'  => __( 'Integrations', 'waitcast' ),
+				'icon'   => 'api',
 				'screen' => '',
 			),
 			'developers'   => array(
@@ -173,7 +173,7 @@ final class Documentation {
 				'title'  => __( 'An encryption key of the site\'s own', 'waitcast' ),
 				'help'   => __( 'Names are encrypted with the WordPress salt until a key is set in wp-config.php.', 'waitcast' ),
 				'done'   => Encryption::hasOwnKey(),
-				'screen' => Menu::KEY,
+				'screen' => Menu::GENERAL,
 			),
 			'location' => array(
 				'title'  => __( 'A location', 'waitcast' ),

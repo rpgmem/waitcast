@@ -32,13 +32,20 @@ use WaitCast\Settings;
  * how often it failed to reach the site in the last hour, and how far its
  * clock is from the site's, in seconds (#266). No address and no user agent.
  *
- * Two fields are the server's, never the device's: `pending_since`, when
- * the items still to download first appeared, and `failed_at`, the device's
- * last failure as an instant, worked out from the seconds the device says
- * passed since, so a device's wrong clock never shows.
+ * A panel counts apart the polls that got no answer (`failures`, the
+ * connection on its side) and the ones the site answered with an error
+ * (`site_errors`: a 5xx, the 503 of WordPress's maintenance mode while a
+ * plugin updates), so an update never reads as the panel's connection
+ * (#281).
+ *
+ * Three fields are the server's, never the device's: `pending_since`, when
+ * the items still to download first appeared, and `failed_at` and
+ * `site_error_at`, the last of each kind of failure as an instant, worked
+ * out from the seconds the device says passed since, so a device's wrong
+ * clock never shows.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null}
  */
 final class DeviceHealth {
 
@@ -49,6 +56,7 @@ final class DeviceHealth {
 	public const WARN_PENDING_MEDIA  = 'pending_media';
 	public const WARN_MEDIA_TOO_BIG  = 'media_too_big';
 	public const WARN_UNSTABLE       = 'unstable';
+	public const WARN_SITE_ERRORS    = 'site_errors';
 	public const WARN_MEDIA_MISMATCH = 'media_mismatch';
 	public const WARN_CONTENT_STUCK  = 'content_stuck';
 	public const WARN_CLOCK_OFF      = 'clock_off';
@@ -106,18 +114,32 @@ final class DeviceHealth {
 			$health['pending_since'] = ( $previous['pending_items'] ?? 0 ) > 0 && null !== ( $previous['pending_since'] ?? null ) ? $previous['pending_since'] : $now;
 		}
 
-		// To the minute, so an unchanged report stays unchanged.
-		$ago                 = self::count( $input['failure_ago'] ?? null );
-		$health['failed_at'] = $previous['failed_at'] ?? null;
-		if ( ( $health['failures'] ?? 0 ) > 0 && null !== $ago && $ago <= self::UNSTABLE_FOR ) {
-			$health['failed_at'] = intdiv( $now - $ago, MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
-		}
+		$health['failed_at']     = self::lastAt( $health['failures'], $input['failure_ago'] ?? null, $previous['failed_at'] ?? null, $now );
+		$health['site_error_at'] = self::lastAt( $health['site_errors'], $input['site_error_ago'] ?? null, $previous['site_error_at'] ?? null, $now );
 
 		$json = (string) wp_json_encode( $health );
 		if ( $json !== $device['health'] || null === $device['last_seen_at'] || $now - $device['last_seen_at'] >= Settings::seenInterval() ) {
 			Devices::report( $device['id'], $json, $now );
 		}
 		return $health;
+	}
+
+	/**
+	 * The instant of the last failure of a kind, to the minute so an unchanged
+	 * report stays unchanged, from the seconds the device says passed since;
+	 * the stored one when the device says nothing new.
+	 *
+	 * @param int|null $count    The failures of the kind in the last hour.
+	 * @param mixed    $ago      The seconds since the last, as sent.
+	 * @param int|null $previous The instant stored before.
+	 * @param int      $now      Unix UTC timestamp.
+	 */
+	private static function lastAt( ?int $count, mixed $ago, ?int $previous, int $now ): ?int {
+		$ago = self::count( $ago );
+		if ( ( $count ?? 0 ) > 0 && null !== $ago && $ago <= self::UNSTABLE_FOR ) {
+			return intdiv( $now - $ago, MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS;
+		}
+		return $previous;
 	}
 
 	/**
@@ -143,9 +165,11 @@ final class DeviceHealth {
 			'stalled_items'  => self::count( $input['stalled_items'] ?? null ),
 			'stall_step'     => in_array( $input['stall_step'] ?? null, self::STALL_STEPS, true ) ? $input['stall_step'] : null,
 			'failures'       => self::count( $input['failures'] ?? null ),
+			'site_errors'    => self::count( $input['site_errors'] ?? null ),
 			'clock_offset'   => is_int( $input['clock_offset'] ?? null ) ? $input['clock_offset'] : null,
 			'pending_since'  => self::count( $input['pending_since'] ?? null ),
 			'failed_at'      => self::count( $input['failed_at'] ?? null ),
+			'site_error_at'  => self::count( $input['site_error_at'] ?? null ),
 		);
 	}
 
@@ -196,6 +220,9 @@ final class DeviceHealth {
 			if ( self::unstable( $health, $now ) ) {
 				$warnings[] = self::WARN_UNSTABLE;
 			}
+			if ( self::siteErrors( $health, $now ) ) {
+				$warnings[] = self::WARN_SITE_ERRORS;
+			}
 		}
 
 		return Devices::public( $device ) + array(
@@ -215,6 +242,18 @@ final class DeviceHealth {
 	 */
 	public static function unstable( array $health, int $now ): bool {
 		return ( $health['failures'] ?? 0 ) > 0 && null !== $health['failed_at'] && $now - $health['failed_at'] < self::UNSTABLE_FOR;
+	}
+
+	/**
+	 * Whether a report tells of the site answering with an error within the
+	 * last hour (#281): not the device's connection.
+	 *
+	 * @param array<string, mixed> $health A cleaned report.
+	 * @phpstan-param Health $health
+	 * @param int                  $now    Unix UTC timestamp.
+	 */
+	public static function siteErrors( array $health, int $now ): bool {
+		return ( $health['site_errors'] ?? 0 ) > 0 && null !== $health['site_error_at'] && $now - $health['site_error_at'] < self::UNSTABLE_FOR;
 	}
 
 	/**

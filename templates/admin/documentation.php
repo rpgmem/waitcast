@@ -80,22 +80,7 @@ $waitcast_left = count( array_filter( array_column( $steps, 'done' ), static fn(
 					}
 					?>
 				</p>
-				<ol class="wc-docs-steps">
-					<?php foreach ( $steps as $waitcast_id => $waitcast_step ) : ?>
-						<?php $waitcast_link = Documentation::link( $waitcast_step['screen'] ); ?>
-						<li class="<?php echo esc_attr( $waitcast_step['done'] ? 'is-done' : 'is-todo' ); ?>" data-waitcast-step="<?php echo esc_attr( $waitcast_id ); ?>">
-							<?php echo Icons::svg( $waitcast_step['done'] ? 'success' : 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<div>
-								<strong><?php echo esc_html( $waitcast_step['title'] ); ?></strong>
-								<span class="screen-reader-text"><?php echo esc_html( $waitcast_step['done'] ? __( 'Done', 'waitcast' ) : __( 'To do', 'waitcast' ) ); ?></span>
-								<p><?php echo esc_html( $waitcast_step['help'] ); ?></p>
-								<?php if ( '' !== $waitcast_link ) : ?>
-									<a href="<?php echo esc_url( $waitcast_link ); ?>"><?php esc_html_e( 'Open the screen', 'waitcast' ); ?></a>
-								<?php endif; ?>
-							</div>
-						</li>
-					<?php endforeach; ?>
-				</ol>
+				<?php require __DIR__ . '/partials/steps.php'; ?>
 			</section>
 
 			<?php foreach ( $topics as $waitcast_topic => $waitcast_info ) : ?>

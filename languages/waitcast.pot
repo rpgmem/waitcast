@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: WaitCast 1.3.0\n"
+"Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 21:30+0000\n"
+"POT-Creation-Date: 2026-12-09 11:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,51 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/admin/console-page.php:49 src/admin/menu.php:315
+#: src/admin/alerts-page.php:210
+msgid "Choose where the alert shows."
+msgstr ""
+
+#: src/admin/alerts-page.php:221
+msgid "Message sent. The panels show it within a few seconds."
+msgstr ""
+
+#: src/admin/alerts-page.php:222
+msgid "Emergency notice sent. The panels show it within a few seconds."
+msgstr ""
+
+#: src/admin/alerts-page.php:223
+msgid "The alert left the panels."
+msgstr ""
+
+#: src/admin/alerts-page.php:292 templates/admin/alerts.php:50
+#: templates/admin/alerts.php:132
+msgid "Message"
+msgstr ""
+
+#: src/admin/alerts-page.php:306 templates/admin/alerts.php:156
+#: templates/admin/alerts.php:157 templates/admin/devices.php:116
+msgid "Every location"
+msgstr ""
+
+#. translators: %s: a location's name.
+#: src/admin/alerts-page.php:434
+#, php-format
+msgid "%s, every panel"
+msgstr ""
+
+#. translators: 1: a location's name, 2: a panel's name.
+#. translators: 1: the panel's name, 2: its location.
+#: src/admin/alerts-page.php:451 templates/admin/alerts.php:178
+#: templates/admin/panel.php:71
+#, php-format
+msgid "%1$s · %2$s"
+msgstr ""
+
+#: src/admin/alerts-page.php:469
+msgid "You do not have permission to send alerts to panels."
+msgstr ""
+
+#: src/admin/console-page.php:49 src/admin/menu.php:351
 msgid "You do not have permission to open this page."
 msgstr ""
 
@@ -26,36 +70,40 @@ msgstr ""
 msgid "(no title)"
 msgstr ""
 
-#: src/admin/content-page.php:102 src/admin/panel-messages-form.php:45
-#: src/admin/panel-messages-form.php:146
+#: src/admin/content-page.php:102
 msgid "You do not have permission to manage content."
 msgstr ""
 
-#: src/admin/devices-page.php:101 src/admin/devices-page.php:127
+#: src/admin/devices-page.php:103 src/admin/devices-page.php:132
+#: src/panel/diagnostics.php:135 src/panel/sound-test.php:61
 msgid "You do not have permission to manage devices."
 msgstr ""
 
-#: src/admin/devices-page.php:142
+#: src/admin/devices-page.php:150
 msgid "The panel's configuration was saved. The panel draws it at its next request."
 msgstr ""
 
-#: src/admin/devices-page.php:150 src/admin/panel-settings.php:56
+#: src/admin/devices-page.php:163 src/admin/panel-settings.php:56
+#: src/admin/panel-settings.php:90 src/panel/diagnostics.php:126
+#: src/panel/sound-test.php:65
 msgid "This device is not an active panel."
 msgstr ""
 
-#: src/admin/devices-page.php:156
+#: src/admin/devices-page.php:169
 msgid "The device was revoked. Its next request is refused."
 msgstr ""
 
 #. translators: 1: the size the panel holds, 2: its limit, such as "182 MB of 500 MB".
 #. translators: 1: the size of the files, such as "120 MB", 2: the limit, such as "1,024 MB".
-#: src/admin/devices-page.php:243 templates/admin/content.php:258
+#. translators: 1: the space used, 2: the limit.
+#: src/admin/devices-page.php:258 templates/admin/content.php:258
+#: templates/device.php:104
 #, php-format
 msgid "%1$s of %2$s"
 msgstr ""
 
 #. translators: 1: a number of media files, 2: a time of day.
-#: src/admin/devices-page.php:258
+#: src/admin/devices-page.php:273
 #, php-format
 msgid "Downloading %1$d file since %2$s"
 msgid_plural "Downloading %1$d files since %2$s"
@@ -63,7 +111,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a number of media files, 2: a size, such as "38 MB".
-#: src/admin/devices-page.php:262
+#: src/admin/devices-page.php:277
 #, php-format
 msgid "%1$d file does not fit the storage limit, %2$s short: remove or shorten media on the Content screen"
 msgid_plural "%1$d files do not fit the storage limit, %2$s short: remove or shorten media on the Content screen"
@@ -71,27 +119,27 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: a number of media files.
-#: src/admin/devices-page.php:266
+#: src/admin/devices-page.php:281
 #, php-format
 msgid "%d file does not match the site: check the media on the Content screen"
 msgid_plural "%d files do not match the site: check the media on the Content screen"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/devices-page.php:271
+#: src/admin/devices-page.php:286
 msgid "it stopped while drawing the picture"
 msgstr ""
 
-#: src/admin/devices-page.php:272
+#: src/admin/devices-page.php:287
 msgid "it stopped while reading the stored file"
 msgstr ""
 
-#: src/admin/devices-page.php:273
+#: src/admin/devices-page.php:288
 msgid "it stopped before it was drawn"
 msgstr ""
 
 #. translators: %d: a number of screen items.
-#: src/admin/devices-page.php:278
+#: src/admin/devices-page.php:293
 #, php-format
 msgid "%d screen item does not show and is skipped: check it on the Content screen"
 msgid_plural "%d screen items do not show and are skipped: check them on the Content screen"
@@ -99,75 +147,95 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture".
-#. translators: 1: a panel's name, 2: its location.
 #. translators: 1: a service's name, 2: its location's name.
-#: src/admin/devices-page.php:280 templates/admin/panel-messages.php:70
-#: templates/admin/reports.php:97 templates/admin/tickets.php:81
+#: src/admin/devices-page.php:295 templates/admin/reports.php:97
+#: templates/admin/tickets.php:81
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: a length of time, such as "5 minutes".
-#: src/admin/devices-page.php:286
+#: src/admin/devices-page.php:301
 #, php-format
 msgid "The computer's clock is %s behind the site: the panel follows the site, but correct the computer's date and time"
 msgstr ""
 
 #. translators: %s: a length of time, such as "5 minutes".
-#: src/admin/devices-page.php:288
+#: src/admin/devices-page.php:303
 #, php-format
 msgid "The computer's clock is %s ahead of the site: the panel follows the site, but correct the computer's date and time"
 msgstr ""
 
 #. translators: 1: a number of failed requests, 2: a time of day.
-#: src/admin/devices-page.php:292
+#: src/admin/devices-page.php:307
 #, php-format
 msgid "Unstable connection: %1$d failure in the last hour, the last at %2$s"
 msgid_plural "Unstable connection: %1$d failures in the last hour, the last at %2$s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/devices-page.php:295 templates/admin/devices.php:167
+#. translators: 1: a number of requests the site answered with an error, 2: a time of day.
+#: src/admin/devices-page.php:311
+#, php-format
+msgid "The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device"
+msgid_plural "The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/devices-page.php:314 templates/admin/devices.php:169
 msgid "Offline"
 msgstr ""
 
-#: src/admin/devices-page.php:296
+#: src/admin/devices-page.php:315
 msgid "Runs an older version: reload it"
 msgstr ""
 
-#: src/admin/devices-page.php:297
+#: src/admin/devices-page.php:316
 msgid "Not in fullscreen"
 msgstr ""
 
-#: src/admin/devices-page.php:298
+#: src/admin/devices-page.php:317
 msgid "No voice to call tickets"
 msgstr ""
 
-#: src/admin/devices-page.php:299
+#: src/admin/devices-page.php:318
 msgid "Media still downloading"
 msgstr ""
 
-#: src/admin/devices-page.php:310 src/admin/tickets-page.php:178
+#: src/admin/devices-page.php:329 src/admin/tickets-page.php:178
 msgid "Issuer"
 msgstr ""
 
-#: src/admin/devices-page.php:310 src/devices/page.php:167
+#: src/admin/devices-page.php:329 src/devices/page.php:272
+#: templates/device.php:119
 msgid "Panel"
 msgstr ""
 
-#: src/admin/devices-page.php:324
+#: src/admin/devices-page.php:343
 msgid "Choose an issuer or a panel."
 msgstr ""
 
-#: src/admin/devices-page.php:327
+#: src/admin/devices-page.php:346
 msgid "Choose one of the locations."
 msgstr ""
 
-#: src/admin/devices-page.php:330 src/admin/location-structure.php:227
+#: src/admin/devices-page.php:349 src/admin/location-structure.php:227
 msgid "Give it a name, up to 50 characters."
 msgstr ""
 
-#: src/admin/devices-page.php:387 src/devices/pairing.php:117
+#: src/admin/devices-page.php:427
+msgid "The panel shows its diagnostics from its next request, and sends a health report when it opens them."
+msgstr ""
+
+#: src/admin/devices-page.php:428
+msgid "The panel hides its diagnostics at its next request."
+msgstr ""
+
+#: src/admin/devices-page.php:429
+msgid "The issuer's mode was saved. The issuer shows it at its next request."
+msgstr ""
+
+#: src/admin/devices-page.php:442 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr ""
 
@@ -175,17 +243,17 @@ msgstr ""
 msgid "How WaitCast works"
 msgstr ""
 
-#: src/admin/documentation.php:52 src/admin/menu.php:111
-#: templates/admin/overview.php:33
+#: src/admin/documentation.php:52 src/admin/menu.php:126
+#: templates/admin/overview.php:34
 msgid "Overview"
 msgstr ""
 
-#: src/admin/documentation.php:57 src/admin/menu.php:118
-#: templates/admin/panel.php:149 templates/admin/tickets.php:45
+#: src/admin/documentation.php:57 src/admin/menu.php:133 src/issuer/mode.php:56
+#: templates/admin/panel.php:154 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr ""
 
-#: src/admin/documentation.php:62 src/admin/menu.php:125
+#: src/admin/documentation.php:62 src/admin/menu.php:140
 #: templates/admin/reports.php:60
 msgid "Reports"
 msgstr ""
@@ -202,27 +270,26 @@ msgstr ""
 msgid "Devices and panels"
 msgstr ""
 
-#: src/admin/documentation.php:82 src/admin/menu.php:153
+#: src/admin/documentation.php:82 src/admin/menu.php:168
 #: templates/admin/content.php:109
 msgid "Content"
 msgstr ""
 
-#: src/admin/documentation.php:87 src/admin/menu.php:160
-#: templates/admin/panel-messages.php:33 templates/admin/panel-messages.php:38
-msgid "Message on panels"
+#: src/admin/documentation.php:87 src/admin/menu.php:175
+#: templates/admin/alerts.php:57
+msgid "Alerts"
 msgstr ""
 
-#: src/admin/documentation.php:92 src/admin/menu.php:167
-#: templates/admin/emergency.php:36
-msgid "Emergency notice"
-msgstr ""
-
-#: src/admin/documentation.php:97 src/admin/menu.php:97
+#: src/admin/documentation.php:92 src/admin/menu.php:111
 msgid "Settings"
 msgstr ""
 
-#: src/admin/documentation.php:103
+#: src/admin/documentation.php:98 templates/admin/settings.php:438
 msgid "Privacy"
+msgstr ""
+
+#: src/admin/documentation.php:103
+msgid "Integrations"
 msgstr ""
 
 #: src/admin/documentation.php:108
@@ -289,19 +356,6 @@ msgstr ""
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr ""
 
-#: src/admin/emergency-form.php:110
-msgid "Sent. The panels of that place show it within a few seconds."
-msgstr ""
-
-#: src/admin/emergency-form.php:111
-msgid "The notice left the panels."
-msgstr ""
-
-#: src/admin/emergency-form.php:131 templates/admin/devices.php:114
-#: templates/admin/emergency.php:100
-msgid "Every location"
-msgstr ""
-
 #. translators: %s: a stored link to a booking calendar, such as "ffc:12".
 #: src/admin/location-structure.php:211
 #, php-format
@@ -336,7 +390,7 @@ msgstr ""
 msgid "Choose one of the listed calendars."
 msgstr ""
 
-#: src/admin/location-structure.php:234 src/admin/panel-settings.php:194
+#: src/admin/location-structure.php:234 src/admin/panel-settings.php:315
 msgid "Choose one of the options."
 msgstr ""
 
@@ -517,11 +571,11 @@ msgstr ""
 msgid "Panels only (WaitCast): off the internet, played by paired panels."
 msgstr ""
 
-#: src/admin/menu.php:94
+#: src/admin/menu.php:108
 msgid "Operation"
 msgstr ""
 
-#: src/admin/menu.php:95 src/admin/reports-page.php:200
+#: src/admin/menu.php:109 src/admin/reports-page.php:200
 #: src/admin/reports-page.php:442 src/admin/reports-page.php:483
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:117
 #: templates/admin/location/queues.php:138 templates/admin/reports.php:41
@@ -530,47 +584,43 @@ msgstr ""
 msgid "Service"
 msgstr ""
 
-#: src/admin/menu.php:96
+#: src/admin/menu.php:110
 msgid "Screens"
 msgstr ""
 
-#: src/admin/menu.php:132 templates/admin/console.php:122
+#: src/admin/menu.php:147 templates/admin/console.php:122
 #: templates/admin/locations.php:51
 msgid "Locations"
 msgstr ""
 
-#: src/admin/menu.php:139 templates/admin/console.php:73
+#: src/admin/menu.php:154 templates/admin/console.php:73
 msgid "Operator console"
 msgstr ""
 
-#: src/admin/menu.php:146 templates/admin/devices.php:54
+#: src/admin/menu.php:161 templates/admin/devices.php:56
 msgid "Devices"
 msgstr ""
 
-#: src/admin/menu.php:174 src/admin/tickets-page.php:151
-#: src/devices/page.php:251 templates/admin/location.php:55
+#: src/admin/menu.php:182 src/admin/tickets-page.php:151
+#: src/devices/page.php:372 templates/admin/location.php:55
 #: templates/admin/location.php:104 templates/console.php:164
 msgid "General"
 msgstr ""
 
-#: src/admin/menu.php:181 templates/admin/settings.php:211
+#: src/admin/menu.php:189 templates/admin/settings.php:221
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/menu.php:188 templates/admin/content.php:734
-#: templates/admin/panel-messages.php:62 templates/admin/settings.php:248
+#: src/admin/menu.php:196 templates/admin/content.php:734
+#: templates/admin/settings.php:268
 msgid "Panels"
 msgstr ""
 
-#: src/admin/menu.php:195 templates/admin/settings.php:328
-msgid "Encryption key"
-msgstr ""
-
-#: src/admin/menu.php:202 templates/admin/documentation.php:35
+#: src/admin/menu.php:203 templates/admin/documentation.php:35
 msgid "Documentation"
 msgstr ""
 
-#: src/admin/menu.php:273 src/privacy/policy.php:36 templates/admin/menu.php:33
+#: src/admin/menu.php:290 src/privacy/policy.php:36 templates/admin/menu.php:35
 msgid "WaitCast"
 msgstr ""
 
@@ -580,7 +630,7 @@ msgid "You do not have permission to view reports."
 msgstr ""
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:258
+#: src/admin/overview-page.php:269
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
@@ -588,65 +638,73 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:269
+#: src/admin/overview-page.php:280
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/overview-page.php:284
+#: src/admin/overview-page.php:295
 msgid "Panels-only files can be opened from the internet: this web server ignores their folder's deny rule. See the documentation for the rule to add."
 msgstr ""
 
-#: src/admin/panel-messages-form.php:104
-msgid "Sent. The panels show it within a few seconds."
+#: src/admin/panel-settings.php:101
+msgid "Tick at least one panel to copy to."
 msgstr ""
 
-#: src/admin/panel-messages-form.php:105
-msgid "The message left the panel."
+#. translators: %s: a list of panel names.
+#: src/admin/panel-settings.php:186
+#, php-format
+msgid "Configuration copied to: %s. Each panel draws it at its next request."
 msgstr ""
 
-#: src/admin/panel-settings.php:150
+#. translators: %s: a list of panel names.
+#: src/admin/panel-settings.php:190
+#, php-format
+msgid "Left as they were (no longer active panels, or the values did not fit): %s."
+msgstr ""
+
+#: src/admin/panel-settings.php:271
 msgid "A: the tickets in a strip beside the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:151
+#: src/admin/panel-settings.php:272
 msgid "B: a call takes the content's place for a moment"
 msgstr ""
 
-#: src/admin/panel-settings.php:152
+#: src/admin/panel-settings.php:273
 msgid "C: a call shows over the content"
 msgstr ""
 
-#: src/admin/panel-settings.php:153
+#: src/admin/panel-settings.php:274
 msgid "D: content only, no tickets"
 msgstr ""
 
 #. translators: %s: a layout's id, added by another plugin.
-#: src/admin/panel-settings.php:158
+#: src/admin/panel-settings.php:279
 #, php-format
 msgid "Layout \"%s\""
 msgstr ""
 
-#: src/admin/panel-settings.php:185 src/admin/panel-settings.php:186
+#: src/admin/panel-settings.php:306 src/admin/panel-settings.php:307
 msgid "Use a colour in the #rrggbb form."
 msgstr ""
 
 #. translators: %d: the most next tickets a panel shows.
 #. translators: %d: the most times a call is repeated.
-#: src/admin/panel-settings.php:188 src/admin/panel-settings.php:190
+#: src/admin/panel-settings.php:309 src/admin/panel-settings.php:311
 #, php-format
 msgid "Use a whole number from 0 to %d."
 msgstr ""
 
 #. translators: 1: the fewest seconds, 2: the most seconds.
-#: src/admin/panel-settings.php:192
+#: src/admin/panel-settings.php:313
 #, php-format
 msgid "Use a whole number of seconds from %1$d to %2$d."
 msgstr ""
 
-#: src/admin/panel-settings.php:193
+#: src/admin/panel-settings.php:314
 msgid "Tick only queues of this panel's location."
 msgstr ""
 
@@ -658,10 +716,11 @@ msgstr ""
 
 #: src/admin/reports-page.php:199 src/admin/reports-page.php:344
 #: src/admin/reports-page.php:441 src/admin/reports-page.php:482
-#: templates/admin/content.php:248 templates/admin/devices.php:112
-#: templates/admin/devices.php:140 templates/admin/devices.php:264
+#: templates/admin/content.php:248 templates/admin/devices.php:114
+#: templates/admin/devices.php:142 templates/admin/devices.php:302
 #: templates/admin/locations.php:69 templates/admin/overview/today.php:38
 #: templates/admin/reports.php:80 templates/admin/tickets.php:64
+#: templates/device.php:117
 msgid "Location"
 msgstr ""
 
@@ -812,77 +871,77 @@ msgstr ""
 msgid "Deleted (#%d)"
 msgstr ""
 
-#: src/admin/settings-page.php:101
+#: src/admin/settings-page.php:102
 msgid "Keep at least one pause reason. The previous list was kept."
 msgstr ""
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:131
+#: src/admin/settings-page.php:132
 #, php-format
 msgid "The call with a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
 #. translators: 1: the token the phrase must contain, 2: the most characters.
-#: src/admin/settings-page.php:137
+#: src/admin/settings-page.php:138
 #, php-format
 msgid "The call without a desk must contain %1$s and have at most %2$d characters. The previous phrase was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:141
+#: src/admin/settings-page.php:142
 msgid "The chime must be an address on this site, such as a file in the Media Library. The previous chime was kept."
 msgstr ""
 
-#: src/admin/settings-page.php:172
+#: src/admin/settings-page.php:198
 msgid "Copied. Paste it into wp-config.php."
 msgstr ""
 
-#: src/admin/settings-page.php:173
+#: src/admin/settings-page.php:199
 msgid "Select the line and copy it with Ctrl+C."
 msgstr ""
 
-#: src/admin/settings-page.php:219
+#: src/admin/settings-page.php:274
 msgid "You do not have permission to change these settings."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:242
+#: src/admin/settings-page.php:298
 #, php-format
 msgid "Names are encrypted with the plugin's own key, %s."
 msgstr ""
 
-#: src/admin/settings-page.php:245
+#: src/admin/settings-page.php:301
 msgid "Names are encrypted with WordPress's secure_auth salt. It works, but changing the salts makes the names of the last 30 days unreadable. Define the plugin's own key below."
 msgstr ""
 
 #. translators: %s: the constant's name.
-#: src/admin/settings-page.php:249
+#: src/admin/settings-page.php:305
 #, php-format
 msgid "A previous key, %s, is still read. Remove it 30 days after the rotation, when the last ticket written with it is gone."
 msgstr ""
 
 #. translators: 1: the constant's name, 2: the shortest length a key may have.
-#: src/admin/settings-page.php:254
+#: src/admin/settings-page.php:310
 #, php-format
 msgid "%1$s is defined but ignored: a key needs at least %2$d characters."
 msgstr ""
 
-#: src/admin/settings-page.php:257
+#: src/admin/settings-page.php:313
 msgid "The plugin's own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:259
+#: src/admin/settings-page.php:315
 msgid "The key in wp-config.php is too short to be used."
 msgstr ""
 
-#: src/admin/settings-page.php:261
+#: src/admin/settings-page.php:317
 msgid "No own key is configured."
 msgstr ""
 
-#: src/admin/settings-page.php:265
+#: src/admin/settings-page.php:321
 msgid "Configured"
 msgstr ""
 
-#: src/admin/settings-page.php:265
+#: src/admin/settings-page.php:321
 msgid "Not configured"
 msgstr ""
 
@@ -911,7 +970,7 @@ msgid "Absent"
 msgstr ""
 
 #: src/admin/tickets-page.php:151 src/console/shortcode.php:147
-#: src/devices/page.php:252 templates/console.php:165
+#: src/devices/page.php:373 templates/console.php:165
 msgid "Priority"
 msgstr ""
 
@@ -923,17 +982,21 @@ msgstr ""
 msgid "Booking"
 msgstr ""
 
+#: src/bookings/booker.php:184
+msgid "The booking could not be made now. Try again later."
+msgstr ""
+
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
-#: src/bookings/sources.php:162
+#: src/bookings/sources.php:211
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: src/bookings/sources.php:184 src/bookings/sources.php:194
+#: src/bookings/sources.php:256 src/bookings/sources.php:266
 msgid "This booking could not be read now. Take a ticket without it."
 msgstr ""
 
-#: src/bookings/sources.php:199
+#: src/bookings/sources.php:271
 msgid "This code is not a booking. Take a ticket without it."
 msgstr ""
 
@@ -1058,7 +1121,8 @@ msgid "Rule: set per queue"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/console/shortcode.php:142
+#. translators: %d: a number of minutes.
+#: src/console/shortcode.php:142 templates/admin/alerts.php:244
 #, php-format
 msgid "%d min"
 msgstr ""
@@ -1245,8 +1309,8 @@ msgid "Invalid post ID."
 msgstr ""
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
-#: src/model/desks.php:202 src/rest/content-controller.php:423
-#: src/rest/content-controller.php:661
+#: src/model/desks.php:202 src/rest/alerts-controller.php:302
+#: src/rest/content-controller.php:423 src/rest/content-controller.php:664
 msgid "The record no longer exists."
 msgstr ""
 
@@ -1268,122 +1332,216 @@ msgstr ""
 msgid "This device was removed by a manager. Pair it again to use it."
 msgstr ""
 
-#: src/devices/page.php:162
+#: src/devices/page.php:167
+msgid "A WaitCast panel or issuer, paired to this site."
+msgstr ""
+
+#: src/devices/page.php:267
 msgid "Pairing…"
 msgstr ""
 
-#: src/devices/page.php:163
+#: src/devices/page.php:268
 msgid "The site could not be reached. Check the connection and try again."
 msgstr ""
 
-#: src/devices/page.php:164
+#: src/devices/page.php:269
 msgid "Type the whole code."
 msgstr ""
 
-#: src/devices/page.php:165
+#: src/devices/page.php:270
 msgid "This device is no longer paired. Ask a manager for a new code."
 msgstr ""
 
-#: src/devices/page.php:166
+#: src/devices/page.php:271
 msgid "Ticket issuer"
 msgstr ""
 
+#: src/devices/page.php:328 templates/admin/settings.php:289
+msgctxt "the ticket of a test call"
+msgid "A012"
+msgstr ""
+
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:250
+#: src/devices/page.php:371
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr ""
 
-#: src/devices/page.php:253
+#: src/devices/page.php:374
 msgid "No wait now"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:255 templates/follow.php:59
+#: src/devices/page.php:376 templates/follow.php:59
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr ""
 
-#: src/devices/page.php:256 templates/follow.php:53
+#: src/devices/page.php:377 templates/follow.php:53
 msgid "You are next"
 msgstr ""
 
-#: src/devices/page.php:257 templates/follow.php:54
+#: src/devices/page.php:378 templates/follow.php:54
 msgid "1 person ahead of you"
 msgstr ""
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:259 templates/follow.php:56
+#: src/devices/page.php:380 templates/follow.php:56
 #, php-format
 msgid "%d people ahead of you"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:261
+#: src/devices/page.php:382
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr ""
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:263
+#: src/devices/page.php:384
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr ""
 
-#: src/devices/page.php:264 src/queue/ticket-service.php:90
+#: src/devices/page.php:385 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr ""
 
-#: src/devices/page.php:265
+#: src/devices/page.php:386
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr ""
 
-#: src/devices/page.php:266
+#: src/devices/page.php:387
 msgid "No service is taking tickets now."
 msgstr ""
 
-#: src/devices/page.php:267 src/issuer/issuer.php:128
+#: src/devices/page.php:388 src/issuer/booking.php:208
+#: src/issuer/issuer.php:134
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
 
-#: src/devices/page.php:268
+#: src/devices/page.php:389
 msgid "Issuing…"
 msgstr ""
 
-#: src/devices/page.php:269 src/issuer/issuer.php:121 src/issuer/issuer.php:228
+#: src/devices/page.php:390 src/issuer/issuer.php:127 src/issuer/issuer.php:237
 msgid "Wait a moment before issuing another ticket."
 msgstr ""
 
-#: src/devices/page.php:270
+#: src/devices/page.php:391
 msgid "The ticket could not be issued. Try again."
 msgstr ""
 
 #. translators: %d: seconds.
-#: src/devices/page.php:272
+#: src/devices/page.php:393
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr ""
 
-#: src/devices/page.php:273
+#: src/devices/page.php:394
 msgid "Reading the booking…"
 msgstr ""
 
-#: src/devices/page.php:274
+#: src/devices/page.php:395
 msgid "The booking could not be read. Try again."
 msgstr ""
 
-#: src/devices/page.php:275
+#: src/devices/page.php:396
 msgid "Point the camera at the QR code on your booking."
 msgstr ""
 
-#: src/devices/page.php:276
+#: src/devices/page.php:397
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr ""
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:278
+#: src/devices/page.php:399
 #, php-format
 msgid "Booking: %s"
+msgstr ""
+
+#: src/devices/page.php:400
+msgid "No booking can be made here now."
+msgstr ""
+
+#: src/devices/page.php:401
+msgid "1 place free"
+msgstr ""
+
+#. translators: %d: free places, two or more.
+#: src/devices/page.php:403
+#, php-format
+msgid "%d places free"
+msgstr ""
+
+#. translators: 1: start time, 2: end time.
+#: src/devices/page.php:405
+#, php-format
+msgid "%1$s to %2$s"
+msgstr ""
+
+#: src/devices/page.php:406
+msgid "Loading…"
+msgstr ""
+
+#: src/devices/page.php:407
+msgid "This list could not be loaded. Try again."
+msgstr ""
+
+#: src/devices/page.php:408
+msgid "No day has a free place now."
+msgstr ""
+
+#: src/devices/page.php:409
+msgid "No time has a free place on this day. Go back and choose another day."
+msgstr ""
+
+#: src/devices/page.php:410 src/issuer/booking.php:211
+msgid "Type a valid e-mail address."
+msgstr ""
+
+#: src/devices/page.php:411
+msgid "Type the CPF (11 digits) or the RF (7 digits)."
+msgstr ""
+
+#: src/devices/page.php:412
+msgid "Tick the box to agree before booking."
+msgstr ""
+
+#: src/devices/page.php:413
+msgid "Booking…"
+msgstr ""
+
+#: src/devices/page.php:414 src/issuer/booking.php:141
+msgid "Too many bookings from this issuer. Try again later."
+msgstr ""
+
+#: src/devices/page.php:415
+msgid "The booking could not be made. Try again."
+msgstr ""
+
+#: src/devices/page.php:416
+msgid "Booking confirmed"
+msgstr ""
+
+#: src/devices/page.php:417
+msgid "Booking awaiting approval"
+msgstr ""
+
+#: src/devices/page.php:418
+msgid "On the waiting list"
+msgstr ""
+
+#: src/devices/page.php:419
+msgid "The booking was sent to your e-mail."
+msgstr ""
+
+#: src/devices/page.php:420
+msgid "You receive the answer by e-mail."
+msgstr ""
+
+#: src/devices/page.php:421
+msgid "You are told by e-mail if a place opens."
 msgstr ""
 
 #: src/devices/pairing.php:136
@@ -1436,17 +1594,57 @@ msgstr ""
 msgid "This ticket was already rated. Thank you."
 msgstr ""
 
-#: src/issuer/issuer.php:125 src/issuer/issuer.php:197
+#: src/issuer/booking.php:162
+msgid "This time is no longer free. Choose another."
+msgstr ""
+
+#: src/issuer/booking.php:214
+msgid "Type your CPF (11 digits) or your RF (7 digits)."
+msgstr ""
+
+#: src/issuer/booking.php:217
+msgid "Agree to the terms to book."
+msgstr ""
+
+#: src/issuer/booking.php:257
+msgid "This calendar cannot be booked here."
+msgstr ""
+
+#: src/issuer/booking.php:271
+msgid "Choose a day from tomorrow on."
+msgstr ""
+
+#: src/issuer/issuer.php:131 src/issuer/issuer.php:203
 #: src/queue/ticket-service.php:439 src/rest/console-controller.php:262
 msgid "This service is not available."
 msgstr ""
 
-#: src/issuer/issuer.php:236
+#: src/issuer/issuer.php:245
 msgid "This booking is for another day."
 msgstr ""
 
-#: src/issuer/issuer.php:239
+#: src/issuer/issuer.php:248
 msgid "This booking already has a ticket today."
+msgstr ""
+
+#: src/issuer/mode.php:57
+msgid "Bookings"
+msgstr ""
+
+#: src/issuer/mode.php:58
+msgid "Tickets and bookings"
+msgstr ""
+
+#: src/issuer/mode.php:117
+msgid "This device is not an active issuer."
+msgstr ""
+
+#: src/issuer/mode.php:120
+msgid "Choose what this issuer offers."
+msgstr ""
+
+#: src/issuer/mode.php:133
+msgid "This issuer does not offer this."
 msgstr ""
 
 #. translators: %s: the time a location opens again today.
@@ -1483,18 +1681,19 @@ msgstr ""
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr ""
 
-#: src/panel/board.php:234
+#: src/panel/board.php:238
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr ""
 
-#: src/panel/board.php:235
+#: src/panel/board.php:239
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
 #: src/panel/config.php:170 src/rest/content-controller.php:453
-#: src/rest/content-controller.php:479 src/rest/panel-controller.php:85
+#: src/rest/content-controller.php:479 src/rest/panel-controller.php:94
+#: src/rest/panel-controller.php:119
 msgid "This device is not a panel."
 msgstr ""
 
@@ -1510,84 +1709,107 @@ msgstr ""
 msgid "The panel setting \"%s\" is not valid."
 msgstr ""
 
-#: src/panel/emergency.php:69
-msgid "Observation"
-msgstr ""
-
-#: src/panel/emergency.php:70
-msgid "Normal, or under observation: the risk is low and monitoring goes on. One soft tone plays once and calls go on."
+#. translators: 1: the fewest minutes, 2: the most.
+#: src/panel/diagnostics.php:55
+#, php-format
+msgid "The diagnostics show for %1$d to %2$d minutes."
 msgstr ""
 
 #: src/panel/emergency.php:77
-msgid "Attention"
+msgid "Observation"
 msgstr ""
 
 #: src/panel/emergency.php:78
-msgid "Moderate risk: follow the official bulletins and watch for changes. Two rising tones play once and calls go on."
+msgid "Normal, or under observation: the risk is low and monitoring goes on. One soft tone plays once and calls go on."
 msgstr ""
 
 #: src/panel/emergency.php:85
-msgid "Alert"
+msgid "Attention"
 msgstr ""
 
 #: src/panel/emergency.php:86
-msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. Quick beeps, then the level and the title spoken, every minute; calls go on."
+msgid "Moderate risk: follow the official bulletins and watch for changes. Two rising tones play once and calls go on."
 msgstr ""
 
 #: src/panel/emergency.php:93
-msgid "Emergency"
+msgid "Alert"
 msgstr ""
 
 #: src/panel/emergency.php:94
-msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. A high-low tone, then the level and the title spoken, every minute; calls go quiet."
+msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. Quick beeps, then the level and the title spoken, every minute; calls go on."
 msgstr ""
 
-#: src/panel/emergency.php:101
-msgid "Extreme risk"
+#: src/panel/emergency.php:101 templates/admin/alerts.php:51
+#: templates/admin/alerts.php:142
+msgid "Emergency"
 msgstr ""
 
 #: src/panel/emergency.php:102
+msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. A high-low tone, then the level and the title spoken, every minute; calls go quiet."
+msgstr ""
+
+#: src/panel/emergency.php:109
+msgid "Extreme risk"
+msgstr ""
+
+#: src/panel/emergency.php:110
 msgid "Severe threat: act at once to leave risk areas and preserve life. A rising sweep, then the level and the title spoken, every 30 seconds; calls go quiet."
 msgstr ""
 
-#: src/panel/emergency.php:164
+#: src/panel/emergency.php:288
 msgid "You do not have permission to send an emergency notice."
 msgstr ""
 
-#: src/panel/emergency.php:165
+#: src/panel/emergency.php:289
 msgid "Give the notice a title."
 msgstr ""
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/emergency.php:167
+#: src/panel/emergency.php:291
 #, php-format
 msgid "A notice shows for %1$d to %2$d minutes."
 msgstr ""
 
-#: src/panel/emergency.php:168
+#: src/panel/emergency.php:292
 msgid "Choose a location, or every location."
 msgstr ""
 
-#: src/panel/emergency.php:169
+#: src/panel/emergency.php:293
 msgid "Choose the level of the notice."
 msgstr ""
 
-#: src/panel/messages.php:200
-msgid "You do not have permission to send messages to panels."
+#: src/panel/emergency.php:294
+msgid "Choose at least one active panel."
+msgstr ""
+
+#: src/panel/emergency.php:295
+msgid "Choose where the notice shows: every location, a location or a panel."
 msgstr ""
 
 #: src/panel/messages.php:201
+msgid "You do not have permission to send messages to panels."
+msgstr ""
+
+#: src/panel/messages.php:202
 msgid "Give the message a title."
 msgstr ""
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/messages.php:203
+#: src/panel/messages.php:204
 #, php-format
 msgid "A message shows for %1$d to %2$d minutes."
 msgstr ""
 
-#: src/panel/messages.php:204
+#: src/panel/messages.php:205
 msgid "Choose at least one panel."
+msgstr ""
+
+#: src/panel/sound-test.php:68
+msgid "This sound cannot be tested."
+msgstr ""
+
+#: src/panel/sound-test.php:71
+msgid "These volumes are outside what the Sound card allows."
 msgstr ""
 
 #. translators: spoken by the panel. {{ticket}} is the ticket code, {{counter}} the desk; keep both tokens as they are.
@@ -1612,22 +1834,22 @@ msgstr ""
 msgid "Ticket"
 msgstr ""
 
-#: src/privacy/personal-data.php:106 templates/issuer.php:39
+#: src/privacy/personal-data.php:106 templates/issuer.php:40
 msgid "General service"
 msgstr ""
 
-#: src/privacy/personal-data.php:106 templates/admin/devices.php:139
-#: templates/admin/devices.php:256 templates/admin/locations.php:151
-#: templates/admin/tickets.php:134
+#: src/privacy/personal-data.php:106 templates/admin/alerts.php:125
+#: templates/admin/devices.php:141 templates/admin/devices.php:294
+#: templates/admin/locations.php:151 templates/admin/tickets.php:134
 msgid "Kind"
 msgstr ""
 
-#: src/privacy/personal-data.php:106 templates/issuer.php:44
+#: src/privacy/personal-data.php:106 templates/issuer.php:45
 msgid "Priority service"
 msgstr ""
 
 #: src/privacy/personal-data.php:107 templates/admin/content.php:535
-#: templates/admin/devices.php:273 templates/admin/location.php:107
+#: templates/admin/devices.php:311 templates/admin/location.php:107
 #: templates/admin/location/queues.php:84
 #: templates/admin/location/queues.php:209
 #: templates/admin/location/queues.php:232 templates/admin/locations.php:183
@@ -1861,17 +2083,17 @@ msgstr ""
 msgid "This file is not available."
 msgstr ""
 
-#: src/rest/content-controller.php:527
+#: src/rest/content-controller.php:530
 msgid "You cannot change this file."
 msgstr ""
 
-#: src/rest/content-controller.php:590 templates/admin/content.php:41
+#: src/rest/content-controller.php:593 templates/admin/content.php:41
 #: templates/admin/content.php:168
 msgid "Today's figures"
 msgstr ""
 
 #. translators: 1: how many posts play, 2: how many of the newest are skipped.
-#: src/rest/content-controller.php:615
+#: src/rest/content-controller.php:618
 #, php-format
 msgid "The latest %1$d post, after the %2$d newest"
 msgid_plural "The latest %1$d posts, after the %2$d newest"
@@ -1879,7 +2101,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:618
+#: src/rest/content-controller.php:621
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -1887,7 +2109,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: the latest posts the item plays, 2: how many days back they may be published.
-#: src/rest/content-controller.php:624
+#: src/rest/content-controller.php:627
 #, php-format
 msgid "%1$s, of the last %2$d day"
 msgid_plural "%1$s, of the last %2$d days"
@@ -1898,7 +2120,7 @@ msgstr[1] ""
 msgid "This ticket can no longer be followed. A ticket is followed on the day it was issued."
 msgstr ""
 
-#: src/rest/issuer-controller.php:202
+#: src/rest/issuer-controller.php:366
 msgid "This device is not an issuer."
 msgstr ""
 
@@ -1906,23 +2128,23 @@ msgstr ""
 msgid "The place search did not answer."
 msgstr ""
 
-#: src/settings.php:131
+#: src/settings.php:161
 msgid "Break"
 msgstr ""
 
-#: src/settings.php:135
+#: src/settings.php:165
 msgid "Lunch"
 msgstr ""
 
-#: src/settings.php:139
+#: src/settings.php:169
 msgid "Meeting"
 msgstr ""
 
-#: src/settings.php:143
+#: src/settings.php:173
 msgid "Training"
 msgstr ""
 
-#: src/settings.php:147
+#: src/settings.php:177
 msgid "Other"
 msgstr ""
 
@@ -1930,11 +2152,137 @@ msgstr ""
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr ""
 
+#: templates/admin/alerts.php:59
+msgid "Use alerts sparingly: one that shows too often stops being read. A message is for a passing announcement; an emergency notice only for a real risk."
+msgstr ""
+
+#: templates/admin/alerts.php:78
+msgid "On the air now"
+msgstr ""
+
+#. translators: 1: where an alert shows (places separated by commas), 2: a time.
+#: templates/admin/alerts.php:89
+#, php-format
+msgid "%1$s, until %2$s"
+msgstr ""
+
+#: templates/admin/alerts.php:101
+msgid "End now"
+msgstr ""
+
+#: templates/admin/alerts.php:114
+msgid "New alert"
+msgstr ""
+
+#: templates/admin/alerts.php:118
+msgid "No location is active yet."
+msgstr ""
+
+#: templates/admin/alerts.php:134
+msgid "A short announcement in the content area: the media and the music pause, the chime plays once, and a call still takes its turn."
+msgstr ""
+
+#: templates/admin/alerts.php:144
+msgid "The whole screen in the colour of its level, with its alert tone; from red up, calls go quiet on the panel."
+msgstr ""
+
+#: templates/admin/alerts.php:151 templates/admin/alerts.php:274
+msgid "Where"
+msgstr ""
+
+#. translators: 1: a location's name, 2: how many panels it has.
+#: templates/admin/alerts.php:164
+#, php-format
+msgid "%1$s, every panel (%2$d)"
+msgid_plural "%1$s, every panel (%2$d)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/alerts.php:191
+msgid "An emergency notice to a location, or to every location, reaches the panels paired while it lasts too; one to single panels reaches those panels only."
+msgstr ""
+
+#: templates/admin/alerts.php:197 templates/admin/alerts.php:272
+msgid "Level"
+msgstr ""
+
+#: templates/admin/alerts.php:198
+msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides its alert tone, how often it plays and whether calls go quiet. Listen plays a level's tone here, as the panels will."
+msgstr ""
+
+#. translators: %s: an emergency level's name.
+#: templates/admin/alerts.php:206
+#, php-format
+msgid "Listen to the %s tone"
+msgstr ""
+
+#: templates/admin/alerts.php:210
+msgid "Listen"
+msgstr ""
+
+#: templates/admin/alerts.php:218 templates/admin/content.php:54
+#: templates/admin/content.php:375 templates/admin/content.php:638
+msgid "Title"
+msgstr ""
+
+#: templates/admin/alerts.php:222 templates/admin/content.php:379
+#: templates/admin/content.php:642
+msgid "Text"
+msgstr ""
+
+#: templates/admin/alerts.php:224
+msgid "It is a public screen: write no names."
+msgstr ""
+
+#: templates/admin/alerts.php:228
+msgid "Duration"
+msgstr ""
+
+#: templates/admin/alerts.php:251
+msgid "Other…"
+msgstr ""
+
+#: templates/admin/alerts.php:255 templates/admin/alerts.php:276
+msgid "Minutes on screen"
+msgstr ""
+
+#: templates/admin/alerts.php:261
+msgid "Preview on the panel"
+msgstr ""
+
+#: templates/admin/alerts.php:270
+msgid "Send this emergency notice?"
+msgstr ""
+
+#: templates/admin/alerts.php:282
+msgid "Send now"
+msgstr ""
+
+#: templates/admin/alerts.php:286 templates/issuer.php:24
+msgid "Back"
+msgstr ""
+
+#: templates/admin/alerts.php:294
+msgid "Send message"
+msgstr ""
+
+#: templates/admin/alerts.php:295
+msgid "Send emergency notice…"
+msgstr ""
+
+#: templates/admin/alerts.php:306
+msgid "Recent"
+msgstr ""
+
+#: templates/admin/alerts.php:315
+msgid "Use again"
+msgstr ""
+
 #: templates/admin/console.php:34
 msgid "Copied"
 msgstr ""
 
-#: templates/admin/console.php:36 templates/admin/settings.php:348
+#: templates/admin/console.php:36 templates/admin/settings.php:463
 msgid "Copy"
 msgstr ""
 
@@ -1947,7 +2295,7 @@ msgstr ""
 msgid "Edit page"
 msgstr ""
 
-#: templates/admin/console.php:65 templates/admin/devices.php:98
+#: templates/admin/console.php:65 templates/admin/devices.php:100
 msgid "QR code of the address"
 msgstr ""
 
@@ -2052,12 +2400,6 @@ msgstr ""
 msgid "Hours, minutes and seconds"
 msgstr ""
 
-#: templates/admin/content.php:54 templates/admin/content.php:375
-#: templates/admin/content.php:638 templates/admin/emergency.php:126
-#: templates/admin/panel-messages.php:90
-msgid "Title"
-msgstr ""
-
 #: templates/admin/content.php:58
 msgid "Count down to"
 msgstr ""
@@ -2090,6 +2432,7 @@ msgstr ""
 
 #: templates/admin/content.php:126 templates/admin/content.php:648
 #: templates/admin/content.php:654 templates/admin/content.php:663
+#: templates/device.php:149
 msgid "On screen"
 msgstr ""
 
@@ -2280,11 +2623,6 @@ msgstr ""
 msgid "Address for the QR code"
 msgstr ""
 
-#: templates/admin/content.php:379 templates/admin/content.php:642
-#: templates/admin/emergency.php:130 templates/admin/panel-messages.php:94
-msgid "Text"
-msgstr ""
-
 #: templates/admin/content.php:404
 msgid "New: the latest posts"
 msgstr ""
@@ -2330,7 +2668,8 @@ msgid "The card shows"
 msgstr ""
 
 #. translators: %s: a number of seconds.
-#: templates/admin/content.php:475
+#. translators: %s: seconds.
+#: templates/admin/content.php:475 templates/device.php:100
 #, php-format
 msgid "%s s"
 msgstr ""
@@ -2419,7 +2758,7 @@ msgstr ""
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr ""
 
-#: templates/admin/content.php:550
+#: templates/admin/content.php:550 templates/admin/settings.php:292
 msgid "Sound"
 msgstr ""
 
@@ -2595,8 +2934,8 @@ msgstr ""
 msgid "A picture of your own, from the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:702 templates/admin/settings.php:144
-#: templates/admin/settings.php:315
+#: templates/admin/content.php:702 templates/admin/settings.php:146
+#: templates/admin/settings.php:422
 msgid "Choose an image"
 msgstr ""
 
@@ -2633,115 +2972,131 @@ msgid "Save rules"
 msgstr ""
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:71
+#: templates/admin/devices.php:73
 #, php-format
 msgid "Code to pair %s again"
 msgstr ""
 
 #. translators: %s: the name given to the device.
-#: templates/admin/devices.php:73
+#: templates/admin/devices.php:75
 #, php-format
 msgid "Pairing code for %s"
 msgstr ""
 
 #. translators: %s: a time of day.
-#: templates/admin/devices.php:86
+#: templates/admin/devices.php:88
 #, php-format
 msgid "Valid once, until %s. It is shown only now: write it down or open the address on the device."
 msgstr ""
 
-#: templates/admin/devices.php:93
+#: templates/admin/devices.php:95
 msgid "The device keeps its name, location and settings. Once the code is used, the key it had stops working."
 msgstr ""
 
-#: templates/admin/devices.php:95
+#: templates/admin/devices.php:97
 msgid "On the device, open:"
 msgstr ""
 
-#: templates/admin/devices.php:106
+#: templates/admin/devices.php:108
 msgid "Paired devices"
 msgstr ""
 
-#: templates/admin/devices.php:122
+#: templates/admin/devices.php:124
 msgid "Only those that need a look"
 msgstr ""
 
-#: templates/admin/devices.php:126 templates/admin/reports.php:68
+#: templates/admin/devices.php:128 templates/admin/reports.php:68
 #: templates/admin/tickets.php:52
 msgid "Filter"
 msgstr ""
 
-#: templates/admin/devices.php:130
+#: templates/admin/devices.php:132
 msgid "No device needs a look."
 msgstr ""
 
-#: templates/admin/devices.php:132
+#: templates/admin/devices.php:134
 msgid "No device is paired yet. Make a pairing code beside this list and open it on the tablet or the screen."
 msgstr ""
 
-#: templates/admin/devices.php:138
+#: templates/admin/devices.php:140
 msgid "Device"
 msgstr ""
 
-#: templates/admin/devices.php:141 templates/admin/locations.php:70
+#: templates/admin/devices.php:143 templates/admin/locations.php:70
 #: templates/admin/overview/today.php:173
 msgid "State"
 msgstr ""
 
-#: templates/admin/devices.php:142
+#: templates/admin/devices.php:144 templates/device.php:121
 msgid "Version"
 msgstr ""
 
-#: templates/admin/devices.php:143
+#: templates/admin/devices.php:145 templates/device.php:139
 msgid "Storage"
 msgstr ""
 
-#: templates/admin/devices.php:144 templates/admin/overview.php:55
+#: templates/admin/devices.php:146 templates/admin/overview.php:59
 msgid "Needs a look"
 msgstr ""
 
-#: templates/admin/devices.php:156
+#: templates/admin/devices.php:158
 msgid "Revoked"
 msgstr ""
 
-#: templates/admin/devices.php:156
+#: templates/admin/devices.php:158
 msgid "Revoked automatically"
 msgstr ""
 
 #. translators: %s: a date.
-#: templates/admin/devices.php:162
+#: templates/admin/devices.php:164
 #, php-format
 msgid "Leaves this list on %s"
 msgstr ""
 
-#: templates/admin/devices.php:167
+#: templates/admin/devices.php:169
 msgid "Online"
 msgstr ""
 
-#: templates/admin/devices.php:173
+#: templates/admin/devices.php:175
 msgid "Never seen"
 msgstr ""
 
 #. translators: %s: a time span, such as "5 mins".
-#: templates/admin/devices.php:175
+#: templates/admin/devices.php:177
 #, php-format
 msgid "Seen %s ago"
 msgstr ""
 
-#: templates/admin/devices.php:198
+#: templates/admin/devices.php:200
 msgid "Configure"
 msgstr ""
 
-#: templates/admin/devices.php:207
+#: templates/admin/devices.php:210 templates/admin/panel.php:230
+msgid "Hide diagnostics"
+msgstr ""
+
+#: templates/admin/devices.php:216 templates/admin/panel.php:248
+msgid "Show diagnostics"
+msgstr ""
+
+#: templates/admin/devices.php:227
+msgid "Offers"
+msgstr ""
+
+#: templates/admin/devices.php:235
+msgid "Save mode"
+msgstr ""
+
+#: templates/admin/devices.php:245
 msgid "Pair again"
 msgstr ""
 
-#: templates/admin/devices.php:221
+#: templates/admin/devices.php:259
 msgid "Revoke"
 msgstr ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:234
+#: templates/admin/devices.php:272
 #, php-format
 msgid "A revoked device is deleted %d day after it was revoked, with its health report."
 msgid_plural "A revoked device is deleted %d days after it was revoked, with its health report."
@@ -2749,40 +3104,40 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: a number of days.
-#: templates/admin/devices.php:237
+#: templates/admin/devices.php:275
 #, php-format
 msgid "A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing)."
 msgid_plural "A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/devices.php:250
+#: templates/admin/devices.php:288
 msgid "Pair a device"
 msgstr ""
 
-#: templates/admin/devices.php:253
+#: templates/admin/devices.php:291
 msgid "Add a location first: a device belongs to one."
 msgstr ""
 
-#: templates/admin/devices.php:258
+#: templates/admin/devices.php:296
 msgid "Issuer (tablet or totem)"
 msgstr ""
 
-#: templates/admin/devices.php:259
+#: templates/admin/devices.php:297
 msgid "Panel (screen)"
 msgstr ""
 
-#: templates/admin/devices.php:274
+#: templates/admin/devices.php:312
 msgid "Reception totem"
 msgstr ""
 
 #. translators: %d: how many minutes a pairing code lasts.
-#: templates/admin/devices.php:280
+#: templates/admin/devices.php:318
 #, php-format
 msgid "The code works once, for %d minutes. The device keeps its own key afterwards; revoke it here when it is lost or replaced."
 msgstr ""
 
-#: templates/admin/devices.php:286
+#: templates/admin/devices.php:324
 msgid "Make a pairing code"
 msgstr ""
 
@@ -2810,7 +3165,8 @@ msgstr ""
 msgid "Free software under the AGPLv3 or later, made in Brazil: free of charge forever, with no paid edition, locked feature or subscription."
 msgstr ""
 
-#: templates/admin/documentation.php:71 templates/admin/documentation.php:133
+#: templates/admin/documentation.php:71 templates/admin/documentation.php:118
+#: templates/admin/overview/setup.php:34
 msgid "Getting started"
 msgstr ""
 
@@ -2826,92 +3182,24 @@ msgid_plural "%d steps to go. Each is read from the site as it is now."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/documentation.php:90 templates/issuer.php:136
-msgid "Done"
-msgstr ""
-
-#: templates/admin/documentation.php:90
-msgid "To do"
-msgstr ""
-
-#: templates/admin/documentation.php:93 templates/admin/documentation.php:111
+#: templates/admin/documentation.php:96 templates/admin/partials/steps.php:36
 msgid "Open the screen"
 msgstr ""
 
-#: templates/admin/documentation.php:126
+#: templates/admin/documentation.php:111
 msgid "Quick navigation"
 msgstr ""
 
-#: templates/admin/documentation.php:128
+#: templates/admin/documentation.php:113
 msgid "Search documentation"
 msgstr ""
 
-#: templates/admin/documentation.php:128
+#: templates/admin/documentation.php:113
 msgid "Search documentation…"
 msgstr ""
 
-#: templates/admin/documentation.php:167
+#: templates/admin/documentation.php:152
 msgid "Nothing matches."
-msgstr ""
-
-#: templates/admin/emergency.php:56
-msgid "Showing now"
-msgstr ""
-
-#. translators: 1: where a notice shows (a location, or every location), 2: its title, 3: a time.
-#: templates/admin/emergency.php:65
-#, php-format
-msgid "%1$s: \"%2$s\" until %3$s"
-msgstr ""
-
-#: templates/admin/emergency.php:74 templates/admin/panel-messages.php:82
-msgid "End now"
-msgstr ""
-
-#: templates/admin/emergency.php:86
-msgid "Send a notice"
-msgstr ""
-
-#: templates/admin/emergency.php:88
-msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set, in the colour of its level; the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
-msgstr ""
-
-#: templates/admin/emergency.php:91
-msgid "No location is active yet."
-msgstr ""
-
-#: templates/admin/emergency.php:97
-msgid "Where"
-msgstr ""
-
-#: templates/admin/emergency.php:99
-msgid "Choose…"
-msgstr ""
-
-#: templates/admin/emergency.php:107
-msgid "Level"
-msgstr ""
-
-#: templates/admin/emergency.php:108
-msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides its alert tone, how often it plays and whether calls go quiet. Listen plays a level's tone here, as the panels will."
-msgstr ""
-
-#. translators: %s: an emergency level's name.
-#: templates/admin/emergency.php:116
-#, php-format
-msgid "Listen to the %s tone"
-msgstr ""
-
-#: templates/admin/emergency.php:120
-msgid "Listen"
-msgstr ""
-
-#: templates/admin/emergency.php:134 templates/admin/panel-messages.php:98
-msgid "Minutes on screen"
-msgstr ""
-
-#: templates/admin/emergency.php:140
-msgid "Send the emergency notice"
 msgstr ""
 
 #: templates/admin/location.php:56
@@ -3131,7 +3419,7 @@ msgstr ""
 msgid "Order"
 msgstr ""
 
-#: templates/admin/location/desks.php:72 templates/admin/overview.php:43
+#: templates/admin/location/desks.php:72 templates/admin/overview.php:47
 msgid "Today"
 msgstr ""
 
@@ -3160,8 +3448,8 @@ msgid "%1$s on a pause: %2$s, since %3$s"
 msgstr ""
 
 #: templates/admin/location/desks.php:132
-#: templates/admin/location/queues.php:164 templates/device.php:55
-#: templates/issuer.php:105
+#: templates/admin/location/queues.php:164 templates/device.php:57
+#: templates/issuer.php:118 templates/issuer.php:193 templates/issuer.php:235
 msgid "Delete"
 msgstr ""
 
@@ -3267,12 +3555,12 @@ msgid "Booking calendar"
 msgstr ""
 
 #: templates/admin/location/queues.php:124
-#: templates/admin/location/queues.php:158 templates/admin/settings.php:178
+#: templates/admin/location/queues.php:158 templates/admin/settings.php:188
 msgid "Wait target (minutes)"
 msgstr ""
 
 #: templates/admin/location/queues.php:126
-#: templates/admin/location/queues.php:160 templates/admin/settings.php:67
+#: templates/admin/location/queues.php:160 templates/admin/settings.php:69
 msgid "On"
 msgstr ""
 
@@ -3316,7 +3604,7 @@ msgstr ""
 msgid "Closed days ahead"
 msgstr ""
 
-#: templates/admin/locations.php:81 templates/admin/settings.php:66
+#: templates/admin/locations.php:81 templates/admin/settings.php:68
 msgid "Off"
 msgstr ""
 
@@ -3376,23 +3664,31 @@ msgstr ""
 msgid "Add location"
 msgstr ""
 
-#: templates/admin/menu.php:38
+#: templates/admin/menu.php:40
 msgid "WaitCast sections"
 msgstr ""
 
-#: templates/admin/overview.php:66
+#. translators: %d: how many alerts show on panels now.
+#: templates/admin/menu.php:53
+#, php-format
+msgid "%d on the air"
+msgid_plural "%d on the air"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/overview.php:70
 msgid "Go to"
 msgstr ""
 
-#: templates/admin/overview/attention.php:27
+#: templates/admin/overview/attention.php:25
 msgid "Nothing right now."
 msgstr ""
 
 #. translators: %d: how many setup steps are still to do.
-#: templates/admin/overview/attention.php:43
+#: templates/admin/overview/setup.php:39
 #, php-format
-msgid "Setup: %d step to go."
-msgid_plural "Setup: %d steps to go."
+msgid "%d step to go. Each is read from the site as it is now, and this card leaves once every step is done."
+msgid_plural "%d steps to go. Each is read from the site as it is now, and this card leaves once every step is done."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3492,169 +3788,195 @@ msgstr ""
 msgid "The day so far, refreshed every %1$d seconds while this screen is open; last read at %2$s. The reports hold the closed days."
 msgstr ""
 
-#: templates/admin/panel-messages.php:40
-msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
-msgstr ""
-
-#: templates/admin/panel-messages.php:56
-msgid "No panel is paired yet."
-msgstr ""
-
-#. translators: 1: a message's title, 2: a time.
-#: templates/admin/panel-messages.php:77
-#, php-format
-msgid "Showing \"%1$s\" until %2$s"
-msgstr ""
-
-#: templates/admin/panel-messages.php:104
-msgid "Send now"
-msgstr ""
-
-#: templates/admin/panel.php:44
+#: templates/admin/panel.php:49
 msgid "As the WaitCast settings say"
 msgstr ""
 
-#: templates/admin/panel.php:45
+#: templates/admin/panel.php:50
 msgid "Always, abbreviated"
 msgstr ""
 
-#: templates/admin/panel.php:46
+#: templates/admin/panel.php:51
 msgid "Never"
 msgstr ""
 
-#: templates/admin/panel.php:49 templates/admin/settings.php:103
+#: templates/admin/panel.php:54 templates/admin/settings.php:105
 msgid "The site's logo"
 msgstr ""
 
-#: templates/admin/panel.php:50
+#: templates/admin/panel.php:55
 msgid "The clock"
 msgstr ""
 
-#: templates/admin/panel.php:51
+#: templates/admin/panel.php:56
 msgid "The weather, where the location has its coordinates"
 msgstr ""
 
-#: templates/admin/panel.php:52
+#: templates/admin/panel.php:57
 msgid "The playing track's name"
 msgstr ""
 
-#: templates/admin/panel.php:53
+#: templates/admin/panel.php:58
 msgid "The playing track's artist"
 msgstr ""
 
-#: templates/admin/panel.php:54
+#: templates/admin/panel.php:59
 msgid "The playing track's album"
 msgstr ""
 
-#: templates/admin/panel.php:55
+#: templates/admin/panel.php:60
 msgid "\"Now playing\" before the track"
 msgstr ""
 
-#: templates/admin/panel.php:56
+#: templates/admin/panel.php:61
 msgid "Position dots on images, videos and web pages"
 msgstr ""
 
-#: templates/admin/panel.php:57
+#: templates/admin/panel.php:62
 msgid "Position dots on posts"
 msgstr ""
 
-#. translators: 1: the panel's name, 2: its location.
-#: templates/admin/panel.php:66
-#, php-format
-msgid "%1$s · %2$s"
-msgstr ""
-
-#: templates/admin/panel.php:70
+#: templates/admin/panel.php:75
 msgid "← All devices"
 msgstr ""
 
-#: templates/admin/panel.php:83 templates/admin/panel.php:86
+#: templates/admin/panel.php:88 templates/admin/panel.php:91
 msgid "Layout"
 msgstr ""
 
-#: templates/admin/panel.php:96
+#: templates/admin/panel.php:101
 msgid "Orientation"
 msgstr ""
 
-#: templates/admin/panel.php:98
+#: templates/admin/panel.php:103
 msgid "Landscape"
 msgstr ""
 
-#: templates/admin/panel.php:99
+#: templates/admin/panel.php:104
 msgid "Portrait"
 msgstr ""
 
-#: templates/admin/panel.php:108 templates/admin/panel.php:111
+#: templates/admin/panel.php:113 templates/admin/panel.php:116
 msgid "On the screen"
 msgstr ""
 
-#: templates/admin/panel.php:124
+#: templates/admin/panel.php:129
 msgid "Colours"
 msgstr ""
 
 #. translators: %s: the lowest contrast ratio, such as 3.
-#: templates/admin/panel.php:129
+#: templates/admin/panel.php:134
 #, php-format
 msgid "The call is drawn in the accent over the background, so the two must contrast at least %s:1. The text on each is black or white, whichever reads better."
 msgstr ""
 
-#: templates/admin/panel.php:134
+#: templates/admin/panel.php:139
 msgid "Accent"
 msgstr ""
 
-#: templates/admin/panel.php:138
+#: templates/admin/panel.php:143
 msgid "Background"
 msgstr ""
 
-#: templates/admin/panel.php:153
+#: templates/admin/panel.php:158
 msgid "Next tickets shown"
 msgstr ""
 
-#: templates/admin/panel.php:158
+#: templates/admin/panel.php:163
 msgid "Times a call is repeated"
 msgstr ""
 
-#: templates/admin/panel.php:163
+#: templates/admin/panel.php:168
 msgid "Seconds a call stays highlighted"
 msgstr ""
 
-#: templates/admin/panel.php:165
+#: templates/admin/panel.php:170
 msgid "Then the call block turns dark and the ticket stays in the latest calls, so a still block does not mark the screen."
 msgstr ""
 
-#: templates/admin/panel.php:169
+#: templates/admin/panel.php:174
 msgid "Names on the call"
 msgstr ""
 
-#: templates/admin/panel.php:179
+#: templates/admin/panel.php:184
 msgid "Queues shown"
 msgstr ""
 
-#: templates/admin/panel.php:180
+#: templates/admin/panel.php:185
 msgid "With none ticked, the panel shows every queue of its location."
 msgstr ""
 
-#: templates/admin/panel.php:182
+#: templates/admin/panel.php:187
 msgid "This location has no queue yet."
 msgstr ""
 
-#: templates/admin/panel.php:197 templates/admin/panel.php:201
+#: templates/admin/panel.php:202 templates/admin/panel.php:206
 msgid "Screen protection"
 msgstr ""
 
-#: templates/admin/panel.php:199
+#: templates/admin/panel.php:204
 msgid "A screen left on the same image for hours can keep a shadow of it. The panel always shifts its layout by a pixel now and then, inside a thin margin, so no edge stays on the same pixels."
 msgstr ""
 
-#: templates/admin/panel.php:204
+#: templates/admin/panel.php:209
 msgid "Turn off outside opening hours"
 msgstr ""
 
-#: templates/admin/panel.php:207
+#: templates/admin/panel.php:212
 msgid "While the location is closed, the screen turns black with a small clock that moves around, and only items marked \"Outside opening hours\" play; it outranks \"Always\". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen."
 msgstr ""
 
-#: templates/admin/panel.php:216
+#: templates/admin/panel.php:218 templates/device.php:114
+msgid "Diagnostics"
+msgstr ""
+
+#: templates/admin/panel.php:220
+msgid "Shows a card in a corner of the panel with what it knows about itself: its clock, its connection, its media and its sound. It never covers a call, a message or an emergency notice."
+msgstr ""
+
+#. translators: %d: minutes left.
+#: templates/admin/panel.php:225
+#, php-format
+msgid "Showing, for about %d more minute."
+msgid_plural "Showing, for about %d more minutes."
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/panel.php:234
+msgid "For how long"
+msgstr ""
+
+#. translators: %d: minutes.
+#: templates/admin/panel.php:240
+#, php-format
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/panel.php:255
+msgid "Apply to other panels"
+msgstr ""
+
+#: templates/admin/panel.php:257
+msgid "Copies this panel's saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel's location; the others keep theirs. Save this panel first if you changed something above."
+msgstr ""
+
+#: templates/admin/panel.php:259
+msgid "There is no other active panel yet."
+msgstr ""
+
+#. translators: %s: a location's name.
+#: templates/admin/panel.php:268
+#, php-format
+msgid "%s (this panel's location, queues included)"
+msgstr ""
+
+#: templates/admin/panel.php:284
+msgid "Apply to the ticked panels"
+msgstr ""
+
+#: templates/admin/panel.php:294
 msgid "Save panel"
 msgstr ""
 
@@ -3668,6 +3990,15 @@ msgstr ""
 
 #: templates/admin/partials/notices.php:34
 msgid "Nothing was saved where a field is marked below. Check it and save again."
+msgstr ""
+
+#: templates/admin/partials/steps.php:33 templates/issuer.php:149
+#: templates/issuer.php:276
+msgid "Done"
+msgstr ""
+
+#: templates/admin/partials/steps.php:33
+msgid "To do"
 msgstr ""
 
 #: templates/admin/reports.php:42
@@ -3740,241 +4071,340 @@ msgstr ""
 msgid "Within target counts the tickets called within their service's wait target, out of those issued, so a ticket never called counts against it. The absent rate counts the absent tickets out of those called. Pauses belong to no service, so the service filter does not narrow them."
 msgstr ""
 
-#: templates/admin/settings.php:68
+#: templates/admin/settings.php:70
 msgid "Auto"
 msgstr ""
 
-#: templates/admin/settings.php:74
+#: templates/admin/settings.php:76
 msgid "Appearance"
 msgstr ""
 
-#: templates/admin/settings.php:77
+#: templates/admin/settings.php:79
 msgid "Dark Mode"
 msgstr ""
 
-#: templates/admin/settings.php:90
+#: templates/admin/settings.php:92
 msgid "Controlled by Free Form Certificate: WaitCast follows its Dark Mode, in FFC Settings → General."
 msgstr ""
 
-#: templates/admin/settings.php:91
+#: templates/admin/settings.php:93
 msgid "The WaitCast screens of the WordPress admin. Auto follows the device's preference."
 msgstr ""
 
-#: templates/admin/settings.php:104
+#: templates/admin/settings.php:106
 msgid "Custom"
 msgstr ""
 
-#: templates/admin/settings.php:110 templates/admin/settings.php:142
+#: templates/admin/settings.php:112 templates/admin/settings.php:144
 msgid "Logo"
 msgstr ""
 
-#: templates/admin/settings.php:113
+#: templates/admin/settings.php:115
 msgid "The logo panels and issuers show"
 msgstr ""
 
-#: templates/admin/settings.php:122
+#: templates/admin/settings.php:124
 msgid "Switching keeps the custom image, so you can go back to it without choosing it again."
 msgstr ""
 
-#: templates/admin/settings.php:129
+#: templates/admin/settings.php:131
 msgid "The site has no logo or icon: panels and issuers show none."
 msgstr ""
 
-#: templates/admin/settings.php:129
+#: templates/admin/settings.php:131
 msgid "The theme's logo, or else the site icon."
 msgstr ""
 
-#: templates/admin/settings.php:136
+#: templates/admin/settings.php:138
 msgid "No image chosen yet: panels and issuers keep the site's logo."
 msgstr ""
 
-#: templates/admin/settings.php:137 templates/admin/settings.php:308
+#: templates/admin/settings.php:139 templates/admin/settings.php:415
 msgid "An image from the Media Library"
 msgstr ""
 
-#: templates/admin/settings.php:142 templates/admin/settings.php:313
+#: templates/admin/settings.php:144 templates/admin/settings.php:420
 msgid "Use this image"
 msgstr ""
 
-#: templates/admin/settings.php:147
+#: templates/admin/settings.php:149
 msgid "A JPG, PNG or WebP. Panels and issuers read it when they load their page."
 msgstr ""
 
-#: templates/admin/settings.php:153
+#: templates/admin/settings.php:155
+msgid "Show this logo on a panel's loading screen"
+msgstr ""
+
+#: templates/admin/settings.php:157
+msgid "Off, a panel shows WaitCast's mark while it loads."
+msgstr ""
+
+#: templates/admin/settings.php:163
 msgid "Pause reasons"
 msgstr ""
 
-#: templates/admin/settings.php:156
+#: templates/admin/settings.php:166
 msgid "Reasons an operator picks on Pause"
 msgstr ""
 
 #. translators: 1: how many reasons at most, 2: how many characters at most.
-#: templates/admin/settings.php:163
+#: templates/admin/settings.php:173
 #, php-format
 msgid "One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name."
 msgstr ""
 
-#: templates/admin/settings.php:175
+#: templates/admin/settings.php:185
 msgid "Wait target"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:183
+#: templates/admin/settings.php:193
 #, php-format
 msgid "A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location's Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:191
+#: templates/admin/settings.php:201
 msgid "Satisfaction survey"
 msgstr ""
 
-#: templates/admin/settings.php:197
+#: templates/admin/settings.php:207
 msgid "Ask for a score on the follow page once the service is finished"
 msgstr ""
 
 #. translators: %d: days a comment is kept.
-#: templates/admin/settings.php:202
+#: templates/admin/settings.php:212
 #, php-format
 msgid "A score from 1 (very bad) to 5 (very good), with an optional comment, given once per ticket on the day it was issued. It carries no name; it is tied to the service, the desk and the operator who called the ticket. Comments are kept for %d days, scores for good."
 msgstr ""
 
-#: templates/admin/settings.php:214
-msgid "Device health interval (seconds)"
-msgstr ""
-
-#. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:219
-#, php-format
-msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
-msgstr ""
-
 #: templates/admin/settings.php:224
-msgid "Tickets per minute per issuer"
+msgid "Device health interval (seconds)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
 #: templates/admin/settings.php:229
 #, php-format
-msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
+msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr ""
 
 #: templates/admin/settings.php:234
-msgid "Revoke a device not seen for (days)"
+msgid "Tickets per minute per issuer"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
 #: templates/admin/settings.php:239
 #, php-format
-msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
+msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
+msgstr ""
+
+#: templates/admin/settings.php:244
+msgid "Bookings per hour per issuer"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:249
+#, php-format
+msgid "The most booking attempts one issuer that books may make in an hour; a refused attempt counts too. The calendar keeps its own limit per person. From %1$d to %2$d."
 msgstr ""
 
 #: templates/admin/settings.php:254
+msgid "Revoke a device not seen for (days)"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value.
+#: templates/admin/settings.php:259
+#, php-format
+msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
+msgstr ""
+
+#: templates/admin/settings.php:274
 msgid "Show names on panels"
 msgstr ""
 
-#: templates/admin/settings.php:256
+#: templates/admin/settings.php:276
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr ""
 
-#: templates/admin/settings.php:259
+#: templates/admin/settings.php:279
 msgid "Keep the weather for (minutes)"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value.
-#: templates/admin/settings.php:264
+#: templates/admin/settings.php:284
 #, php-format
 msgid "Panels show the weather of their location's coordinates (Locations → General → Weather), and each panel can turn it off. The site keeps the forecast this long before asking Open-Meteo again, in the background; a forecast twice as old, and at least three hours old, is no longer shown. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:272
-msgid "Panel voice"
+#. translators: %d: how many points the content stays below the chime.
+#: templates/admin/settings.php:297
+#, php-format
+msgid "For every panel. The voice is the reference: set the panel's TV or speaker by ear on the voice, then the chime and the content follow it, the content at least %d points below the chime. Emergency tones always play at 100%%. The content pauses during each call and resumes after it. A panel reads these when it loads its page."
+msgstr ""
+
+#: templates/admin/settings.php:301
+msgid "Play the tests on"
+msgstr ""
+
+#: templates/admin/settings.php:303
+msgid "This computer"
+msgstr ""
+
+#: templates/admin/settings.php:312
+msgid "Each Test plays one sound at the level its row shows now, saved or not. On a panel it plays at the panel's next request, within seconds; stand by the TV or speaker and set the device by the voice first. The content is tested on a panel only, with ten seconds from the middle of a music track it has downloaded."
+msgstr ""
+
+#: templates/admin/settings.php:314
+msgid "Sent. The panel plays it at its next request; if it shows its sound button, tap the screen once."
+msgstr ""
+
+#: templates/admin/settings.php:315
+msgid "The test could not be sent. Reload the page and try again."
+msgstr ""
+
+#: templates/admin/settings.php:316
+msgid "The content can only be tested on a panel."
+msgstr ""
+
+#: templates/admin/settings.php:319
+msgid "Emergency tones"
+msgstr ""
+
+#: templates/admin/settings.php:323 templates/admin/settings.php:332
+#: templates/admin/settings.php:342 templates/admin/settings.php:357
+msgid "Test"
+msgstr ""
+
+#: templates/admin/settings.php:325
+msgid "Fixed: an emergency is always the loudest sound of a panel."
+msgstr ""
+
+#: templates/admin/settings.php:328 templates/device.php:151
+msgid "Voice"
+msgstr ""
+
+#: templates/admin/settings.php:334
+msgid "Fixed: the voice is the device's own and can only be lowered, so it plays at full volume and the panel's TV or speaker is set by it."
+msgstr ""
+
+#: templates/admin/settings.php:337
+msgid "Chime volume"
+msgstr ""
+
+#. translators: 1: lowest value, 2: highest value, both in percent.
+#: templates/admin/settings.php:347
+#, php-format
+msgid "From %1$d%% to %2$d%%."
+msgstr ""
+
+#: templates/admin/settings.php:352
+msgid "Content volume (music and videos with sound)"
+msgstr ""
+
+#. translators: 1: lowest value in percent, 2: the highest value the chime volume allows now, in percent, 3: the points between the chime and the content.
+#: templates/admin/settings.php:362
+#, php-format
+msgid "From %1$d%% up to %2$s%% now: the chime volume minus %3$d."
+msgstr ""
+
+#. translators: 1: the content volume, in percent, 2: the points between the chime and the content.
+#: templates/admin/settings.php:372
+#, php-format
+msgid "The content was lowered to %1$s%% to stay %2$d points below the chime."
+msgstr ""
+
+#: templates/admin/settings.php:380
+msgid "Phrases and chime"
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:277
+#: templates/admin/settings.php:384
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr ""
 
-#: templates/admin/settings.php:281
+#: templates/admin/settings.php:388
 msgid "A call with a desk"
 msgstr ""
 
-#: templates/admin/settings.php:285
+#: templates/admin/settings.php:392
 msgid "A call without a desk"
 msgstr ""
 
-#: templates/admin/settings.php:289
+#: templates/admin/settings.php:396
 msgid "Chime (address of an audio file)"
 msgstr ""
 
-#: templates/admin/settings.php:291
+#: templates/admin/settings.php:398
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr ""
 
-#: templates/admin/settings.php:301 templates/admin/settings.php:313
+#: templates/admin/settings.php:408 templates/admin/settings.php:420
 msgid "Default post image"
 msgstr ""
 
-#: templates/admin/settings.php:303
+#: templates/admin/settings.php:410
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr ""
 
-#: templates/admin/settings.php:307
+#: templates/admin/settings.php:414
 msgid "The built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:319
+#: templates/admin/settings.php:426
 msgid "Use the built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:322
+#: templates/admin/settings.php:429
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr ""
 
-#: templates/admin/settings.php:341
+#: templates/admin/settings.php:443
+msgid "Encryption key"
+msgstr ""
+
+#: templates/admin/settings.php:456
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:342
+#: templates/admin/settings.php:457
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:343
+#: templates/admin/settings.php:458
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:352
+#: templates/admin/settings.php:467
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:357
+#: templates/admin/settings.php:472
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:362
+#: templates/admin/settings.php:477
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:368
+#: templates/admin/settings.php:483
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:374
+#: templates/admin/settings.php:489
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:378
+#: templates/admin/settings.php:493
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:391
+#: templates/admin/settings.php:503
 msgid "Save settings"
 msgstr ""
 
@@ -4027,6 +4457,7 @@ msgid "Page %1$d of %2$d"
 msgstr ""
 
 #: templates/admin/tickets.php:169 templates/console.php:98
+#: templates/issuer.php:104 templates/issuer.php:177 templates/issuer.php:209
 msgid "Next"
 msgstr ""
 
@@ -4118,7 +4549,7 @@ msgstr ""
 msgid "Served today"
 msgstr ""
 
-#: templates/console.php:157 templates/issuer.php:91
+#: templates/console.php:157 templates/issuer.php:103
 msgid "Issue ticket"
 msgstr ""
 
@@ -4134,36 +4565,159 @@ msgstr ""
 msgid "The person can scan this to follow the ticket on their phone."
 msgstr ""
 
-#: templates/device.php:27
+#: templates/device.php:29
 msgid "WaitCast device"
 msgstr ""
 
-#: templates/device.php:38
+#: templates/device.php:40
 msgid "Starting…"
 msgstr ""
 
-#: templates/device.php:44
+#: templates/device.php:46
 msgid "Pair this device"
 msgstr ""
 
-#: templates/device.php:45
+#: templates/device.php:47
 msgid "Type the pairing code a manager created for this device."
 msgstr ""
 
-#: templates/device.php:48
+#: templates/device.php:50
 msgid "Pairing code"
 msgstr ""
 
-#: templates/device.php:59 templates/issuer.php:109
+#: templates/device.php:61 templates/issuer.php:122 templates/issuer.php:197
+#: templates/issuer.php:230
 msgid "Clear"
 msgstr ""
 
-#: templates/device.php:62
+#: templates/device.php:64
 msgid "Pair"
 msgstr ""
 
-#: templates/device.php:88
+#: templates/device.php:79
+msgid "Connecting"
+msgstr ""
+
+#: templates/device.php:79
+msgid "Loading"
+msgstr ""
+
+#: templates/device.php:96
+msgid "Yes"
+msgstr ""
+
+#: templates/device.php:97
+msgid "No"
+msgstr ""
+
+#: templates/device.php:98
+msgid "Unknown"
+msgstr ""
+
+#. translators: %s: seconds.
+#: templates/device.php:102
+#, php-format
+msgid "%s s ago"
+msgstr ""
+
+#: templates/device.php:123
+msgid "Page revision"
+msgstr ""
+
+#: templates/device.php:125
+msgid "Site PWA"
+msgstr ""
+
+#: templates/device.php:127
+msgid "Site time"
+msgstr ""
+
+#: templates/device.php:129
+msgid "Clock off by"
+msgstr ""
+
+#: templates/device.php:131
+msgid "Last answer"
+msgstr ""
+
+#: templates/device.php:133
+msgid "Unanswered polls, last hour"
+msgstr ""
+
+#: templates/device.php:135
+msgid "Site errors, last hour"
+msgstr ""
+
+#: templates/device.php:137
+msgid "Network"
+msgstr ""
+
+#: templates/device.php:141
+msgid "Downloading"
+msgstr ""
+
+#: templates/device.php:143
+msgid "Not fitting"
+msgstr ""
+
+#: templates/device.php:145
+msgid "Set aside"
+msgstr ""
+
+#: templates/device.php:147
+msgid "Stuck"
+msgstr ""
+
+#: templates/device.php:153
+msgid "Sound without a tap"
+msgstr ""
+
+#: templates/device.php:155
+msgid "Fullscreen"
+msgstr ""
+
+#: templates/device.php:157
+msgid "Screen kept on"
+msgstr ""
+
+#: templates/device.php:159
+msgid "Resolution"
+msgstr ""
+
+#: templates/device.php:165
 msgid "Tap to turn on the sound"
+msgstr ""
+
+#: templates/docs/alerts.php:17
+msgid "Alerts puts something on the panels over the calls and the content. Use it sparingly: an alert that shows every day stops being read. A message is for a passing announcement; an emergency notice only for a real risk."
+msgstr ""
+
+#: templates/docs/alerts.php:18
+msgid "On the air now, at the top, lists every message and emergency notice showing, with where it shows and until when; End now takes it off every panel it reached. While anything is on the air, the menu shows how many beside Alerts."
+msgstr ""
+
+#: templates/docs/alerts.php:19
+msgid "To send one, choose the Kind, then Where: every location (emergency only), a location's every panel, or single panels. Write a title and an optional text, pick a Duration (or Other… for 1 to 240 minutes) and send. It is a public screen: write no names. The preview shows how the panel will look, and Recent keeps the last alerts sent, with Use again to fill the form with one."
+msgstr ""
+
+#: templates/docs/alerts.php:20
+msgid "A message takes the content area: the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, and a call still takes its turn. Sending one needs the permission to manage content."
+msgstr ""
+
+#: templates/docs/alerts.php:21
+msgid "An emergency notice takes the whole screen, in the colour of its level, and asks you to confirm before it goes. Sent to a location or to every location, it reaches the panels paired while it lasts too; sent to single panels, it reaches those only. A new notice replaces the one of the same place; when a panel has more than one, it shows the newer."
+msgstr ""
+
+#: templates/docs/alerts.php:22
+msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
+msgstr ""
+
+#: templates/docs/alerts.php:23
+msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
+msgstr ""
+
+#: templates/docs/alerts.php:24
+msgid "At every level the media and the music pause while it shows. Only an account with the WaitCast - Manager role, or an administrator, may send or end an emergency notice: managing content is not enough, and without that permission the Emergency kind does not show."
 msgstr ""
 
 #. translators: %s: the console's shortcode.
@@ -4275,52 +4829,55 @@ msgid "The music plays one track after another with no pause between them: the p
 msgstr ""
 
 #: templates/docs/content.php:46
-#, php-format
-msgid "The music plays at 80% of the device's volume, and the call chime and the emergency tones at full volume, so a call is heard over the music; set the device's own volume for the room. On an iPhone or iPad the music plays at the device's volume, since the page cannot lower it."
+msgid "The music and the videos with sound play at the Content volume set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content; set the device's own volume for the room. On an iPhone or iPad the content plays at the device's volume, since the page cannot lower it."
 msgstr ""
 
 #: templates/docs/content.php:47
-msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
+msgid "Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures its loudness the way broadcasters do (ITU-R BS.1770, leaving the silences out) and keeps one gain with the file that brings it to -18 LUFS, never letting its true peak pass -1 dBTP; a quiet track that would pass that ceiling stays a little lower. A gentle compressor then softens the loudest passages, so a song with a soft verse and a loud chorus stays even over the noise of a reception; the panel measures the compressed sound once and brings it back to -18 LUFS, so the compressor never makes the music louder against the chime. The measurement is made once per file, and again when the file is replaced or the panel's way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed."
 msgstr ""
 
 #: templates/docs/content.php:48
-msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
+msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
 msgstr ""
 
 #: templates/docs/content.php:49
-msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing in the hour after its last ticket is issued, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
+msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr ""
 
 #: templates/docs/content.php:50
-msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
+msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing in the hour after its last ticket is issued, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
 msgstr ""
 
 #: templates/docs/content.php:51
-msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
+msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
 msgstr ""
 
 #: templates/docs/content.php:52
-msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Skip the newest counts each item's own posts, before any is skipped."
+msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
 msgstr ""
 
 #: templates/docs/content.php:53
-msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
+msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Nor do items whose time windows do not overlap, such as one in the morning and one in the afternoon, because they play to different people; an item without a time window plays all day, so it overlaps every other. Skip the newest counts each item's own posts, before any is skipped."
 msgstr ""
 
 #: templates/docs/content.php:54
-msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
+msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 msgstr ""
 
 #: templates/docs/content.php:55
-msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
+msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
 msgstr ""
 
 #: templates/docs/content.php:56
+msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
+msgstr ""
+
+#: templates/docs/content.php:57
 msgid "A panels-only file lives in its own folder of the uploads, waitcast-private, under a name nobody can guess, and is left out of the Media Library for anyone who cannot manage content; it has no attachment page. A panel downloads it from the site with its own key, and only while the file is on today's list of that panel, so its address opens nothing in a browser. The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns that panels-only files can be opened from the internet: add a rule that refuses /wp-content/uploads/waitcast-private/ to the server's configuration (on Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Removing the plugin keeps the files and their rule, so they stay private."
 msgstr ""
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:62
+#: templates/docs/content.php:63
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr ""
@@ -4362,7 +4919,7 @@ msgid "registers a plugin's bookings as a source of tickets: its calendars, how 
 msgstr ""
 
 #: templates/docs/developers.php:29
-msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
+msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce; an external service with an Application Password, as Integrations explains."
 msgstr ""
 
 #. translators: %d: how many minutes a pairing code lasts.
@@ -4372,112 +4929,128 @@ msgid "To pair a device, choose its kind (an issuer, which is a tablet or totem,
 msgstr ""
 
 #: templates/docs/devices.php:30
-msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, or an unstable connection. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
+msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, an unstable connection, or errors of the site. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
 msgstr ""
 
 #: templates/docs/devices.php:31
-msgid "Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel failed to reach the site in the last hour and the time of the last one; it leaves an hour after the last failure. A panel sends all of this with its health report, every few minutes, as counts and sizes only."
+msgid "Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel got no answer from the site in the last hour and the time of the last one; it leaves an hour after the last failure. Errors of the site count apart the times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. A panel sends all of this with its health report, every few minutes, as counts and sizes only."
 msgstr ""
 
 #: templates/docs/devices.php:32
-msgid "Before storing a file, a panel checks it against what the site lists: its type, and the size of a video or a piece of music (an image may be served smaller by an optimizer). A file cut short or an error page sent in its place is never stored, and the panel tries again at the next update. After three failed tries in a row the file is set aside until it changes on the site, and Devices warns that files do not match the site: check that media on the Content screen, for example by uploading it again. A file already stored is checked by its saved size and type each time the list changes, without reading it again."
+msgid "Right after a panel starts or reloads, its storage shows nothing until it has checked what it already keeps; it then sends a report, so the list shows the files it holds instead of counting them again as downloading."
 msgstr ""
 
 #: templates/docs/devices.php:33
-msgid "A screen item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped, and the panel goes on with the next one, so one item never leaves the screen empty. Devices then warns that screen items do not show, with the step where the last one stopped; the item is named once however often it fails again, and the warning leaves when every item shows again. If the panel stops changing items altogether, it starts again on its own within a few minutes."
+msgid "Before storing a file, a panel checks it against what the site lists: its type, and the size of a video or a piece of music (an image may be served smaller by an optimizer). A file cut short or an error page sent in its place is never stored, and the panel tries again at the next update. After three failed tries in a row the file is set aside until it changes on the site, and Devices warns that files do not match the site: check that media on the Content screen, for example by uploading it again. A file already stored is checked by its saved size and type each time the list changes, without reading it again."
 msgstr ""
 
 #: templates/docs/devices.php:34
-msgid "A panel follows the site's clock, not the computer's: whether the location is open, which items play today and at what time, the clock on screen and every countdown read the time the site sends with each answer, and the panel keeps it for a restart without a connection. A wrong date or time on the computer therefore changes nothing on the screen, but when it is more than two minutes off, Devices warns which way and by how much, so it can be corrected before something else on that computer depends on it."
+msgid "A screen item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped, and the panel goes on with the next one, so one item never leaves the screen empty. Devices then warns that screen items do not show, with the step where the last one stopped; the item is named once however often it fails again, and the warning leaves when every item shows again. If the panel stops changing items altogether, it starts again on its own within a few minutes."
 msgstr ""
 
 #: templates/docs/devices.php:35
-msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
+msgid "A panel follows the site's clock, not the computer's: whether the location is open, which items play today and at what time, the clock on screen and every countdown read the time the site sends with each answer, and the panel keeps it for a restart without a connection. A wrong date or time on the computer therefore changes nothing on the screen, but when it is more than two minutes off, Devices warns which way and by how much, so it can be corrected before something else on that computer depends on it."
 msgstr ""
 
 #: templates/docs/devices.php:36
-msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
+msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
 msgstr ""
 
 #: templates/docs/devices.php:37
-msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
+msgid "Show diagnostics, on an active panel's row or on its Configure screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on Configure), and Hide diagnostics takes it off sooner. The card says what the panel knows about itself: its location and name, its version and page revision, whether Site PWA is there, the site's time and how far the computer's clock is off, its last answer from the site, the unanswered polls and the site errors of the last hour, the network, its storage, the files downloading, not fitting, set aside or stuck, what plays now, and whether it has a voice, sound without a tap, fullscreen and the screen kept on, with its resolution. Opening it sends a health report, so this list shows the same figures. The card steps aside during a call, a message and an emergency notice, never shows a name, a key or an address, and reaches the panel at its next request. Only whoever manages devices can show it."
 msgstr ""
 
 #: templates/docs/devices.php:38
-msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
+msgid "An active issuer's row chooses what it offers, with Save mode: Tickets (the default), Bookings, or Tickets and bookings. Bookings lets a person book a future day of a calendar linked to one of the location's services, when the plugin that owns the calendar allows it from an issuer; the person types a name, an e-mail and the CPF or RF, which go to that plugin and are never kept by WaitCast. An issuer set to Bookings issues no ticket. The issuer takes the new mode at its next request."
 msgstr ""
 
 #: templates/docs/devices.php:39
-msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
+msgid "Bookings and Tickets and bookings are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars; without one, the row has no mode to choose. Nothing new is created for a booking: the issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt, and the booking is listed there like any other."
 msgstr ""
 
 #: templates/docs/devices.php:40
-msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgid "On the issuer, Book opens the steps: the calendar (when there are several), the day, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
 msgstr ""
 
 #: templates/docs/devices.php:41
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr ""
 
 #: templates/docs/devices.php:42
-msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
+msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr ""
 
 #: templates/docs/devices.php:43
-msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
+msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
 msgstr ""
 
 #: templates/docs/devices.php:44
-msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
+msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr ""
 
 #: templates/docs/devices.php:45
-msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr ""
 
 #: templates/docs/devices.php:46
-msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
 msgstr ""
 
 #: templates/docs/devices.php:47
-#, php-format
-msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two every 45 seconds, never while a call is highlighted. Each side sweeps the whole margin and back in about an hour, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
+msgid "Apply to other panels, at the end of Configure, copies the panel's saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited."
 msgstr ""
 
 #: templates/docs/devices.php:48
-msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
+msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
 msgstr ""
 
 #: templates/docs/devices.php:49
-msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
+msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
 msgstr ""
 
 #: templates/docs/devices.php:50
-msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
+msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr ""
 
 #: templates/docs/devices.php:51
+msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgstr ""
+
+#: templates/docs/devices.php:52
+msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgstr ""
+
+#: templates/docs/devices.php:53
+#, php-format
+msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two. It steps when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted. Hiding the step in the change of content keeps the move unnoticed, while stepping more often protects better. Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on from where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
+msgstr ""
+
+#: templates/docs/devices.php:54
+msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
+msgstr ""
+
+#: templates/docs/devices.php:55
+msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
+msgstr ""
+
+#: templates/docs/devices.php:56
+msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
+msgstr ""
+
+#: templates/docs/devices.php:57
+msgid "A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome, install the device page as an app: on the panel, click Install in the address bar, and the panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site's storage. An installed app may play sound without a tap. Then open chrome://apps, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts. The app covers the device page only, nothing else of the site. Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site's address, which allows the sound without installing anything."
+msgstr ""
+
+#: templates/docs/devices.php:58
+msgid "While a panel starts, it shows a loading screen with WaitCast's mark, or the site's logo where Settings asks for it, and nothing of its layout. The screen stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice, and a closed location goes straight to black. After five seconds it says Connecting; after twenty without an answer it shows the last board the panel kept today and goes on as offline. A panel started without a connection skips the wait: it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until the site answers and it returns to its usual pace. The board it keeps leaves out messages, emergency notices and the diagnostic card."
+msgstr ""
+
+#: templates/docs/devices.php:59
+msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
+msgstr ""
+
+#: templates/docs/devices.php:60
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
-msgstr ""
-
-#: templates/docs/emergency.php:16
-msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too."
-msgstr ""
-
-#: templates/docs/emergency.php:17
-msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
-msgstr ""
-
-#: templates/docs/emergency.php:18
-msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
-msgstr ""
-
-#: templates/docs/emergency.php:19
-msgid "At every level the media and the music pause while it shows. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
-msgstr ""
-
-#: templates/docs/emergency.php:20
-msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end a notice: managing content is not enough. It is a public screen: write no names."
 msgstr ""
 
 #: templates/docs/how-it-works.php:16
@@ -4502,6 +5075,42 @@ msgstr ""
 
 #: templates/docs/how-it-works.php:21
 msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
+msgstr ""
+
+#: templates/docs/integrations.php:16
+msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, watch the devices, and send messages to the panels, or emergency notices with the role made for them. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
+msgstr ""
+
+#: templates/docs/integrations.php:17
+msgid "To give a service access:"
+msgstr ""
+
+#: templates/docs/integrations.php:19
+msgid "Create a WordPress account for that service alone, never a person's account and never an administrator."
+msgstr ""
+
+#: templates/docs/integrations.php:20
+msgid "Give it the role WaitCast - Integration. Choose WaitCast - Integration - Emergencies only for a service that must send emergency notices, since an emergency takes over every panel it reaches."
+msgstr ""
+
+#: templates/docs/integrations.php:21
+msgid "On that account's profile, under Application Passwords, add one named after the service and copy it into the service. WordPress shows it once."
+msgstr ""
+
+#: templates/docs/integrations.php:22
+msgid "When the service is retired, or the password may have leaked, revoke that password on the same profile. The service loses access at once and nothing else changes."
+msgstr ""
+
+#: templates/docs/integrations.php:24
+msgid "What a service sends shows under On the air now in Alerts, like any other message or notice, and can be ended there too."
+msgstr ""
+
+#: templates/docs/integrations.php:25
+msgid "Application Passwords work only on a site served over HTTPS. The profile shows when each password was last used."
+msgstr ""
+
+#: templates/docs/integrations.php:26
+msgid "The routes a service may rely on, with what each takes and answers, are documented in docs/api.md, in the plugin's repository. Any other route serves WaitCast's own screens and devices and may change."
 msgstr ""
 
 #: templates/docs/locations.php:16
@@ -4548,10 +5157,6 @@ msgstr ""
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr ""
 
-#: templates/docs/messages.php:16
-msgid "Message on panels puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
-msgstr ""
-
 #: templates/docs/overview.php:18
 msgid "WaitCast → Overview is where the menu opens. It shows each active location today: whether it is issuing tickets or when it opens next, how many tickets wait and how many of them are priority, the open desks with how many operators are on a pause, and the tickets served and absent so far with the mean wait."
 msgstr ""
@@ -4563,14 +5168,18 @@ msgid "While the satisfaction survey is on, Mean score shows today's mean at eac
 msgstr ""
 
 #: templates/docs/overview.php:30
-msgid "Needs a look lists a location where tickets wait and no desk is open, the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look), and the setup steps still to do."
+msgid "While a setup step is left, the Overview opens with Getting started: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. The card refreshes with the others and leaves on its own once every step is done."
 msgstr ""
 
 #: templates/docs/overview.php:31
-msgid "Under the table, Now at each location lists every queue with the tickets waiting and how long the oldest has waited, and every desk: open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
+msgid "Needs a look lists a location where tickets wait and no desk is open, and the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look)."
 msgstr ""
 
 #: templates/docs/overview.php:32
+msgid "Under the table, Now at each location lists every queue with the tickets waiting and how long the oldest has waited, and every desk: open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
+msgstr ""
+
+#: templates/docs/overview.php:33
 msgid "Today and Needs a look refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr ""
 
@@ -4645,7 +5254,7 @@ msgid "The CSV holds the same table, separated by semicolons, which a spreadshee
 msgstr ""
 
 #: templates/docs/settings.php:18
-msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: General, Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were."
+msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: General, Devices and issuing, and Panels. Save settings, in the side column, saves the open section and keeps the others as they were."
 msgstr ""
 
 #: templates/docs/settings.php:19
@@ -4657,43 +5266,59 @@ msgid "General, Logo: the logo panels and issuers show. The site's logo is the t
 msgstr ""
 
 #: templates/docs/settings.php:21
-msgid "General, Pause reasons: the reasons an operator picks on Pause at the console, one per line, in the order the console shows them. A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name; an empty list is refused and the previous one kept."
+msgid "General, Logo, Show this logo on a panel's loading screen: off, a panel shows WaitCast's mark while it loads; on, it shows the logo chosen above, or WaitCast's mark when there is none."
 msgstr ""
 
 #: templates/docs/settings.php:22
+msgid "General, Pause reasons: the reasons an operator picks on Pause at the console, one per line, in the order the console shows them. A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name; an empty list is refused and the previous one kept."
+msgstr ""
+
+#: templates/docs/settings.php:23
 msgid "General, Wait target: how many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location's Queues and services tab, where 0 follows this one. The daily job counts each closed day with the targets in force, and counts again the days whose tickets are still kept."
 msgstr ""
 
 #. translators: %d: how many days a survey comment is kept.
-#: templates/docs/settings.php:27
+#: templates/docs/settings.php:28
 #, php-format
 msgid "General, Satisfaction survey: off by default. When on, the follow page of a finished ticket asks, on the day it was issued, for a score from 1 (very bad) to 5 (very good) and an optional comment, once per ticket. The answer carries no name and is tied to the service, the desk and the operator who called the ticket. The comment is stored encrypted and the daily job deletes it after %d days; the score is kept."
 msgstr ""
 
-#: templates/docs/settings.php:32
-msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device."
-msgstr ""
-
 #: templates/docs/settings.php:33
-msgid "Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
+msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, how many bookings an issuer may make an hour (Bookings per hour per issuer, 10 by default, refused attempts included), and after how many days without a visit the daily job revokes a device."
 msgstr ""
 
 #: templates/docs/settings.php:34
+msgid "Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
+msgstr ""
+
+#: templates/docs/settings.php:35
 msgid "Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by default: how long the site keeps a location's forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown."
 msgstr ""
 
-#. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/docs/settings.php:39
-#, php-format
-msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
+#: templates/docs/settings.php:36
+msgid "Panels, Sound: the volumes of every panel, in a fixed order. The voice is the reference: it is the device's own and can only be lowered, so it always plays at 100%, and the panel's TV or speaker is set by ear on it. Emergency tones always play at 100% too. Chime volume goes from 50% to 100%, 90% by default. Content volume (music and videos with sound) goes from 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so. A panel reads the volumes when it loads, so reload it after a change."
 msgstr ""
 
-#: templates/docs/settings.php:46
+#: templates/docs/settings.php:37
+msgid "Panels, Sound, Test: each row has a Test button that plays its sound once at the level the row shows now, saved or not: the red emergency tone, the test phrase, the chime, or ten seconds from the middle of a music track. Play the tests on chooses where: this computer, or an active panel, which plays the test at its next request, within two minutes; set the TV or speaker by the voice first, then the chime and the content by their sliders. The content is tested on a panel only, from a track it has downloaded, at its measured gain; a panel with no music plays a reference tone. A panel that may not play sound without a tap shows its sound button, and one tap plays the test. Only whoever manages devices sees the panels; the voice needs Site PWA."
+msgstr ""
+
+#. translators: 1: the ticket token, 2: the desk token, 3: the service token.
+#: templates/docs/settings.php:42
+#, php-format
+msgid "Panels, Sound, Phrases and chime: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
+msgstr ""
+
+#: templates/docs/settings.php:49
+msgid "A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad. The voice is the device's own and cannot be measured: it follows the call volume over the volume of the device's voice."
+msgstr ""
+
+#: templates/docs/settings.php:50
 msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
 msgstr ""
 
-#: templates/docs/settings.php:47
-msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
+#: templates/docs/settings.php:51
+msgid "Encryption key, under Privacy at the end of General: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
 msgstr ""
 
 #. translators: %d: how many days a ticket is kept.
@@ -4716,7 +5341,7 @@ msgstr ""
 msgid "The screen needs the \"view tickets\" capability, which the WaitCast - Manager role holds; the Operator role does not."
 msgstr ""
 
-#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:121
+#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:134
 msgid "Your ticket"
 msgstr ""
 
@@ -4794,87 +5419,143 @@ msgstr ""
 msgid "No connection. The page keeps trying."
 msgstr ""
 
-#: templates/issuer.php:24
-msgid "Back"
-msgstr ""
-
 #: templates/issuer.php:35
 msgid "How will you be served?"
 msgstr ""
 
-#: templates/issuer.php:40
+#: templates/issuer.php:36
+msgid "Book a service"
+msgstr ""
+
+#: templates/issuer.php:41
 msgid "For everyone."
 msgstr ""
 
-#: templates/issuer.php:45
+#: templates/issuer.php:46
 msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
 msgstr ""
 
-#: templates/issuer.php:51
+#: templates/issuer.php:52
 msgid "Have a booking?"
 msgstr ""
 
-#: templates/issuer.php:52
+#: templates/issuer.php:53
 msgid "Show the QR code of your booking. Your details come filled in."
 msgstr ""
 
-#: templates/issuer.php:56
+#: templates/issuer.php:57
 msgid "Read the QR code"
 msgstr ""
 
 #: templates/issuer.php:63
-msgid "Show your booking"
+msgid "Book another day"
 msgstr ""
 
 #: templates/issuer.php:64
+msgid "Choose a day and a time from tomorrow on. You receive the booking by e-mail."
+msgstr ""
+
+#: templates/issuer.php:68 templates/issuer.php:252
+msgid "Book"
+msgstr ""
+
+#: templates/issuer.php:75
+msgid "Show your booking"
+msgstr ""
+
+#: templates/issuer.php:76
 msgid "Hold the QR code on your booking to the reader."
 msgstr ""
 
-#: templates/issuer.php:66
+#: templates/issuer.php:78
 msgid "Booking code"
 msgstr ""
 
-#: templates/issuer.php:71
+#: templates/issuer.php:83
 msgid "Use the camera"
 msgstr ""
 
-#: templates/issuer.php:77
+#: templates/issuer.php:89
 msgid "Which service do you need?"
 msgstr ""
 
-#: templates/issuer.php:82
+#: templates/issuer.php:94
 msgid "Waits are estimates: the service may move faster or slower."
 msgstr ""
 
-#: templates/issuer.php:87
+#: templates/issuer.php:99
 msgid "Type your full name"
 msgstr ""
 
-#: templates/issuer.php:98
+#: templates/issuer.php:111
 msgid "Your name is used only for your service and is deleted after 30 days. On the panel it appears abbreviated (e.g. Maria S. O.), and only if the panels here show names."
 msgstr ""
 
-#: templates/issuer.php:102
+#: templates/issuer.php:115
 msgid "Space"
 msgstr ""
 
-#: templates/issuer.php:118
+#: templates/issuer.php:131
 msgid "Ticket issued"
 msgstr ""
 
-#: templates/issuer.php:125
+#: templates/issuer.php:138
 msgid "The service may move faster or slower. Watch the panel and listen for the call."
 msgstr ""
 
-#: templates/issuer.php:130
+#: templates/issuer.php:143
 msgid "Follow on your phone"
 msgstr ""
 
-#: templates/issuer.php:131
+#: templates/issuer.php:144
 msgid "Point the camera. The link shows your place and the estimated wait, and is valid today only."
 msgstr ""
 
-#: templates/issuer.php:142
+#: templates/issuer.php:154
+msgid "What do you want to book?"
+msgstr ""
+
+#: templates/issuer.php:159
+msgid "Choose the day"
+msgstr ""
+
+#: templates/issuer.php:165
+msgid "Choose the time"
+msgstr ""
+
+#: templates/issuer.php:173
+msgid "Type your e-mail"
+msgstr ""
+
+#: templates/issuer.php:184
+msgid "The booking and its QR code are sent to this address."
+msgstr ""
+
+#: templates/issuer.php:205
+msgid "Type your CPF or RF, digits only"
+msgstr ""
+
+#: templates/issuer.php:216
+msgid "It is never shown on this screen and is not kept here: it goes only to the booking."
+msgstr ""
+
+#: templates/issuer.php:242
+msgid "Confirm the booking"
+msgstr ""
+
+#: templates/issuer.php:244
+msgid "This booking waits for approval. You receive the answer by e-mail."
+msgstr ""
+
+#: templates/issuer.php:270
+msgid "Your booking"
+msgstr ""
+
+#: templates/issuer.php:271
+msgid "Take a picture of this code. It was also sent to your e-mail."
+msgstr ""
+
+#: templates/issuer.php:282
 msgid "Ticket issuing is closed"
 msgstr ""
 
@@ -4947,7 +5628,7 @@ msgctxt "countdown unit, many"
 msgid "seconds"
 msgstr ""
 
-#: templates/panel/part-figures.php:19
+#: templates/panel/part-figures.php:20
 msgid "Today at this reception"
 msgstr ""
 
@@ -4955,18 +5636,18 @@ msgstr ""
 msgid "tickets served"
 msgstr ""
 
-#: templates/panel/part-figures.php:29
+#: templates/panel/part-figures.php:32
+msgid "average wait"
+msgstr ""
+
+#: templates/panel/part-figures.php:34
 msgctxt "before the mean wait in minutes"
 msgid "about"
 msgstr ""
 
-#: templates/panel/part-figures.php:31
+#: templates/panel/part-figures.php:37
 msgctxt "minutes, after the mean wait"
 msgid "min"
-msgstr ""
-
-#: templates/panel/part-figures.php:33
-msgid "average wait"
 msgstr ""
 
 #: templates/panel/part-next.php:18

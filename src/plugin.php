@@ -86,6 +86,8 @@ final class Plugin {
 		Rest\FollowController::register();
 		Rest\OverviewController::register();
 		Rest\WeatherController::register();
+		Rest\LocationsController::register();
+		Rest\AlertsController::register();
 		Console\Shortcode::register();
 		Console\Session::register();
 		// The console as an app screen, when Site PWA asks (#66).
@@ -109,8 +111,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			Admin\Menu::register();
 			Admin\SettingsPage::register();
-			Admin\PanelMessagesForm::register();
-			Admin\EmergencyForm::register();
+			Admin\AlertsPage::register();
 			Admin\ReportsPage::register();
 			Admin\MediaModal::register();
 		}

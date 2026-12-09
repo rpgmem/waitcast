@@ -237,8 +237,9 @@ jobs:
     env:
       # Merged line coverage of the unit and functional suites. The floor is the
       # highest of 90%, the measured figure minus 5 points, and its current
-      # value; it is never lowered (CLAUDE.md). Set at 90 in #2, the starting floor.
-      COVERAGE_FLOOR_LINES: '90'
+      # value; it is never lowered (CLAUDE.md). Set at 90 in #2, the starting floor;
+      # raised to 91.8 after #310 measured 96.84% (8456/8732), 5 points behind.
+      COVERAGE_FLOOR_LINES: '91.8'
     services:
       mysql:
         image: mysql:8.0

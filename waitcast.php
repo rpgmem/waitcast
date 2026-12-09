@@ -3,7 +3,7 @@
  * Plugin Name:       WaitCast
  * Plugin URI:        https://github.com/rpgmem/waitcast
  * Description:       Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one.
- * Version:           1.3.1
+ * Version:           1.4.0
  * Requires at least: 6.8
  * Requires PHP:      8.3
  * Author:            Alex Meusburger
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The plugin version, beside the header WordPress reads as text. The two are
  * bumped together; readme.txt's Stable tag is the third site.
  */
-define( 'WAITCAST_VERSION', '1.3.1' );
+define( 'WAITCAST_VERSION', '1.4.0' );
 
 /*
  * Inline autoloader for the WaitCast\ namespace, so the plugin ships no
