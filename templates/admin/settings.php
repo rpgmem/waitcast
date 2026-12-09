@@ -1,7 +1,8 @@
 <?php
 /**
- * WaitCast → the settings' sections (Devices and issuing, Panels,
- * Encryption key).
+ * WaitCast → the settings' sections (General, Devices and issuing, Panels).
+ * General ends with Privacy and the Encryption key card (#289), outside the
+ * settings form: the card posts nothing, and only `manage_options` sees it.
  *
  * Printed by Admin\SettingsPage::render(), which hands it `$tab` (the open
  * tab), `$settings` (the stored settings) and `$status` (where the encryption
@@ -376,8 +377,16 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				</div>
 				<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. The change reaches the panels when you save.', 'waitcast' ); ?></p>
 			</section>
-			<?php else : ?>
-			<section class="wc-admin-card" aria-labelledby="waitcast-key-title">
+			<?php endif; ?>
+			<?php if ( $waitcast_form ) : ?>
+			</form>
+			<?php endif; ?>
+			<?php if ( SettingsPage::TAB_GENERAL === $tab && current_user_can( 'manage_options' ) ) : ?>
+			<h2 class="wc-settings-group" id="waitcast-privacy">
+				<?php echo Icons::svg( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Privacy', 'waitcast' ); ?></span>
+			</h2>
+			<section class="wc-admin-card" id="waitcast-key" aria-labelledby="waitcast-key-title">
 				<h2 id="waitcast-key-title">
 					<?php echo Icons::svg( 'encryption' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Encryption key', 'waitcast' ); ?></span>
@@ -432,9 +441,6 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				</ol>
 				<p class="description"><?php esc_html_e( 'No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read.', 'waitcast' ); ?></p>
 			</section>
-			<?php endif; ?>
-			<?php if ( $waitcast_form ) : ?>
-			</form>
 			<?php endif; ?>
 		</div>
 

@@ -78,14 +78,14 @@ final class MenuTest extends WP_UnitTestCase {
 		foreach ( array( Menu::LOCATIONS, Menu::DEVICES, Menu::CONTENT, Menu::ALERTS, Menu::DOCS ) as $section ) {
 			self::assertContains( $section, $allowed, $section );
 		}
-		foreach ( array( Menu::ISSUING, Menu::PANELS, Menu::KEY ) as $section ) {
+		foreach ( array( Menu::GENERAL, Menu::ISSUING, Menu::PANELS ) as $section ) {
 			self::assertNotContains( $section, $allowed, $section );
 		}
 	}
 
 	public function test_a_section_the_user_may_not_open_falls_back_to_the_first_one(): void {
 		$this->user( Roles::MANAGER );
-		$_GET['section'] = Menu::KEY;
+		$_GET['section'] = Menu::PANELS;
 		self::assertSame( Menu::allowed()[0], Menu::current() );
 		$_GET['section'] = 'nope';
 		self::assertSame( Menu::allowed()[0], Menu::current() );
@@ -118,8 +118,22 @@ final class MenuTest extends WP_UnitTestCase {
 	public function test_a_manager_sees_only_the_groups_with_sections(): void {
 		$this->user( Roles::MANAGER );
 		$html = $this->page();
-		self::assertStringNotContainsString( 'section=' . Menu::KEY . '"', $html );
+		self::assertStringNotContainsString( 'section=' . Menu::GENERAL . '"', $html );
 		self::assertStringContainsString( 'section=' . Menu::DOCS . '"', $html, 'Documentation keeps the Settings group.' );
+	}
+
+	public function test_the_old_key_address_lands_on_the_card_in_general(): void {
+		self::assertArrayNotHasKey( 'key', Menu::sections(), 'The key is no longer a section of its own.' );
+
+		$this->user( 'administrator' );
+		self::assertSame( Menu::url( Menu::GENERAL ) . '#waitcast-key', Menu::moved( 'key' ) );
+		self::assertNull( Menu::moved( Menu::GENERAL ), 'A section that did not move is not redirected.' );
+		self::assertNull( Menu::moved( '' ) );
+		$_GET['section'] = 'key';
+		self::assertSame( Menu::GENERAL, Menu::current() );
+
+		$this->user( Roles::MANAGER );
+		self::assertNull( Menu::moved( 'key' ), 'A user who cannot open General is not sent there.' );
 	}
 
 	public function test_nobody_with_no_section_is_refused(): void {
@@ -151,9 +165,13 @@ final class MenuTest extends WP_UnitTestCase {
 
 		$_GET['section'] = Menu::ISSUING;
 		Menu::enqueue( Menu::HOOK );
+		self::assertFalse( wp_script_is( 'waitcast-admin-key' ), 'The key script loads where the card is.' );
+		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ) );
+
+		$_GET['section'] = Menu::GENERAL;
+		Menu::enqueue( Menu::HOOK );
 		self::assertTrue( wp_script_is( 'waitcast-admin-key' ) );
 		self::assertStringContainsString( '"constant":"WAITCAST_ENCRYPTION_KEY"', (string) wp_scripts()->get_data( 'waitcast-admin-key', 'data' ) );
-		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ) );
 
 		foreach ( array( Menu::GENERAL, Menu::PANELS ) as $section ) {
 			wp_dequeue_script( SettingsPage::IMAGE_FIELD );
