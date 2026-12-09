@@ -1460,7 +1460,7 @@ describe( 'the music', () => {
 		expect( first.src ).toBe( '' );
 		expect( first.loads ).toBe( 1, 'The old track\'s buffer is let go at once.' );
 		expect( next.volume ).toBe( CONTENT_VOLUME );
-		expect( CONTENT_VOLUME ).toBe( 0.5, 'Without a volume on the page, the content plays at the setting\'s default (#283).' );
+		expect( CONTENT_VOLUME ).toBe( 0.7, 'Without a volume on the page, the content plays at the setting\'s default (#283).' );
 		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( firstUrl );
 		expect( env.URL.createObjectURL.mock.calls.length ).toBe( made );
 

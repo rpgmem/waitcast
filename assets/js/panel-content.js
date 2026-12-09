@@ -114,10 +114,10 @@
 	var MUSIC_FADE_FROM = 20;
 	var MUSIC_FADE_STEP = 100;
 	// The content (music and videos with sound) plays at the page's volume,
-	// set on Settings → Panels and always at least 20 points below the call's,
-	// so a call and an emergency tone are heard over it (#268, #283). This is
+	// set on Settings → Panels and always at least 20 points below the chime's,
+	// so a call and an emergency tone are heard over it (#268, #283, #320). This is
 	// the setting's default, for a page that names none.
-	var CONTENT_VOLUME = 0.5;
+	var CONTENT_VOLUME = 0.7;
 	var CACHE_NAME = 'waitcast-content-v1';
 	var MANIFEST_KEY = 'waitcast-content-manifest';
 	// Loudness normalisation (#284): one gain per file, measured once when

@@ -89,7 +89,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'wait_target'   => Settings::WAIT_TARGET_MAX,
 				'survey'          => true,
 				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
-				'call_volume'     => Settings::CALL_VOLUME_DEFAULT,
+				'call_volume'     => Settings::CHIME_VOLUME_DEFAULT,
 				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
 				'loading_logo'    => false,
 			),
@@ -250,20 +250,22 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="waitcast_settings[chime]"', $html );
 	}
 
-	public function test_the_volumes_keep_their_ranges_and_the_content_twenty_points_below_the_call(): void {
+	public function test_the_volumes_keep_their_ranges_and_the_content_twenty_points_below_the_chime(): void {
 		$defaults = Settings::sanitize( array() );
-		self::assertSame( 90, $defaults['call_volume'] );
-		self::assertSame( 50, $defaults['content_volume'] );
+		self::assertSame( 90, $defaults['call_volume'], 'The stored key keeps its name; it holds the chime alone (#320).' );
+		self::assertSame( 70, $defaults['content_volume'], 'The content defaults to 20 points below the chime (#320).' );
 
 		$cases = array(
-			// call, content posted => call, content kept.
+			// chime, content posted => chime, content kept.
 			array( 90, 70, 90, 70 ),
 			array( 90, 80, 90, 70 ),
+			array( 100, 80, 100, 80 ),
+			array( 100, 90, 100, 80 ),
 			array( 70, 60, 70, 50 ),
 			array( 50, 50, 50, 30 ),
 			array( 30, 20, 50, 30 ),
-			array( 100, 10, 90, 30 ),
-			array( 'loud', 'x', 90, 50 ),
+			array( 120, 10, 100, 30 ),
+			array( 'loud', 'x', 90, 70 ),
 			array( 55, 'x', 55, 35 ),
 		);
 		foreach ( $cases as [ $call, $content, $call_kept, $content_kept ] ) {
@@ -282,8 +284,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		self::assertSame( 55, SettingsPage::sanitize( array( 'call_volume' => '75' ) )['content_volume'] );
 		self::assertSame( 70, Settings::contentVolume(), 'Nothing is stored by a sanitize alone.' );
 		Settings::update( array( 'call_volume' => 60 ) );
-		self::assertSame( array( 60, 40 ), array( Settings::callVolume(), Settings::contentVolume() ) );
-		self::assertSame( array( 30, 30, 70 ), array( Settings::contentCap( 40 ), Settings::contentCap( 50 ), Settings::contentCap( 95 ) ) );
+		self::assertSame( array( 60, 40 ), array( Settings::chimeVolume(), Settings::contentVolume() ) );
+		self::assertSame( array( 30, 30, 75, 80 ), array( Settings::contentCap( 40 ), Settings::contentCap( 50 ), Settings::contentCap( 95 ), Settings::contentCap( 110 ) ) );
 	}
 
 	public function test_the_panels_tab_prints_the_sound_card(): void {
@@ -291,8 +293,10 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$html = $this->screen( SettingsPage::TAB_PANELS );
 		self::assertStringContainsString( 'data-wc-sound data-wc-sound-gap="20"', $html );
-		self::assertStringContainsString( 'name="waitcast_settings[call_volume]" value="80" min="50" max="90"', $html );
-		self::assertStringContainsString( 'name="waitcast_settings[content_volume]" value="45" min="30" max="70"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[call_volume]" value="80" min="50" max="100"', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[content_volume]" value="45" min="30" max="80"', $html );
+		self::assertStringContainsString( 'Chime volume', $html );
+		self::assertMatchesRegularExpression( '#<span class="wc-sound-label">Voice</span>\s*<strong class="wc-sound-value">100%</strong>#', $html, 'The voice shows as the fixed reference (#320).' );
 		self::assertStringContainsString( '<span data-wc-sound-show="cap">60</span>', $html );
 		self::assertStringContainsString( 'data-wc-sound-test', $html );
 		self::assertStringContainsString( '100%', $html );

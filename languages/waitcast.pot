@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 05:00+0000\n"
+"POT-Creation-Date: 2026-12-09 05:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -283,7 +283,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: src/admin/documentation.php:98 templates/admin/settings.php:405
+#: src/admin/documentation.php:98 templates/admin/settings.php:410
 msgid "Privacy"
 msgstr ""
 
@@ -2109,23 +2109,23 @@ msgstr ""
 msgid "The place search did not answer."
 msgstr ""
 
-#: src/settings.php:159
+#: src/settings.php:161
 msgid "Break"
 msgstr ""
 
-#: src/settings.php:163
+#: src/settings.php:165
 msgid "Lunch"
 msgstr ""
 
-#: src/settings.php:167
+#: src/settings.php:169
 msgid "Meeting"
 msgstr ""
 
-#: src/settings.php:171
+#: src/settings.php:173
 msgid "Training"
 msgstr ""
 
-#: src/settings.php:175
+#: src/settings.php:177
 msgid "Other"
 msgstr ""
 
@@ -2263,7 +2263,7 @@ msgstr ""
 msgid "Copied"
 msgstr ""
 
-#: templates/admin/console.php:36 templates/admin/settings.php:430
+#: templates/admin/console.php:36 templates/admin/settings.php:435
 msgid "Copy"
 msgstr ""
 
@@ -2916,7 +2916,7 @@ msgid "A picture of your own, from the Media Library."
 msgstr ""
 
 #: templates/admin/content.php:702 templates/admin/settings.php:145
-#: templates/admin/settings.php:389
+#: templates/admin/settings.php:394
 msgid "Choose an image"
 msgstr ""
 
@@ -4100,11 +4100,11 @@ msgstr ""
 msgid "No image chosen yet: panels and issuers keep the site's logo."
 msgstr ""
 
-#: templates/admin/settings.php:138 templates/admin/settings.php:382
+#: templates/admin/settings.php:138 templates/admin/settings.php:387
 msgid "An image from the Media Library"
 msgstr ""
 
-#: templates/admin/settings.php:143 templates/admin/settings.php:387
+#: templates/admin/settings.php:143 templates/admin/settings.php:392
 msgid "Use this image"
 msgstr ""
 
@@ -4216,10 +4216,10 @@ msgstr ""
 msgid "Panels show the weather of their location's coordinates (Locations → General → Weather), and each panel can turn it off. The site keeps the forecast this long before asking Open-Meteo again, in the background; a forecast twice as old, and at least three hours old, is no longer shown. From %1$d to %2$d."
 msgstr ""
 
-#. translators: %d: how many points the content stays below the call.
+#. translators: %d: how many points the content stays below the chime.
 #: templates/admin/settings.php:296
 #, php-format
-msgid "For every panel. Emergency tones always play at 100%%; a call plays below them, and the content at least %d points below the call. The content pauses during each call and resumes after it. A panel reads these when it loads its page."
+msgid "For every panel. The voice is the reference: set the panel's TV or speaker by ear on the voice, then the chime and the content follow it, the content at least %d points below the chime. Emergency tones always play at 100%%. The content pauses during each call and resumes after it. A panel reads these when it loads its page."
 msgstr ""
 
 #: templates/admin/settings.php:300
@@ -4230,138 +4230,146 @@ msgstr ""
 msgid "Fixed: an emergency is always the loudest sound of a panel."
 msgstr ""
 
-#: templates/admin/settings.php:305
-msgid "Call volume (chime and voice)"
+#: templates/admin/settings.php:305 templates/device.php:151
+msgid "Voice"
+msgstr ""
+
+#: templates/admin/settings.php:307
+msgid "Fixed: the voice is the device's own and can only be lowered, so it plays at full volume and the panel's TV or speaker is set by it."
+msgstr ""
+
+#: templates/admin/settings.php:310
+msgid "Chime volume"
 msgstr ""
 
 #. translators: 1: lowest value, 2: highest value, both in percent.
-#: templates/admin/settings.php:311
+#: templates/admin/settings.php:316
 #, php-format
 msgid "From %1$d%% to %2$d%%."
 msgstr ""
 
-#: templates/admin/settings.php:316
+#: templates/admin/settings.php:321
 msgid "Content volume (music and videos with sound)"
 msgstr ""
 
-#. translators: 1: lowest value in percent, 2: the highest value the call volume allows now, in percent, 3: the points between the call and the content.
-#: templates/admin/settings.php:322
+#. translators: 1: lowest value in percent, 2: the highest value the chime volume allows now, in percent, 3: the points between the chime and the content.
+#: templates/admin/settings.php:327
 #, php-format
-msgid "From %1$d%% up to %2$s%% now: the call volume minus %3$d."
+msgid "From %1$d%% up to %2$s%% now: the chime volume minus %3$d."
 msgstr ""
 
-#. translators: 1: the content volume, in percent, 2: the points between the call and the content.
-#: templates/admin/settings.php:332
+#. translators: 1: the content volume, in percent, 2: the points between the chime and the content.
+#: templates/admin/settings.php:337
 #, php-format
-msgid "The content was lowered to %1$s%% to stay %2$d points below the call."
+msgid "The content was lowered to %1$s%% to stay %2$d points below the chime."
 msgstr ""
 
-#: templates/admin/settings.php:341
+#: templates/admin/settings.php:346
 msgctxt "the ticket of a test call"
 msgid "A012"
 msgstr ""
 
-#: templates/admin/settings.php:343
+#: templates/admin/settings.php:348
 msgid "Listen to a test call"
 msgstr ""
 
-#: templates/admin/settings.php:345
-msgid "Plays the chime and the phrase at the call volume, as typed here, on this computer. The voice needs Site PWA."
+#: templates/admin/settings.php:350
+msgid "Plays the chime at the chime volume and the phrase at full volume, as typed here, on this computer. The voice needs Site PWA."
 msgstr ""
 
-#: templates/admin/settings.php:347
+#: templates/admin/settings.php:352
 msgid "Phrases and chime"
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/admin/settings.php:351
+#: templates/admin/settings.php:356
 #, php-format
 msgid "What a panel says when it calls a ticket. %1$s is the ticket's code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page."
 msgstr ""
 
-#: templates/admin/settings.php:355
+#: templates/admin/settings.php:360
 msgid "A call with a desk"
 msgstr ""
 
-#: templates/admin/settings.php:359
+#: templates/admin/settings.php:364
 msgid "A call without a desk"
 msgstr ""
 
-#: templates/admin/settings.php:363
+#: templates/admin/settings.php:368
 msgid "Chime (address of an audio file)"
 msgstr ""
 
-#: templates/admin/settings.php:365
+#: templates/admin/settings.php:370
 msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime."
 msgstr ""
 
-#: templates/admin/settings.php:375 templates/admin/settings.php:387
+#: templates/admin/settings.php:380 templates/admin/settings.php:392
 msgid "Default post image"
 msgstr ""
 
-#: templates/admin/settings.php:377
+#: templates/admin/settings.php:382
 msgid "A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image."
 msgstr ""
 
-#: templates/admin/settings.php:381
+#: templates/admin/settings.php:386
 msgid "The built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:393
+#: templates/admin/settings.php:398
 msgid "Use the built-in image"
 msgstr ""
 
-#: templates/admin/settings.php:396
+#: templates/admin/settings.php:401
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr ""
 
-#: templates/admin/settings.php:410
+#: templates/admin/settings.php:415
 msgid "Encryption key"
 msgstr ""
 
-#: templates/admin/settings.php:423
+#: templates/admin/settings.php:428
 msgid "A new key"
 msgstr ""
 
-#: templates/admin/settings.php:424
+#: templates/admin/settings.php:429
 msgid "This line is made in your browser and never sent to the site. Copy it into wp-config.php, above the line that says \"That's all, stop editing!\"."
 msgstr ""
 
-#: templates/admin/settings.php:425
+#: templates/admin/settings.php:430
 msgid "A line to paste into wp-config.php"
 msgstr ""
 
-#: templates/admin/settings.php:434
+#: templates/admin/settings.php:439
 msgid "Generate another"
 msgstr ""
 
-#: templates/admin/settings.php:439
+#: templates/admin/settings.php:444
 msgid "Rotating the key"
 msgstr ""
 
 #. translators: 1: the key's constant, 2: the previous key's constant.
-#: templates/admin/settings.php:444
+#: templates/admin/settings.php:449
 #, php-format
 msgid "In wp-config.php, rename %1$s to %2$s, keeping its value."
 msgstr ""
 
 #. translators: %s: the key's constant.
-#: templates/admin/settings.php:450
+#: templates/admin/settings.php:455
 #, php-format
 msgid "Add a new %s with the line above."
 msgstr ""
 
 #. translators: %s: the previous key's constant.
-#: templates/admin/settings.php:456
+#: templates/admin/settings.php:461
 #, php-format
 msgid "After 30 days, when the last ticket written with the old key is gone, remove %s."
 msgstr ""
 
-#: templates/admin/settings.php:460
+#: templates/admin/settings.php:465
 msgid "No migration is needed: a ticket lives 30 days, and names are read with the current key, then the previous one, then the salt. Moving from the salt to an own key needs only step 2. Keep the key somewhere safe: without it, the names of the last 30 days cannot be read."
 msgstr ""
 
-#: templates/admin/settings.php:470
+#: templates/admin/settings.php:475
 msgid "Save settings"
 msgstr ""
 
@@ -4623,10 +4631,6 @@ msgstr ""
 
 #: templates/device.php:147
 msgid "Stuck"
-msgstr ""
-
-#: templates/device.php:151
-msgid "Voice"
 msgstr ""
 
 #: templates/device.php:153
@@ -5221,7 +5225,7 @@ msgid "Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by
 msgstr ""
 
 #: templates/docs/settings.php:36
-msgid "Panels, Sound: the volumes of every panel, in a fixed order. Emergency tones always play at 100%, the loudest sound of a panel. Call volume (chime and voice) goes from 50% to 90%, 90% by default. Content volume (music and videos with sound) goes from 30% to 70%, 50% by default, and never above the call volume minus 20 points: lowering the call lowers the content with it, and the screen says so. Listen to a test call plays the chime and the phrase as typed, at the call volume, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change."
+msgid "Panels, Sound: the volumes of every panel, in a fixed order. The voice is the reference: it is the device's own and can only be lowered, so it always plays at 100%, and the panel's TV or speaker is set by ear on it. Emergency tones always play at 100% too. Chime volume goes from 50% to 100%, 90% by default. Content volume (music and videos with sound) goes from 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so. Listen to a test call plays the chime at its volume and the phrase at 100%, as typed, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change."
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
