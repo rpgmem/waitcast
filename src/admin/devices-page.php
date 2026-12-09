@@ -16,6 +16,7 @@ use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Qr;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Panel\Diagnostics;
 use WaitCast\Plugin;
 use WaitCast\Queue\DailyJob;
 use WP_Error;
@@ -32,7 +33,7 @@ use WP_Error;
  * that answer is the browser's "send again?", and a second code costs
  * nothing: an unused one expires on its own after {@see Pairing::CODE_TTL}.
  *
- * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, notes: list<string>}
+ * @phpstan-type DeviceView array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, diagnostic: int|null, notes: list<string>}
  * @phpstan-type Code array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}
  */
 final class DevicesPage {
@@ -111,6 +112,7 @@ final class DevicesPage {
 			'repair'     => self::repair( $post ),
 			'revoke'     => self::revoke( $post ),
 			'save_panel' => PanelSettings::process( $post, self::$errors ),
+			'diagnostic' => self::diagnostic( $post ),
 			default      => null,
 		};
 		if ( null !== $redirect ) {
@@ -139,7 +141,8 @@ final class DevicesPage {
 		if ( $panel > 0 ) {
 			$device = PanelSettings::panel( $panel );
 			if ( null !== $device ) {
-				$notice   = 'panel' === $done ? __( 'The panel\'s configuration was saved. The panel draws it at its next request.', 'waitcast' ) : '';
+				$notice   = 'panel' === $done ? __( 'The panel\'s configuration was saved. The panel draws it at its next request.', 'waitcast' ) : self::diagnosticNotice( $done );
+				$card     = Diagnostics::current( $panel, time() );
 				$location = $locations[ (int) $device['location_id'] ] ?? '';
 				$values   = PanelSettings::values( $device, $old );
 				$layouts  = PanelSettings::layouts();
@@ -153,7 +156,7 @@ final class DevicesPage {
 		$filter  = isset( $locations[ $filter ] ) ? $filter : 0;
 		$devices = self::devices( $filter, $locations, time(), $attention );
 		$code    = self::$code;
-		$notice  = 'revoked' === $done ? __( 'The device was revoked. Its next request is refused.', 'waitcast' ) : '';
+		$notice  = 'revoked' === $done ? __( 'The device was revoked. Its next request is refused.', 'waitcast' ) : self::diagnosticNotice( $done );
 		require Plugin::dir() . 'templates/admin/devices.php';
 	}
 
@@ -209,6 +212,7 @@ final class DevicesPage {
 				'version'       => is_string( $health['version'] ?? null ) ? $health['version'] : '',
 				'storage'       => $revoked ? '' : self::storage( $health ),
 				'warnings'      => $revoked || ! is_array( $described['warnings'] ) ? array() : array_values( array_filter( $described['warnings'], 'is_string' ) ),
+				'diagnostic'    => $revoked ? null : ( Diagnostics::current( (int) $described['id'], $now )['seconds'] ?? null ),
 			);
 			$row['notes'] = array_map( static fn( string $warning ): string => self::warning( $warning, $health ), $row['warnings'] );
 			$rows[]       = $row;
@@ -378,6 +382,41 @@ final class DevicesPage {
 		);
 		self::$old  = array();
 		return null;
+	}
+
+	/**
+	 * Show or hide a panel's diagnostic card (#292); the model checks the
+	 * capability again, whoever calls it.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 */
+	private static function diagnostic( array $post ): ?string {
+		$id      = LocationsPage::int( $post['device'] ?? 0 );
+		$hide    = '1' === ( $post['hide'] ?? '' );
+		$minutes = LocationsPage::int( $post['minutes'] ?? Diagnostics::MINUTES_DEFAULT );
+		$done    = $hide ? Diagnostics::hide( $id, time() ) : Diagnostics::show( $id, $minutes, time() );
+		if ( $done instanceof WP_Error ) {
+			self::$errors['form'] = $done->get_error_message();
+			return null;
+		}
+		$args = array( 'done' => $hide ? 'diagnostic_hidden' : 'diagnostic_shown' );
+		if ( 'panel' === ( $post['back'] ?? '' ) ) {
+			$args['panel'] = $id;
+		}
+		return self::url( $args );
+	}
+
+	/**
+	 * What the screen says after a diagnostic command, or nothing.
+	 *
+	 * @param string $done The redirect's `done`.
+	 */
+	public static function diagnosticNotice( string $done ): string {
+		return match ( $done ) {
+			'diagnostic_shown'  => __( 'The panel shows its diagnostics from its next request, and sends a health report when it opens them.', 'waitcast' ),
+			'diagnostic_hidden' => __( 'The panel hides its diagnostics at its next request.', 'waitcast' ),
+			default             => '',
+		};
 	}
 
 	/**

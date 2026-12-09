@@ -1519,3 +1519,61 @@
 		display: none;
 	}
 }
+
+/*
+ * The diagnostic card (#292): a corner, over the layout and under an
+ * emergency notice, which it never covers; the script hides it during a
+ * call, a message or an emergency. Fixed colours, so it reads on any
+ * panel's palette.
+ */
+
+.wc-panel-diagnostic {
+	position: fixed;
+	z-index: 4;
+	top: 2vmin;
+	right: 2vmin;
+	box-sizing: border-box;
+	max-width: min(28rem, 46vw);
+	max-height: 96vh;
+	padding: max(0.75rem, 1.6vmin);
+	overflow: hidden;
+	border-radius: 8px;
+	background: rgb(16 18 22 / 92%);
+	color: #f2f3f5;
+	font-size: max(0.75rem, 1.5vmin);
+	line-height: 1.35;
+}
+
+.wc-panel-diagnostic[hidden] {
+	display: none;
+}
+
+.wc-panel-diagnostic-title {
+	display: flex;
+	align-items: center;
+	gap: 0.5em;
+	margin: 0 0 0.5em;
+	font-size: 1.15em;
+}
+
+.wc-panel-diagnostic-title svg {
+	width: 1.2em;
+	height: 1.2em;
+}
+
+.wc-panel-diagnostic-list {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.15em 1em;
+	margin: 0;
+}
+
+.wc-panel-diagnostic-list dt {
+	color: #b9bec7;
+}
+
+.wc-panel-diagnostic-list dd {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}

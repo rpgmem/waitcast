@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The device page installs as an app** (#279). Chrome offers to install it as WaitCast, scoped to the device page alone; an installed app may play sound without a tap, so a panel on a PC keeps its voice after a reload. Devices documentation gives the steps.
 - **A device loads a newer version by itself** (#278). Every device answer names the page's revision; a panel reloads when nothing is on screen or waiting, after a stage change or while closed, and only where its sound starts without a tap; an issuer at its first screen. Once per version in four hours.
 - **Music and videos with sound play at an even loudness** (#284). A panel measures each file once when it enters its cache, with silence left out, and keeps one gain with it, never above full scale at the peak; the content volume applies on top. A file it cannot decode plays unchanged.
+- **A panel shows its diagnostics on demand** (#292). Show diagnostics, on a panel's row or its Configure screen, puts a card in a corner for 1–10 minutes: clock, connection, storage, media and sound, never a name or the key. It steps aside for calls, messages and emergencies, and sends a health report when it opens.
 
 ### Changed
 

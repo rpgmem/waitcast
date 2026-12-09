@@ -18,6 +18,7 @@ use WaitCast\Admin\Menu;
 use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
 use WaitCast\Model\Devices;
+use WaitCast\Panel\Diagnostics;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Settings;
 
@@ -28,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, notes: list<string>}> $devices
+ * @var list<array{id: int, label: string, kind: string, location: string, revoked: bool, revoked_auto: bool, revoked_until: int|null, online: bool, last_seen_at: int|null, version: string, storage: string, warnings: list<string>, diagnostic: int|null, notes: list<string>}> $devices
  * @var array<int, string> $locations
  * @var int $filter
  * @var bool $attention
@@ -197,6 +198,24 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 													<?php echo $waitcast_icon( 'settings' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 													<span><?php esc_html_e( 'Configure', 'waitcast' ); ?></span>
 												</a>
+												<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
+													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+													<input type="hidden" name="waitcast_action" value="diagnostic">
+													<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>">
+													<?php if ( null !== $waitcast_device['diagnostic'] ) : ?>
+														<input type="hidden" name="hide" value="1">
+														<button type="submit" class="wc-btn wc-btn-caution">
+															<?php echo $waitcast_icon( 'eye-off' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+															<span><?php esc_html_e( 'Hide diagnostics', 'waitcast' ); ?></span>
+														</button>
+													<?php else : ?>
+														<input type="hidden" name="minutes" value="<?php echo esc_attr( (string) Diagnostics::MINUTES_DEFAULT ); ?>">
+														<button type="submit" class="wc-btn wc-btn-neutral">
+															<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+															<span><?php esc_html_e( 'Show diagnostics', 'waitcast' ); ?></span>
+														</button>
+													<?php endif; ?>
+												</form>
 											<?php endif; ?>
 											<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
 												<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>

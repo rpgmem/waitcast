@@ -323,6 +323,23 @@ describe( 'the device page', () => {
 		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( { version: '0.1.0', fullscreen: false, cache_bytes: 300, pending_items: 2 } );
 	} );
 
+	it( 'reads the health without sending it, and says who it is without the token (#292)', async () => {
+		localStorage.setItem( TOKEN_KEY, 'fake-token-1' );
+		const fetch = fakeFetch( [ () => ( { status: 200, body: {} } ) ] );
+		const page = device( fetch );
+		page.report( () => ( { pending_items: 4 } ) );
+		const body = await page.snapshot();
+		expect( fetch.calls ).toHaveLength( 0 );
+		expect( body ).toMatchObject( { version: '0.1.0', fullscreen: false, pending_items: 4 } );
+		await page.health();
+		expect( JSON.parse( fetch.calls[ 0 ].init.body ) ).toEqual( body );
+
+		const about = page.about();
+		expect( Object.keys( about ) ).toEqual( [ 'label', 'version', 'revision' ] );
+		expect( about.version ).toBe( '0.1.0' );
+		expect( JSON.stringify( about ) ).not.toContain( 'fake-token-1' );
+	} );
+
 	it( 'follows the site’s clock from the answer with the shortest round trip, and reports how far off it is (#266)', async () => {
 		vi.useFakeTimers();
 		const start = Date.UTC( 2026, 11, 8, 12, 0, 0 );

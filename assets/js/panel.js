@@ -275,6 +275,8 @@
 		var orbitCount = storedOrbit();
 		var orbitAt = null;
 		var messageId = '';
+		var diagnosticId = '';
+		var lastAnswer = 0;
 		var emergencyId = '';
 		var drawn = false;
 		var clockFormat = null;
@@ -797,6 +799,29 @@
 		}
 
 		/**
+		 * Say the diagnostic card the board carries (#292), when it changes:
+		 * `panel-diagnostic.js` draws it, reading the panel's own figures
+		 * through `read`.
+		 *
+		 * @param {?Object} current `{ id, seconds }`, or null.
+		 */
+		function diagnostic( current ) {
+			var id = current && current.id ? String( current.id ) : '';
+			if ( id === diagnosticId ) {
+				return;
+			}
+			diagnosticId = id;
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:diagnostic', { detail: id ? {
+				id: id,
+				seconds: Number( current.seconds ) || 0,
+				location: board ? board.location : '',
+				read: function () {
+					return Object.assign( health(), { answered: lastAnswer } );
+				},
+			} : null } ) );
+		}
+
+		/**
 		 * Show the board's emergency notice, or take it off. The element
 		 * lives outside the layout, so a redraw never touches it.
 		 *
@@ -865,6 +890,7 @@
 			fillNext( data );
 			message( data.message || null );
 			emergency( data.emergency || null );
+			diagnostic( data.diagnostic || null );
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
 			// Where the location stands, for the items' play rules (#189).
@@ -904,6 +930,7 @@
 		}
 
 		function answered() {
+			lastAnswer = Date.now();
 			failures = 0;
 			dropped = 0;
 			offline( false );
@@ -1023,7 +1050,7 @@
 			},
 			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
+				return { layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
 			},
 		};
 	}
