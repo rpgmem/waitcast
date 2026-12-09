@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 02:18+0000\n"
+"POT-Creation-Date: 2026-12-09 02:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -239,7 +239,7 @@ msgid "How WaitCast works"
 msgstr ""
 
 #: src/admin/documentation.php:52 src/admin/menu.php:118
-#: templates/admin/overview.php:33
+#: templates/admin/overview.php:34
 msgid "Overview"
 msgstr ""
 
@@ -625,7 +625,7 @@ msgid "You do not have permission to view reports."
 msgstr ""
 
 #. translators: 1: a location's name, 2: how many tickets wait.
-#: src/admin/overview-page.php:258
+#: src/admin/overview-page.php:269
 #, php-format
 msgid "%1$s: %2$d ticket waits and no desk is open."
 msgid_plural "%1$s: %2$d tickets wait and no desk is open."
@@ -633,14 +633,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a location's name, 2: how many devices.
-#: src/admin/overview-page.php:269
+#: src/admin/overview-page.php:280
 #, php-format
 msgid "%1$s: %2$d device needs a look."
 msgid_plural "%1$s: %2$d devices need a look."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/overview-page.php:284
+#: src/admin/overview-page.php:295
 msgid "Panels-only files can be opened from the internet: this web server ignores their folder's deny rule. See the documentation for the rule to add."
 msgstr ""
 
@@ -2887,7 +2887,7 @@ msgstr ""
 msgid "Storage"
 msgstr ""
 
-#: templates/admin/devices.php:145 templates/admin/overview.php:55
+#: templates/admin/devices.php:145 templates/admin/overview.php:59
 msgid "Needs a look"
 msgstr ""
 
@@ -3009,7 +3009,8 @@ msgstr ""
 msgid "Free software under the AGPLv3 or later, made in Brazil: free of charge forever, with no paid edition, locked feature or subscription."
 msgstr ""
 
-#: templates/admin/documentation.php:71 templates/admin/documentation.php:133
+#: templates/admin/documentation.php:71 templates/admin/documentation.php:118
+#: templates/admin/overview/setup.php:34
 msgid "Getting started"
 msgstr ""
 
@@ -3025,31 +3026,23 @@ msgid_plural "%d steps to go. Each is read from the site as it is now."
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/documentation.php:90 templates/issuer.php:136
-msgid "Done"
-msgstr ""
-
-#: templates/admin/documentation.php:90
-msgid "To do"
-msgstr ""
-
-#: templates/admin/documentation.php:93 templates/admin/documentation.php:111
+#: templates/admin/documentation.php:96 templates/admin/partials/steps.php:36
 msgid "Open the screen"
 msgstr ""
 
-#: templates/admin/documentation.php:126
+#: templates/admin/documentation.php:111
 msgid "Quick navigation"
 msgstr ""
 
-#: templates/admin/documentation.php:128
+#: templates/admin/documentation.php:113
 msgid "Search documentation"
 msgstr ""
 
-#: templates/admin/documentation.php:128
+#: templates/admin/documentation.php:113
 msgid "Search documentation…"
 msgstr ""
 
-#: templates/admin/documentation.php:167
+#: templates/admin/documentation.php:152
 msgid "Nothing matches."
 msgstr ""
 
@@ -3270,7 +3263,7 @@ msgstr ""
 msgid "Order"
 msgstr ""
 
-#: templates/admin/location/desks.php:72 templates/admin/overview.php:43
+#: templates/admin/location/desks.php:72 templates/admin/overview.php:47
 msgid "Today"
 msgstr ""
 
@@ -3527,19 +3520,19 @@ msgid_plural "%d on the air"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/overview.php:66
+#: templates/admin/overview.php:70
 msgid "Go to"
 msgstr ""
 
-#: templates/admin/overview/attention.php:27
+#: templates/admin/overview/attention.php:25
 msgid "Nothing right now."
 msgstr ""
 
 #. translators: %d: how many setup steps are still to do.
-#: templates/admin/overview/attention.php:43
+#: templates/admin/overview/setup.php:39
 #, php-format
-msgid "Setup: %d step to go."
-msgid_plural "Setup: %d steps to go."
+msgid "%d step to go. Each is read from the site as it is now, and this card leaves once every step is done."
+msgid_plural "%d steps to go. Each is read from the site as it is now, and this card leaves once every step is done."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -3841,6 +3834,14 @@ msgstr ""
 
 #: templates/admin/partials/notices.php:34
 msgid "Nothing was saved where a field is marked below. Check it and save again."
+msgstr ""
+
+#: templates/admin/partials/steps.php:33 templates/issuer.php:136
+msgid "Done"
+msgstr ""
+
+#: templates/admin/partials/steps.php:33
+msgid "To do"
 msgstr ""
 
 #: templates/admin/reports.php:42
@@ -4902,14 +4903,18 @@ msgid "While the satisfaction survey is on, Mean score shows today's mean at eac
 msgstr ""
 
 #: templates/docs/overview.php:30
-msgid "Needs a look lists a location where tickets wait and no desk is open, the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look), and the setup steps still to do."
+msgid "While a setup step is left, the Overview opens with Getting started: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. The card refreshes with the others and leaves on its own once every step is done."
 msgstr ""
 
 #: templates/docs/overview.php:31
-msgid "Under the table, Now at each location lists every queue with the tickets waiting and how long the oldest has waited, and every desk: open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
+msgid "Needs a look lists a location where tickets wait and no desk is open, and the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look)."
 msgstr ""
 
 #: templates/docs/overview.php:32
+msgid "Under the table, Now at each location lists every queue with the tickets waiting and how long the oldest has waited, and every desk: open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
+msgstr ""
+
+#: templates/docs/overview.php:33
 msgid "Today and Needs a look refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr ""
 

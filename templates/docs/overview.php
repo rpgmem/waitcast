@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	);
 	?>
 </p>
-<p><?php esc_html_e( 'Needs a look lists a location where tickets wait and no desk is open, the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look), and the setup steps still to do.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'While a setup step is left, the Overview opens with Getting started: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. The card refreshes with the others and leaves on its own once every step is done.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Needs a look lists a location where tickets wait and no desk is open, and the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look).', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Under the table, Now at each location lists every queue with the tickets waiting and how long the oldest has waited, and every desk: open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Today and Needs a look refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open.', 'waitcast' ); ?></p>
