@@ -89,7 +89,7 @@ final class Board {
 				'priority' => 0,
 			),
 			'message'    => Messages::current( (int) $device['id'], time() ),
-			'emergency'  => Emergency::current( (int) $device['location_id'], time() ),
+			'emergency'  => Emergency::current( (int) $device['location_id'], time(), (int) $device['id'] ),
 			'weather'    => Weather::forLocation( (int) $device['location_id'], time() ),
 			'diagnostic' => Diagnostics::current( (int) $device['id'], time() ),
 		);

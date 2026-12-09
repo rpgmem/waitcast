@@ -140,6 +140,66 @@ final class EmergencyTest extends WP_UnitTestCase {
 		self::assertSame( array( Emergency::EVERYWHERE ), array_keys( (array) get_option( Emergency::OPTION ) ), 'The expired ones went with the write.' );
 	}
 
+	public function test_a_notice_to_chosen_panels_reaches_those_panels_only(): void {
+		$now          = time();
+		[ $lobby ]    = $this->pair( $this->location, 'Lobby' );
+		[ $far ]      = $this->pair( $this->annex, 'Far' );
+		$sent         = Emergency::sendToPanels( array( $this->panel, $far, $far, 999999 ), 'orange', 'Smoke', '', 10, $now );
+		self::assertIsArray( $sent );
+		self::assertSame( 'Smoke', Emergency::current( $this->location, $now, $this->panel )['title'] ?? '' );
+		self::assertSame( 'Smoke', Emergency::current( $this->annex, $now, $far )['title'] ?? '', 'A panel of another location may be chosen.' );
+		self::assertNull( Emergency::current( $this->location, $now, $lobby ), 'A panel not chosen is not told, though its location is.' );
+		self::assertNull( Emergency::current( $this->location, $now ), 'The location itself holds no notice.' );
+		self::assertSame(
+			array( Emergency::panelScope( $this->panel ), Emergency::panelScope( $far ) ),
+			array_keys( Emergency::live( $now ) ),
+			'One entry per panel, an unknown panel and a repeat left out.'
+		);
+		self::assertSame( array( $sent['id'] ), array_values( array_unique( array_column( Emergency::live( $now ), 'id' ) ) ), 'One notice, one id.' );
+
+		// A newer notice of the location wins on its panels, and the older shows again after it.
+		Emergency::send( $this->location, 'red', 'Leave', '', 1, $now + 5 );
+		self::assertSame( 'Leave', Emergency::current( $this->location, $now + 6, $this->panel )['title'] ?? '' );
+		self::assertSame( 'Smoke', Emergency::current( $this->location, $now + 70, $this->panel )['title'] ?? '' );
+
+		self::assertTrue( Emergency::endNotice( $sent['id'], $now + 70 ) );
+		self::assertNull( Emergency::current( $this->annex, $now + 70, $far ), 'Ending it ends it on every panel.' );
+		self::assertFalse( Emergency::endNotice( $sent['id'], $now + 70 ), 'Nothing left to end.' );
+	}
+
+	public function test_a_notice_to_panels_needs_an_active_panel_and_the_capability(): void {
+		$now = time();
+		self::assertSame( 'waitcast_emergency_panels', $this->code( Emergency::sendToPanels( array(), 'red', 'T', '', 5, $now ) ) );
+		self::assertSame( 'waitcast_emergency_panels', $this->code( Emergency::sendToPanels( array( 999999 ), 'red', 'T', '', 5, $now ) ) );
+		[ $gone ] = $this->pair( $this->location, 'Gone' );
+		self::assertTrue( Pairing::revoke( $gone, get_current_user_id(), $now ) );
+		self::assertSame( 'waitcast_emergency_panels', $this->code( Emergency::sendToPanels( array( $gone ), 'red', 'T', '', 5, $now ) ), 'A revoked panel is refused.' );
+		self::assertSame( 'waitcast_emergency_level', $this->code( Emergency::sendToPanels( array( $this->panel ), 'blue', 'T', '', 5, $now ) ) );
+		self::assertSame( 'waitcast_emergency_title', $this->code( Emergency::sendToPanels( array( $this->panel ), 'red', ' ', '', 5, $now ) ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
+		self::assertSame( 'waitcast_emergency_forbidden', $this->code( Emergency::sendToPanels( array( $this->panel ), 'red', 'T', '', 5, $now ) ) );
+		self::assertSame( array(), Emergency::live( $now ) );
+	}
+
+	public function test_a_panel_scope_is_read_back_and_only_its_shape_counts(): void {
+		self::assertSame( 12, Emergency::panelOf( Emergency::panelScope( 12 ) ) );
+		self::assertNull( Emergency::panelOf( 12 ) );
+		self::assertNull( Emergency::panelOf( 'panel:x' ) );
+		self::assertNull( Emergency::panelOf( 'other:3' ) );
+		$now = time();
+		update_option(
+			Emergency::OPTION,
+			array(
+				'panel:x'                            => array( 'id' => 'a', 'title' => 'Bad', 'body' => '', 'until' => $now + 60 ),
+				Emergency::panelScope( $this->panel ) => array( 'id' => 'b', 'title' => 'Good', 'body' => '', 'until' => $now + 60 ),
+			),
+			false
+		);
+		self::assertSame( array( Emergency::panelScope( $this->panel ) ), array_keys( Emergency::live( $now ) ) );
+		self::assertTrue( Emergency::end( Emergency::panelScope( $this->panel ), $now ) );
+	}
+
 	public function test_what_is_refused(): void {
 		$now = time();
 		self::assertSame( 'waitcast_emergency_title', $this->code( Emergency::send( $this->location, 'red', '  <b></b> ', '', 5, $now ) ) );
@@ -244,6 +304,13 @@ final class EmergencyTest extends WP_UnitTestCase {
 		$etag = (string) $this->poll()->get_headers()['ETag'];
 		Emergency::end( Emergency::EVERYWHERE, time() );
 		self::assertSame( 200, $this->poll( $etag )->get_status(), 'Ending it changes the tag.' );
+
+		$etag = (string) $this->poll()->get_headers()['ETag'];
+		self::assertIsArray( Emergency::sendToPanels( array( $this->panel ), 'yellow', 'Here', '', 5, time() ) );
+		$moved = $this->poll( $etag );
+		self::assertSame( 200, $moved->get_status(), 'A notice to this panel changes its tag.' );
+		self::assertSame( 'Here', $moved->get_data()['emergency']['title'] );
+		self::assertNull( Board::view( $device, (string) wp_date( 'Y-m-d' ) )['emergency'], 'Another panel of the location is not told.' );
 	}
 
 	public function test_the_section_sends_ends_and_says_why(): void {

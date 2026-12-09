@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 01:52+0000\n"
+"POT-Creation-Date: 2026-12-09 01:58+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -318,7 +318,7 @@ msgstr ""
 msgid "The notice left the panels."
 msgstr ""
 
-#: src/admin/emergency-form.php:131 templates/admin/devices.php:115
+#: src/admin/emergency-form.php:135 templates/admin/devices.php:115
 #: templates/admin/emergency.php:100
 msgid "Every location"
 msgstr ""
@@ -1542,66 +1542,70 @@ msgstr ""
 msgid "The diagnostics show for %1$d to %2$d minutes."
 msgstr ""
 
-#: src/panel/emergency.php:69
+#: src/panel/emergency.php:77
 msgid "Observation"
 msgstr ""
 
-#: src/panel/emergency.php:70
+#: src/panel/emergency.php:78
 msgid "Normal, or under observation: the risk is low and monitoring goes on. One soft tone plays once and calls go on."
 msgstr ""
 
-#: src/panel/emergency.php:77
+#: src/panel/emergency.php:85
 msgid "Attention"
 msgstr ""
 
-#: src/panel/emergency.php:78
+#: src/panel/emergency.php:86
 msgid "Moderate risk: follow the official bulletins and watch for changes. Two rising tones play once and calls go on."
 msgstr ""
 
-#: src/panel/emergency.php:85
+#: src/panel/emergency.php:93
 msgid "Alert"
 msgstr ""
 
-#: src/panel/emergency.php:86
+#: src/panel/emergency.php:94
 msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. Quick beeps, then the level and the title spoken, every minute; calls go on."
 msgstr ""
 
-#: src/panel/emergency.php:93
+#: src/panel/emergency.php:101
 msgid "Emergency"
 msgstr ""
 
-#: src/panel/emergency.php:94
+#: src/panel/emergency.php:102
 msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. A high-low tone, then the level and the title spoken, every minute; calls go quiet."
 msgstr ""
 
-#: src/panel/emergency.php:101
+#: src/panel/emergency.php:109
 msgid "Extreme risk"
 msgstr ""
 
-#: src/panel/emergency.php:102
+#: src/panel/emergency.php:110
 msgid "Severe threat: act at once to leave risk areas and preserve life. A rising sweep, then the level and the title spoken, every 30 seconds; calls go quiet."
 msgstr ""
 
-#: src/panel/emergency.php:164
+#: src/panel/emergency.php:241
 msgid "You do not have permission to send an emergency notice."
 msgstr ""
 
-#: src/panel/emergency.php:165
+#: src/panel/emergency.php:242
 msgid "Give the notice a title."
 msgstr ""
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/emergency.php:167
+#: src/panel/emergency.php:244
 #, php-format
 msgid "A notice shows for %1$d to %2$d minutes."
 msgstr ""
 
-#: src/panel/emergency.php:168
+#: src/panel/emergency.php:245
 msgid "Choose a location, or every location."
 msgstr ""
 
-#: src/panel/emergency.php:169
+#: src/panel/emergency.php:246
 msgid "Choose the level of the notice."
+msgstr ""
+
+#: src/panel/emergency.php:247
+msgid "Choose at least one active panel."
 msgstr ""
 
 #: src/panel/messages.php:200

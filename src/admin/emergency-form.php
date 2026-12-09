@@ -128,6 +128,10 @@ final class EmergencyForm {
 		$names = Emergency::locations();
 		$rows  = array();
 		foreach ( Emergency::live( $now ) as $scope => $notice ) {
+			if ( ! is_int( $scope ) ) {
+				// A notice to chosen panels is listed by the Alerts screen (#286).
+				continue;
+			}
 			$where = Emergency::EVERYWHERE === $scope ? __( 'Every location', 'waitcast' ) : ( $names[ $scope ] ?? '' );
 			if ( '' === $where ) {
 				continue;
