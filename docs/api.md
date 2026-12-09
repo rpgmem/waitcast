@@ -51,7 +51,7 @@ These are the contract. A stable route keeps its address, its parameters and the
 
 An item's fields are the ones the Content screen edits: `kind` (`image`, `video`, `music`, `page`, `link`, `post`, `figures`, `countdown`), `attachment_id` or `url`, `duration`, `reload`, the schedule (`starts_on`, `ends_on` as `Y-m-d`; `weekdays`; `time_from`, `time_to` as `H:i`, all in the site's timezone), `panels` (a comma list of the location's panel ids, empty for every panel), the post fields (`post_id`, `post_count`, `post_offset`, `post_days`, `post_categories`, `post_show`), the card and caption fields (`card_image`, `image_fit`, `caption_title`, `caption_text`, `caption_place`), `play_when`, `waiting_min`, `video_sound`, `countdown_at`, `countdown_show`, `frequency` and `frequency_every`. A refused value answers `400` naming its rule; a file that breaks the format rules (an HEVC video, a file over the size limit) is refused the same way.
 
-**Adding a file** is WordPress's own route: `POST /wp/v2/media` with the file (multipart `file`, or the raw body with `Content-Disposition`), which `upload_files` allows. Then add an item with its `attachment_id`, and, for a file only the panels should reach, call `/content/media/{id}/protect`.
+**Adding a file** is WordPress's own route: `POST /wp/v2/media` with the file (multipart `file`, or the raw body with `Content-Disposition`), which `upload_files` allows. Then add an item with its `attachment_id`. For a file only the panels should reach, send the multipart field `waitcast_panels_only=1` beside the file, which stores it in the panels-only folder under a random name from the start; or call `/content/media/{id}/protect` afterwards, which moves it (a raw-body upload can only take this second way).
 
 ### Devices and panels
 
@@ -66,6 +66,23 @@ An item's fields are the ones the Content screen edits: `kind` (`image`, `video`
 
 A panel's configuration keys are `layout`, `orientation`, `accent`, `background`, `next_count`, `repeat`, `highlight`, `names`, `queues` (ids of the location's queues, empty for every one) and the switches `logo`, `clock`, `weather`, `track_title`, `track_artist`, `track_album`, `now_playing`, `dots_media`, `dots_posts` and `dark_closed`. An accent and a background below 3:1 of contrast are refused together.
 
+### Messages and emergency notices
+
+A message is a title and a short text that panels show over everything but a call, for 1–240 minutes; a new one replaces what a panel shows. An emergency notice takes over the whole screen at a level of the Civil Defence scale, with its own tone. Each is sent, listed and ended with its own capability: a message with `waitcast_manage_content`, a notice only with `waitcast_send_emergency` (the Integration - Emergencies role).
+
+| Method | Route | Does |
+| --- | --- | --- |
+| `GET` | `/waitcast/v1/messages` | The messages showing now: `id`, `title`, `body`, `until`, `sent_at`, `source` and the `panels` each reached. |
+| `POST` | `/waitcast/v1/messages` | `panels` (active panel ids), `title` (up to 80 characters), `body` (optional, up to 280), `minutes` (1–240), `source` (optional, `[a-z0-9_]{1,20}`, default `api`) — `201` with the message as listed. Unknown panels are left out; none left is a `400`. |
+| `DELETE` | `/waitcast/v1/messages/{id}` | End a message on every panel it reached (`204`; `404` when none shows with that id). |
+| `GET` | `/waitcast/v1/emergencies` | The notices showing now: `id`, `level`, `title`, `body`, `until`, `sent_at`, and where each shows: `everywhere`, `locations`, `panels`. |
+| `POST` | `/waitcast/v1/emergencies` | `everywhere` (boolean), or `locations` and/or `panels`; `level` (`green`, `yellow`, `orange`, `red`, `purple`), `title`, `body` (optional), `minutes` (1–240) — `201` with the notice as listed. A panel of a chosen location is covered by the location. |
+| `DELETE` | `/waitcast/v1/emergencies/{id}` | End a notice wherever it shows (`204`; `404` when none shows with that id). |
+
+Text is shown plain: markup is removed and runs of blanks become one space.
+
 ## Not in this contract
 
-Tickets and calling, locations' hours, queues, services and desks, and reports stay on the admin screens. Panel messages and emergency notices reach other plugins through PHP hooks (`docs/panel-messages.md`); their REST routes are the next step of #326.
+Tickets and calling, locations' hours, queues, services and desks, and reports stay on the admin screens.
+
+There are no webhooks, by decision (#326): a service that needs to know a device stopped answering reads `GET /devices`, whose `online` and `warnings` are what the Devices screen shows, and WaitCast already tells its managers through push notices when Site PWA is active. Webhooks are reconsidered when a service shows a need polling cannot meet.
