@@ -10,7 +10,7 @@
  * which a panel must not imitate. No file ships and nothing is fetched, so
  * the tones play offline.
  *
- * The panel's voice plays them on a notice, and the Emergency notice form
+ * The panel's voice plays them on a notice, and the Alerts screen's form
  * lets a manager hear each one before sending; both reach them through
  * `WaitCast.alertTones`.
  */

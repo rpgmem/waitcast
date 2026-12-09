@@ -109,8 +109,7 @@ final class Plugin {
 		if ( is_admin() ) {
 			Admin\Menu::register();
 			Admin\SettingsPage::register();
-			Admin\PanelMessagesForm::register();
-			Admin\EmergencyForm::register();
+			Admin\AlertsPage::register();
 			Admin\ReportsPage::register();
 			Admin\MediaModal::register();
 		}

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Access\Roles;
-use WaitCast\Admin\EmergencyForm;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
 use WaitCast\Model\Devices;
@@ -24,7 +23,6 @@ use WP_UnitTestCase;
  * panel is told and the section that sends and ends it.
  *
  * @covers \WaitCast\Panel\Emergency
- * @covers \WaitCast\Admin\EmergencyForm
  * @covers \WaitCast\Panel\Board
  * @covers \WaitCast\Rest\PanelController
  */
@@ -313,98 +311,26 @@ final class EmergencyTest extends WP_UnitTestCase {
 		self::assertNull( Board::view( $device, (string) wp_date( 'Y-m-d' ) )['emergency'], 'Another panel of the location is not told.' );
 	}
 
-	public function test_the_section_sends_ends_and_says_why(): void {
-		$now = time();
-		self::assertSame(
-			array( 'wc_emergency' => 'sent' ),
-			EmergencyForm::process(
-				array(
-					'location' => (string) $this->annex,
-					'level'    => 'yellow',
-					'title'    => 'Fire drill',
-					'body'     => "Line one\nline two",
-					'minutes'  => '15',
-				),
-				$now
-			)
-		);
-		self::assertSame( 'Line one line two', Emergency::current( $this->annex, $now )['body'] ?? '' );
-		self::assertSame( array( 'wc_emergency' => 'sent' ), EmergencyForm::process( array( 'location' => '0', 'level' => 'purple', 'title' => 'All', 'minutes' => '5' ), $now ) );
-		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_level' ), EmergencyForm::process( array( 'location' => '0', 'title' => 'All', 'minutes' => '5' ), $now ), 'The level must be chosen.' );
-		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_location' ), EmergencyForm::process( array( 'location' => '', 'level' => 'red', 'title' => 'T', 'minutes' => '5' ), $now ), 'Where must be chosen.' );
-		self::assertSame( array( 'wc_emergency_error' => 'waitcast_emergency_title' ), EmergencyForm::process( array( 'location' => '0', 'level' => 'red', 'minutes' => '5' ), $now ) );
+	public function test_one_notice_reaches_a_mix_of_places_and_ends_everywhere(): void {
+		$now          = time();
+		[ $annexed ]  = $this->pair( $this->annex, 'Door' );
+		[ $sibling ]  = $this->pair( $this->location, 'Side' );
+		$notice       = Emergency::sendTo( false, array( $this->location, 999 ), array( $this->panel, $annexed, 999 ), 'orange', 'Mixed', '', 5, $now );
+		self::assertIsArray( $notice );
 
-		$rows = EmergencyForm::rows( $now );
-		self::assertSame( array( 'Every location', 'Annex' ), array_column( $rows, 'where' ), 'Every location first.' );
-		self::assertSame( array( Emergency::EVERYWHERE, $this->annex ), array_column( $rows, 'scope' ) );
+		$live = Emergency::live( $now );
+		self::assertSame( array( $this->location, Emergency::panelScope( $annexed ) ), array_keys( $live ), 'A chosen location covers its own panels; an unknown id is left out.' );
+		self::assertSame( 'Mixed', Emergency::current( $this->location, $now, $sibling )['title'] ?? '' );
+		self::assertSame( 'Mixed', Emergency::current( $this->annex, $now, $annexed )['title'] ?? '' );
+		self::assertNull( Emergency::current( $this->annex, $now ), 'The rest of the annex is not told.' );
 
-		Locations::delete( $this->annex );
-		self::assertSame( array( 'Every location' ), array_column( EmergencyForm::rows( $now ), 'where' ), 'A deleted location is not listed.' );
+		self::assertTrue( Emergency::endNotice( $notice['id'], $now ) );
+		self::assertSame( array(), Emergency::live( $now ), 'Ending it takes it off every place at once.' );
 
-		self::assertSame(
-			array(
-				'notice' => 'The notice left the panels.',
-				'error'  => '',
-			),
-			EmergencyForm::feedback( array( 'wc_emergency' => 'ended' ) )
-		);
-		self::assertSame( 'Give the notice a title.', EmergencyForm::feedback( array( 'wc_emergency_error' => 'waitcast_emergency_title' ) )['error'] );
-		self::assertSame(
-			array(
-				'notice' => '',
-				'error'  => '',
-			),
-			EmergencyForm::feedback( array( 'wc_emergency' => '<x>', 'wc_emergency_error' => array() ) ),
-			'An unknown key prints nothing.'
-		);
-	}
+		self::assertIsArray( Emergency::sendTo( true, array( $this->location ), array( $annexed ), 'green', 'All', '', 5, $now ) );
+		self::assertSame( array( Emergency::EVERYWHERE ), array_keys( Emergency::live( $now ) ), 'Every location covers the rest.' );
 
-	public function test_the_section_prints_escaped(): void {
-		self::assertIsArray( Emergency::send( $this->location, 'red', 'Say "hi" & <go>', '', 5, time() ) );
-		$_GET = array( 'wc_emergency_error' => 'waitcast_emergency_title' );
-		ob_start();
-		EmergencyForm::render();
-		$html = (string) ob_get_clean();
-		$_GET = array();
-
-		self::assertStringContainsString( 'name="action" value="' . EmergencyForm::SEND_ACTION . '"', $html );
-		self::assertStringContainsString( 'name="action" value="' . EmergencyForm::END_ACTION . '"', $html );
-		self::assertStringContainsString( 'name="scope" value="' . $this->location . '"', $html );
-		self::assertStringContainsString( '<option value="0">Every location</option>', $html );
-		self::assertSame( 5, substr_count( $html, 'name="level"' ), 'Every level is offered.' );
-		self::assertStringContainsString( 'is-level-purple">Extreme risk</span>', $html );
-		self::assertStringContainsString( 'is-level-red">Emergency</span>', $html, 'Showing now names the level.' );
-		self::assertStringContainsString( '>Annex</option>', $html );
-		self::assertStringContainsString( 'Give the notice a title.', $html );
-		self::assertStringContainsString( 'Say &quot;hi&quot; &amp;', $html );
-		self::assertStringNotContainsString( '<go>', $html );
-		self::assertSame( 1, substr_count( $html, 'End now' ) );
-		self::assertSame( 5, substr_count( $html, 'data-wc-listen="' ), 'Each level can be heard (#253).' );
-		self::assertStringContainsString( 'data-wc-listen="purple" aria-label="Listen to the Extreme risk tone"', $html );
-	}
-
-	public function test_the_section_loads_the_alert_tones(): void {
-		EmergencyForm::enqueue();
-		self::assertTrue( wp_script_is( 'waitcast-alert-tones' ) );
-	}
-
-	public function test_the_actions_and_the_section_check_the_capability_first(): void {
-		$content = self::factory()->user->create( array( 'role' => 'subscriber' ) );
-		get_userdata( $content )->add_cap( Roles::MANAGE_CONTENT );
-		wp_set_current_user( $content );
-		foreach ( array( 'send', 'end', 'render' ) as $method ) {
-			try {
-				call_user_func( array( EmergencyForm::class, $method ) );
-				self::fail( $method . ' ran without the capability.' );
-			} catch ( \WPDieException $e ) {
-				self::assertStringContainsString( 'permission', $e->getMessage() );
-			}
-		}
-	}
-
-	public function test_the_hooks_are_registered(): void {
-		EmergencyForm::register();
-		self::assertSame( 10, has_action( 'admin_post_' . EmergencyForm::SEND_ACTION, array( EmergencyForm::class, 'send' ) ) );
-		self::assertSame( 10, has_action( 'admin_post_' . EmergencyForm::END_ACTION, array( EmergencyForm::class, 'end' ) ) );
+		self::assertSame( 'waitcast_emergency_where', $this->code( Emergency::sendTo( false, array( 999 ), array( 999 ), 'red', 'T', '', 5, $now ) ) );
+		self::assertSame( 'waitcast_emergency_level', $this->code( Emergency::sendTo( true, array(), array(), 'blue', 'T', '', 5, $now ) ), 'The notice is checked before the places.' );
 	}
 }

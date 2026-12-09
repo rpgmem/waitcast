@@ -83,15 +83,10 @@ final class Documentation {
 				'icon'   => 'list',
 				'screen' => Menu::CONTENT,
 			),
-			'messages'     => array(
-				'title'  => __( 'Message on panels', 'waitcast' ),
+			'alerts'       => array(
+				'title'  => __( 'Alerts', 'waitcast' ),
 				'icon'   => 'megaphone',
-				'screen' => Menu::MESSAGES,
-			),
-			'emergency'    => array(
-				'title'  => __( 'Emergency notice', 'waitcast' ),
-				'icon'   => 'warning',
-				'screen' => Menu::EMERGENCY,
+				'screen' => Menu::ALERTS,
 			),
 			'settings'     => array(
 				'title'  => __( 'Settings', 'waitcast' ),

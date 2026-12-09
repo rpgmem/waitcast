@@ -4,7 +4,8 @@
  *
  * Printed by Admin\Menu::render(), which hands it `$section` (the open
  * section), `$page` (the class that prints it) and `$groups` (the sections
- * the user may open, by group, in menu order).
+ * the user may open, by group, in menu order) and `$badges` (section =>
+ * a count to show beside it, #286).
  *
  * @package WaitCast
  */
@@ -23,7 +24,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var string $section
  * @var class-string $page
- * @var array<string, array<string, array{group: string, label: string, icon: string, cap: string, page: class-string}>> $groups
+ * @var array<string, array<string, array{group: string, label: string, icon: string, cap: string|list<string>, page: class-string}>> $groups
+ * @var array<string, int> $badges
  */
 $waitcast_titles = Menu::groups();
 ?>
@@ -45,6 +47,13 @@ $waitcast_titles = Menu::groups();
 					<a href="<?php echo esc_url( Menu::url( $waitcast_key ) ); ?>" class="<?php echo $section === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $section === $waitcast_key ? 'aria-current="page"' : ''; ?>>
 						<?php echo Icons::svg( $waitcast_entry['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php echo esc_html( $waitcast_entry['label'] ); ?></span>
+						<?php if ( ( $badges[ $waitcast_key ] ?? 0 ) > 0 ) : ?>
+							<?php
+							/* translators: %d: how many alerts show on panels now. */
+							$waitcast_live = sprintf( _n( '%d on the air', '%d on the air', $badges[ $waitcast_key ], 'waitcast' ), $badges[ $waitcast_key ] );
+							?>
+							<span class="wc-admin-menu-badge" title="<?php echo esc_attr( $waitcast_live ); ?>"><span aria-hidden="true"><?php echo esc_html( (string) $badges[ $waitcast_key ] ); ?></span><span class="screen-reader-text"><?php echo esc_html( $waitcast_live ); ?></span></span>
+						<?php endif; ?>
 					</a>
 				<?php endforeach; ?>
 			<?php endforeach; ?>

@@ -20,6 +20,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A site error is no longer a connection warning** (#281). A panel lights its connection glyph only for a poll with no answer; a 5xx or maintenance answer is counted apart, and Devices warns of it as an error of the site, not of the device. Both still lead to the offline screen.
 - **A panel video may last up to four minutes** (#285). The length limit rises from 60 to 240 seconds; the 50 MB size limit stays, so it remains what usually bounds a video.
 - **The panels' volumes are set on one Sound card** (#283). Settings → Panels: emergency tones always at 100%, the call (chime and voice) at 50–90%, and the content (music and videos with sound) at 30–70%, never above the call minus 20 points, with a test call. Videos with sound no longer play at full volume.
+- **Messages and emergency notices are one Alerts section** (#286). What is on the air comes first, with End now and a count in the menu; one form picks the kind, where (every location, a location or single panels), the level, a preset duration, shows a preview and asks before an emergency goes. The old addresses open it.
+
 
 ## [1.3.1] (2026-12-08) — `dabfba6`
 

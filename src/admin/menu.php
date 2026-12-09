@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 namespace WaitCast\Admin;
 
-use WaitCast\Access\Roles;
 use WaitCast\Plugin;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -51,9 +50,7 @@ final class Menu {
 
 	public const CONTENT = 'content';
 
-	public const MESSAGES = 'messages';
-
-	public const EMERGENCY = 'emergency';
+	public const ALERTS = 'alerts';
 
 	public const GENERAL = 'general';
 
@@ -64,6 +61,15 @@ final class Menu {
 	public const KEY = 'key';
 
 	public const DOCS = 'docs';
+
+	/**
+	 * Sections that became another, old key => new key, so an address
+	 * saved before the move still opens the screen (#286).
+	 */
+	public const ALIASES = array(
+		'messages'  => self::ALERTS,
+		'emergency' => self::ALERTS,
+	);
 
 	/**
 	 * Hook the menu entry on `admin_menu` and the assets on
@@ -100,9 +106,10 @@ final class Menu {
 
 	/**
 	 * The sections in menu order: group, label, icon, the capability that
-	 * opens it, and the class that prints it.
+	 * opens it (or a list of which any one does), and the class that prints
+	 * it.
 	 *
-	 * @return array<string, array{group: string, label: string, icon: string, cap: string, page: class-string}>
+	 * @return array<string, array{group: string, label: string, icon: string, cap: string|list<string>, page: class-string}>
 	 */
 	public static function sections(): array {
 		return array(
@@ -155,19 +162,12 @@ final class Menu {
 				'cap'   => ContentPage::CAPABILITY,
 				'page'  => ContentPage::class,
 			),
-			self::MESSAGES  => array(
+			self::ALERTS    => array(
 				'group' => 'screens',
-				'label' => __( 'Message on panels', 'waitcast' ),
+				'label' => __( 'Alerts', 'waitcast' ),
 				'icon'  => 'megaphone',
-				'cap'   => Roles::MANAGE_CONTENT,
-				'page'  => PanelMessagesForm::class,
-			),
-			self::EMERGENCY => array(
-				'group' => 'screens',
-				'label' => __( 'Emergency notice', 'waitcast' ),
-				'icon'  => 'warning',
-				'cap'   => Roles::SEND_EMERGENCY,
-				'page'  => EmergencyForm::class,
+				'cap'   => AlertsPage::CAPABILITIES,
+				'page'  => AlertsPage::class,
 			),
 			self::GENERAL   => array(
 				'group' => 'settings',
@@ -215,7 +215,7 @@ final class Menu {
 	public static function allowed(): array {
 		$out = array();
 		foreach ( self::sections() as $key => $section ) {
-			if ( current_user_can( $section['cap'] ) ) {
+			if ( null !== self::held( $section['cap'] ) ) {
 				$out[] = $key;
 			}
 		}
@@ -229,7 +229,22 @@ final class Menu {
 	 */
 	public static function can( string $section ): bool {
 		$sections = self::sections();
-		return isset( $sections[ $section ] ) && current_user_can( $sections[ $section ]['cap'] );
+		return isset( $sections[ $section ] ) && null !== self::held( $sections[ $section ]['cap'] );
+	}
+
+	/**
+	 * The first of a section's capabilities the current user holds, null
+	 * for none.
+	 *
+	 * @param string|list<string> $caps One capability, or a list of which any one opens it.
+	 */
+	public static function held( string|array $caps ): ?string {
+		foreach ( (array) $caps as $cap ) {
+			if ( current_user_can( $cap ) ) {
+				return $cap;
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -238,6 +253,7 @@ final class Menu {
 	 */
 	public static function current(): string {
 		$requested = sanitize_key( wp_unslash( (string) ( $_GET['section'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which section to show; nothing is written.
+		$requested = self::ALIASES[ $requested ] ?? $requested;
 		if ( self::can( $requested ) ) {
 			return $requested;
 		}
@@ -270,7 +286,7 @@ final class Menu {
 		if ( array() === $allowed ) {
 			return;
 		}
-		$hook = add_menu_page( __( 'WaitCast', 'waitcast' ), __( 'WaitCast', 'waitcast' ), self::sections()[ $allowed[0] ]['cap'], self::SLUG, array( self::class, 'render' ), 'none', 58 );
+		$hook = add_menu_page( __( 'WaitCast', 'waitcast' ), __( 'WaitCast', 'waitcast' ), (string) self::held( self::sections()[ $allowed[0] ]['cap'] ), self::SLUG, array( self::class, 'render' ), 'none', 58 );
 		if ( is_string( $hook ) && '' !== $hook ) {
 			add_action( 'load-' . $hook, array( self::class, 'load' ) );
 		}
@@ -318,6 +334,7 @@ final class Menu {
 		foreach ( self::allowed() as $key ) {
 			$groups[ self::sections()[ $key ]['group'] ][ $key ] = self::sections()[ $key ];
 		}
+		$badges = self::can( self::ALERTS ) ? array( self::ALERTS => AlertsPage::count( time() ) ) : array();
 		require Plugin::dir() . 'templates/admin/menu.php';
 	}
 

@@ -29,6 +29,7 @@ final class UninstallTest extends TestCase {
 		'self::REWRITE_OPTION'  => \WaitCast\Devices\Page::REWRITE_OPTION,
 		'self::ROLES_OPTION'    => \WaitCast\Access\Roles::ROLES_OPTION,
 		'self::CHECK_OPTION'    => \WaitCast\Content\PrivateMedia::CHECK_OPTION,
+		'self::RECENT_OPTION'   => \WaitCast\Admin\AlertsPage::RECENT_OPTION,
 	);
 
 	public function test_every_known_option_is_deleted(): void {

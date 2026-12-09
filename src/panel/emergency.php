@@ -135,10 +135,7 @@ final class Emergency {
 		if ( self::EVERYWHERE !== $location && ! isset( self::locations()[ $location ] ) ) {
 			return self::error( 'waitcast_emergency_location', 400 );
 		}
-		$all              = self::live( $now );
-		$all[ $location ] = $notice;
-		update_option( self::OPTION, $all, false );
-		return $notice;
+		return self::store( array( $location ), $notice, $now );
 	}
 
 	/**
@@ -163,9 +160,59 @@ final class Emergency {
 		if ( array() === $panels ) {
 			return self::error( 'waitcast_emergency_panels', 400 );
 		}
+		return self::store( array_map( array( self::class, 'panelScope' ), $panels ), $notice, $now );
+	}
+
+	/**
+	 * Send one notice to any mix of places (#286): every location, chosen
+	 * locations and chosen panels, all sharing its id, so {@see endNotice()}
+	 * ends it everywhere. Every location covers the rest, and a location
+	 * covers its own panels, so neither is stored twice.
+	 *
+	 * @param bool            $everywhere Whether it goes to every location.
+	 * @param array<int, int> $locations  Location ids; each must be active.
+	 * @param array<int, int> $panels     Panel ids; each must be an active panel.
+	 * @param string          $level      One of {@see levels()}.
+	 * @param string          $title      The title, plain text.
+	 * @param string          $body       The text, plain; may be empty.
+	 * @param int             $minutes    How long it shows.
+	 * @param int             $now        Unix UTC timestamp.
+	 * @return Notice|WP_Error What was stored under each scope.
+	 */
+	public static function sendTo( bool $everywhere, array $locations, array $panels, string $level, string $title, string $body, int $minutes, int $now ): array|WP_Error {
+		$notice = self::notice( $level, $title, $body, $minutes, $now );
+		if ( is_wp_error( $notice ) ) {
+			return $notice;
+		}
+		$scopes = array();
+		if ( $everywhere ) {
+			$scopes[] = self::EVERYWHERE;
+		} else {
+			$scopes = array_values( array_unique( array_intersect( $locations, array_keys( self::locations() ) ) ) );
+			foreach ( Messages::panels() as $panel ) {
+				if ( in_array( $panel['id'], $panels, true ) && ! in_array( $panel['location_id'], $scopes, true ) ) {
+					$scopes[] = self::panelScope( $panel['id'] );
+				}
+			}
+		}
+		if ( array() === $scopes ) {
+			return self::error( 'waitcast_emergency_where', 400 );
+		}
+		return self::store( $scopes, $notice, $now );
+	}
+
+	/**
+	 * Store a notice under each scope, replacing what each had.
+	 *
+	 * @param list<int|string>                                                                                      $scopes The scopes.
+	 * @param array{id: string, level: string, title: string, body: string, until: int, sent_at: int, sent_by: int} $notice The notice.
+	 * @param int                                                                                                   $now    Unix UTC timestamp.
+	 * @return Notice
+	 */
+	private static function store( array $scopes, array $notice, int $now ): array {
 		$all = self::live( $now );
-		foreach ( $panels as $panel ) {
-			$all[ self::panelScope( $panel ) ] = $notice;
+		foreach ( $scopes as $scope ) {
+			$all[ $scope ] = $notice;
 		}
 		update_option( self::OPTION, $all, false );
 		return $notice;
@@ -245,6 +292,7 @@ final class Emergency {
 			'waitcast_emergency_location'  => __( 'Choose a location, or every location.', 'waitcast' ),
 			'waitcast_emergency_level'     => __( 'Choose the level of the notice.', 'waitcast' ),
 			'waitcast_emergency_panels'    => __( 'Choose at least one active panel.', 'waitcast' ),
+			'waitcast_emergency_where'     => __( 'Choose where the notice shows: every location, a location or a panel.', 'waitcast' ),
 		);
 	}
 

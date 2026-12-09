@@ -1504,9 +1504,9 @@
 }
 
 /*
- * The Emergency notice section (#215): each level wears its colours on the
- * Civil Defence scale (#217), the same pairs the panel shows, solid in both
- * themes.
+ * The Alerts section (#215, #286): each emergency level wears its colours on
+ * the Civil Defence scale (#217), the same pairs the panel shows, solid in
+ * both themes; a message wears the accent.
  */
 
 .wc-emergency-level {
@@ -1579,64 +1579,229 @@
 	}
 }
 
-.wc-emergency-list {
+.wc-emergency-level.is-message {
+	background: var(--wc-admin-accent);
+	color: var(--wc-admin-accent-ink);
+}
+
+.wc-alerts-intro {
+	margin: 8px 0 0;
+}
+
+.wc-alerts-list {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.wc-emergency-list li {
+.wc-alerts-list li {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px 12px;
-	padding: 6px 0;
+	padding: 8px 0;
+	border-top: 1px solid var(--wc-admin-line);
 }
 
-.wc-emergency-list form {
+.wc-alerts-list li:first-child {
+	border-top: 0;
+}
+
+.wc-alerts-what {
+	display: flex;
+	flex: 1 1 16em;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.wc-alerts-what span {
+	color: var(--wc-admin-muted);
+}
+
+.wc-alerts-list form {
 	margin: 0;
 }
 
-/* The Message on panels card of the content screen (#88). */
-
-.wc-panel-messages {
-	margin-top: 20px;
-}
-
-.wc-panel-message-form fieldset {
+.wc-alerts-form fieldset {
 	margin: 0;
 	padding: 0;
 	border: 0;
 }
 
-.wc-panel-message-form legend {
-	margin-bottom: 4px;
+.wc-alerts-form legend {
+	margin-bottom: 6px;
 	padding: 0;
 	font-weight: 600;
 }
 
-.wc-panel-message-list {
+.wc-alerts-form input[type="text"],
+.wc-alerts-form textarea {
+	width: 100%;
+	max-width: 40em;
+}
+
+.wc-alerts-kinds {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+	gap: 10px;
+	max-width: 40em;
+}
+
+.wc-alerts-kind {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 10px 12px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.wc-alerts-kind input {
+	position: absolute;
+	top: 12px;
+	right: 12px;
+	margin: 0;
+}
+
+.wc-alerts-kind:has(input:checked) {
+	border-color: var(--wc-admin-accent);
+	box-shadow: inset 0 0 0 1px var(--wc-admin-accent);
+	background: var(--wc-admin-accent-soft);
+}
+
+.wc-alerts-kind-name {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+}
+
+.wc-alerts-kind-text {
+	color: var(--wc-admin-muted);
+	font-size: 12px;
+}
+
+.wc-alerts-tree,
+.wc-alerts-tree ul {
 	margin: 0;
 	padding: 0;
 	list-style: none;
 }
 
-.wc-panel-message-list li {
+.wc-alerts-tree ul {
+	padding-left: 24px;
+}
+
+.wc-alerts-tree li {
+	padding: 2px 0;
+}
+
+.wc-alerts-custom {
+	margin: 8px 0 0;
+}
+
+.wc-alerts-custom label {
+	margin-right: 8px;
+}
+
+.wc-alerts-custom input {
+	width: 6em;
+}
+
+.wc-alerts-preview-head {
+	margin: 0 0 6px;
+	font-weight: 600;
+}
+
+.wc-alerts-screen {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px 12px;
-	padding: 6px 0;
+	flex-direction: column;
+	gap: 6px;
+	max-width: 32em;
+	min-height: 6em;
+	padding: 16px;
+	border-radius: 8px;
+	background: #a50e0e;
+	color: #fff;
+	text-align: center;
 }
 
-.wc-panel-message-now {
-	color: var(--wc-admin-muted);
+.wc-alerts-screen strong {
+	font-size: 1.3em;
 }
 
-.wc-panel-message-form input[type="text"],
-.wc-panel-message-form textarea {
-	width: 100%;
+.wc-alerts-screen-level {
+	font-size: 0.85em;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.wc-alerts-screen-level:empty {
+	display: none;
+}
+
+.wc-alerts-screen.is-message {
+	border: 1px solid var(--wc-admin-line);
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-ink);
+}
+
+.wc-alerts-screen.is-level-green {
+	background: #1e6b30;
+	color: #fff;
+}
+
+.wc-alerts-screen.is-level-yellow {
+	background: #ffd400;
+	color: #000;
+}
+
+.wc-alerts-screen.is-level-orange {
+	background: #f07c00;
+	color: #000;
+}
+
+.wc-alerts-screen.is-level-purple {
+	background: #5b1f8f;
+	color: #fff;
+}
+
+.wc-alerts-confirm {
 	max-width: 40em;
+	margin-top: 16px;
+	padding: 12px 16px;
+	border: 1px solid var(--wc-admin-danger-border);
+	border-radius: 8px;
+	background: var(--wc-admin-danger-bg);
+}
+
+.wc-alerts-confirm dl {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 4px 12px;
+	margin: 8px 0;
+}
+
+.wc-alerts-confirm dt {
+	font-weight: 600;
+}
+
+.wc-alerts-confirm dd {
+	margin: 0;
+}
+
+.wc-admin-menu-badge {
+	margin-left: auto;
+	padding: 0 7px;
+	border-radius: 9px;
+	background: #b32d2e;
+	color: #fff;
+	font-size: 11px;
+	font-weight: 700;
+	line-height: 18px;
 }
 
 

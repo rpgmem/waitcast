@@ -75,7 +75,7 @@ final class MenuTest extends WP_UnitTestCase {
 
 		$this->user( Roles::MANAGER );
 		$allowed = Menu::allowed();
-		foreach ( array( Menu::LOCATIONS, Menu::DEVICES, Menu::CONTENT, Menu::MESSAGES, Menu::DOCS ) as $section ) {
+		foreach ( array( Menu::LOCATIONS, Menu::DEVICES, Menu::CONTENT, Menu::ALERTS, Menu::DOCS ) as $section ) {
 			self::assertContains( $section, $allowed, $section );
 		}
 		foreach ( array( Menu::ISSUING, Menu::PANELS, Menu::KEY ) as $section ) {
