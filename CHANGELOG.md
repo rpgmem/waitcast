@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The encryption key sits in Settings → General, under Privacy** (#289). The card, its status and the key made in the browser are unchanged and still show only to an administrator; the Encryption key section leaves the menu, and its old address opens General at the card.
 - **The content volume rides the audio route** (#301). A cached file played through Web Audio carries the content volume and the crossfade on its GainNode, so a device that ignores an element's volume (iOS) keeps music under the calls and crossfades; without the route, nothing changes.
 - **Posts items in separate time windows may play the same post** (#303). Two items on one panel skip each other's posts only when their windows overlap, so a morning and an afternoon item both show the newest posts; an item without a window still overlaps every other.
+- **Every colour the stylesheets paint is a token, and its contrast is measured** (#312). The admin, the panel and the media modal read their colours from `--wc-*` properties, including the emergency levels; a unit test refuses a literal, an undeclared token and a text pair below 4.5:1 in each theme.
 
 ### Fixed
 
