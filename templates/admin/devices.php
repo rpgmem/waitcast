@@ -217,6 +217,15 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 														</button>
 													<?php endif; ?>
 												</form>
+												<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
+													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+													<input type="hidden" name="waitcast_action" value="sound_test">
+													<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_device['id'] ); ?>">
+													<button type="submit" class="wc-btn wc-btn-neutral">
+														<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+														<span><?php esc_html_e( 'Test sound', 'waitcast' ); ?></span>
+													</button>
+												</form>
 											<?php endif; ?>
 											<?php if ( ! $waitcast_device['revoked'] && Devices::KIND_ISSUER === $waitcast_device['kind'] && count( Mode::offered( $waitcast_device['mode'] ) ) > 1 ) : ?>
 												<form class="wc-device-mode" method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">

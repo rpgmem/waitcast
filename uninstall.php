@@ -38,6 +38,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// The alerts sent last, offered again on the Alerts screen (#286).
 	delete_option( 'waitcast_alert_recent' );
 	delete_option( 'waitcast_panel_diagnostics' );
+	delete_option( 'waitcast_panel_sound_tests' );
 	delete_option( 'waitcast_holidays' );
 	// What a panel shows of a page that refuses its frame, and the pictures
 	// copied for it under uploads (#52).

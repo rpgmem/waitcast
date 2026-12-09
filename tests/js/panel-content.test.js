@@ -1625,6 +1625,11 @@ describe( 'wiring', () => {
 		expect( audio.paused ).toBe( true );
 		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: false } ) );
 		expect( audio.paused ).toBe( false );
+		// A test call from Devices holds it the same way (#321).
+		document.dispatchEvent( new CustomEvent( 'waitcast:sound-test', { detail: { id: 't1' } } ) );
+		expect( audio.paused ).toBe( true );
+		document.dispatchEvent( new CustomEvent( 'waitcast:speaking', { detail: false } ) );
+		expect( audio.paused ).toBe( false );
 
 		document.dispatchEvent( new CustomEvent( 'waitcast:offline', { detail: true } ) );
 		expect( media.hidden ).toBe( true );

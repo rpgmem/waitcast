@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -964,6 +964,28 @@ describe( 'the panel', () => {
 		expect( heard.mock.calls[ 1 ][ 0 ].detail ).toBeNull();
 		expect( panel.state().diagnostic ).toBe( '' );
 		document.removeEventListener( 'waitcast:diagnostic', heard );
+	} );
+
+	it( 'says a test call once per id, even after a reload (#321)', async () => {
+		const heard = vi.fn();
+		document.addEventListener( 'waitcast:sound-test', heard );
+		device.answers.push( ok( board( { sound_test: { id: 't1' } } ) ) );
+		await panel.start();
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		expect( heard.mock.calls[ 0 ][ 0 ].detail ).toEqual( { id: 't1' } );
+		expect( window.localStorage.getItem( SOUND_TEST_KEY ) ).toBe( 't1' );
+
+		panel.draw( board( { sound_test: { id: 't1' } } ) );
+		panel.draw( board( { sound_test: null } ) );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		expect( keepable( board( { sound_test: { id: 't1' } } ) ) ).not.toHaveProperty( 'sound_test' );
+
+		const reloaded = createPanel( { window, config: CONFIG, device } );
+		reloaded.draw( board( { sound_test: { id: 't1' } } ) );
+		expect( heard ).toHaveBeenCalledTimes( 1 );
+		reloaded.draw( board( { sound_test: { id: 't2' } } ) );
+		expect( heard ).toHaveBeenCalledTimes( 2 );
+		document.removeEventListener( 'waitcast:sound-test', heard );
 	} );
 
 	it( 'keeps the offline class across a redraw', async () => {

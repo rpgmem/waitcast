@@ -29,6 +29,9 @@
  * level says `speak`, and keeping calls quiet until it leaves (`quiet`): it
  * cuts what was left of a call, the console still calls, and the panel
  * neither chimes nor speaks a call. Without the tones the chime stands in.
+ *
+ * A test call sent from Devices (`waitcast:sound-test`, #321) plays as a
+ * call with `config.test` as its ticket, once, at the configured levels.
  */
 ( function ( root ) {
 	'use strict';
@@ -100,7 +103,7 @@
 	 *
 	 * @param {Object} env          The environment.
 	 * @param {Window} env.window   The window.
-	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`, `volume`.
+	 * @param {Object} [env.config] `waitcastVoice`: `phrases`, `chime`, `volume`, `test`.
 	 * @param {Object} [env.tones]  The alert tones; `WaitCast.alertTones` when absent.
 	 * @param {Object} [env.loudness] The measurement; `WaitCast.loudness` when absent (#318).
 	 * @param {Function} [env.fetch]  The fetch for a chime file; the window's when absent.
@@ -593,6 +596,16 @@
 			return notice.fresh ? ring() : Promise.resolve();
 		}
 
+		/**
+		 * Play the test call sent from Devices (#321): the chime and the
+		 * phrase once, as a call, so a blocked one shows the sound button.
+		 *
+		 * @return {Promise} Settles when it is done.
+		 */
+		function test() {
+			return announce( { code: config.test || 'A012', counter: '1', service: '', repeat: 0 } );
+		}
+
 		function setOffline( shown ) {
 			offline = !! shown;
 			if ( offline ) {
@@ -620,6 +633,9 @@
 			doc.addEventListener( 'waitcast:emergency', function ( event ) {
 				emergency( event.detail );
 			} );
+			doc.addEventListener( 'waitcast:sound-test', function () {
+				test();
+			} );
 			var el = button();
 			if ( el ) {
 				el.addEventListener( 'click', unlock );
@@ -631,6 +647,7 @@
 			announce: announce,
 			notice: notice,
 			emergency: emergency,
+			test: test,
 			unlock: unlock,
 			offline: setOffline,
 			state: function () {

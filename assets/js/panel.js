@@ -77,6 +77,8 @@
 	var ORBIT_EVERY = 30 * 1000;
 	var ORBIT_MIN = 15 * 1000;
 	var ORBIT_KEY = 'waitcast-orbit';
+	// The last test call played (#321).
+	var SOUND_TEST_KEY = 'waitcast-sound-test';
 	var ORBIT_REACH = 20;
 	var ORBIT_PERIOD_X = 80;
 	var ORBIT_PERIOD_Y = 76;
@@ -107,6 +109,7 @@
 		delete kept.message;
 		delete kept.emergency;
 		delete kept.diagnostic;
+		delete kept.sound_test;
 		return kept;
 	}
 
@@ -301,6 +304,7 @@
 		var orbitAt = null;
 		var messageId = '';
 		var diagnosticId = '';
+		var soundTestId = storedSoundTest();
 		var lastAnswer = 0;
 		var emergencyId = '';
 		var drawn = false;
@@ -852,6 +856,40 @@
 		}
 
 		/**
+		 * The last test call this panel played, kept so a reload within the
+		 * command's life does not play it again (#321).
+		 *
+		 * @return {string} Its id, or ''.
+		 */
+		function storedSoundTest() {
+			try {
+				return String( win.localStorage.getItem( SOUND_TEST_KEY ) || '' );
+			} catch ( error ) {
+				return '';
+			}
+		}
+
+		/**
+		 * Say a test call sent from Devices (#321), once per id: the voice
+		 * plays it as a call, and the content holds while it does.
+		 *
+		 * @param {?Object} current `{ id }`, or null.
+		 */
+		function soundTest( current ) {
+			var id = current && current.id ? String( current.id ) : '';
+			if ( ! id || id === soundTestId ) {
+				return;
+			}
+			soundTestId = id;
+			try {
+				win.localStorage.setItem( SOUND_TEST_KEY, id );
+			} catch ( error ) {
+				// Without storage a reload may play it once more; harmless.
+			}
+			doc.dispatchEvent( new win.CustomEvent( 'waitcast:sound-test', { detail: { id: id } } ) );
+		}
+
+		/**
 		 * Show the board's emergency notice, or take it off. The element
 		 * lives outside the layout, so a redraw never touches it.
 		 *
@@ -925,6 +963,7 @@
 			message( data.message || null );
 			emergency( data.emergency || null );
 			diagnostic( data.diagnostic || null );
+			soundTest( data.sound_test || null );
 			// Today's figures, which a figures item draws (#186).
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:figures', { detail: data.figures || null } ) );
 			announce( data.current, options.repeat );
@@ -1262,6 +1301,7 @@
 		ORBIT_EVERY: ORBIT_EVERY,
 		ORBIT_MIN: ORBIT_MIN,
 		ORBIT_KEY: ORBIT_KEY,
+		SOUND_TEST_KEY: SOUND_TEST_KEY,
 		ORBIT_REACH: ORBIT_REACH,
 		DARK_MOVE: DARK_MOVE,
 		orbit: orbit,

@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An issuer can take bookings for a future day** (#305). A booking source may add four calls (terms, days, slots, book); Devices sets each issuer to tickets, bookings or both, and new issuer routes list calendars, days and times and book one, at most a set number an hour. The CPF or RF goes to the source and is never kept.
 - **The issuer books a future day on screen** (#306). Book walks the calendar, day, time, name, e-mail, a CPF or RF typed on a keypad and shown as dots, and the terms, then shows a receipt QR for 45 s. Devices offers the booking modes only while a source books; nothing new is created.
 - **A panel starts behind a loading screen** (#307). WaitCast's mark, or the site's logo by a setting, covers the layout for at least 2.5 s and until the first board; it says Connecting from 5 s, and at 20 s, or at once without a network, shows today's last board and retries at 10–160 s.
+- **Test sound plays on the panel** (#321). Devices offers Test sound on an active panel's row: the panel plays the chime and the test phrase once at its next request, at the configured levels, so the device is set by ear where it stands.
 
 ### Changed
 

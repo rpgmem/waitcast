@@ -781,6 +781,25 @@ describe( 'wiring', () => {
 		expect( voice.state().urgent ).toBe( false );
 	} );
 
+	it( 'plays a test call from Devices once, as a call, and shows the button when blocked (#321)', async () => {
+		const { voice, site } = setup( { config: { test: 'A012' } } );
+		// Listen once: voices started by earlier tests still hear the document.
+		const listen = vi.spyOn( document, 'addEventListener' );
+		voice.start();
+		const heard = listen.mock.calls.find( ( call ) => 'waitcast:sound-test' === call[ 0 ] );
+		listen.mockRestore();
+		expect( heard ).toBeDefined();
+		heard[ 1 ]( new CustomEvent( 'waitcast:sound-test', { detail: { id: 't1' } } ) );
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH + 5 * REPEAT_GAP );
+		expect( site.speak.mock.calls ).toEqual( [ [ 'Senha A012, 1', { interrupt: true, volume: 1 } ] ] );
+
+		const denied = setup( { site: sitePwa( { ok: false, error: 'denied' } ) } );
+		const done = denied.voice.test();
+		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
+		await done;
+		expect( button().hidden ).toBe( false );
+	} );
+
 	it( 'boots on the page from waitcastVoice, and starts without a button', () => {
 		document.body.innerHTML = '';
 		window.waitcastVoice = { phrases: PHRASES };

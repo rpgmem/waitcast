@@ -2830,10 +2830,13 @@
 			content.offline( event.detail );
 		}
 	} );
-	doc.addEventListener( 'waitcast:call', function () {
-		if ( content ) {
-			content.hold();
-		}
+	// A call and a test call (#321) hold the content until the voice ends.
+	[ 'waitcast:call', 'waitcast:sound-test' ].forEach( function ( name ) {
+		doc.addEventListener( name, function () {
+			if ( content ) {
+				content.hold();
+			}
+		} );
 	} );
 	doc.addEventListener( 'waitcast:speaking', function ( event ) {
 		if ( content && ! event.detail ) {
