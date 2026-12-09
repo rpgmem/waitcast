@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string, wait_target: string}>}> $queues
+ * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string}>}> $queues
  * @var array<string, string> $calendars
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
@@ -46,7 +46,8 @@ $waitcast_orders  = array(
 $waitcast_adding  = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
 $waitcast_new     = static fn( string $action, string $field, string $fallback = '' ): string => $action === $waitcast_adding && is_scalar( $old[ $field ] ?? null ) ? (string) $old[ $field ] : $fallback;
 ?>
-<form id="waitcast-location-queues" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
+<p class="wc-order-status" data-wc-order-status role="status" aria-live="polite"></p>
+<form id="waitcast-location-queues" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>" data-wc-order="queues" data-wc-order-location="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 	<?php wp_nonce_field( LocationsPage::NONCE ); ?>
 	<input type="hidden" name="waitcast_action" value="save_queues">
 	<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
@@ -69,7 +70,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 		$waitcast_base = 'queues[' . $waitcast_qid . ']';
 		$waitcast_key  = 'queue.' . $waitcast_qid . '.';
 		?>
-		<section class="wc-admin-card wc-queue" aria-labelledby="waitcast-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
+		<section class="wc-admin-card wc-queue" data-wc-order-item="<?php echo esc_attr( (string) $waitcast_qid ); ?>" aria-labelledby="waitcast-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
 			<h2 id="waitcast-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
 				<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span>
@@ -96,10 +97,9 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 					<span><?php esc_html_e( 'General calls between priorities', 'waitcast' ); ?></span>
 					<input type="number" min="1" max="20" required name="<?php echo esc_attr( $waitcast_base ); ?>[priority_ratio]" value="<?php echo esc_attr( $waitcast_queue['priority_ratio'] ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'priority_ratio' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
 				</label>
-				<label>
-					<span><?php esc_html_e( 'Order', 'waitcast' ); ?></span>
-					<input type="number" min="0" max="65535" required name="<?php echo esc_attr( $waitcast_base ); ?>[position]" value="<?php echo esc_attr( $waitcast_queue['position'] ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'position' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-				</label>
+				<span class="wc-structure-move" role="group" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>">
+					<?php require dirname( __DIR__ ) . '/partials/move.php'; ?>
+				</span>
 				<button type="submit" class="wc-btn wc-btn-danger" form="waitcast-delete-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
 					<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Delete queue', 'waitcast' ); ?></span>
@@ -127,14 +127,14 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 								<td></td>
 							</tr>
 						</thead>
-						<tbody>
+						<tbody data-wc-order="services" data-wc-order-location="<?php echo esc_attr( (string) $waitcast_id ); ?>" data-wc-order-queue="<?php echo esc_attr( (string) $waitcast_qid ); ?>">
 							<?php foreach ( $waitcast_queue['services'] as $waitcast_service ) : ?>
 								<?php
 								$waitcast_sid  = $waitcast_service['id'];
 								$waitcast_sb   = 'services[' . $waitcast_sid . ']';
 								$waitcast_skey = 'service.' . $waitcast_sid . '.';
 								?>
-								<tr>
+								<tr data-wc-order-item="<?php echo esc_attr( (string) $waitcast_sid ); ?>">
 									<td><input type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[name]" required maxlength="100" value="<?php echo esc_attr( $waitcast_service['name'] ); ?>" aria-label="<?php esc_attr_e( 'Service', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[prefix_general]" required maxlength="3" value="<?php echo esc_attr( $waitcast_service['prefix_general'] ); ?>" aria-label="<?php esc_attr_e( 'General prefix', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[prefix_priority]" required maxlength="3" value="<?php echo esc_attr( $waitcast_service['prefix_priority'] ); ?>" aria-label="<?php esc_attr_e( 'Priority prefix', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'prefix_priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
@@ -156,7 +156,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 										</td>
 									<?php endif; ?>
 									<td><input class="wc-order" type="number" min="0" max="<?php echo esc_attr( (string) Settings::WAIT_TARGET_MAX ); ?>" required name="<?php echo esc_attr( $waitcast_sb ); ?>[wait_target]" value="<?php echo esc_attr( $waitcast_service['wait_target'] ); ?>" aria-label="<?php esc_attr_e( 'Wait target (minutes)', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'wait_target' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
-									<td><input class="wc-order" type="number" min="0" max="65535" required name="<?php echo esc_attr( $waitcast_sb ); ?>[position]" value="<?php echo esc_attr( $waitcast_service['position'] ); ?>" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'position' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+									<td class="wc-structure-move"><?php require dirname( __DIR__ ) . '/partials/move.php'; ?></td>
 									<td><input type="checkbox" name="<?php echo esc_attr( $waitcast_sb ); ?>[active]" value="1" aria-label="<?php esc_attr_e( 'On', 'waitcast' ); ?>" <?php checked( $waitcast_service['active'] ); ?>></td>
 									<td>
 										<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-delete-service-<?php echo esc_attr( (string) $waitcast_sid ); ?>">

@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **An issuer's mode moved to its Configure screen** (#332), beside its other settings, instead of a select on the device's row.
+- **Queues, services and desks move with ↑ and ↓, as Content does** (#340). A move saves at once and leaves what was typed on the tab alone; the Order number fields are gone, so Save no longer changes the order. Services move within their queue.
 
 ### Fixed
 

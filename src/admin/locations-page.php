@@ -19,6 +19,7 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
+use WaitCast\Rest\DevicesController;
 use WP_Error;
 
 /**
@@ -85,8 +86,10 @@ final class LocationsPage {
 	private static array $old = array();
 
 	/**
-	 * The Weather card's place search (#225), on a location's General tab
-	 * only; {@see Menu::enqueue()} calls it on this section.
+	 * A location's scripts, on its tabs only: the Weather card's place search
+	 * (#225) and the ↑ / ↓ of its queues, services and desks (#340), which
+	 * save through the REST route with the REST nonce. {@see Menu::enqueue()}
+	 * calls it on this section.
 	 */
 	public static function enqueue(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which page is open; nothing is written.
@@ -94,6 +97,17 @@ final class LocationsPage {
 			return;
 		}
 		wp_enqueue_script( 'waitcast-admin-weather', Plugin::asset( 'js/admin-weather.js' ), array(), Plugin::assetVersion( 'js/admin-weather.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array(), Plugin::assetVersion( 'js/admin-order.js' ), true );
+		wp_localize_script(
+			'waitcast-admin-order',
+			'waitcastOrder',
+			array(
+				'url'    => rest_url( DevicesController::NAMESPACE . '/locations/' ),
+				'nonce'  => wp_create_nonce( 'wp_rest' ),
+				'saved'  => __( 'Order saved.', 'waitcast' ),
+				'failed' => __( 'The order could not be saved. Reload the page and try again.', 'waitcast' ),
+			)
+		);
 	}
 
 	/**
