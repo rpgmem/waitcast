@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 20:54+0000\n"
+"POT-Creation-Date: 2026-12-09 21:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -246,7 +246,7 @@ msgstr ""
 msgid "Choose one of the locations."
 msgstr ""
 
-#: src/admin/devices-page.php:370 src/admin/location-structure.php:227
+#: src/admin/devices-page.php:370 src/admin/location-structure.php:224
 msgid "Give it a name, up to 50 characters."
 msgstr ""
 
@@ -408,180 +408,188 @@ msgid "The estimated wait"
 msgstr ""
 
 #. translators: %s: a stored link to a booking calendar, such as "ffc:12".
-#: src/admin/location-structure.php:211
+#: src/admin/location-structure.php:208
 #, php-format
 msgid "No longer offered (%s)"
 msgstr ""
 
-#: src/admin/location-structure.php:226
+#: src/admin/location-structure.php:223
 msgid "Give it a name, up to 100 characters."
 msgstr ""
 
-#: src/admin/location-structure.php:228
+#: src/admin/location-structure.php:225
 msgid "Use a whole number from 1 to 20."
 msgstr ""
 
-#: src/admin/location-structure.php:229
+#: src/admin/location-structure.php:226
 msgid "Use a whole number from 0 to 65535."
 msgstr ""
 
-#: src/admin/location-structure.php:230
+#: src/admin/location-structure.php:227
 msgid "Use one to three letters, A to Z."
 msgstr ""
 
-#: src/admin/location-structure.php:231
+#: src/admin/location-structure.php:228
 msgid "Choose one of this location's queues."
 msgstr ""
 
-#: src/admin/location-structure.php:232
+#: src/admin/location-structure.php:229
 msgid "Choose one of this location's services."
 msgstr ""
 
-#: src/admin/location-structure.php:233 src/admin/location-structure.php:290
+#: src/admin/location-structure.php:230 src/admin/location-structure.php:285
 msgid "Choose one of the listed calendars."
 msgstr ""
 
-#: src/admin/location-structure.php:234 src/admin/panel-settings.php:315
+#: src/admin/location-structure.php:231 src/admin/panel-settings.php:315
 msgid "Choose one of the options."
 msgstr ""
 
-#: src/admin/location-structure.php:427
+#: src/admin/location-structure.php:421
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr ""
 
-#: src/admin/locations-page.php:123 src/admin/locations-page.php:157
+#: src/admin/locations-page.php:107
+msgid "Order saved."
+msgstr ""
+
+#: src/admin/locations-page.php:108
+msgid "The order could not be saved. Reload the page and try again."
+msgstr ""
+
+#: src/admin/locations-page.php:137 src/admin/locations-page.php:171
 msgid "You do not have permission to manage locations."
 msgstr ""
 
-#: src/admin/locations-page.php:132 src/admin/locations-page.php:177
+#: src/admin/locations-page.php:146 src/admin/locations-page.php:191
 msgid "This location no longer exists."
 msgstr ""
 
-#: src/admin/locations-page.php:334
+#: src/admin/locations-page.php:348
 msgid "Optional holiday"
 msgstr ""
 
-#: src/admin/locations-page.php:335
+#: src/admin/locations-page.php:349
 msgid "Holiday"
 msgstr ""
 
-#: src/admin/locations-page.php:361 src/admin/locations-page.php:402
+#: src/admin/locations-page.php:375 src/admin/locations-page.php:416
 msgid "Give the location a name, up to 100 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:368
+#: src/admin/locations-page.php:382
 msgid "Main queue"
 msgstr ""
 
-#: src/admin/locations-page.php:396
+#: src/admin/locations-page.php:410
 msgid "Type a latitude between -90 and 90, with a point for the decimals, together with a longitude."
 msgstr ""
 
-#: src/admin/locations-page.php:398
+#: src/admin/locations-page.php:412
 msgid "Type a longitude between -180 and 180, with a point for the decimals, together with a latitude."
 msgstr ""
 
-#: src/admin/locations-page.php:400
+#: src/admin/locations-page.php:414
 msgid "Name the place in up to 150 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:474
+#: src/admin/locations-page.php:488
 msgid "This day is already closed."
 msgstr ""
 
-#: src/admin/locations-page.php:487 src/admin/locations-page.php:528
+#: src/admin/locations-page.php:501 src/admin/locations-page.php:542
 msgid "Use up to 100 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:489 src/admin/locations-page.php:529
+#: src/admin/locations-page.php:503 src/admin/locations-page.php:543
 msgid "Choose a date."
 msgstr ""
 
-#: src/admin/locations-page.php:525 src/admin/locations-page.php:543
+#: src/admin/locations-page.php:539 src/admin/locations-page.php:557
 msgid "The holidays are kept in Free Form Certificate while it is active."
 msgstr ""
 
-#: src/admin/locations-page.php:526
+#: src/admin/locations-page.php:540
 msgid "This day is already a holiday."
 msgstr ""
 
-#: src/admin/locations-page.php:527
+#: src/admin/locations-page.php:541
 msgid "Choose a holiday or an optional holiday."
 msgstr ""
 
-#: src/admin/locations-page.php:559
+#: src/admin/locations-page.php:573
 msgid "The last issue must come after opening and no later than closing."
 msgstr ""
 
-#: src/admin/locations-page.php:560
+#: src/admin/locations-page.php:574
 msgid "Use times such as 08:00."
 msgstr ""
 
-#: src/admin/locations-page.php:570
+#: src/admin/locations-page.php:584
 msgid "Location added, with one queue. Set its hours next."
 msgstr ""
 
-#: src/admin/locations-page.php:571
+#: src/admin/locations-page.php:585
 msgid "Location saved."
 msgstr ""
 
-#: src/admin/locations-page.php:572
+#: src/admin/locations-page.php:586
 msgid "Location deleted. Its figures stay in the reports."
 msgstr ""
 
-#: src/admin/locations-page.php:573
+#: src/admin/locations-page.php:587
 msgid "Opening hours saved."
 msgstr ""
 
-#: src/admin/locations-page.php:574
+#: src/admin/locations-page.php:588
 msgid "Closed day added."
 msgstr ""
 
-#: src/admin/locations-page.php:575
+#: src/admin/locations-page.php:589
 msgid "Closed day removed."
 msgstr ""
 
-#: src/admin/locations-page.php:576
+#: src/admin/locations-page.php:590
 msgid "Holiday added. Every location is closed that day."
 msgstr ""
 
-#: src/admin/locations-page.php:577
+#: src/admin/locations-page.php:591
 msgid "Holiday removed."
 msgstr ""
 
-#: src/admin/locations-page.php:578
+#: src/admin/locations-page.php:592
 msgid "Queues and services saved."
 msgstr ""
 
-#: src/admin/locations-page.php:579
+#: src/admin/locations-page.php:593
 msgid "Queue added."
 msgstr ""
 
-#: src/admin/locations-page.php:580
+#: src/admin/locations-page.php:594
 msgid "Queue deleted."
 msgstr ""
 
-#: src/admin/locations-page.php:581
+#: src/admin/locations-page.php:595
 msgid "Service added. The issuer offers it at once."
 msgstr ""
 
-#: src/admin/locations-page.php:582
+#: src/admin/locations-page.php:596
 msgid "Service deleted. Its figures stay in the reports."
 msgstr ""
 
-#: src/admin/locations-page.php:583
+#: src/admin/locations-page.php:597
 msgid "Desks saved."
 msgstr ""
 
-#: src/admin/locations-page.php:584
+#: src/admin/locations-page.php:598
 msgid "Desk added. An operator can choose it on the console."
 msgstr ""
 
-#: src/admin/locations-page.php:585
+#: src/admin/locations-page.php:599
 msgid "Desk deleted."
 msgstr ""
 
-#: src/admin/locations-page.php:586
+#: src/admin/locations-page.php:600
 msgid "Operators saved."
 msgstr ""
 
@@ -662,7 +670,7 @@ msgstr ""
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/menu.php:196 templates/admin/content.php:734
+#: src/admin/menu.php:196 templates/admin/content.php:727
 #: templates/admin/settings.php:268
 msgid "Panels"
 msgstr ""
@@ -867,7 +875,7 @@ msgstr ""
 
 #: src/admin/reports-page.php:345 src/admin/reports-page.php:443
 #: src/admin/reports-page.php:484 templates/admin/devices.php:280
-#: templates/admin/location/desks.php:68 templates/admin/location/desks.php:84
+#: templates/admin/location/desks.php:69 templates/admin/location/desks.php:85
 #: templates/admin/overview/today.php:172 templates/admin/reports.php:45
 #: templates/admin/tickets.php:139
 msgid "Desk"
@@ -1363,16 +1371,17 @@ msgstr ""
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
 #: src/model/desks.php:261 src/rest/alerts-controller.php:302
 #: src/rest/content-controller.php:423 src/rest/content-controller.php:664
+#: src/rest/structure-order-controller.php:96
 msgid "The record no longer exists."
 msgstr ""
 
 #. translators: %s: the column's name, such as "prefix_general".
-#: src/database/table-repository.php:343
+#: src/database/table-repository.php:378
 #, php-format
 msgid "The value of %s is not valid."
 msgstr ""
 
-#: src/database/table-repository.php:352 src/queue/ticket-service.php:128
+#: src/database/table-repository.php:387 src/queue/ticket-service.php:128
 msgid "The record could not be saved."
 msgstr ""
 
@@ -1892,9 +1901,9 @@ msgstr ""
 msgid "Priority service"
 msgstr ""
 
-#: src/privacy/personal-data.php:107 templates/admin/content.php:535
+#: src/privacy/personal-data.php:107 templates/admin/content.php:528
 #: templates/admin/devices.php:395 templates/admin/location.php:107
-#: templates/admin/location/queues.php:84
+#: templates/admin/location/queues.php:85
 #: templates/admin/location/queues.php:209
 #: templates/admin/location/queues.php:232 templates/admin/locations.php:183
 #: templates/admin/tickets.php:132
@@ -2168,6 +2177,10 @@ msgstr ""
 msgid "This device is not an issuer."
 msgstr ""
 
+#: src/rest/structure-order-controller.php:139
+msgid "The order names a service of another queue."
+msgstr ""
+
 #: src/rest/weather-controller.php:76
 msgid "The place search did not answer."
 msgstr ""
@@ -2265,12 +2278,12 @@ msgid "Listen"
 msgstr ""
 
 #: templates/admin/alerts.php:218 templates/admin/content.php:54
-#: templates/admin/content.php:375 templates/admin/content.php:638
+#: templates/admin/content.php:375 templates/admin/content.php:631
 msgid "Title"
 msgstr ""
 
 #: templates/admin/alerts.php:222 templates/admin/content.php:379
-#: templates/admin/content.php:642
+#: templates/admin/content.php:635
 msgid "Text"
 msgstr ""
 
@@ -2474,8 +2487,8 @@ msgstr ""
 msgid "There is no location yet. Content belongs to a location and plays on its panels; once a location exists, its content is set here."
 msgstr ""
 
-#: templates/admin/content.php:126 templates/admin/content.php:648
-#: templates/admin/content.php:654 templates/admin/content.php:663
+#: templates/admin/content.php:126 templates/admin/content.php:641
+#: templates/admin/content.php:647 templates/admin/content.php:656
 #: templates/device.php:149
 msgid "On screen"
 msgstr ""
@@ -2642,7 +2655,7 @@ msgstr ""
 
 #: templates/admin/content.php:301 templates/admin/content.php:329
 #: templates/admin/content.php:354 templates/admin/content.php:390
-#: templates/admin/content.php:453 templates/admin/content.php:527
+#: templates/admin/content.php:453 templates/admin/content.php:520
 #: templates/console.php:82 templates/console.php:141 templates/console.php:171
 msgid "Cancel"
 msgstr ""
@@ -2651,7 +2664,7 @@ msgstr ""
 msgid "New today's figures"
 msgstr ""
 
-#: templates/admin/content.php:318 templates/admin/content.php:657
+#: templates/admin/content.php:318 templates/admin/content.php:650
 msgid "Title (empty for \"Today at this reception\")"
 msgstr ""
 
@@ -2663,7 +2676,7 @@ msgstr ""
 msgid "New link card"
 msgstr ""
 
-#: templates/admin/content.php:371 templates/admin/content.php:634
+#: templates/admin/content.php:371 templates/admin/content.php:627
 msgid "Address for the QR code"
 msgstr ""
 
@@ -2675,23 +2688,23 @@ msgstr ""
 msgid "New: one post or page"
 msgstr ""
 
-#: templates/admin/content.php:412 templates/admin/content.php:564
+#: templates/admin/content.php:412 templates/admin/content.php:557
 msgid "How many"
 msgstr ""
 
-#: templates/admin/content.php:416 templates/admin/content.php:568
+#: templates/admin/content.php:416 templates/admin/content.php:561
 msgid "Skip the newest"
 msgstr ""
 
-#: templates/admin/content.php:420 templates/admin/content.php:572
+#: templates/admin/content.php:420 templates/admin/content.php:565
 msgid "Only the last days (0 for any age)"
 msgstr ""
 
-#: templates/admin/content.php:426 templates/admin/content.php:718
+#: templates/admin/content.php:426 templates/admin/content.php:711
 msgid "Categories"
 msgstr ""
 
-#: templates/admin/content.php:428 templates/admin/content.php:720
+#: templates/admin/content.php:428 templates/admin/content.php:713
 msgid "None ticked: every category."
 msgstr ""
 
@@ -2707,7 +2720,7 @@ msgstr ""
 msgid "Nothing found."
 msgstr ""
 
-#: templates/admin/content.php:443 templates/admin/content.php:724
+#: templates/admin/content.php:443 templates/admin/content.php:717
 msgid "The card shows"
 msgstr ""
 
@@ -2756,262 +2769,254 @@ msgstr ""
 msgid "Only on: %s"
 msgstr ""
 
-#: templates/admin/content.php:498
-msgid "Move up"
-msgstr ""
-
-#: templates/admin/content.php:502
-msgid "Move down"
-msgstr ""
-
-#: templates/admin/content.php:506
+#: templates/admin/content.php:499
 msgid "Rules"
 msgstr ""
 
-#: templates/admin/content.php:507
+#: templates/admin/content.php:500
 msgid "Details and rules"
 msgstr ""
 
-#: templates/admin/content.php:509 templates/admin/content.php:511
-#: templates/admin/content.php:523
+#: templates/admin/content.php:502 templates/admin/content.php:504
+#: templates/admin/content.php:516
 msgid "Make panels only"
 msgstr ""
 
-#: templates/admin/content.php:515 templates/admin/location.php:256
+#: templates/admin/content.php:508 templates/admin/location.php:256
 #: templates/admin/locations.php:134
 msgid "Remove"
 msgstr ""
 
-#: templates/admin/content.php:520
+#: templates/admin/content.php:513
 msgid "The file moves off the internet and only paired panels download it. Its current address stops working wherever it is used, on posts and pages included. This cannot be undone here."
 msgstr ""
 
-#: templates/admin/content.php:532
+#: templates/admin/content.php:525
 msgid "The track"
 msgstr ""
 
-#: templates/admin/content.php:539
+#: templates/admin/content.php:532
 msgid "Artist"
 msgstr ""
 
-#: templates/admin/content.php:543
+#: templates/admin/content.php:536
 msgid "Album"
 msgstr ""
 
-#: templates/admin/content.php:547
+#: templates/admin/content.php:540
 msgid "Saved in the Media Library, so the file shows the corrected details wherever it is used. Each panel chooses which of them it shows, in Devices → Configure."
 msgstr ""
 
-#: templates/admin/content.php:550 templates/admin/settings.php:292
+#: templates/admin/content.php:543 templates/admin/settings.php:292
 msgid "Sound"
 msgstr ""
 
-#: templates/admin/content.php:551
+#: templates/admin/content.php:544
 msgid "Play the video's sound"
 msgstr ""
 
-#: templates/admin/content.php:552
+#: templates/admin/content.php:545
 msgid "The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music."
 msgstr ""
 
-#: templates/admin/content.php:556
+#: templates/admin/content.php:549
 msgid "Seconds on screen"
 msgstr ""
 
-#: templates/admin/content.php:560
+#: templates/admin/content.php:553
 msgid "Reload every (seconds, 0 for never)"
 msgstr ""
 
-#: templates/admin/content.php:576
+#: templates/admin/content.php:569
 msgid "From the date"
 msgstr ""
 
-#: templates/admin/content.php:580
+#: templates/admin/content.php:573
 msgid "Until the date"
 msgstr ""
 
-#: templates/admin/content.php:584
+#: templates/admin/content.php:577
 msgid "From the time"
 msgstr ""
 
-#: templates/admin/content.php:588
+#: templates/admin/content.php:581
 msgid "Until the time"
 msgstr ""
 
-#: templates/admin/content.php:592
+#: templates/admin/content.php:585
 msgid "Play when"
 msgstr ""
 
-#: templates/admin/content.php:594
+#: templates/admin/content.php:587
 msgid "Always"
 msgstr ""
 
-#: templates/admin/content.php:595
+#: templates/admin/content.php:588
 msgid "During opening hours"
 msgstr ""
 
-#: templates/admin/content.php:596
+#: templates/admin/content.php:589
 msgid "During opening hours, nobody waiting"
 msgstr ""
 
-#: templates/admin/content.php:597
+#: templates/admin/content.php:590
 msgid "During opening hours, at least N waiting"
 msgstr ""
 
-#: templates/admin/content.php:598
+#: templates/admin/content.php:591
 msgid "Before opening (the hour before)"
 msgstr ""
 
-#: templates/admin/content.php:599
+#: templates/admin/content.php:592
 msgid "After closing (the hour after)"
 msgstr ""
 
-#: templates/admin/content.php:600
+#: templates/admin/content.php:593
 msgid "Outside opening hours"
 msgstr ""
 
-#: templates/admin/content.php:604
+#: templates/admin/content.php:597
 msgid "N, people waiting"
 msgstr ""
 
-#: templates/admin/content.php:608
+#: templates/admin/content.php:601
 msgid "Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play."
 msgstr ""
 
-#: templates/admin/content.php:610
+#: templates/admin/content.php:603
 msgid "Frequency"
 msgstr ""
 
-#: templates/admin/content.php:613
+#: templates/admin/content.php:606
 msgid "Plays"
 msgstr ""
 
-#: templates/admin/content.php:615
+#: templates/admin/content.php:608
 msgid "Once a round (normal)"
 msgstr ""
 
-#: templates/admin/content.php:616
+#: templates/admin/content.php:609
 msgid "More often, every N items"
 msgstr ""
 
-#: templates/admin/content.php:617
+#: templates/admin/content.php:610
 msgid "Less often, once every N rounds"
 msgstr ""
 
-#: templates/admin/content.php:623
+#: templates/admin/content.php:616
 msgid "N, other items between"
 msgstr ""
 
-#: templates/admin/content.php:624
+#: templates/admin/content.php:617
 msgid "N, rounds"
 msgstr ""
 
-#: templates/admin/content.php:628
+#: templates/admin/content.php:621
 msgid "Recommended only when the screen list has at least four items: with fewer, every item already comes round about as often. More often brings the item back after every N other items (2 to 20), never twice in a row; less often plays it in one round out of N (2 to 10). Music always plays in its own order."
 msgstr ""
 
-#: templates/admin/content.php:631
+#: templates/admin/content.php:624
 msgid "The card"
 msgstr ""
 
-#: templates/admin/content.php:666
+#: templates/admin/content.php:659
 msgid "Fit"
 msgstr ""
 
-#: templates/admin/content.php:668
+#: templates/admin/content.php:661
 msgid "Whole image"
 msgstr ""
 
-#: templates/admin/content.php:669
+#: templates/admin/content.php:662
 msgid "Fill the screen"
 msgstr ""
 
-#: templates/admin/content.php:673
+#: templates/admin/content.php:666
 msgid "Text position"
 msgstr ""
 
-#: templates/admin/content.php:675
+#: templates/admin/content.php:668
 msgid "Top"
 msgstr ""
 
-#: templates/admin/content.php:676
+#: templates/admin/content.php:669
 msgid "Centre"
 msgstr ""
 
-#: templates/admin/content.php:677
+#: templates/admin/content.php:670
 msgid "Bottom"
 msgstr ""
 
-#: templates/admin/content.php:681
+#: templates/admin/content.php:674
 msgid "Title over the image"
 msgstr ""
 
-#: templates/admin/content.php:685
+#: templates/admin/content.php:678
 msgid "Text over the image"
 msgstr ""
 
-#: templates/admin/content.php:689
+#: templates/admin/content.php:682
 msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
 msgstr ""
 
-#: templates/admin/content.php:692
+#: templates/admin/content.php:685
 msgid "Background image"
 msgstr ""
 
-#: templates/admin/content.php:692
+#: templates/admin/content.php:685
 msgid "Card picture"
 msgstr ""
 
-#: templates/admin/content.php:695
+#: templates/admin/content.php:688
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr ""
 
-#: templates/admin/content.php:696
+#: templates/admin/content.php:689
 msgid "No picture: the card shows the text and the QR code alone."
 msgstr ""
 
-#: templates/admin/content.php:697
+#: templates/admin/content.php:690
 msgid "No background: the count lies on the panel's colours."
 msgstr ""
 
-#: templates/admin/content.php:698
+#: templates/admin/content.php:691
 msgid "A picture of your own, from the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:702 templates/admin/settings.php:146
+#: templates/admin/content.php:695 templates/admin/settings.php:146
 #: templates/admin/settings.php:422
 msgid "Choose an image"
 msgstr ""
 
-#: templates/admin/content.php:706
+#: templates/admin/content.php:699
 msgid "Capture the page"
 msgstr ""
 
-#: templates/admin/content.php:710
+#: templates/admin/content.php:703
 msgid "Use the page's picture"
 msgstr ""
 
-#: templates/admin/content.php:711
+#: templates/admin/content.php:704
 msgid "Remove the picture"
 msgstr ""
 
-#: templates/admin/content.php:714
+#: templates/admin/content.php:707
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr ""
 
-#: templates/admin/content.php:728
+#: templates/admin/content.php:721
 msgid "Weekdays"
 msgstr ""
 
-#: templates/admin/content.php:736
+#: templates/admin/content.php:729
 msgid "None ticked: every panel of the location."
 msgstr ""
 
-#: templates/admin/content.php:738
+#: templates/admin/content.php:731
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr ""
 
-#: templates/admin/content.php:742
+#: templates/admin/content.php:735
 msgid "Save rules"
 msgstr ""
 
@@ -3353,7 +3358,7 @@ msgstr ""
 msgid "Queues and services"
 msgstr ""
 
-#: templates/admin/location.php:58 templates/admin/location/desks.php:58
+#: templates/admin/location.php:58 templates/admin/location/desks.php:59
 #: templates/admin/locations.php:73
 msgid "Desks"
 msgstr ""
@@ -3535,97 +3540,96 @@ msgstr ""
 msgid "One service only"
 msgstr ""
 
-#: templates/admin/location/desks.php:60
+#: templates/admin/location/desks.php:61
 msgid "An operator chooses a desk on the console and holds it until the end of the day. With no queue ticked, a desk calls from every queue of the location."
 msgstr ""
 
-#: templates/admin/location/desks.php:62
+#: templates/admin/location/desks.php:63
 msgid "No desk yet. Add one below so an operator can call tickets."
 msgstr ""
 
-#: templates/admin/location/desks.php:69 templates/admin/location/desks.php:86
+#: templates/admin/location/desks.php:70 templates/admin/location/desks.php:87
 msgid "Serves"
 msgstr ""
 
-#: templates/admin/location/desks.php:70 templates/admin/location/desks.php:100
+#: templates/admin/location/desks.php:71 templates/admin/location/desks.php:101
 msgid "Calls from"
 msgstr ""
 
-#: templates/admin/location/desks.php:71 templates/admin/location/desks.php:109
+#: templates/admin/location/desks.php:72
 #: templates/admin/location/queues.php:100
 #: templates/admin/location/queues.php:125
-#: templates/admin/location/queues.php:159
 msgid "Order"
 msgstr ""
 
-#: templates/admin/location/desks.php:72 templates/admin/overview.php:47
+#: templates/admin/location/desks.php:73 templates/admin/overview.php:47
 msgid "Today"
 msgstr ""
 
-#: templates/admin/location/desks.php:91
+#: templates/admin/location/desks.php:92
 msgid "The one service"
 msgstr ""
 
-#: templates/admin/location/desks.php:92
+#: templates/admin/location/desks.php:93
 msgid "— the one service —"
 msgstr ""
 
-#: templates/admin/location/desks.php:114
+#: templates/admin/location/desks.php:115
 msgid "Free"
 msgstr ""
 
 #. translators: %s: the operator's display name.
-#: templates/admin/location/desks.php:116
+#: templates/admin/location/desks.php:117
 #, php-format
 msgid "Held by %s"
 msgstr ""
 
 #. translators: 1: the operator's display name, 2: the pause's reason, 3: a time of day.
-#: templates/admin/location/desks.php:124
+#: templates/admin/location/desks.php:125
 #, php-format
 msgid "%1$s on a pause: %2$s, since %3$s"
 msgstr ""
 
-#: templates/admin/location/desks.php:132
+#: templates/admin/location/desks.php:133
 #: templates/admin/location/queues.php:164 templates/device.php:57
 #: templates/issuer.php:118 templates/issuer.php:193 templates/issuer.php:235
 msgid "Delete"
 msgstr ""
 
-#: templates/admin/location/desks.php:162
+#: templates/admin/location/desks.php:163
 msgid "Add a desk"
 msgstr ""
 
-#: templates/admin/location/desks.php:166
+#: templates/admin/location/desks.php:167
 msgid "Name on the panel"
 msgstr ""
 
-#: templates/admin/location/desks.php:167
+#: templates/admin/location/desks.php:168
 msgid "Desk 1"
 msgstr ""
 
-#: templates/admin/location/desks.php:171
+#: templates/admin/location/desks.php:172
 msgid "Add desk"
 msgstr ""
 
-#: templates/admin/location/desks.php:183
-#: templates/admin/location/desks.php:190
+#: templates/admin/location/desks.php:184
+#: templates/admin/location/desks.php:191
 msgid "Operators of this location"
 msgstr ""
 
-#: templates/admin/location/desks.php:185
+#: templates/admin/location/desks.php:186
 msgid "A ticked operator chooses only among the desks of the locations they are ticked at. An operator ticked at no location may choose a desk at any location."
 msgstr ""
 
-#: templates/admin/location/desks.php:187
+#: templates/admin/location/desks.php:188
 msgid "No account may call tickets yet. Give the WaitCast - Operator role to the people who work at the desks."
 msgstr ""
 
-#: templates/admin/location/desks.php:196
+#: templates/admin/location/desks.php:197
 msgid "also at other locations"
 msgstr ""
 
-#: templates/admin/location/desks.php:204
+#: templates/admin/location/desks.php:205
 msgid "Save operators"
 msgstr ""
 
@@ -3637,27 +3641,27 @@ msgstr ""
 msgid "One priority after a number of general calls"
 msgstr ""
 
-#: templates/admin/location/queues.php:55
+#: templates/admin/location/queues.php:56
 msgid "This location has no queue. Add one below; a service waits in a queue."
 msgstr ""
 
 #. translators: %d: the global wait target, in minutes.
-#: templates/admin/location/queues.php:61
+#: templates/admin/location/queues.php:62
 #, php-format
 msgid "A service's wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes."
 msgstr ""
 
 #. translators: %s: the queue's name.
-#: templates/admin/location/queues.php:78
+#: templates/admin/location/queues.php:79
 #, php-format
 msgid "Queue: %s"
 msgstr ""
 
-#: templates/admin/location/queues.php:88
+#: templates/admin/location/queues.php:89
 msgid "Priority tickets"
 msgstr ""
 
-#: templates/admin/location/queues.php:96
+#: templates/admin/location/queues.php:97
 msgid "General calls between priorities"
 msgstr ""
 
@@ -4117,6 +4121,14 @@ msgstr ""
 
 #: templates/admin/partials/insecure.php:28
 msgid "This site does not use HTTPS and the requirement is turned off: anyone on the network could read a device's key or change what a panel shows, an emergency notice included. Use it only on a test site."
+msgstr ""
+
+#: templates/admin/partials/move.php:21
+msgid "Move up"
+msgstr ""
+
+#: templates/admin/partials/move.php:25
+msgid "Move down"
 msgstr ""
 
 #: templates/admin/partials/notices.php:34
@@ -4992,7 +5004,7 @@ msgid "A post plays once on a panel, even when it belongs to the categories of t
 msgstr ""
 
 #: templates/docs/content.php:54
-msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
+msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged; the ↑ and ↓ buttons of an item move it one place and save at once, as on a location's Queues and services and Desks tabs. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 msgstr ""
 
 #: templates/docs/content.php:55
@@ -5293,18 +5305,22 @@ msgid "A queue groups services and decides how priority tickets are ordered agai
 msgstr ""
 
 #: templates/docs/locations.php:23
-msgid "A service's Wait target (minutes) is how long a ticket may wait for its call and count as within target in the reports; 0 follows the Wait target in Settings."
+msgid "The ↑ and ↓ buttons in Order move a queue, a service within its queue or a desk one place, and save the new order at once, leaving anything typed and not yet saved on the tab as it was. The console lists the desks in that order, and the issuer offers the services in it."
 msgstr ""
 
 #: templates/docs/locations.php:24
-msgid "The Desks tab also lists the accounts that may call tickets, under Operators of this location. An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks; an operator ticked at no location chooses anywhere. It narrows the console only, not the managers' screens."
+msgid "A service's Wait target (minutes) is how long a ticket may wait for its call and count as within target in the reports; 0 follows the Wait target in Settings."
 msgstr ""
 
 #: templates/docs/locations.php:25
-msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today. A desk left for a pause reads Free, with who is on the pause, why and since when, until someone takes it."
+msgid "The Desks tab also lists the accounts that may call tickets, under Operators of this location. An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks; an operator ticked at no location chooses anywhere. It narrows the console only, not the managers' screens."
 msgstr ""
 
 #: templates/docs/locations.php:26
+msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today. A desk left for a pause reads Free, with who is on the pause, why and since when, until someone takes it."
+msgstr ""
+
+#: templates/docs/locations.php:27
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr ""
 

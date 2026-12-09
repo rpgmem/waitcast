@@ -493,14 +493,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</span>
 				</div>
 				<div class="wc-content-tools">
-					<button type="button" class="wc-btn wc-btn-neutral wc-btn-icon" data-wc-move="-1">
-						<?php echo $waitcast_icon( 'chevron-up' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span class="screen-reader-text"><?php esc_html_e( 'Move up', 'waitcast' ); ?></span>
-					</button>
-					<button type="button" class="wc-btn wc-btn-neutral wc-btn-icon" data-wc-move="1">
-						<?php echo $waitcast_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span class="screen-reader-text"><?php esc_html_e( 'Move down', 'waitcast' ); ?></span>
-					</button>
+					<?php require __DIR__ . '/partials/move.php'; ?>
 					<button type="button" class="wc-btn wc-btn-neutral" data-wc-toggle aria-expanded="false">
 						<?php echo $waitcast_icon( 'advanced' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span data-wc-label="rules"><?php esc_html_e( 'Rules', 'waitcast' ); ?></span>

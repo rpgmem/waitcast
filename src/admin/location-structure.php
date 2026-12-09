@@ -33,10 +33,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * form names, whatever ids it posts. Adding and deleting are forms of their
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
- * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<ServiceView>}
- * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string, wait_target: string}
+ * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, services: list<ServiceView>}
+ * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
- * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
+ * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
 final class LocationStructure {
 
@@ -92,7 +92,6 @@ final class LocationStructure {
 				'queue_id'         => null !== $input ? LocationsPage::int( $input['queue_id'] ?? 0 ) : (int) $row['queue_id'],
 				'prefix_general'   => null !== $input ? LocationsPage::text( $input['prefix_general'] ?? '' ) : (string) $row['prefix_general'],
 				'prefix_priority'  => null !== $input ? LocationsPage::text( $input['prefix_priority'] ?? '' ) : (string) $row['prefix_priority'],
-				'position'         => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
 				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
 				'wait_target'      => null !== $input ? LocationsPage::text( $input['wait_target'] ?? '' ) : (string) $row['wait_target'],
@@ -109,7 +108,6 @@ final class LocationStructure {
 				'name'           => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
 				'priority_order' => null !== $input ? LocationsPage::text( $input['priority_order'] ?? '' ) : (string) $row['priority_order'],
 				'priority_ratio' => null !== $input ? LocationsPage::text( $input['priority_ratio'] ?? '' ) : (string) $row['priority_ratio'],
-				'position'       => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'services'       => $services[ $id ] ?? array(),
 			);
 		}
@@ -141,7 +139,6 @@ final class LocationStructure {
 				'label'      => null !== $input ? LocationsPage::text( $input['label'] ?? '' ) : (string) $row['label'],
 				'serves'     => null !== $input ? LocationsPage::text( $input['serves'] ?? '' ) : (string) $row['serves'],
 				'service_id' => null !== $input ? LocationsPage::int( $input['service_id'] ?? 0 ) : (int) $row['service_id'],
-				'position'   => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'queues'     => null !== $input ? self::ids( $input['queues'] ?? array() ) : Desks::queues( $id ),
 				'held_by'    => false !== $holder ? $holder->display_name : '',
 				'pause'      => false === $holder && isset( $pauses[ $id ] ) ? self::pause( $pauses[ $id ] ) : null,
@@ -258,7 +255,6 @@ final class LocationStructure {
 						'name'           => LocationsPage::text( $input['name'] ?? '' ),
 						'priority_order' => LocationsPage::text( $input['priority_order'] ?? '' ),
 						'priority_ratio' => LocationsPage::text( $input['priority_ratio'] ?? '' ),
-						'position'       => LocationsPage::text( $input['position'] ?? '' ),
 					)
 				),
 				$errors
@@ -275,7 +271,6 @@ final class LocationStructure {
 				'queue_id'        => LocationsPage::text( $input['queue_id'] ?? '' ),
 				'prefix_general'  => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
 				'prefix_priority' => strtoupper( LocationsPage::text( $input['prefix_priority'] ?? '' ) ),
-				'position'        => LocationsPage::text( $input['position'] ?? '' ),
 				'active'          => ! empty( $input['active'] ),
 			);
 			// A form printed before the column existed keeps the stored target.
@@ -369,7 +364,6 @@ final class LocationStructure {
 					'serves'     => $serves,
 					// Only a desk narrowed to one service names one.
 					'service_id' => Desks::SERVES_SERVICE === $serves ? LocationsPage::text( $input['service_id'] ?? '' ) : null,
-					'position'   => LocationsPage::text( $input['position'] ?? '' ),
 				)
 			);
 			if ( true === $saved ) {

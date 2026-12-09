@@ -87,6 +87,7 @@ final class Plugin {
 		Rest\OverviewController::register();
 		Rest\WeatherController::register();
 		Rest\LocationsController::register();
+		Rest\StructureOrderController::register();
 		Rest\AlertsController::register();
 		Console\Shortcode::register();
 		Console\Session::register();

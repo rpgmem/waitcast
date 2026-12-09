@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}> $desks
+ * @var list<array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}> $desks
  * @var list<array{id: int, name: string}> $queues
  * @var array<int, string> $services
  * @var list<array{id: int, name: string, here: bool, elsewhere: bool}> $operators
@@ -47,6 +47,7 @@ $waitcast_serves  = array(
 );
 $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_string( $old['label'] ?? null ) ? $old['label'] : '';
 ?>
+<p class="wc-order-status" data-wc-order-status role="status" aria-live="polite"></p>
 <form id="waitcast-location-desks" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
 	<?php wp_nonce_field( LocationsPage::NONCE ); ?>
 	<input type="hidden" name="waitcast_action" value="save_desks">
@@ -73,14 +74,14 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 							<td></td>
 						</tr>
 					</thead>
-					<tbody>
+					<tbody data-wc-order="desks" data-wc-order-location="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 						<?php foreach ( $desks as $waitcast_desk ) : ?>
 							<?php
 							$waitcast_did  = $waitcast_desk['id'];
 							$waitcast_base = 'desks[' . $waitcast_did . ']';
 							$waitcast_key  = 'desk.' . $waitcast_did . '.';
 							?>
-							<tr>
+							<tr data-wc-order-item="<?php echo esc_attr( (string) $waitcast_did ); ?>">
 								<td><input type="text" name="<?php echo esc_attr( $waitcast_base ); ?>[label]" required maxlength="50" value="<?php echo esc_attr( $waitcast_desk['label'] ); ?>" aria-label="<?php esc_attr_e( 'Desk', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'label' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 								<td class="wc-desk-serves">
 									<select name="<?php echo esc_attr( $waitcast_base ); ?>[serves]" aria-label="<?php esc_attr_e( 'Serves', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'serves' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
@@ -106,7 +107,7 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 										<?php endforeach; ?>
 									</fieldset>
 								</td>
-								<td><input class="wc-order" type="number" min="0" max="65535" required name="<?php echo esc_attr( $waitcast_base ); ?>[position]" value="<?php echo esc_attr( $waitcast_desk['position'] ); ?>" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'position' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+								<td class="wc-structure-move"><?php require dirname( __DIR__ ) . '/partials/move.php'; ?></td>
 								<td>
 									<?php
 									echo esc_html(
