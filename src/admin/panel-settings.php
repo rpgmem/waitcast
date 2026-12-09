@@ -72,6 +72,127 @@ final class PanelSettings {
 	}
 
 	/**
+	 * Copy a panel's saved configuration to other panels (#287), each
+	 * through {@see Config::save()}, so the rules stay one. The pairing, the
+	 * name and the location never travel, being no part of the
+	 * configuration; the queues belong to a location, so a panel of another
+	 * location keeps its own. A panel that is gone, revoked or refuses the
+	 * values is named in the summary and left as it was.
+	 *
+	 * @param array<string, mixed>  $post   The post.
+	 * @param array<string, string> $errors Filled with field => reason on a refusal.
+	 * @return string|null Where to go, with the summary, or null to show the errors.
+	 */
+	public static function copy( array $post, array &$errors ): ?string {
+		$id     = LocationsPage::int( $post['device'] ?? 0 );
+		$source = self::panel( $id );
+		if ( null === $source ) {
+			$errors['form'] = __( 'This device is not an active panel.', 'waitcast' );
+			return null;
+		}
+		$targets = array();
+		foreach ( is_array( $post['targets'] ?? null ) ? $post['targets'] : array() as $target ) {
+			$target = LocationsPage::int( $target );
+			if ( $target > 0 && $target !== $id && ! in_array( $target, $targets, true ) ) {
+				$targets[] = $target;
+			}
+		}
+		if ( array() === $targets ) {
+			$errors['targets'] = __( 'Tick at least one panel to copy to.', 'waitcast' );
+			return null;
+		}
+		$values  = Config::of( $source );
+		$copied  = array();
+		$refused = array();
+		foreach ( $targets as $target ) {
+			$row = self::panel( $target );
+			if ( null === $row ) {
+				$refused[] = $target;
+				continue;
+			}
+			$input = $values;
+			if ( (int) $row['location_id'] !== (int) $source['location_id'] ) {
+				unset( $input['queues'] );
+			}
+			if ( Config::save( $target, $input ) instanceof WP_Error ) {
+				$refused[] = $target;
+				continue;
+			}
+			$copied[] = $target;
+		}
+		return DevicesPage::url(
+			array(
+				'panel'   => $id,
+				'done'    => 'copied',
+				'copied'  => implode( ',', $copied ),
+				'refused' => implode( ',', $refused ),
+			)
+		);
+	}
+
+	/**
+	 * The other active panels a configuration may be copied to, by
+	 * location, the panel's own location first.
+	 *
+	 * @param array<string, mixed> $device    The panel's row.
+	 * @param array<int, string>   $locations The locations' names, by id.
+	 * @return list<array{location: string, same: bool, panels: array<int, string>}>
+	 */
+	public static function others( array $device, array $locations ): array {
+		$groups = array();
+		foreach ( Devices::where( array( 'kind' => Devices::KIND_PANEL ), 'label' ) as $row ) {
+			if ( (int) $row['id'] === (int) $device['id'] || null !== $row['revoked_at'] ) {
+				continue;
+			}
+			$location = (int) $row['location_id'];
+			if ( ! isset( $groups[ $location ] ) ) {
+				$groups[ $location ] = array(
+					'location' => $locations[ $location ] ?? '',
+					'same'     => $location === (int) $device['location_id'],
+					'panels'   => array(),
+				);
+			}
+			$groups[ $location ]['panels'][ (int) $row['id'] ] = (string) $row['label'];
+		}
+		$groups = array_values( $groups );
+		usort(
+			$groups,
+			static fn( array $a, array $b ): int => array( ! $a['same'], strtolower( $a['location'] ) ) <=> array( ! $b['same'], strtolower( $b['location'] ) )
+		);
+		return $groups;
+	}
+
+	/**
+	 * What the screen says after a copy: the panels updated and those left
+	 * as they were, by name, from the ids the redirect carries.
+	 *
+	 * @param string $copied  The updated panels' ids, comma-separated.
+	 * @param string $refused The refused panels' ids, comma-separated.
+	 */
+	public static function summary( string $copied, string $refused ): string {
+		$names = static function ( string $ids ): array {
+			$names = array();
+			foreach ( array_filter( array_map( 'intval', explode( ',', $ids ) ) ) as $id ) {
+				$row     = Devices::find( $id );
+				$names[] = null === $row ? '#' . $id : (string) $row['label'];
+			}
+			return $names;
+		};
+		$done  = $names( $copied );
+		$left  = $names( $refused );
+		$parts = array();
+		if ( array() !== $done ) {
+			/* translators: %s: a list of panel names. */
+			$parts[] = sprintf( __( 'Configuration copied to: %s. Each panel draws it at its next request.', 'waitcast' ), implode( ', ', $done ) );
+		}
+		if ( array() !== $left ) {
+			/* translators: %s: a list of panel names. */
+			$parts[] = sprintf( __( 'Left as they were (no longer active panels, or the values did not fit): %s.', 'waitcast' ), implode( ', ', $left ) );
+		}
+		return implode( ' ', $parts );
+	}
+
+	/**
 	 * The posted form as {@see Config::save()} takes it. A checkbox left
 	 * unticked posts nothing, which here means off; no queue ticked means
 	 * every queue.
