@@ -35,12 +35,16 @@
  * which the voice reads to chime and, by the level, keep calls quiet, and
  * the content player to pause.
  *
- * Right of the clock, the device's own state (#238): a failed poll shows the
- * connection glyph until the next answer, the content player's
- * `waitcast:media` shows the download ring and the storage glyph. The poll
- * failures of the last hour go to the device's health report, as a count and
- * the seconds since the last one, so the device's clock never reaches the
- * site.
+ * Right of the clock, the device's own state (#238): a poll that got no
+ * answer shows the connection glyph until the next answer, the content
+ * player's `waitcast:media` shows the download ring and the storage glyph.
+ * A poll the site answered with an error (a 5xx, the 503 of WordPress's
+ * maintenance mode during an update) is the site's, not the panel's
+ * connection, so it never lights the glyph (#281); either kind counts
+ * towards the offline screen, because the board is stale either way. The
+ * failures of the last hour go to the device's health report apart, each as
+ * a count and the seconds since the last one, so the device's clock never
+ * reaches the site.
  *
  * Burn-in protection (#239). The layout sits inside a margin of ORBIT_REACH
  * steps of 0.1vmin on each side and moves one step on each axis along a path
@@ -247,7 +251,9 @@
 		var lastKey = null;
 		var board = null;
 		var failures = 0;
+		var dropped = 0;
 		var lost = [];
+		var refused = [];
 		var media = { downloading: false, progress: 0, full: false };
 		var playing = false;
 		var dark = false;
@@ -333,7 +339,7 @@
 				}
 				return el;
 			}
-			show( 'net', failures > 0 );
+			show( 'net', dropped > 0 );
 			var ring = show( 'download', media.downloading );
 			if ( ring ) {
 				ring.style.setProperty( '--wc-p-progress', String( Math.round( media.progress * 100 ) ) );
@@ -463,19 +469,25 @@
 		}
 
 		/**
-		 * What the panel adds to the device's health report (#238): its
-		 * failed polls of the last hour and the seconds since the last.
+		 * What the panel adds to the device's health report (#238): the polls
+		 * of the last hour that got no answer and those the site answered
+		 * with an error (#281), each with the seconds since the last.
 		 *
 		 * @return {Object} The fields.
 		 */
 		function health() {
 			var now = Date.now();
-			lost = lost.filter( function ( at ) {
+			var recent = function ( at ) {
 				return now - at < FAILURES_FOR;
-			} );
-			var fields = { failures: lost.length };
+			};
+			lost = lost.filter( recent );
+			refused = refused.filter( recent );
+			var fields = { failures: lost.length, site_errors: refused.length };
 			if ( lost.length ) {
 				fields.failure_ago = Math.max( 0, Math.round( ( now - lost[ lost.length - 1 ] ) / 1000 ) );
+			}
+			if ( refused.length ) {
+				fields.site_error_ago = Math.max( 0, Math.round( ( now - refused[ refused.length - 1 ] ) / 1000 ) );
 			}
 			return fields;
 		}
@@ -871,9 +883,20 @@
 			rootEl.classList.toggle( 'is-offline', shown );
 		}
 
-		function failed() {
+		/**
+		 * Count a failed poll.
+		 *
+		 * @param {boolean} answered True when the site answered with an error,
+		 *                           false (or an Error) when no answer came.
+		 */
+		function failed( answered ) {
 			failures++;
-			lost.push( Date.now() );
+			if ( true === answered ) {
+				refused.push( Date.now() );
+			} else {
+				dropped++;
+				lost.push( Date.now() );
+			}
 			if ( failures >= OFFLINE_AFTER ) {
 				offline( true );
 			}
@@ -882,6 +905,7 @@
 
 		function answered() {
 			failures = 0;
+			dropped = 0;
 			offline( false );
 			glyphs();
 		}
@@ -905,7 +929,8 @@
 					return;
 				}
 				if ( ! answer.ok || ! answer.data ) {
-					failed();
+					// The site answered: an error of the site, not the connection.
+					failed( true );
 					return;
 				}
 				answered();
@@ -998,7 +1023,7 @@
 			},
 			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, lost: lost.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
+				return { layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
 			},
 		};
 	}

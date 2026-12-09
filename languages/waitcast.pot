@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.3.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 00:21+0000\n"
+"POT-Creation-Date: 2026-12-09 01:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -127,47 +127,55 @@ msgid_plural "Unstable connection: %1$d failures in the last hour, the last at %
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/devices-page.php:295 templates/admin/devices.php:167
+#. translators: 1: a number of requests the site answered with an error, 2: a time of day.
+#: src/admin/devices-page.php:296
+#, php-format
+msgid "The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device"
+msgid_plural "The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/admin/devices-page.php:299 templates/admin/devices.php:167
 msgid "Offline"
 msgstr ""
 
-#: src/admin/devices-page.php:296
+#: src/admin/devices-page.php:300
 msgid "Runs an older version: reload it"
 msgstr ""
 
-#: src/admin/devices-page.php:297
+#: src/admin/devices-page.php:301
 msgid "Not in fullscreen"
 msgstr ""
 
-#: src/admin/devices-page.php:298
+#: src/admin/devices-page.php:302
 msgid "No voice to call tickets"
 msgstr ""
 
-#: src/admin/devices-page.php:299
+#: src/admin/devices-page.php:303
 msgid "Media still downloading"
 msgstr ""
 
-#: src/admin/devices-page.php:310 src/admin/tickets-page.php:178
+#: src/admin/devices-page.php:314 src/admin/tickets-page.php:178
 msgid "Issuer"
 msgstr ""
 
-#: src/admin/devices-page.php:310 src/devices/page.php:266
+#: src/admin/devices-page.php:314 src/devices/page.php:266
 msgid "Panel"
 msgstr ""
 
-#: src/admin/devices-page.php:324
+#: src/admin/devices-page.php:328
 msgid "Choose an issuer or a panel."
 msgstr ""
 
-#: src/admin/devices-page.php:327
+#: src/admin/devices-page.php:331
 msgid "Choose one of the locations."
 msgstr ""
 
-#: src/admin/devices-page.php:330 src/admin/location-structure.php:227
+#: src/admin/devices-page.php:334 src/admin/location-structure.php:227
 msgid "Give it a name, up to 50 characters."
 msgstr ""
 
-#: src/admin/devices-page.php:387 src/devices/pairing.php:117
+#: src/admin/devices-page.php:391 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr ""
 
@@ -4376,11 +4384,11 @@ msgid "To pair a device, choose its kind (an issuer, which is a tablet or totem,
 msgstr ""
 
 #: templates/docs/devices.php:30
-msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, or an unstable connection. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
+msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, an unstable connection, or errors of the site. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
 msgstr ""
 
 #: templates/docs/devices.php:31
-msgid "Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel failed to reach the site in the last hour and the time of the last one; it leaves an hour after the last failure. A panel sends all of this with its health report, every few minutes, as counts and sizes only."
+msgid "Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel got no answer from the site in the last hour and the time of the last one; it leaves an hour after the last failure. Errors of the site count apart the times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. A panel sends all of this with its health report, every few minutes, as counts and sizes only."
 msgstr ""
 
 #: templates/docs/devices.php:32
@@ -4428,7 +4436,7 @@ msgid "Beside the clock, a panel shows the weather of its location: an icon for 
 msgstr ""
 
 #: templates/docs/devices.php:43
-msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
+msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
 msgstr ""
 
 #: templates/docs/devices.php:44
