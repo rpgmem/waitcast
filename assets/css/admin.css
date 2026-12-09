@@ -29,6 +29,8 @@
 	--wc-admin-shadow: 0 1px 1px rgb(0 0 0 / 4%);
 	--wc-admin-track: #f0f0f1;
 	--wc-admin-halo: rgb(34 113 177 / 18%);
+	--wc-admin-badge: #b32d2e;
+	--wc-admin-badge-ink: #fff;
 }
 
 .waitcast-admin .waitcast-icon {
@@ -1526,35 +1528,49 @@
  * both themes; a message wears the accent.
  */
 
+/*
+ * The Civil Defence levels (#217), the same on a light and a dark screen, as
+ * the panel draws them: red by default, then one pair per level.
+ */
+.wc-emergency-level,
+.wc-alerts-screen {
+	--wc-level-bg: #a50e0e;
+	--wc-level-ink: #fff;
+}
+
+.wc-emergency-level.is-level-green,
+.wc-alerts-screen.is-level-green {
+	--wc-level-bg: #1e6b30;
+	--wc-level-ink: #fff;
+}
+
+.wc-emergency-level.is-level-yellow,
+.wc-alerts-screen.is-level-yellow {
+	--wc-level-bg: #ffd400;
+	--wc-level-ink: #000;
+}
+
+.wc-emergency-level.is-level-orange,
+.wc-alerts-screen.is-level-orange {
+	--wc-level-bg: #f07c00;
+	--wc-level-ink: #000;
+}
+
+.wc-emergency-level.is-level-purple,
+.wc-alerts-screen.is-level-purple {
+	--wc-level-bg: #5b1f8f;
+	--wc-level-ink: #fff;
+}
+
 .wc-emergency-level {
 	display: inline-block;
 	min-width: 7em;
 	padding: 2px 8px;
 	border-radius: 4px;
-	background: #a50e0e;
-	color: #fff;
+	background: var(--wc-level-bg);
+	color: var(--wc-level-ink);
 	font-weight: 600;
 	text-align: center;
-}
-
-.wc-emergency-level.is-level-green {
-	background: #1e6b30;
-	color: #fff;
-}
-
-.wc-emergency-level.is-level-yellow {
-	background: #ffd400;
-	color: #000;
-}
-
-.wc-emergency-level.is-level-orange {
-	background: #f07c00;
-	color: #000;
-}
-
-.wc-emergency-level.is-level-purple {
-	background: #5b1f8f;
-	color: #fff;
 }
 
 .wc-emergency-levels {
@@ -1740,8 +1756,8 @@
 	min-height: 6em;
 	padding: 16px;
 	border-radius: 8px;
-	background: #a50e0e;
-	color: #fff;
+	background: var(--wc-level-bg);
+	color: var(--wc-level-ink);
 	text-align: center;
 }
 
@@ -1764,26 +1780,6 @@
 	border: 1px solid var(--wc-admin-line);
 	background: var(--wc-admin-code-bg);
 	color: var(--wc-admin-ink);
-}
-
-.wc-alerts-screen.is-level-green {
-	background: #1e6b30;
-	color: #fff;
-}
-
-.wc-alerts-screen.is-level-yellow {
-	background: #ffd400;
-	color: #000;
-}
-
-.wc-alerts-screen.is-level-orange {
-	background: #f07c00;
-	color: #000;
-}
-
-.wc-alerts-screen.is-level-purple {
-	background: #5b1f8f;
-	color: #fff;
 }
 
 .wc-alerts-confirm {
@@ -1814,8 +1810,8 @@
 	margin-left: auto;
 	padding: 0 7px;
 	border-radius: 9px;
-	background: #b32d2e;
-	color: #fff;
+	background: var(--wc-admin-badge);
+	color: var(--wc-admin-badge-ink);
 	font-size: 11px;
 	font-weight: 700;
 	line-height: 18px;
@@ -1908,8 +1904,11 @@
 }
 
 :root.wc-admin-dark body.wp-admin {
-	background-color: #1d2327;
-	color: #e7e8ea;
+	--wc-admin-page: #1d2327;
+	--wc-admin-page-ink: #e7e8ea;
+
+	background-color: var(--wc-admin-page);
+	color: var(--wc-admin-page-ink);
 }
 
 /* A location's Weather card (#225): the search, its places, the coordinates. */
@@ -1979,6 +1978,8 @@
 	--wc-admin-code-bg: #23282d;
 	--wc-admin-track: #23282d;
 	--wc-admin-halo: rgb(93 171 222 / 22%);
+	--wc-admin-badge: #b32d2e;
+	--wc-admin-badge-ink: #fff;
 	--wc-admin-shadow: none;
 
 	color: var(--wc-admin-ink);

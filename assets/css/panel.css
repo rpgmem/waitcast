@@ -152,10 +152,12 @@
 }
 
 .wc-panel-page {
+	--wc-p-page: #fff;
+
 	width: 100%;
 	height: 100%;
 	border: 0;
-	background: #fff;
+	background: var(--wc-p-page);
 }
 
 /*
@@ -475,13 +477,15 @@
 }
 
 .wc-post-qr {
+	--wc-p-qr-ground: #fff;
+
 	box-sizing: border-box;
 	flex: none;
 	width: clamp(calc(var(--wc-p-unit) * 7), 20cqh, calc(var(--wc-p-unit) * 13));
 	aspect-ratio: 1;
 	padding: calc(var(--wc-p-unit) * 0.7);
 	border-radius: var(--wc-p-unit);
-	background: #fff;
+	background: var(--wc-p-qr-ground);
 }
 
 .wc-post-qr svg {
@@ -977,10 +981,13 @@
  */
 
 .wc-panel-dark {
+	--wc-p-off: #000;
+	--wc-p-off-ink: #fff;
+
 	position: fixed;
 	z-index: 4;
 	inset: 0;
-	background: #000;
+	background: var(--wc-p-off);
 	cursor: none;
 }
 
@@ -992,7 +999,7 @@
 	position: absolute;
 	top: var(--wc-p-dark-y, 50%);
 	left: var(--wc-p-dark-x, 50%);
-	color: #fff;
+	color: var(--wc-p-off-ink);
 	font-family: var(--wc-font-display);
 	font-size: max(1rem, 4vmin);
 	font-variant-numeric: tabular-nums;
@@ -1534,10 +1541,12 @@
 
 /* Downloading: the arrow inside a thin ring that fills by bytes. */
 .wc-panel-status-download::before {
+	--wc-p-ring-track: rgb(255 255 255 / 25%);
+
 	position: absolute;
 	inset: -0.2em;
 	border-radius: 50%;
-	background: conic-gradient(currentcolor calc(var(--wc-p-progress, 0) * 1%), rgb(255 255 255 / 25%) 0);
+	background: conic-gradient(currentcolor calc(var(--wc-p-progress, 0) * 1%), var(--wc-p-ring-track) 0);
 	content: "";
 	mask: radial-gradient(farthest-side, transparent calc(100% - 0.1em), #000 calc(100% - 0.08em));
 }
@@ -1572,10 +1581,12 @@
 }
 
 .wc-panel-status-mark {
+	--wc-p-status: #f5b942;
+
 	position: absolute;
 	top: -0.35em;
 	right: -0.3em;
-	color: #f5b942;
+	color: var(--wc-p-status);
 	font-size: 0.8em;
 	font-weight: 800;
 	line-height: 1;
@@ -1605,6 +1616,10 @@
  */
 
 .wc-panel-diagnostic {
+	--wc-p-diag: rgb(16 18 22 / 92%);
+	--wc-p-diag-ink: #f2f3f5;
+	--wc-p-diag-muted: #b9bec7;
+
 	position: fixed;
 	z-index: 4;
 	top: 2vmin;
@@ -1615,8 +1630,8 @@
 	padding: max(0.75rem, 1.6vmin);
 	overflow: hidden;
 	border-radius: 8px;
-	background: rgb(16 18 22 / 92%);
-	color: #f2f3f5;
+	background: var(--wc-p-diag);
+	color: var(--wc-p-diag-ink);
 	font-size: max(0.75rem, 1.5vmin);
 	line-height: 1.35;
 }
@@ -1646,7 +1661,7 @@
 }
 
 .wc-panel-diagnostic-list dt {
-	color: #b9bec7;
+	color: var(--wc-p-diag-muted);
 }
 
 .wc-panel-diagnostic-list dd {

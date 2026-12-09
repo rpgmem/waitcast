@@ -172,6 +172,7 @@ Guards that read the code rather than test it:
 - `AutoloaderTest`: every class under `src/` sits where the inline autoloader looks.
 - `SuppressionTest`: every `phpcs:ignore` or `phpcs:disable` names a sniff and gives a reason after `--`; a `@phpstan-ignore` names an identifier with a reason, and the `-line` forms are refused.
 - `UninstallTest`: every option the code writes is listed there and deleted in `uninstall.php`.
+- `CssColourTest` (#312, Total Mail Queue's `ColorTokensTest` widened to every sheet): a colour literal lives only in a `--wc-*` property's value; every `var(--wc-*)` without a fallback is declared by the sheet or a sheet it is enqueued after (`SHEETS`, which must list every source sheet); the admin's dark block redefines every light colour and colours only; and every rule that paints text on an opaque ground, or declares both halves of a `TOKEN_PAIRS` entry (the emergency levels), meets 4.5:1 in each theme. A sheet in core's screens with no WaitCast wrapper (the media modal) declares its tokens on `:root`.
 
 Each guard's scan has a self-check that fails when the scan reads nothing, so an empty result never reads as clean.
 
