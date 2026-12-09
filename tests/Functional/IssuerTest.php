@@ -253,6 +253,6 @@ final class IssuerTest extends WP_UnitTestCase {
 		$token = $this->token();
 		Locations::update( $this->location, array( 'active' => false ) );
 		$data = $this->call( 'GET', '/issuer', $token )->get_data();
-		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'mode' => 'tickets' ), $data );
+		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'mode' => 'tickets', 'display' => array( 'ahead' => true, 'estimate' => true ), 'camera' => 'environment' ), $data );
 	}
 }

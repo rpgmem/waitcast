@@ -1,0 +1,147 @@
+<?php
+/**
+ * WaitCast → Devices → an issuer's configuration (#332).
+ *
+ * Printed by Admin\DevicesPage::render(), which hands it `$device` (the
+ * issuer's row), `$location` (its location's name), `$values` (what the form
+ * shows), `$modes` (what it may offer, mode => label), `$labels` (the
+ * switches in words, by screen), `$notice`, `$errors` and `$old`.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+use WaitCast\Admin\DevicesPage;
+use WaitCast\Icons;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/**
+ * Template variables.
+ *
+ * @var array<string, mixed> $device
+ * @var string $location
+ * @var array{mode: string, camera: string, switches: array<string, bool>} $values
+ * @var array<string, string> $modes
+ * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
+ * @var string $notice
+ * @var array<string, string> $errors
+ * @var array<string, mixed> $old
+ */
+$waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id      = (int) $device['id'];
+$waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true" aria-describedby="waitcast-issuer-' . $key . '-error"' : '';
+$waitcast_reason  = static function ( string $key ) use ( $errors ): void {
+	if ( isset( $errors[ $key ] ) ) {
+		echo '<p id="waitcast-issuer-' . esc_attr( $key ) . '-error" class="wc-field-error">' . esc_html( $errors[ $key ] ) . '</p>';
+	}
+};
+$waitcast_cameras = array(
+	'environment' => __( 'The back camera', 'waitcast' ),
+	'user'        => __( 'The front camera, for an issuer facing the public', 'waitcast' ),
+);
+?>
+<div class="wc-section wc-devices wc-issuer-settings">
+	<h2 class="wc-admin-title wc-section-title">
+		<?php echo $waitcast_icon( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span>
+			<?php
+			/* translators: 1: the issuer's name, 2: its location. */
+			echo esc_html( sprintf( __( '%1$s · %2$s', 'waitcast' ), (string) $device['label'], $location ) );
+			?>
+		</span>
+	</h2>
+	<p><a href="<?php echo esc_url( DevicesPage::url() ); ?>"><?php esc_html_e( '← All devices', 'waitcast' ); ?></a></p>
+
+	<?php require __DIR__ . '/partials/notices.php'; ?>
+
+	<form id="waitcast-issuer" class="wc-admin-layout" method="post" action="<?php echo esc_url( DevicesPage::url( array( 'issuer' => $waitcast_id ) ) ); ?>">
+		<?php wp_nonce_field( DevicesPage::NONCE ); ?>
+		<input type="hidden" name="waitcast_action" value="save_issuer">
+		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+
+		<div class="wc-admin-main">
+			<?php if ( count( $modes ) > 1 ) : ?>
+				<section class="wc-admin-card" aria-labelledby="waitcast-issuer-mode-title">
+					<h2 id="waitcast-issuer-mode-title">
+						<?php echo $waitcast_icon( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Offers', 'waitcast' ); ?></span>
+					</h2>
+					<div class="wc-admin-field">
+						<label for="waitcast-issuer-mode"><?php esc_html_e( 'What this issuer offers', 'waitcast' ); ?></label>
+						<select id="waitcast-issuer-mode" name="mode" <?php echo $waitcast_invalid( 'mode' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+							<?php foreach ( $modes as $waitcast_mode => $waitcast_text ) : ?>
+								<option value="<?php echo esc_attr( $waitcast_mode ); ?>" <?php selected( $values['mode'], $waitcast_mode ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<?php $waitcast_reason( 'mode' ); ?>
+					</div>
+				</section>
+			<?php endif; ?>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-shows-title">
+				<h2 id="waitcast-issuer-shows-title">
+					<?php echo $waitcast_icon( 'eye' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ); ?></p>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></legend>
+					<?php foreach ( $labels['issuer'] as $waitcast_key => $waitcast_text ) : ?>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
+							<?php echo esc_html( $waitcast_text ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-follow-title">
+				<h2 id="waitcast-issuer-follow-title">
+					<?php echo $waitcast_icon( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'The page the ticket\'s QR code opens on a phone, for the tickets this issuer gives.', 'waitcast' ); ?></p>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></legend>
+					<?php foreach ( $labels['follow'] as $waitcast_key => $waitcast_text ) : ?>
+						<label>
+							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
+							<?php echo esc_html( $waitcast_text ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-camera-title">
+				<h2 id="waitcast-issuer-camera-title">
+					<?php echo $waitcast_icon( 'scan' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Camera', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'The camera that reads a booking\'s QR code, where the device can read with its camera.', 'waitcast' ); ?></p>
+				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'camera' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<legend class="screen-reader-text"><?php esc_html_e( 'Camera', 'waitcast' ); ?></legend>
+					<?php foreach ( $waitcast_cameras as $waitcast_camera => $waitcast_text ) : ?>
+						<label>
+							<input type="radio" name="camera" value="<?php echo esc_attr( $waitcast_camera ); ?>" <?php checked( $values['camera'], $waitcast_camera ); ?>>
+							<?php echo esc_html( $waitcast_text ); ?>
+						</label>
+					<?php endforeach; ?>
+				</fieldset>
+				<?php $waitcast_reason( 'camera' ); ?>
+			</section>
+		</div>
+
+		<aside class="wc-admin-side">
+			<div class="wc-admin-card">
+				<button type="submit" class="wc-btn wc-btn-primary">
+					<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Save issuer', 'waitcast' ); ?></span>
+				</button>
+			</div>
+		</aside>
+	</form>
+</div>

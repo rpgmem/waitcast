@@ -169,8 +169,10 @@
 	/**
 	 * The words for a service's wait.
 	 *
-	 * @param {?{ahead: number, minutes: ?number}} wait    The estimate.
-	 * @param {Object}                              strings The strings.
+	 * @param {?{ahead: ?number, minutes: ?number}} wait    The estimate; the
+	 *                                                people ahead are null
+	 *                                                when the issuer hides them.
+	 * @param {Object}                               strings The strings.
 	 * @return {string} The text, empty when there is no estimate.
 	 */
 	function waitText( wait, strings ) {
@@ -189,11 +191,14 @@
 	/**
 	 * The words for the people ahead of an issued ticket.
 	 *
-	 * @param {number} ahead   People ahead.
-	 * @param {Object} strings The strings.
-	 * @return {string} The text.
+	 * @param {?number} ahead   People ahead, null when the issuer hides them.
+	 * @param {Object}  strings The strings.
+	 * @return {string} The text, empty when hidden.
 	 */
 	function aheadText( ahead, strings ) {
+		if ( null === ahead || undefined === ahead ) {
+			return '';
+		}
 		if ( ahead < 1 ) {
 			return strings.aheadNone;
 		}
@@ -496,7 +501,7 @@
 				return Promise.resolve( false );
 			}
 			text( 'booking-error', '' );
-			return Promise.resolve( win.SitePwa.scan( { hint: strings.scanHint } ) ).then( function ( result ) {
+			return Promise.resolve( win.SitePwa.scan( { hint: strings.scanHint, facing: data && 'user' === data.camera ? 'user' : 'environment' } ) ).then( function ( result ) {
 				if ( result && result.ok && result.value ) {
 					return read( result.value.text );
 				}
@@ -1052,6 +1057,8 @@
 			show( 'type-title', tickets );
 			show( 'book-title', ! tickets );
 			show( 'booking-card', tickets && !! state.bookings );
+			// The note about estimates goes with them (#332).
+			show( 'wait-note', ! state.display || false !== state.display.estimate );
 			show( 'book-card', books );
 			var open = tickets || books;
 			if ( ! open && ( 'type' === step || 'closed' === step ) ) {
@@ -1154,11 +1161,17 @@
 		function showIssued( ticket ) {
 			text( 'code', ticket.code );
 			text( 'ticket-service', ( strings[ ticket.type ] || '' ) + ' · ' + ticket.service );
-			var line = aheadText( ticket.ahead, strings );
-			if ( ticket.ahead > 0 && null !== ticket.minutes && undefined !== ticket.minutes ) {
-				line += ' · ' + format( strings.estimate, Math.max( 1, ticket.minutes ) );
+			// Either half may be left out by the issuer's switches (#332).
+			var parts = [];
+			var ahead = aheadText( ticket.ahead, strings );
+			if ( ahead ) {
+				parts.push( ahead );
 			}
-			text( 'ahead', line );
+			if ( null !== ticket.minutes && undefined !== ticket.minutes && ticket.minutes > 0 ) {
+				parts.push( format( strings.estimate, Math.max( 1, ticket.minutes ) ) );
+			}
+			text( 'ahead', parts.join( ' · ' ) );
+			show( 'ahead', parts.length > 0 );
 			follow( ticket.follow );
 			go( 'issued' );
 			var left = IDLE_ISSUED;

@@ -58,7 +58,7 @@ wp_styles()->do_items();
 				<?php /* translators: %d: minutes. */ ?>
 				data-about="<?php esc_attr_e( 'Estimated wait: about %d min', 'waitcast' ); ?>"
 				data-none="<?php esc_attr_e( 'There is no estimate yet.', 'waitcast' ); ?>"></p>
-			<p class="wc-follow-muted"><?php esc_html_e( 'Service may go faster or slower than this. Keep this page open: it updates by itself and tells you when you are called.', 'waitcast' ); ?></p>
+			<p class="wc-follow-muted"><span data-wc-follow="estimate-note"><?php esc_html_e( 'Service may go faster or slower than this.', 'waitcast' ); ?></span> <?php esc_html_e( 'Keep this page open: it updates by itself and tells you when you are called.', 'waitcast' ); ?></p>
 		</div>
 
 		<div class="wc-follow-state wc-follow-called" data-wc-state="called" hidden>
