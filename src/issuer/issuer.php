@@ -35,7 +35,7 @@ use WP_Error;
  * @phpstan-import-type Device from Devices
  * @phpstan-import-type Wait from Estimate
  * @phpstan-import-type Ticket from Tickets
- * @phpstan-import-type Booking from Sources
+ * @phpstan-import-type Booking from Sources as ScannedBooking
  */
 final class Issuer {
 
@@ -58,7 +58,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: Wait, priority: Wait}}>, bookings: bool}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: Wait, priority: Wait}}>, bookings: bool, mode: string}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -69,6 +69,7 @@ final class Issuer {
 				'next_opening' => null,
 				'services'     => array(),
 				'bookings'     => false,
+				'mode'         => Mode::of( $device ),
 			);
 		}
 		$id       = (int) $location['id'];
@@ -102,6 +103,8 @@ final class Issuer {
 			// Whether a booking's code can be read here (#60): a source is
 			// registered. Which service it gives is decided when it is read.
 			'bookings'     => array() !== Sources::all(),
+			// What this issuer offers (#305): tickets, bookings or both.
+			'mode'         => Mode::of( $device ),
 		);
 	}
 
@@ -117,6 +120,9 @@ final class Issuer {
 	 * @return array{code: string, type: string, service: string, ahead: int, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issue( array $device, int $service, string $type, string $name, int $now ): array|WP_Error {
+		if ( ! Mode::tickets( Mode::of( $device ) ) ) {
+			return Mode::refused();
+		}
 		if ( ! self::withinRate( $device['id'], $now ) ) {
 			return new WP_Error( 'waitcast_rate_limited', __( 'Wait a moment before issuing another ticket.', 'waitcast' ), array( 'status' => 429 ) );
 		}
@@ -221,9 +227,12 @@ final class Issuer {
 	 * @phpstan-param Device $device
 	 * @param string               $scanned The text read from the code.
 	 * @param int                  $now     The moment, Unix UTC seconds.
-	 * @return Booking|WP_Error
+	 * @return ScannedBooking|WP_Error
 	 */
 	private static function readBooking( array $device, string $scanned, int $now ): array|WP_Error {
+		if ( ! Mode::tickets( Mode::of( $device ) ) ) {
+			return Mode::refused();
+		}
 		if ( ! self::withinRate( $device['id'], $now ) ) {
 			return new WP_Error( 'waitcast_rate_limited', __( 'Wait a moment before issuing another ticket.', 'waitcast' ), array( 'status' => 429 ) );
 		}

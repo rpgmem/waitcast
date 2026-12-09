@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -61,6 +61,13 @@ final class Settings {
 	public const ISSUE_RATE_MIN     = 1;
 	public const ISSUE_RATE_MAX     = 60;
 	public const ISSUE_RATE_DEFAULT = 6;
+
+	/**
+	 * Bounds and default of the bookings one issuer may make per hour (#305).
+	 */
+	public const BOOK_RATE_MIN     = 1;
+	public const BOOK_RATE_MAX     = 60;
+	public const BOOK_RATE_DEFAULT = 10;
 
 	/**
 	 * Bounds and default of the days a device may go unseen before the daily
@@ -120,6 +127,7 @@ final class Settings {
 		return array(
 			'seen_interval'   => self::SEEN_INTERVAL_MIN,
 			'issue_rate'      => self::ISSUE_RATE_DEFAULT,
+			'book_rate'       => self::BOOK_RATE_DEFAULT,
 			'revoke_idle'     => self::REVOKE_IDLE_DEFAULT,
 			'panel_names'     => false,
 			'call_desk'       => '',
@@ -200,6 +208,7 @@ final class Settings {
 		return array(
 			'seen_interval'   => self::clamp( $values['seen_interval'] ?? null, self::SEEN_INTERVAL_MIN, self::SEEN_INTERVAL_MAX, $defaults['seen_interval'] ),
 			'issue_rate'      => self::clamp( $values['issue_rate'] ?? null, self::ISSUE_RATE_MIN, self::ISSUE_RATE_MAX, $defaults['issue_rate'] ),
+			'book_rate'       => self::clamp( $values['book_rate'] ?? null, self::BOOK_RATE_MIN, self::BOOK_RATE_MAX, $defaults['book_rate'] ),
 			'revoke_idle'     => self::clamp( $values['revoke_idle'] ?? null, self::REVOKE_IDLE_MIN, self::REVOKE_IDLE_MAX, $defaults['revoke_idle'] ),
 			'panel_names'     => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
 			'call_desk'       => Voice::phrase( $values['call_desk'] ?? '' ),
@@ -334,6 +343,13 @@ final class Settings {
 	 */
 	public static function issueRate(): int {
 		return self::all()['issue_rate'];
+	}
+
+	/**
+	 * Bookings one issuer may make per hour (#305).
+	 */
+	public static function bookRate(): int {
+		return self::all()['book_rate'];
 	}
 
 	/**

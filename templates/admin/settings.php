@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int} $settings
+ * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -228,6 +228,16 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						<?php
 						/* translators: 1: lowest value, 2: highest value. */
 						echo esc_html( sprintf( __( 'The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d.', 'waitcast' ), Settings::ISSUE_RATE_MIN, Settings::ISSUE_RATE_MAX ) );
+						?>
+					</p>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-book-rate"><?php esc_html_e( 'Bookings per hour per issuer', 'waitcast' ); ?></label>
+					<input id="waitcast-book-rate" class="small-text" type="number" required name="<?php echo esc_attr( $waitcast_name ); ?>[book_rate]" value="<?php echo esc_attr( (string) $settings['book_rate'] ); ?>" min="<?php echo esc_attr( (string) Settings::BOOK_RATE_MIN ); ?>" max="<?php echo esc_attr( (string) Settings::BOOK_RATE_MAX ); ?>" step="1">
+					<p class="description">
+						<?php
+						/* translators: 1: lowest value, 2: highest value. */
+						echo esc_html( sprintf( __( 'The most booking attempts one issuer that books may make in an hour; a refused attempt counts too. The calendar keeps its own limit per person. From %1$d to %2$d.', 'waitcast' ), Settings::BOOK_RATE_MIN, Settings::BOOK_RATE_MAX ) );
 						?>
 					</p>
 				</div>

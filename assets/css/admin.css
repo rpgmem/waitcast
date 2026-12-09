@@ -1259,6 +1259,13 @@
 	gap: 8px;
 }
 
+/* What an issuer offers (#305): the select and its button on one line. */
+.wc-device-mode {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+}
+
 .wc-panel-choices {
 	display: flex;
 	flex-direction: column;
