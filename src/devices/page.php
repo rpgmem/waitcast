@@ -321,9 +321,9 @@ final class Page {
 			array(
 				'phrases' => Voice::phrases(),
 				'chime'   => Voice::chime(),
-				// The call's volume, 0–1, for the chime and the voice (#283);
-				// the emergency tones stay at full scale.
-				'volume'  => Settings::callVolume() / 100,
+				// The chime's volume, 0–1 (#283); the voice and the emergency
+				// tones play at full scale (#320).
+				'volume'  => Settings::chimeVolume() / 100,
 			)
 		);
 	}

@@ -4,11 +4,11 @@ import { createRequire } from 'node:module';
 const require = createRequire( import.meta.url );
 const { init, cap } = require( '../../assets/js/admin-sound.js' );
 
-function card( call = 90, content = 50 ) {
+function card( chime = 90, content = 70 ) {
 	document.body.innerHTML = `<section data-wc-sound data-wc-sound-gap="20">
-		<input type="range" data-wc-sound-call min="50" max="90" value="${ call }">
-		<output data-wc-sound-show="call"></output>
-		<input type="range" data-wc-sound-content min="30" max="70" value="${ content }">
+		<input type="range" data-wc-sound-chime min="50" max="100" value="${ chime }">
+		<output data-wc-sound-show="chime"></output>
+		<input type="range" data-wc-sound-content min="30" max="80" value="${ content }">
 		<output data-wc-sound-show="content"></output>
 		<span data-wc-sound-show="cap"></span>
 		<p data-wc-sound-lowered hidden><span data-wc-sound-show="content-plain"></span></p>
@@ -41,26 +41,27 @@ describe( 'the Sound card (#283)', () => {
 	} );
 
 	it( 'holds the cap within the content\'s range', () => {
-		expect( cap( 90, 20, 30, 70 ) ).toBe( 70 );
-		expect( cap( 75, 20, 30, 70 ) ).toBe( 55 );
-		expect( cap( 50, 20, 30, 70 ) ).toBe( 30 );
-		expect( cap( 40, 20, 30, 70 ) ).toBe( 30 );
+		expect( cap( 100, 20, 30, 80 ) ).toBe( 80 );
+		expect( cap( 90, 20, 30, 80 ) ).toBe( 70 );
+		expect( cap( 75, 20, 30, 80 ) ).toBe( 55 );
+		expect( cap( 50, 20, 30, 80 ) ).toBe( 30 );
+		expect( cap( 40, 20, 30, 80 ) ).toBe( 30 );
 	} );
 
 	it( 'shows the values and the cap on load', () => {
 		init( window );
-		expect( shown( 'call' ) ).toBe( '90%' );
-		expect( shown( 'content' ) ).toBe( '50%' );
+		expect( shown( 'chime' ) ).toBe( '90%' );
+		expect( shown( 'content' ) ).toBe( '70%', 'The defaults: the chime at 90, the content 20 points below (#320).' );
 		expect( shown( 'cap' ) ).toBe( '70' );
 		expect( q( '[data-wc-sound-lowered]' ).hidden ).toBe( true );
 	} );
 
-	it( 'lowers the content with the call and says so, then hides the notice when the content moves', () => {
+	it( 'lowers the content with the chime and says so, then hides the notice when the content moves', () => {
 		init( window );
-		const call = q( '[data-wc-sound-call]' );
+		const chime = q( '[data-wc-sound-chime]' );
 		const content = q( '[data-wc-sound-content]' );
 
-		move( call, 65 );
+		move( chime, 65 );
 		expect( content.value ).toBe( '45' );
 		expect( shown( 'content' ) ).toBe( '45%' );
 		expect( shown( 'content-plain' ) ).toBe( '45' );
@@ -72,10 +73,10 @@ describe( 'the Sound card (#283)', () => {
 		expect( content.value ).toBe( '45' );
 		expect( q( '[data-wc-sound-lowered]' ).hidden ).toBe( true );
 
-		// Raising the call lowers nothing and says nothing.
-		move( call, 90 );
+		// Raising the chime lowers nothing and says nothing.
+		move( chime, 100 );
 		expect( content.value ).toBe( '45' );
-		expect( shown( 'cap' ) ).toBe( '70' );
+		expect( shown( 'cap' ) ).toBe( '80' );
 		expect( q( '[data-wc-sound-lowered]' ).hidden ).toBe( true );
 	} );
 
@@ -86,7 +87,7 @@ describe( 'the Sound card (#283)', () => {
 		expect( q( '[data-wc-sound-lowered]' ).hidden ).toBe( true );
 	} );
 
-	it( 'plays a test call through the panel\'s voice, with the phrases as typed and the call volume', async () => {
+	it( 'plays a test call through the panel\'s voice, with the phrases as typed and the chime volume', async () => {
 		const announce = vi.fn( () => Promise.resolve() );
 		const createVoice = vi.fn( () => ( { announce } ) );
 		window.WaitCast = { voice: { createVoice } };

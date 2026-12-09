@@ -39,13 +39,14 @@
 	var CHIME_TIMEOUT = 8 * 1000;
 	var RESUME_WAIT = 400;
 	var EMERGENCY_EVERY = 60 * 1000;
-	// The chime's peak at full scale (#268), scaled by the call's volume
-	// (#283); its two notes overlap for a moment, so each peaks a little
+	// The chime's peak at full scale (#268), scaled by the chime volume
+	// (#283, #320); its two notes overlap for a moment, so each peaks a little
 	// under 1 and the sum never clips.
 	var CHIME_PEAK = 0.95;
-	// What a call plays at when the page names no volume (#283): the
-	// setting's default, below the emergency tones at full scale.
-	var CALL_VOLUME = 0.9;
+	// What a call's chime plays at when the page names no volume (#283): the
+	// setting's default. The voice is the reference and speaks at full
+	// scale (#320): speech synthesis can only be lowered.
+	var CHIME_VOLUME = 0.9;
 	var CHIME_NOTES = [
 		{ at: 0, frequency: 880 },
 		{ at: 0.3, frequency: 659.25 },
@@ -73,14 +74,14 @@
 	}
 
 	/**
-	 * The call's volume, 0–1: the page's, or CALL_VOLUME when it names none.
+	 * The chime volume, 0–1: the page's, or CHIME_VOLUME when it names none.
 	 *
 	 * @param {*} value The configuration's value.
 	 * @return {number} The volume.
 	 */
 	function volume( value ) {
 		var level = Number( value );
-		return isFinite( level ) && level > 0 && level <= 1 ? level : CALL_VOLUME;
+		return isFinite( level ) && level > 0 && level <= 1 ? level : CHIME_VOLUME;
 	}
 
 	/**
@@ -111,8 +112,8 @@
 		var doc = win.document;
 		var config = env.config || {};
 		var phrases = config.phrases || {};
-		// The chime and the voice of a call play at this; an emergency's
-		// tone and words at full scale (#283).
+		// A call's chime plays at this; its voice, an emergency's tone and
+		// words at full scale (#283, #320).
 		var level = volume( config.volume );
 		var audio = null;
 		var waiting = null;
@@ -260,7 +261,7 @@
 		 * element's volume (iOS, #301); through an element where it cannot
 		 * be decoded.
 		 *
-		 * @param {number} gainAt The call's volume, 0–1.
+		 * @param {number} gainAt The chime volume, 0–1.
 		 * @return {Promise<boolean>} False when the browser blocked it.
 		 */
 		function file( gainAt ) {
@@ -299,7 +300,7 @@
 		/**
 		 * The chime file through an element, as before #318.
 		 *
-		 * @param {number} gainAt The call's volume, 0–1.
+		 * @param {number} gainAt The chime volume, 0–1.
 		 * @return {Promise<boolean>} False when the browser blocked it.
 		 */
 		function element( gainAt ) {
@@ -386,7 +387,7 @@
 		 * @return {Promise<boolean>} False when the browser blocked the voice.
 		 */
 		function say( call ) {
-			return words( phrase( phrases, call ), level );
+			return words( phrase( phrases, call ), 1 );
 		}
 
 		/**
@@ -643,7 +644,7 @@
 		phrase: phrase,
 		repeats: repeats,
 		volume: volume,
-		CALL_VOLUME: CALL_VOLUME,
+		CHIME_VOLUME: CHIME_VOLUME,
 		REPEAT_MAX: REPEAT_MAX,
 		REPEAT_GAP: REPEAT_GAP,
 		CHIME_LENGTH: CHIME_LENGTH,

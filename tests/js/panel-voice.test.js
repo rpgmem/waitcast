@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, volume, CALL_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
+const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -98,35 +98,35 @@ describe( 'the voice (#30)', () => {
 		const done = voice.announce( CALL );
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( ctx.tones ).toEqual( [ 880, 659.25 ] );
-		// At the call's volume, the default when the page names none (#283), and the two overlapping notes never sum past 1 (#268).
-		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK * CALL_VOLUME, CHIME_PEAK * CALL_VOLUME ] );
+		// At the chime volume, the default when the page names none (#283), and the two overlapping notes never sum past 1 (#268).
+		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK * CHIME_VOLUME, CHIME_PEAK * CHIME_VOLUME ] );
 		expect( CHIME_PEAK ).toBeGreaterThanOrEqual( 0.9 );
 		expect( CHIME_PEAK * ( 1 + Math.pow( 0.0001 / CHIME_PEAK, 0.3 / 0.78 ) ) ).toBeLessThanOrEqual( 1 );
 		expect( site.speak ).not.toHaveBeenCalled();
 
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await done;
-		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: CALL_VOLUME } );
+		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: 1 } );
 		expect( button().hidden ).toBe( true );
 	} );
 
-	it( 'plays the chime and says the call at the page\'s call volume (#283)', async () => {
+	it( 'plays the chime at the page\'s chime volume and says the call at full volume (#283, #320)', async () => {
 		const { voice, ctx, site } = setup( { config: { volume: 0.6 } } );
 		const done = voice.announce( CALL );
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await done;
 		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK * 0.6, CHIME_PEAK * 0.6 ] );
-		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: 0.6 } );
+		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: 1 } );
 	} );
 
 	it( 'reads a volume only within 0–1, the default otherwise (#283)', () => {
 		expect( volume( 0.5 ) ).toBe( 0.5 );
 		expect( volume( '0.7' ) ).toBe( 0.7 );
 		expect( volume( 1 ) ).toBe( 1 );
-		expect( volume( 0 ) ).toBe( CALL_VOLUME );
-		expect( volume( 2 ) ).toBe( CALL_VOLUME );
-		expect( volume( undefined ) ).toBe( CALL_VOLUME );
-		expect( volume( 'x' ) ).toBe( CALL_VOLUME );
+		expect( volume( 0 ) ).toBe( CHIME_VOLUME );
+		expect( volume( 2 ) ).toBe( CHIME_VOLUME );
+		expect( volume( undefined ) ).toBe( CHIME_VOLUME );
+		expect( volume( 'x' ) ).toBe( CHIME_VOLUME );
 	} );
 
 	it( 'repeats as the call says, REPEAT_GAP apart', async () => {
