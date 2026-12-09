@@ -82,6 +82,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'weather_minutes' => Settings::WEATHER_MINUTES_DEFAULT,
 				'call_volume'     => Settings::CALL_VOLUME_DEFAULT,
 				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
+				'loading_logo'    => false,
 			),
 			get_option( Settings::OPTION )
 		);

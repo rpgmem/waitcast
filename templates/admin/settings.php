@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int} $settings
+ * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  */
 $waitcast_state = SettingsPage::keyState( $status );
@@ -146,6 +146,14 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						</button>
 					</div>
 					<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. Panels and issuers read it when they load their page.', 'waitcast' ); ?></p>
+				</div>
+				<div class="wc-admin-field">
+					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[loading_logo]" value="0">
+					<label for="waitcast-loading-logo">
+						<input id="waitcast-loading-logo" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[loading_logo]" value="1" <?php checked( $settings['loading_logo'] ); ?>>
+						<?php esc_html_e( 'Show this logo on a panel\'s loading screen', 'waitcast' ); ?>
+					</label>
+					<p class="description"><?php esc_html_e( 'Off, a panel shows WaitCast\'s mark while it loads.', 'waitcast' ); ?></p>
 				</div>
 			</section>
 			<section class="wc-admin-card">

@@ -84,6 +84,31 @@
 	var HIGHLIGHT_MIN = 10;
 	var HIGHLIGHT_MAX = 120;
 	var HIGHLIGHT_DEFAULT = 20;
+	// The loading screen (#307): at least LOADING_MIN, "Connecting" from
+	// CONNECTING_AT, and the stored board at LOADING_GIVE_UP.
+	var LOADING_MIN = 2500;
+	var CONNECTING_AT = 5 * 1000;
+	var LOADING_GIVE_UP = 20 * 1000;
+	// A panel started without a network asks again after these, then every
+	// last one, until the site answers.
+	var BOOT_RETRY = [ 10 * 1000, 20 * 1000, 40 * 1000, 80 * 1000, 160 * 1000 ];
+	var BOARD_KEY = 'waitcast-board';
+
+	/**
+	 * A board as it is kept for a restart without a network (#307): what is
+	 * bound to a moment (a message, an emergency, the diagnostic card) is
+	 * left out, since its seconds would be counted again from the restart.
+	 *
+	 * @param {Object} data The panel route's answer.
+	 * @return {Object} The board to keep.
+	 */
+	function keepable( data ) {
+		var kept = Object.assign( {}, data );
+		delete kept.message;
+		delete kept.emergency;
+		delete kept.diagnostic;
+		return kept;
+	}
 
 	/**
 	 * How long a call stays highlighted (#239), from the configuration's
@@ -271,7 +296,7 @@
 		}
 		var speaking = false;
 		var running = false;
-		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null, orbit: null };
+		var timers = { poll: null, clock: null, hold: null, rest: null, message: null, emergency: null, orbit: null, connecting: null, giveUp: null, loaded: null };
 		var orbitCount = storedOrbit();
 		var orbitAt = null;
 		var messageId = '';
@@ -280,6 +305,9 @@
 		var emergencyId = '';
 		var drawn = false;
 		var clockFormat = null;
+		var loading = false;
+		var loadingAt = 0;
+		var backoff = null;
 		var stageSaid = { media: undefined, playlist: undefined, dots: undefined, track: undefined };
 
 		function clear( name ) {
@@ -559,7 +587,7 @@
 		 * @param {Object} options The configuration.
 		 */
 		function style( options ) {
-			var kept = [ 'is-calling', 'is-resting', 'is-offline', 'has-message', 'has-emergency' ].filter( function ( name ) {
+			var kept = [ 'is-calling', 'is-resting', 'is-offline', 'is-loading', 'has-message', 'has-emergency' ].filter( function ( name ) {
 				return rootEl.classList.contains( name );
 			} );
 			rootEl.className = [ 'wc-panel', 'wc-panel-layout-' + layout,
@@ -753,6 +781,8 @@
 			if ( first || ! current ) {
 				return;
 			}
+			// A call is never kept behind the loading screen (#307).
+			leaveLoading();
 			// A call that arrives while another holds restarts the return
 			// bar: the class comes off, a reflow, and it goes back on.
 			rootEl.classList.remove( 'is-calling' );
@@ -916,6 +946,10 @@
 		 *                           false (or an Error) when no answer came.
 		 */
 		function failed( answered ) {
+			if ( true !== answered && loading && ! lastAnswer ) {
+				// No network at the first ask (#307): what is stored, at once.
+				bootOffline();
+			}
 			failures++;
 			if ( true === answered ) {
 				refused.push( Date.now() );
@@ -930,6 +964,7 @@
 		}
 
 		function answered() {
+			backoff = null;
 			lastAnswer = Date.now();
 			failures = 0;
 			dropped = 0;
@@ -952,6 +987,7 @@
 				}
 				if ( 304 === answer.status ) {
 					answered();
+					leaveLoading();
 					renew( false );
 					return;
 				}
@@ -963,6 +999,8 @@
 				answered();
 				etag = ( answer.headers && answer.headers.get( 'ETag' ) ) || '';
 				draw( answer.data );
+				store( answer.data );
+				loaded( answer.data );
 				renew( false );
 			}, failed );
 		}
@@ -1001,10 +1039,157 @@
 			if ( ! running ) {
 				return;
 			}
+			var wait = failures >= OFFLINE_AFTER ? POLL_OFFLINE : POLL_EVERY;
+			if ( null !== backoff ) {
+				wait = BOOT_RETRY[ Math.min( backoff, BOOT_RETRY.length - 1 ) ];
+				backoff++;
+			}
 			timers.poll = win.setTimeout( function () {
 				timers.poll = null;
 				poll().then( schedule );
-			}, failures >= OFFLINE_AFTER ? POLL_OFFLINE : POLL_EVERY );
+			}, wait );
+		}
+
+		function loadingEl() {
+			return doc.querySelector( '[data-wc-panel="loading"]' );
+		}
+
+		function loadingText( which ) {
+			var el = loadingEl();
+			var text = el && el.querySelector( '[data-wc-loading="text"]' );
+			if ( text ) {
+				text.textContent = el.getAttribute( 'data-wc-' + which + '-text' ) || '';
+			}
+		}
+
+		/**
+		 * Cover the layout until the first board is drawn (#307), with the
+		 * logo where the settings ask for it and WaitCast's mark otherwise.
+		 */
+		function showLoading() {
+			var el = loadingEl();
+			loading = true;
+			loadingAt = Date.now();
+			rootEl.classList.add( 'is-loading' );
+			if ( ! el ) {
+				return;
+			}
+			var logo = el.querySelector( '[data-wc-loading="logo"]' );
+			var mark = el.querySelector( '[data-wc-loading="mark"]' );
+			var useLogo = !! ( config.loading && config.logo && logo );
+			if ( useLogo ) {
+				logo.src = config.logo;
+			}
+			if ( logo ) {
+				logo.hidden = ! useLogo;
+			}
+			if ( mark ) {
+				mark.hidden = useLogo;
+			}
+			loadingText( 'loading' );
+			el.hidden = false;
+			timers.connecting = win.setTimeout( function () {
+				timers.connecting = null;
+				loadingText( 'connecting' );
+			}, CONNECTING_AT );
+			timers.giveUp = win.setTimeout( function () {
+				timers.giveUp = null;
+				// No board in time: what is stored, and the normal logic.
+				leaveLoading();
+				restore();
+				offline( true );
+			}, LOADING_GIVE_UP );
+		}
+
+		function leaveLoading() {
+			[ 'connecting', 'giveUp', 'loaded' ].forEach( clear );
+			if ( ! loading ) {
+				return;
+			}
+			loading = false;
+			rootEl.classList.remove( 'is-loading' );
+			var el = loadingEl();
+			if ( el ) {
+				el.hidden = true;
+			}
+		}
+
+		/**
+		 * The first board is in: leave the loading screen, after LOADING_MIN
+		 * so it never flashes, or at once when the board carries a message
+		 * or an emergency.
+		 *
+		 * @param {Object} data The board.
+		 */
+		function loaded( data ) {
+			if ( ! loading ) {
+				return;
+			}
+			var left = LOADING_MIN - ( Date.now() - loadingAt );
+			if ( left <= 0 || data.message || data.emergency ) {
+				leaveLoading();
+				return;
+			}
+			clear( 'connecting' );
+			clear( 'giveUp' );
+			if ( ! timers.loaded ) {
+				timers.loaded = win.setTimeout( leaveLoading, left );
+			}
+		}
+
+		/**
+		 * Started without a network: the stored board at once, and the
+		 * slower asks of BOOT_RETRY until the site answers.
+		 */
+		function bootOffline() {
+			leaveLoading();
+			restore();
+			offline( true );
+			backoff = 0;
+		}
+
+		/**
+		 * Today on the site's clock, as the board's `day`.
+		 *
+		 * @return {string} The day, `Y-m-d`.
+		 */
+		function today() {
+			try {
+				return new Intl.DateTimeFormat( 'en-CA', { timeZone: config.timezone || undefined, year: 'numeric', month: '2-digit', day: '2-digit' } ).format( new Date( siteNow() ) );
+			} catch {
+				return new Intl.DateTimeFormat( 'en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' } ).format( new Date( siteNow() ) );
+			}
+		}
+
+		function store( data ) {
+			try {
+				win.localStorage.setItem( BOARD_KEY, JSON.stringify( keepable( data ) ) );
+			} catch {
+				// Without storage, a restart offline shows the layout alone.
+			}
+		}
+
+		/**
+		 * Draw the board kept from the last answer, when it is today's and
+		 * no board was drawn since the load.
+		 *
+		 * @return {boolean} Whether one was drawn.
+		 */
+		function restore() {
+			if ( board ) {
+				return false;
+			}
+			var kept = null;
+			try {
+				kept = JSON.parse( win.localStorage.getItem( BOARD_KEY ) || 'null' );
+			} catch {
+				kept = null;
+			}
+			if ( ! kept || 'object' !== typeof kept || kept.day !== today() ) {
+				return false;
+			}
+			draw( kept );
+			return true;
 		}
 
 		/**
@@ -1024,6 +1209,12 @@
 				env.device.report( health );
 			}
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );
+			showLoading();
+			if ( false === ( win.navigator || {} ).onLine ) {
+				bootOffline();
+				schedule();
+				return Promise.resolve();
+			}
 			return poll().then( schedule );
 		}
 
@@ -1032,6 +1223,7 @@
 		 */
 		function stop() {
 			running = false;
+			leaveLoading();
 			Object.keys( timers ).forEach( clear );
 			shade();
 		}
@@ -1050,7 +1242,7 @@
 			},
 			health: health,
 			state: function () {
-				return { layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
+				return { loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
 			},
 		};
 	}
@@ -1077,6 +1269,12 @@
 		HIGHLIGHT_MAX: HIGHLIGHT_MAX,
 		HIGHLIGHT_DEFAULT: HIGHLIGHT_DEFAULT,
 		highlightFor: highlightFor,
+		LOADING_MIN: LOADING_MIN,
+		CONNECTING_AT: CONNECTING_AT,
+		LOADING_GIVE_UP: LOADING_GIVE_UP,
+		BOOT_RETRY: BOOT_RETRY,
+		BOARD_KEY: BOARD_KEY,
+		keepable: keepable,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {

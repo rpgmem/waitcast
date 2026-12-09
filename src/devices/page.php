@@ -290,6 +290,9 @@ final class Page {
 				// The content's volume, 0–1, for the music and the videos
 				// with sound (#283); read when the page loads, as the voice's.
 				'volume'   => Settings::contentVolume() / 100,
+				// The loading screen's mark (#307): the logo above, or
+				// WaitCast's own, which the template prints.
+				'loading'  => Settings::loadingLogo() && '' !== self::logo(),
 			)
 		);
 		// The content player (#34) takes the stage the panel hands over and
