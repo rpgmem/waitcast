@@ -27,6 +27,18 @@ final class Desks extends TableRepository {
 	public const SERVES_PRIORITY = 'priority';
 	public const SERVES_SERVICE  = 'service';
 
+	/**
+	 * The least time between two stamps of a console's contact, in seconds.
+	 */
+	public const SEEN_EVERY = 60;
+
+	/**
+	 * How long a console counts as online after its last stamp: a visible
+	 * console asks every few seconds, so three missed stamps mean it was
+	 * closed, hidden or lost its connection.
+	 */
+	public const ONLINE_WITHIN = 180;
+
 	protected const COLUMNS = array(
 		'location_id' => array(
 			'type' => 'int',
@@ -58,6 +70,11 @@ final class Desks extends TableRepository {
 			'default' => null,
 		),
 		'opened_at'   => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'seen_at'     => array(
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
@@ -141,9 +158,10 @@ final class Desks extends TableRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
 		$done = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE %i SET is_open = 1, opened_by = %d, opened_at = %d WHERE id = %d AND ( is_open = 0 OR opened_by = %d OR opened_by IS NULL OR opened_at IS NULL OR opened_at < %d )',
+				'UPDATE %i SET is_open = 1, opened_by = %d, opened_at = %d, seen_at = %d WHERE id = %d AND ( is_open = 0 OR opened_by = %d OR opened_by IS NULL OR opened_at IS NULL OR opened_at < %d )',
 				Schema::table( self::TABLE ),
 				$user,
+				$now,
 				$now,
 				$desk,
 				$user,
@@ -184,6 +202,47 @@ final class Desks extends TableRepository {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
 		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE id = %d AND opened_by = %d AND is_open = 1', Schema::table( self::TABLE ), $desk, $user ) );
+		self::changed();
+		return 1 === $done;
+	}
+
+	/**
+	 * Record that the operator's console was heard from (#336): at most once
+	 * per {@see self::SEEN_EVERY}, by one conditional update, and only while
+	 * the operator still holds the desk, open or on a pause. The cache is
+	 * retired only when a row changed, so a console's poll costs one cheap
+	 * query most of the time.
+	 *
+	 * @param int $desk Desk id.
+	 * @param int $user The operator.
+	 * @param int $now  The moment.
+	 * @return bool Whether the stamp was written.
+	 */
+	public static function seen( int $desk, int $user, int $now ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET seen_at = %d WHERE id = %d AND opened_by = %d AND ( seen_at IS NULL OR seen_at <= %d )', Schema::table( self::TABLE ), $now, $desk, $user, $now - self::SEEN_EVERY ) );
+		if ( 1 !== $done ) {
+			return false;
+		}
+		self::changed();
+		return true;
+	}
+
+	/**
+	 * Free a desk its operator left held (#336): close it and forget who held
+	 * it, only while that operator still holds it open, so the operator's
+	 * console asks for a desk again. A desk serving a ticket is refused by
+	 * the caller.
+	 *
+	 * @param int $desk   Desk id.
+	 * @param int $holder The operator who held it when the screen was read.
+	 * @return bool Whether this call freed it.
+	 */
+	public static function free( int $desk, int $holder ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0, opened_by = NULL, opened_at = NULL, seen_at = NULL WHERE id = %d AND opened_by = %d AND is_open = 1', Schema::table( self::TABLE ), $desk, $holder ) );
 		self::changed();
 		return 1 === $done;
 	}

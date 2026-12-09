@@ -6,6 +6,7 @@
  * table's rows), `$locations` (id => name), `$filter` (the location shown, 0
  * for all), `$code` (the code a pairing made in this request, or null),
  * `$attention` (whether only the devices that need a look are shown),
+ * `$consoles` (the desks in use today, #336),
  * `$notice`, `$errors` and `$old`.
  *
  * @package WaitCast
@@ -13,10 +14,12 @@
 
 declare(strict_types=1);
 
+use WaitCast\Admin\Consoles;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Admin\Menu;
 use WaitCast\Devices\Pairing;
 use WaitCast\Icons;
+use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
 use WaitCast\Panel\Diagnostics;
 use WaitCast\Queue\DailyJob;
@@ -33,6 +36,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<int, string> $locations
  * @var int $filter
  * @var bool $attention
+ * @var list<array{id: int, location: string, desk: string, operator: string, state: string, since: int|null, reason: string, serving: string, online: bool, seen_at: int|null}> $consoles
  * @var array{code: string, expires_at: int, url: string, kind: string, label: string, again: bool}|null $code
  * @var string $notice
  * @var array<string, string> $errors
@@ -256,6 +260,103 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 						echo ' ';
 						/* translators: %d: a number of days. */
 						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing).', 'A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
+						?>
+					</p>
+				<?php endif; ?>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-consoles-title">
+				<h2 id="waitcast-consoles-title">
+					<?php echo $waitcast_icon( 'user' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Consoles in use today', 'waitcast' ); ?></span>
+				</h2>
+				<?php if ( array() === $consoles ) : ?>
+					<p><?php esc_html_e( 'No operator holds a desk today.', 'waitcast' ); ?></p>
+				<?php else : ?>
+					<div class="wc-structure-scroll">
+						<table class="widefat striped wc-devices-table wc-consoles-table">
+							<thead>
+								<tr>
+									<th scope="col"><?php esc_html_e( 'Desk', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'Location', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'Operator', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'Now', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'State', 'waitcast' ); ?></th>
+									<td></td>
+								</tr>
+							</thead>
+							<tbody>
+								<?php foreach ( $consoles as $waitcast_console ) : ?>
+									<tr>
+										<td><strong><?php echo esc_html( $waitcast_console['desk'] ); ?></strong></td>
+										<td><?php echo esc_html( $waitcast_console['location'] ); ?></td>
+										<td>
+											<?php echo esc_html( '' === $waitcast_console['operator'] ? '—' : $waitcast_console['operator'] ); ?>
+											<?php if ( null !== $waitcast_console['since'] && Consoles::PAUSED !== $waitcast_console['state'] ) : ?>
+												<br>
+												<small>
+													<?php
+													/* translators: %s: a time of day. */
+													echo esc_html( sprintf( __( 'Since %s', 'waitcast' ), wp_date( (string) get_option( 'time_format' ), $waitcast_console['since'] ) ) );
+													?>
+												</small>
+											<?php endif; ?>
+										</td>
+										<td>
+											<?php
+											if ( Consoles::SERVING === $waitcast_console['state'] ) {
+												/* translators: %s: a ticket's code, such as A012. */
+												echo esc_html( sprintf( __( 'Serving %s', 'waitcast' ), $waitcast_console['serving'] ) );
+											} elseif ( Consoles::PAUSED === $waitcast_console['state'] ) {
+												echo esc_html( '' === $waitcast_console['reason'] ? __( 'On a pause', 'waitcast' ) : sprintf( /* translators: %s: why the operator paused. */ __( 'On a pause: %s', 'waitcast' ), $waitcast_console['reason'] ) );
+												if ( null !== $waitcast_console['since'] ) {
+													echo '<br><small>';
+													/* translators: %s: a time of day. */
+													echo esc_html( sprintf( __( 'Since %s', 'waitcast' ), wp_date( (string) get_option( 'time_format' ), $waitcast_console['since'] ) ) );
+													echo '</small>';
+												}
+											} else {
+												esc_html_e( 'Free, waiting for the next call', 'waitcast' );
+											}
+											?>
+										</td>
+										<td>
+											<span class="wc-device-state <?php echo $waitcast_console['online'] ? 'is-online' : 'is-offline'; ?>"><?php echo esc_html( $waitcast_console['online'] ? __( 'Online', 'waitcast' ) : __( 'Offline', 'waitcast' ) ); ?></span>
+											<br>
+											<small>
+												<?php
+												echo esc_html(
+													null === $waitcast_console['seen_at']
+														? __( 'Never seen', 'waitcast' )
+														/* translators: %s: a time span, such as "5 mins". */
+														: sprintf( __( 'Seen %s ago', 'waitcast' ), human_time_diff( $waitcast_console['seen_at'], $waitcast_now ) )
+												);
+												?>
+											</small>
+										</td>
+										<td><div class="wc-device-actions">
+											<?php if ( Consoles::PAUSED !== $waitcast_console['state'] ) : ?>
+												<form method="post" action="<?php echo esc_url( DevicesPage::url() ); ?>">
+													<?php wp_nonce_field( DevicesPage::NONCE, '_wpnonce', false ); ?>
+													<input type="hidden" name="waitcast_action" value="release">
+													<input type="hidden" name="desk" value="<?php echo esc_attr( (string) $waitcast_console['id'] ); ?>">
+													<input type="hidden" name="filter" value="<?php echo esc_attr( (string) $filter ); ?>">
+													<button type="submit" class="wc-btn wc-btn-caution" <?php disabled( Consoles::SERVING === $waitcast_console['state'] ); ?> <?php echo Consoles::SERVING === $waitcast_console['state'] ? 'title="' . esc_attr__( 'Finish the ticket at this desk first.', 'waitcast' ) . '"' : ''; ?>>
+														<?php echo $waitcast_icon( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+														<span><?php esc_html_e( 'Release', 'waitcast' ); ?></span>
+													</button>
+												</form>
+											<?php endif; ?>
+										</div></td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+					</div>
+					<p class="description wc-devices-note">
+						<?php
+						/* translators: %d: a number of minutes. */
+						echo esc_html( sprintf( _n( 'A console is online while it was heard from in the last %d minute. A console in a hidden tab stops asking, so it may show offline while its operator is still at the desk.', 'A console is online while it was heard from in the last %d minutes. A console in a hidden tab stops asking, so it may show offline while its operator is still at the desk.', intdiv( Desks::ONLINE_WITHIN, 60 ), 'waitcast' ), intdiv( Desks::ONLINE_WITHIN, 60 ) ) );
 						?>
 					</p>
 				<?php endif; ?>
