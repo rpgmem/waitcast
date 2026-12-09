@@ -15,7 +15,7 @@ use WP_Error;
 
 /**
  * An urgent notice that takes the whole screen of every panel of a location,
- * or of every location, for a set time (#215), at one of the levels of the
+ * of every location or of chosen panels, for a set time (#215, #286), at one of the levels of the
  * Civil Defence colour scale (#217): green, yellow, orange, red or purple.
  * The level sets its colours, its name and its alert tone on the panel, how
  * often the tone plays again, whether the panel speaks it and whether calls
@@ -24,10 +24,13 @@ use WP_Error;
  * existed reads as red, which is how it behaved.
  *
  * Notices live in the `waitcast_panel_emergency` option, not autoloaded,
- * scope => notice, where the scope is a location's id or {@see EVERYWHERE};
- * an expired one is dropped on the next write. Kept by location rather than
- * by panel, so a panel paired while it lasts shows it too. A panel reads the
- * newest live notice of its location and of every location. Sending needs
+ * scope => notice, where the scope is a location's id, {@see EVERYWHERE},
+ * or a panel's {@see panelScope()}; an expired one is dropped on the next
+ * write. A location's notice is kept by location rather than by panel, so a
+ * panel paired while it lasts shows it too; a notice to chosen panels is one
+ * notice stored under each of them, sharing its id, and reaches those panels
+ * only. A panel reads the newest live notice of its own scope, its location
+ * and every location. Sending needs
  * {@see Roles::SEND_EMERGENCY}, checked inside {@see send()} whoever calls.
  *
  * The text follows a panel message's rules ({@see Messages::plain()}): plain,
@@ -50,6 +53,11 @@ final class Emergency {
 	 * The level a notice stored without one reads as.
 	 */
 	public const DEFAULT_LEVEL = 'red';
+
+	/**
+	 * The prefix of a panel's scope; a location's scope is its id.
+	 */
+	public const PANEL_PREFIX = 'panel:';
 
 	/**
 	 * The levels, mildest first: what a panel calls each, what it asks of
@@ -120,37 +128,106 @@ final class Emergency {
 	 * @return Notice|WP_Error What was stored.
 	 */
 	public static function send( int $location, string $level, string $title, string $body, int $minutes, int $now ): array|WP_Error {
+		$notice = self::notice( $level, $title, $body, $minutes, $now );
+		if ( is_wp_error( $notice ) ) {
+			return $notice;
+		}
+		if ( self::EVERYWHERE !== $location && ! isset( self::locations()[ $location ] ) ) {
+			return self::error( 'waitcast_emergency_location', 400 );
+		}
+		$all              = self::live( $now );
+		$all[ $location ] = $notice;
+		update_option( self::OPTION, $all, false );
+		return $notice;
+	}
+
+	/**
+	 * Send a notice to chosen panels only, replacing what each of them had
+	 * of its own. A panel paired later is not included: that is what a
+	 * location's notice is for.
+	 *
+	 * @param array<int, int> $panels  Panel ids; each must be an active panel.
+	 * @param string          $level   One of {@see levels()}.
+	 * @param string          $title   The title, plain text.
+	 * @param string          $body    The text, plain; may be empty.
+	 * @param int             $minutes How long it shows.
+	 * @param int             $now     Unix UTC timestamp.
+	 * @return Notice|WP_Error What was stored under each panel.
+	 */
+	public static function sendToPanels( array $panels, string $level, string $title, string $body, int $minutes, int $now ): array|WP_Error {
+		$notice = self::notice( $level, $title, $body, $minutes, $now );
+		if ( is_wp_error( $notice ) ) {
+			return $notice;
+		}
+		$panels = array_values( array_unique( array_intersect( $panels, array_column( Messages::panels(), 'id' ) ) ) );
+		if ( array() === $panels ) {
+			return self::error( 'waitcast_emergency_panels', 400 );
+		}
+		$all = self::live( $now );
+		foreach ( $panels as $panel ) {
+			$all[ self::panelScope( $panel ) ] = $notice;
+		}
+		update_option( self::OPTION, $all, false );
+		return $notice;
+	}
+
+	/**
+	 * The scope a notice to one panel is stored under.
+	 *
+	 * @param int $panel A panel's id.
+	 */
+	public static function panelScope( int $panel ): string {
+		return self::PANEL_PREFIX . $panel;
+	}
+
+	/**
+	 * The panel a scope names, or null for a location's scope.
+	 *
+	 * @param int|string $scope A scope of {@see live()}.
+	 */
+	public static function panelOf( int|string $scope ): ?int {
+		if ( ! is_string( $scope ) || ! str_starts_with( $scope, self::PANEL_PREFIX ) ) {
+			return null;
+		}
+		$id = substr( $scope, strlen( self::PANEL_PREFIX ) );
+		return ctype_digit( $id ) ? (int) $id : null;
+	}
+
+	/**
+	 * A notice built from what was asked, or why not. The capability is
+	 * checked first, whoever calls.
+	 *
+	 * @param string $level   One of {@see levels()}.
+	 * @param string $title   The title, plain text.
+	 * @param string $body    The text, plain; may be empty.
+	 * @param int    $minutes How long it shows.
+	 * @param int    $now     Unix UTC timestamp.
+	 * @return Notice|WP_Error
+	 */
+	private static function notice( string $level, string $title, string $body, int $minutes, int $now ): array|WP_Error {
 		if ( ! current_user_can( Roles::SEND_EMERGENCY ) ) {
 			return self::error( 'waitcast_emergency_forbidden', 403 );
 		}
-			$title = Messages::plain( $title, Messages::TITLE_MAX );
-			$body  = Messages::plain( $body, Messages::BODY_MAX );
+		$title = Messages::plain( $title, Messages::TITLE_MAX );
+		$body  = Messages::plain( $body, Messages::BODY_MAX );
 		if ( '' === $title ) {
 			return self::error( 'waitcast_emergency_title', 400 );
 		}
 		if ( $minutes < Messages::MINUTES_MIN || $minutes > Messages::MINUTES_MAX ) {
 			return self::error( 'waitcast_emergency_minutes', 400 );
 		}
-		if ( self::EVERYWHERE !== $location && ! isset( self::locations()[ $location ] ) ) {
-			return self::error( 'waitcast_emergency_location', 400 );
-		}
 		if ( ! isset( self::levels()[ $level ] ) ) {
 			return self::error( 'waitcast_emergency_level', 400 );
 		}
-
-			$notice           = array(
-				'id'      => bin2hex( random_bytes( 8 ) ),
-				'level'   => $level,
-				'title'   => $title,
-				'body'    => $body,
-				'until'   => $now + $minutes * MINUTE_IN_SECONDS,
-				'sent_at' => $now,
-				'sent_by' => get_current_user_id(),
-			);
-			$all              = self::live( $now );
-			$all[ $location ] = $notice;
-			update_option( self::OPTION, $all, false );
-			return $notice;
+		return array(
+			'id'      => bin2hex( random_bytes( 8 ) ),
+			'level'   => $level,
+			'title'   => $title,
+			'body'    => $body,
+			'until'   => $now + $minutes * MINUTE_IN_SECONDS,
+			'sent_at' => $now,
+			'sent_by' => get_current_user_id(),
+		);
 	}
 
 		/**
@@ -167,17 +244,18 @@ final class Emergency {
 			'waitcast_emergency_minutes'   => sprintf( __( 'A notice shows for %1$d to %2$d minutes.', 'waitcast' ), Messages::MINUTES_MIN, Messages::MINUTES_MAX ),
 			'waitcast_emergency_location'  => __( 'Choose a location, or every location.', 'waitcast' ),
 			'waitcast_emergency_level'     => __( 'Choose the level of the notice.', 'waitcast' ),
+			'waitcast_emergency_panels'    => __( 'Choose at least one active panel.', 'waitcast' ),
 		);
 	}
 
 		/**
 		 * End the notice of a scope. The caller checks the capability.
 		 *
-		 * @param int $scope A location's id, or {@see EVERYWHERE}.
-		 * @param int $now   Unix UTC timestamp.
+		 * @param int|string $scope A location's id, {@see EVERYWHERE} or a panel's scope.
+		 * @param int        $now   Unix UTC timestamp.
 		 * @return bool Whether there was a notice to end.
 		 */
-	public static function end( int $scope, int $now ): bool {
+	public static function end( int|string $scope, int $now ): bool {
 		$all = self::live( $now );
 		if ( ! isset( $all[ $scope ] ) ) {
 			return false;
@@ -188,17 +266,41 @@ final class Emergency {
 	}
 
 		/**
-		 * What a location's panels show now: the newest live notice of the
-		 * location or of every location.
+		 * End a notice wherever it is stored: every panel a notice to chosen
+		 * panels went to, or the one scope of a location's notice. The caller
+		 * checks the capability.
 		 *
-		 * @param int $location A location's id.
+		 * @param string $id  The notice's id.
+		 * @param int    $now Unix UTC timestamp.
+		 * @return bool Whether there was a notice to end.
+		 */
+	public static function endNotice( string $id, int $now ): bool {
+		$all  = self::live( $now );
+		$kept = array_filter( $all, static fn( array $notice ): bool => $notice['id'] !== $id );
+		if ( count( $kept ) === count( $all ) ) {
+			return false;
+		}
+		update_option( self::OPTION, $kept, false );
+		return true;
+	}
+
+		/**
+		 * What a panel shows now: the newest live notice sent to that panel,
+		 * to its location or to every location.
+		 *
+		 * @param int $location The panel's location.
 		 * @param int $now      Unix UTC timestamp.
+		 * @param int $panel    The panel's id; 0 reads the location's alone.
 		 * @return NoticeView|null
 		 */
-	public static function current( int $location, int $now ): ?array {
+	public static function current( int $location, int $now, int $panel = 0 ): ?array {
 		$live   = self::live( $now );
 		$notice = null;
-		foreach ( array( $location, self::EVERYWHERE ) as $scope ) {
+		$scopes = array( $location, self::EVERYWHERE );
+		if ( $panel > 0 ) {
+			$scopes[] = self::panelScope( $panel );
+		}
+		foreach ( $scopes as $scope ) {
 			$found = $live[ $scope ] ?? null;
 			if ( null !== $found && ( null === $notice || $found['sent_at'] > $notice['sent_at'] ) ) {
 				$notice = $found;
@@ -226,7 +328,7 @@ final class Emergency {
 		 * Every notice still showing, scope => notice.
 		 *
 		 * @param int $now Unix UTC timestamp.
-		 * @return array<int, Notice>
+		 * @return array<int|string, Notice>
 		 */
 	public static function live( int $now ): array {
 		return array_filter( self::stored(), static fn( array $notice ): bool => $notice['until'] > $now );
@@ -258,13 +360,13 @@ final class Emergency {
 		/**
 		 * The option, read leniently: an entry out of shape is left out.
 		 *
-		 * @return array<int, Notice>
+		 * @return array<int|string, Notice>
 		 */
 	private static function stored(): array {
 		$raw = get_option( self::OPTION, array() );
 		$all = array();
 		foreach ( is_array( $raw ) ? $raw : array() as $scope => $notice ) {
-			if ( ! is_int( $scope ) || ! is_array( $notice ) ) {
+			if ( ! ( is_int( $scope ) || null !== self::panelOf( $scope ) ) || ! is_array( $notice ) ) {
 				continue;
 			}
 			if ( ! is_string( $notice['id'] ?? null ) || ! is_string( $notice['title'] ?? null ) || ! is_string( $notice['body'] ?? null ) || ! is_int( $notice['until'] ?? null ) ) {

@@ -136,7 +136,7 @@ final class PanelController {
 			Settings::panelNames() ? '1' : '0',
 			(string) ( Locations::find( $device['location_id'] )['name'] ?? '' ),
 			Messages::current( $device['id'], time() )['id'] ?? '',
-			Emergency::current( $device['location_id'], time() )['id'] ?? '',
+			Emergency::current( $device['location_id'], time(), $device['id'] )['id'] ?? '',
 			implode( ',', Board::hours( $device['location_id'], time() ) ),
 			(string) ( Weather::forLocation( $device['location_id'], time() )['fetched_at'] ?? '' ),
 			Diagnostics::current( $device['id'], time() )['id'] ?? '',

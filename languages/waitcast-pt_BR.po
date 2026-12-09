@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 01:51+0000\n"
+"POT-Creation-Date: 2026-12-09 01:58+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -316,7 +316,7 @@ msgstr "Enviado. Os painéis desse lugar o mostram em poucos segundos."
 msgid "The notice left the panels."
 msgstr "O alerta saiu dos painéis."
 
-#: src/admin/emergency-form.php:131 templates/admin/devices.php:115
+#: src/admin/emergency-form.php:135 templates/admin/devices.php:115
 #: templates/admin/emergency.php:100
 msgid "Every location"
 msgstr "Todos os locais"
@@ -1540,67 +1540,71 @@ msgstr "A configuração \"%s\" do painel não é válida."
 msgid "The diagnostics show for %1$d to %2$d minutes."
 msgstr "O diagnóstico aparece por %1$d a %2$d minutos."
 
-#: src/panel/emergency.php:69
+#: src/panel/emergency.php:77
 msgid "Observation"
 msgstr "Observação"
 
-#: src/panel/emergency.php:70
+#: src/panel/emergency.php:78
 msgid "Normal, or under observation: the risk is low and monitoring goes on. One soft tone plays once and calls go on."
 msgstr "Normalidade ou observação: o risco é baixo e o monitoramento continua. Um toque suave soa uma vez e as chamadas continuam."
 
-#: src/panel/emergency.php:77
+#: src/panel/emergency.php:85
 msgid "Attention"
 msgstr "Atenção"
 
-#: src/panel/emergency.php:78
+#: src/panel/emergency.php:86
 msgid "Moderate risk: follow the official bulletins and watch for changes. Two rising tones play once and calls go on."
 msgstr "Risco moderado: acompanhe os boletins oficiais e fique atento a mudanças. Dois toques ascendentes soam uma vez e as chamadas continuam."
 
-#: src/panel/emergency.php:85
+#: src/panel/emergency.php:93
 msgid "Alert"
 msgstr "Alerta"
 
-#: src/panel/emergency.php:86
+#: src/panel/emergency.php:94
 msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. Quick beeps, then the level and the title spoken, every minute; calls go on."
 msgstr "Risco alto: prepare-se, mude a rotina e evite áreas vulneráveis; quem está em área de risco deve estar pronto para sair. Bipes rápidos e, em seguida, o nível e o título falados, a cada minuto; as chamadas continuam."
 
-#: src/panel/emergency.php:93
+#: src/panel/emergency.php:101
 msgid "Emergency"
 msgstr "Emergência"
 
-#: src/panel/emergency.php:94
+#: src/panel/emergency.php:102
 msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. A high-low tone, then the level and the title spoken, every minute; calls go quiet."
 msgstr "Risco muito alto, perigo forte: siga as orientações das autoridades e procure um local seguro imediatamente. Um toque alternado agudo e grave e, em seguida, o nível e o título falados, a cada minuto; as chamadas ficam em silêncio."
 
-#: src/panel/emergency.php:101
+#: src/panel/emergency.php:109
 msgid "Extreme risk"
 msgstr "Risco extremo"
 
-#: src/panel/emergency.php:102
+#: src/panel/emergency.php:110
 msgid "Severe threat: act at once to leave risk areas and preserve life. A rising sweep, then the level and the title spoken, every 30 seconds; calls go quiet."
 msgstr "Ameaça severa: aja imediatamente para sair das áreas de risco e preservar a vida. Um som que sobe continuamente e, em seguida, o nível e o título falados, a cada 30 segundos; as chamadas ficam em silêncio."
 
-#: src/panel/emergency.php:164
+#: src/panel/emergency.php:241
 msgid "You do not have permission to send an emergency notice."
 msgstr "Você não tem permissão para enviar um alerta de emergência."
 
-#: src/panel/emergency.php:165
+#: src/panel/emergency.php:242
 msgid "Give the notice a title."
 msgstr "Dê um título ao alerta."
 
 #. translators: 1: the fewest minutes, 2: the most.
-#: src/panel/emergency.php:167
+#: src/panel/emergency.php:244
 #, php-format
 msgid "A notice shows for %1$d to %2$d minutes."
 msgstr "Um alerta fica de %1$d a %2$d minutos na tela."
 
-#: src/panel/emergency.php:168
+#: src/panel/emergency.php:245
 msgid "Choose a location, or every location."
 msgstr "Escolha um local, ou todos os locais."
 
-#: src/panel/emergency.php:169
+#: src/panel/emergency.php:246
 msgid "Choose the level of the notice."
 msgstr "Escolha o nível do alerta."
+
+#: src/panel/emergency.php:247
+msgid "Choose at least one active panel."
+msgstr "Escolha pelo menos um painel ativo."
 
 #: src/panel/messages.php:200
 msgid "You do not have permission to send messages to panels."
