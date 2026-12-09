@@ -453,6 +453,24 @@ describe( 'the issuer', () => {
 		expect( screen() ).toBe( 'service' );
 	} );
 
+	it( 'loads a newer page only at the first step or while closed (#278)', async () => {
+		const { device, issuer } = await started();
+		device.outdated = vi.fn( () => true );
+		device.update = vi.fn( () => true );
+		click( '[data-wc-type="general"]' );
+		await issuer.refresh();
+		expect( device.update ).not.toHaveBeenCalled();
+
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenCalledTimes( 1 );
+
+		device.outdated.mockReturnValue( false );
+		await issuer.refresh();
+		expect( device.update ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'lists no service when none takes tickets', async () => {
 		await started( [ () => ( { status: 200, data: { ...OPEN, services: [] } } ) ] );
 		click( '[data-wc-type="general"]' );

@@ -177,6 +177,7 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertSame( Pairing::ALPHABET, $config['alphabet'] );
 		self::assertSame( Pairing::CODE_LENGTH, (int) $config['length'], 'wp_localize_script() hands numbers over as strings.' );
 		self::assertSame( Plugin::VERSION, $config['version'] );
+		self::assertSame( Page::revision(), $config['revision'] );
 		self::assertSame( array( 'pairing', 'failed', 'short', 'unpaired', 'issuer', 'panel' ), array_keys( $config['strings'] ) );
 	}
 
@@ -195,6 +196,20 @@ final class DevicePageTest extends WP_UnitTestCase {
 		self::assertTrue( Page::sitePwa() );
 		Page::document();
 		self::assertSame( 1, $asked );
+	}
+
+	public function test_the_revision_follows_the_script_and_the_lent_library(): void {
+		$own = Plugin::assetVersion( 'js/device.js' );
+		self::assertSame( $own, Page::revision(), 'Without Site PWA the revision is the device script alone.' );
+
+		if ( ! defined( 'SITE_PWA_VERSION' ) ) {
+			// Only Page::revision() reads it, and only while the filter below holds.
+			define( 'SITE_PWA_VERSION', '9.9.9' );
+		}
+		self::assertSame( $own, Page::revision(), 'A Site PWA that does not lend the library leaves it out.' );
+
+		add_filter( 'site_pwa_device_api', static fn(): int => 1 );
+		self::assertSame( $own . '+' . SITE_PWA_VERSION, Page::revision() );
 	}
 
 	public function test_assets_are_the_minified_build_with_the_file_time(): void {

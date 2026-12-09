@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WaitCast\Tests\Functional;
 
 use WaitCast\Devices\DeviceAuth;
+use WaitCast\Devices\Page;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Rest\DevicesController;
@@ -149,6 +150,12 @@ final class DevicesRestTest extends WP_UnitTestCase {
 		self::assertMatchesRegularExpression( '/^\d{13}$/', $time );
 		self::assertGreaterThanOrEqual( $before, (int) $time );
 		self::assertLessThanOrEqual( $after, (int) $time );
+	}
+
+	public function test_every_device_answer_carries_the_page_revision(): void {
+		$pair = $this->call( 'POST', '/devices/pair', array( 'code' => $this->code() ) );
+		$me = $this->call( 'GET', '/devices/me', array(), array( DeviceAuth::HEADER => (string) $pair->get_data()['token'] ) );
+		self::assertSame( Page::revision(), $me->get_headers()[ DevicesController::REVISION_HEADER ] ?? '' );
 	}
 
 	public function test_a_device_reports_its_health_and_the_list_shows_it(): void {

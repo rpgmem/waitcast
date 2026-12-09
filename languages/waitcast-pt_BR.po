@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-08 22:23+0000\n"
+"POT-Creation-Date: 2026-12-09 00:21+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -149,7 +149,7 @@ msgstr "Mídia ainda baixando"
 msgid "Issuer"
 msgstr "Emissor"
 
-#: src/admin/devices-page.php:310 src/devices/page.php:249
+#: src/admin/devices-page.php:310 src/devices/page.php:266
 msgid "Panel"
 msgstr "Painel"
 
@@ -546,7 +546,7 @@ msgid "Devices"
 msgstr "Aparelhos"
 
 #: src/admin/menu.php:174 src/admin/tickets-page.php:151
-#: src/devices/page.php:333 templates/admin/location.php:55
+#: src/devices/page.php:350 templates/admin/location.php:55
 #: templates/admin/location.php:104 templates/console.php:164
 msgid "General"
 msgstr "Geral"
@@ -909,7 +909,7 @@ msgid "Absent"
 msgstr "Ausente"
 
 #: src/admin/tickets-page.php:151 src/console/shortcode.php:147
-#: src/devices/page.php:334 templates/console.php:165
+#: src/devices/page.php:351 templates/console.php:165
 msgid "Priority"
 msgstr "Prioritário"
 
@@ -1266,124 +1266,124 @@ msgstr "Este aparelho não está pareado."
 msgid "This device was removed by a manager. Pair it again to use it."
 msgstr "Este aparelho foi removido por um gestor. Pareie-o novamente para usá-lo."
 
-#: src/devices/page.php:145
+#: src/devices/page.php:161
 msgid "A WaitCast panel or issuer, paired to this site."
 msgstr "Um painel ou emissor do WaitCast, pareado com este site."
 
-#: src/devices/page.php:244
+#: src/devices/page.php:261
 msgid "Pairing…"
 msgstr "Pareando…"
 
-#: src/devices/page.php:245
+#: src/devices/page.php:262
 msgid "The site could not be reached. Check the connection and try again."
 msgstr "Não foi possível acessar o site. Verifique a conexão e tente de novo."
 
-#: src/devices/page.php:246
+#: src/devices/page.php:263
 msgid "Type the whole code."
 msgstr "Digite o código completo."
 
-#: src/devices/page.php:247
+#: src/devices/page.php:264
 msgid "This device is no longer paired. Ask a manager for a new code."
 msgstr "Este aparelho não está mais pareado. Peça um novo código a um gestor."
 
-#: src/devices/page.php:248
+#: src/devices/page.php:265
 msgid "Ticket issuer"
 msgstr "Emissor de senhas"
 
 #. translators: 1: the step's number, 2: the number of steps.
-#: src/devices/page.php:332
+#: src/devices/page.php:349
 #, php-format
 msgid "Step %1$d of %2$d"
 msgstr "Passo %1$d de %2$d"
 
-#: src/devices/page.php:335
+#: src/devices/page.php:352
 msgid "No wait now"
 msgstr "Sem espera agora"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:337 templates/follow.php:59
+#: src/devices/page.php:354 templates/follow.php:59
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr "Espera estimada: cerca de %d min"
 
-#: src/devices/page.php:338 templates/follow.php:53
+#: src/devices/page.php:355 templates/follow.php:53
 msgid "You are next"
 msgstr "Você é a próxima pessoa"
 
-#: src/devices/page.php:339 templates/follow.php:54
+#: src/devices/page.php:356 templates/follow.php:54
 msgid "1 person ahead of you"
 msgstr "1 pessoa antes de você"
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:341 templates/follow.php:56
+#: src/devices/page.php:358 templates/follow.php:56
 #, php-format
 msgid "%d people ahead of you"
 msgstr "%d pessoas antes de você"
 
 #. translators: %d: minutes.
-#: src/devices/page.php:343
+#: src/devices/page.php:360
 #, php-format
 msgid "estimated wait of about %d min"
 msgstr "espera estimada de cerca de %d min"
 
 #. translators: %s: the day and time tickets are issued again.
-#: src/devices/page.php:345
+#: src/devices/page.php:362
 #, php-format
 msgid "Tickets are issued again on %s."
 msgstr "As senhas voltam a ser emitidas em %s."
 
-#: src/devices/page.php:346 src/queue/ticket-service.php:90
+#: src/devices/page.php:363 src/queue/ticket-service.php:90
 msgid "Tickets are not being issued now."
 msgstr "No momento não estão sendo emitidas senhas."
 
-#: src/devices/page.php:347
+#: src/devices/page.php:364
 msgid "This issuer has no location. Ask a manager to set one."
 msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 
-#: src/devices/page.php:348
+#: src/devices/page.php:365
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:349 src/issuer/issuer.php:128
+#: src/devices/page.php:366 src/issuer/issuer.php:128
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:350
+#: src/devices/page.php:367
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:351 src/issuer/issuer.php:121 src/issuer/issuer.php:228
+#: src/devices/page.php:368 src/issuer/issuer.php:121 src/issuer/issuer.php:228
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:352
+#: src/devices/page.php:369
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:354
+#: src/devices/page.php:371
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
 
-#: src/devices/page.php:355
+#: src/devices/page.php:372
 msgid "Reading the booking…"
 msgstr "Lendo o agendamento…"
 
-#: src/devices/page.php:356
+#: src/devices/page.php:373
 msgid "The booking could not be read. Try again."
 msgstr "Não foi possível ler o agendamento. Tente de novo."
 
-#: src/devices/page.php:357
+#: src/devices/page.php:374
 msgid "Point the camera at the QR code on your booking."
 msgstr "Aponte a câmera para o QR code do seu agendamento."
 
-#: src/devices/page.php:358
+#: src/devices/page.php:375
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr "Não foi possível abrir a câmera. Aproxime o código do leitor."
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:360
+#: src/devices/page.php:377
 #, php-format
 msgid "Booking: %s"
 msgstr "Agendamento: %s"
@@ -4463,6 +4463,10 @@ msgid "A browser blocks sound on a page nobody has touched, so after a reload, o
 msgstr "O navegador bloqueia o som de uma página em que ninguém tocou, então, depois de recarregar ou quando o computador liga, um painel aberto numa aba mostra o botão de som e fica mudo até alguém tocar nele. No Chrome, instale a página do aparelho como aplicativo: no painel, clique em Instalar na barra de endereço, e o painel abre numa janela própria como o aplicativo WaitCast, mantendo o pareamento, porque o aplicativo e o navegador compartilham o armazenamento do site. Um aplicativo instalado pode tocar som sem toque. Depois abra chrome://apps, clique com o botão direito no WaitCast e escolha abrir o aplicativo ao entrar no computador, para o painel voltar sozinho quando o computador reiniciar. O aplicativo cobre só a página do aparelho, nada mais do site. Onde o Chrome é gerenciado e a instalação de aplicativos está bloqueada, peça a quem o gerencia a política AutoplayAllowlist com o endereço do site, que libera o som sem instalar nada."
 
 #: templates/docs/devices.php:52
+msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
+msgstr "O aparelho carrega sozinho uma versão mais nova. Cada resposta do site informa a versão da página do aparelho e, quando ela difere da que o aparelho roda, ele recarrega num momento em que ninguém notaria. O painel espera não haver mensagem nem aviso de emergência na tela, nenhuma chamada em destaque e ninguém aguardando nas suas filas, e então a próxima troca no palco ou o local fechado. O emissor espera estar na primeira tela, ou o local fechado. O painel só recarrega onde a última abertura tocou som sem toque, como no aplicativo instalado, para que uma recarga nunca o deixe mudo; nos demais casos mantém o alerta em Aparelhos, e uma recarga manual o atualiza. O aparelho recarrega no máximo uma vez a cada quatro horas para a mesma versão."
+
+#: templates/docs/devices.php:53
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 

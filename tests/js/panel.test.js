@@ -602,6 +602,64 @@ describe( 'the panel', () => {
 		expect( x() ).not.toBe( held, 'At rest, the layout takes the step it missed.' );
 	} );
 
+	it( 'reloads into a newer page only at a moment nobody would notice (#278)', async () => {
+		const updates = [];
+		device.outdated = () => true;
+		device.update = ( options ) => {
+			updates.push( options );
+			return true;
+		};
+		const quiet = { current: null, waiting: { total: 0, general: 0, priority: 0 } };
+
+		// Open, nobody waiting, nothing lit: only a new item on the stage.
+		device.answers.push( ok( board( quiet ) ) );
+		await panel.start();
+		expect( updates ).toHaveLength( 0 );
+		panel.changed();
+		expect( updates ).toEqual( [ { sound: true } ] );
+
+		// Somebody waiting holds it, a new item or not.
+		panel.draw( board( { current: null } ) );
+		panel.changed();
+		expect( updates ).toHaveLength( 1 );
+
+		// A call lit holds it.
+		panel.draw( board( { waiting: quiet.waiting } ) );
+		panel.changed();
+		expect( updates ).toHaveLength( 1 );
+
+		// A message or an emergency holds it, even closed.
+		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed', message: { id: 'm1', title: 'Hi', body: '', seconds: 30 } } ) ) );
+		panel.changed();
+		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed', emergency: { id: 'e1', title: 'Leave', body: '', seconds: 30, level: 'red', label: 'Red' } } ) ) );
+		panel.changed();
+		expect( updates ).toHaveLength( 1 );
+		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed' } ) ) );
+		expect( updates ).toHaveLength( 1, 'The emergency is still showing.' );
+	} );
+
+	it( 'reloads a closed location on its poll, without waiting for a new item (#278)', async () => {
+		let outdated = false;
+		const update = vi.fn( () => true );
+		device.outdated = () => outdated;
+		device.update = update;
+		const closed = { current: null, phase: 'closed', waiting: { total: 0, general: 0, priority: 0 } };
+		device.answers.push( ok( board( closed ) ) );
+		await panel.start();
+		expect( update ).not.toHaveBeenCalled();
+
+		outdated = true;
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( '"v1"' ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( update ).toHaveBeenCalledWith( { sound: true } );
+	} );
+
+	it( 'leaves the page alone with a device that cannot update (#278)', async () => {
+		device.answers.push( ok( board( { current: null, waiting: { total: 0 } } ) ) );
+		await panel.start();
+		expect( () => panel.changed() ).not.toThrow();
+	} );
+
 	it( 'steps on a new item on the stage once ORBIT_MIN has passed, and keeps the count for a reload (#276)', async () => {
 		window.innerWidth = 1920;
 		window.innerHeight = 1080;
