@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The panels' volumes are set on one Sound card** (#283). Settings → Panels: emergency tones always at 100%, the call (chime and voice) at 50–90%, and the content (music and videos with sound) at 30–70%, never above the call minus 20 points, with a test call. Videos with sound no longer play at full volume.
 - **Messages and emergency notices are one Alerts section** (#286). What is on the air comes first, with End now and a count in the menu; one form picks the kind, where (every location, a location or single panels), the level, a preset duration, shows a preview and asks before an emergency goes. The old addresses open it.
 - **The encryption key sits in Settings → General, under Privacy** (#289). The card, its status and the key made in the browser are unchanged and still show only to an administrator; the Encryption key section leaves the menu, and its old address opens General at the card.
+- **The content volume rides the audio route** (#301). A cached file played through Web Audio carries the content volume and the crossfade on its GainNode, so a device that ignores an element's volume (iOS) keeps music under the calls and crossfades; without the route, nothing changes.
 
 
 ## [1.3.1] (2026-12-08) — `dabfba6`

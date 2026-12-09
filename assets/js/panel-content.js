@@ -25,8 +25,10 @@
  * The music items play one after another on a loop, with no gap: the next
  * track is read into a second player PREPARE_AHEAD seconds before the end,
  * and fades in over the last seconds of the one playing ({@link fadeFor});
- * where the device will not set a volume (iOS) it starts at the end, with no
- * fade. Anything that pauses the music ends a fade first. The playlist region
+ * the fade runs on the players' GainNodes when both are routed through Web
+ * Audio ({@link setLevel}), and on their volumes otherwise, so only where
+ * neither works (iOS without a running audio context) does it start at the
+ * end, with no fade. Anything that pauses the music ends a fade first. The playlist region
  * names the track by what the panel's configuration shows of its name,
  * artist and album (#121). A call
  * (`waitcast:call`) pauses the music, and the voice finishing
@@ -947,26 +949,27 @@
 		}
 
 		/**
-		 * Apply a file's gain to the element playing it (#284). A player is
-		 * routed through a GainNode once, and only while the audio context
-		 * runs, since a suspended context would silence it; until then, and
-		 * without Web Audio, it plays at unity gain. The element's volume
-		 * still applies on top, which is the content volume and the
-		 * crossfade.
+		 * Route the element playing a cached file through a GainNode (#284,
+		 * #301). A player is routed once, and only while the audio context
+		 * runs, since a suspended context would silence it. Routed, the node
+		 * carries the file's gain times the element's level (the content
+		 * volume and the crossfade), and the element stays at full volume,
+		 * which is what lets the level work where the device will not set an
+		 * element's volume (iOS). Not routed (a suspended context, no Web
+		 * Audio, a file played from the site), the element's volume carries
+		 * the level and the file plays at unity gain.
 		 *
 		 * @param {HTMLMediaElement} el  The element.
 		 * @param {string}           url The object URL it plays.
 		 */
 		function amplify( el, url ) {
-			var gain = gains[ url ] || 1;
-			var route = routes.filter( function ( item ) {
-				return item.el === el;
-			} )[ 0 ];
+			var route = routeOf( el );
 			if ( route ) {
-				route.node.gain.value = gain;
+				route.url = url;
+				route.node.gain.value = ( gains[ url ] || 1 ) * route.level;
 				return;
 			}
-			if ( 1 === gain ) {
+			if ( ! Object.prototype.hasOwnProperty.call( gains, url ) ) {
 				return;
 			}
 			var context = audioContext();
@@ -982,13 +985,55 @@
 			try {
 				var input = context.createMediaElementSource( el );
 				var node = context.createGain();
-				node.gain.value = gain;
+				var made = { el: el, input: input, node: node, url: url, level: MUSIC_VOLUME };
 				input.connect( node );
 				node.connect( context.destination );
-				routes.push( { el: el, input: input, node: node } );
+				routes.push( made );
+				setLevel( el, MUSIC_VOLUME );
 			} catch {
 				// The element plays at unity gain.
 			}
+		}
+
+		/**
+		 * The route of an element, or null.
+		 *
+		 * @param {HTMLMediaElement} el The element.
+		 * @return {?Object} The route.
+		 */
+		function routeOf( el ) {
+			return routes.filter( function ( item ) {
+				return item.el === el;
+			} )[ 0 ] || null;
+		}
+
+		/**
+		 * Set the level an element plays at, 0–1: on its GainNode when it
+		 * is routed, times the file's gain, otherwise on its volume.
+		 *
+		 * @param {HTMLMediaElement} el    The element.
+		 * @param {number}           value The level.
+		 */
+		function setLevel( el, value ) {
+			var route = routeOf( el );
+			if ( route ) {
+				route.level = value;
+				route.node.gain.value = ( gains[ route.url ] || 1 ) * value;
+				el.volume = 1;
+				return;
+			}
+			el.volume = value;
+		}
+
+		/**
+		 * Whether the page can change an element's level: a routed element
+		 * always, otherwise where the device sets a volume.
+		 *
+		 * @param {HTMLMediaElement} el The element.
+		 * @return {boolean} Whether it can.
+		 */
+		function canLevel( el ) {
+			return null !== routeOf( el ) || volumeSettable( el );
 		}
 
 		/**
@@ -2212,7 +2257,7 @@
 				trackUrl = url;
 				audio.src = url;
 				amplify( audio, url );
-				audio.volume = MUSIC_VOLUME;
+				setLevel( audio, MUSIC_VOLUME );
 				name( label( entry ) );
 				if ( musicMay() ) {
 					play();
@@ -2269,7 +2314,8 @@
 
 		/**
 		 * Whether the device lets the page set a player's volume; iOS does
-		 * not, and there the tracks change without a crossfade.
+		 * not, and there a player that is not routed changes track without
+		 * a crossfade.
 		 *
 		 * @param {HTMLAudioElement} el A player.
 		 * @return {boolean} Whether it does.
@@ -2300,10 +2346,10 @@
 			if ( left <= PREPARE_AHEAD ) {
 				prepare();
 			}
-			var fade = volumeSettable( audio ) ? fadeFor( duration ) : 0;
+			var fade = fadeFor( duration );
 			if ( fade > 0 && left * 1000 <= fade && musicMay() ) {
 				var ready = usable( musicList() );
-				if ( ready ) {
+				if ( ready && canLevel( audio ) && canLevel( ready.player ) ) {
 					switchTo( ready, Math.max( MUSIC_FADE_STEP, left * 1000 ) );
 				}
 			}
@@ -2387,12 +2433,12 @@
 			trackUrl = ready.url;
 			name( label( track ) );
 			if ( fade > 0 && outgoing && musicMay() ) {
-				audio.volume = 0;
+				setLevel( audio, 0 );
 				fading = { out: outgoing, url: outUrl, start: Date.now(), ms: fade };
 				timers.fade = win.setInterval( step, MUSIC_FADE_STEP );
 			} else {
 				retire( outgoing, outUrl );
-				audio.volume = MUSIC_VOLUME;
+				setLevel( audio, MUSIC_VOLUME );
 			}
 			if ( musicMay() ) {
 				play();
@@ -2409,8 +2455,8 @@
 				return;
 			}
 			var share = Math.min( 1, ( Date.now() - fading.start ) / fading.ms );
-			audio.volume = MUSIC_VOLUME * Math.sin( share * Math.PI / 2 );
-			fading.out.volume = MUSIC_VOLUME * Math.cos( share * Math.PI / 2 );
+			setLevel( audio, MUSIC_VOLUME * Math.sin( share * Math.PI / 2 ) );
+			setLevel( fading.out, MUSIC_VOLUME * Math.cos( share * Math.PI / 2 ) );
 			if ( share >= 1 ) {
 				finishFade();
 			}
@@ -2428,7 +2474,7 @@
 			retire( fading.out, fading.url );
 			fading = null;
 			if ( audio ) {
-				audio.volume = MUSIC_VOLUME;
+				setLevel( audio, MUSIC_VOLUME );
 			}
 		}
 
@@ -2436,7 +2482,7 @@
 			if ( el ) {
 				el.pause();
 				empty( el );
-				el.volume = MUSIC_VOLUME;
+				setLevel( el, MUSIC_VOLUME );
 			}
 			revoke( url );
 		}

@@ -2431,7 +2431,7 @@ describe( 'loudness normalisation (#284)', () => {
 		return { content, Context, media };
 	}
 
-	it( 'routes a track through a GainNode at its stored gain, the content volume on top', async () => {
+	it( 'routes a track through a GainNode at its stored gain times the content volume', async () => {
 		const { content, Context } = playing( 1.5, 'running' );
 		await content.start();
 		await flush();
@@ -2439,13 +2439,54 @@ describe( 'loudness normalisation (#284)', () => {
 		expect( Context.routed ).toHaveLength( 1 );
 		expect( Context.routed[ 0 ].el ).toBe( audio );
 		const node = Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ];
-		expect( node.gain.value ).toBe( 1.5 );
-		expect( audio.volume ).toBe( CONTENT_VOLUME );
+		expect( node.gain.value ).toBeCloseTo( 1.5 * CONTENT_VOLUME );
+		expect( audio.volume ).toBe( 1, 'The element stays at full volume; the node carries the level.' );
 		audio.emit( 'ended' );
 		await flush();
 		expect( Context.routed ).toHaveLength( 1, 'A player is routed once.' );
-		expect( node.gain.value ).toBe( 1.5 );
+		expect( node.gain.value ).toBeCloseTo( 1.5 * CONTENT_VOLUME );
 		content.stop();
+	} );
+
+	it( 'crossfades on the GainNodes where the device will not set a volume', async () => {
+		class FixedVolume extends FakeAudio {
+			get volume() {
+				return 1;
+			}
+
+			set volume( value ) {}
+		}
+		const Context = listener( 'running' );
+		const caches = fakeCaches();
+		const music = [ entry( 4, 'music' ), entry( 5, 'music' ) ];
+		music.forEach( ( item ) => {
+			caches.store.set( keyOf( item ), { headers: new Headers( { 'Content-Type': typeOf( item.url ), 'Content-Length': String( item.bytes ), [ GAIN_HEADER ]: '2' } ) } );
+		} );
+		const fixedEnv = Object.assign( win( caches ), { AudioContext: Context, Audio: FixedVolume } );
+		const device = { request: vi.fn( () => answer( manifest( { items: [], music } ), 200, '"e1"' ) ), token: () => 't' };
+		const player = createContent( { window: fixedEnv, config: { timezone: 'America/Sao_Paulo' }, device, fetch: vi.fn( async ( url ) => served( url ) ) } );
+		player.attach( { media: document.createElement( 'div' ), playlist: document.createElement( 'div' ) } );
+		await player.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 178;
+		first.emit( 'timeupdate' );
+		await flush();
+		const next = FakeAudio.last;
+		expect( next ).not.toBe( first );
+		first.emit( 'timeupdate' );
+		expect( player.state().fading ).toBe( true );
+		const nodeOf = ( el ) => Context.routed.find( ( input ) => input.el === el ).connect.mock.calls[ 0 ][ 0 ];
+		expect( nodeOf( next ).gain.value ).toBe( 0 );
+		expect( nodeOf( first ).gain.value ).toBeCloseTo( 2 * CONTENT_VOLUME );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( nodeOf( next ).gain.value ).toBeGreaterThan( 0 );
+		expect( nodeOf( first ).gain.value ).toBeLessThan( 2 * CONTENT_VOLUME );
+		await vi.advanceTimersByTimeAsync( 2000 );
+		expect( player.state().fading ).toBe( false );
+		expect( nodeOf( next ).gain.value ).toBeCloseTo( 2 * CONTENT_VOLUME );
+		player.stop();
 	} );
 
 	it( 'plays at unity while the audio context is suspended, and asks it to resume', async () => {
@@ -2457,11 +2498,12 @@ describe( 'loudness normalisation (#284)', () => {
 		content.stop();
 	} );
 
-	it( 'routes no track at unity gain, and none without Web Audio', async () => {
+	it( 'routes a cached track at unity gain too, so the node carries the content volume, and none without Web Audio', async () => {
 		const unity = playing( 1, 'running' );
 		await unity.content.start();
 		await flush();
-		expect( unity.Context.routed ).toHaveLength( 0 );
+		expect( unity.Context.routed ).toHaveLength( 1 );
+		expect( unity.Context.routed[ 0 ].connect.mock.calls[ 0 ][ 0 ].gain.value ).toBeCloseTo( CONTENT_VOLUME );
 		unity.content.stop();
 		const { content } = setup();
 		await content.start();
