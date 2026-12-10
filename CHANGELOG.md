@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **"After closing" lasts until an hour after the location closes** (#338). It ended an hour after the last issue, so with a 16:30 last issue and a 17:00 close, a panel's after-closing content and its lit screen gave way to the dark clock at 17:30 instead of 18:00.
+- **A ticket's push notice no longer arrives late** (#344). The call is worth 10 minutes and the near notice 30: one held longer, by Site PWA's quiet hours, a late cron or a phone that was off, is dropped instead of reaching a person already served or marked absent.
 
 ## [1.4.0] (2026-12-09) — `e29210a`
 
