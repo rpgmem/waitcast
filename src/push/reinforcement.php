@@ -29,6 +29,11 @@ use WaitCast\Queue\Tickets;
  * predates the key queues it as before. A notice shows on a locked screen,
  * so it carries the ticket's code and the desk, never a name.
  *
+ * Each notice carries a `ttl` (Site PWA #296, #344): the call is worth
+ * {@see CALLED_TTL}, the "near" notice {@see NEAR_TTL}. A notice held past
+ * it, by Site PWA's quiet hours, a late cron or a phone that was off, is
+ * dropped instead of arriving after the ticket was served or marked absent.
+ *
  * @phpstan-import-type Ticket from Tickets
  */
 final class Reinforcement {
@@ -47,6 +52,17 @@ final class Reinforcement {
 	 * Tickets ahead at or under which a ticket is told its turn is near.
 	 */
 	public const NEAR = 2;
+
+	/**
+	 * How long a call is worth sending, in seconds: a person called more
+	 * than this long ago was served or marked absent (#344).
+	 */
+	public const CALLED_TTL = 10 * MINUTE_IN_SECONDS;
+
+	/**
+	 * How long a "near" notice is worth sending, in seconds (#344).
+	 */
+	public const NEAR_TTL = 30 * MINUTE_IN_SECONDS;
 
 	/**
 	 * Declare the kinds, so each person can turn each off on the app's
@@ -158,6 +174,7 @@ final class Reinforcement {
 			'title' => $title,
 			'body'  => $body,
 			'tag'   => 'waitcast-ticket-' . $ticket['id'],
+			'ttl'   => $urgent ? self::CALLED_TTL : self::NEAR_TTL,
 		);
 		if ( $urgent ) {
 			$message['urgent'] = true;

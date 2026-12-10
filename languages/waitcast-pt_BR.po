@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-09 21:35+0000\n"
+"POT-Creation-Date: 2026-12-10 21:46+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -2034,50 +2034,50 @@ msgstr "Nota %1$d de %2$d"
 msgid "Low score at %s"
 msgstr "Nota baixa em %s"
 
-#: src/push/reinforcement.php:68
+#: src/push/reinforcement.php:84
 msgid "Your turn is near"
 msgstr "Sua vez está chegando"
 
-#: src/push/reinforcement.php:69
+#: src/push/reinforcement.php:85
 msgid "When two tickets or fewer are ahead of yours."
 msgstr "Quando faltarem duas senhas ou menos antes da sua."
 
-#: src/push/reinforcement.php:73
+#: src/push/reinforcement.php:89
 msgid "Your ticket was called"
 msgstr "Sua senha foi chamada"
 
-#: src/push/reinforcement.php:74
+#: src/push/reinforcement.php:90
 msgid "When a desk calls your ticket."
 msgstr "Quando um guichê chamar a sua senha."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:108
+#: src/push/reinforcement.php:124
 #, php-format
 msgid "Ticket %s was called"
 msgstr "A senha %s foi chamada"
 
-#: src/push/reinforcement.php:110
+#: src/push/reinforcement.php:126
 msgid "Go to the service desk."
 msgstr "Vá até o atendimento."
 
 #. translators: %s: the desk's name.
-#: src/push/reinforcement.php:112
+#: src/push/reinforcement.php:128
 #, php-format
 msgid "Go to %s."
 msgstr "Vá até %s."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:133
+#: src/push/reinforcement.php:149
 #, php-format
 msgid "Ticket %s: your turn is near"
 msgstr "Senha %s: sua vez está chegando"
 
-#: src/push/reinforcement.php:135
+#: src/push/reinforcement.php:151
 msgid "Yours is the next ticket. Stay close to the panel."
 msgstr "A sua é a próxima senha. Fique perto do painel."
 
 #. translators: %d: how many tickets are ahead.
-#: src/push/reinforcement.php:137
+#: src/push/reinforcement.php:153
 #, php-format
 msgid "%d ticket is ahead of yours. Stay close to the panel."
 msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
@@ -5257,8 +5257,8 @@ msgid "A panel can also run content only, with layout D, where there is no servi
 msgstr "Um painel também pode passar só conteúdo, com o layout D, onde não há atendimento."
 
 #: templates/docs/how-it-works.php:21
-msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
-msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma senha sem agendamento não recebe aviso."
+msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A call still undelivered after 10 minutes, and a near notice after 30, is dropped rather than arriving late. A walk-in ticket gets no notice."
+msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma chamada não entregue em 10 minutos, e um aviso de vez próxima em 30, é descartado em vez de chegar atrasado. Uma senha sem agendamento não recebe aviso."
 
 #: templates/docs/integrations.php:16
 msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, watch the devices, and send messages to the panels, or emergency notices with the role made for them. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
@@ -5877,6 +5877,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
+#~ msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma senha sem agendamento não recebe aviso."
 
 #~ msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 #~ msgstr "Ordem de reprodução, acima da lista da tela, diz como os painéis do local a percorrem. Em ordem toca a lista como ela está organizada. Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar naquele momento terem tocado uma vez, e uma nova rodada nunca começa pelo item que encerrou a anterior. Cada post de um item de posts conta como um item próprio, e os pontos contam os itens tocados na rodada. A lista de músicas tem a própria Ordem de reprodução, que embaralha as faixas da mesma forma."
