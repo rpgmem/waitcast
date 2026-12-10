@@ -145,8 +145,9 @@ final class PanelController {
 	 * (#215), and so does the location
 	 * starting or stopping issuing, or its next opening (#184), and a new
 	 * forecast or one that grew too old to show (#225), and the diagnostic
-	 * card shown or taken off (#292), and a test call sent from Devices
-	 * (#321).
+	 * card shown or taken off (#292), a test call sent from Devices
+	 * (#321), and a service of its location renamed or given another card
+	 * colour (#345).
 	 *
 	 * @param array<string, mixed> $device The panel.
 	 * @param string               $day    The day, `Y-m-d`.
@@ -165,6 +166,7 @@ final class PanelController {
 			(string) ( Weather::forLocation( $device['location_id'], time() )['fetched_at'] ?? '' ),
 			Diagnostics::current( $device['id'], time() )['id'] ?? '',
 			SoundTest::current( $device['id'], time() )['id'] ?? '',
+			Board::servicesVersion( $device['location_id'] ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

@@ -930,6 +930,15 @@
 	border-radius: calc(var(--wc-p-unit) * 1);
 }
 
+/* A service with a card colour (#345): panel.js puts it on the item as the accent. */
+
+.wc-panel-next-item.has-color {
+	border-style: solid;
+	border-color: var(--wc-p-accent);
+	background: var(--wc-p-accent);
+	color: var(--wc-p-accent-ink);
+}
+
 .wc-panel-next-ticket {
 	font-family: var(--wc-font-display);
 	font-size: calc(var(--wc-p-unit) * 2.6);

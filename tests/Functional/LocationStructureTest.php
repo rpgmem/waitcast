@@ -184,6 +184,38 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'now 15 minutes', $html, 'The tab names the global target 0 follows.' );
 	}
 
+	public function test_a_service_s_card_colour_saves_from_a_swatch_or_the_colour_field(): void {
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'data-wc-card-color', $html );
+		self::assertMatchesRegularExpression( '/name="services\[' . $this->service . '\]\[card_color\]" value=""\s+checked/', $html, 'A new service keeps the panel\'s colour.' );
+		foreach ( Services::CARD_COLORS as $slug => $color ) {
+			self::assertStringContainsString( 'is-card-' . $slug, $html );
+			self::assertStringContainsString( 'value="' . $color . '"', $html );
+		}
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => '#15803d' ) ) ) ) );
+		self::assertSame( '#15803d', Services::find( $this->service )['card_color'] ?? null );
+		self::assertMatchesRegularExpression( '/value="#15803d"\s+checked/', $this->render( LocationsPage::TAB_QUEUES ) );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow() ) ) );
+		self::assertSame( '#15803d', Services::find( $this->service )['card_color'] ?? null, 'A form printed before the column keeps the stored colour.' );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => 'custom', 'card_color_custom' => '#AB12CD' ) ) ) ) );
+		self::assertSame( '#ab12cd', Services::find( $this->service )['card_color'] ?? null, 'The colour field is lower-cased before it is checked.' );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertMatchesRegularExpression( '/value="custom"\s+checked/', $html, 'A colour off the swatches ticks Another colour.' );
+		self::assertStringContainsString( '[card_color_custom]" value="#ab12cd"', $html );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => '' ) ) ) ) );
+		self::assertSame( '', Services::find( $this->service )['card_color'] ?? null, 'The panel\'s colour again.' );
+
+		self::assertNull( $this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => 'custom', 'card_color_custom' => 'blue' ) ) ) ) ) );
+		self::assertSame( '', Services::find( $this->service )['card_color'] ?? null );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'Choose a card colour, or the panel colour.', $html );
+		self::assertStringContainsString( '[card_color_custom]" value="blue"', $html, 'A refused colour keeps what was typed.' );
+	}
+
 	public function test_a_refused_row_keeps_what_was_typed_and_the_valid_rows_save(): void {
 		$other = (int) Locations::insert( array( 'name' => 'Elsewhere' ) );
 		$alien = (int) Queues::insert(

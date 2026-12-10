@@ -87,8 +87,9 @@ final class LocationsPage {
 
 	/**
 	 * A location's scripts, on its tabs only: the Weather card's place search
-	 * (#225) and the ↑ / ↓ of its queues, services and desks (#340), which
-	 * save through the REST route with the REST nonce. {@see Menu::enqueue()}
+	 * (#225), the ↑ / ↓ of its queues, services and desks (#340), which
+	 * save through the REST route with the REST nonce, and the sample card of
+	 * a service's card colour (#345). {@see Menu::enqueue()}
 	 * calls it on this section.
 	 */
 	public static function enqueue(): void {
@@ -98,6 +99,7 @@ final class LocationsPage {
 		}
 		wp_enqueue_script( 'waitcast-admin-weather', Plugin::asset( 'js/admin-weather.js' ), array(), Plugin::assetVersion( 'js/admin-weather.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array(), Plugin::assetVersion( 'js/admin-order.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-order',
 			'waitcastOrder',

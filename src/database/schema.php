@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 25;
+	public const REVISION = 26;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -131,6 +131,7 @@ position smallint(5) unsigned NOT NULL DEFAULT 0,
 active tinyint(1) NOT NULL DEFAULT 1,
 booking_calendar varchar(61) NOT NULL DEFAULT '',
 wait_target smallint(5) unsigned NOT NULL DEFAULT 0,
+card_color varchar(7) NOT NULL DEFAULT '',
 PRIMARY KEY  (id),
 KEY location_id (location_id),
 KEY queue_id (queue_id)

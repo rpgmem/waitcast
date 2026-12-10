@@ -1009,6 +1009,95 @@
 	width: 6em;
 }
 
+/*
+ * A service's card colour (#345): the panel's own as a dashed ring, the
+ * swatches of Services::CARD_COLORS, another colour through the colour
+ * field, and a sample card that assets/js/admin-card-color.js paints.
+ */
+.wc-card-color {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	min-width: 190px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.wc-card-swatch {
+	position: relative;
+	display: inline-flex;
+	cursor: pointer;
+}
+
+.wc-card-swatch input[type="radio"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+}
+
+.wc-card-dot {
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border: 1px solid var(--wc-admin-border);
+	border-radius: 50%;
+	background: var(--wc-card-swatch);
+}
+
+.wc-card-swatch.is-card-default .wc-card-dot {
+	border: 2px dashed var(--wc-admin-muted);
+	background: transparent;
+}
+
+.wc-card-swatch.is-card-blue { --wc-card-swatch: #1d4ed8; }
+.wc-card-swatch.is-card-teal { --wc-card-swatch: #0f766e; }
+.wc-card-swatch.is-card-green { --wc-card-swatch: #15803d; }
+.wc-card-swatch.is-card-purple { --wc-card-swatch: #7e22ce; }
+.wc-card-swatch.is-card-pink { --wc-card-swatch: #be185d; }
+.wc-card-swatch.is-card-red { --wc-card-swatch: #b91c1c; }
+.wc-card-swatch.is-card-orange { --wc-card-swatch: #f97316; }
+.wc-card-swatch.is-card-yellow { --wc-card-swatch: #facc15; }
+.wc-card-swatch.is-card-slate { --wc-card-swatch: #475569; }
+
+.wc-card-swatch input[type="color"] {
+	width: 30px;
+	height: 24px;
+	padding: 0 2px;
+	border: 1px solid var(--wc-admin-border);
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.wc-card-swatch input[type="radio"]:checked + .wc-card-dot,
+.wc-card-swatch.is-card-custom:has(input[type="radio"]:checked) input[type="color"] {
+	box-shadow: 0 0 0 2px var(--wc-admin-surface), 0 0 0 4px var(--wc-admin-ink);
+}
+
+.wc-card-swatch input[type="radio"]:focus-visible + .wc-card-dot,
+.wc-card-swatch.is-card-custom:has(input[type="radio"]:focus-visible) input[type="color"] {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: 4px;
+}
+
+.wc-card-preview {
+	--wc-card-bg: #f5b942;
+	--wc-card-ink: #000;
+
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: var(--wc-card-bg);
+	color: var(--wc-card-ink);
+	font-weight: 700;
+}
+
+.wc-card-preview[hidden] {
+	display: none;
+}
+
 .wc-structure-move {
 	display: inline-flex;
 	gap: 4px;

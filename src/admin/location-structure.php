@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
  * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, services: list<ServiceView>}
- * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string}
+ * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
  * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
@@ -95,6 +95,7 @@ final class LocationStructure {
 				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
 				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
 				'wait_target'      => null !== $input ? LocationsPage::text( $input['wait_target'] ?? '' ) : (string) $row['wait_target'],
+				'card_color'       => null !== $input && isset( $input['card_color'] ) ? self::cardColor( $input ) : (string) $row['card_color'],
 			);
 			// A refused move shows the service under the queue it was stored in.
 			$services[ (int) $row['queue_id'] ][] = $view;
@@ -228,6 +229,7 @@ final class LocationStructure {
 			'queue_id'                          => __( 'Choose one of this location\'s queues.', 'waitcast' ),
 			'service_id'                        => __( 'Choose one of this location\'s services.', 'waitcast' ),
 			'booking_calendar'                  => __( 'Choose one of the listed calendars.', 'waitcast' ),
+			'card_color'                        => __( 'Choose a card colour, or the panel colour.', 'waitcast' ),
 			default                             => __( 'Choose one of the options.', 'waitcast' ),
 		};
 	}
@@ -276,6 +278,10 @@ final class LocationStructure {
 			// A form printed before the column existed keeps the stored target.
 			if ( isset( $input['wait_target'] ) ) {
 				$data['wait_target'] = LocationsPage::text( $input['wait_target'] );
+			}
+			// A form printed before the column existed keeps the stored colour.
+			if ( isset( $input['card_color'] ) ) {
+				$data['card_color'] = self::cardColor( $input );
 			}
 			// The select is printed only while a source offers calendars; a
 			// form without it keeps the stored link.
@@ -444,6 +450,21 @@ final class LocationStructure {
 			}
 		}
 		return LocationsPage::url( $location, $tab, array( 'done' => $done ) );
+	}
+
+	/**
+	 * The card colour a service row posted (#345): a swatch's colour, '' for
+	 * the panel's, or with `custom` the colour field's, in lowercase. The
+	 * model refuses anything that is not `#rrggbb` then.
+	 *
+	 * @param array<mixed> $input The service's posted fields.
+	 */
+	private static function cardColor( array $input ): string {
+		$choice = LocationsPage::text( $input['card_color'] ?? '' );
+		if ( 'custom' === $choice ) {
+			$choice = LocationsPage::text( $input['card_color_custom'] ?? '' );
+		}
+		return strtolower( $choice );
 	}
 
 	/**

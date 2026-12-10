@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Model\Queues;
+use WaitCast\Model\Services;
+use WaitCast\Panel\Config;
 use WaitCast\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -23,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Template variables.
  *
- * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string}>}> $queues
+ * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}>}> $queues
  * @var array<string, string> $calendars
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
@@ -122,6 +124,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 									<th scope="col"><?php esc_html_e( 'Booking calendar', 'waitcast' ); ?></th>
 								<?php endif; ?>
 								<th scope="col"><?php esc_html_e( 'Wait target (minutes)', 'waitcast' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Card colour', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Order', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'On', 'waitcast' ); ?></th>
 								<td></td>
@@ -156,6 +159,38 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 										</td>
 									<?php endif; ?>
 									<td><input class="wc-order" type="number" min="0" max="<?php echo esc_attr( (string) Settings::WAIT_TARGET_MAX ); ?>" required name="<?php echo esc_attr( $waitcast_sb ); ?>[wait_target]" value="<?php echo esc_attr( $waitcast_service['wait_target'] ); ?>" aria-label="<?php esc_attr_e( 'Wait target (minutes)', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'wait_target' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
+									<td>
+										<?php
+										$waitcast_color  = $waitcast_service['card_color'];
+										$waitcast_custom = '' !== $waitcast_color && ! in_array( $waitcast_color, Services::CARD_COLORS, true );
+										?>
+										<fieldset class="wc-card-color" data-wc-card-color <?php echo $waitcast_invalid( $waitcast_skey . 'card_color' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+											<legend class="screen-reader-text">
+												<?php
+												/* translators: %s: the service's name. */
+												echo esc_html( sprintf( __( 'Card colour of %s', 'waitcast' ), $waitcast_service['name'] ) );
+												?>
+											</legend>
+											<label class="wc-card-swatch is-card-default" title="<?php esc_attr_e( 'Panel colour (default)', 'waitcast' ); ?>">
+												<input type="radio" name="<?php echo esc_attr( $waitcast_sb ); ?>[card_color]" value="" <?php checked( '', $waitcast_color ); ?>>
+												<span class="wc-card-dot" aria-hidden="true"></span>
+												<span class="screen-reader-text"><?php esc_html_e( 'Panel colour (default)', 'waitcast' ); ?></span>
+											</label>
+											<?php foreach ( Services::CARD_COLORS as $waitcast_slug => $waitcast_hex ) : ?>
+												<label class="wc-card-swatch is-card-<?php echo esc_attr( $waitcast_slug ); ?>" title="<?php echo esc_attr( Services::cardColorName( $waitcast_slug ) ); ?>">
+													<input type="radio" name="<?php echo esc_attr( $waitcast_sb ); ?>[card_color]" value="<?php echo esc_attr( $waitcast_hex ); ?>" <?php checked( $waitcast_hex, $waitcast_color ); ?>>
+													<span class="wc-card-dot" aria-hidden="true"></span>
+													<span class="screen-reader-text"><?php echo esc_html( Services::cardColorName( $waitcast_slug ) ); ?></span>
+												</label>
+											<?php endforeach; ?>
+											<label class="wc-card-swatch is-card-custom" title="<?php esc_attr_e( 'Another colour', 'waitcast' ); ?>">
+												<input type="radio" name="<?php echo esc_attr( $waitcast_sb ); ?>[card_color]" value="custom" <?php checked( $waitcast_custom ); ?>>
+												<span class="screen-reader-text"><?php esc_html_e( 'Another colour', 'waitcast' ); ?></span>
+												<input type="color" name="<?php echo esc_attr( $waitcast_sb ); ?>[card_color_custom]" value="<?php echo esc_attr( $waitcast_custom ? $waitcast_color : Config::ACCENT_DEFAULT ); ?>" aria-label="<?php esc_attr_e( 'Another colour', 'waitcast' ); ?>">
+											</label>
+											<span class="wc-card-preview" data-wc-card-preview hidden><?php echo esc_html( $waitcast_service['prefix_general'] . '001' ); ?></span>
+										</fieldset>
+									</td>
 									<td class="wc-structure-move"><?php require dirname( __DIR__ ) . '/partials/move.php'; ?></td>
 									<td><input type="checkbox" name="<?php echo esc_attr( $waitcast_sb ); ?>[active]" value="1" aria-label="<?php esc_attr_e( 'On', 'waitcast' ); ?>" <?php checked( $waitcast_service['active'] ); ?>></td>
 									<td>
@@ -166,7 +201,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 									</td>
 								</tr>
 								<?php if ( array() !== array_filter( array_keys( $errors ), static fn( string $key ): bool => str_starts_with( $key, $waitcast_skey ) ) ) : ?>
-									<tr class="wc-structure-error"><td colspan="9"><?php $waitcast_reasons( $waitcast_skey ); ?></td></tr>
+									<tr class="wc-structure-error"><td colspan="10"><?php $waitcast_reasons( $waitcast_skey ); ?></td></tr>
 								<?php endif; ?>
 							<?php endforeach; ?>
 						</tbody>
