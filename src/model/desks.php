@@ -177,16 +177,23 @@ final class Desks extends TableRepository {
 	}
 
 	/**
-	 * Close every desk opened before a moment: a shift nobody ended lapses
-	 * with its day, and a desk left open would still count as staffed.
+	 * Close every desk opened before its location's working day began
+	 * ({@see LocationDay}, #348): a shift nobody ended lapses with its day,
+	 * and a desk left open would still count as staffed. A location that
+	 * turns over later than midnight keeps its desks open until then.
 	 *
-	 * @param int $since The start of the day, Unix UTC seconds.
+	 * @param int $now The moment, Unix UTC seconds.
 	 * @return int How many desks were closed.
 	 */
-	public static function closeStale( int $since ): int {
+	public static function closeStale( int $now ): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
-		$done = (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE is_open = 1 AND ( opened_at IS NULL OR opened_at < %d )', Schema::table( self::TABLE ), $since ) );
+		$done = 0;
+		foreach ( Locations::where() as $location ) {
+			$id    = (int) $location['id'];
+			$since = LocationDay::start( $id, LocationDay::day( $id, $now ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+			$done += (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE location_id = %d AND is_open = 1 AND ( opened_at IS NULL OR opened_at < %d )', Schema::table( self::TABLE ), $id, $since ) );
+		}
 		self::changed();
 		return $done;
 	}

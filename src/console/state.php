@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Console;
 
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
@@ -73,8 +74,6 @@ final class State {
 	 * @return View
 	 */
 	public static function forUser( int $user, int $now ): array {
-		$day       = (string) wp_date( 'Y-m-d', $now );
-		$since     = Shift::dayStart( $now );
 		$locations = array();
 		foreach ( Locations::where( array( 'active' => true ), 'name' ) as $location ) {
 			$locations[ (int) $location['id'] ] = (string) $location['name'];
@@ -91,10 +90,15 @@ final class State {
 				if ( null === $mine && ! array_key_exists( $location, $closed ) ) {
 					$closed[ $location ] = Shift::closedUntil( $location, $now );
 				}
-				$desks[] = self::desk( $desk, $locations, $user, $since, $closed[ $location ] ?? null );
+				$desks[] = self::desk( $desk, $locations, $user, Shift::dayStart( $now, $location ), $closed[ $location ] ?? null );
 			}
 		}
 
+		// Today is the working day of the desk's location (#348); without a
+		// desk, the calendar date.
+		$here    = null === $mine ? 0 : (int) $mine['location_id'];
+		$day     = LocationDay::day( $here, $now );
+		$since   = Shift::dayStart( $now, $here );
 		$pause   = self::pause( $user, $since, $mine );
 		$reasons = Settings::pauseReasons();
 		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
@@ -216,7 +220,7 @@ final class State {
 		}
 		$returns = Locations::ABSENT_RETURN === $mode ? (int) $location['absent_returns'] : 0;
 		$list    = array();
-		foreach ( Tickets::absentList( $queues, (string) wp_date( 'Y-m-d', $now ), $filter, self::ABSENT_SHOWN ) as $ticket ) {
+		foreach ( Tickets::absentList( $queues, LocationDay::day( (int) $desk['location_id'], $now ), $filter, self::ABSENT_SHOWN ) as $ticket ) {
 			$waiting = TicketService::STATUS_ISSUED === $ticket['status'];
 			$refusal = $waiting || Locations::ABSENT_RETURN !== $mode ? null : TicketService::returnRefusal( $ticket, $desk, $user, $now );
 			$view    = self::ticket( $ticket );

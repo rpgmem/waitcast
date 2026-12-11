@@ -45,7 +45,9 @@ $waitcast_id     = (int) $location['id'];
 $waitcast_action = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
 $waitcast_name   = 'save_general' === $waitcast_action && is_string( $old['name'] ?? null ) ? $old['name'] : (string) $location['name'];
 $waitcast_active = 'save_general' === $waitcast_action ? ! empty( $old['active'] ) : (bool) $location['active'];
-$waitcast_geo    = array();
+// The day turnover (#348), shown as `H:i`.
+$waitcast_turnover = 'save_general' === $waitcast_action && is_string( $old['day_turnover'] ?? null ) ? $old['day_turnover'] : substr( (string) ( $location['day_turnover'] ?? WaitCast\Model\LocationDay::MIDNIGHT ), 0, 5 );
+$waitcast_geo      = array();
 foreach ( array( 'place', 'latitude', 'longitude' ) as $waitcast_key ) {
 	$waitcast_geo[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
 }
@@ -129,6 +131,12 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 							<?php esc_html_e( 'Active', 'waitcast' ); ?>
 						</label>
 						<p class="description"><?php esc_html_e( 'Off, the location keeps its settings and its figures but issues no ticket.', 'waitcast' ); ?></p>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-location-turnover"><?php esc_html_e( 'Day turnover', 'waitcast' ); ?></label>
+						<input id="waitcast-location-turnover" type="time" name="day_turnover" min="00:00" max="12:00" step="900" required value="<?php echo esc_attr( $waitcast_turnover ); ?>" <?php echo isset( $errors['day_turnover'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-turnover-error"' : ''; ?>>
+						<?php $waitcast_error( 'day_turnover', 'waitcast-location-turnover-error' ); ?>
+						<p class="description"><?php esc_html_e( 'When the location\'s day ends: from 00:00 to 12:00, in steps of 15 minutes. With 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the waiting tickets stay in the queue until 04:00. At 00:00 the day ends at midnight.', 'waitcast' ); ?></p>
 					</div>
 				</form>
 

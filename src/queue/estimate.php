@@ -9,9 +9,9 @@ declare(strict_types=1);
 
 namespace WaitCast\Queue;
 
-use DateTimeImmutable;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 
 /**
  * How long a person waits, worked out from how fast the location serves.
@@ -46,7 +46,7 @@ final class Estimate {
 	 * @return Wait
 	 */
 	public static function wait( array $service, string $type, int $now, ?int $ticket = null ): array {
-		$day   = (string) wp_date( 'Y-m-d', $now );
+		$day   = LocationDay::day( $service['location_id'], $now );
 		$ahead = Tickets::waitingAhead( $service['queue_id'], $day, $type, $ticket );
 		if ( 0 === $ahead ) {
 			return array(
@@ -90,7 +90,7 @@ final class Estimate {
 	 * @param int                                             $now     The moment, Unix UTC seconds.
 	 */
 	public static function desks( array $service, string $type, int $now ): int {
-		$since = ( new DateTimeImmutable( (string) wp_date( 'Y-m-d', $now ) . ' 00:00:00', wp_timezone() ) )->getTimestamp();
+		$since = LocationDay::start( $service['location_id'], LocationDay::day( $service['location_id'], $now ) );
 		$count = 0;
 		foreach ( Desks::where(
 			array(

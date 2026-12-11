@@ -163,7 +163,7 @@ final class ConsoleController {
 		$now    = time();
 		$chosen = Shift::choose( $user, (int) $request['desk'], $now );
 		if ( ! is_wp_error( $chosen ) && ! $request['app'] ) {
-			Session::keep( $user, $now );
+			Session::keep( $user, $now, (int) $chosen['location_id'] );
 		}
 		return self::answer( $chosen );
 	}

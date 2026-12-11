@@ -12,6 +12,7 @@ namespace WaitCast\Issuer;
 use WaitCast\Bookings\Sources;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Model\Devices;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Services;
@@ -272,7 +273,9 @@ final class Issuer {
 		if ( $booking instanceof WP_Error ) {
 			return $booking;
 		}
-		$today = (string) wp_date( 'Y-m-d', $now );
+		// The booking counts for the location's working day (#348), the day
+		// its ticket joins.
+		$today = LocationDay::day( (int) $device['location_id'], $now );
 		if ( $booking['day'] !== $today ) {
 			return new WP_Error( 'waitcast_booking_day', __( 'This booking is for another day.', 'waitcast' ), array( 'status' => 400 ) );
 		}

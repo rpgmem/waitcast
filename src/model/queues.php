@@ -86,7 +86,9 @@ final class Queues extends TableRepository {
 		if ( Services::where( array( 'queue_id' => $id ) ) ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Move the services of this queue to another queue before deleting it.', 'waitcast' ) );
 		}
-		if ( Tickets::waitingFor( array( $id ), (string) wp_date( 'Y-m-d' ), array() )['total'] > 0 ) {
+		$row = self::find( $id );
+		$day = LocationDay::day( null === $row ? 0 : (int) $row['location_id'], time() );
+		if ( Tickets::waitingFor( array( $id ), $day, array() )['total'] > 0 ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Tickets still wait in this queue today. Delete it once they are called.', 'waitcast' ) );
 		}
 		self::deleteWhere( Schema::DESK_QUEUES, 'queue_id', $id );

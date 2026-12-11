@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 27;
+	public const REVISION = 28;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -94,6 +94,7 @@ absent_mode varchar(10) NOT NULL DEFAULT 'off',
 absent_returns tinyint(3) unsigned NOT NULL DEFAULT 1,
 absent_window smallint(5) unsigned NOT NULL DEFAULT 0,
 absent_caller varchar(10) NOT NULL DEFAULT 'any',
+day_turnover time NOT NULL DEFAULT '00:00:00',
 PRIMARY KEY  (id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURS]} (

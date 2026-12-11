@@ -117,6 +117,12 @@ final class Locations extends TableRepository {
 			'values'  => array( self::CALLER_ANY, self::CALLER_DESK ),
 			'default' => self::CALLER_ANY,
 		),
+		// When the location's day ends (#348), a wall-clock time checked
+		// against LocationDay's range and step in check().
+		'day_turnover'   => array(
+			'type'    => 'time',
+			'default' => LocationDay::MIDNIGHT,
+		),
 	);
 
 	/**
@@ -126,14 +132,18 @@ final class Locations extends TableRepository {
 	public const COORDINATE = '/^(?:-?\d{1,3}(?:\.\d{1,6})?)?$/';
 
 	/**
-	 * The coordinates go together, each within its range: a location without
-	 * them shows no weather (#225).
+	 * The day turnover stays from 00:00 to 12:00 on a quarter-hour step
+	 * (#348); the coordinates go together, each within its range: a location
+	 * without them shows no weather (#225).
 	 *
 	 * @param array<string, mixed> $row The row as it would be stored.
 	 * @param int|null             $id  The row's id, null on insert.
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
+		if ( isset( $row['day_turnover'] ) && ! LocationDay::valid( (string) $row['day_turnover'] ) ) {
+			return self::invalid( 'day_turnover' );
+		}
 		$latitude  = (string) ( $row['latitude'] ?? '' );
 		$longitude = (string) ( $row['longitude'] ?? '' );
 		if ( '' === $latitude && '' === $longitude ) {

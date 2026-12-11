@@ -11,6 +11,7 @@ namespace WaitCast\Follow;
 
 use WaitCast\Issuer\Display;
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
@@ -64,7 +65,18 @@ final class View {
 		if ( 1 !== preg_match( self::TOKEN_PATTERN, $token ) ) {
 			return null;
 		}
-		return Tickets::findByToken( hash( 'sha256', $token ), (string) wp_date( 'Y-m-d', $now ) );
+		// A location's working day is the calendar date or the one before it
+		// (#348), so the token is looked for on both, and the ticket answers
+		// only while its day is still its location's day.
+		$hash  = hash( 'sha256', $token );
+		$today = (string) wp_date( 'Y-m-d', $now );
+		foreach ( array( $today, LocationDay::shift( $today, -1 ) ) as $day ) {
+			$ticket = Tickets::findByToken( $hash, $day );
+			if ( null !== $ticket ) {
+				return LocationDay::day( $ticket['location_id'], $now ) === $ticket['day'] ? $ticket : null;
+			}
+		}
+		return null;
 	}
 
 	/**
