@@ -72,7 +72,51 @@ final class Services extends TableRepository {
 			'range'   => array( 0, Settings::WAIT_TARGET_MAX ),
 			'default' => 0,
 		),
+		// The colour of its tickets' card on the panels (#345), `#rrggbb`
+		// in lowercase, or '' for the panel's own accent.
+		'card_color'       => array(
+			'type'    => 'string',
+			'max'     => 7,
+			'pattern' => '/^(?:#[0-9a-f]{6})?$/',
+			'default' => '',
+		),
 	);
+
+	/**
+	 * The card colours the Services tab offers as swatches (#345), slug =>
+	 * colour; any other `#rrggbb` is chosen with the colour field. The slug
+	 * names the swatch's class in assets/css/admin.css, which paints it.
+	 */
+	public const CARD_COLORS = array(
+		'blue'   => '#1d4ed8',
+		'teal'   => '#0f766e',
+		'green'  => '#15803d',
+		'purple' => '#7e22ce',
+		'pink'   => '#be185d',
+		'red'    => '#b91c1c',
+		'orange' => '#f97316',
+		'yellow' => '#facc15',
+		'slate'  => '#475569',
+	);
+
+	/**
+	 * A swatch's name, as a person reads it.
+	 *
+	 * @param string $slug A key of {@see CARD_COLORS}.
+	 */
+	public static function cardColorName( string $slug ): string {
+		return match ( $slug ) {
+			'blue'   => __( 'Blue', 'waitcast' ),
+			'teal'   => __( 'Teal', 'waitcast' ),
+			'green'  => __( 'Green', 'waitcast' ),
+			'purple' => __( 'Purple', 'waitcast' ),
+			'pink'   => __( 'Pink', 'waitcast' ),
+			'red'    => __( 'Red', 'waitcast' ),
+			'orange' => __( 'Orange', 'waitcast' ),
+			'yellow' => __( 'Yellow', 'waitcast' ),
+			default  => __( 'Slate', 'waitcast' ),
+		};
+	}
 
 	/**
 	 * Delete a service no desk is narrowed to and no ticket of which waits

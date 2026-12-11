@@ -220,7 +220,7 @@ final class PanelTest extends WP_UnitTestCase {
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertSame( 'Reception', $view['location'] );
 		self::assertNull( $view['current'] );
-		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment' ) ), $view['next'] );
+		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'color' => '', 'ink' => '' ) ), $view['next'] );
 		self::assertSame( 3, $view['more'] );
 		self::assertSame( '#000000', $view['config']['accent_ink'] );
 		self::assertFalse( $view['config']['show_name'] );
@@ -346,6 +346,48 @@ final class PanelTest extends WP_UnitTestCase {
 		$etag = (string) $this->poll( $this->token )->get_headers()['ETag'];
 		Settings::update( array( 'panel_names' => true ) );
 		self::assertSame( 200, $this->poll( $this->token, $etag )->get_status(), 'The global names setting changes the tag.' );
+
+		$etag = (string) $this->poll( $this->token )->get_headers()['ETag'];
+		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#1d4ed8' ) ) );
+		self::assertSame( 200, $this->poll( $this->token, $etag )->get_status(), 'A service\'s card colour changes the tag (#345).' );
+		$etag = (string) $this->poll( $this->token )->get_headers()['ETag'];
+		self::assertTrue( Services::update( $this->service, array( 'name' => 'Enrolments' ) ) );
+		self::assertSame( 200, $this->poll( $this->token, $etag )->get_status(), 'So does its name.' );
+	}
+
+	public function test_a_card_carries_its_service_s_colour_and_the_text_colour_that_reads_on_it(): void {
+		$yellow = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Documents', 'card_color' => '#facc15' ) );
+		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#1d4ed8' ) ) );
+		$first  = $this->issue( 'Maria Silva Oliveira' );
+		$second = $this->issue( 'João Pedro dos Santos' );
+		$issued = TicketService::issue( $yellow, TicketService::TYPE_GENERAL, 'Ana Souza', TicketService::SOURCE_ISSUER );
+		self::assertIsArray( $issued );
+		$plain = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Plain' ) );
+		self::assertIsArray( TicketService::issue( $plain, TicketService::TYPE_GENERAL, 'Rui Costa', TicketService::SOURCE_ISSUER ) );
+		$day = (string) wp_date( 'Y-m-d' );
+
+		TicketService::callNext( $this->desk, $this->operator, time() - 60 );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $first['code'], $view['current']['code'] );
+		self::assertSame( '#1d4ed8', $view['current']['color'] );
+		self::assertSame( '#ffffff', $view['current']['ink'] );
+		self::assertSame(
+			array(
+				array( 'code' => $second['code'], 'service' => 'Enrolment', 'color' => '#1d4ed8', 'ink' => '#ffffff' ),
+				array( 'code' => $issued['ticket']['code'], 'service' => 'Documents', 'color' => '#facc15', 'ink' => '#000000' ),
+				array( 'code' => $view['next'][2]['code'], 'service' => 'Plain', 'color' => '', 'ink' => '' ),
+			),
+			$view['next']
+		);
+
+		TicketService::finish( $first['id'], $this->desk );
+		TicketService::callNext( $this->desk, $this->operator );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( '#1d4ed8', $view['previous']['color'] ?? null, 'The previous ticket carries it too; the panel draws it muted.' );
+
+		self::assertTrue( Services::update( $this->service, array( 'card_color' => '' ) ) );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( '', '' ), array( $view['current']['color'], $view['current']['ink'] ), 'No colour: the card keeps the panel\'s accent.' );
 	}
 
 	public function test_the_board_carries_todays_figures_and_a_mean_only_from_enough_calls(): void {

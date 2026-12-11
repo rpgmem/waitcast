@@ -95,6 +95,8 @@
 	// last one, until the site answers.
 	var BOOT_RETRY = [ 10 * 1000, 20 * 1000, 40 * 1000, 80 * 1000, 160 * 1000 ];
 	var BOARD_KEY = 'waitcast-board';
+	// A service's card colour and its text colour, as the board sends them (#345).
+	var CARD_COLOR = /^#[0-9a-f]{6}$/;
 
 	/**
 	 * A board as it is kept for a restart without a network (#307): what is
@@ -257,6 +259,32 @@
 			service: call.service,
 			name: call.name,
 		} : {};
+	}
+
+	/**
+	 * Give a ticket's card its service's colour (#345): the accent and its
+	 * text colour on that element, so the card reads in the service's colour
+	 * and everything else keeps the panel's. With no colour, or no ticket,
+	 * the properties go and the card takes the panel's accent again, so a
+	 * resting or idle call never keeps the last service's colour.
+	 *
+	 * @param {?Element} el     The card.
+	 * @param {?Object}  ticket The ticket, with `color` and `ink`, or null.
+	 */
+	function tint( el, ticket ) {
+		if ( ! el ) {
+			return;
+		}
+		var color = ticket && CARD_COLOR.test( String( ticket.color || '' ) ) ? ticket.color : '';
+		var ink = color && CARD_COLOR.test( String( ticket.ink || '' ) ) ? ticket.ink : '';
+		if ( color && ink ) {
+			el.style.setProperty( '--wc-p-accent', color );
+			el.style.setProperty( '--wc-p-accent-ink', ink );
+		} else {
+			el.style.removeProperty( '--wc-p-accent' );
+			el.style.removeProperty( '--wc-p-accent-ink' );
+		}
+		el.classList.toggle( 'has-color', !! ( color && ink ) );
 	}
 
 	/**
@@ -686,6 +714,7 @@
 					if ( item ) {
 						var copy = item.cloneNode( true );
 						apply( copy, { ticket: ticket.code, service: ticket.service } );
+						tint( copy, ticket );
 						list.appendChild( copy );
 					}
 				} );
@@ -720,6 +749,7 @@
 			if ( regions.call ) {
 				regions.call.el.classList.toggle( 'is-idle', ! current || rests );
 				regions.call.el.classList.toggle( 'is-resting', rests );
+				tint( regions.call.el, rests ? null : current );
 			}
 			var last = rests ? current : data.previous;
 			fill( 'previous', Object.assign( callValues( last ), { last: rests ? 1 : 0 } ), !! last );

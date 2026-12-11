@@ -70,6 +70,7 @@ final class ModelTest extends WP_UnitTestCase {
 				'active'           => true,
 				'booking_calendar' => '',
 				'wait_target'      => 0,
+				'card_color'       => '',
 			),
 			$service
 		);
@@ -98,6 +99,11 @@ final class ModelTest extends WP_UnitTestCase {
 			'name not a string'   => array( array( 'name' => array( 'x' ) ), 'name' ),
 			'null where not null' => array( array( 'name' => null ), 'name' ),
 			'unknown queue'       => array( array( 'queue_id' => 999999 ), 'queue_id' ),
+			'colour by name'      => array( array( 'card_color' => 'red' ), 'card_color' ),
+			'short colour'        => array( array( 'card_color' => '#fff' ), 'card_color' ),
+			'uppercase colour'    => array( array( 'card_color' => '#1D4ED8' ), 'card_color' ),
+			'colour with alpha'   => array( array( 'card_color' => '#1d4ed880' ), 'card_color' ),
+			'colour not a string' => array( array( 'card_color' => array( '#1d4ed8' ) ), 'card_color' ),
 		);
 	}
 
@@ -128,6 +134,18 @@ final class ModelTest extends WP_UnitTestCase {
 		self::assertSame( 3, $service['position'] ?? null );
 		self::assertFalse( $service['active'] ?? null );
 		self::assertTrue( Services::update( $r['service'], array() ), 'Nothing to change is not an error.' );
+	}
+
+	public function test_a_card_colour_is_a_lowercase_hex_colour_or_empty(): void {
+		$r = $this->reception();
+		self::assertTrue( Services::update( $r['service'], array( 'card_color' => '#1d4ed8' ) ) );
+		self::assertSame( '#1d4ed8', Services::find( $r['service'] )['card_color'] ?? null );
+		self::assertTrue( Services::update( $r['service'], array( 'card_color' => '' ) ), 'Empty is the panel\'s own accent.' );
+		self::assertSame( '', Services::find( $r['service'] )['card_color'] ?? null );
+		foreach ( Services::CARD_COLORS as $slug => $color ) {
+			self::assertTrue( Services::update( $r['service'], array( 'card_color' => $color ) ), $slug );
+			self::assertNotSame( '', Services::cardColorName( $slug ) );
+		}
 	}
 
 	public function test_updating_a_missing_row_says_so(): void {

@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An issuer can offer a camera switch while reading** (#334). A switch on its Configure screen, off by default, shows a button in the camera dialog that turns to the device's other camera for that reading; the next one opens the camera chosen again.
 - **Devices lists the consoles in use today** (#336). Each desk held or paused today shows its operator, what it is doing and whether its console is online, which the console's own requests stamp at most once a minute; Release frees a desk left held, refused while it serves a ticket.
 - **Each issuer can set its closed screen title** (#342). A field on its Configure screen replaces "Ticket issuing is closed" with the reception's own words; left empty, the issuer keeps the default.
+- **Each service can colour its tickets on the panels** (#345). A Card colour on the Services tab, a swatch or any colour, paints the lit call and the next tickets with black or white text, whichever reads better; Panel colour, the default, keeps each panel's accent.
 
 ### Changed
 

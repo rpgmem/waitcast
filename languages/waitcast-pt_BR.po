@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-10 21:46+0000\n"
+"POT-Creation-Date: 2026-12-10 21:59+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -244,7 +244,7 @@ msgstr "Escolha um emissor ou um painel."
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:370 src/admin/location-structure.php:224
+#: src/admin/devices-page.php:370 src/admin/location-structure.php:225
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
@@ -412,188 +412,192 @@ msgid "The estimated wait"
 msgstr "A espera estimada"
 
 #. translators: %s: a stored link to a booking calendar, such as "ffc:12".
-#: src/admin/location-structure.php:208
+#: src/admin/location-structure.php:209
 #, php-format
 msgid "No longer offered (%s)"
 msgstr "Não oferecido mais (%s)"
 
-#: src/admin/location-structure.php:223
+#: src/admin/location-structure.php:224
 msgid "Give it a name, up to 100 characters."
 msgstr "Dê um nome, com até 100 caracteres."
 
-#: src/admin/location-structure.php:225
+#: src/admin/location-structure.php:226
 msgid "Use a whole number from 1 to 20."
 msgstr "Use um número inteiro de 1 a 20."
 
-#: src/admin/location-structure.php:226
+#: src/admin/location-structure.php:227
 msgid "Use a whole number from 0 to 65535."
 msgstr "Use um número inteiro de 0 a 65535."
 
-#: src/admin/location-structure.php:227
+#: src/admin/location-structure.php:228
 msgid "Use one to three letters, A to Z."
 msgstr "Use de uma a três letras, de A a Z."
 
-#: src/admin/location-structure.php:228
+#: src/admin/location-structure.php:229
 msgid "Choose one of this location's queues."
 msgstr "Escolha uma das filas deste local."
 
-#: src/admin/location-structure.php:229
+#: src/admin/location-structure.php:230
 msgid "Choose one of this location's services."
 msgstr "Escolha um dos serviços deste local."
 
-#: src/admin/location-structure.php:230 src/admin/location-structure.php:285
+#: src/admin/location-structure.php:231 src/admin/location-structure.php:291
 msgid "Choose one of the listed calendars."
 msgstr "Escolha um dos calendários da lista."
 
-#: src/admin/location-structure.php:231 src/admin/panel-settings.php:315
+#: src/admin/location-structure.php:232
+msgid "Choose a card colour, or the panel colour."
+msgstr "Escolha uma cor do cartão, ou a cor do painel."
+
+#: src/admin/location-structure.php:233 src/admin/panel-settings.php:315
 msgid "Choose one of the options."
 msgstr "Escolha uma das opções."
 
-#: src/admin/location-structure.php:421
+#: src/admin/location-structure.php:427
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
-#: src/admin/locations-page.php:107
+#: src/admin/locations-page.php:109
 msgid "Order saved."
 msgstr "Ordem salva."
 
-#: src/admin/locations-page.php:108
+#: src/admin/locations-page.php:110
 msgid "The order could not be saved. Reload the page and try again."
 msgstr "Não foi possível salvar a ordem. Recarregue a página e tente de novo."
 
-#: src/admin/locations-page.php:137 src/admin/locations-page.php:171
+#: src/admin/locations-page.php:139 src/admin/locations-page.php:173
 msgid "You do not have permission to manage locations."
 msgstr "Você não tem permissão para gerenciar locais."
 
-#: src/admin/locations-page.php:146 src/admin/locations-page.php:191
+#: src/admin/locations-page.php:148 src/admin/locations-page.php:193
 msgid "This location no longer exists."
 msgstr "Este local não existe mais."
 
-#: src/admin/locations-page.php:348
+#: src/admin/locations-page.php:350
 msgid "Optional holiday"
 msgstr "Ponto facultativo"
 
-#: src/admin/locations-page.php:349
+#: src/admin/locations-page.php:351
 msgid "Holiday"
 msgstr "Feriado"
 
-#: src/admin/locations-page.php:375 src/admin/locations-page.php:416
+#: src/admin/locations-page.php:377 src/admin/locations-page.php:418
 msgid "Give the location a name, up to 100 characters."
 msgstr "Dê um nome ao local, com até 100 caracteres."
 
-#: src/admin/locations-page.php:382
+#: src/admin/locations-page.php:384
 msgid "Main queue"
 msgstr "Fila principal"
 
-#: src/admin/locations-page.php:410
+#: src/admin/locations-page.php:412
 msgid "Type a latitude between -90 and 90, with a point for the decimals, together with a longitude."
 msgstr "Digite uma latitude entre -90 e 90, com ponto nas casas decimais, junto com uma longitude."
 
-#: src/admin/locations-page.php:412
+#: src/admin/locations-page.php:414
 msgid "Type a longitude between -180 and 180, with a point for the decimals, together with a latitude."
 msgstr "Digite uma longitude entre -180 e 180, com ponto nas casas decimais, junto com uma latitude."
 
-#: src/admin/locations-page.php:414
+#: src/admin/locations-page.php:416
 msgid "Name the place in up to 150 characters."
 msgstr "Dê um nome ao lugar em até 150 caracteres."
 
-#: src/admin/locations-page.php:488
+#: src/admin/locations-page.php:490
 msgid "This day is already closed."
 msgstr "Este dia já está fechado."
 
-#: src/admin/locations-page.php:501 src/admin/locations-page.php:542
+#: src/admin/locations-page.php:503 src/admin/locations-page.php:544
 msgid "Use up to 100 characters."
 msgstr "Use até 100 caracteres."
 
-#: src/admin/locations-page.php:503 src/admin/locations-page.php:543
+#: src/admin/locations-page.php:505 src/admin/locations-page.php:545
 msgid "Choose a date."
 msgstr "Escolha uma data."
 
-#: src/admin/locations-page.php:539 src/admin/locations-page.php:557
+#: src/admin/locations-page.php:541 src/admin/locations-page.php:559
 msgid "The holidays are kept in Free Form Certificate while it is active."
 msgstr "Os feriados ficam no Free Form Certificate enquanto ele estiver ativo."
 
-#: src/admin/locations-page.php:540
+#: src/admin/locations-page.php:542
 msgid "This day is already a holiday."
 msgstr "Este dia já é feriado."
 
-#: src/admin/locations-page.php:541
+#: src/admin/locations-page.php:543
 msgid "Choose a holiday or an optional holiday."
 msgstr "Escolha feriado ou ponto facultativo."
 
-#: src/admin/locations-page.php:573
+#: src/admin/locations-page.php:575
 msgid "The last issue must come after opening and no later than closing."
 msgstr "A última emissão deve vir depois da abertura e não depois do fechamento."
 
-#: src/admin/locations-page.php:574
+#: src/admin/locations-page.php:576
 msgid "Use times such as 08:00."
 msgstr "Use horários como 08:00."
 
-#: src/admin/locations-page.php:584
+#: src/admin/locations-page.php:586
 msgid "Location added, with one queue. Set its hours next."
 msgstr "Local adicionado, com uma fila. Agora defina o horário."
 
-#: src/admin/locations-page.php:585
+#: src/admin/locations-page.php:587
 msgid "Location saved."
 msgstr "Local salvo."
 
-#: src/admin/locations-page.php:586
+#: src/admin/locations-page.php:588
 msgid "Location deleted. Its figures stay in the reports."
 msgstr "Local excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:587
+#: src/admin/locations-page.php:589
 msgid "Opening hours saved."
 msgstr "Horário de funcionamento salvo."
 
-#: src/admin/locations-page.php:588
+#: src/admin/locations-page.php:590
 msgid "Closed day added."
 msgstr "Dia fechado adicionado."
 
-#: src/admin/locations-page.php:589
+#: src/admin/locations-page.php:591
 msgid "Closed day removed."
 msgstr "Dia fechado removido."
 
-#: src/admin/locations-page.php:590
+#: src/admin/locations-page.php:592
 msgid "Holiday added. Every location is closed that day."
 msgstr "Feriado adicionado. Todos os locais ficam fechados nesse dia."
 
-#: src/admin/locations-page.php:591
+#: src/admin/locations-page.php:593
 msgid "Holiday removed."
 msgstr "Feriado removido."
 
-#: src/admin/locations-page.php:592
+#: src/admin/locations-page.php:594
 msgid "Queues and services saved."
 msgstr "Filas e serviços salvos."
 
-#: src/admin/locations-page.php:593
+#: src/admin/locations-page.php:595
 msgid "Queue added."
 msgstr "Fila adicionada."
 
-#: src/admin/locations-page.php:594
+#: src/admin/locations-page.php:596
 msgid "Queue deleted."
 msgstr "Fila excluída."
 
-#: src/admin/locations-page.php:595
+#: src/admin/locations-page.php:597
 msgid "Service added. The issuer offers it at once."
 msgstr "Serviço adicionado. O emissor já o oferece."
 
-#: src/admin/locations-page.php:596
+#: src/admin/locations-page.php:598
 msgid "Service deleted. Its figures stay in the reports."
 msgstr "Serviço excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:597
+#: src/admin/locations-page.php:599
 msgid "Desks saved."
 msgstr "Guichês salvos."
 
-#: src/admin/locations-page.php:598
+#: src/admin/locations-page.php:600
 msgid "Desk added. An operator can choose it on the console."
 msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
 
-#: src/admin/locations-page.php:599
+#: src/admin/locations-page.php:601
 msgid "Desk deleted."
 msgstr "Guichê excluído."
 
-#: src/admin/locations-page.php:600
+#: src/admin/locations-page.php:602
 msgid "Operators saved."
 msgstr "Operadores salvos."
 
@@ -640,8 +644,8 @@ msgstr "Operação"
 
 #: src/admin/menu.php:109 src/admin/reports-page.php:200
 #: src/admin/reports-page.php:442 src/admin/reports-page.php:483
-#: src/privacy/personal-data.php:105 templates/admin/location/queues.php:117
-#: templates/admin/location/queues.php:138 templates/admin/reports.php:41
+#: src/privacy/personal-data.php:105 templates/admin/location/queues.php:119
+#: templates/admin/location/queues.php:141 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:73
 #: templates/admin/tickets.php:133 templates/console.php:160
 msgid "Service"
@@ -1730,20 +1734,56 @@ msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 msgid "Tickets still wait in this queue today. Delete it once they are called."
 msgstr "Ainda há senhas aguardando nesta fila hoje. Exclua-a depois que forem chamadas."
 
-#: src/model/services.php:91
+#: src/model/services.php:109
+msgid "Blue"
+msgstr "Azul"
+
+#: src/model/services.php:110
+msgid "Teal"
+msgstr "Verde-azulado"
+
+#: src/model/services.php:111
+msgid "Green"
+msgstr "Verde"
+
+#: src/model/services.php:112
+msgid "Purple"
+msgstr "Roxo"
+
+#: src/model/services.php:113
+msgid "Pink"
+msgstr "Rosa"
+
+#: src/model/services.php:114
+msgid "Red"
+msgstr "Vermelho"
+
+#: src/model/services.php:115
+msgid "Orange"
+msgstr "Laranja"
+
+#: src/model/services.php:116
+msgid "Yellow"
+msgstr "Amarelo"
+
+#: src/model/services.php:117
+msgid "Slate"
+msgstr "Ardósia"
+
+#: src/model/services.php:135
 msgid "A desk serves only this service. Change that desk first, or switch the service off."
 msgstr "Um guichê atende só este serviço. Altere esse guichê antes ou desligue o serviço."
 
-#: src/model/services.php:94
+#: src/model/services.php:138
 msgid "Tickets of this service still wait today. Switch it off now and delete it tomorrow."
 msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e exclua-o amanhã."
 
-#: src/panel/board.php:238
+#: src/panel/board.php:234
 msgctxt "a ticket's kind on a panel"
 msgid "Priority"
 msgstr "Prioritária"
 
-#: src/panel/board.php:239
+#: src/panel/board.php:235
 msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr "Geral"
@@ -1907,9 +1947,9 @@ msgstr "Atendimento prioritário"
 
 #: src/privacy/personal-data.php:107 templates/admin/content.php:528
 #: templates/admin/devices.php:395 templates/admin/location.php:107
-#: templates/admin/location/queues.php:85
-#: templates/admin/location/queues.php:209
-#: templates/admin/location/queues.php:232 templates/admin/locations.php:183
+#: templates/admin/location/queues.php:87
+#: templates/admin/location/queues.php:244
+#: templates/admin/location/queues.php:267 templates/admin/locations.php:183
 #: templates/admin/tickets.php:132
 msgid "Name"
 msgstr "Nome"
@@ -3573,8 +3613,8 @@ msgid "Calls from"
 msgstr "Chama de"
 
 #: templates/admin/location/desks.php:72
-#: templates/admin/location/queues.php:100
-#: templates/admin/location/queues.php:125
+#: templates/admin/location/queues.php:102
+#: templates/admin/location/queues.php:128
 msgid "Order"
 msgstr "Ordem"
 
@@ -3607,7 +3647,7 @@ msgid "%1$s on a pause: %2$s, since %3$s"
 msgstr "%1$s em pausa: %2$s, desde %3$s"
 
 #: templates/admin/location/desks.php:133
-#: templates/admin/location/queues.php:164 templates/device.php:57
+#: templates/admin/location/queues.php:199 templates/device.php:57
 #: templates/issuer.php:118 templates/issuer.php:193 templates/issuer.php:235
 msgid "Delete"
 msgstr "Apagar"
@@ -3649,105 +3689,126 @@ msgstr "também em outros locais"
 msgid "Save operators"
 msgstr "Salvar operadores"
 
-#: templates/admin/location/queues.php:43
+#: templates/admin/location/queues.php:45
 msgid "Priority first, always"
 msgstr "Prioridade primeiro, sempre"
 
-#: templates/admin/location/queues.php:44
+#: templates/admin/location/queues.php:46
 msgid "One priority after a number of general calls"
 msgstr "Uma prioritária a cada tantas chamadas gerais"
 
-#: templates/admin/location/queues.php:56
+#: templates/admin/location/queues.php:58
 msgid "This location has no queue. Add one below; a service waits in a queue."
 msgstr "Este local não tem fila. Adicione uma abaixo; um serviço aguarda numa fila."
 
 #. translators: %d: the global wait target, in minutes.
-#: templates/admin/location/queues.php:62
+#: templates/admin/location/queues.php:64
 #, php-format
 msgid "A service's wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes."
 msgstr "A meta de espera de um serviço é quantos minutos uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios; 0 segue a meta das Configurações, hoje %d minutos."
 
 #. translators: %s: the queue's name.
-#: templates/admin/location/queues.php:79
+#: templates/admin/location/queues.php:81
 #, php-format
 msgid "Queue: %s"
 msgstr "Fila: %s"
 
-#: templates/admin/location/queues.php:89
+#: templates/admin/location/queues.php:91
 msgid "Priority tickets"
 msgstr "Senhas prioritárias"
 
-#: templates/admin/location/queues.php:97
+#: templates/admin/location/queues.php:99
 msgid "General calls between priorities"
 msgstr "Chamadas gerais entre prioritárias"
 
-#: templates/admin/location/queues.php:105
+#: templates/admin/location/queues.php:107
 msgid "Delete queue"
 msgstr "Excluir fila"
 
-#: templates/admin/location/queues.php:111
+#: templates/admin/location/queues.php:113
 msgid "No service waits in this queue yet."
 msgstr "Nenhum serviço aguarda nesta fila ainda."
 
-#: templates/admin/location/queues.php:118
-#: templates/admin/location/queues.php:139
-#: templates/admin/location/queues.php:244
+#: templates/admin/location/queues.php:120
+#: templates/admin/location/queues.php:142
+#: templates/admin/location/queues.php:279
 msgid "General prefix"
 msgstr "Prefixo geral"
 
-#: templates/admin/location/queues.php:119
-#: templates/admin/location/queues.php:140
-#: templates/admin/location/queues.php:248
+#: templates/admin/location/queues.php:121
+#: templates/admin/location/queues.php:143
+#: templates/admin/location/queues.php:283
 msgid "Priority prefix"
 msgstr "Prefixo prioritário"
 
-#: templates/admin/location/queues.php:120
-#: templates/admin/location/queues.php:142
-#: templates/admin/location/queues.php:236
+#: templates/admin/location/queues.php:122
+#: templates/admin/location/queues.php:145
+#: templates/admin/location/queues.php:271
 #: templates/admin/overview/today.php:138 templates/console.php:182
 msgid "Queue"
 msgstr "Fila"
 
-#: templates/admin/location/queues.php:122
-#: templates/admin/location/queues.php:150
+#: templates/admin/location/queues.php:124
+#: templates/admin/location/queues.php:153
 msgid "Booking calendar"
 msgstr "Calendário de agendamento"
 
-#: templates/admin/location/queues.php:124
-#: templates/admin/location/queues.php:158 templates/admin/settings.php:188
+#: templates/admin/location/queues.php:126
+#: templates/admin/location/queues.php:161 templates/admin/settings.php:188
 msgid "Wait target (minutes)"
 msgstr "Meta de espera (minutos)"
 
-#: templates/admin/location/queues.php:126
-#: templates/admin/location/queues.php:160 templates/admin/settings.php:69
+#: templates/admin/location/queues.php:127
+msgid "Card colour"
+msgstr "Cor do cartão"
+
+#: templates/admin/location/queues.php:129
+#: templates/admin/location/queues.php:195 templates/admin/settings.php:69
 msgid "On"
 msgstr "Ligado"
 
-#: templates/admin/location/queues.php:151
+#: templates/admin/location/queues.php:154
 msgid "None"
 msgstr "Nenhum"
 
-#: templates/admin/location/queues.php:204
+#. translators: %s: the service's name.
+#: templates/admin/location/queues.php:171
+#, php-format
+msgid "Card colour of %s"
+msgstr "Cor do cartão de %s"
+
+#: templates/admin/location/queues.php:174
+#: templates/admin/location/queues.php:177
+msgid "Panel colour (default)"
+msgstr "Cor do painel (padrão)"
+
+#: templates/admin/location/queues.php:186
+#: templates/admin/location/queues.php:188
+#: templates/admin/location/queues.php:189
+msgid "Another colour"
+msgstr "Outra cor"
+
+#: templates/admin/location/queues.php:239
 msgid "Add a queue"
 msgstr "Adicionar uma fila"
 
-#: templates/admin/location/queues.php:206
+#: templates/admin/location/queues.php:241
 msgid "A queue is a line of its own: a desk calls from the queues it serves. Most receptions need one."
 msgstr "Uma fila é uma linha própria: o guichê chama das filas que atende. A maioria dos atendimentos precisa de uma só."
 
-#: templates/admin/location/queues.php:214
+#: templates/admin/location/queues.php:249
 msgid "Add queue"
 msgstr "Adicionar fila"
 
-#: templates/admin/location/queues.php:227
+#: templates/admin/location/queues.php:262
 msgid "Add a service"
 msgstr "Adicionar um serviço"
 
-#: templates/admin/location/queues.php:229
+#: templates/admin/location/queues.php:264
 msgid "What a person chooses on the issuer. Its tickets are numbered by prefix: A001 for general, P001 for priority."
 msgstr "O que a pessoa escolhe no emissor. As senhas são numeradas pelo prefixo: A001 para geral, P001 para prioritária."
 
-#: templates/admin/location/queues.php:253
+#: templates/admin/location/queues.php:288
 msgid "Add service"
 msgstr "Adicionar serviço"
 
@@ -5176,8 +5237,8 @@ msgid "A device that has not reached the site for the days set in WaitCast → D
 msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Aparelhos e emissão (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
 
 #: templates/docs/devices.php:52
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
-msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
+msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar. A service with a Card colour, set on its location's Queues and services tab, shows its tickets in that colour instead of the accent."
+msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe. Um serviço com Cor do cartão, definida na aba Filas e serviços do seu local, mostra as senhas dele nessa cor em vez do destaque."
 
 #: templates/docs/devices.php:53
 msgid "Apply to other panels, at the end of Configure, copies the panel's saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited."
@@ -5333,14 +5394,18 @@ msgid "A service's Wait target (minutes) is how long a ticket may wait for its c
 msgstr "A Meta de espera (minutos) de um serviço é quanto tempo uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios; 0 segue a Meta de espera das Configurações."
 
 #: templates/docs/locations.php:25
+msgid "A service's Card colour paints its tickets on the panels: the call while it is lit and each of the next tickets. Panel colour (default), the dashed ring, keeps each panel's own accent; a swatch or Another colour, picked in the colour field, gives every panel of the location the same colour for that service. The text on the card is black or white, whichever reads better, and the sample beside the swatches shows it. The previous ticket and the resting call keep the panel's look."
+msgstr "A Cor do cartão de um serviço pinta as senhas dele nos painéis: a chamada enquanto está em destaque e cada uma das próximas senhas. Cor do painel (padrão), o anel tracejado, mantém o destaque de cada painel; uma amostra ou Outra cor, escolhida no campo de cor, dá a todos os painéis do local a mesma cor para esse serviço. O texto no cartão é preto ou branco, o que ficar mais legível, e o exemplo ao lado das amostras mostra como fica. A senha anterior e a chamada em repouso mantêm a aparência do painel."
+
+#: templates/docs/locations.php:26
 msgid "The Desks tab also lists the accounts that may call tickets, under Operators of this location. An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks; an operator ticked at no location chooses anywhere. It narrows the console only, not the managers' screens."
 msgstr "A aba Guichês também lista as contas que podem chamar senhas, em Operadores deste local. Um operador marcado em um ou mais locais escolhe no controle apenas entre os guichês desses locais, então os operadores de uma filial nunca ocupam os guichês da matriz; um operador não marcado em nenhum local escolhe em qualquer um. Isso restringe apenas o controle, não as telas dos gestores."
 
-#: templates/docs/locations.php:26
+#: templates/docs/locations.php:27
 msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today. A desk left for a pause reads Free, with who is on the pause, why and since when, until someone takes it."
 msgstr "Uma exclusão que quebraria o dia é recusada: uma fila com serviços ou senhas aguardando, um serviço ao qual um guichê está restrito ou cujas senhas aguardam, e um guichê que um operador ocupa hoje. Um guichê deixado para uma pausa aparece como Livre, com quem está em pausa, o motivo e desde quando, até que alguém o assuma."
 
-#: templates/docs/locations.php:27
+#: templates/docs/locations.php:28
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um Calendário de agendamento. No emissor, Tenho agendamento lê o código com um leitor de mão, ou com a câmera do aparelho quando o Site PWA pode usá-la; depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar o nome; sem serviço vinculado, ou com vários, a pessoa escolhe um. Finalizar essa senha num guichê marca o agendamento como comparecido; Ausente não registra nada."
 
@@ -5880,6 +5945,9 @@ msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, u
 
 #~ msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
 #~ msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma senha sem agendamento não recebe aviso."
+
+#~ msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
+#~ msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
 
 #~ msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 #~ msgstr "Ordem de reprodução, acima da lista da tela, diz como os painéis do local a percorrem. Em ordem toca a lista como ela está organizada. Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar naquele momento terem tocado uma vez, e uma nova rodada nunca começa pelo item que encerrou a anterior. Cada post de um item de posts conta como um item próprio, e os pontos contam os itens tocados na rodada. A lista de músicas tem a própria Ordem de reprodução, que embaralha as faixas da mesma forma."

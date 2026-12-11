@@ -54,8 +54,9 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type CommandView from SoundTest
  * @phpstan-import-type NoticeView from Emergency
  * @phpstan-import-type View from Weather as WeatherView
- * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, name: string|null}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<array{code: string, service: string}>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, service: string, color: string, ink: string, name: string|null}
+ * @phpstan-type NextView array{code: string, service: string, color: string, ink: string}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
 
@@ -127,10 +128,7 @@ final class Board {
 		}
 		if ( $config['next_count'] > 0 ) {
 			foreach ( Tickets::waitingList( $queues, $day, array(), $config['next_count'] ) as $ticket ) {
-				$view['next'][] = array(
-					'code'    => $ticket['code'],
-					'service' => self::service( $ticket['service_id'] ),
-				);
+				$view['next'][] = array( 'code' => $ticket['code'] ) + self::service( $ticket['service_id'] );
 			}
 		}
 		$view['more'] = max( 0, $waiting['total'] - count( $view['next'] ) );
@@ -223,9 +221,7 @@ final class Board {
 			'code'    => $ticket['code'],
 			'counter' => null === $desk ? '' : (string) $desk['label'],
 			'kind'    => self::kind( $ticket['type'] ),
-			'service' => self::service( $ticket['service_id'] ),
-			'name'    => $name,
-		);
+		) + self::service( $ticket['service_id'] ) + array( 'name' => $name );
 	}
 
 	/**
@@ -240,12 +236,35 @@ final class Board {
 	}
 
 	/**
-	 * A service's name, or empty.
+	 * A service as a ticket's card shows it: its name, and its card colour
+	 * (#345) with the text colour that reads on it, both '' where the card
+	 * keeps the panel's accent.
 	 *
 	 * @param int $id Service id.
+	 * @return array{service: string, color: string, ink: string}
 	 */
-	private static function service( int $id ): string {
+	private static function service( int $id ): array {
 		$service = Services::find( $id );
-		return null === $service ? '' : (string) $service['name'];
+		$color   = null === $service ? '' : (string) $service['card_color'];
+		return array(
+			'service' => null === $service ? '' : (string) $service['name'],
+			'color'   => $color,
+			'ink'     => '' === $color ? '' : Config::ink( $color ),
+		);
+	}
+
+	/**
+	 * What the location's services look like on a card, for the panel's
+	 * ETag: a renamed or recoloured service reaches the panels at their next
+	 * poll, not at the next ticket.
+	 *
+	 * @param int $location The location.
+	 */
+	public static function servicesVersion( int $location ): string {
+		$parts = array();
+		foreach ( Services::where( array( 'location_id' => $location ) ) as $row ) {
+			$parts[] = $row['id'] . ':' . $row['name'] . ':' . $row['card_color'];
+		}
+		return md5( implode( '|', $parts ) );
 	}
 }
