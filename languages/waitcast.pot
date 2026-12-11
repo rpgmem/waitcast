@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-11 09:40+0000\n"
+"POT-Creation-Date: 2026-12-11 10:43+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1825,7 +1825,7 @@ msgid "Choose a day from tomorrow on."
 msgstr ""
 
 #: src/issuer/issuer.php:147 src/issuer/issuer.php:234
-#: src/queue/ticket-service.php:662 src/rest/console-controller.php:311
+#: src/queue/ticket-service.php:659 src/rest/console-controller.php:311
 msgid "This service is not available."
 msgstr ""
 
@@ -2383,15 +2383,15 @@ msgstr ""
 msgid "This desk does not serve this ticket."
 msgstr ""
 
-#: src/queue/ticket-service.php:641
+#: src/queue/ticket-service.php:638
 msgid "This ticket is not being served at this desk."
 msgstr ""
 
-#: src/queue/ticket-service.php:648
+#: src/queue/ticket-service.php:645
 msgid "This ticket is not marked absent today."
 msgstr ""
 
-#: src/queue/ticket-service.php:655
+#: src/queue/ticket-service.php:652
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr ""
 
@@ -5410,7 +5410,7 @@ msgid "Pause takes the operator off the desk without ending the shift: they pick
 msgstr ""
 
 #: templates/docs/console.php:34
-msgid "Close the day, in the bar beside End shift, ends the location's day early, as the Closing the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do. When it may not be used now it is shown disabled with the reason: Other desks are still open, A desk is serving a ticket, or The day is already closed. It opens a window that says how many tickets are waiting and how many other desks are still open, and asks what becomes of the waiting tickets: Discard marks them unattended, and Carry to the next open day moves them to the location's next open day, where they keep their code and are called first. The location's choice for Tickets still waiting comes chosen."
+msgid "Close the day, in the bar beside End shift, ends the location's day early, as the Closing the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do. When it may not be used now it is shown disabled with the reason: Other desks are still open, A desk is serving a ticket, or The day is already closed. It opens a window that says how many tickets are waiting and how many other desks are still open, and asks what becomes of the waiting tickets: Discard marks them unattended, and Carry to the next open day moves them to the location's next open day, where they keep their code and go ahead of that day's tickets of their type, priority tickets still first. The location's choice for Tickets still waiting comes chosen."
 msgstr ""
 
 #. translators: 1: seconds the button is held, 2: seconds the close can be undone.
@@ -5851,7 +5851,7 @@ msgid "The Closing the day card on the General tab decides who may end the locat
 msgstr ""
 
 #: templates/docs/locations.php:24
-msgid "Tickets still waiting is what happens to the queue when the day closes, preselected when closing and also applied by the daily job to a day nobody closed. Mark them unattended (default) ends them. Carry them to the next day moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days (with no hours at all, the next calendar day; with none, they are marked unattended): it keeps its code, its follow page and its queue, and goes ahead of every new ticket of its queue in the order it was issued, while the numbering continues after it. A ticket is carried once; carried again it is marked unattended, and a booking's ticket is never carried. Its follow page says it was carried and how many are ahead, and a ticket tied to an account gets a notice."
+msgid "Tickets still waiting is what happens to the queue when the day closes, preselected when closing and also applied by the daily job to a day nobody closed. Mark them unattended (default) ends them. Carry them to the next day moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days (with no hours at all, the next calendar day; with none, they are marked unattended): it keeps its code, its follow page and its queue, and goes ahead of the new tickets of its type in its queue, in the order it was issued; priority tickets still come first, so a carried general ticket waits for the priority ones of the day. The numbering continues after it. A ticket is carried once; carried again it is marked unattended, and a booking's ticket is never carried. Its follow page says it was carried and how many are ahead, and a ticket tied to an account gets a notice."
 msgstr ""
 
 #: templates/docs/locations.php:25
