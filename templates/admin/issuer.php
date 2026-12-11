@@ -92,9 +92,10 @@ $waitcast_cameras = array(
 				<fieldset class="wc-panel-choices">
 					<legend class="screen-reader-text"><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></legend>
 					<?php foreach ( $labels['issuer'] as $waitcast_key => $waitcast_text ) : ?>
-						<label>
+						<label class="wc-toggle">
 							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
-							<?php echo esc_html( $waitcast_text ); ?>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php echo esc_html( $waitcast_text ); ?></span>
 						</label>
 					<?php endforeach; ?>
 				</fieldset>
@@ -115,9 +116,10 @@ $waitcast_cameras = array(
 				<fieldset class="wc-panel-choices">
 					<legend class="screen-reader-text"><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></legend>
 					<?php foreach ( $labels['follow'] as $waitcast_key => $waitcast_text ) : ?>
-						<label>
+						<label class="wc-toggle">
 							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
-							<?php echo esc_html( $waitcast_text ); ?>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php echo esc_html( $waitcast_text ); ?></span>
 						</label>
 					<?php endforeach; ?>
 				</fieldset>
@@ -139,9 +141,10 @@ $waitcast_cameras = array(
 					<?php endforeach; ?>
 				</fieldset>
 				<?php $waitcast_reason( 'camera' ); ?>
-				<label>
+				<label class="wc-toggle">
 					<input type="checkbox" name="<?php echo esc_attr( Display::CAMERA_SWITCH ); ?>" value="1" <?php checked( $values['camera_switch'] ); ?>>
-					<?php esc_html_e( 'Show a button that switches to the device\'s other camera while reading', 'waitcast' ); ?>
+					<span class="wc-toggle-track" aria-hidden="true"></span>
+					<span class="wc-toggle-label"><?php esc_html_e( 'Show a button that switches to the device\'s other camera while reading', 'waitcast' ); ?></span>
 				</label>
 			</section>
 		</div>

@@ -218,7 +218,7 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 										</fieldset>
 									</td>
 									<td class="wc-structure-move"><?php require dirname( __DIR__ ) . '/partials/move.php'; ?></td>
-									<td><input type="checkbox" name="<?php echo esc_attr( $waitcast_sb ); ?>[active]" value="1" aria-label="<?php esc_attr_e( 'On', 'waitcast' ); ?>" <?php checked( $waitcast_service['active'] ); ?>></td>
+									<td><label class="wc-toggle"><input type="checkbox" name="<?php echo esc_attr( $waitcast_sb ); ?>[active]" value="1" aria-label="<?php esc_attr_e( 'On', 'waitcast' ); ?>" <?php checked( $waitcast_service['active'] ); ?>><span class="wc-toggle-track" aria-hidden="true"></span></label></td>
 									<td>
 										<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-delete-service-<?php echo esc_attr( (string) $waitcast_sid ); ?>">
 											<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

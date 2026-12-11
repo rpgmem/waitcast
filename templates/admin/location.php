@@ -139,9 +139,10 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 						<p class="description"><?php esc_html_e( 'Shown on the panels, the issuer and the page that follows a ticket.', 'waitcast' ); ?></p>
 					</div>
 					<div class="wc-admin-field">
-						<label for="waitcast-location-active">
+						<label class="wc-toggle" for="waitcast-location-active">
 							<input id="waitcast-location-active" type="checkbox" name="active" value="1" <?php checked( $waitcast_active ); ?>>
-							<?php esc_html_e( 'Active', 'waitcast' ); ?>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Active', 'waitcast' ); ?></span>
 						</label>
 						<p class="description"><?php esc_html_e( 'Off, the location keeps its settings and its figures but issues no ticket.', 'waitcast' ); ?></p>
 					</div>
@@ -249,13 +250,14 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 					</h2>
 					<div class="wc-admin-field">
 						<input type="hidden" name="close_by_operators" value="0" form="waitcast-location-general">
-						<label for="waitcast-location-close-operators">
+						<label class="wc-toggle" for="waitcast-location-close-operators">
 							<input id="waitcast-location-close-operators" type="checkbox" name="close_by_operators" value="1" form="waitcast-location-general" <?php checked( '1' === $waitcast_close['close_by_operators'] ); ?>>
-							<?php esc_html_e( 'Operators may close the day', 'waitcast' ); ?>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Operators may close the day', 'waitcast' ); ?></span>
 						</label>
 						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. A manager may always close it; off, an operator may not.', 'waitcast' ); ?></p>
 					</div>
-					<fieldset class="wc-admin-field">
+					<fieldset class="wc-admin-field" data-wc-shown-by="waitcast-location-close-operators" <?php echo '1' === $waitcast_close['close_by_operators'] ? '' : 'hidden'; ?>>
 						<legend><?php esc_html_e( 'An operator closes the day', 'waitcast' ); ?></legend>
 						<div class="wc-segmented">
 							<?php foreach ( $waitcast_close_rules as $waitcast_value => $waitcast_label ) : ?>
@@ -335,9 +337,10 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 								?>
 								<tr class="<?php echo isset( $errors[ $waitcast_key ] ) ? 'has-error' : ''; ?>">
 									<th scope="row">
-										<label>
+										<label class="wc-toggle">
 											<input type="checkbox" name="<?php echo esc_attr( $waitcast_base ); ?>[open]" value="1" <?php checked( $waitcast_row['open'] ); ?>>
-											<?php echo esc_html( $waitcast_day_name ); ?>
+											<span class="wc-toggle-track" aria-hidden="true"></span>
+											<span class="wc-toggle-label"><?php echo esc_html( $waitcast_day_name ); ?></span>
 										</label>
 									</th>
 									<?php foreach ( array( 'opens', 'last_issue', 'closes' ) as $waitcast_field ) : ?>

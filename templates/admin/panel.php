@@ -115,9 +115,10 @@ $waitcast_shows   = array(
 				<fieldset class="wc-panel-choices">
 					<legend class="screen-reader-text"><?php esc_html_e( 'On the screen', 'waitcast' ); ?></legend>
 					<?php foreach ( $waitcast_shows as $waitcast_key => $waitcast_text ) : ?>
-						<label>
+						<label class="wc-toggle">
 							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values[ $waitcast_key ] ); ?>>
-							<?php echo esc_html( $waitcast_text ); ?>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php echo esc_html( $waitcast_text ); ?></span>
 						</label>
 					<?php endforeach; ?>
 				</fieldset>
@@ -204,9 +205,10 @@ $waitcast_shows   = array(
 				<p class="description"><?php esc_html_e( 'A screen left on the same image for hours can keep a shadow of it. The panel always shifts its layout by a pixel now and then, inside a thin margin, so no edge stays on the same pixels.', 'waitcast' ); ?></p>
 				<fieldset class="wc-panel-choices">
 					<legend class="screen-reader-text"><?php esc_html_e( 'Screen protection', 'waitcast' ); ?></legend>
-					<label>
+					<label class="wc-toggle">
 						<input type="checkbox" name="dark_closed" value="1" aria-describedby="waitcast-panel-dark-closed-help" <?php checked( $values['dark_closed'] ); ?>>
-						<?php esc_html_e( 'Turn off outside opening hours', 'waitcast' ); ?>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Turn off outside opening hours', 'waitcast' ); ?></span>
 					</label>
 				</fieldset>
 				<p id="waitcast-panel-dark-closed-help" class="description"><?php esc_html_e( 'While the location is closed, the screen turns black with a small clock that moves around, and only items marked "Outside opening hours" play; it outranks "Always". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen.', 'waitcast' ); ?></p>
