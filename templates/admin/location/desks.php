@@ -44,6 +44,7 @@ $waitcast_serves  = array(
 	Desks::SERVES_ALL      => __( 'Every ticket', 'waitcast' ),
 	Desks::SERVES_PRIORITY => __( 'Priority tickets only', 'waitcast' ),
 	Desks::SERVES_SERVICE  => __( 'One service only', 'waitcast' ),
+	Desks::SERVES_PREFER   => __( 'Every service, one first', 'waitcast' ),
 );
 $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_string( $old['label'] ?? null ) ? $old['label'] : '';
 ?>
@@ -59,6 +60,7 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 			<span><?php esc_html_e( 'Desks', 'waitcast' ); ?></span>
 		</h2>
 		<p class="description"><?php esc_html_e( 'An operator chooses a desk on the console and holds it until the end of the day. With no queue ticked, a desk calls from every queue of the location.', 'waitcast' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Every service, one first: the desk serves every ticket and takes the chosen service first, through the Desk\'s service block of the location\'s call order; the other desks call that service in the normal order.', 'waitcast' ); ?></p>
 		<?php if ( array() === $desks ) : ?>
 			<p class="wc-structure-empty"><?php esc_html_e( 'No desk yet. Add one below so an operator can call tickets.', 'waitcast' ); ?></p>
 		<?php else : ?>
@@ -89,8 +91,8 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 											<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $waitcast_desk['serves'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
 										<?php endforeach; ?>
 									</select>
-									<select name="<?php echo esc_attr( $waitcast_base ); ?>[service_id]" aria-label="<?php esc_attr_e( 'The one service', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'service_id' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-										<option value=""><?php esc_html_e( '— the one service —', 'waitcast' ); ?></option>
+									<select name="<?php echo esc_attr( $waitcast_base ); ?>[service_id]" aria-label="<?php esc_attr_e( 'The service: the only one, or the one first', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'service_id' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+										<option value=""><?php esc_html_e( '— the service —', 'waitcast' ); ?></option>
 										<?php foreach ( $services as $waitcast_sid => $waitcast_sname ) : ?>
 											<option value="<?php echo esc_attr( (string) $waitcast_sid ); ?>" <?php selected( $waitcast_desk['service_id'], $waitcast_sid ); ?>><?php echo esc_html( $waitcast_sname ); ?></option>
 										<?php endforeach; ?>

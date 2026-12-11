@@ -6,8 +6,12 @@
  * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
  * weekday as the form shows it), `$closures` (from today on), `$now`
  * (issuing, next opening), `$queues` (each with its services), `$desks`,
- * `$services` (id => name), `$calendars` (the booking calendars a service may link to), `$notice`, `$errors` and `$old`. The queues and
- * desks tabs are partials under `location/`.
+ * `$services` (id => name), `$calendars` (the booking calendars a service
+ * may link to), `$call_order` (on the General tab, the location's call order
+ * as {@see WaitCast\Admin\CallOrderPage::locationView()} gives it, #367),
+ * `$notice`, `$errors` and `$old`. The queues and desks tabs are partials
+ * under `location/`, and the call order's editor is the one Settings → Call
+ * order prints.
  *
  * @package WaitCast
  */
@@ -36,6 +40,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, name: string, here: bool, elsewhere: bool}> $operators
  * @var array<int, string> $services
  * @var array<string, string> $calendars
+ * @var array{inherit: bool, own: bool, order: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool, position?: string, nth?: int, max_returns?: int, window?: int, caller?: string, leftover?: string}>}, general: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool}>}, warnings: array<string, string>, notes: array<string, list<string>>, rule_note: string, summary: string, strip: list<string>}|null $call_order
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
@@ -193,14 +198,14 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 							<span class="wc-toggle-track" aria-hidden="true"></span>
 							<span class="wc-toggle-label"><?php esc_html_e( 'Operator may mark absent', 'waitcast' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console\'s absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order.', 'waitcast' ); ?></p>
+						<p class="description"><?php esc_html_e( 'On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console\'s absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the location\'s call order, below.', 'waitcast' ); ?></p>
 					</div>
 				</section>
 
 				<section class="wc-admin-card">
 					<h2>
 						<?php echo $waitcast_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Closing the day', 'waitcast' ); ?></span>
+						<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
 					</h2>
 					<div class="wc-admin-field">
 						<input type="hidden" name="close_by_operators" value="0" form="waitcast-location-general">
@@ -224,8 +229,12 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 						<?php $waitcast_error( 'close_desk_rule', 'waitcast-location-close-rule-error' ); ?>
 						<p class="description"><?php esc_html_e( 'Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served.', 'waitcast' ); ?></p>
 					</fieldset>
-					<p class="description"><?php esc_html_e( 'What closing the day does with the tickets still waiting by default, and what happens to them at the end of a day nobody closed, is the Normal queue block of the call order.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'What closing the day does with the tickets still waiting by default, and what happens to them at the end of a day nobody closed, is the Normal queue block of the location\'s call order, below.', 'waitcast' ); ?></p>
 				</section>
+
+				<?php if ( null !== $call_order ) : ?>
+					<?php require __DIR__ . '/location/call-order.php'; ?>
+				<?php endif; ?>
 
 				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">
 					<?php wp_nonce_field( LocationsPage::NONCE ); ?>

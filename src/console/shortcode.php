@@ -183,6 +183,18 @@ final class Shortcode {
 			'backAfter'    => __( 'Back in the queue: %d tickets ahead', 'waitcast' ),
 			/* translators: %d: how many tickets were marked absent today. */
 			'absentCount'  => __( '%d today', 'waitcast' ),
+			'returnLate'   => __( 'The time to return this ticket is over.', 'waitcast' ),
+			/* translators: %s: the place the ticket took in the queue when it came back, such as "2nd". */
+			'returnedBack' => __( 'returned · back %s', 'waitcast' ),
+			// The place a returned ticket took (#367), by the locale's ordinal category.
+			/* translators: %d: a place in the queue whose ordinal ends like "1st" (21st, 31st…); write the ordinal as your language does. */
+			'ordinalOne'   => _x( '%dst', 'ordinal', 'waitcast' ),
+			/* translators: %d: a place in the queue whose ordinal ends like "2nd" (22nd…); write the ordinal as your language does. */
+			'ordinalTwo'   => _x( '%dnd', 'ordinal', 'waitcast' ),
+			/* translators: %d: a place in the queue whose ordinal ends like "3rd" (23rd…); write the ordinal as your language does. */
+			'ordinalFew'   => _x( '%drd', 'ordinal', 'waitcast' ),
+			/* translators: %d: any other place in the queue, such as "4th"; write the ordinal as your language does. */
+			'ordinalOther' => _x( '%dth', 'ordinal', 'waitcast' ),
 			// Closing the day (#349): why the entry is disabled, by the refusal's code.
 			'closeOff'     => __( 'Not allowed at this location', 'waitcast' ),
 			'closeDesks'   => __( 'Other desks are still open', 'waitcast' ),

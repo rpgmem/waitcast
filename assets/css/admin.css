@@ -2460,3 +2460,46 @@
 .wc-call-locations {
 	margin: 0 0 8px;
 }
+
+/*
+ * A location's call order on its General tab (#367): the general order read
+ * only while it follows it, the confirmation of Back to the general order,
+ * and the marks where an order of its own differs from the general one.
+ */
+.wc-call-inherited {
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-call-inherited li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	padding: 8px 0;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-call-inherited-text {
+	display: flex;
+	flex: 1 1 200px;
+	flex-direction: column;
+}
+
+.wc-call-back {
+	margin: 12px 0 0;
+	padding: 12px;
+	border-left: 4px solid var(--wc-admin-warning-border);
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-warning);
+}
+
+.wc-call-back p {
+	margin: 0 0 8px;
+}
+
+.wc-call-diff li {
+	border-style: dashed;
+	border-color: var(--wc-admin-accent);
+}

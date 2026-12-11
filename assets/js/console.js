@@ -5,8 +5,11 @@
  * The Absent button shows only where the location lets operators mark a
  * ticket absent (#365). Where it does (#346), the Absent list holds the
  * day's absent tickets the desk could serve, with Return to queue where the
- * location allows it; marking absent a ticket with no return left asks
- * first, inline, because that absence is final.
+ * location's call order has a Returned block, disabled while the ticket may
+ * not go back and once its window has passed (#367); marking absent a ticket
+ * with no return left asks first, inline, because that absence is final. In
+ * the queue, a returned ticket says the place it took ("returned · back
+ * 2nd").
  *
  * Every route answers the console's whole state, so the screen redraws from
  * each answer and holds nothing of its own. The state is asked again every
@@ -522,6 +525,11 @@
 				code( field( item, 'code' ), ticket );
 				setText( item, 'service', ticket.service );
 				setText( item, 'name', ticket.name );
+				var back = field( item, 'returned' );
+				if ( back ) {
+					back.textContent = ticket.back ? format( strings.returnedBack, [ ordinal( ticket.back ) ] ) : '';
+					back.hidden = ! ticket.back;
+				}
 				item.setAttribute( 'data-wc-issued', String( ticket.issued_at ) );
 				list.appendChild( item );
 			} );
@@ -573,12 +581,21 @@
 				setText( row, 'service', item.service );
 				setText( row, 'name', item.name );
 				setText( row, 'when', absentWhen( item ) );
+				var button = row.querySelector( '[data-wc-return]' );
+				// Return shows only where the order has a Returned block, for a
+				// ticket still absent with a return left, and is disabled while
+				// it may not go back, or once its window has passed (#367).
+				button.hidden = 'return' !== absent.mode || 'absent' !== item.state || item.returns_left <= 0;
+				button.disabled = ! item.can_return;
+				button.setAttribute( 'data-wc-return', String( item.id ) );
+				if ( item.return_until ) {
+					button.setAttribute( 'data-wc-until', String( item.return_until ) );
+				} else {
+					button.removeAttribute( 'data-wc-until' );
+				}
 				var why = field( row, 'why' );
 				why.textContent = item.reason || '';
-				why.hidden = ! item.reason || 'absent' !== item.state || item.returns_left <= 0;
-				var button = row.querySelector( '[data-wc-return]' );
-				button.hidden = ! item.can_return;
-				button.setAttribute( 'data-wc-return', String( item.id ) );
+				why.hidden = ! item.reason || button.hidden;
 				row.classList.toggle( 'is-returned', 'returned' === item.state );
 				if ( 'absent' === item.state ) {
 					marked++;
@@ -851,6 +868,52 @@
 			part( 'queue' ).querySelectorAll( '[data-wc-issued]' ).forEach( function ( item ) {
 				setText( item, 'wait', since( Number( item.getAttribute( 'data-wc-issued' ) ) ) );
 			} );
+			lateReturns();
+		}
+
+		/**
+		 * Disable Return on every absent ticket whose window has passed since
+		 * the last answer, and say why (#367).
+		 */
+		function lateReturns() {
+			var list = part( 'absent-list' );
+			if ( ! list ) {
+				return;
+			}
+			var now = serverNow();
+			list.querySelectorAll( '[data-wc-until]' ).forEach( function ( button ) {
+				if ( button.disabled || now <= Number( button.getAttribute( 'data-wc-until' ) ) ) {
+					return;
+				}
+				button.disabled = true;
+				var row = button.closest( 'li' );
+				var why = row ? field( row, 'why' ) : null;
+				if ( why ) {
+					why.textContent = strings.returnLate || '';
+					why.hidden = button.hidden || ! why.textContent;
+				}
+			} );
+		}
+
+		/**
+		 * A place in the queue as an ordinal, by the locale's ordinal
+		 * category: 1st, 2nd, 3rd, 4th in English, 1º, 2º in Portuguese.
+		 *
+		 * @param {number} place The place, 1 for first.
+		 * @return {string} The ordinal.
+		 */
+		function ordinal( place ) {
+			var category = 'other';
+			var Rules = doc.defaultView && doc.defaultView.Intl && doc.defaultView.Intl.PluralRules;
+			if ( Rules ) {
+				try {
+					category = new Rules( doc.documentElement.lang || 'en', { type: 'ordinal' } ).select( place );
+				} catch {
+					category = 'other';
+				}
+			}
+			var key = { one: 'ordinalOne', two: 'ordinalTwo', few: 'ordinalFew' }[ category ] || 'ordinalOther';
+			return format( strings[ key ] || strings.ordinalOther || '%d', [ place ] );
 		}
 
 		function issue( form ) {

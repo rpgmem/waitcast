@@ -132,7 +132,7 @@ final class Services extends TableRepository {
 			return parent::delete( $id );
 		}
 		if ( Desks::where( array( 'service_id' => $id ) ) ) {
-			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service. Change that desk first, or switch the service off.', 'waitcast' ) );
+			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service, or takes it first. Change that desk first, or switch the service off.', 'waitcast' ) );
 		}
 		if ( Tickets::waitingFor( array( (int) $row['queue_id'] ), LocationDay::day( (int) $row['location_id'], time() ), array( 'service_id' => $id ) )['total'] > 0 ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Tickets of this service still wait today. Switch it off now and delete it tomorrow.', 'waitcast' ) );

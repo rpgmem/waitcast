@@ -42,7 +42,12 @@ use WaitCast\Settings;
  * `see` lists them, and `return` (the call order has a Returned block, #365)
  * says per ticket whether it may go back to the queue (`can_return`, or the
  * `reason` it may not). A returned ticket that waits again is listed too,
- * with the tickets the order would still call before it. The ticket being served carries
+ * with the tickets the order would still call before it. An absent ticket
+ * carries `return_until`, the moment its Returned block's window closes, or
+ * null for no window, so the screen disables Return when it passes between
+ * two answers (#367). In the queue, a returned ticket carries `back`, the
+ * place it took when it came back (1 for first), while the order has a
+ * Returned block; null otherwise. The ticket being served carries
  * `returns_left` and `final_absence`, true when it was returned before and
  * has no return left, so the screen asks before marking it absent.
  *
@@ -57,11 +62,11 @@ use WaitCast\Settings;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
- * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type ServingView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, returns_left: int, final_absence: bool}
- * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string}
+ * @phpstan-type ServingView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool}
+ * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
  * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
  * @phpstan-type CloseView array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
@@ -182,7 +187,7 @@ final class State {
 			'desks'         => $desks,
 			'serving'       => null === $serving ? null : self::serving( $serving ),
 			'next'          => null === $next ? null : self::ticket( $next ),
-			'queue'         => array_map( array( self::class, 'ticket' ), Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ) ),
+			'queue'         => self::queue( Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ), (int) $mine['location_id'] ),
 			'last'          => null === $last ? null : array(
 				'code'        => $last['code'],
 				'absent'      => TicketService::STATUS_ABSENT === $last['status'],
@@ -249,6 +254,7 @@ final class State {
 		$block   = CallOrder::returned( (int) $location['id'] );
 		$mode    = null === $block ? self::ABSENT_SEE : self::ABSENT_RETURN;
 		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
+		$window  = null === $block ? 0 : (int) ( $block['window'] ?? 0 ) * MINUTE_IN_SECONDS;
 		$day     = LocationDay::day( (int) $desk['location_id'], $now );
 		$places  = array();
 		$list    = array();
@@ -271,12 +277,36 @@ final class State {
 				'ahead'        => $waiting ? ( $places[ $ticket['queue_id'] ][ $ticket['id'] ] ?? 0 ) : 0,
 				'can_return'   => self::ABSENT_RETURN === $mode && ! $waiting && null === $refusal,
 				'reason'       => null === $refusal ? '' : $refusal->get_error_message(),
+				'return_until' => $waiting || $window <= 0 || null === $ticket['absent_at'] ? null : $ticket['absent_at'] + $window,
 			);
 		}
 		return array(
 			'mode' => $mode,
 			'list' => $list,
 		);
+	}
+
+	/**
+	 * The waiting tickets as the console lists them. A returned ticket says
+	 * where it went back only while the location's order has a Returned
+	 * block; without one it is an ordinary ticket again (#365, #367).
+	 *
+	 * @param array $tickets  The tickets.
+	 * @param int   $location The desk's location.
+	 * @phpstan-param list<Ticket> $tickets
+	 * @return list<TicketView>
+	 */
+	private static function queue( array $tickets, int $location ): array {
+		$returns = null !== CallOrder::returned( $location );
+		$list    = array();
+		foreach ( $tickets as $ticket ) {
+			$view = self::ticket( $ticket );
+			if ( ! $returns ) {
+				$view['back'] = null;
+			}
+			$list[] = $view;
+		}
+		return $list;
 	}
 
 	/**
@@ -381,6 +411,9 @@ final class State {
 			'called_at'   => $ticket['called_at'],
 			'recalled_at' => $ticket['recalled_at'],
 			'carried'     => null !== $ticket['carried_from'],
+			// The place a returned ticket took when it came back (#367): behind
+			// the tickets its return found ahead of it.
+			'back'        => null === $ticket['returned_at'] ? null : count( array_filter( explode( ',', (string) $ticket['return_behind'] ) ) ) + 1,
 		);
 	}
 }

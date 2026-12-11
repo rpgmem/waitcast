@@ -390,9 +390,35 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 		self::assertArrayNotHasKey( CallOrder::RETURNED, CallOrderPage::warnings( CallOrder::general() ) );
 	}
 
-	public function test_desks_service_warns_while_it_is_in_the_order(): void {
+	public function test_desks_service_warns_while_no_desk_following_the_order_takes_a_service_first(): void {
 		self::assertArrayHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::general() ) );
 		self::assertStringContainsString( 'data-wc-call-warning="desk_service"', $this->render() );
+
+		// A desk that takes a service first (#367) gives the block something to offer.
+		self::assertTrue(
+			Desks::update(
+				$this->desk,
+				array(
+					'serves'     => Desks::SERVES_PREFER,
+					'service_id' => $this->service,
+				)
+			)
+		);
+		self::assertArrayNotHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::general() ) );
+		self::assertStringNotContainsString( 'data-wc-call-warning="desk_service"', $this->render() );
+
+		// Not when its location keeps an order of its own.
+		CallOrder::saveOwn( $this->location, CallOrder::defaults() );
+		self::assertArrayHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::general() ) );
+		CallOrder::saveOwn( $this->location, null );
+		Desks::update(
+			$this->desk,
+			array(
+				'serves'     => Desks::SERVES_ALL,
+				'service_id' => null,
+			)
+		);
+
 		$this->order(
 			array(
 				CallOrder::FORWARDED => array(),
@@ -481,9 +507,9 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 			'A location deleted since is left out.'
 		);
 		$html = $this->render();
-		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $annex, LocationsPage::TAB_QUEUES ) ) . '">Annex</a>', $html );
+		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $annex, LocationsPage::TAB_GENERAL ) . '#waitcast-location-call-order' ) . '">Annex</a>', $html );
 		self::assertStringContainsString( 'data-wc-call-mixed', $html );
-		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $this->location, LocationsPage::TAB_QUEUES ) ) . '">Reception</a>', $html );
+		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL ) . '#waitcast-location-call-order' ) . '">Reception</a>', $html );
 	}
 
 	public function test_the_queues_tab_points_to_the_call_order(): void {

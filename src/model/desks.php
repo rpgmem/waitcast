@@ -15,7 +15,11 @@ use WP_Error;
 
 /**
  * A desk serves the queues it is given. What it calls from them is `all` by
- * default, or narrowed to priority tickets, or to one service. An operator
+ * default, or narrowed to priority tickets, or to one service; or every
+ * ticket with one service taken first (`prefer`, #367), which the call
+ * order's Desk's service block reads ({@see \WaitCast\Queue\CallSequence}).
+ * `service_id` names the one service of `service` and the preferred one of
+ * `prefer`, and is null otherwise. An operator
  * opens it on starting and closes it on a break; the estimate counts open
  * desks only.
  */
@@ -26,6 +30,7 @@ final class Desks extends TableRepository {
 	public const SERVES_ALL      = 'all';
 	public const SERVES_PRIORITY = 'priority';
 	public const SERVES_SERVICE  = 'service';
+	public const SERVES_PREFER   = 'prefer';
 
 	/**
 	 * The least time between two stamps of a console's contact, in seconds.
@@ -51,7 +56,7 @@ final class Desks extends TableRepository {
 		),
 		'serves'      => array(
 			'type'    => 'enum',
-			'values'  => array( self::SERVES_ALL, self::SERVES_PRIORITY, self::SERVES_SERVICE ),
+			'values'  => array( self::SERVES_ALL, self::SERVES_PRIORITY, self::SERVES_SERVICE, self::SERVES_PREFER ),
 			'default' => self::SERVES_ALL,
 		),
 		'service_id'  => array(
@@ -125,8 +130,28 @@ final class Desks extends TableRepository {
 	}
 
 	/**
+	 * The service a desk takes first (#367), or null when it prefers none.
+	 *
+	 * @param array<string, mixed> $desk The desk.
+	 */
+	public static function preferred( array $desk ): ?int {
+		return self::SERVES_PREFER === $desk['serves'] && null !== $desk['service_id'] ? (int) $desk['service_id'] : null;
+	}
+
+	/**
+	 * Whether a service is one desks name in `service_id`: narrowed to it or
+	 * taking it first.
+	 *
+	 * @param string $serves A desk's `serves`.
+	 */
+	public static function namesService( string $serves ): bool {
+		return self::SERVES_SERVICE === $serves || self::SERVES_PREFER === $serves;
+	}
+
+	/**
 	 * What a desk's narrowing matches, as a ticket filter: the priority type,
-	 * one service, or nothing for a desk that serves all.
+	 * one service, or nothing for a desk that serves all, or all with one
+	 * service first.
 	 *
 	 * @param array<string, mixed> $desk The desk.
 	 * @return array<string, int|string>
@@ -303,15 +328,15 @@ final class Desks extends TableRepository {
 	}
 
 	/**
-	 * A desk narrowed to one service names a service of its location, and only
-	 * then.
+	 * A desk narrowed to one service, or taking one first (#367), names a
+	 * service of its location, and only then.
 	 *
 	 * @param array<string, mixed> $row The row as it would be stored.
 	 * @param int|null             $id  The row's id, null on insert.
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
-		if ( self::SERVES_SERVICE !== $row['serves'] ) {
+		if ( ! self::namesService( (string) $row['serves'] ) ) {
 			return null === $row['service_id'] ? null : self::invalid( 'service_id' );
 		}
 		$service = null === $row['service_id'] ? null : Services::find( (int) $row['service_id'] );
