@@ -150,9 +150,10 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				</div>
 				<div class="wc-admin-field">
 					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[loading_logo]" value="0">
-					<label for="waitcast-loading-logo">
+					<label class="wc-toggle" for="waitcast-loading-logo">
 						<input id="waitcast-loading-logo" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[loading_logo]" value="1" <?php checked( $settings['loading_logo'] ); ?>>
-						<?php esc_html_e( 'Show this logo on a panel\'s loading screen', 'waitcast' ); ?>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Show this logo on a panel\'s loading screen', 'waitcast' ); ?></span>
 					</label>
 					<p class="description"><?php esc_html_e( 'Off, a panel shows WaitCast\'s mark while it loads.', 'waitcast' ); ?></p>
 				</div>
@@ -202,9 +203,10 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				</h2>
 				<div class="wc-admin-field">
 					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[survey]" value="0">
-					<label for="waitcast-survey">
+					<label class="wc-toggle" for="waitcast-survey">
 						<input id="waitcast-survey" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[survey]" value="1" <?php checked( $settings['survey'] ); ?>>
-						<?php esc_html_e( 'Ask for a score on the follow page once the service is finished', 'waitcast' ); ?>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Ask for a score on the follow page once the service is finished', 'waitcast' ); ?></span>
 					</label>
 					<p class="description">
 						<?php
@@ -269,9 +271,10 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				</h2>
 				<div class="wc-admin-field">
 					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[panel_names]" value="0">
-					<label for="waitcast-panel-names">
+					<label class="wc-toggle" for="waitcast-panel-names">
 						<input id="waitcast-panel-names" type="checkbox" name="<?php echo esc_attr( $waitcast_name ); ?>[panel_names]" value="1" <?php checked( $settings['panel_names'] ); ?>>
-						<?php esc_html_e( 'Show names on panels', 'waitcast' ); ?>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Show names on panels', 'waitcast' ); ?></span>
 					</label>
 					<p class="description"><?php esc_html_e( 'Panels show the ticket only. On, they also show the first name and the initials of the surnames ("Maria S. O."). Each panel can say otherwise.', 'waitcast' ); ?></p>
 				</div>

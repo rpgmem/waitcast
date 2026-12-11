@@ -494,7 +494,20 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'form="waitcast-location-hours"', $html );
 		self::assertStringContainsString( 'Off: issuing no ticket.', $html );
 		self::assertStringContainsString( 'No closed day ahead.', $html );
-		self::assertMatchesRegularExpression( '/<th scope="row">\s*<label>\s*<input[^>]+>\s*Monday/', $html, 'The week starts on the site\'s first day.' );
+		self::assertMatchesRegularExpression( '/<th scope="row">\s*<label class="wc-toggle">\s*<input[^>]+>\s*<span class="wc-toggle-track" aria-hidden="true"><\/span>\s*<span class="wc-toggle-label">Monday/', $html, 'The week starts on the site\'s first day.' );
+	}
+
+	public function test_the_desk_rule_shows_only_while_operators_may_close_the_day(): void {
+		$args = array(
+			'location' => (string) $this->location,
+			'tab'      => LocationsPage::TAB_GENERAL,
+		);
+		self::assertMatchesRegularExpression( '/data-wc-shown-by="waitcast-location-close-operators"\s+hidden>/', $this->render( $args ), 'Off by default, the rule starts hidden (#356).' );
+
+		Locations::update( $this->location, array( 'close_by_operators' => true ) );
+		$html = $this->render( $args );
+		self::assertMatchesRegularExpression( '/data-wc-shown-by="waitcast-location-close-operators"\s*>/', $html );
+		self::assertMatchesRegularExpression( '/<label class="wc-toggle" for="waitcast-location-close-operators">/', $html );
 	}
 
 	public function test_an_unknown_location_shows_the_list_with_a_warning(): void {

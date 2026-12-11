@@ -95,7 +95,7 @@ $waitcast_categories = static function () use ( $categories ): void {
 $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows ): void {
 	foreach ( $waitcast_shows as $waitcast_bit => $waitcast_label ) {
 		printf(
-			'<label><input type="checkbox" name="post_show" value="%1$s"%2$s> %3$s</label>',
+			'<label class="wc-toggle"><input type="checkbox" name="post_show" value="%1$s"%2$s><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label">%3$s</span></label>',
 			esc_attr( (string) $waitcast_bit ),
 			$defaults && ContentItems::SHOW_EXCERPT === $waitcast_bit ? ' checked' : '',
 			esc_html( $waitcast_label )
@@ -541,7 +541,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</fieldset>
 				<fieldset class="wc-content-choices" data-wc-for="video">
 					<legend><?php esc_html_e( 'Sound', 'waitcast' ); ?></legend>
-					<label><input type="checkbox" name="video_sound" value="1"> <?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></label>
+					<label class="wc-toggle"><input type="checkbox" name="video_sound" value="1"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></span></label>
 					<p class="description"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
 				</fieldset>
 				<div class="wc-content-grid">
