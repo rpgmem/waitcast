@@ -23,6 +23,9 @@
 	--wc-c-caution-ink: #7a4b00;
 	--wc-c-backdrop: rgb(22 32 43 / 0.55);
 	--wc-c-radius: 12px;
+	--wc-c-control-radius: 8px;
+	/* Where the portrait action bar sticks: above the app's navigation inside Site PWA (#359). */
+	--wc-c-dock-bottom: 0px;
 	--wc-c-font: Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 	--wc-c-font-code: "Space Grotesk", Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 
@@ -99,7 +102,7 @@
 	min-height: 44px;
 	padding: 0 18px;
 	border: 1px solid transparent;
-	border-radius: 8px;
+	border-radius: var(--wc-c-control-radius);
 	font: 600 0.95rem/1.2 var(--wc-c-font);
 	text-decoration: none;
 	cursor: pointer;
@@ -214,13 +217,26 @@
 	background: var(--wc-c-surface);
 }
 
+.wc-console-bar-info,
+.wc-console-bar-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	min-width: 0;
+}
+
+.wc-console-bar-info {
+	gap: 4px 20px;
+}
+
+.wc-console-bar-actions {
+	gap: 12px;
+	margin-left: auto;
+}
+
 .wc-console-desk {
 	font-size: 1.2rem;
 	font-weight: 700;
-}
-
-.wc-console-pause-open {
-	margin-left: auto;
 }
 
 .wc-console-pause {
@@ -229,7 +245,7 @@
 	gap: 10px;
 	margin-bottom: 16px;
 	padding: 14px;
-	border-radius: 8px;
+	border-radius: var(--wc-c-control-radius);
 	background: var(--wc-c-caution);
 	color: var(--wc-c-caution-ink);
 }
@@ -425,7 +441,7 @@
 	min-height: 44px;
 	padding: 0 12px;
 	border: 1px solid var(--wc-c-line);
-	border-radius: 8px;
+	border-radius: var(--wc-c-control-radius);
 	background: var(--wc-c-surface);
 	color: var(--wc-c-ink);
 	font: inherit;
@@ -492,7 +508,7 @@
 .wc-console-issued {
 	margin: 0;
 	padding: 10px 14px;
-	border-radius: 8px;
+	border-radius: var(--wc-c-control-radius);
 	background: var(--wc-c-free);
 	color: var(--wc-c-free-ink);
 	font-weight: 600;
@@ -678,7 +694,7 @@
 	gap: 10px;
 	padding: 10px 12px;
 	border: 1px solid var(--wc-c-line);
-	border-radius: 8px;
+	border-radius: var(--wc-c-control-radius);
 	cursor: pointer;
 }
 
@@ -691,7 +707,7 @@
 
 .wc-console-close-refused {
 	padding: 10px 12px;
-	border-radius: 8px;
+	border-radius: var(--wc-c-control-radius);
 	background: var(--wc-c-caution);
 	color: var(--wc-c-caution-ink);
 	font-weight: 600;
@@ -756,7 +772,116 @@
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 
-	.wc-console-pause-open {
+	.wc-console-bar-actions {
 		margin-left: 0;
 	}
+}
+
+/*
+ * Upright, the actions dock at the bottom, within the thumb's reach, and
+ * stick there while the queue scrolls; the desk and location stay at the
+ * top. The pause reasons and the Day closed notice open just above the
+ * dock, next to the button that opened them. Landscape keeps one bar at the
+ * top (#359).
+ */
+
+@media (orientation: portrait) {
+
+	.waitcast-console .wc-console-work:not([hidden]) {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.waitcast-console .wc-console-bar {
+		display: contents;
+	}
+
+	.waitcast-console .wc-console-bar-info {
+		order: -1;
+		margin-bottom: 16px;
+		padding: 12px 16px;
+		border: 1px solid var(--wc-c-line);
+		border-radius: var(--wc-c-radius);
+		background: var(--wc-c-surface);
+	}
+
+	.waitcast-console .wc-console-pause,
+	.waitcast-console .wc-console-closing {
+		order: 1;
+		margin: 16px 0 0;
+	}
+
+	.waitcast-console .wc-console-bar-actions {
+		position: sticky;
+		bottom: var(--wc-c-dock-bottom);
+		z-index: 5;
+		order: 2;
+		display: grid;
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+		align-items: start;
+		gap: 8px;
+		margin: 16px 0 0;
+		padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+		border: 1px solid var(--wc-c-line);
+		border-radius: var(--wc-c-radius);
+		background: var(--wc-c-surface);
+		box-shadow: 0 0 0 16px var(--wc-c-bg);
+	}
+
+	.waitcast-console .wc-console-bar-actions .wc-btn {
+		width: 100%;
+		padding: 0 8px;
+	}
+
+	.waitcast-console .wc-console-bar-actions .wc-console-day-close {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		margin: 0;
+		text-align: center;
+	}
+}
+
+/*
+ * Inside the Site PWA app (#359) the console is one more screen of the app:
+ * every token reads the app's own, so the accent, the corners and the light
+ * or dark scheme the frame chose reach it with no colour of WaitCast's, and
+ * the boxed ground gives way to the frame's. The values above stay the
+ * palette outside the app, and the one the contrast guard measures.
+ */
+
+.site-pwa-app .waitcast-console {
+	--wc-c-bg: var(--site-pwa-bg);
+	--wc-c-surface: var(--site-pwa-surface);
+	--wc-c-ink: var(--site-pwa-text);
+	--wc-c-muted: var(--site-pwa-muted);
+	--wc-c-line: var(--site-pwa-border);
+	--wc-c-primary: var(--site-pwa-accent);
+	--wc-c-primary-ink: var(--site-pwa-on-accent);
+	--wc-c-neutral: var(--site-pwa-neutral-bg);
+	--wc-c-free: var(--site-pwa-success-bg);
+	--wc-c-free-ink: var(--site-pwa-success-text);
+	--wc-c-serving: var(--site-pwa-info-bg);
+	--wc-c-serving-ink: var(--site-pwa-accent-text);
+	--wc-c-caution: var(--site-pwa-warning-bg);
+	--wc-c-caution-ink: var(--site-pwa-warning-text);
+	--wc-c-radius: var(--site-pwa-radius);
+	--wc-c-control-radius: var(--site-pwa-control-radius);
+	--wc-c-font: inherit;
+	--wc-c-dock-bottom: calc(var(--site-pwa-nav-height) + env(safe-area-inset-bottom, 0px));
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+}
+
+.site-pwa-app .waitcast-console .wc-btn:focus-visible,
+.site-pwa-app .waitcast-console input:focus-visible,
+.site-pwa-app .waitcast-console select:focus-visible {
+	outline-color: var(--site-pwa-accent-edge);
+}
+
+/* The app's kiosk hides its navigation, so nothing sits under the dock. */
+.site-pwa-kiosk .site-pwa-app .waitcast-console {
+	--wc-c-dock-bottom: 0px;
 }

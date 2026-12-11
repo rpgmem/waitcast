@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-11 05:23+0000\n"
+"POT-Creation-Date: 2026-12-11 09:40+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -679,7 +679,7 @@ msgstr "Operação"
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:145
 #: templates/admin/location/queues.php:167 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:73
-#: templates/admin/tickets.php:133 templates/console.php:198
+#: templates/admin/tickets.php:133 templates/console.php:203
 msgid "Service"
 msgstr "Serviço"
 
@@ -702,7 +702,7 @@ msgstr "Aparelhos"
 
 #: src/admin/menu.php:182 src/admin/tickets-page.php:151
 #: src/devices/page.php:372 templates/admin/location.php:84
-#: templates/admin/location.php:133 templates/console.php:202
+#: templates/admin/location.php:133 templates/console.php:207
 msgid "General"
 msgstr "Geral"
 
@@ -855,7 +855,7 @@ msgid "Unattended"
 msgstr "Não atendidas"
 
 #: src/admin/reports-page.php:208 src/admin/reports-page.php:274
-#: templates/admin/overview/today.php:44 templates/console.php:187
+#: templates/admin/overview/today.php:44 templates/console.php:192
 msgid "Mean wait"
 msgstr "Espera média"
 
@@ -864,7 +864,7 @@ msgid "Mean wait (seconds)"
 msgstr "Espera média (segundos)"
 
 #: src/admin/reports-page.php:209 src/admin/reports-page.php:312
-#: src/admin/reports-page.php:357 templates/console.php:188
+#: src/admin/reports-page.php:357 templates/console.php:193
 msgid "Mean service"
 msgstr "Atendimento médio"
 
@@ -1075,13 +1075,13 @@ msgid "Finished"
 msgstr "Finalizada"
 
 #: src/admin/tickets-page.php:130 templates/admin/overview/today.php:43
-#: templates/console.php:162 templates/console.php:186
-#: templates/console.php:229
+#: templates/console.php:167 templates/console.php:191
+#: templates/console.php:234
 msgid "Absent"
 msgstr "Ausente"
 
 #: src/admin/tickets-page.php:151 src/console/shortcode.php:155
-#: src/devices/page.php:373 templates/console.php:203
+#: src/devices/page.php:373 templates/console.php:208
 msgid "Priority"
 msgstr "Prioritário"
 
@@ -2937,9 +2937,9 @@ msgstr "Endereço da página da web"
 #: templates/admin/content.php:301 templates/admin/content.php:329
 #: templates/admin/content.php:354 templates/admin/content.php:390
 #: templates/admin/content.php:453 templates/admin/content.php:520
-#: templates/console.php:102 templates/console.php:169
-#: templates/console.php:178 templates/console.php:209
-#: templates/console.php:272
+#: templates/console.php:107 templates/console.php:174
+#: templates/console.php:183 templates/console.php:214
+#: templates/console.php:277
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -3842,7 +3842,7 @@ msgstr "Um operador encerra o dia"
 msgid "Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served."
 msgstr "Só do último guichê aberto espera que todos os outros guichês do local tenham fechado. Ninguém pode encerrar o dia enquanto uma senha estiver em atendimento."
 
-#: templates/admin/location.php:274 templates/console.php:255
+#: templates/admin/location.php:274 templates/console.php:260
 msgid "Tickets still waiting"
 msgstr "Senhas ainda em espera"
 
@@ -4050,7 +4050,7 @@ msgid "One priority after a number of general calls"
 msgstr "Uma prioritária a cada tantas chamadas gerais"
 
 #: templates/admin/location/queues.php:52 templates/admin/tickets.php:169
-#: templates/console.php:126 templates/issuer.php:104 templates/issuer.php:177
+#: templates/console.php:131 templates/issuer.php:104 templates/issuer.php:177
 #: templates/issuer.php:209
 msgid "Next"
 msgstr "Próxima"
@@ -4126,7 +4126,7 @@ msgstr "Prefixo prioritário"
 #: templates/admin/location/queues.php:148
 #: templates/admin/location/queues.php:171
 #: templates/admin/location/queues.php:297
-#: templates/admin/overview/today.php:138 templates/console.php:220
+#: templates/admin/overview/today.php:138 templates/console.php:225
 msgid "Queue"
 msgstr "Fila"
 
@@ -4360,7 +4360,7 @@ msgstr "Maior espera"
 msgid "No desk yet."
 msgstr "Nenhum guichê ainda."
 
-#: templates/admin/overview/today.php:174 templates/console.php:137
+#: templates/admin/overview/today.php:174 templates/console.php:142
 msgid "Serving"
 msgstr "Atendendo"
 
@@ -5014,7 +5014,7 @@ msgstr "Situação"
 msgid "All"
 msgstr "Todas"
 
-#: templates/admin/tickets.php:97 templates/console.php:205
+#: templates/admin/tickets.php:97 templates/console.php:210
 msgid "Full name"
 msgstr "Nome completo"
 
@@ -5082,147 +5082,147 @@ msgstr "Outro operador assumiu seu guichê nesse meio-tempo. Retome para escolhe
 msgid "Resume"
 msgstr "Retomar"
 
-#: templates/console.php:59 templates/console.php:82
+#: templates/console.php:59 templates/console.php:86
 msgid "End shift"
 msgstr "Encerrar turno"
 
-#: templates/console.php:71
+#: templates/console.php:75
 msgid "Pause"
 msgstr "Pausar"
 
-#: templates/console.php:76 templates/console.php:242
+#: templates/console.php:80 templates/console.php:247
 msgid "Close the day"
 msgstr "Encerrar o dia"
 
-#: templates/console.php:88
+#: templates/console.php:93
 msgid "Day closed"
 msgstr "Dia encerrado"
 
-#: templates/console.php:92
+#: templates/console.php:97
 msgid "Undo"
 msgstr "Desfazer"
 
-#: templates/console.php:97
+#: templates/console.php:102
 msgid "Why are you pausing?"
 msgstr "Qual o motivo da pausa?"
 
-#: templates/console.php:98
+#: templates/console.php:103
 msgid "The desk is left free for another operator until you resume."
 msgstr "O guichê fica livre para outro operador até você retomar."
 
-#: templates/console.php:111
+#: templates/console.php:116
 msgid "The day is closed at this location"
 msgstr "O dia está encerrado neste local"
 
-#: templates/console.php:113
+#: templates/console.php:118
 msgid "Calling and issuing start again on the location's next day."
 msgstr "A chamada e a emissão recomeçam no próximo dia do local."
 
-#: templates/console.php:118
+#: templates/console.php:123
 msgid "Desk free"
 msgstr "Guichê livre"
 
-#: templates/console.php:123
+#: templates/console.php:128
 msgid "Call next"
 msgstr "Chamar próxima"
 
-#: templates/console.php:131
+#: templates/console.php:136
 msgid "No ticket waiting."
 msgstr "Nenhuma senha esperando."
 
-#: templates/console.php:132
+#: templates/console.php:137
 msgid "Once you call, the button turns into Finish. The next ticket follows the queue's rule and the desk's role."
 msgstr "Ao chamar, o botão vira Finalizar. A próxima senha segue a regra da fila e o papel do guichê."
 
-#: templates/console.php:150
+#: templates/console.php:155
 msgid "Finish"
 msgstr "Finalizar"
 
-#: templates/console.php:154
+#: templates/console.php:159
 msgid "Call again"
 msgstr "Chamar de novo"
 
-#: templates/console.php:158
+#: templates/console.php:163
 msgid "Forward…"
 msgstr "Encaminhar…"
 
-#: templates/console.php:166
+#: templates/console.php:171
 msgid "Forward to"
 msgstr "Encaminhar para"
 
-#: templates/console.php:168
+#: templates/console.php:173
 msgid "Forward"
 msgstr "Encaminhar"
 
-#: templates/console.php:172
+#: templates/console.php:177
 msgid "This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one."
 msgstr "Esta senha não tem mais retornos. Marcada como ausente agora, não pode voltar à fila: a pessoa emite uma nova."
 
-#: templates/console.php:176
+#: templates/console.php:181
 msgid "Mark absent"
 msgstr "Marcar ausente"
 
-#: templates/console.php:181
+#: templates/console.php:186
 msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent list."
 msgstr "Encaminhar torna a senha a próxima do serviço escolhido. Ausente encerra a senha; onde o local permite, uma senha ausente pode ser retornada à fila pela lista Ausentes."
 
-#: templates/console.php:185
+#: templates/console.php:190
 msgid "Served today"
 msgstr "Atendidos hoje"
 
-#: templates/console.php:195 templates/issuer.php:103
+#: templates/console.php:200 templates/issuer.php:103
 msgid "Issue ticket"
 msgstr "Emitir senha"
 
-#: templates/console.php:201
+#: templates/console.php:206
 msgid "Service type"
 msgstr "Tipo de atendimento"
 
-#: templates/console.php:208
+#: templates/console.php:213
 msgid "Issue"
 msgstr "Emitir"
 
-#: templates/console.php:215
+#: templates/console.php:220
 msgid "The person can scan this to follow the ticket on their phone."
 msgstr "A pessoa pode ler este código para acompanhar a senha no celular."
 
-#: templates/console.php:233
+#: templates/console.php:238
 msgid "No ticket marked absent today."
 msgstr "Nenhuma senha marcada como ausente hoje."
 
 #. translators: %d: seconds.
-#: templates/console.php:249
+#: templates/console.php:254
 #, php-format
 msgid "Issuing and calling stop at once at this location. For %d seconds you can undo it."
 msgstr "A emissão e a chamada param na hora neste local. Por %d segundos é possível desfazer."
 
-#: templates/console.php:258
+#: templates/console.php:263
 msgid "Discard"
 msgstr "Descartar"
 
-#: templates/console.php:258
+#: templates/console.php:263
 msgid "They are marked unattended."
 msgstr "Elas são marcadas como não atendidas."
 
-#: templates/console.php:262
+#: templates/console.php:267
 msgid "Carry to the next open day"
 msgstr "Transferir para o próximo dia aberto"
 
-#: templates/console.php:262
+#: templates/console.php:267
 msgid "They keep their code and are called first that day."
 msgstr "Elas mantêm o código e são chamadas primeiro nesse dia."
 
-#: templates/console.php:269
+#: templates/console.php:274
 msgid "Hold to close the day"
 msgstr "Segure para encerrar o dia"
 
 #. translators: %d: seconds.
-#: templates/console.php:278
+#: templates/console.php:283
 #, php-format
 msgid "Press and hold for %d seconds, with the pointer or the Space or Enter key. Letting go early starts again."
 msgstr "Pressione e segure por %d segundos, com o ponteiro ou com a tecla Espaço ou Enter. Soltar antes recomeça."
 
-#: templates/console.php:312
+#: templates/console.php:317
 msgid "Return to queue"
 msgstr "Retornar à fila"
 
@@ -5438,6 +5438,10 @@ msgid "With the Site PWA plugin, the console is also a screen of the installed a
 msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle WaitCast em Mais → Operador, mostrada só aos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, ele pode travar com o bloqueio de tela do aparelho, e suas sessões resistem à saída forçada de um plugin de segurança. Dentro do aplicativo, o login segue a regra do próprio aplicativo, porque ele reúne mais coisas além do controle: escolher um guichê não muda quando o login termina, e Encerrar turno só libera o guichê e volta a oferecer os guichês."
 
 #: templates/docs/console.php:50
+msgid "Inside the app the console takes the app's look: its accent colour, its corners and its light or dark scheme. On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app's navigation, within reach of the thumb; held sideways they stay at the top, beside the desk."
+msgstr "Dentro do aplicativo, o Controle segue a aparência do aplicativo: a cor de destaque, os cantos e o tema claro ou escuro. Com a tela na vertical, no aplicativo ou em uma página, Pausar, Encerrar o dia e Encerrar turno ficam na parte de baixo da tela, acima da navegação do aplicativo, ao alcance do polegar; na horizontal ficam no alto, ao lado do guichê."
+
+#: templates/docs/console.php:51
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr "Com o Site PWA, um controle fora de vista, com guichê escolhido, continua verificando a cada 30 segundos e mostra uma notificação quando chega uma senha e a fila do guichê estava vazia. Ela traz a senha e o serviço, nunca um nome. O navegador pede permissão na primeira vez, e o operador pode desligá-las em Mais → Preferências → Notificações das telas."
 
