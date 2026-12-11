@@ -12,6 +12,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Push\Reinforcement;
+use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
@@ -21,9 +22,12 @@ use WP_UnitTestCase;
 /**
  * Absent tickets returned to the queue (#346): where a returned ticket
  * enters, who may call it, the limits on a return, and what the follow page,
- * the push notice and the reports make of it.
+ * the push notice and the reports make of it. Since #365 the settings are the
+ * Returned block of the call order, and the place is a position.
  *
  * @covers \WaitCast\Queue\TicketService
+ * @covers \WaitCast\Queue\CallSequence
+ * @covers \WaitCast\Queue\CallOrder
  * @covers \WaitCast\Queue\Tickets
  * @covers \WaitCast\Push\Reinforcement
  * @covers \WaitCast\Follow\View
@@ -61,13 +65,14 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 		$this->clock    = self::NOW;
 		$this->location = (int) Locations::insert(
 			array(
-				'name'        => 'Reception',
-				'absent_mode' => Locations::ABSENT_RETURN,
+				'name'           => 'Reception',
+				'absent_marking' => true,
 			)
 		);
 		$this->queue    = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Main' ) );
 		$this->service  = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Enrolment' ) );
 		$this->desk     = $this->openDesk( 'Desk 1', self::OPERATOR );
+		delete_option( CallOrder::OPTION );
 		$this->sent     = array();
 		add_action(
 			'site_pwa_push',
@@ -198,21 +203,41 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Change the Returned block of the general order.
+	 *
+	 * @param array<string, mixed> $settings The block's settings to change.
+	 */
+	private function returned( array $settings ): void {
+		$order = CallOrder::general();
+		foreach ( $order['blocks'] as $i => $block ) {
+			if ( CallOrder::RETURNED === $block['id'] ) {
+				$order['blocks'][ $i ] = $settings + $block;
+			}
+		}
+		CallOrder::saveGeneral( $order );
+	}
+
+	/**
 	 * Set where a returned ticket enters the queue.
 	 *
 	 * @param string $position The position.
-	 * @param int    $after    The calls for `after`.
+	 * @param int    $nth      The place for `nth`.
 	 */
-	private function enters( string $position, int $after = 3 ): void {
-		self::assertTrue( Queues::update( $this->queue, array( 'return_position' => $position, 'return_after' => $after ) ) );
+	private function enters( string $position, int $nth = 3 ): void {
+		$this->returned(
+			array(
+				'position' => $position,
+				'nth'      => $nth,
+			)
+		);
 	}
 
 	public function test_a_returned_ticket_enters_where_its_queue_says(): void {
 		$cases = array(
-			array( Queues::RETURN_NEXT, 3, array( 'A001', 'A002', 'A003', 'A004' ) ),
-			array( Queues::RETURN_SECOND, 3, array( 'A002', 'A001', 'A003', 'A004' ) ),
-			array( Queues::RETURN_AFTER, 2, array( 'A002', 'A003', 'A001', 'A004' ) ),
-			array( Queues::RETURN_END, 3, array( 'A002', 'A003', 'A004', 'A001' ) ),
+			array( CallOrder::RETURN_FIRST, 3, array( 'A001', 'A002', 'A003', 'A004' ) ),
+			array( CallOrder::RETURN_SECOND, 3, array( 'A002', 'A001', 'A003', 'A004' ) ),
+			array( CallOrder::RETURN_NTH, 3, array( 'A002', 'A003', 'A001', 'A004' ) ),
+			array( CallOrder::RETURN_END, 3, array( 'A002', 'A003', 'A004', 'A001' ) ),
 		);
 		foreach ( $cases as $case ) {
 			global $wpdb;
@@ -232,8 +257,8 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	}
 
 	public function test_returned_tickets_due_at_the_same_point_go_in_the_order_they_returned(): void {
-		$this->enters( Queues::RETURN_NEXT );
-		self::assertTrue( Locations::update( $this->location, array( 'absent_returns' => 2 ) ) );
+		$this->enters( CallOrder::RETURN_FIRST );
+		$this->returned( array( 'max_returns' => 2 ) );
 		$this->issue( 'Ana Souza', 'Bia Lima', 'Caio Reis' );
 		$first  = $this->callAbsent();
 		$second = $this->callAbsent();
@@ -245,8 +270,8 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	}
 
 	public function test_only_the_desk_that_marked_it_absent_calls_it_unless_that_desk_is_closed(): void {
-		$this->enters( Queues::RETURN_NEXT );
-		self::assertTrue( Locations::update( $this->location, array( 'absent_caller' => Locations::CALLER_DESK ) ) );
+		$this->enters( CallOrder::RETURN_FIRST );
+		$this->returned( array( 'caller' => CallOrder::CALLER_DESK ) );
 		$other = $this->openDesk( 'Desk 2', 2 );
 		$this->issue( 'Ana Souza', 'Bia Lima', 'Caio Reis' );
 		$absent = $this->callAbsent();
@@ -264,8 +289,8 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_desk_that_marked_it_absent_calls_it_first(): void {
-		$this->enters( Queues::RETURN_NEXT );
-		self::assertTrue( Locations::update( $this->location, array( 'absent_caller' => Locations::CALLER_DESK ) ) );
+		$this->enters( CallOrder::RETURN_FIRST );
+		$this->returned( array( 'caller' => CallOrder::CALLER_DESK ) );
 		$this->openDesk( 'Desk 2', 2 );
 		$this->issue( 'Ana Souza', 'Bia Lima' );
 		$absent = $this->callAbsent();
@@ -275,7 +300,7 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_returned_ticket_is_not_stranded_when_nothing_else_waits(): void {
-		$this->enters( Queues::RETURN_AFTER, 5 );
+		$this->enters( CallOrder::RETURN_NTH, 6 );
 		$this->issue( 'Ana Souza' );
 		$absent = $this->callAbsent();
 		$this->giveBack( (int) $absent['id'] );
@@ -293,12 +318,29 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 		self::assertSame( 1, $again['returns'] );
 		self::assertSame( 'waitcast_return_limit', $this->refusal( (int) $again['id'] ) );
 
-		self::assertTrue( Locations::update( $this->location, array( 'absent_returns' => 2 ) ) );
+		$this->returned( array( 'max_returns' => 2 ) );
 		self::assertSame( 2, $this->giveBack( (int) $again['id'] )['returns'] );
 	}
 
+	public function test_marking_absent_is_refused_where_the_location_keeps_it_off(): void {
+		$this->issue( 'Ana Souza' );
+		$ticket = TicketService::callNext( $this->desk, self::OPERATOR, $this->tick() );
+		self::assertIsArray( $ticket );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => false ) ) );
+
+		$refused = TicketService::absent( (int) $ticket['id'], $this->desk, $this->tick() );
+		self::assertInstanceOf( WP_Error::class, $refused, 'A console drawn before the setting changed cannot mark absent.' );
+		self::assertSame( 'waitcast_absent_off', $refused->get_error_code() );
+		self::assertSame( TicketService::STATUS_CALLED, Tickets::find( (int) $ticket['id'] )['status'] ?? null, 'The ticket is still being served.' );
+
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		$absent = TicketService::absent( (int) $ticket['id'], $this->desk, $this->tick() );
+		self::assertIsArray( $absent, 'Where the location allows it, the same ticket is marked absent.' );
+		self::assertSame( TicketService::STATUS_ABSENT, $absent['status'] );
+	}
+
 	public function test_a_return_after_the_window_is_refused(): void {
-		self::assertTrue( Locations::update( $this->location, array( 'absent_window' => 10 ) ) );
+		$this->returned( array( 'window' => 10 ) );
 		$this->issue( 'Ana Souza' );
 		$absent = $this->callAbsent();
 
@@ -318,10 +360,13 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_return_closed', $this->refusal( (int) $absent['id'] ) );
 		Closures::delete( $closure );
 
-		self::assertTrue( Locations::update( $this->location, array( 'absent_mode' => Locations::ABSENT_SEE ) ) );
-		self::assertSame( 'waitcast_return_off', $this->refusal( (int) $absent['id'] ), 'See lists the ticket but never returns it.' );
+		$this->returned( array( 'enabled' => false ) );
+		self::assertSame( 'waitcast_return_off', $this->refusal( (int) $absent['id'] ), 'Without the Returned block the ticket is listed but never returns.' );
+		$this->returned( array( 'enabled' => true ) );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => false ) ) );
+		self::assertSame( 'waitcast_return_off', $this->refusal( (int) $absent['id'] ), 'Nor where operators may not mark absent.' );
 
-		self::assertTrue( Locations::update( $this->location, array( 'absent_mode' => Locations::ABSENT_RETURN ) ) );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		self::assertSame( 'waitcast_not_found', $this->refusal( 999999 ) );
 		$this->giveBack( (int) $absent['id'] );
 		self::assertSame( 'waitcast_not_absent', $this->refusal( (int) $absent['id'] ), 'A ticket back in the queue is not absent.' );
@@ -348,7 +393,7 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_follow_page_shows_the_wait_again_and_says_the_ticket_went_back(): void {
-		$this->enters( Queues::RETURN_AFTER, 2 );
+		$this->enters( CallOrder::RETURN_NTH, 3 );
 		$this->issue( 'Ana Souza', 'Bia Lima', 'Caio Reis', 'Davi Melo' );
 		$absent = $this->callAbsent();
 		$view   = View::of( (array) Tickets::find( (int) $absent['id'] ), $this->clock );
@@ -358,7 +403,7 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 		$view = View::of( $back, $this->clock );
 		self::assertSame( View::STATE_WAITING, $view['status'] );
 		self::assertTrue( $view['returned'] );
-		self::assertSame( 2, $view['ahead'], 'Two calls before it.' );
+		self::assertSame( 2, $view['ahead'], 'Two tickets before it.' );
 
 		$called = TicketService::callNext( $this->desk, self::OPERATOR, $this->tick() );
 		self::assertIsArray( $called );
@@ -395,7 +440,7 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_reports_keep_the_absence_and_count_the_return(): void {
-		$this->enters( Queues::RETURN_NEXT );
+		$this->enters( CallOrder::RETURN_FIRST );
 		$this->issue( 'Ana Souza', 'Bia Lima' );
 		$absent = $this->callAbsent();
 		$this->giveBack( (int) $absent['id'] );
@@ -427,17 +472,19 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 
 	public function test_the_schema_moved(): void {
 		global $wpdb;
-		self::assertGreaterThanOrEqual( 27, Schema::REVISION );
+		self::assertGreaterThanOrEqual( 30, Schema::REVISION );
 		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( Schema::TICKETS ) ) );
-		foreach ( array( 'absences', 'returns', 'absent_at', 'absent_desk', 'returned_at', 'return_calls' ) as $column ) {
+		foreach ( array( 'absences', 'returns', 'absent_at', 'absent_desk', 'returned_at', 'return_behind' ) as $column ) {
 			self::assertContains( $column, $columns );
 		}
-		$location = Locations::find( $this->location );
-		self::assertNotNull( $location );
-		self::assertSame( 1, $location['absent_returns'] );
-		self::assertSame( 0, $location['absent_window'] );
-		self::assertSame( Locations::CALLER_ANY, $location['absent_caller'] );
-		self::assertSame( Locations::ABSENT_OFF, Locations::find( (int) Locations::insert( array( 'name' => 'Annex' ) ) )['absent_mode'] ?? null, 'Off by default.' );
-		self::assertSame( Queues::RETURN_SECOND, Queues::find( $this->queue )['return_position'] ?? null );
+		self::assertNotContains( 'return_calls', $columns, 'A return counts positions, not calls (#365).' );
+		self::assertNotContains( 'call_block', $columns, 'One rule, one counter per queue.' );
+		$block = CallOrder::returned( $this->location );
+		self::assertNotNull( $block );
+		self::assertSame( 1, $block['max_returns'] ?? null );
+		self::assertSame( 0, $block['window'] ?? null );
+		self::assertSame( CallOrder::CALLER_ANY, $block['caller'] ?? null );
+		self::assertSame( CallOrder::RETURN_SECOND, $block['position'] ?? null );
+		self::assertTrue( Locations::find( (int) Locations::insert( array( 'name' => 'Annex' ) ) )['absent_marking'] ?? null, 'On by default, as Absent always was.' );
 	}
 }

@@ -14,6 +14,7 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\Tickets;
+use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\ConsoleController;
 use WaitCast\Rest\DevicesController;
@@ -125,6 +126,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 	}
 
 	public function test_absent_and_forward_act_on_the_ticket_being_served(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		wp_set_current_user( $this->operator );
 		$this->waiting( 'Ana Souza' );
 		$this->waiting( 'Bia Lima' );
@@ -234,16 +236,15 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_duplicate', $this->errorCode( $this->call( 'POST', '/tickets', $named ) ), 'The issuer\'s rule on names holds at the console too.' );
 	}
 
-	public function test_the_rule_says_how_the_desks_queues_order_priority(): void {
-		$first  = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'A', 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 3 ) );
-		$second = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'B', 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 3 ) );
-		$third  = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'C' ) );
+	public function test_the_rule_says_how_the_call_order_orders_priority(): void {
+		self::assertSame( array( 'order' => CallOrder::PRIORITY_ALWAYS, 'ratio' => 0 ), State::rule( $this->location ), 'The default orders priority first.' );
 
-		self::assertSame( array( 'order' => Queues::ORDER_RATIO, 'ratio' => 3 ), State::rule( array( $first, $second ) ), 'Queues that agree give their rule.' );
-		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array( $third ) ) );
-		self::assertSame( array( 'order' => 'mixed', 'ratio' => 0 ), State::rule( array( $first, $third ) ) );
-		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array() ), 'No queue reads as the default.' );
-		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), State::rule( array( 999999 ) ), 'A queue gone reads as no queue.' );
+		$order             = CallOrder::general();
+		$order['priority'] = CallOrder::PRIORITY_RATIO;
+		$order['ratio']    = 3;
+		CallOrder::saveGeneral( $order );
+		self::assertSame( array( 'order' => CallOrder::PRIORITY_RATIO, 'ratio' => 3 ), State::rule( $this->location ), 'The rule is the call order\'s, one per location (#365).' );
+		self::assertSame( array( 'order' => CallOrder::PRIORITY_RATIO, 'ratio' => 3 ), State::rule( 999999 ), 'A location gone reads as the general order.' );
 	}
 
 	public function test_the_state_shows_the_next_ticket_the_queue_the_last_one_and_the_day(): void {
@@ -264,7 +265,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertNull( $chosen['last'] );
 		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
 		self::assertSame( 1, $chosen['open_desks'] );
-		self::assertSame( array( 'order' => Queues::ORDER_ALWAYS, 'ratio' => 0 ), $chosen['rule'] );
+		self::assertSame( array( 'order' => CallOrder::PRIORITY_ALWAYS, 'ratio' => 0 ), $chosen['rule'] );
 		self::assertSame( array( array( 'id' => $this->service, 'name' => 'Enrolment' ) ), $chosen['services'] );
 		foreach ( $chosen['queue'] as $ticket ) {
 			self::assertStringNotContainsString( 'Silva', $ticket['name'], 'The queue carries abbreviated names only.' );
@@ -288,6 +289,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertCount( 2, $after['queue'] );
 		self::assertSame( $first_general, $after['next']['code'] );
 
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		$second = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
 		$absent = $this->call( 'POST', '/absent', array( 'ticket' => $second ) )->get_data();
 		self::assertSame( $first_general, $absent['last']['code'] );
@@ -301,29 +303,38 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_absent_list_shows_only_when_the_location_lists_them(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => false ) ) );
 		wp_set_current_user( $this->operator );
 		$this->waiting( 'Ana Souza' );
 		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
 		$ticket = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
-		$state  = $this->call( 'POST', '/absent', array( 'ticket' => $ticket ) )->get_data();
+		self::assertSame( 'waitcast_absent_off', $this->errorCode( $this->call( 'POST', '/absent', array( 'ticket' => $ticket ) ) ), 'Off, a console drawn before cannot mark absent.' );
 		self::assertSame(
 			array(
-				'mode' => Locations::ABSENT_OFF,
+				'mode' => State::ABSENT_OFF,
 				'list' => array(),
 			),
-			$state['absent'],
-			'Off lists nothing.'
+			$this->call( 'GET', '' )->get_data()['absent'],
+			'Off lists nothing, and the console draws no Absent button.'
 		);
 
-		self::assertTrue( Locations::update( $this->location, array( 'absent_mode' => Locations::ABSENT_SEE ) ) );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		self::assertSame( 200, $this->call( 'POST', '/absent', array( 'ticket' => $ticket ) )->get_status() );
+		$order = CallOrder::general();
+		foreach ( $order['blocks'] as $i => $block ) {
+			if ( CallOrder::RETURNED === $block['id'] ) {
+				$order['blocks'][ $i ]['enabled'] = false;
+			}
+		}
+		CallOrder::saveGeneral( $order );
 		$state = $this->call( 'GET', '' )->get_data();
-		self::assertSame( Locations::ABSENT_SEE, $state['absent']['mode'] );
+		self::assertSame( State::ABSENT_SEE, $state['absent']['mode'], 'Marking on without a Returned block lists the tickets only.' );
 		self::assertCount( 1, $state['absent']['list'] );
 		$item = $state['absent']['list'][0];
 		self::assertSame( 'A001', $item['code'] );
 		self::assertSame( 'Ana S.', $item['name'], 'Abbreviated, as every ticket but the one served.' );
 		self::assertSame( 'absent', $item['state'] );
-		self::assertFalse( $item['can_return'], 'See is read only.' );
+		self::assertFalse( $item['can_return'], 'Without the Returned block the list is read only.' );
 
 		$refused = $this->call( 'POST', '/return', array( 'ticket' => $ticket ) );
 		self::assertSame( 403, $refused->get_status() );
@@ -331,7 +342,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 	}
 
 	public function test_an_operator_returns_an_absent_ticket_and_is_asked_before_its_final_absence(): void {
-		self::assertTrue( Locations::update( $this->location, array( 'absent_mode' => Locations::ABSENT_RETURN ) ) );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		wp_set_current_user( $this->operator );
 		$this->waiting( 'Ana Souza' );
 		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
@@ -363,7 +374,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_return_stays_at_the_operator_s_own_desk(): void {
-		self::assertTrue( Locations::update( $this->location, array( 'absent_mode' => Locations::ABSENT_RETURN ) ) );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		wp_set_current_user( $this->operator );
 		$this->waiting( 'Ana Souza' );
 		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );

@@ -40,6 +40,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_panel_diagnostics' );
 	delete_option( 'waitcast_panel_sound_tests' );
 	delete_option( 'waitcast_holidays' );
+	delete_option( 'waitcast_call_order' );
+	delete_option( 'waitcast_call_order_mixed' );
 	// What a panel shows of a page that refuses its frame, and the pictures
 	// copied for it under uploads (#52).
 	delete_option( 'waitcast_page_previews' );

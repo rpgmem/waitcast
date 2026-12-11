@@ -16,7 +16,8 @@ use WaitCast\Model\LocationDay;
 /**
  * How long a person waits, worked out from how fast the location serves.
  *
- * The estimate is the tickets ahead × the mean service time ÷ the open desks
+ * The estimate is the tickets ahead by the call order's priority rule
+ * ({@see self::ahead()}, #365), × the mean service time ÷ the open desks
  * that may call the ticket. The mean is the larger of the service's and the
  * whole location's, so a service that ran fast on few tickets does not
  * promise a wait the location cannot keep. A day's mean counts only from
@@ -27,6 +28,8 @@ use WaitCast\Model\LocationDay;
  * Every figure is read live: an issuer asks every half minute, and each read
  * is one indexed query over a day's tickets.
  *
+ * @phpstan-import-type Rule from CallOrder
+ * @phpstan-import-type Waiting from Tickets
  * @phpstan-type Wait array{ahead: int, minutes: int|null}
  */
 final class Estimate {
@@ -47,7 +50,7 @@ final class Estimate {
 	 */
 	public static function wait( array $service, string $type, int $now, ?int $ticket = null ): array {
 		$day   = LocationDay::day( $service['location_id'], $now );
-		$ahead = Tickets::waitingAhead( $service['queue_id'], $day, $type, $ticket );
+		$ahead = self::ahead( $service, $day, $type, $ticket );
 		if ( 0 === $ahead ) {
 			return array(
 				'ahead'   => 0,
@@ -59,6 +62,138 @@ final class Estimate {
 			'ahead'   => $ahead,
 			'minutes' => null === $mean ? null : (int) ceil( $ahead * $mean / self::desks( $service, $type, $now ) / MINUTE_IN_SECONDS ),
 		);
+	}
+
+	/**
+	 * How many waiting tickets of its queue the call order's priority rule
+	 * would call before a ticket (#365). A ticket not issued yet counts as
+	 * issued now, after every waiting one.
+	 *
+	 * @param array{id: int, location_id: int, queue_id: int} $service The service.
+	 * @param string                                          $day     The day, `Y-m-d`.
+	 * @param string                                          $type    `general` or `priority`.
+	 * @param int|null                                        $ticket  A ticket already issued, or null for one about to be.
+	 */
+	public static function ahead( array $service, string $day, string $type, ?int $ticket = null ): int {
+		$waiting = Tickets::waitingIn( array( $service['queue_id'] ), $day );
+		$counter = Tickets::generalCallsSincePriority( array( $service['queue_id'] ), $day )[ $service['queue_id'] ] ?? 0;
+		$rule    = CallOrder::rule( $service['location_id'] );
+		$returns = null !== CallOrder::returned( $service['location_id'] );
+		if ( null === $ticket ) {
+			return self::count( $waiting, $rule, $counter, $returns, $type, null );
+		}
+		foreach ( $waiting as $mine ) {
+			if ( $mine['id'] === $ticket ) {
+				return self::count( $waiting, $rule, $counter, $returns, $mine['type'], $mine );
+			}
+		}
+		return count( $waiting );
+	}
+
+	/**
+	 * Every waiting ticket of a queue's day with how many are ahead of it
+	 * ({@see self::ahead()}), reading the day once.
+	 *
+	 * @param int    $location Location id.
+	 * @param int    $queue    Queue id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return array<int, int> Ticket id => tickets ahead, nearest first.
+	 */
+	public static function places( int $location, int $queue, string $day ): array {
+		$waiting = Tickets::waitingIn( array( $queue ), $day );
+		$counter = Tickets::generalCallsSincePriority( array( $queue ), $day )[ $queue ] ?? 0;
+		$rule    = CallOrder::rule( $location );
+		$returns = null !== CallOrder::returned( $location );
+		$places  = array();
+		foreach ( $waiting as $ticket ) {
+			$places[ $ticket['id'] ] = self::count( $waiting, $rule, $counter, $returns, $ticket['type'], $ticket );
+		}
+		asort( $places );
+		return $places;
+	}
+
+	/**
+	 * The tickets ahead of one: those of its type the blocks put before it,
+	 * then those of the other type the rule calls in between.
+	 *
+	 * - **Its type.** The blocks only reorder tickets of one type, so every
+	 *   waiting ticket of its type issued before it is ahead, and so is every
+	 *   forwarded one, which an earlier block offers first. A returned ticket
+	 *   waits for the tickets its return found ahead of it that still wait,
+	 *   and is ahead of every other ticket of its type.
+	 * - **The other type.** `always`: a general ticket has every waiting
+	 *   priority ticket ahead, a priority ticket no general one. `ratio` N:
+	 *   the calls are played forward from the queue's counter, N general
+	 *   calls then one priority, until this ticket's turn.
+	 *
+	 * It is an approximation, and says so: forwarded and returned tickets
+	 * may shift it a little, a returned ticket's own wait counts its place
+	 * only, and the desks' narrowing is left to the divisor of the estimate,
+	 * the open desks that may call the ticket.
+	 *
+	 * @param array        $waiting The queue's waiting tickets.
+	 * @param array        $rule    The order's priority rule.
+	 * @param int          $counter The queue's general calls since its last priority call.
+	 * @param bool         $returns Whether the order has a Returned block.
+	 * @param string       $type    The ticket's type.
+	 * @param Waiting|null $mine    The ticket, or null for one not issued yet.
+	 * @phpstan-param list<Waiting> $waiting
+	 * @phpstan-param Rule $rule
+	 */
+	private static function count( array $waiting, array $rule, int $counter, bool $returns, string $type, ?array $mine ): int {
+		$ids = array_column( $waiting, 'id' );
+		if ( null !== $mine && $returns && null !== $mine['returned_at'] ) {
+			return count( array_intersect( $mine['behind'], $ids ) );
+		}
+		$same  = 0;
+		$other = 0;
+		foreach ( $waiting as $ticket ) {
+			if ( null !== $mine && $ticket['id'] === $mine['id'] ) {
+				continue;
+			}
+			if ( $ticket['type'] !== $type ) {
+				++$other;
+				continue;
+			}
+			if ( null === $mine ) {
+				++$same;
+			} elseif ( $returns && null !== $ticket['returned_at'] ) {
+				// A returned ticket goes after the tickets it waits behind.
+				$same += in_array( $mine['id'], $ticket['behind'], true ) ? 0 : 1;
+			} elseif ( ( $ticket['forwarded'] && ! $mine['forwarded'] )
+				|| ( $ticket['forwarded'] === $mine['forwarded'] && array( $ticket['issued_at'], $ticket['id'] ) < array( $mine['issued_at'], $mine['id'] ) ) ) {
+				++$same;
+			}
+		}
+		return $same + self::between( $rule, $counter, $type, $same, $other );
+	}
+
+	/**
+	 * How many tickets of the other type the rule calls before the next
+	 * `$same` + 1 of a type, the queue's counter at `$counter`.
+	 *
+	 * @param array  $rule    The order's priority rule.
+	 * @param int    $counter General calls since the last priority call.
+	 * @param string $type    The type waited for.
+	 * @param int    $same    Tickets of that type ahead.
+	 * @param int    $other   Tickets of the other type waiting.
+	 * @phpstan-param Rule $rule
+	 */
+	private static function between( array $rule, int $counter, string $type, int $same, int $other ): int {
+		$general = TicketService::TYPE_GENERAL === $type;
+		$called  = 0;
+		$count   = 0;
+		while ( $called <= $same ) {
+			$take_general = $other > 0 ? CallOrder::prefersGeneral( $rule, $counter ) : $general;
+			if ( $take_general !== $general ) {
+				--$other;
+				++$count;
+			} else {
+				++$called;
+			}
+			$counter = $take_general ? $counter + 1 : 0;
+		}
+		return $count;
 	}
 
 	/**

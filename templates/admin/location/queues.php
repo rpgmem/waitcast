@@ -13,7 +13,6 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
-use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
 use WaitCast\Settings;
@@ -26,7 +25,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var array<string, mixed> $location
- * @var list<array{id: int, name: string, priority_order: string, priority_ratio: string, return_position: string, return_after: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}>}> $queues
+ * @var list<array{id: int, name: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}>}> $queues
  * @var array<string, string> $calendars
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
@@ -42,18 +41,6 @@ $waitcast_reasons = static function ( string $prefix ) use ( $errors ): void {
 		}
 	}
 };
-$waitcast_orders  = array(
-	Queues::ORDER_ALWAYS => __( 'Priority first, always', 'waitcast' ),
-	Queues::ORDER_RATIO  => __( 'One priority after a number of general calls', 'waitcast' ),
-);
-// Where a returned ticket enters, asked only while the location returns them (#346).
-$waitcast_returns = WaitCast\Model\Locations::ABSENT_RETURN === ( $location['absent_mode'] ?? '' );
-$waitcast_places  = array(
-	Queues::RETURN_NEXT   => __( 'Next', 'waitcast' ),
-	Queues::RETURN_SECOND => __( 'Second', 'waitcast' ),
-	Queues::RETURN_AFTER  => __( 'After a number of calls', 'waitcast' ),
-	Queues::RETURN_END    => __( 'End of the queue', 'waitcast' ),
-);
 $waitcast_adding  = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
 $waitcast_new     = static fn( string $action, string $field, string $fallback = '' ): string => $action === $waitcast_adding && is_scalar( $old[ $field ] ?? null ) ? (string) $old[ $field ] : $fallback;
 ?>
@@ -73,9 +60,6 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 			echo esc_html( sprintf( __( 'A service\'s wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes.', 'waitcast' ), Settings::waitTarget() ) );
 			?>
 		</p>
-		<?php if ( $waitcast_returns ) : ?>
-			<p class="description"><?php esc_html_e( 'Returned ticket enters: Next is called before every other waiting ticket, like a forwarded one; Second, after one call; After a number of calls, after the calls set beside it; End of the queue, behind everyone waiting at that moment. Among returned tickets due at the same point, the first returned is called first.', 'waitcast' ); ?></p>
-		<?php endif; ?>
 	<?php endif; ?>
 
 	<?php foreach ( $queues as $waitcast_queue ) : ?>
@@ -99,32 +83,6 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 					<span><?php esc_html_e( 'Name', 'waitcast' ); ?></span>
 					<input type="text" name="<?php echo esc_attr( $waitcast_base ); ?>[name]" required maxlength="100" value="<?php echo esc_attr( $waitcast_queue['name'] ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
 				</label>
-				<label>
-					<span><?php esc_html_e( 'Priority tickets', 'waitcast' ); ?></span>
-					<select name="<?php echo esc_attr( $waitcast_base ); ?>[priority_order]" <?php echo $waitcast_invalid( $waitcast_key . 'priority_order' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-						<?php foreach ( $waitcast_orders as $waitcast_value => $waitcast_text ) : ?>
-							<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $waitcast_queue['priority_order'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</label>
-				<label>
-					<span><?php esc_html_e( 'General calls between priorities', 'waitcast' ); ?></span>
-					<input type="number" min="1" max="20" required name="<?php echo esc_attr( $waitcast_base ); ?>[priority_ratio]" value="<?php echo esc_attr( $waitcast_queue['priority_ratio'] ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'priority_ratio' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-				</label>
-				<?php if ( $waitcast_returns ) : ?>
-				<label>
-					<span><?php esc_html_e( 'Returned ticket enters', 'waitcast' ); ?></span>
-					<select name="<?php echo esc_attr( $waitcast_base ); ?>[return_position]" <?php echo $waitcast_invalid( $waitcast_key . 'return_position' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-						<?php foreach ( $waitcast_places as $waitcast_value => $waitcast_text ) : ?>
-							<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $waitcast_queue['return_position'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</label>
-				<label>
-					<span><?php esc_html_e( 'Calls before a returned ticket', 'waitcast' ); ?></span>
-					<input type="number" min="1" max="20" required name="<?php echo esc_attr( $waitcast_base ); ?>[return_after]" value="<?php echo esc_attr( $waitcast_queue['return_after'] ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'return_after' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-				</label>
-				<?php endif; ?>
 				<span class="wc-structure-move" role="group" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>">
 					<?php require dirname( __DIR__ ) . '/partials/move.php'; ?>
 				</span>

@@ -38,8 +38,8 @@ const STRINGS = {
 	oneReturn: '1 return left',
 	returnsLeft: '%d returns left',
 	backNext: 'Back in the queue: next',
-	backOne: 'Back in the queue: after 1 call',
-	backAfter: 'Back in the queue: after %d calls',
+	backOne: 'Back in the queue: 1 ticket ahead',
+	backAfter: 'Back in the queue: %d tickets ahead',
 	absentCount: '%d today',
 	closeOff: 'Not allowed at this location',
 	closeDesks: 'Other desks are still open',
@@ -568,6 +568,17 @@ describe( 'absent tickets (#346)', () => {
 		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
 	} );
 
+	it( 'draws the Absent button only where the location lets operators mark absent (#365)', async () => {
+		const serving = ticket( { called_at: NOW - 30 } );
+		start( [ reply( 200, state( { serving } ) ), reply( 200, state( { serving, absent: { mode: 'see', list: [] } } ) ), reply( 200, state( { serving, absent: { mode: 'return', list: [] } } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-action="absent"]' ).hidden ).toBe( true );
+		await app.refresh();
+		expect( el( '[data-wc-action="absent"]' ).hidden ).toBe( false );
+		await app.refresh();
+		expect( el( '[data-wc-action="absent"]' ).hidden ).toBe( false );
+	} );
+
 	it( 'lists the day\'s absent tickets read only in See mode', async () => {
 		start( [ reply( 200, state( { absent: { mode: 'see', list: [ item( { can_return: false, returns_left: 0 } ) ] } } ) ) ] );
 		await app.refresh();
@@ -600,9 +611,9 @@ describe( 'absent tickets (#346)', () => {
 		expect( lastCall().options.method ).toBe( 'POST' );
 		expect( lastCall().body ).toEqual( { ticket: 21 } );
 		await vi.waitFor( () => expect( root.querySelectorAll( '[data-wc-console="absent-list"] li' ) ).toHaveLength( 3 ) );
-		await vi.waitFor( () => expect( el( '[data-wc-console="absent-list"] li [data-wc-field="when"]' ).textContent ).toBe( 'Back in the queue: after 1 call' ) );
+		await vi.waitFor( () => expect( el( '[data-wc-console="absent-list"] li [data-wc-field="when"]' ).textContent ).toBe( 'Back in the queue: 1 ticket ahead' ) );
 		const texts = [ ...root.querySelectorAll( '[data-wc-console="absent-list"] [data-wc-field="when"]' ) ].map( ( when ) => when.textContent );
-		expect( texts ).toEqual( [ 'Back in the queue: after 1 call', 'Back in the queue: next', 'Back in the queue: after 3 calls' ] );
+		expect( texts ).toEqual( [ 'Back in the queue: 1 ticket ahead', 'Back in the queue: next', 'Back in the queue: 3 tickets ahead' ] );
 		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '0 today' );
 	} );
 

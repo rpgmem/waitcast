@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Queue\CallOrder;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
@@ -28,6 +29,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Model\OpeningHours
  */
 final class TicketServiceTest extends WP_UnitTestCase {
+
+	use ChangesCallOrder;
 
 	/**
 	 * Monday 2026-12-07, 10:00 UTC, the site's timezone in the tests.
@@ -202,7 +205,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_ratio_calls_one_priority_after_n_general(): void {
-		Queues::update( $this->queue, array( 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 2 ) );
+		$this->rule( CallOrder::PRIORITY_RATIO, 2 );
 		foreach ( array( 'G1', 'G2', 'G3', 'G4', 'G5' ) as $i => $name ) {
 			$this->issued( $name, TicketService::TYPE_GENERAL, $i );
 		}
@@ -277,6 +280,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_not_served', $this->code( TicketService::finish( $ticket['id'], $this->desk ) ), 'Not called yet.' );
 
 		TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		self::assertSame( 'waitcast_not_served', $this->code( TicketService::absent( $ticket['id'], $other ) ) );
 
 		$absent = TicketService::absent( $ticket['id'], $this->desk, self::NOW + 30 );

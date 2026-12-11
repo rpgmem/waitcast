@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 29;
+	public const REVISION = 30;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -90,14 +90,11 @@ music_order varchar(10) NOT NULL DEFAULT 'sequential',
 latitude varchar(12) NOT NULL DEFAULT '',
 longitude varchar(12) NOT NULL DEFAULT '',
 place varchar(150) NOT NULL DEFAULT '',
-absent_mode varchar(10) NOT NULL DEFAULT 'off',
-absent_returns tinyint(3) unsigned NOT NULL DEFAULT 1,
-absent_window smallint(5) unsigned NOT NULL DEFAULT 0,
-absent_caller varchar(10) NOT NULL DEFAULT 'any',
+absent_marking tinyint(1) NOT NULL DEFAULT 1,
+call_order longtext,
 day_turnover time NOT NULL DEFAULT '00:00:00',
 close_by_operators tinyint(1) NOT NULL DEFAULT 0,
 close_desk_rule varchar(10) NOT NULL DEFAULT 'last',
-leftover_mode varchar(10) NOT NULL DEFAULT 'discard',
 closed_day date DEFAULT NULL,
 closing_at bigint(20) unsigned DEFAULT NULL,
 closing_mode varchar(10) NOT NULL DEFAULT '',
@@ -126,11 +123,7 @@ UNIQUE KEY location_day (location_id,day)
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 location_id bigint(20) unsigned NOT NULL,
 name varchar(100) NOT NULL DEFAULT '',
-priority_order varchar(10) NOT NULL DEFAULT 'always',
-priority_ratio tinyint(3) unsigned NOT NULL DEFAULT 2,
 position smallint(5) unsigned NOT NULL DEFAULT 0,
-return_position varchar(10) NOT NULL DEFAULT 'second',
-return_after tinyint(3) unsigned NOT NULL DEFAULT 3,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",
@@ -208,7 +201,7 @@ returns tinyint(3) unsigned NOT NULL DEFAULT 0,
 absent_at bigint(20) unsigned DEFAULT NULL,
 absent_desk bigint(20) unsigned DEFAULT NULL,
 returned_at bigint(20) unsigned DEFAULT NULL,
-return_calls smallint(5) unsigned NOT NULL DEFAULT 0,
+return_behind text,
 carried_from date DEFAULT NULL,
 carried_at bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),

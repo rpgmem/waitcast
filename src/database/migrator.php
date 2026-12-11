@@ -43,10 +43,13 @@ final class Migrator {
 	}
 
 	/**
-	 * Apply the schema and record its revision. Also the activation hook.
+	 * Apply the schema, run the one-shot steps a revision brings, and record
+	 * the revision. Also the activation hook.
 	 */
 	public static function install(): void {
 		Schema::install();
+		// Revision 30 (#365): the call order leaves the queues and locations.
+		CallOrderMigration::run();
 		update_option( self::REVISION_OPTION, Schema::REVISION, true );
 	}
 }
