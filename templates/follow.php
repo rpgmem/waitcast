@@ -50,6 +50,15 @@ wp_styles()->do_items();
 
 		<div class="wc-follow-state" data-wc-state="waiting" hidden>
 			<p class="wc-follow-returned" data-wc-follow="returned" hidden><?php esc_html_e( 'Your ticket went back to the queue.', 'waitcast' ); ?></p>
+			<div class="wc-follow-carried" data-wc-follow="carried" hidden>
+				<?php echo Icons::svg( 'calendar-check', 'wc-follow-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<p data-wc-follow="carried-note"
+					data-moves="<?php esc_attr_e( 'Your ticket moves to the next service day.', 'waitcast' ); ?>"
+					data-moved="<?php esc_attr_e( 'Your ticket was carried over from an earlier day.', 'waitcast' ); ?>"></p>
+				<p class="wc-follow-carried-day" data-wc-follow="carried-day"
+					<?php /* translators: %s: a date, as the site writes it. */ ?>
+					data-on="<?php esc_attr_e( 'It will be served on %s.', 'waitcast' ); ?>" hidden></p>
+			</div>
 			<p class="wc-follow-ahead" data-wc-follow="ahead"
 				data-none="<?php esc_attr_e( 'You are next', 'waitcast' ); ?>"
 				data-one="<?php esc_attr_e( '1 person ahead of you', 'waitcast' ); ?>"

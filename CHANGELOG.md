@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The console can list and return absent tickets** (#346). A location chooses Off, See or See and return; a returned ticket goes back to its queue where the queue says, with a returns limit, a time window and an optional desk-only call. Reports add Returned.
 - **A location's day can end after midnight** (#348). Day turnover, on its General tab (00:00 to 12:00), keeps a ticket issued at 01:30 with a 04:00 turnover in the day before, with its numbering, on the console, panels and follow page; the daily job closes and counts that day a night later.
 - **A location's day can be closed early from the console** (#349). A manager, or an operator where the location allows it, closes the day from their desk with a 15-second Undo; the waiting tickets are marked unattended or carried ahead of the next open day's queue, keeping code and follow page. Reports add Carried.
+- **The console closes the day with a held button** (#349). Close the day, beside End shift, says why it is refused, shows the tickets waiting and the desks still open, preselects Discard or Carry, and closes after a 4-second hold, with Undo while it lasts. A carried ticket's follow page names its day.
 
 ### Changed
 

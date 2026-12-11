@@ -18,6 +18,10 @@ const MARKUP = `
 			<p data-wc-follow="estimate" data-about="Estimated wait: about %d min" data-none="There is no estimate yet."></p>
 			<span data-wc-follow="estimate-note">Service may vary.</span>
 			<p data-wc-follow="returned" hidden>Your ticket went back to the queue.</p>
+			<div data-wc-follow="carried" hidden>
+				<p data-wc-follow="carried-note" data-moves="Your ticket moves to the next service day." data-moved="Your ticket was carried over from an earlier day."></p>
+				<p data-wc-follow="carried-day" data-on="It will be served on %s." hidden></p>
+			</div>
 		</div>
 		<div data-wc-state="called" hidden><p data-wc-follow="counter" data-at="Go to %s" data-none="Go to the service desk"></p></div>
 		<div data-wc-state="done" hidden>Done
@@ -156,6 +160,35 @@ describe( 'follow page', () => {
 		expect( part( 'ahead' ).textContent ).toBe( '2 people ahead of you' );
 		follow.draw( state( { status: 'called', returned: false } ) );
 		expect( part( 'returned' ).hidden ).toBe( true );
+	} );
+
+	it( 'says a carried ticket moves to the next service day, with its date and no estimate until it begins (#349)', () => {
+		const follow = setup();
+		follow.draw( state() );
+		expect( part( 'carried' ).hidden ).toBe( true );
+
+		follow.draw( state( { carried: true, day: '12/14/2026', ahead: 4, minutes: null } ) );
+		expect( part( 'carried' ).hidden ).toBe( false );
+		expect( part( 'carried-note' ).textContent ).toBe( 'Your ticket moves to the next service day.' );
+		expect( part( 'carried-day' ).hidden ).toBe( false );
+		expect( part( 'carried-day' ).textContent ).toBe( 'It will be served on 12/14/2026.' );
+		expect( part( 'ahead' ).textContent ).toBe( '4 people ahead of you' );
+		expect( part( 'ahead' ).hidden ).toBe( false );
+		expect( part( 'estimate' ).hidden ).toBe( true );
+		expect( part( 'estimate-note' ).hidden ).toBe( true );
+
+		// Its day began: the estimate comes back, and the note says where it came from.
+		follow.draw( state( { carried: true, day: '', ahead: 4, minutes: 20 } ) );
+		expect( part( 'carried' ).hidden ).toBe( false );
+		expect( part( 'carried-note' ).textContent ).toBe( 'Your ticket was carried over from an earlier day.' );
+		expect( part( 'carried-day' ).hidden ).toBe( true );
+		expect( part( 'carried-day' ).textContent ).toBe( '' );
+		expect( part( 'estimate' ).hidden ).toBe( false );
+		expect( part( 'estimate' ).textContent ).toBe( 'Estimated wait: about 20 min' );
+
+		// Once called it is just a call.
+		follow.draw( state( { status: 'called', carried: true, day: '' } ) );
+		expect( part( 'carried' ).hidden ).toBe( true );
 	} );
 
 	it( 'hides what the issuer turned off, and shows both for an answer without the switches (#332)', () => {
