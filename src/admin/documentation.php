@@ -94,6 +94,11 @@ final class Documentation {
 				'screen' => Menu::GENERAL,
 				'also'   => array( Menu::ISSUING, Menu::PANELS ),
 			),
+			'call-order'   => array(
+				'title'  => __( 'Call order', 'waitcast' ),
+				'icon'   => 'priority',
+				'screen' => Menu::CALL_ORDER,
+			),
 			'privacy'      => array(
 				'title'  => __( 'Privacy', 'waitcast' ),
 				'icon'   => 'shield',
