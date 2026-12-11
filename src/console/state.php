@@ -16,6 +16,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -43,15 +44,24 @@ use WaitCast\Settings;
  * `returns_left` and `final_absence`, true when it was returned before and
  * has no return left, so the screen asks before marking it absent.
  *
+ * `close` is closing the day at the desk (#349, {@see DayClose::view()}):
+ * whether this operator may and, if not, the refusal's code; the tickets
+ * waiting and the other desks open today; the location's default for the
+ * waiting; the close in its Undo window, with the seconds left and whether
+ * this operator may undo it; and whether the day is closed. A ticket carried
+ * from an earlier day says `carried`, and its `issued_at` is the moment its
+ * wait began again.
+ *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
- * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type ServingView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, returns_left: int, final_absence: bool}
+ * @phpstan-type ServingView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, returns_left: int, final_absence: bool}
  * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
+ * @phpstan-type CloseView array{allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
 final class State {
@@ -81,7 +91,11 @@ final class State {
 
 		// The desk list is drawn only while the operator has no desk, so only
 		// then is it worth asking which locations are closed (#248).
-		$mine   = Shift::desk( $user, $now );
+		$mine = Shift::desk( $user, $now );
+		if ( null !== $mine ) {
+			// A close past its Undo window is applied before anything is read (#349).
+			DayClose::settleDue( $now, (int) $mine['location_id'] );
+		}
 		$desks  = array();
 		$closed = array();
 		foreach ( Desks::where( array(), 'position' ) as $desk ) {
@@ -123,6 +137,7 @@ final class State {
 					'mode' => Locations::ABSENT_OFF,
 					'list' => array(),
 				),
+				'close'         => null,
 			);
 		}
 
@@ -177,6 +192,7 @@ final class State {
 			'pause'         => $pause,
 			'reasons'       => $reasons,
 			'absent'        => self::absent( $mine, $queues, $filter, $user, $now ),
+			'close'         => DayClose::view( $user, $mine, $now ),
 		);
 	}
 
@@ -358,9 +374,12 @@ final class State {
 			'name'        => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
 			'service'     => null === $service ? '' : (string) $service['name'],
 			'forwarded'   => null !== $ticket['forwarded_from'],
-			'issued_at'   => $ticket['issued_at'],
+			// A carried ticket (#349) waits from the opening of the day it
+			// is served on, not from its issue a day earlier.
+			'issued_at'   => $ticket['carried_at'] ?? $ticket['issued_at'],
 			'called_at'   => $ticket['called_at'],
 			'recalled_at' => $ticket['recalled_at'],
+			'carried'     => null !== $ticket['carried_from'],
 		);
 	}
 }

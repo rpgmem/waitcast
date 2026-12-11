@@ -14,8 +14,9 @@ use WaitCast\Queue\Tickets;
 
 /**
  * A ticket tied to an account (a booking's) gets notices through the Site
- * PWA app (#68): its turn is near, it was called at a desk, and, after it
- * was marked absent, it is back in the queue (#346). They are a
+ * PWA app (#68): its turn is near, it was called at a desk, after it was
+ * marked absent, it is back in the queue (#346), and, when its day was
+ * closed, it moves to the next service day (#349). They are a
  * reinforcement, never the call: the panel and its voice stay the official
  * call, and a walk-in ticket with no account gets none.
  *
@@ -55,6 +56,11 @@ final class Reinforcement {
 	public const KIND_RETURNED = 'waitcast_returned';
 
 	/**
+	 * The kind of the "moves to the next service day" notice (#349).
+	 */
+	public const KIND_CARRIED = 'waitcast_carried';
+
+	/**
 	 * Tickets ahead at or under which a ticket is told its turn is near.
 	 */
 	public const NEAR = 2;
@@ -77,6 +83,13 @@ final class Reinforcement {
 	public const RETURNED_TTL = 30 * MINUTE_IN_SECONDS;
 
 	/**
+	 * How long a "next service day" notice is worth sending, in seconds
+	 * (#349): it is sent when a day closes, and is still true through the
+	 * night that quiet hours may hold it.
+	 */
+	public const CARRIED_TTL = 12 * HOUR_IN_SECONDS;
+
+	/**
 	 * Declare the kinds, so each person can turn each off on the app's
 	 * Preferences. Default priority: the filter only collects entries.
 	 */
@@ -85,7 +98,7 @@ final class Reinforcement {
 	}
 
 	/**
-	 * Add the three kinds.
+	 * Add the kinds.
 	 *
 	 * @param mixed $types The kinds declared so far.
 	 * @return array<string, mixed>
@@ -105,6 +118,11 @@ final class Reinforcement {
 		$types[ self::KIND_RETURNED ] = array(
 			'label'       => __( 'Your ticket is back in the queue', 'waitcast' ),
 			'description' => __( 'When a ticket marked absent is returned to the queue.', 'waitcast' ),
+			'default'     => true,
+		);
+		$types[ self::KIND_CARRIED ]  = array(
+			'label'       => __( 'Your ticket moves to the next service day', 'waitcast' ),
+			'description' => __( 'When the day closes with your ticket still waiting, and it keeps its place for the next day.', 'waitcast' ),
 			'default'     => true,
 		);
 		return $types;
@@ -163,6 +181,27 @@ final class Reinforcement {
 			__( 'Your ticket went back to the queue. Stay close to the panel.', 'waitcast' ),
 			false,
 			self::RETURNED_TTL
+		);
+	}
+
+	/**
+	 * Tell a ticket's account that its day closed and it moves to the next
+	 * service day (#349). It is sent once, by the run that carried it.
+	 *
+	 * @param array<string, mixed> $ticket The ticket just carried, its `day` the one it goes to.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function carried( array $ticket ): void {
+		$day = (string) wp_date( (string) get_option( 'date_format', 'Y-m-d' ), ( new \DateTimeImmutable( $ticket['day'] . ' 12:00:00', wp_timezone() ) )->getTimestamp() );
+		self::send(
+			$ticket,
+			self::KIND_CARRIED,
+			/* translators: %s: the ticket's code. */
+			sprintf( __( 'Ticket %s moves to the next service day', 'waitcast' ), $ticket['code'] ),
+			/* translators: %s: the day the ticket is served on, as the site writes a date. */
+			sprintf( __( 'Your ticket moves to the next service day, %s, and keeps its place ahead of new tickets.', 'waitcast' ), $day ),
+			false,
+			self::CARRIED_TTL
 		);
 	}
 

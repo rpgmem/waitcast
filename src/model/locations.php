@@ -60,68 +60,102 @@ final class Locations extends TableRepository {
 	public const RETURNS_MAX = 5;
 	public const WINDOW_MAX  = 480;
 
+	/**
+	 * When an operator may close the day from the console (#349): only from
+	 * the last open desk of the location, or even with other desks open.
+	 */
+	public const CLOSE_LAST = 'last';
+	public const CLOSE_ANY  = 'any';
+
+	/**
+	 * What closing the day does with the tickets still waiting (#349):
+	 * discard them (unattended, as the daily job always did) or carry them to
+	 * the location's next open day.
+	 */
+	public const LEFTOVER_DISCARD = 'discard';
+	public const LEFTOVER_CARRY   = 'carry';
+	public const LEFTOVER_MODES   = array( self::LEFTOVER_DISCARD, self::LEFTOVER_CARRY );
+
 	protected const COLUMNS = array(
-		'name'           => array(
+		'name'               => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'active'         => array(
+		'active'             => array(
 			'type'    => 'bool',
 			'default' => true,
 		),
-		'play_order'     => array(
+		'play_order'         => array(
 			'type'    => 'enum',
 			'values'  => self::ORDERS,
 			'default' => self::ORDER_SEQUENTIAL,
 		),
-		'music_order'    => array(
+		'music_order'        => array(
 			'type'    => 'enum',
 			'values'  => self::ORDERS,
 			'default' => self::ORDER_SEQUENTIAL,
 		),
-		'latitude'       => array(
+		'latitude'           => array(
 			'type'    => 'string',
 			'max'     => 12,
 			'pattern' => self::COORDINATE,
 			'default' => '',
 		),
-		'longitude'      => array(
+		'longitude'          => array(
 			'type'    => 'string',
 			'max'     => 12,
 			'pattern' => self::COORDINATE,
 			'default' => '',
 		),
-		'place'          => array(
+		'place'              => array(
 			'type'    => 'string',
 			'max'     => 150,
 			'default' => '',
 		),
-		'absent_mode'    => array(
+		'absent_mode'        => array(
 			'type'    => 'enum',
 			'values'  => self::ABSENT_MODES,
 			'default' => self::ABSENT_OFF,
 		),
-		'absent_returns' => array(
+		'absent_returns'     => array(
 			'type'    => 'int',
 			'range'   => array( 1, self::RETURNS_MAX ),
 			'default' => 1,
 		),
-		'absent_window'  => array(
+		'absent_window'      => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::WINDOW_MAX ),
 			'default' => 0,
 		),
-		'absent_caller'  => array(
+		'absent_caller'      => array(
 			'type'    => 'enum',
 			'values'  => array( self::CALLER_ANY, self::CALLER_DESK ),
 			'default' => self::CALLER_ANY,
 		),
 		// When the location's day ends (#348), a wall-clock time checked
 		// against LocationDay's range and step in check().
-		'day_turnover'   => array(
+		'day_turnover'       => array(
 			'type'    => 'time',
 			'default' => LocationDay::MIDNIGHT,
+		),
+		// Closing the day (#349): whether operators may, from which desk, and
+		// what becomes of the waiting tickets. The close itself (`closed_day`,
+		// `closing_at`, `closing_mode`, `closing_by`) is not a setting: only
+		// the conditional writes below touch it.
+		'close_by_operators' => array(
+			'type'    => 'bool',
+			'default' => false,
+		),
+		'close_desk_rule'    => array(
+			'type'    => 'enum',
+			'values'  => array( self::CLOSE_LAST, self::CLOSE_ANY ),
+			'default' => self::CLOSE_LAST,
+		),
+		'leftover_mode'      => array(
+			'type'    => 'enum',
+			'values'  => self::LEFTOVER_MODES,
+			'default' => self::LEFTOVER_DISCARD,
 		),
 	);
 
@@ -174,6 +208,81 @@ final class Locations extends TableRepository {
 			'latitude'  => (float) $latitude,
 			'longitude' => (float) $longitude,
 		);
+	}
+
+	/**
+	 * Start closing a location's working day (#349): record the day, when,
+	 * how its waiting tickets go and who asked, in one conditional update, so
+	 * of two closes at once only one is recorded. Refused while that day is
+	 * already closed or another close is pending.
+	 *
+	 * @param int    $id   Location id.
+	 * @param string $day  The working day, `Y-m-d`.
+	 * @param string $mode One of {@see self::LEFTOVER_MODES}.
+	 * @param int    $user Who closes it.
+	 * @param int    $now  The moment, Unix UTC seconds.
+	 * @return bool Whether this call recorded it.
+	 */
+	public static function beginClose( int $id, string $day, string $mode, int $user, int $now ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query(
+			$wpdb->prepare(
+				'UPDATE %i SET closed_day = %s, closing_at = %d, closing_mode = %s, closing_by = %d WHERE id = %d AND closing_at IS NULL AND ( closed_day IS NULL OR closed_day <> %s )',
+				Schema::table( self::TABLE ),
+				$day,
+				$now,
+				$mode,
+				$user,
+				$id,
+				$day
+			)
+		);
+		return self::wrote( $done );
+	}
+
+	/**
+	 * Take back a close still pending (#349): only the one that began at
+	 * `$closing_at`, so an undo a moment late never takes back another.
+	 *
+	 * @param int $id         Location id.
+	 * @param int $closing_at When the close began, Unix UTC seconds.
+	 * @return bool Whether this call took it back.
+	 */
+	public static function undoClose( int $id, int $closing_at ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( "UPDATE %i SET closed_day = NULL, closing_at = NULL, closing_mode = '', closing_by = NULL WHERE id = %d AND closing_at = %d", Schema::table( self::TABLE ), $id, $closing_at ) );
+		return self::wrote( $done );
+	}
+
+	/**
+	 * Mark a pending close applied (#349): the day stays closed, and only the
+	 * call that clears `closing_at` gets true.
+	 *
+	 * @param int $id         Location id.
+	 * @param int $closing_at When the close began, Unix UTC seconds.
+	 * @return bool Whether this call marked it.
+	 */
+	public static function settleClose( int $id, int $closing_at ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET closing_at = NULL WHERE id = %d AND closing_at = %d', Schema::table( self::TABLE ), $id, $closing_at ) );
+		return self::wrote( $done );
+	}
+
+	/**
+	 * Whether a conditional update changed one row, retiring the cached reads
+	 * when it did.
+	 *
+	 * @param int|bool $done What `$wpdb->query()` returned.
+	 */
+	private static function wrote( int|bool $done ): bool {
+		if ( 1 !== $done ) {
+			return false;
+		}
+		self::changed();
+		return true;
 	}
 
 	/**

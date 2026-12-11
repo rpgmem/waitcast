@@ -203,17 +203,17 @@ final class ReportsTest extends WP_UnitTestCase {
 		$csv = $this->csv( array( 'group' => Report::GROUP_BOTH ) );
 		self::assertStringStartsWith( "\xEF\xBB\xBF", $csv, 'A byte-order mark, so a spreadsheet reads the accents.' );
 		$lines = explode( "\n", trim( substr( $csv, 3 ) ) );
-		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Returned;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
-		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;0;300;150;0;50', $lines[1] );
+		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Returned;Carried;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
+		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;0;0;300;150;0;50', $lines[1] );
 		self::assertStringContainsString( ";\"'=HYPERLINK(\"\"https://example.test\"\")\";", $lines[2], 'A name that opens like a formula is neutralised.' );
-		self::assertStringEndsWith( ';1;0;1;1;0;;;0;', $lines[4], 'A mean or a rate that measured nothing is an empty cell.' );
+		self::assertStringEndsWith( ';1;0;1;1;0;0;;;0;', $lines[4], 'A mean or a rate that measured nothing is an empty cell.' );
 
 		$by_day = explode( "\n", trim( substr( $this->csv(), 3 ) ) );
-		self::assertSame( 'Day;Location;Issued;Served;Absent;Returned;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_day[0] );
-		self::assertSame( '2026-11-02;Reception;5;3;1;0;1;220;130;0;33', $by_day[1] );
+		self::assertSame( 'Day;Location;Issued;Served;Absent;Returned;Carried;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_day[0] );
+		self::assertSame( '2026-11-02;Reception;5;3;1;0;0;1;220;130;0;33', $by_day[1] );
 
 		$by_service = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_SERVICE ) ), 3 ) ) );
-		self::assertSame( 'Location;Service;Issued;Served;Absent;Returned;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_service[0] );
+		self::assertSame( 'Location;Service;Issued;Served;Absent;Returned;Carried;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_service[0] );
 	}
 
 	public function test_a_cell_and_a_duration(): void {
@@ -339,9 +339,9 @@ final class ReportsTest extends WP_UnitTestCase {
 		self::assertSame( 4, Report::hours( $this->filter( array( 'service' => $this->enrolment ) ) )[0]['issued'] );
 
 		$lines = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_HOUR ) ), 3 ) ) );
-		self::assertSame( '"Hour of issue";Issued;Served;Absent;Returned;"Mean wait (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
-		self::assertSame( '09:00–09:59;6;5;1;0;100;67;17', $lines[1] );
-		self::assertSame( '14:00–14:59;1;0;0;0;;0;', $lines[2] );
+		self::assertSame( '"Hour of issue";Issued;Served;Absent;Returned;Carried;"Mean wait (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
+		self::assertSame( '09:00–09:59;6;5;1;0;0;100;67;17', $lines[1] );
+		self::assertSame( '14:00–14:59;1;0;0;0;0;;0;', $lines[2] );
 	}
 
 	public function test_by_operator_lists_the_calls_and_the_pauses_and_names_a_removed_account(): void {

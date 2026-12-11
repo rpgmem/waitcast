@@ -59,16 +59,18 @@ final class OpeningHours extends TableRepository {
 	/**
 	 * Whether a location issues tickets at a moment.
 	 *
-	 * A closure or a holiday that day closes it. A location with no hours configured is
-	 * always open, so a new one works before anyone sets them; once any day
-	 * has hours, a weekday without a row is closed. Inside an open day, a
-	 * ticket is issued from `opens` up to, not including, `last_issue`.
+	 * A closure or a holiday that day closes it, and so does a working day an
+	 * operator or a manager closed (#349, {@see LocationDay::closed()}). A
+	 * location with no hours configured is always open, so a new one works
+	 * before anyone sets them; once any day has hours, a weekday without a
+	 * row is closed. Inside an open day, a ticket is issued from `opens` up
+	 * to, not including, `last_issue`.
 	 *
 	 * @param int $location Location id.
 	 * @param int $now      The moment, Unix UTC seconds.
 	 */
 	public static function issuing( int $location, int $now ): bool {
-		if ( self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
+		if ( LocationDay::closed( $location, $now ) || self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
 			return false;
 		}
 		$hours = self::where( array( 'location_id' => $location ) );
@@ -88,8 +90,9 @@ final class OpeningHours extends TableRepository {
 	/**
 	 * When a location next starts issuing after a moment, within two weeks.
 	 *
-	 * Skips its closed days, the holidays and the days without hours; today
-	 * counts while `opens` is still ahead. A location with no hours configured never stops
+	 * Skips its closed days, the holidays, the days without hours and an
+	 * opening inside a working day that was closed (#349); today counts while
+	 * `opens` is still ahead. A location with no hours configured never stops
 	 * issuing, so it has no next opening.
 	 *
 	 * @param int $location Location id.
@@ -111,6 +114,7 @@ final class OpeningHours extends TableRepository {
 				array_column( Holidays::from( $today->format( 'Y-m-d' ) ), 'day' )
 			)
 		);
+		$shut   = LocationDay::closedDay( $location );
 		for ( $offset = 0; $offset < self::LOOKAHEAD_DAYS; $offset++ ) {
 			$date    = $today->add( new DateInterval( 'P' . $offset . 'D' ) );
 			$weekday = (int) $date->format( 'w' );
@@ -119,7 +123,7 @@ final class OpeningHours extends TableRepository {
 			}
 			$time  = array_map( 'intval', explode( ':', $hours[ $weekday ] ) );
 			$opens = $date->setTime( $time[0], $time[1] ?? 0, $time[2] ?? 0 )->getTimestamp();
-			if ( $opens > $now ) {
+			if ( $opens > $now && ( null === $shut || LocationDay::day( $location, $opens ) !== $shut ) ) {
 				return $opens;
 			}
 		}
@@ -169,7 +173,8 @@ final class OpeningHours extends TableRepository {
 		if ( null !== $next && $next - $now <= self::WINDOW ) {
 			return self::PHASE_BEFORE;
 		}
-		$day = self::today( $location, $now );
+		// A working day closed early (#349) has no after phase: it is closed.
+		$day = LocationDay::closed( $location, $now ) ? null : self::today( $location, $now );
 		if ( null !== $day && $day['last_issue'] <= $now && $now < $day['closes'] + self::WINDOW ) {
 			return self::PHASE_AFTER;
 		}
@@ -201,6 +206,42 @@ final class OpeningHours extends TableRepository {
 					'last_issue' => $at( (string) $row['last_issue'] ),
 					'closes'     => $at( (string) $row['closes'] ),
 				);
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Whether a location opens on a calendar date (#349): not one of its
+	 * closed days nor a holiday, and a weekday with hours; with no hours
+	 * configured at all, every such date opens.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The date, `Y-m-d`.
+	 */
+	public static function opensOn( int $location, string $day ): bool {
+		if ( self::closed( $location, $day ) ) {
+			return false;
+		}
+		$hours = self::where( array( 'location_id' => $location ) );
+		return ! $hours || null !== self::opensAt( $location, $day );
+	}
+
+	/**
+	 * The moment a location opens on a calendar date by its hours (#349), or
+	 * null when that weekday has none. Closed days are not asked here.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The date, `Y-m-d`.
+	 * @return int|null Unix UTC seconds.
+	 */
+	public static function opensAt( int $location, string $day ): ?int {
+		$date    = new DateTimeImmutable( $day, wp_timezone() );
+		$weekday = (int) $date->format( 'w' );
+		foreach ( self::where( array( 'location_id' => $location ) ) as $row ) {
+			if ( $row['weekday'] === $weekday ) {
+				$time = array_map( 'intval', explode( ':', (string) $row['opens'] ) );
+				return $date->setTime( $time[0], $time[1] ?? 0, $time[2] ?? 0 )->getTimestamp();
 			}
 		}
 		return null;

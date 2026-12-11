@@ -65,6 +65,19 @@ $waitcast_absent_callers = array(
 	WaitCast\Model\Locations::CALLER_ANY  => __( 'Any desk serving the queue', 'waitcast' ),
 	WaitCast\Model\Locations::CALLER_DESK => __( 'Only the desk that marked it absent', 'waitcast' ),
 );
+// Closing the day from the console (#349), what was posted when a save was refused.
+$waitcast_close = array();
+foreach ( array( 'close_by_operators', 'close_desk_rule', 'leftover_mode' ) as $waitcast_key ) {
+	$waitcast_close[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
+}
+$waitcast_close_rules    = array(
+	WaitCast\Model\Locations::CLOSE_LAST => __( 'Only from the last open desk', 'waitcast' ),
+	WaitCast\Model\Locations::CLOSE_ANY  => __( 'From any desk', 'waitcast' ),
+);
+$waitcast_leftover_modes = array(
+	WaitCast\Model\Locations::LEFTOVER_DISCARD => __( 'Mark them unattended', 'waitcast' ),
+	WaitCast\Model\Locations::LEFTOVER_CARRY   => __( 'Carry them to the next day', 'waitcast' ),
+);
 $waitcast_day            = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
 $waitcast_label          = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
 $waitcast_tabs           = array(
@@ -227,6 +240,47 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 						<p class="description"><?php esc_html_e( 'Only the desk that marked it absent can delay the returned ticket, which waits for that desk. When that desk is not open, any desk serving the queue may call it.', 'waitcast' ); ?></p>
 					</fieldset>
 					<p class="description"><?php esc_html_e( 'Where a returned ticket enters its queue is set per queue, on the Queues tab, once See and return is on. No ticket is returned while the location is closed, nor on another day.', 'waitcast' ); ?></p>
+				</section>
+
+				<section class="wc-admin-card">
+					<h2>
+						<?php echo $waitcast_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Closing the day', 'waitcast' ); ?></span>
+					</h2>
+					<div class="wc-admin-field">
+						<input type="hidden" name="close_by_operators" value="0" form="waitcast-location-general">
+						<label for="waitcast-location-close-operators">
+							<input id="waitcast-location-close-operators" type="checkbox" name="close_by_operators" value="1" form="waitcast-location-general" <?php checked( '1' === $waitcast_close['close_by_operators'] ); ?>>
+							<?php esc_html_e( 'Operators may close the day', 'waitcast' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. A manager may always close it; off, an operator may not.', 'waitcast' ); ?></p>
+					</div>
+					<fieldset class="wc-admin-field">
+						<legend><?php esc_html_e( 'An operator closes the day', 'waitcast' ); ?></legend>
+						<div class="wc-segmented">
+							<?php foreach ( $waitcast_close_rules as $waitcast_value => $waitcast_label ) : ?>
+							<label class="wc-segmented-option">
+								<input type="radio" name="close_desk_rule" value="<?php echo esc_attr( $waitcast_value ); ?>" form="waitcast-location-general" <?php checked( $waitcast_close['close_desk_rule'], $waitcast_value ); ?>>
+								<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
+							</label>
+							<?php endforeach; ?>
+						</div>
+						<?php $waitcast_error( 'close_desk_rule', 'waitcast-location-close-rule-error' ); ?>
+						<p class="description"><?php esc_html_e( 'Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served.', 'waitcast' ); ?></p>
+					</fieldset>
+					<fieldset class="wc-admin-field">
+						<legend><?php esc_html_e( 'Tickets still waiting', 'waitcast' ); ?></legend>
+						<div class="wc-segmented">
+							<?php foreach ( $waitcast_leftover_modes as $waitcast_value => $waitcast_label ) : ?>
+							<label class="wc-segmented-option">
+								<input type="radio" name="leftover_mode" value="<?php echo esc_attr( $waitcast_value ); ?>" form="waitcast-location-general" <?php checked( $waitcast_close['leftover_mode'], $waitcast_value ); ?>>
+								<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
+							</label>
+							<?php endforeach; ?>
+						</div>
+						<?php $waitcast_error( 'leftover_mode', 'waitcast-location-leftover-error' ); ?>
+						<p class="description"><?php esc_html_e( 'What closing the day does with the tickets still waiting, preselected on the console, and what happens to them at the end of a day nobody closed. A carried ticket keeps its code and goes ahead of the next open day\'s new tickets; a booking\'s ticket, or one carried before, is marked unattended.', 'waitcast' ); ?></p>
+					</fieldset>
 				</section>
 
 				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">

@@ -68,7 +68,9 @@ final class Consolidation {
 	 * The daily figures of every day before today, per location and service.
 	 * A ticket marked absent counts as absent even when it was returned to
 	 * the queue and served later, and `returned` counts the tickets returned
-	 * at least once (#346).
+	 * at least once (#346). A ticket carried from an earlier day (#349)
+	 * counts on the day it is served, in `carried` too, and its wait runs
+	 * from that day's opening (`carried_at`), not from its issue.
 	 *
 	 * @param string             $today `Y-m-d`.
 	 * @param array<int, string> $held  Location id => its working day still open.
@@ -79,18 +81,19 @@ final class Consolidation {
 		list( $closed, $args ) = LocationDay::closedSql( $today, $held, 't.' );
 		// GREATEST keeps an unsigned subtraction from going below zero, which
 		// MySQL refuses rather than wraps.
-		$sql  = "REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
+		$sql  = "REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, carried, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
 			SELECT t.day, t.location_id, t.service_id,
 				COUNT(*),
 				SUM(t.status = 'finished'),
 				SUM(t.status = 'absent' OR t.absences > 0),
 				SUM(t.returns > 0),
+				SUM(t.carried_from IS NOT NULL),
 				SUM(t.status = 'unattended'),
-				COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, t.issued_at) - t.issued_at)), 0),
+				COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at))), 0),
 				SUM(t.called_at IS NOT NULL),
 				COALESCE(SUM(IF(t.status = 'finished' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL, GREATEST(t.finished_at, t.called_at) - t.called_at, 0)), 0),
 				SUM(t.status = 'finished' AND t.called_at IS NOT NULL AND t.finished_at IS NOT NULL),
-				SUM(t.called_at IS NOT NULL AND GREATEST(t.called_at, t.issued_at) - t.issued_at <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d))
+				SUM(t.called_at IS NOT NULL AND GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at) <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d))
 			FROM %i t LEFT JOIN %i s ON s.id = t.service_id
 			WHERE " . $closed . ' GROUP BY t.day, t.location_id, t.service_id';
 		$args = array_merge( array( Schema::table( Schema::DAILY_STATS ), Settings::waitTarget(), Schema::table( Schema::TICKETS ), Schema::table( Schema::SERVICES ) ), $args );
@@ -104,7 +107,8 @@ final class Consolidation {
 	 * the hours after the change are counted from midnight. A ticket issued
 	 * after the next midnight, by a location whose day turns over later
 	 * (#348), counts in its hour after that midnight: such a day holds each
-	 * hour of the clock once.
+	 * hour of the clock once. A carried ticket (#349) counts in the hour its
+	 * wait began again, the serving day's opening.
 	 *
 	 * @param string $day  `Y-m-d`.
 	 * @param int[]  $skip Locations whose day is still open, left as they are.
@@ -117,16 +121,17 @@ final class Consolidation {
 		$next               = self::midnight( LocationDay::shift( $day, 1 ) );
 		list( $own, $owns ) = self::except( $skip, 't.' );
 		self::deleteDay( $table, $day, $skip );
-		$sql  = "INSERT INTO %i (day, location_id, service_id, hour, issued, served, absent, returned, wait_seconds, wait_count, within_target)
+		$sql  = "INSERT INTO %i (day, location_id, service_id, hour, issued, served, absent, returned, carried, wait_seconds, wait_count, within_target)
 			SELECT t.day, t.location_id, t.service_id,
-				IF(t.issued_at >= %d, LEAST(23, FLOOR((t.issued_at - %d) / 3600)), LEAST(23, FLOOR((GREATEST(t.issued_at, %d) - %d) / 3600))) AS hour,
+				IF(COALESCE(t.carried_at, t.issued_at) >= %d, LEAST(23, FLOOR((COALESCE(t.carried_at, t.issued_at) - %d) / 3600)), LEAST(23, FLOOR((GREATEST(COALESCE(t.carried_at, t.issued_at), %d) - %d) / 3600))) AS hour,
 				COUNT(*),
 				SUM(t.status = 'finished'),
 				SUM(t.status = 'absent' OR t.absences > 0),
 				SUM(t.returns > 0),
-				COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, t.issued_at) - t.issued_at)), 0),
+				SUM(t.carried_from IS NOT NULL),
+				COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at))), 0),
 				SUM(t.called_at IS NOT NULL),
-				SUM(t.called_at IS NOT NULL AND GREATEST(t.called_at, t.issued_at) - t.issued_at <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d))
+				SUM(t.called_at IS NOT NULL AND GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at) <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d))
 			FROM %i t LEFT JOIN %i s ON s.id = t.service_id
 			WHERE t.day = %s" . $own . ' GROUP BY t.day, t.location_id, t.service_id, hour';
 		$args = array_merge( array( $table, $next, $next, $midnight, $midnight, Settings::waitTarget(), Schema::table( Schema::TICKETS ), Schema::table( Schema::SERVICES ), $day ), $owns );

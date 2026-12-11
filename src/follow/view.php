@@ -9,12 +9,14 @@ declare(strict_types=1);
 
 namespace WaitCast\Follow;
 
+use DateTimeImmutable;
 use WaitCast\Issuer\Display;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
@@ -27,7 +29,10 @@ use WaitCast\Queue\TicketService;
  * Never a name, and never anything about another ticket but its code and
  * desk. Once the service is finished, `survey` says whether to ask for a
  * score ({@see Survey}). `returned` says a waiting ticket went back to the
- * queue after it was marked absent (#346).
+ * queue after it was marked absent (#346). `carried` says the ticket was
+ * carried from the day it was issued on to a later one (#349); `day` is that
+ * later day, as the site writes a date, while it has not begun, with the
+ * people ahead then and no estimate.
  *
  * The token is the credential: 256 random bits, stored only as its SHA-256,
  * valid on the ticket's day alone. A token that matches nothing and one of
@@ -35,7 +40,7 @@ use WaitCast\Queue\TicketService;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Calling array{queue: string, code: string, counter: string}
- * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool, carried: bool, day: string}
  */
 final class View {
 
@@ -65,18 +70,36 @@ final class View {
 		if ( 1 !== preg_match( self::TOKEN_PATTERN, $token ) ) {
 			return null;
 		}
-		// A location's working day is the calendar date or the one before it
-		// (#348), so the token is looked for on both, and the ticket answers
-		// only while its day is still its location's day.
-		$hash  = hash( 'sha256', $token );
-		$today = (string) wp_date( 'Y-m-d', $now );
-		foreach ( array( $today, LocationDay::shift( $today, -1 ) ) as $day ) {
-			$ticket = Tickets::findByToken( $hash, $day );
-			if ( null !== $ticket ) {
-				return LocationDay::day( $ticket['location_id'], $now ) === $ticket['day'] ? $ticket : null;
-			}
+		// The ticket answers only while its day is its location's working
+		// day (#348), or, carried to a later day (#349), from the day it was
+		// issued on until it is served.
+		$ticket = Tickets::findByTokenHash( hash( 'sha256', $token ) );
+		if ( null === $ticket ) {
+			return null;
+		}
+		// A close past its Undo window moves the ticket before it is read.
+		DayClose::settleDue( $now, $ticket['location_id'] );
+		$ticket = Tickets::find( $ticket['id'] );
+		if ( null === $ticket ) {
+			return null;
+		}
+		$day = LocationDay::day( $ticket['location_id'], $now );
+		if ( $day === $ticket['day'] || self::before( $ticket, $day ) ) {
+			return $ticket;
 		}
 		return null;
+	}
+
+	/**
+	 * Whether a carried ticket waits for a later day than its location's
+	 * current one (#349).
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @param string               $day    The location's working day.
+	 * @phpstan-param Ticket $ticket
+	 */
+	private static function before( array $ticket, string $day ): bool {
+		return null !== $ticket['carried_from'] && $ticket['carried_from'] <= $day && $day < $ticket['day'];
 	}
 
 	/**
@@ -94,7 +117,11 @@ final class View {
 			'ahead'   => null,
 			'minutes' => null,
 		);
-		if ( self::STATE_WAITING === $state ) {
+		$early   = self::before( $ticket, LocationDay::day( $ticket['location_id'], $now ) );
+		if ( self::STATE_WAITING === $state && $early ) {
+			// Waiting for its day: who is ahead then, and no estimate yet.
+			$wait['ahead'] = Tickets::waitingAhead( $ticket['queue_id'], $ticket['day'], $ticket['type'], $ticket['id'] );
+		} elseif ( self::STATE_WAITING === $state ) {
 			$wait = Estimate::wait(
 				array(
 					'id'          => $ticket['service_id'],
@@ -130,7 +157,18 @@ final class View {
 				'estimate' => $shown[ Display::FOLLOW_ESTIMATE ],
 			),
 			'returned' => self::STATE_WAITING === $state && null !== $ticket['returned_at'],
+			'carried'  => null !== $ticket['carried_from'],
+			'day'      => $early ? self::date( $ticket['day'] ) : '',
 		);
+	}
+
+	/**
+	 * A working day as the site writes a date.
+	 *
+	 * @param string $day `Y-m-d`.
+	 */
+	private static function date( string $day ): string {
+		return (string) wp_date( (string) get_option( 'date_format', 'Y-m-d' ), ( new DateTimeImmutable( $day . ' 12:00:00', wp_timezone() ) )->getTimestamp() );
 	}
 
 	/**

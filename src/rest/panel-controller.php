@@ -19,6 +19,7 @@ use WaitCast\Panel\Diagnostics;
 use WaitCast\Panel\SoundTest;
 use WaitCast\Panel\Messages;
 use WaitCast\Panel\Weather;
+use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
 use WaitCast\Settings;
 use WP_Error;
@@ -95,9 +96,11 @@ final class PanelController {
 			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		$device = $auth['device'];
-		$day    = LocationDay::day( $device['location_id'], time() );
-		$etag   = self::etag( $device, $day );
-		$sent   = trim( (string) $request->get_header( 'if_none_match' ) );
+		// A close past its Undo window is applied before the board is read (#349).
+		DayClose::settleDue( time(), $device['location_id'] );
+		$day  = LocationDay::day( $device['location_id'], time() );
+		$etag = self::etag( $device, $day );
+		$sent = trim( (string) $request->get_header( 'if_none_match' ) );
 
 		$response = $sent === $etag
 			? new WP_REST_Response( null, 304 )
