@@ -267,6 +267,10 @@ final class FollowTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '"header":"' . FollowController::HEADER . '"', $html );
 		self::assertStringContainsString( 'data-wc-state="called"', $html );
 		self::assertStringContainsString( '<template data-wc-follow="call">', $html );
+		// A carried ticket's note and day (#349), with their words for the script.
+		self::assertStringContainsString( 'data-wc-follow="carried"', $html );
+		self::assertStringContainsString( 'data-moves="Your ticket moves to the next service day."', $html );
+		self::assertStringContainsString( 'data-on="It will be served on %s."', $html );
 		self::assertStringNotContainsString( 'Maria', $html );
 		self::assertStringNotContainsString( 'A001', $html, 'The page itself names no ticket.' );
 	}

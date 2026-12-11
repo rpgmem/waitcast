@@ -30,6 +30,13 @@ final class Shortcode {
 	public const HANDLE = 'waitcast-console';
 
 	/**
+	 * How long Close the day's last button is held before the day closes
+	 * (#349), in milliseconds. The fill of its bar in `console.css` lasts as
+	 * long.
+	 */
+	public const HOLD_MS = 4000;
+
+	/**
 	 * Register the shortcode on `init`, where WordPress expects shortcodes;
 	 * default priority.
 	 */
@@ -99,6 +106,7 @@ final class Shortcode {
 				'locale'   => str_replace( '_', '-', get_locale() ),
 				'timezone' => wp_timezone_string(),
 				'poll'     => 10,
+				'hold'     => self::HOLD_MS,
 				'strings'  => self::strings(),
 			)
 		);
@@ -175,6 +183,22 @@ final class Shortcode {
 			'backAfter'    => __( 'Back in the queue: after %d calls', 'waitcast' ),
 			/* translators: %d: how many tickets were marked absent today. */
 			'absentCount'  => __( '%d today', 'waitcast' ),
+			// Closing the day (#349): why the entry is disabled, by the refusal's code.
+			'closeOff'     => __( 'Not allowed at this location', 'waitcast' ),
+			'closeDesks'   => __( 'Other desks are still open', 'waitcast' ),
+			'closeServing' => __( 'A desk is serving a ticket', 'waitcast' ),
+			'closeDone'    => __( 'The day is already closed', 'waitcast' ),
+			'closeNoDesk'  => __( 'Choose a desk first', 'waitcast' ),
+			'waitingNone'  => __( 'No ticket waiting', 'waitcast' ),
+			'waitingOne'   => __( '1 ticket waiting', 'waitcast' ),
+			/* translators: %d: how many tickets are waiting, two or more. */
+			'waitingMany'  => __( '%d tickets waiting', 'waitcast' ),
+			'desksNone'    => __( 'No other desk open', 'waitcast' ),
+			'desksOne'     => __( '1 desk still open', 'waitcast' ),
+			/* translators: %d: how many other desks are open, two or more. */
+			'desksMany'    => __( '%d desks still open', 'waitcast' ),
+			/* translators: %d: seconds left to undo closing the day. */
+			'undoLeft'     => __( '%d s left to undo', 'waitcast' ),
 		);
 	}
 

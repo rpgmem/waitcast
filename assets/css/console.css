@@ -21,6 +21,7 @@
 	--wc-c-serving-ink: #173f7d;
 	--wc-c-caution: #fdf0d8;
 	--wc-c-caution-ink: #7a4b00;
+	--wc-c-backdrop: rgb(22 32 43 / 0.55);
 	--wc-c-radius: 12px;
 	--wc-c-font: Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 	--wc-c-font-code: "Space Grotesk", Inter, "Segoe UI", Roboto, system-ui, sans-serif;
@@ -581,6 +582,161 @@
 .wc-console-confirm p {
 	margin: 0 0 10px;
 	font-weight: 600;
+}
+
+/* Closing the day (#349): the entry beside End shift, with why it is refused. */
+.wc-console-day-close {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
+}
+
+.wc-console-close-why {
+	font-size: 0.85rem;
+}
+
+/* The close in its Undo window. */
+.wc-console-closing {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 14px;
+	margin-bottom: 16px;
+	padding: 12px 16px;
+	border: 1px solid var(--wc-c-caution-ink);
+	border-radius: var(--wc-c-radius);
+	background: var(--wc-c-caution);
+	color: var(--wc-c-caution-ink);
+}
+
+.wc-console-closing-text {
+	font-weight: 700;
+}
+
+.wc-console-closing .wc-btn {
+	margin-left: auto;
+}
+
+/* The closed day, in place of Call next. */
+.wc-console-day-closed {
+	border-style: dashed;
+}
+
+/*
+ * The dialog sits in the browser's top layer, still a descendant of the
+ * console, so it reads the console's tokens. Closed, the browser hides it.
+ */
+.waitcast-console .wc-console-dialog {
+	width: min(540px, calc(100vw - 32px));
+	max-height: calc(100vh - 32px);
+	padding: 24px;
+	border: 1px solid var(--wc-c-line);
+	border-radius: var(--wc-c-radius);
+	background: var(--wc-c-surface);
+	color: var(--wc-c-ink);
+	font-family: var(--wc-c-font);
+	line-height: 1.45;
+}
+
+.waitcast-console .wc-console-dialog[open] {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.waitcast-console .wc-console-dialog::backdrop {
+	background: var(--wc-c-backdrop);
+}
+
+.wc-console-dialog p {
+	margin: 0;
+}
+
+.wc-console-close-counts {
+	font-size: 1.15rem;
+	font-weight: 700;
+}
+
+.wc-console-close-modes {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.wc-console-close-modes legend {
+	margin-bottom: 6px;
+	font-weight: 600;
+}
+
+.wc-console-close-modes label {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	padding: 10px 12px;
+	border: 1px solid var(--wc-c-line);
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.wc-console-close-modes input {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	margin: 2px 0 0;
+}
+
+.wc-console-close-refused {
+	padding: 10px 12px;
+	border-radius: 8px;
+	background: var(--wc-c-caution);
+	color: var(--wc-c-caution-ink);
+	font-weight: 600;
+}
+
+/*
+ * The last button is held for Shortcode::HOLD_MS (4 s): the bar along its
+ * foot fills in that time, and empties at once when let go.
+ */
+.waitcast-console .wc-console-hold {
+	position: relative;
+	overflow: hidden;
+	min-height: 56px;
+	touch-action: none;
+	user-select: none;
+}
+
+.wc-console-hold-bar {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	height: 6px;
+}
+
+.wc-console-hold-fill {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transform: scaleX(0);
+	transform-origin: left center;
+	background: var(--wc-c-caution-ink);
+}
+
+.wc-console-hold.is-holding .wc-console-hold-fill {
+	transform: scaleX(1);
+	transition: transform 4s linear;
+}
+
+/* Less motion: the bar moves in four steps, one a second; the hold is as long. */
+@media (prefers-reduced-motion: reduce) {
+
+	.wc-console-hold.is-holding .wc-console-hold-fill {
+		transition-timing-function: steps(4, end);
+	}
 }
 
 /*

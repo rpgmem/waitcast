@@ -18,6 +18,10 @@
  * (#221): `open` shows the form, which posts to `follow/rating` with the same
  * header, and `sent` the thank-you. A redraw never resets a form being
  * filled in; a 409 (already rated) also ends in the thank-you.
+ *
+ * A ticket carried to a later day (#349) says so; until that day begins the
+ * answer carries the day, already written as the site writes a date, and
+ * no estimate.
  */
 ( function ( root ) {
 	'use strict';
@@ -140,15 +144,19 @@
 				ahead.textContent = 0 === count ? ahead.dataset.none : ( 1 === count ? ahead.dataset.one : format( ahead.dataset.many, count ) );
 				ahead.hidden = ! shown.ahead;
 			}
+			// A ticket carried to a later day (#349) has no estimate until that
+			// day begins: the page says the day instead.
+			var later = !! ( state.carried && state.day );
 			var estimate = part( 'estimate' );
 			if ( estimate ) {
 				estimate.textContent = null === state.minutes || undefined === state.minutes ? estimate.dataset.none : format( estimate.dataset.about, Math.max( 1, state.minutes ) );
-				estimate.hidden = ! shown.estimate || 0 === state.ahead;
+				estimate.hidden = ! shown.estimate || 0 === state.ahead || later;
 			}
 			var note = part( 'estimate-note' );
 			if ( note ) {
-				note.hidden = ! shown.estimate;
+				note.hidden = ! shown.estimate || later;
 			}
+			carried( state, later );
 			// A ticket marked absent and returned to the queue says so (#346).
 			var returned = part( 'returned' );
 			if ( returned ) {
@@ -185,6 +193,28 @@
 					list.appendChild( item );
 				} );
 			}
+		}
+
+		/**
+		 * Say a waiting ticket was carried from the day it was issued on
+		 * (#349): that it moves to the next service day, and which day while
+		 * that day has not begun, or, once it has, that it came from an
+		 * earlier one.
+		 *
+		 * @param {Object}  state The answer.
+		 * @param {boolean} later Whether its day has not begun.
+		 */
+		function carried( state, later ) {
+			var box = part( 'carried' );
+			var note = part( 'carried-note' );
+			var day = part( 'carried-day' );
+			if ( ! box || ! note || ! day ) {
+				return;
+			}
+			box.hidden = ! state.carried || 'waiting' !== state.status;
+			note.textContent = later ? note.dataset.moves : note.dataset.moved;
+			day.textContent = later ? format( day.dataset.on, state.day ) : '';
+			day.hidden = ! later;
 		}
 
 		/**

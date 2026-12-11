@@ -12,6 +12,15 @@
  * few seconds while the page is visible; the clock in the state keeps the
  * elapsed times right on a computer whose clock is off.
  *
+ * Close the day (#349) sits in the bar beside End shift, disabled with the
+ * reason when the state's `close` refuses it. It opens a modal dialog that
+ * says what the close leaves behind and asks what becomes of the waiting
+ * tickets; its last button is held for `config.hold` milliseconds, with the
+ * pointer or with Space or Enter, and a tap or an early release does
+ * nothing. While the close can be undone, a notice counts the seconds left
+ * on the server's clock with Undo; then the console shows the closed day in
+ * place of Call next.
+ *
  * With Site PWA's device library (#74), a console out of sight keeps asking,
  * more slowly, and shows a notification through `SitePwa.notify()` when a
  * ticket arrives at a desk whose queue was empty. The notice carries the
@@ -22,6 +31,44 @@
 
 	var TICK_EVERY = 1000;
 	var HIDDEN_POLL = 30000;
+	var HOLD_MS = 4000;
+	var SETTLE_ASK = 2;
+	var MODE_CARRY = 'carry';
+	var MODE_DISCARD = 'discard';
+
+	/**
+	 * Why Close the day is refused, by the refusal's code (#349).
+	 *
+	 * @param {?string} code    The state's `close.refusal`.
+	 * @param {Object}  strings The page's strings.
+	 * @return {string} The reason, empty for an unknown code.
+	 */
+	function closeRefusal( code, strings ) {
+		var reasons = {
+			waitcast_close_off: strings.closeOff,
+			waitcast_close_desks_open: strings.closeDesks,
+			waitcast_close_serving: strings.closeServing,
+			waitcast_close_done: strings.closeDone,
+			waitcast_close_no_desk: strings.closeNoDesk,
+		};
+		return reasons[ code ] || '';
+	}
+
+	/**
+	 * A count in words: none, one or many.
+	 *
+	 * @param {number} count The count.
+	 * @param {string} none  The words for zero.
+	 * @param {string} one   The words for one.
+	 * @param {string} many  The words for more, with `%d`.
+	 * @return {string} The words.
+	 */
+	function counted( count, none, one, many ) {
+		if ( count <= 0 ) {
+			return none;
+		}
+		return 1 === count ? one : format( many, [ count ] );
+	}
 
 	/**
 	 * A translated string with its placeholders filled: `%s`, `%d`, the
@@ -119,6 +166,13 @@
 		var polling = false;
 		var acted = 0;
 		var offset = 0;
+		var holdMs = Number( config.hold ) || HOLD_MS;
+		var closeMode = MODE_DISCARD;
+		var closeOpener = null;
+		var holdTimer = null;
+		var holding = false;
+		var undoUntil = 0;
+		var settleAsked = 0;
 
 		function part( name ) {
 			return rootEl.querySelector( '[data-wc-console="' + name + '"]' );
@@ -411,8 +465,19 @@
 			var serving = state.serving;
 			var free = rootEl.querySelector( '[data-wc-state="free"]' );
 			var card = rootEl.querySelector( '[data-wc-state="serving"]' );
-			free.hidden = !! serving;
+			var dayClosed = isDayClosed();
+			free.hidden = !! serving || dayClosed;
 			card.hidden = ! serving;
+			var closedCard = rootEl.querySelector( '[data-wc-state="closed"]' );
+			if ( closedCard ) {
+				closedCard.hidden = ! dayClosed || !! serving;
+			}
+			// Issuing is refused on a closed day: the form goes with it.
+			rootEl.querySelector( '[data-wc-action="issue-open"]' ).hidden = dayClosed;
+			if ( dayClosed ) {
+				toggle( 'issue', 'issue-open', false );
+			}
+			renderClose();
 
 			if ( ! serving || ! serving.final_absence ) {
 				part( 'absent-confirm' ).hidden = true;
@@ -520,6 +585,196 @@
 			part( 'absent-empty' ).hidden = absent.list.length > 0;
 		}
 
+		/**
+		 * Whether the desk's location has closed its day, in the Undo window
+		 * or for good (#349).
+		 *
+		 * @return {boolean} Whether it is closed.
+		 */
+		function isDayClosed() {
+			var close = state && state.close;
+			return !! ( close && ( close.closed || close.pending ) );
+		}
+
+		function dialog() {
+			return part( 'close-dialog' );
+		}
+
+		function dialogOpen() {
+			var box = dialog();
+			return !! ( box && box.hasAttribute( 'open' ) );
+		}
+
+		function holdButton() {
+			return rootEl.querySelector( '[data-wc-hold]' );
+		}
+
+		/**
+		 * Draw Close the day's entry, its dialog while open and the notice
+		 * of a close that can still be undone.
+		 */
+		function renderClose() {
+			var close = state.close || null;
+			var entry = part( 'close-entry' );
+			if ( entry ) {
+				var reason = close && ! close.allowed ? closeRefusal( close.refusal, strings ) : '';
+				var why = field( rootEl, 'close-why' );
+				entry.hidden = ! close;
+				rootEl.querySelector( '[data-wc-action="close-open"]' ).disabled = ! close || ! close.allowed;
+				why.textContent = reason;
+				why.hidden = ! reason;
+			}
+			if ( dialogOpen() ) {
+				if ( close ) {
+					renderDialog();
+				} else {
+					closeDialog();
+				}
+			}
+			var box = part( 'close-pending' );
+			if ( box ) {
+				var pending = close && close.pending;
+				box.hidden = ! pending;
+				undoUntil = pending ? state.now + Math.max( 0, Number( pending.seconds_left ) || 0 ) : 0;
+				tickPending();
+			}
+		}
+
+		/**
+		 * Fill the dialog from the state: what the close leaves behind, and
+		 * why it may no longer close when the state changed meanwhile.
+		 */
+		function renderDialog() {
+			var close = state.close;
+			setText(
+				rootEl,
+				'close-counts',
+				[
+					counted( close.waiting, strings.waitingNone, strings.waitingOne, strings.waitingMany ),
+					counted( close.open_desks, strings.desksNone, strings.desksOne, strings.desksMany ),
+				].join( ' · ' )
+			);
+			var reason = close.allowed ? '' : closeRefusal( close.refusal, strings ) || strings.closeDone;
+			var refused = field( rootEl, 'close-refused' );
+			refused.textContent = reason;
+			refused.hidden = ! reason;
+			var button = holdButton();
+			button.disabled = ! close.allowed;
+			if ( ! close.allowed ) {
+				holdStop();
+			}
+		}
+
+		function chooseMode( mode ) {
+			closeMode = MODE_CARRY === mode ? MODE_CARRY : MODE_DISCARD;
+			dialog().querySelectorAll( '[data-wc-close-mode]' ).forEach( function ( input ) {
+				input.checked = input.value === closeMode;
+			} );
+		}
+
+		/**
+		 * Open the dialog, with the location's default chosen. A browser
+		 * with `showModal()` keeps the rest of the page out of reach; Esc
+		 * closes it either way, and the focus goes back to the entry.
+		 */
+		function openDialog() {
+			var box = dialog();
+			if ( ! box || dialogOpen() || ! state || ! state.close || ! state.close.allowed ) {
+				return;
+			}
+			closeOpener = rootEl.querySelector( '[data-wc-action="close-open"]' );
+			chooseMode( state.close.default_mode );
+			renderDialog();
+			if ( 'function' === typeof box.showModal ) {
+				box.showModal();
+			} else {
+				box.setAttribute( 'open', '' );
+			}
+			var first = box.querySelector( '[data-wc-close-mode]:checked' ) || holdButton();
+			first.focus();
+		}
+
+		function closeDialog() {
+			var box = dialog();
+			holdStop();
+			if ( ! box || ! dialogOpen() ) {
+				return;
+			}
+			if ( 'function' === typeof box.close ) {
+				box.close();
+			}
+			box.removeAttribute( 'open' );
+			// Back to the entry; once the day closed it is disabled, and Undo
+			// is where the operator goes next.
+			var back = [ closeOpener, rootEl.querySelector( '[data-wc-action="close-undo"]' ) ].filter( function ( control ) {
+				return control && control.isConnected && ! control.disabled && ! control.hidden && ! control.closest( '[hidden]' );
+			} )[ 0 ];
+			closeOpener = null;
+			if ( back ) {
+				back.focus();
+			}
+		}
+
+		/**
+		 * Begin the hold on the dialog's last button: the day closes only
+		 * when it is held to the end.
+		 */
+		function holdStart() {
+			var button = holdButton();
+			if ( holding || busy || ! button || button.disabled ) {
+				return;
+			}
+			holding = true;
+			button.classList.add( 'is-holding' );
+			holdTimer = setTimeout( holdDone, holdMs );
+		}
+
+		function holdStop() {
+			clearTimeout( holdTimer );
+			holdTimer = null;
+			holding = false;
+			var button = holdButton();
+			if ( button ) {
+				button.classList.remove( 'is-holding' );
+			}
+		}
+
+		function holdDone() {
+			var mode = closeMode;
+			holdStop();
+			return act( 'POST', '/close', { mode: mode } ).then( function ( data ) {
+				// A refusal shows in the notice, which the dialog would cover.
+				closeDialog();
+				return data;
+			} );
+		}
+
+		/**
+		 * Count down the seconds left to undo on the server's clock, and ask
+		 * for the settled state once they are spent.
+		 */
+		function tickPending() {
+			var pending = state && state.close && state.close.pending;
+			var undo = rootEl.querySelector( '[data-wc-action="close-undo"]' );
+			if ( ! pending ) {
+				if ( undo ) {
+					undo.hidden = true;
+				}
+				return;
+			}
+			var now = serverNow();
+			var left = Math.max( 0, Math.ceil( undoUntil - now ) );
+			var can = !! pending.can_undo && left > 0;
+			setText( rootEl, 'close-left', can ? format( strings.undoLeft, [ left ] ) : '' );
+			if ( undo ) {
+				undo.hidden = ! can;
+			}
+			if ( left <= 0 && now - settleAsked >= SETTLE_ASK ) {
+				settleAsked = now;
+				refresh();
+			}
+		}
+
 		function renderReasons() {
 			var list = part( 'reasons' );
 			list.textContent = '';
@@ -543,6 +798,10 @@
 		function render() {
 			if ( ! state ) {
 				return;
+			}
+			// Close the day belongs to the desk's screen: leaving it closes the dialog.
+			if ( state.pause || ! state.desk ) {
+				closeDialog();
 			}
 			if ( state.pause ) {
 				show( 'paused' );
@@ -570,6 +829,7 @@
 			if ( ! state || ! state.desk ) {
 				return;
 			}
+			tickPending();
 			var serving = state.serving;
 			if ( serving ) {
 				var called = serving.called_at || state.now;
@@ -686,6 +946,17 @@
 				toggle( 'issue', 'issue-open', false );
 				return Promise.resolve( null );
 			},
+			'close-open': function () {
+				openDialog();
+				return Promise.resolve( null );
+			},
+			'close-cancel': function () {
+				closeDialog();
+				return Promise.resolve( null );
+			},
+			'close-undo': function () {
+				return act( 'POST', '/close/undo' );
+			},
 			end: function () {
 				return act( 'POST', '/release' ).then( function ( data ) {
 					// Inside the app the sign-in stays: the desk is released and
@@ -726,6 +997,99 @@
 			issue( event.target );
 		} );
 
+		wireDialog();
+
+		/**
+		 * The dialog's keys and the hold's pointer and keyboard (#349).
+		 */
+		function wireDialog() {
+			var box = dialog();
+			var button = holdButton();
+			if ( ! box || ! button ) {
+				return;
+			}
+			var held = function ( event ) {
+				return ' ' === event.key || 'Enter' === event.key;
+			};
+			box.addEventListener( 'change', function ( event ) {
+				if ( event.target.hasAttribute( 'data-wc-close-mode' ) ) {
+					chooseMode( event.target.value );
+				}
+			} );
+			// The browser's own Esc on a modal dialog: close it our way.
+			box.addEventListener( 'cancel', function ( event ) {
+				event.preventDefault();
+				closeDialog();
+			} );
+			box.addEventListener( 'keydown', function ( event ) {
+				if ( 'Escape' === event.key ) {
+					event.preventDefault();
+					closeDialog();
+					return;
+				}
+				if ( 'Tab' === event.key ) {
+					trap( event );
+				}
+			} );
+			button.addEventListener( 'pointerdown', function ( event ) {
+				if ( 'number' === typeof event.button && event.button > 0 ) {
+					return;
+				}
+				event.preventDefault();
+				button.focus();
+				holdStart();
+			} );
+			[ 'pointerup', 'pointerleave', 'pointercancel', 'blur' ].forEach( function ( type ) {
+				button.addEventListener( type, holdStop );
+			} );
+			button.addEventListener( 'keydown', function ( event ) {
+				if ( held( event ) ) {
+					// Enter would click on its own: only the hold closes the day.
+					event.preventDefault();
+					event.stopPropagation();
+					if ( ! event.repeat ) {
+						holdStart();
+					}
+				}
+			} );
+			button.addEventListener( 'keyup', function ( event ) {
+				if ( held( event ) ) {
+					event.preventDefault();
+					holdStop();
+				}
+			} );
+			// A tap is a click, and a long press would open a menu: neither closes the day.
+			button.addEventListener( 'click', function ( event ) {
+				event.preventDefault();
+			} );
+			button.addEventListener( 'contextmenu', function ( event ) {
+				event.preventDefault();
+			} );
+		}
+
+		/**
+		 * Keep Tab inside the dialog where the browser does not.
+		 *
+		 * @param {KeyboardEvent} event The Tab.
+		 */
+		function trap( event ) {
+			var focusable = Array.prototype.filter.call( dialog().querySelectorAll( 'button, input' ), function ( control ) {
+				return ! control.disabled && ! control.hidden;
+			} );
+			if ( ! focusable.length ) {
+				return;
+			}
+			var first = focusable[ 0 ];
+			var last = focusable[ focusable.length - 1 ];
+			if ( event.shiftKey && doc.activeElement === first ) {
+				event.preventDefault();
+				last.focus();
+			} else if ( ! event.shiftKey && doc.activeElement === last ) {
+				event.preventDefault();
+				first.focus();
+			}
+		}
+
 		return {
 			refresh: refresh,
 			tick: tick,
@@ -735,6 +1099,10 @@
 			},
 			state: function () {
 				return state;
+			},
+			hold: {
+				start: holdStart,
+				stop: holdStop,
 			},
 			notifies: function () {
 				return !! ( env.device && 'function' === typeof env.device.supports && env.device.supports( 'notify' ) && state && state.desk );
@@ -790,7 +1158,7 @@
 		return app;
 	}
 
-	var api = { format: format, rule: rule, duration: duration, timeOf: timeOf, createConsole: createConsole, boot: boot };
+	var api = { format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;

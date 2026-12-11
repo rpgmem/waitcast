@@ -119,6 +119,33 @@ body.waitcast-follow {
 	font-weight: 600;
 }
 
+/* A ticket carried to a later day (#349): the note, and that day. */
+.wc-follow-carried {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	align-items: center;
+	gap: 4px 12px;
+	padding: 12px 14px;
+	border: 1px solid var(--wc-f-line);
+	border-radius: 12px;
+}
+
+.wc-follow-carried .wc-follow-icon {
+	grid-row: span 2;
+	width: 32px;
+	height: 32px;
+	color: var(--wc-f-accent);
+}
+
+.wc-follow-carried p {
+	margin: 0;
+	font-weight: 600;
+}
+
+.wc-follow-carried-day {
+	grid-column: 2;
+}
+
 .wc-follow-icon {
 	width: 40px;
 	height: 40px;

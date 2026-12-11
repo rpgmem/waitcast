@@ -11,7 +11,10 @@
 
 declare(strict_types=1);
 
+use WaitCast\Console\Shortcode;
 use WaitCast\Icons;
+use WaitCast\Model\Locations;
+use WaitCast\Queue\DayClose;
 use WaitCast\Queue\TicketService;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -67,11 +70,28 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'Pause', 'waitcast' ); ?></span>
 			</button>
+			<span class="wc-console-day-close" data-wc-console="close-entry" hidden>
+				<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-open" aria-haspopup="dialog" aria-describedby="wc-console-close-why">
+					<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+				</button>
+				<span class="wc-console-muted wc-console-close-why" id="wc-console-close-why" data-wc-field="close-why" hidden></span>
+			</span>
 			<button type="button" class="wc-btn wc-btn-neutral wc-console-end" data-wc-action="end">
 				<?php echo Icons::svg( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'End shift', 'waitcast' ); ?></span>
 			</button>
 		</header>
+
+		<div class="wc-console-closing" data-wc-console="close-pending" role="status" hidden>
+			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-console-closing-text"><?php esc_html_e( 'Day closed', 'waitcast' ); ?></span>
+			<span data-wc-field="close-left"></span>
+			<button type="button" class="wc-btn wc-btn-caution" data-wc-action="close-undo" hidden>
+				<?php echo Icons::svg( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Undo', 'waitcast' ); ?></span>
+			</button>
+		</div>
 
 		<div class="wc-console-pause" data-wc-console="pause" hidden>
 			<p class="wc-console-label"><?php esc_html_e( 'Why are you pausing?', 'waitcast' ); ?></p>
@@ -85,6 +105,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<div class="wc-console-body">
 			<div class="wc-console-main">
+				<div class="wc-console-card wc-console-day-closed" data-wc-state="closed" hidden>
+					<h3>
+						<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'The day is closed at this location', 'waitcast' ); ?></span>
+					</h3>
+					<p class="wc-console-muted"><?php esc_html_e( 'Calling and issuing start again on the location\'s next day.', 'waitcast' ); ?></p>
+				</div>
+
 				<div class="wc-console-card" data-wc-state="free" hidden>
 					<div class="wc-console-status">
 						<span class="wc-console-badge is-free"><?php esc_html_e( 'Desk free', 'waitcast' ); ?></span>
@@ -207,6 +235,52 @@ if ( ! defined( 'ABSPATH' ) ) {
 			</aside>
 		</div>
 	</section>
+
+	<dialog class="wc-console-dialog" data-wc-console="close-dialog" aria-labelledby="wc-console-close-title" aria-describedby="wc-console-close-counts">
+		<h2 id="wc-console-close-title">
+			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+		</h2>
+		<p class="wc-console-close-counts" id="wc-console-close-counts" data-wc-field="close-counts"></p>
+		<p class="wc-console-muted">
+			<?php
+			printf(
+				/* translators: %d: seconds. */
+				esc_html__( 'Issuing and calling stop at once at this location. For %d seconds you can undo it.', 'waitcast' ),
+				(int) DayClose::UNDO_SECONDS
+			);
+			?>
+		</p>
+		<fieldset class="wc-console-close-modes">
+			<legend><?php esc_html_e( 'Tickets still waiting', 'waitcast' ); ?></legend>
+			<label>
+				<input type="radio" name="wc-console-close-mode" value="<?php echo esc_attr( Locations::LEFTOVER_DISCARD ); ?>" data-wc-close-mode>
+				<span><strong><?php esc_html_e( 'Discard', 'waitcast' ); ?></strong> <span class="wc-console-muted"><?php esc_html_e( 'They are marked unattended.', 'waitcast' ); ?></span></span>
+			</label>
+			<label>
+				<input type="radio" name="wc-console-close-mode" value="<?php echo esc_attr( Locations::LEFTOVER_CARRY ); ?>" data-wc-close-mode>
+				<span><strong><?php esc_html_e( 'Carry to the next open day', 'waitcast' ); ?></strong> <span class="wc-console-muted"><?php esc_html_e( 'They keep their code and are called first that day.', 'waitcast' ); ?></span></span>
+			</label>
+		</fieldset>
+		<p class="wc-console-close-refused" data-wc-field="close-refused" role="alert" hidden></p>
+		<div class="wc-console-actions">
+			<button type="button" class="wc-btn wc-btn-caution wc-console-hold" data-wc-hold aria-describedby="wc-console-close-hint">
+				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Hold to close the day', 'waitcast' ); ?></span>
+				<span class="wc-console-hold-bar" aria-hidden="true"><span class="wc-console-hold-fill"></span></span>
+			</button>
+			<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-cancel"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
+		</div>
+		<p class="wc-console-muted" id="wc-console-close-hint">
+			<?php
+			printf(
+				/* translators: %d: seconds. */
+				esc_html__( 'Press and hold for %d seconds, with the pointer or the Space or Enter key. Letting go early starts again.', 'waitcast' ),
+				(int) ( Shortcode::HOLD_MS / 1000 )
+			);
+			?>
+		</p>
+	</dialog>
 
 	<template data-wc-console="desk-template">
 		<button type="button" class="wc-btn wc-btn-neutral wc-console-desk-choice">
