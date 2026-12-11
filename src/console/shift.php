@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace WaitCast\Console;
 
-use DateTimeImmutable;
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Queue\Tickets;
@@ -19,7 +19,9 @@ use WP_Error;
 
 /**
  * An operator chooses a desk on the console at the start of the shift, and it
- * is theirs until the end of that day in the site's timezone (#20).
+ * is theirs until the end of that day in the site's timezone (#20): the
+ * working day of the desk's location, which ends at its turnover (#348,
+ * {@see LocationDay}).
  *
  * The choice is kept on the account as `{desk, day}` in {@see META}, and the
  * desk's own `opened_by` says who holds it: a desk is the operator's while
@@ -50,11 +52,14 @@ final class Shift {
 	 */
 	public static function desk( int $user, int $now ): ?array {
 		$choice = get_user_meta( $user, self::META, true );
-		if ( ! is_array( $choice ) || ! isset( $choice['desk'], $choice['day'] ) || wp_date( 'Y-m-d', $now ) !== $choice['day'] ) {
+		if ( ! is_array( $choice ) || ! isset( $choice['desk'], $choice['day'] ) ) {
 			return null;
 		}
 		$desk = Desks::find( (int) $choice['desk'] );
-		return null !== $desk && $user === $desk['opened_by'] ? $desk : null;
+		if ( null === $desk || LocationDay::day( (int) $desk['location_id'], $now ) !== $choice['day'] ) {
+			return null;
+		}
+		return $user === $desk['opened_by'] ? $desk : null;
 	}
 
 	/**
@@ -91,7 +96,7 @@ final class Shift {
 				: sprintf( __( 'This location is closed now. It reopens %s.', 'waitcast' ), $reopens );
 			return new WP_Error( 'waitcast_desk_closed', $text, array( 'status' => 409 ) );
 		}
-		if ( ! Desks::take( $desk, $user, $now, self::dayStart( $now ) ) ) {
+		if ( ! Desks::take( $desk, $user, $now, self::dayStart( $now, (int) $row['location_id'] ) ) ) {
 			return new WP_Error( 'waitcast_desk_taken', __( 'Another operator is at this desk today. Choose another one.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		Pauses::end( $user, $now );
@@ -100,7 +105,7 @@ final class Shift {
 			self::META,
 			array(
 				'desk' => $desk,
-				'day'  => (string) wp_date( 'Y-m-d', $now ),
+				'day'  => LocationDay::day( (int) $row['location_id'], $now ),
 			)
 		);
 		return Desks::find( $desk ) ?? $row;
@@ -120,7 +125,7 @@ final class Shift {
 	 */
 	public static function closedUntil( int $location, int $now ): ?string {
 		$next = OpeningHours::nextOpening( $location, $now );
-		if ( OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next ) || Tickets::waitingAtLocation( $location, (string) wp_date( 'Y-m-d', $now ) ) > 0 ) {
+		if ( OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next ) || Tickets::waitingAtLocation( $location, LocationDay::day( $location, $now ) ) > 0 ) {
 			return null;
 		}
 		return null === $next ? '' : OpeningHours::inWords( $next, $now );
@@ -149,7 +154,7 @@ final class Shift {
 		if ( null !== $busy ) {
 			return $busy;
 		}
-		if ( null !== Pauses::open( $user, self::dayStart( $now ) ) ) {
+		if ( null !== Pauses::open( $user, self::dayStart( $now, (int) $current['location_id'] ) ) ) {
 			return new WP_Error( 'waitcast_paused', __( 'You are already on a pause.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		Desks::release( (int) $current['id'], $user );
@@ -172,7 +177,7 @@ final class Shift {
 		if ( null === $current ) {
 			return $ended ? true : self::noDesk();
 		}
-		if ( ! Desks::take( (int) $current['id'], $user, $now, self::dayStart( $now ) ) ) {
+		if ( ! Desks::take( (int) $current['id'], $user, $now, self::dayStart( $now, (int) $current['location_id'] ) ) ) {
 			return true;
 		}
 		return Desks::find( (int) $current['id'] ) ?? $current;
@@ -215,12 +220,15 @@ final class Shift {
 	}
 
 	/**
-	 * The first second of the moment's day in the site's timezone.
+	 * The first second of a location's working day at a moment
+	 * ({@see LocationDay}, #348); with no location, of the moment's date in
+	 * the site's timezone.
 	 *
-	 * @param int $now The moment.
+	 * @param int $now      The moment.
+	 * @param int $location Location id, 0 for midnight.
 	 */
-	public static function dayStart( int $now ): int {
-		return ( new DateTimeImmutable( (string) wp_date( 'Y-m-d', $now ) . ' 00:00:00', wp_timezone() ) )->getTimestamp();
+	public static function dayStart( int $now, int $location = 0 ): int {
+		return LocationDay::start( $location, LocationDay::day( $location, $now ) );
 	}
 
 	/**

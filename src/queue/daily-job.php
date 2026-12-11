@@ -16,6 +16,7 @@ use WaitCast\Database\Schema;
 use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
+use WaitCast\Model\LocationDay;
 use WaitCast\Reports\Consolidation;
 use WaitCast\Settings;
 
@@ -23,7 +24,11 @@ use WaitCast\Settings;
  * Closes past days, keeps their figures and deletes old tickets.
  *
  * Once a day, in this order:
- * 1. a ticket of a past day still issued or called becomes unattended;
+ * 1. a ticket of a past day still issued or called becomes unattended. A
+ *    day is past for a location once its working day turned over
+ *    ({@see LocationDay}, #348): a location that turns over after the run's
+ *    time keeps its earlier day, its tickets and its counter until the next
+ *    night's run, which closes and counts it;
  * 2. an operator's pause left open on a past day ends at the last second of
  *    that day (#202), a desk opened on a past day is closed (#209), and every past day still in the ticket and pause
  *    tables is counted again whole into the report figures
@@ -122,23 +127,20 @@ final class DailyJob {
 		$cutoff  = $local->sub( new DateInterval( 'P' . self::RETENTION_DAYS . 'D' ) )->format( 'Y-m-d' );
 		$tickets = Schema::table( Schema::TICKETS );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables, written in bulk; nothing here is read from or kept in a cache.
-		$unattended = (int) $wpdb->query(
-			$wpdb->prepare(
-				"UPDATE %i SET status = %s WHERE day < %s AND status IN ('issued', 'called')",
-				$tickets,
-				TicketService::STATUS_UNATTENDED,
-				$today
-			)
-		);
+		// A location still before its turnover keeps its earlier day open
+		// (#348): nothing of that day is closed or counted until a later run.
+		$held                  = LocationDay::held( $now );
+		list( $closed, $args ) = LocationDay::closedSql( $today, $held );
 
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$sql = 'UPDATE %i SET status = %s WHERE ' . $closed . " AND status IN ('issued', 'called')";
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
+		$unattended = (int) $wpdb->query( $wpdb->prepare( $sql, array_merge( array( $tickets, TicketService::STATUS_UNATTENDED ), $args ) ) );
 
 		// A pause nobody resumed ends with its day (#202), before the day is counted.
 		$midnight     = $local->setTime( 0, 0 );
-		$ended        = Pauses::endStale( $midnight->getTimestamp() );
-		$desks        = Desks::closeStale( $midnight->getTimestamp() );
-		$consolidated = Consolidation::run( $today, $midnight->getTimestamp() );
+		$ended        = Pauses::endStale( $now );
+		$desks        = Desks::closeStale( $now );
+		$consolidated = Consolidation::run( $today, $midnight->getTimestamp(), $held );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables, written in bulk; nothing here is read from or kept in a cache.
 		$deleted = 0;
@@ -147,16 +149,24 @@ final class DailyJob {
 			$deleted += $batch;
 		} while ( self::DELETE_BATCH === $batch );
 
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s', Schema::table( Schema::SEQUENCES ), $today ) );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		// A held day keeps its counter, so its numbering goes on.
+		$sql = 'DELETE FROM %i WHERE ' . $closed;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
+		$wpdb->query( $wpdb->prepare( $sql, array_merge( array( Schema::table( Schema::SEQUENCES ) ), $args ) ) );
 
 		// Through the model, which retires the cached reads device
 		// authentication goes through.
 		$idle    = Devices::revokeIdle( $now - Settings::revokeIdle() * DAY_IN_SECONDS, $now );
 		$devices = Devices::purgeRevoked( self::revokedCutoff( $now ) );
 
-		// Pauses live as long as tickets (#202).
-		$purged = Pauses::purge( $midnight->sub( new DateInterval( 'P' . self::RETENTION_DAYS . 'D' ) )->getTimestamp() );
+		// Pauses live as long as tickets (#202), a working day whole (#348).
+		$later = array();
+		foreach ( array_keys( LocationDay::late() ) as $location ) {
+			$later[ $location ] = LocationDay::start( $location, $cutoff );
+		}
+		$purged = Pauses::purge( $midnight->sub( new DateInterval( 'P' . self::RETENTION_DAYS . 'D' ) )->getTimestamp(), $later );
 
 		$comments = Survey::clearComments( $now );
 

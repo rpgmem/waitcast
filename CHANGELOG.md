@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Each issuer can set its closed screen title** (#342). A field on its Configure screen replaces "Ticket issuing is closed" with the reception's own words; left empty, the issuer keeps the default.
 - **Each service can colour its tickets on the panels** (#345). A Card colour on the Services tab, a swatch or any colour, paints the lit call and the next tickets with black or white text, whichever reads better; Panel colour, the default, keeps each panel's accent.
 - **The console can list and return absent tickets** (#346). A location chooses Off, See or See and return; a returned ticket goes back to its queue where the queue says, with a returns limit, a time window and an optional desk-only call. Reports add Returned.
+- **A location's day can end after midnight** (#348). Day turnover, on its General tab (00:00 to 12:00), keeps a ticket issued at 01:30 with a 04:00 turnover in the day before, with its numbering, on the console, panels and follow page; the daily job closes and counts that day a night later.
 
 ### Changed
 

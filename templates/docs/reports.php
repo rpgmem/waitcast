@@ -29,6 +29,7 @@ use WaitCast\Reports\Report;
 	);
 	?>
 </p>
+<p><?php esc_html_e( 'A location whose Day turnover is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night\'s run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'Within target is the share of the tickets issued that were called within their service\'s wait target (set per service under Queues and services, with a default under Settings), so a ticket never called counts against it. The absent rate is the share of the tickets called that were marked absent.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'A ticket marked absent counts as absent even when it was returned to the queue and served later; Returned counts the tickets returned to the queue at least once.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'An operator whose account was deleted keeps their figures under their account number. Pauses belong to no service, so the service filter does not narrow them.', 'waitcast' ); ?></p>

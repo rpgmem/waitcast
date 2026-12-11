@@ -45,14 +45,13 @@ final class Consoles {
 	 * @return list<ConsoleView>
 	 */
 	public static function rows( int $filter, array $locations, int $now ): array {
-		$since = Shift::dayStart( $now );
-		$rows  = array();
+		$rows = array();
 		foreach ( $locations as $location => $name ) {
 			if ( $filter > 0 && $filter !== $location ) {
 				continue;
 			}
 			$pauses = array();
-			foreach ( Pauses::openAt( $location, $since ) as $pause ) {
+			foreach ( Pauses::openAt( $location, Shift::dayStart( $now, $location ) ) as $pause ) {
 				$pauses[ $pause['desk_id'] ] = $pause;
 			}
 			foreach ( Desks::where( array( 'location_id' => $location ), 'position' ) as $desk ) {

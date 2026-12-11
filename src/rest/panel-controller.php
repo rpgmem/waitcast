@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Model\Devices;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
@@ -94,7 +95,7 @@ final class PanelController {
 			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		$device = $auth['device'];
-		$day    = (string) wp_date( 'Y-m-d' );
+		$day    = LocationDay::day( $device['location_id'], time() );
 		$etag   = self::etag( $device, $day );
 		$sent   = trim( (string) $request->get_header( 'if_none_match' ) );
 

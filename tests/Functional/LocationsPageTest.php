@@ -553,4 +553,26 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		self::assertNotNull( $row );
 		self::assertSame( 45, $row['absent_window'], 'A refused save changes nothing.' );
 	}
+
+	public function test_the_general_tab_saves_the_day_turnover_and_refuses_one_off_the_step(): void {
+		$general = array(
+			'waitcast_action' => 'save_general',
+			'location'        => (string) $this->location,
+			'name'            => 'Reception',
+			'active'          => '1',
+		);
+		$html    = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+		self::assertStringContainsString( 'name="day_turnover" min="00:00" max="12:00" step="900" required value="00:00"', $html, 'Midnight by default.' );
+
+		self::assertIsString( LocationsPage::process( $general + array( 'day_turnover' => '04:00' ) ) );
+		self::assertSame( '04:00:00', Locations::find( $this->location )['day_turnover'] ?? null );
+		self::assertIsString( LocationsPage::process( $general ), 'A form without the field keeps it.' );
+		self::assertSame( '04:00:00', Locations::find( $this->location )['day_turnover'] ?? null );
+
+		self::assertNull( LocationsPage::process( $general + array( 'day_turnover' => '04:10' ) ) );
+		$html = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+		self::assertStringContainsString( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', $html );
+		self::assertStringContainsString( 'value="04:10"', $html, 'A refused value keeps what was typed.' );
+		self::assertSame( '04:00:00', Locations::find( $this->location )['day_turnover'] ?? null );
+	}
 }

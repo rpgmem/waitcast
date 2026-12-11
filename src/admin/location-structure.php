@@ -130,7 +130,7 @@ final class LocationStructure {
 		$posted = 'save_desks' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['desks'] ?? null ) ? $old['desks'] : array();
 		$desks  = array();
 		$pauses = array();
-		foreach ( Pauses::openAt( $location, Shift::dayStart( $now ) ) as $pause ) {
+		foreach ( Pauses::openAt( $location, Shift::dayStart( $now, $location ) ) as $pause ) {
 			$pauses[ $pause['desk_id'] ] = $pause;
 		}
 		foreach ( self::ordered( Desks::where( array( 'location_id' => $location ) ) ) as $row ) {
@@ -181,13 +181,14 @@ final class LocationStructure {
 	}
 
 	/**
-	 * Whether an operator holds a desk today.
+	 * Whether an operator holds a desk today: its location's working day
+	 * (#348).
 	 *
 	 * @param array<string, mixed> $desk The desk's row.
 	 * @param int                  $now  The moment.
 	 */
 	public static function heldToday( array $desk, int $now ): bool {
-		return (bool) $desk['is_open'] && null !== $desk['opened_at'] && (int) $desk['opened_at'] >= Shift::dayStart( $now );
+		return (bool) $desk['is_open'] && null !== $desk['opened_at'] && (int) $desk['opened_at'] >= Shift::dayStart( $now, (int) $desk['location_id'] );
 	}
 
 	/**

@@ -11,6 +11,7 @@ namespace WaitCast\Queue;
 
 use WaitCast\Bookings\Sources;
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
@@ -31,8 +32,9 @@ use WP_Error;
  * same queue (#346), and is called once the queue's `return_position` calls
  * have happened since. Every
  * method takes the moment as `$now` (Unix UTC seconds, `time()` when null),
- * and the day a ticket belongs to is that moment's date in the site's
- * timezone.
+ * and the day a ticket belongs to is its location's working day at that
+ * moment ({@see LocationDay}, #348): the date in the site's timezone, or the
+ * date before while the location's day has not turned over.
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Head array{id: int, issued_at: int, first: bool}
@@ -98,7 +100,7 @@ final class TicketService {
 		if ( '' === $name && self::SOURCE_ISSUER === $source ) {
 			return new WP_Error( 'waitcast_name_required', __( 'Type your full name.', 'waitcast' ) );
 		}
-		$day  = (string) wp_date( 'Y-m-d', $now );
+		$day  = LocationDay::day( (int) $location['id'], $now );
 		$hash = self::nameHash( $name );
 		if ( '' !== $hash && Tickets::activeWithName( $service, $day, $hash ) ) {
 			return new WP_Error( 'waitcast_duplicate', __( 'There is already a ticket under this name for this service today.', 'waitcast' ) );
@@ -162,7 +164,7 @@ final class TicketService {
 		}
 
 		$queues = Desks::servedQueues( $row );
-		$day    = (string) wp_date( 'Y-m-d', $now );
+		$day    = LocationDay::day( (int) $row['location_id'], $now );
 
 		for ( $attempt = 0; $attempt < self::CALL_ATTEMPTS; $attempt++ ) {
 			$best = self::pick( $row, $queues, $day );
@@ -343,7 +345,7 @@ final class TicketService {
 	 * @phpstan-param Ticket $ticket
 	 */
 	public static function returnRefusal( array $ticket, ?array $desk, int $user, int $now ): ?WP_Error {
-		if ( self::STATUS_ABSENT !== $ticket['status'] || (string) wp_date( 'Y-m-d', $now ) !== $ticket['day'] ) {
+		if ( self::STATUS_ABSENT !== $ticket['status'] || LocationDay::day( $ticket['location_id'], $now ) !== $ticket['day'] ) {
 			return self::notAbsent();
 		}
 		$location = Locations::find( $ticket['location_id'] );
