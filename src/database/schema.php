@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 28;
+	public const REVISION = 29;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -95,6 +95,13 @@ absent_returns tinyint(3) unsigned NOT NULL DEFAULT 1,
 absent_window smallint(5) unsigned NOT NULL DEFAULT 0,
 absent_caller varchar(10) NOT NULL DEFAULT 'any',
 day_turnover time NOT NULL DEFAULT '00:00:00',
+close_by_operators tinyint(1) NOT NULL DEFAULT 0,
+close_desk_rule varchar(10) NOT NULL DEFAULT 'last',
+leftover_mode varchar(10) NOT NULL DEFAULT 'discard',
+closed_day date DEFAULT NULL,
+closing_at bigint(20) unsigned DEFAULT NULL,
+closing_mode varchar(10) NOT NULL DEFAULT '',
+closing_by bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURS]} (
@@ -202,6 +209,8 @@ absent_at bigint(20) unsigned DEFAULT NULL,
 absent_desk bigint(20) unsigned DEFAULT NULL,
 returned_at bigint(20) unsigned DEFAULT NULL,
 return_calls smallint(5) unsigned NOT NULL DEFAULT 0,
+carried_from date DEFAULT NULL,
+carried_at bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 UNIQUE KEY location_day_number (location_id,day,number),
@@ -224,6 +233,7 @@ service_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 service_count int(10) unsigned NOT NULL DEFAULT 0,
 within_target int(10) unsigned NOT NULL DEFAULT 0,
 returned int(10) unsigned NOT NULL DEFAULT 0,
+carried int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURLY_STATS]} (
@@ -238,6 +248,7 @@ wait_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 wait_count int(10) unsigned NOT NULL DEFAULT 0,
 within_target int(10) unsigned NOT NULL DEFAULT 0,
 returned int(10) unsigned NOT NULL DEFAULT 0,
+carried int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id,hour)
 ) $collate;",
 			"CREATE TABLE {$t[self::OPERATOR_STATS]} (

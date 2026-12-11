@@ -52,6 +52,8 @@ final class UninstallTest extends TestCase {
 		foreach ( array( \WaitCast\Queue\DailyJob::HOOK, \WaitCast\Push\DeviceAlert::HOOK ) as $hook ) {
 			self::assertStringContainsString( "wp_clear_scheduled_hook( '{$hook}' )", $uninstall );
 		}
+		// An event with arguments goes only through wp_unschedule_hook().
+		self::assertStringContainsString( "wp_unschedule_hook( '" . \WaitCast\Queue\DayClose::HOOK . "' )", $uninstall );
 	}
 
 	public function test_the_transients_named_by_a_key_are_deleted(): void {

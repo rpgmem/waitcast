@@ -116,7 +116,9 @@ final class Shift {
 	 * outside its opening hours and the hour around them, with no ticket of it
 	 * waiting today. The hour before opening and the after phase (#338) stay
 	 * open, and so does a queue still waiting, so nobody waits with no one to
-	 * call; a location with no hours is always open.
+	 * call; a location with no hours is always open. A working day closed
+	 * from the console (#349) is closed to everyone but the desks already
+	 * held, from the close on.
 	 *
 	 * @param int $location Location id.
 	 * @param int $now      The moment.
@@ -125,7 +127,8 @@ final class Shift {
 	 */
 	public static function closedUntil( int $location, int $now ): ?string {
 		$next = OpeningHours::nextOpening( $location, $now );
-		if ( OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next ) || Tickets::waitingAtLocation( $location, LocationDay::day( $location, $now ) ) > 0 ) {
+		// A working day closed early (#349) is closed whatever still waits.
+		if ( ! LocationDay::closed( $location, $now ) && ( OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next ) || Tickets::waitingAtLocation( $location, LocationDay::day( $location, $now ) ) > 0 ) ) {
 			return null;
 		}
 		return null === $next ? '' : OpeningHours::inWords( $next, $now );

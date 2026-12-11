@@ -64,6 +64,8 @@ final class Plugin {
 		Queue\DailyJob::register();
 		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
 		register_deactivation_hook( $file, array( Push\DeviceAlert::class, 'unschedule' ) );
+		Queue\DayClose::register();
+		register_deactivation_hook( $file, array( Queue\DayClose::class, 'unschedule' ) );
 		register_deactivation_hook( $file, array( Panel\Weather::class, 'unschedule' ) );
 
 		// The roles, synced beside the schema, and every capability for a

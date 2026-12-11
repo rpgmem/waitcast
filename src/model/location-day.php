@@ -128,6 +128,32 @@ final class LocationDay {
 	}
 
 	/**
+	 * The working day a location's day was closed on (#349), pending or
+	 * applied, or null when none is recorded. A close only ever holds its own
+	 * day: once the working day moves on, the location is open again.
+	 *
+	 * @param int $location Location id.
+	 */
+	public static function closedDay( int $location ): ?string {
+		$row = $location > 0 ? Locations::find( $location ) : null;
+		$day = null === $row ? '' : (string) ( $row['closed_day'] ?? '' );
+		return '' === $day ? null : $day;
+	}
+
+	/**
+	 * Whether a location's working day at a moment was closed (#349): from
+	 * the close, while its Undo is still possible too, until the day turns
+	 * over.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 */
+	public static function closed( int $location, int $now ): bool {
+		$day = self::closedDay( $location );
+		return null !== $day && self::day( $location, $now ) === $day;
+	}
+
+	/**
 	 * The locations whose working day at a moment is not yet the calendar
 	 * date: those still before their turnover. Their earlier day is still
 	 * open, so the daily job neither closes nor counts it.

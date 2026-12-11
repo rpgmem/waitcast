@@ -389,7 +389,7 @@ final class LocationsPage {
 
 	/**
 	 * Save a location's name, whether it is active, when its day turns over
-	 * (#348), and the place whose weather its panels show (#225).
+	 * (#348), who may close its day and what that does (#349), and the place whose weather its panels show (#225).
 	 *
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
@@ -403,7 +403,7 @@ final class LocationsPage {
 				'place'     => self::text( $post['place'] ?? '' ),
 				'latitude'  => self::coordinate( $post['latitude'] ?? '' ),
 				'longitude' => self::coordinate( $post['longitude'] ?? '' ),
-			) + self::absentFields( $post ) + self::turnoverField( $post )
+			) + self::absentFields( $post ) + self::turnoverField( $post ) + self::closeFields( $post )
 		);
 		if ( $saved instanceof WP_Error ) {
 			$data   = $saved->get_error_data();
@@ -424,6 +424,10 @@ final class LocationsPage {
 				self::$errors['absent_window'] = sprintf( __( 'Type the minutes from 0 to %d; 0 is until the end of the day.', 'waitcast' ), Locations::WINDOW_MAX );
 			} elseif ( 'absent_caller' === $column ) {
 				self::$errors['absent_caller'] = __( 'Choose who calls a returned ticket.', 'waitcast' );
+			} elseif ( 'close_desk_rule' === $column ) {
+				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
+			} elseif ( 'leftover_mode' === $column ) {
+				self::$errors['leftover_mode'] = __( 'Choose what happens to the tickets still waiting.', 'waitcast' );
 			} elseif ( 'day_turnover' === $column ) {
 				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
 			} else {
@@ -445,6 +449,27 @@ final class LocationsPage {
 	private static function absentFields( array $post ): array {
 		$fields = array();
 		foreach ( array( 'absent_mode', 'absent_returns', 'absent_window', 'absent_caller' ) as $key ) {
+			if ( array_key_exists( $key, $post ) ) {
+				$fields[ $key ] = self::text( $post[ $key ] );
+			}
+		}
+		return $fields;
+	}
+
+	/**
+	 * Closing the day's settings a General save posted (#349), each only when
+	 * it was posted; the checkbox posts a hidden 0 before itself, so
+	 * unticking it is a real off.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 * @return array<string, bool|string>
+	 */
+	private static function closeFields( array $post ): array {
+		$fields = array();
+		if ( array_key_exists( 'close_by_operators', $post ) ) {
+			$fields['close_by_operators'] = '1' === self::text( $post['close_by_operators'] );
+		}
+		foreach ( array( 'close_desk_rule', 'leftover_mode' ) as $key ) {
 			if ( array_key_exists( $key, $post ) ) {
 				$fields[ $key ] = self::text( $post[ $key ] );
 			}

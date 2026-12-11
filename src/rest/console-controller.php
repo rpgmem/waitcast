@@ -16,7 +16,9 @@ use WaitCast\Console\State;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
+use WaitCast\Queue\DayClose;
 use WaitCast\Queue\TicketService;
 use WP_Error;
 use WP_REST_Request;
@@ -55,8 +57,8 @@ final class ConsoleController {
 			),
 		);
 		$routes = array(
-			''         => array( WP_REST_Server::READABLE, 'state', array() ),
-			'/desk'    => array(
+			''            => array( WP_REST_Server::READABLE, 'state', array() ),
+			'/desk'       => array(
 				WP_REST_Server::CREATABLE,
 				'choose',
 				array(
@@ -71,7 +73,7 @@ final class ConsoleController {
 					),
 				),
 			),
-			'/pause'   => array(
+			'/pause'      => array(
 				WP_REST_Server::CREATABLE,
 				'pause',
 				array(
@@ -82,14 +84,14 @@ final class ConsoleController {
 					),
 				),
 			),
-			'/resume'  => array( WP_REST_Server::CREATABLE, 'resume', array() ),
-			'/release' => array( WP_REST_Server::CREATABLE, 'release', array() ),
-			'/call'    => array( WP_REST_Server::CREATABLE, 'call', array() ),
-			'/recall'  => array( WP_REST_Server::CREATABLE, 'recall', $ticket ),
-			'/finish'  => array( WP_REST_Server::CREATABLE, 'finish', $ticket ),
-			'/absent'  => array( WP_REST_Server::CREATABLE, 'absent', $ticket ),
-			'/return'  => array( WP_REST_Server::CREATABLE, 'giveBack', $ticket ),
-			'/forward' => array(
+			'/resume'     => array( WP_REST_Server::CREATABLE, 'resume', array() ),
+			'/release'    => array( WP_REST_Server::CREATABLE, 'release', array() ),
+			'/call'       => array( WP_REST_Server::CREATABLE, 'call', array() ),
+			'/recall'     => array( WP_REST_Server::CREATABLE, 'recall', $ticket ),
+			'/finish'     => array( WP_REST_Server::CREATABLE, 'finish', $ticket ),
+			'/absent'     => array( WP_REST_Server::CREATABLE, 'absent', $ticket ),
+			'/return'     => array( WP_REST_Server::CREATABLE, 'giveBack', $ticket ),
+			'/forward'    => array(
 				WP_REST_Server::CREATABLE,
 				'forward',
 				$ticket + array(
@@ -100,7 +102,19 @@ final class ConsoleController {
 					),
 				),
 			),
-			'/tickets' => array(
+			'/close'      => array(
+				WP_REST_Server::CREATABLE,
+				'close',
+				array(
+					'mode' => array(
+						'type'    => 'string',
+						'enum'    => array( '', Locations::LEFTOVER_DISCARD, Locations::LEFTOVER_CARRY ),
+						'default' => '',
+					),
+				),
+			),
+			'/close/undo' => array( WP_REST_Server::CREATABLE, 'undoClose', array() ),
+			'/tickets'    => array(
 				WP_REST_Server::CREATABLE,
 				'issue',
 				array(
@@ -257,6 +271,25 @@ final class ConsoleController {
 	 */
 	public static function forward( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		return self::atDesk( static fn ( int $desk ) => TicketService::forward( (int) $request['ticket'], $desk, (int) $request['service'] ) );
+	}
+
+	/**
+	 * Close the location's day from the operator's desk (#349): `mode` says
+	 * what becomes of the tickets still waiting, the location's default when
+	 * empty. Nothing moves until the Undo window ends ({@see DayClose}).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function close( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::answer( DayClose::close( get_current_user_id(), (string) $request['mode'], time() ) );
+	}
+
+	/**
+	 * Undo a close while its window lasts: its closer, or a manager (#349).
+	 */
+	public static function undoClose(): WP_REST_Response|WP_Error {
+		return self::answer( DayClose::undo( get_current_user_id(), time() ) );
 	}
 
 	/**

@@ -92,6 +92,9 @@ final class TicketService {
 		if ( null === $row || null === $location || ! $row['active'] || ! $location['active'] ) {
 			return self::unavailable();
 		}
+		if ( LocationDay::closed( (int) $location['id'], $now ) ) {
+			return self::dayClosed();
+		}
 		if ( ! OpeningHours::issuing( (int) $location['id'], $now ) ) {
 			return new WP_Error( 'waitcast_closed', __( 'Tickets are not being issued now.', 'waitcast' ) );
 		}
@@ -161,6 +164,9 @@ final class TicketService {
 		}
 		if ( null !== Tickets::servingAt( $desk ) ) {
 			return new WP_Error( 'waitcast_desk_busy', __( 'Finish the current ticket before calling the next one.', 'waitcast' ) );
+		}
+		if ( LocationDay::closed( (int) $row['location_id'], $now ) ) {
+			return self::dayClosed();
 		}
 
 		$queues = Desks::servedQueues( $row );
@@ -359,7 +365,7 @@ final class TicketService {
 		if ( $window > 0 && $now > (int) $ticket['absent_at'] + $window * MINUTE_IN_SECONDS ) {
 			return new WP_Error( 'waitcast_return_late', __( 'The time to return this ticket is over.', 'waitcast' ), array( 'status' => 409 ) );
 		}
-		if ( OpeningHours::PHASE_CLOSED === OpeningHours::phase( $ticket['location_id'], $now ) ) {
+		if ( LocationDay::closed( $ticket['location_id'], $now ) || OpeningHours::PHASE_CLOSED === OpeningHours::phase( $ticket['location_id'], $now ) ) {
 			return new WP_Error( 'waitcast_return_closed', __( 'The location is closed for the day: no ticket returns to the queue.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		if ( null === $desk || ! $desk['is_open'] || (int) $desk['opened_by'] !== $user || (int) $desk['location_id'] !== $ticket['location_id'] ) {
@@ -445,7 +451,8 @@ final class TicketService {
 	/**
 	 * The ticket a queue offers a desk, by the desk's narrowing and the
 	 * queue's order: a forwarded ticket, then a returned one whose calls have
-	 * happened (#346), then priority or general by the queue's rule. A
+	 * happened (#346), then one carried from an earlier day (#349) in the
+	 * order it was issued, then priority or general by the queue's rule. A
 	 * returned ticket not due yet is offered only when nothing else of the
 	 * queue waits for this desk, so it never waits for calls that will not
 	 * come. `first` marks a head that goes before the others' heads.
@@ -471,6 +478,13 @@ final class TicketService {
 			if ( $since[ $ticket['returned_at'] ] >= $ticket['return_calls'] ) {
 				return self::asHead( $ticket['id'], $ticket['issued_at'], true );
 			}
+		}
+
+		// A ticket carried from an earlier day goes before the day's own
+		// (#349); its issue, a day earlier, ranks it against other queues.
+		$carried = Tickets::firstWaiting( $queue, $day, $filter + array( 'carried' => 1 ) );
+		if ( null !== $carried ) {
+			return self::asHead( $carried['id'], $carried['issued_at'], false );
 		}
 
 		$priority = Tickets::firstWaiting( $queue, $day, array( 'type' => self::TYPE_PRIORITY ) + $filter );
@@ -632,6 +646,13 @@ final class TicketService {
 	 */
 	private static function notAbsent(): WP_Error {
 		return new WP_Error( 'waitcast_not_absent', __( 'This ticket is not marked absent today.', 'waitcast' ), array( 'status' => 409 ) );
+	}
+
+	/**
+	 * The error for a location whose day was closed (#349).
+	 */
+	private static function dayClosed(): WP_Error {
+		return new WP_Error( 'waitcast_day_closed', __( 'The location\'s day is closed. Tickets are issued and called again on its next day.', 'waitcast' ), array( 'status' => 409 ) );
 	}
 
 	/**

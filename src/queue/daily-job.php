@@ -24,6 +24,11 @@ use WaitCast\Settings;
  * Closes past days, keeps their figures and deletes old tickets.
  *
  * Once a day, in this order:
+ * 0. a day closed from the console whose Undo window passed is settled, and
+ *    a past day's waiting tickets are carried to the location's next open
+ *    day where its `leftover_mode`, or the mode chosen when the day was
+ *    closed, says carry ({@see DayClose}, #349); a booking's ticket or one
+ *    carried before is not;
  * 1. a ticket of a past day still issued or called becomes unattended. A
  *    day is past for a location once its working day turned over
  *    ({@see LocationDay}, #348): a location that turns over after the run's
@@ -118,7 +123,7 @@ final class DailyJob {
 	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int} What changed.
+	 * @return array{carried: int, unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -131,6 +136,11 @@ final class DailyJob {
 		// (#348): nothing of that day is closed or counted until a later run.
 		$held                  = LocationDay::held( $now );
 		list( $closed, $args ) = LocationDay::closedSql( $today, $held );
+
+		// A close past its Undo window is applied, then a past day's
+		// leftovers go to the next open day where they are carried (#349).
+		DayClose::settleDue( $now );
+		$carried = DayClose::carryLeftovers( $now );
 
 		$sql = 'UPDATE %i SET status = %s WHERE ' . $closed . " AND status IN ('issued', 'called')";
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
@@ -171,6 +181,7 @@ final class DailyJob {
 		$comments = Survey::clearComments( $now );
 
 		return array(
+			'carried'          => $carried,
 			'unattended'       => $unattended,
 			'consolidated'     => $consolidated,
 			'deleted'          => $deleted,
