@@ -355,8 +355,8 @@ final class LocationStructure {
 				array(
 					'label'      => LocationsPage::text( $input['label'] ?? '' ),
 					'serves'     => $serves,
-					// Only a desk narrowed to one service names one.
-					'service_id' => Desks::SERVES_SERVICE === $serves ? LocationsPage::text( $input['service_id'] ?? '' ) : null,
+					// Only a desk narrowed to one service, or taking one first (#367), names one.
+					'service_id' => Desks::namesService( $serves ) ? LocationsPage::text( $input['service_id'] ?? '' ) : null,
 				)
 			);
 			if ( true === $saved ) {

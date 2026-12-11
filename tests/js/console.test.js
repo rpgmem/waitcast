@@ -53,6 +53,12 @@ const STRINGS = {
 	desksOne: '1 desk still open',
 	desksMany: '%d desks still open',
 	undoLeft: '%d s left to undo',
+	returnLate: 'The time to return this ticket is over.',
+	returnedBack: 'returned · back %s',
+	ordinalOne: '%dst',
+	ordinalTwo: '%dnd',
+	ordinalFew: '%drd',
+	ordinalOther: '%dth',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', logout: 'https://example.test/logout', locale: 'pt-BR', timezone: 'UTC', poll: 10, strings: STRINGS };
@@ -113,7 +119,7 @@ const MARKUP = `
 		<button type="button" data-wc-action="close-cancel">Cancel</button>
 	</dialog>
 	<template data-wc-console="desk-template"><button type="button"><span data-wc-field="label"></span><span data-wc-field="where"></span></button></template>
-	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span></li></template>
+	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span><span data-wc-field="returned" hidden></span></li></template>
 	<template data-wc-console="absent-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="when"></span><span data-wc-field="why" hidden></span><button type="button" data-wc-return hidden>Return to queue</button></li></template>
 	<template data-wc-console="priority-icon"><svg class="wc-console-priority"></svg></template>
 </div>`;
@@ -602,7 +608,8 @@ describe( 'absent tickets (#346)', () => {
 		expect( rows[ 1 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( true, 'No return left already says it.' );
 		expect( rows[ 2 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · 1 return left$/ );
 		expect( rows[ 2 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( false );
-		expect( rows[ 2 ].querySelector( '[data-wc-return]' ).hidden ).toBe( true );
+		expect( rows[ 2 ].querySelector( '[data-wc-return]' ).hidden ).toBe( false, 'A refused return stays in view, disabled, beside its reason (#367).' );
+		expect( rows[ 2 ].querySelector( '[data-wc-return]' ).disabled ).toBe( true );
 
 		const button = rows[ 0 ].querySelector( '[data-wc-return]' );
 		expect( button.hidden ).toBe( false );
@@ -651,6 +658,58 @@ describe( 'absent tickets (#346)', () => {
 		await app.actions.absent();
 		expect( lastCall().url ).toBe( CONFIG.root + '/absent' );
 		expect( el( '[data-wc-console="absent-confirm"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'disables Return once its window has passed, on the server clock (#367)', async () => {
+		start( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { return_until: NOW + 60 } ), item( { id: 22, return_until: null } ) ] } } ) ) ] );
+		await app.refresh();
+		const rows = root.querySelectorAll( '[data-wc-console="absent-list"] li' );
+		const button = rows[ 0 ].querySelector( '[data-wc-return]' );
+		expect( button.hidden ).toBe( false );
+		expect( button.disabled ).toBe( false );
+		expect( button.getAttribute( 'data-wc-until' ) ).toBe( String( NOW + 60 ) );
+		expect( rows[ 1 ].querySelector( '[data-wc-return]' ).hasAttribute( 'data-wc-until' ) ).toBe( false );
+
+		clock = ( NOW + 30 ) * 1000;
+		app.tick();
+		expect( button.disabled ).toBe( false );
+
+		clock = ( NOW + 61 ) * 1000;
+		app.tick();
+		expect( button.disabled ).toBe( true );
+		expect( rows[ 0 ].querySelector( '[data-wc-field="why"]' ).textContent ).toBe( 'The time to return this ticket is over.' );
+		expect( rows[ 0 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( false );
+		expect( rows[ 1 ].querySelector( '[data-wc-return]' ).disabled ).toBe( false, 'No window, nothing to expire.' );
+	} );
+
+	it( 'disables Return the server refuses, and hides it with no return left or in See mode (#367)', async () => {
+		start( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { can_return: false, reason: 'Not now.' } ), item( { id: 22, returns_left: 0, can_return: false } ), item( { id: 23, state: 'returned', can_return: false } ) ] } } ) ), reply( 200, state( { absent: { mode: 'see', list: [ item() ] } } ) ) ] );
+		await app.refresh();
+		const buttons = [ ...root.querySelectorAll( '[data-wc-console="absent-list"] [data-wc-return]' ) ];
+		expect( buttons.map( ( button ) => button.hidden ) ).toEqual( [ false, true, true ] );
+		expect( buttons[ 0 ].disabled ).toBe( true );
+		await app.refresh();
+		expect( el( '[data-wc-console="absent-list"] [data-wc-return]' ).hidden ).toBe( true );
+	} );
+} );
+
+describe( 'returned tickets in the queue (#367)', () => {
+	it( 'says where a returned ticket went back, as an ordinal of the page\'s language', async () => {
+		document.documentElement.lang = 'en-US';
+		const queue = [ ticket(), ticket( { id: 8, code: 'G002', back: 2 } ), ticket( { id: 9, code: 'G003', back: 1 } ), ticket( { id: 10, code: 'G006', back: 3 } ), ticket( { id: 11, code: 'G007', back: 4 } ) ];
+		start( [ reply( 200, state( { queue } ) ) ] );
+		await app.refresh();
+		const labels = [ ...root.querySelectorAll( '[data-wc-console="queue"] [data-wc-field="returned"]' ) ];
+		expect( labels.map( ( label ) => label.hidden ) ).toEqual( [ true, false, false, false, false ] );
+		expect( labels.slice( 1 ).map( ( label ) => label.textContent ) ).toEqual( [ 'returned · back 2nd', 'returned · back 1st', 'returned · back 3rd', 'returned · back 4th' ] );
+	} );
+
+	it( 'falls back to the other form where the locale has no ordinal rules', async () => {
+		document.documentElement.lang = 'not a locale!';
+		start( [ reply( 200, state( { queue: [ ticket( { back: 2 } ) ] } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-console="queue"] [data-wc-field="returned"]' ).textContent ).toBe( 'returned · back 2th' );
+		document.documentElement.lang = '';
 	} );
 } );
 

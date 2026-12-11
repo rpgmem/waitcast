@@ -299,6 +299,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<span class="wc-console-item-who">
 				<span class="wc-console-item-service" data-wc-field="service"></span>
 				<span class="wc-console-muted" data-wc-field="name"></span>
+				<span class="wc-console-muted" data-wc-field="returned" hidden></span>
 			</span>
 			<span class="wc-console-muted wc-console-end-text" data-wc-field="wait"></span>
 		</li>

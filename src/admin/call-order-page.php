@@ -67,6 +67,12 @@ final class CallOrderPage {
 	public const OPERATIONS = array( 'save', 'up', 'down', 'remove', 'add' );
 
 	/**
+	 * The `waitcast_action` of a location's call order form on its General
+	 * tab (#367), handled by {@see self::saveLocation()}.
+	 */
+	public const LOCATION_ACTION = 'save_call_order';
+
+	/**
 	 * Handle a posted form: redirect on success.
 	 */
 	public static function handle(): void {
@@ -246,7 +252,7 @@ final class CallOrderPage {
 		$errors    = $kept ? array( 'form' => __( 'A value out of its range kept its saved setting. Check the order below.', 'waitcast' ) ) : array();
 		$order     = CallOrder::general();
 		$labels    = self::labels();
-		$warnings  = self::warnings( $order );
+		$warnings  = self::warnings( $order, null );
 		$summary   = self::summary( $order );
 		$strip     = self::strip( $order );
 		$desks     = self::desks();
@@ -404,38 +410,49 @@ final class CallOrderPage {
 	}
 
 	/**
-	 * The blocks in the order that can never offer a ticket, block id => why:
-	 * Returned while no location that follows this order lets operators mark
-	 * absent; Desk's service while no desk prefers a service, which no desk
-	 * can do before phase 3 of #364, so it always warns while it is in the
-	 * order.
+	 * The blocks in an order that can never offer a ticket, block id => why:
+	 * Returned while operators may not mark absent, and Desk's service while
+	 * no desk takes a service first (#367). For the general order, at the
+	 * locations that follow it; for a location's own order, at that location.
 	 *
-	 * @param array $order The order.
+	 * @param array    $order    The order.
+	 * @param int|null $location The location whose own order it is, or null for the general order.
 	 * @phpstan-param Order $order
 	 * @return array<string, string>
 	 */
-	public static function warnings( array $order ): array {
+	public static function warnings( array $order, ?int $location = null ): array {
 		$enabled = array();
 		foreach ( $order['blocks'] as $block ) {
 			$enabled[ $block['id'] ] = $block['enabled'];
 		}
 		$warnings = array();
-		if ( ! empty( $enabled[ CallOrder::RETURNED ] ) && ! self::absences() ) {
-			$warnings[ CallOrder::RETURNED ] = __( 'No location that follows this order lets operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent on a location\'s General tab, or remove the block.', 'waitcast' );
+		if ( ! empty( $enabled[ CallOrder::RETURNED ] ) && ! self::absences( $location ) ) {
+			$warnings[ CallOrder::RETURNED ] = null === $location
+				? __( 'No location that follows this order lets operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent on a location\'s General tab, or remove the block.', 'waitcast' )
+				: __( 'This location does not let operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent in Absent tickets above, or remove the block.', 'waitcast' );
 		}
-		if ( ! empty( $enabled[ CallOrder::DESK_SERVICE ] ) && ! self::preferences() ) {
-			$warnings[ CallOrder::DESK_SERVICE ] = __( 'No desk prefers a service yet, so this block never offers a ticket. A desk\'s preferred service arrives in a later version; until then you may remove the block.', 'waitcast' );
+		if ( ! empty( $enabled[ CallOrder::DESK_SERVICE ] ) && ! self::preferences( $location ) ) {
+			$warnings[ CallOrder::DESK_SERVICE ] = null === $location
+				? __( 'No desk of a location that follows this order takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on a location\'s Desks tab, or remove the block.', 'waitcast' )
+				: __( 'No desk of this location takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on the Desks tab, or remove the block.', 'waitcast' );
 		}
 		return $warnings;
 	}
 
 	/**
-	 * Whether a location that follows the general order lets operators mark
-	 * absent, which is where its Returned block offers anything.
+	 * Whether operators may mark absent where an order applies, which is
+	 * where its Returned block offers anything: at a location that follows
+	 * the general order, or at the location named.
+	 *
+	 * @param int|null $location The location whose own order it is, or null for the general order.
 	 */
-	private static function absences(): bool {
-		foreach ( Locations::where( array() ) as $location ) {
-			if ( ! self::hasOwn( $location ) && ! empty( $location['absent_marking'] ) ) {
+	private static function absences( ?int $location ): bool {
+		if ( null !== $location ) {
+			$row = Locations::find( $location );
+			return null !== $row && ! empty( $row['absent_marking'] );
+		}
+		foreach ( Locations::where( array() ) as $row ) {
+			if ( ! self::hasOwn( $row ) && ! empty( $row['absent_marking'] ) ) {
 				return true;
 			}
 		}
@@ -443,11 +460,29 @@ final class CallOrderPage {
 	}
 
 	/**
-	 * Whether any desk prefers a service. Desks have no preferred service
-	 * before phase 3 of #364, which is also why {@see CallSequence::forDesk()}
-	 * passes none.
+	 * Whether a desk takes a service first (#367) where an order applies: a
+	 * desk of a location that follows the general order, or of the location
+	 * named.
+	 *
+	 * @param int|null $location The location whose own order it is, or null for the general order.
 	 */
-	private static function preferences(): bool {
+	private static function preferences( ?int $location ): bool {
+		$where = null === $location ? array( 'serves' => Desks::SERVES_PREFER ) : array(
+			'location_id' => $location,
+			'serves'      => Desks::SERVES_PREFER,
+		);
+		foreach ( Desks::where( $where ) as $desk ) {
+			if ( null === Desks::preferred( $desk ) ) {
+				continue;
+			}
+			if ( null !== $location ) {
+				return true;
+			}
+			$row = Locations::find( (int) $desk['location_id'] );
+			if ( null !== $row && ! self::hasOwn( $row ) ) {
+				return true;
+			}
+		}
 		return false;
 	}
 
@@ -517,6 +552,185 @@ final class CallOrderPage {
 			$sequence->take( $pick );
 		}
 		return $out;
+	}
+
+	/**
+	 * A location's call order as its General tab shows it (#367): whether it
+	 * follows the general order, the order it calls by (the general one while
+	 * it inherits), the general order, and for an order of its own the
+	 * warnings and how each block differs from the general order. After a
+	 * refused post, the toggle shows what was posted.
+	 *
+	 * @param int                  $location Location id.
+	 * @param array<string, mixed> $old      What a refused form posted.
+	 * @return array{inherit: bool, own: bool, order: Order, general: Order, warnings: array<string, string>, notes: array<string, list<string>>, rule_note: string, summary: string, strip: list<string>}
+	 */
+	public static function locationView( int $location, array $old = array() ): array {
+		$general = CallOrder::general();
+		$own     = CallOrder::own( $location );
+		$inherit = null === $own;
+		if ( self::LOCATION_ACTION === ( $old['waitcast_action'] ?? '' ) && array_key_exists( 'inherit', $old ) ) {
+			$inherit = '1' === self::text( $old['inherit'] ) || 'inherit' === self::text( $old['op'] ?? null );
+		}
+		$order = $own ?? $general;
+		return array(
+			'inherit'   => $inherit,
+			'own'       => null !== $own,
+			'order'     => $order,
+			'general'   => $general,
+			'warnings'  => null === $own ? array() : self::warnings( $own, $location ),
+			'notes'     => null === $own ? array() : self::differences( $own, $general ),
+			'rule_note' => null === $own ? '' : self::ruleNote( $own, $general ),
+			'summary'   => self::summary( $order ),
+			'strip'     => self::strip( $order ),
+		);
+	}
+
+	/**
+	 * How each block of an order of its own differs from the general order,
+	 * block id => notes: its place there when it differs ("General: 3rd"), or
+	 * that the general order leaves it out, and settings that differ. Normal
+	 * queue is last in both, so its place is never a difference.
+	 *
+	 * @param array $own     A location's own order.
+	 * @param array $general The general order.
+	 * @phpstan-param Order $own
+	 * @phpstan-param Order $general
+	 * @return array<string, list<string>>
+	 */
+	public static function differences( array $own, array $general ): array {
+		$there = array();
+		foreach ( $general['blocks'] as $block ) {
+			if ( $block['enabled'] ) {
+				$there[ $block['id'] ] = array(
+					'place' => count( $there ) + 1,
+					'block' => $block,
+				);
+			}
+		}
+		$notes = array();
+		$place = 0;
+		foreach ( $own['blocks'] as $block ) {
+			if ( ! $block['enabled'] ) {
+				continue;
+			}
+			++$place;
+			$id   = $block['id'];
+			$note = array();
+			if ( ! isset( $there[ $id ] ) ) {
+				$note[] = __( 'General: not in the order', 'waitcast' );
+			} else {
+				// Normal queue is always last, wherever that is.
+				if ( $there[ $id ]['place'] !== $place && CallOrder::NORMAL !== $id ) {
+					$note[] = self::generalPlace( $there[ $id ]['place'] );
+				}
+				if ( $there[ $id ]['block'] != $block ) { // phpcs:ignore Universal.Operators.StrictComparisons.LooseNotEqual -- two arrays of the same keys, compared by value whatever their order.
+					$note[] = __( 'Settings differ from the general order', 'waitcast' );
+				}
+			}
+			if ( array() !== $note ) {
+				$notes[ $id ] = $note;
+			}
+		}
+		return $notes;
+	}
+
+	/**
+	 * A block's place in the general order, in words.
+	 *
+	 * @param int $place 1 to the number of blocks.
+	 */
+	private static function generalPlace( int $place ): string {
+		return match ( $place ) {
+			1       => __( 'General: 1st', 'waitcast' ),
+			2       => __( 'General: 2nd', 'waitcast' ),
+			3       => __( 'General: 3rd', 'waitcast' ),
+			/* translators: %d: a block's place in the general call order. */
+			default => sprintf( __( 'General: %dth', 'waitcast' ), $place ),
+		};
+	}
+
+	/**
+	 * Whether an order of its own sets priority tickets apart differently
+	 * from the general order, in words, or an empty string.
+	 *
+	 * @param array $own     A location's own order.
+	 * @param array $general The general order.
+	 * @phpstan-param Order $own
+	 * @phpstan-param Order $general
+	 */
+	public static function ruleNote( array $own, array $general ): string {
+		$same = $own['priority'] === $general['priority']
+			&& ( CallOrder::PRIORITY_RATIO !== $own['priority'] || $own['ratio'] === $general['ratio'] );
+		if ( $same ) {
+			return '';
+		}
+		return CallOrder::PRIORITY_RATIO === $general['priority']
+			/* translators: %d: how many general calls come between two priority ones in the general order. */
+			? sprintf( __( 'General: 1 every %d general', 'waitcast' ), $general['ratio'] )
+			: __( 'General: always first', 'waitcast' );
+	}
+
+	/**
+	 * Save a location's call order from its General tab (#367), after
+	 * {@see LocationsPage::process()} checked the capability and the nonce.
+	 * Turning Use the general order off copies the general order as the
+	 * location's own; while it has one, the post edits it as
+	 * {@see self::compose()} does the general one, never touching the
+	 * general option; and Back to the general order deletes it, only with
+	 * the confirmation ticked.
+	 *
+	 * @param int                   $location Location id.
+	 * @param array<string, mixed>  $post     The post.
+	 * @param array<string, string> $errors   The errors.
+	 * @return string|null Where to go, or null to show the errors.
+	 */
+	public static function saveLocation( int $location, array $post, array &$errors ): ?string {
+		$own     = CallOrder::own( $location );
+		$inherit = '1' === self::text( $post['inherit'] ?? null ) || 'inherit' === self::text( $post['op'] ?? null );
+		$anchor  = '#waitcast-location-call-order';
+		$url     = static fn( array $args ): string => LocationsPage::url( $location, LocationsPage::TAB_GENERAL, $args );
+
+		if ( null === $own ) {
+			if ( $inherit ) {
+				return $url( array( 'done' => 'order-general' ) ) . $anchor;
+			}
+			CallOrder::saveOwn( $location, CallOrder::general() );
+			return $url( array( 'done' => 'order-own' ) ) . $anchor;
+		}
+		if ( $inherit ) {
+			if ( '1' !== self::text( $post['confirm_inherit'] ?? null ) ) {
+				$errors['call_order'] = __( 'Tick the confirmation to go back to the general order: this location\'s own order is deleted.', 'waitcast' );
+				return null;
+			}
+			CallOrder::saveOwn( $location, null );
+			return $url( array( 'done' => 'order-general' ) ) . $anchor;
+		}
+
+		$composed = self::compose( $own, $post );
+		CallOrder::saveOwn( $location, $composed['order'] );
+		$args = array( 'done' => 'order-' . $composed['done'] );
+		if ( $composed['kept'] ) {
+			$args['kept'] = '1';
+		}
+		return $url( $args ) . ( '' === $composed['block'] ? $anchor : '#waitcast-block-' . $composed['block'] );
+	}
+
+	/**
+	 * The message of a location's call order redirect, or an empty string.
+	 *
+	 * @param string $done The `done` argument.
+	 */
+	public static function locationNotice( string $done ): string {
+		return match ( $done ) {
+			'order-own'     => __( 'This location now has a call order of its own, a copy of the general one. Changes to the general order no longer reach it.', 'waitcast' ),
+			'order-general' => __( 'This location follows the general call order.', 'waitcast' ),
+			'order-saved'   => __( 'This location\'s call order saved. The general order is unchanged.', 'waitcast' ),
+			'order-moved'   => __( 'Block moved and this location\'s call order saved.', 'waitcast' ),
+			'order-removed' => __( 'Block removed and this location\'s call order saved. Its settings are kept for when you add it back.', 'waitcast' ),
+			'order-added'   => __( 'Block added before Normal queue, with its earlier settings, and this location\'s call order saved.', 'waitcast' ),
+			default         => '',
+		};
 	}
 
 	/**

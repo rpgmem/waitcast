@@ -400,4 +400,85 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_return_desk', $this->errorCode( $refused ) );
 		self::assertSame( array(), $this->call( 'GET', '' )->get_data()['absent']['list'], 'A desk lists only what it could serve.' );
 	}
+
+	public function test_return_follows_the_window_and_the_returned_block(): void {
+		global $wpdb;
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		$order = CallOrder::general();
+		foreach ( $order['blocks'] as $i => $block ) {
+			if ( CallOrder::RETURNED === $block['id'] ) {
+				$order['blocks'][ $i ]['window'] = 5;
+			}
+		}
+		CallOrder::saveGeneral( $order );
+		wp_set_current_user( $this->operator );
+		$this->waiting( 'Ana Souza' );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		$ticket = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		$item   = $this->call( 'POST', '/absent', array( 'ticket' => $ticket ) )->get_data()['absent']['list'][0];
+		self::assertTrue( $item['can_return'] );
+		$absent = (int) Tickets::find( $ticket )['absent_at'];
+		self::assertSame( $absent + 5 * MINUTE_IN_SECONDS, $item['return_until'], 'The console disables Return at this moment without asking again.' );
+
+		// The window passes.
+		$wpdb->update( Schema::table( Schema::TICKETS ), array( 'absent_at' => time() - 6 * MINUTE_IN_SECONDS ), array( 'id' => $ticket ) );
+		$item = $this->call( 'GET', '' )->get_data()['absent']['list'][0];
+		self::assertFalse( $item['can_return'] );
+		self::assertSame( 'The time to return this ticket is over.', $item['reason'] );
+		self::assertLessThan( time(), $item['return_until'] );
+
+		// No window: no deadline.
+		CallOrder::saveGeneral( CallOrder::defaults() );
+		self::assertNull( $this->call( 'GET', '' )->get_data()['absent']['list'][0]['return_until'] );
+
+		// No Returned block: the list is read only, with no deadline either.
+		$order = CallOrder::defaults();
+		foreach ( $order['blocks'] as $i => $block ) {
+			if ( CallOrder::RETURNED === $block['id'] ) {
+				$order['blocks'][ $i ]['enabled'] = false;
+			}
+		}
+		CallOrder::saveGeneral( $order );
+		$absent = $this->call( 'GET', '' )->get_data()['absent'];
+		self::assertSame( State::ABSENT_SEE, $absent['mode'], 'The console hides Return in this mode.' );
+		self::assertFalse( $absent['list'][0]['can_return'] );
+		self::assertNull( $absent['list'][0]['return_until'] );
+	}
+
+	public function test_a_returned_ticket_says_where_it_went_back_in_the_queue(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		wp_set_current_user( $this->operator );
+		$this->waiting( 'Ana Souza' );
+		$this->waiting( 'Bruno Lima' );
+		$this->waiting( 'Carla Dias' );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		$ticket = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		$this->call( 'POST', '/absent', array( 'ticket' => $ticket ) );
+		$queue = $this->call( 'POST', '/return', array( 'ticket' => $ticket ) )->get_data()['queue'];
+
+		$back = array();
+		foreach ( $queue as $item ) {
+			$back[ $item['code'] ] = $item['back'];
+		}
+		self::assertSame(
+			array(
+				'A001' => 2,
+				'A002' => null,
+				'A003' => null,
+			),
+			$back,
+			'Returned 2nd by default: one ticket waiting at the return goes before it.'
+		);
+
+		$order = CallOrder::general();
+		foreach ( $order['blocks'] as $i => $block ) {
+			if ( CallOrder::RETURNED === $block['id'] ) {
+				$order['blocks'][ $i ]['enabled'] = false;
+			}
+		}
+		CallOrder::saveGeneral( $order );
+		foreach ( $this->call( 'GET', '' )->get_data()['queue'] as $item ) {
+			self::assertNull( $item['back'], 'Without a Returned block it is an ordinary ticket again.' );
+		}
+	}
 }

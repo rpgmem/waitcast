@@ -24,8 +24,8 @@ use WP_Error;
 
 /**
  * The locations and, per location, its general settings, opening hours and
- * closed days (#44), queues, services and desks ({@see LocationStructure},
- * #46), as #1's "Admin · Local" mockup lays them out: a list, then an edit
+ * closed days (#44), its own call order ({@see CallOrderPage::saveLocation()},
+ * #367), queues, services and desks ({@see LocationStructure}, #46), as #1's "Admin · Local" mockup lays them out: a list, then an edit
  * page with tabs. The list also holds the holidays that close every location
  * ({@see Holidays}, #200), read-only while Free Form Certificate keeps them.
  *
@@ -154,6 +154,7 @@ final class LocationsPage {
 			return LocationStructure::process( $action, $location, $post, self::$errors );
 		}
 		return match ( $action ) {
+			CallOrderPage::LOCATION_ACTION => CallOrderPage::saveLocation( $location, $post, self::$errors ),
 			'add_location'    => self::addLocation( $post ),
 			'save_general'    => self::saveGeneral( $location, $post ),
 			'delete_location' => self::deleteLocation( $location ),
@@ -177,10 +178,14 @@ final class LocationsPage {
 		$id     = self::int( sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) );
 		$tab    = sanitize_key( (string) ( $_GET['tab'] ?? self::TAB_GENERAL ) );
 		$done   = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
+		$kept   = ! empty( $_GET['kept'] );
 		$errors = self::$errors;
 		$old    = self::$old;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$notice = self::notice( $done );
+		if ( $kept && ! isset( $errors['form'] ) ) {
+			$errors['form'] = __( 'A value out of its range kept its saved setting. Check the order below.', 'waitcast' );
+		}
 
 		if ( 0 === $id ) {
 			$locations = self::summaries();
@@ -207,6 +212,8 @@ final class LocationsPage {
 		$operators = OperatorLocations::forLocation( $id );
 		$services  = LocationStructure::serviceNames( $id );
 		$calendars = LocationStructure::calendars( $queues );
+		// A location's call order (#367), on its General tab only.
+		$call_order = self::TAB_GENERAL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
 		require Plugin::dir() . 'templates/admin/location.php';
 	}
 
@@ -647,7 +654,7 @@ final class LocationsPage {
 			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
 			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
 			'operators'       => __( 'Operators saved.', 'waitcast' ),
-			default           => '',
+			default           => CallOrderPage::locationNotice( $done ),
 		};
 	}
 

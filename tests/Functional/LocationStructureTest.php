@@ -332,7 +332,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 			)
 		);
 		self::assertNull( $this->post( 'delete_service', array( 'service' => (string) $this->service ) ) );
-		self::assertStringContainsString( 'A desk serves only this service.', $this->render( LocationsPage::TAB_QUEUES ) );
+		self::assertStringContainsString( 'A desk serves only this service, or takes it first.', $this->render( LocationsPage::TAB_QUEUES ) );
 
 		Desks::update(
 			$desk,

@@ -28,8 +28,10 @@ use WaitCast\Model\Desks;
  * service) holds in every block, before the order.
  *
  * The blocks: Forwarded (tickets forwarded to the queue), Returned (tickets
- * back from absent whose place has come), Desk's service (the desk's
- * preferred service, which desks do not have yet, so it offers nothing) and
+ * back from absent whose place has come), Desk's service (the tickets of
+ * the service the desk takes first, `prefer` with its `service_id`, #367;
+ * nothing for a desk that prefers none, so other desks call that service in
+ * the order's later blocks) and
  * Normal queue (every ticket).
  *
  * A returned ticket waits behind the tickets its return found ahead of it
@@ -80,7 +82,7 @@ final class CallSequence {
 	 * @param array<string, int|string> $filter   The desk's narrowing: `type` or `service_id`.
 	 * @param int|null                  $desk     The desk calling, or null for any desk.
 	 * @param array                     $closed   The desks of the location that are not open.
-	 * @param int|null                  $prefer   The desk's preferred service, which desks do not have yet.
+	 * @param int|null                  $prefer   The service the desk takes first, or null.
 	 * @phpstan-param Rule $rule
 	 * @phpstan-param list<Waiting> $waiting
 	 * @phpstan-param list<int> $closed
@@ -122,8 +124,7 @@ final class CallSequence {
 			Desks::filter( $desk ),
 			(int) $desk['id'],
 			$closed,
-			// The desk's preferred service arrives in phase 3 of #364.
-			null
+			Desks::preferred( $desk )
 		);
 	}
 
