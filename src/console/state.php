@@ -45,7 +45,8 @@ use WaitCast\Settings;
  * has no return left, so the screen asks before marking it absent.
  *
  * `close` is closing the day at the desk (#349, {@see DayClose::view()}):
- * whether this operator may and, if not, the refusal's code; the tickets
+ * whether it is offered to this user at all (#355), whether they may now
+ * and, if not, the refusal's code; the tickets
  * waiting and the other desks open today; the location's default for the
  * waiting; the close in its Undo window, with the seconds left and whether
  * this operator may undo it; and whether the day is closed. A ticket carried
@@ -61,7 +62,7 @@ use WaitCast\Settings;
  * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
  * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
- * @phpstan-type CloseView array{allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
+ * @phpstan-type CloseView array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
 final class State {
