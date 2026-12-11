@@ -619,13 +619,14 @@
 			if ( entry ) {
 				var reason = close && ! close.allowed ? closeRefusal( close.refusal, strings ) : '';
 				var why = field( rootEl, 'close-why' );
-				entry.hidden = ! close;
+				// Not offered, the user has no Close the day at all (#355).
+				entry.hidden = ! close || ! close.offered;
 				rootEl.querySelector( '[data-wc-action="close-open"]' ).disabled = ! close || ! close.allowed;
 				why.textContent = reason;
 				why.hidden = ! reason;
 			}
 			if ( dialogOpen() ) {
-				if ( close ) {
+				if ( close && close.offered ) {
 					renderDialog();
 				} else {
 					closeDialog();

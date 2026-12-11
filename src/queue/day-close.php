@@ -274,12 +274,16 @@ final class DayClose {
 	}
 
 	/**
-	 * What the console shows about closing the day at a desk.
+	 * What the console shows about closing the day at a desk. `offered` is
+	 * whether Close the day is the user's at all: a manager's always, an
+	 * operator's only where the location lets operators close (#355); not
+	 * offered, the console shows no entry, while `pending` and `closed`
+	 * still tell every operator what the day became.
 	 *
 	 * @param int                  $user The user.
 	 * @param array<string, mixed> $desk The desk they hold.
 	 * @param int                  $now  The moment.
-	 * @return array{allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
+	 * @return array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
 	 */
 	public static function view( int $user, array $desk, int $now ): array {
 		$id       = (int) $desk['location_id'];
@@ -299,6 +303,7 @@ final class DayClose {
 			);
 		}
 		return array(
+			'offered'      => self::isManager( $user ) || ! empty( $location['close_by_operators'] ),
 			'allowed'      => null === $refused,
 			'refusal'      => null === $refused ? null : (string) $refused->get_error_code(),
 			'waiting'      => Tickets::waitingAtLocation( $id, LocationDay::day( $id, $now ) ),

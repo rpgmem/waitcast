@@ -255,7 +255,7 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 							<span class="wc-toggle-track" aria-hidden="true"></span>
 							<span class="wc-toggle-label"><?php esc_html_e( 'Operators may close the day', 'waitcast' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. A manager may always close it; off, an operator may not.', 'waitcast' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day.', 'waitcast' ); ?></p>
 					</div>
 					<fieldset class="wc-admin-field" data-wc-shown-by="waitcast-location-close-operators" <?php echo '1' === $waitcast_close['close_by_operators'] ? '' : 'hidden'; ?>>
 						<legend><?php esc_html_e( 'An operator closes the day', 'waitcast' ); ?></legend>

@@ -645,7 +645,7 @@ describe( 'absent tickets (#346)', () => {
 
 describe( 'closing the day (#349)', () => {
 	function close( extra = {} ) {
-		return { allowed: true, refusal: null, waiting: 5, open_desks: 1, default_mode: 'carry', pending: null, closed: false, ...extra };
+		return { offered: true, allowed: true, refusal: null, waiting: 5, open_desks: 1, default_mode: 'carry', pending: null, closed: false, ...extra };
 	}
 
 	function dialog() {
@@ -694,6 +694,18 @@ describe( 'closing the day (#349)', () => {
 		expect( el( '[data-wc-action="close-open"]' ).disabled ).toBe( true );
 		el( '[data-wc-action="close-open"]' ).click();
 		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
+	} );
+
+	it( 'hides the entry when Close the day is not offered, and keeps the closed day', async () => {
+		start( [
+			reply( 200, state( { close: close( { offered: false, allowed: false, refusal: 'waitcast_close_off' } ) } ) ),
+			reply( 200, state( { close: close( { offered: false, allowed: false, refusal: 'waitcast_close_done', closed: true } ) } ) ),
+		] );
+		await app.refresh();
+		expect( el( '[data-wc-console="close-entry"]' ).hidden ).toBe( true );
+		await app.refresh();
+		expect( el( '[data-wc-console="close-entry"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( false );
 	} );
 
 	it( 'shows the entry enabled when allowed, and disabled with the reason when refused', async () => {
