@@ -2,6 +2,11 @@
  * The operator's console (#22): choose the desk, call, call again, finish,
  * forward, mark absent and issue, all through `waitcast/v1/console`.
  *
+ * Where the location shows absent tickets (#346), the Absent list holds the
+ * day's absent tickets the desk could serve, with Return to queue where the
+ * location allows it; marking absent a ticket with no return left asks
+ * first, inline, because that absence is final.
+ *
  * Every route answers the console's whole state, so the screen redraws from
  * each answer and holds nothing of its own. The state is asked again every
  * few seconds while the page is visible; the clock in the state keeps the
@@ -409,6 +414,9 @@
 			free.hidden = !! serving;
 			card.hidden = ! serving;
 
+			if ( ! serving || ! serving.final_absence ) {
+				part( 'absent-confirm' ).hidden = true;
+			}
 			if ( serving ) {
 				code( field( card, 'code' ), serving );
 				setText( card, 'name', serving.name );
@@ -449,7 +457,67 @@
 				list.appendChild( item );
 			} );
 			options( part( 'issue-service' ), state.services, 0 );
+			renderAbsent();
 			tick();
+		}
+
+		/**
+		 * What an absent ticket's line says under its name: when it was
+		 * marked absent and the returns left, or, once returned, where it
+		 * went back in the queue.
+		 *
+		 * @param {Object} item An item of the state's `absent.list`.
+		 * @return {string} The line.
+		 */
+		function absentWhen( item ) {
+			if ( 'returned' === item.state ) {
+				if ( item.ahead <= 0 ) {
+					return strings.backNext;
+				}
+				return 1 === item.ahead ? strings.backOne : format( strings.backAfter, [ item.ahead ] );
+			}
+			var parts = [ item.absent_at ? format( strings.absentAt, [ timeOf( item.absent_at, config ) ] ) : '' ];
+			if ( 'return' === state.absent.mode ) {
+				if ( item.returns_left <= 0 ) {
+					parts.push( strings.noReturnLeft );
+				} else {
+					parts.push( 1 === item.returns_left ? strings.oneReturn : format( strings.returnsLeft, [ item.returns_left ] ) );
+				}
+			}
+			return parts.filter( Boolean ).join( ' · ' );
+		}
+
+		function renderAbsent() {
+			var box = part( 'absent' );
+			var absent = state.absent || { mode: 'off', list: [] };
+			box.hidden = 'off' === absent.mode;
+			if ( box.hidden ) {
+				return;
+			}
+			var list = part( 'absent-list' );
+			var template = part( 'absent-template' );
+			list.textContent = '';
+			var marked = 0;
+			absent.list.forEach( function ( item ) {
+				var row = template.content.firstElementChild.cloneNode( true );
+				code( field( row, 'code' ), item );
+				setText( row, 'service', item.service );
+				setText( row, 'name', item.name );
+				setText( row, 'when', absentWhen( item ) );
+				var why = field( row, 'why' );
+				why.textContent = item.reason || '';
+				why.hidden = ! item.reason || 'absent' !== item.state || item.returns_left <= 0;
+				var button = row.querySelector( '[data-wc-return]' );
+				button.hidden = ! item.can_return;
+				button.setAttribute( 'data-wc-return', String( item.id ) );
+				row.classList.toggle( 'is-returned', 'returned' === item.state );
+				if ( 'absent' === item.state ) {
+					marked++;
+				}
+				list.appendChild( row );
+			} );
+			setText( rootEl, 'absent-count', format( strings.absentCount, [ marked ] ) );
+			part( 'absent-empty' ).hidden = absent.list.length > 0;
 		}
 
 		function renderReasons() {
@@ -563,7 +631,23 @@
 				return act( 'POST', '/finish', { ticket: ticketId() } );
 			},
 			absent: function () {
+				// A returned ticket with no return left goes for good: ask first.
+				if ( state && state.serving && state.serving.final_absence ) {
+					part( 'absent-confirm' ).hidden = false;
+					return Promise.resolve( null );
+				}
 				return act( 'POST', '/absent', { ticket: ticketId() } );
+			},
+			'absent-confirm': function () {
+				part( 'absent-confirm' ).hidden = true;
+				return act( 'POST', '/absent', { ticket: ticketId() } );
+			},
+			'absent-cancel': function () {
+				part( 'absent-confirm' ).hidden = true;
+				return Promise.resolve( null );
+			},
+			giveBack: function ( id ) {
+				return act( 'POST', '/return', { ticket: id } );
 			},
 			forward: function () {
 				return act( 'POST', '/forward', { ticket: ticketId(), service: Number( part( 'forward-to' ).value ) } ).then( function ( data ) {
@@ -615,8 +699,12 @@
 		};
 
 		rootEl.addEventListener( 'click', function ( event ) {
-			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason]' );
+			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason], [data-wc-return]' );
 			if ( ! target || target.disabled ) {
+				return;
+			}
+			if ( target.hasAttribute( 'data-wc-return' ) ) {
+				actions.giveBack( Number( target.getAttribute( 'data-wc-return' ) ) );
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-reason' ) ) {

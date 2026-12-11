@@ -33,6 +33,14 @@ const STRINGS = {
 	paused: 'Paused',
 	pausedSince: 'Since %1$s (%2$s)',
 	pausedDesk: 'Left %s free',
+	absentAt: 'Absent at %s',
+	noReturnLeft: 'No return left',
+	oneReturn: '1 return left',
+	returnsLeft: '%d returns left',
+	backNext: 'Back in the queue: next',
+	backOne: 'Back in the queue: after 1 call',
+	backAfter: 'Back in the queue: after %d calls',
+	absentCount: '%d today',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', logout: 'https://example.test/logout', locale: 'pt-BR', timezone: 'UTC', poll: 10, strings: STRINGS };
@@ -66,6 +74,7 @@ const MARKUP = `
 			<button type="button" data-wc-action="forward-open" aria-expanded="false">Forward…</button>
 			<button type="button" data-wc-action="absent">Absent</button>
 			<div data-wc-console="forward" hidden><select data-wc-console="forward-to"></select><button type="button" data-wc-action="forward">Forward</button><button type="button" data-wc-action="forward-close">Cancel</button></div>
+			<div data-wc-console="absent-confirm" hidden><button type="button" data-wc-action="absent-confirm">Mark absent</button><button type="button" data-wc-action="absent-cancel">Cancel</button></div>
 		</div>
 		<strong data-wc-field="finished"></strong><strong data-wc-field="absent"></strong><strong data-wc-field="wait-mean"></strong><strong data-wc-field="service-mean"></strong>
 		<button type="button" data-wc-action="issue-open" aria-expanded="false">Issue ticket</button>
@@ -79,9 +88,11 @@ const MARKUP = `
 		<p data-wc-console="issued" hidden></p>
 		<figure data-wc-console="follow" hidden><div data-wc-console="follow-code"></div></figure>
 		<span data-wc-field="counts"></span><ol data-wc-console="queue"></ol><p data-wc-field="open-desks"></p>
+		<div data-wc-console="absent" hidden><span data-wc-field="absent-count"></span><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p></div>
 	</section>
 	<template data-wc-console="desk-template"><button type="button"><span data-wc-field="label"></span><span data-wc-field="where"></span></button></template>
 	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span></li></template>
+	<template data-wc-console="absent-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="when"></span><span data-wc-field="why" hidden></span><button type="button" data-wc-return hidden>Return to queue</button></li></template>
 	<template data-wc-console="priority-icon"><svg class="wc-console-priority"></svg></template>
 </div>`;
 
@@ -108,6 +119,7 @@ function state( extra = {} ) {
 		services: [ { id: 1, name: 'Enrolment' }, { id: 2, name: 'Documents' } ],
 		pause: null,
 		reasons: [ { id: 'break', label: 'Break' }, { id: 'lunch', label: 'Lunch' } ],
+		absent: { mode: 'off', list: [] },
 		...extra,
 	};
 }
@@ -520,6 +532,92 @@ describe( 'the console', () => {
 		await app.actions.end();
 		expect( location.assign ).not.toHaveBeenCalled();
 		expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'Finish the current ticket first.' );
+	} );
+} );
+
+describe( 'absent tickets (#346)', () => {
+	function item( extra = {} ) {
+		return { id: 21, code: 'G002', priority: false, name: 'Ana S.', service: 'Enrolment', state: 'absent', absent_at: NOW - 300, returns_left: 1, ahead: 0, can_return: true, reason: '', ...extra };
+	}
+
+	it( 'shows no Absent list while the location keeps it off', async () => {
+		start( [ reply( 200, state() ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'lists the day\'s absent tickets read only in See mode', async () => {
+		start( [ reply( 200, state( { absent: { mode: 'see', list: [ item( { can_return: false, returns_left: 0 } ) ] } } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( false );
+		const row = el( '[data-wc-console="absent-list"] li' );
+		expect( row.querySelector( '[data-wc-field="code"]' ).textContent ).toBe( 'G002' );
+		expect( row.querySelector( '[data-wc-field="name"]' ).textContent ).toBe( 'Ana S.' );
+		expect( row.querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( /^Absent at \d{2}:\d{2}$/ );
+		expect( row.querySelector( '[data-wc-return]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '1 today' );
+		expect( el( '[data-wc-console="absent-empty"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'returns a ticket to the queue and says where it went back', async () => {
+		const returned = [ item( { state: 'returned', ahead: 1, can_return: false } ), item( { id: 22, code: 'G003', state: 'returned', ahead: 0, can_return: false } ), item( { id: 23, code: 'G005', state: 'returned', ahead: 3, can_return: false } ) ];
+		start( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { returns_left: 2 } ), item( { id: 24, returns_left: 0, can_return: false, reason: 'This ticket has no return left.' } ), item( { id: 25, can_return: false, reason: 'The time to return this ticket is over.' } ) ] } } ) ), reply( 200, state( { absent: { mode: 'return', list: returned } } ) ) ] );
+		await app.refresh();
+		const rows = root.querySelectorAll( '[data-wc-console="absent-list"] li' );
+		expect( rows[ 0 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · 2 returns left$/ );
+		expect( rows[ 1 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · No return left$/ );
+		expect( rows[ 1 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( true, 'No return left already says it.' );
+		expect( rows[ 2 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · 1 return left$/ );
+		expect( rows[ 2 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( false );
+		expect( rows[ 2 ].querySelector( '[data-wc-return]' ).hidden ).toBe( true );
+
+		const button = rows[ 0 ].querySelector( '[data-wc-return]' );
+		expect( button.hidden ).toBe( false );
+		button.click();
+		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/return' ) );
+		expect( lastCall().options.method ).toBe( 'POST' );
+		expect( lastCall().body ).toEqual( { ticket: 21 } );
+		await vi.waitFor( () => expect( root.querySelectorAll( '[data-wc-console="absent-list"] li' ) ).toHaveLength( 3 ) );
+		await vi.waitFor( () => expect( el( '[data-wc-console="absent-list"] li [data-wc-field="when"]' ).textContent ).toBe( 'Back in the queue: after 1 call' ) );
+		const texts = [ ...root.querySelectorAll( '[data-wc-console="absent-list"] [data-wc-field="when"]' ) ].map( ( when ) => when.textContent );
+		expect( texts ).toEqual( [ 'Back in the queue: after 1 call', 'Back in the queue: next', 'Back in the queue: after 3 calls' ] );
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '0 today' );
+	} );
+
+	it( 'says when nothing was marked absent', async () => {
+		start( [ reply( 200, state( { absent: { mode: 'return', list: [] } } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-console="absent-empty"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'asks before a final absence, and marks it only on confirmation', async () => {
+		const serving = ticket( { called_at: NOW - 30, returns_left: 0, final_absence: true } );
+		start( [ reply( 200, state( { serving } ) ), reply( 200, state() ) ] );
+		await app.refresh();
+		const confirm = el( '[data-wc-console="absent-confirm"]' );
+		await app.actions.absent();
+		expect( confirm.hidden ).toBe( false );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+
+		el( '[data-wc-action="absent-cancel"]' ).click();
+		expect( confirm.hidden ).toBe( true );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+
+		el( '[data-wc-action="absent"]' ).click();
+		expect( confirm.hidden ).toBe( false );
+		el( '[data-wc-action="absent-confirm"]' ).click();
+		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/absent' ) );
+		expect( lastCall().body ).toEqual( { ticket: 7 } );
+		expect( confirm.hidden ).toBe( true );
+	} );
+
+	it( 'marks a ticket with returns left absent at once', async () => {
+		const serving = ticket( { called_at: NOW - 30, returns_left: 1, final_absence: false } );
+		start( [ reply( 200, state( { serving } ) ) ] );
+		await app.refresh();
+		await app.actions.absent();
+		expect( lastCall().url ).toBe( CONFIG.root + '/absent' );
+		expect( el( '[data-wc-console="absent-confirm"]' ).hidden ).toBe( true );
 	} );
 } );
 

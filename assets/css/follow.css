@@ -115,6 +115,10 @@ body.waitcast-follow {
 	font-weight: 600;
 }
 
+.wc-follow-returned {
+	font-weight: 600;
+}
+
 .wc-follow-icon {
 	width: 40px;
 	height: 40px;

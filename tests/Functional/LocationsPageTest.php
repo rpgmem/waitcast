@@ -503,4 +503,54 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'All locations', $html );
 	}
 
+
+	public function test_the_general_tab_saves_the_absent_tickets_settings_and_marks_a_refused_one(): void {
+		$general = array(
+			'waitcast_action' => 'save_general',
+			'location'        => (string) $this->location,
+			'name'            => 'Reception',
+			'active'          => '1',
+		);
+		$html    = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+		self::assertStringContainsString( 'name="absent_mode" value="off" form="waitcast-location-general"  checked', $html, 'Off by default.' );
+		self::assertStringContainsString( 'When that desk is not open, any desk serving the queue may call it.', $html, 'The fallback is said on the screen.' );
+
+		$redirect = LocationsPage::process(
+			$general + array(
+				'absent_mode'    => Locations::ABSENT_RETURN,
+				'absent_returns' => '3',
+				'absent_window'  => '45',
+				'absent_caller'  => Locations::CALLER_DESK,
+			)
+		);
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL, array( 'done' => 'saved' ) ), $redirect );
+		$row = Locations::find( $this->location );
+		self::assertNotNull( $row );
+		self::assertSame( Locations::ABSENT_RETURN, $row['absent_mode'] );
+		self::assertSame( 3, $row['absent_returns'] );
+		self::assertSame( 45, $row['absent_window'] );
+		self::assertSame( Locations::CALLER_DESK, $row['absent_caller'] );
+
+		self::assertIsString( LocationsPage::process( $general ), 'A form without the fields keeps them.' );
+		self::assertSame( 3, Locations::find( $this->location )['absent_returns'] ?? null );
+
+		$refusals = array(
+			'absent_returns' => array( '6', 'Type a number of returns from 1 to 5.' ),
+			'absent_window'  => array( '481', 'Type the minutes from 0 to 480; 0 is until the end of the day.' ),
+			'absent_mode'    => array( 'always', 'Choose Off, See or See and return.' ),
+			'absent_caller'  => array( 'anyone', 'Choose who calls a returned ticket.' ),
+		);
+		foreach ( $refusals as $field => $case ) {
+			$this->resetState();
+			self::assertNull( LocationsPage::process( $general + array( $field => $case[0] ) ), $field );
+			$html = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+			self::assertStringContainsString( $case[1], $html, $field );
+			if ( 'absent_window' === $field ) {
+				self::assertStringContainsString( 'value="481"', $html, 'A refused value keeps what was typed.' );
+			}
+		}
+		$row = Locations::find( $this->location );
+		self::assertNotNull( $row );
+		self::assertSame( 45, $row['absent_window'], 'A refused save changes nothing.' );
+	}
 }

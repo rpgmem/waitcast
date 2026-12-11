@@ -403,7 +403,7 @@ final class LocationsPage {
 				'place'     => self::text( $post['place'] ?? '' ),
 				'latitude'  => self::coordinate( $post['latitude'] ?? '' ),
 				'longitude' => self::coordinate( $post['longitude'] ?? '' ),
-			)
+			) + self::absentFields( $post )
 		);
 		if ( $saved instanceof WP_Error ) {
 			$data   = $saved->get_error_data();
@@ -414,12 +414,40 @@ final class LocationsPage {
 				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
 			} elseif ( 'place' === $column ) {
 				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
+			} elseif ( 'absent_mode' === $column ) {
+				self::$errors['absent_mode'] = __( 'Choose Off, See or See and return.', 'waitcast' );
+			} elseif ( 'absent_returns' === $column ) {
+				/* translators: %d: the most returns allowed. */
+				self::$errors['absent_returns'] = sprintf( __( 'Type a number of returns from 1 to %d.', 'waitcast' ), Locations::RETURNS_MAX );
+			} elseif ( 'absent_window' === $column ) {
+				/* translators: %d: the most minutes allowed. */
+				self::$errors['absent_window'] = sprintf( __( 'Type the minutes from 0 to %d; 0 is until the end of the day.', 'waitcast' ), Locations::WINDOW_MAX );
+			} elseif ( 'absent_caller' === $column ) {
+				self::$errors['absent_caller'] = __( 'Choose who calls a returned ticket.', 'waitcast' );
 			} else {
 				self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
 			}
 			return null;
 		}
 		return self::url( $location, self::TAB_GENERAL, array( 'done' => 'saved' ) );
+	}
+
+	/**
+	 * The absent tickets' settings a General save posted (#346), each only
+	 * when it was posted, so a form without them keeps the stored values;
+	 * the model checks every value against its column.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 * @return array<string, string>
+	 */
+	private static function absentFields( array $post ): array {
+		$fields = array();
+		foreach ( array( 'absent_mode', 'absent_returns', 'absent_window', 'absent_caller' ) as $key ) {
+			if ( array_key_exists( $key, $post ) ) {
+				$fields[ $key ] = self::text( $post[ $key ] );
+			}
+		}
+		return $fields;
 	}
 
 	/**

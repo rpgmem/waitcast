@@ -49,6 +49,7 @@ wp_styles()->do_items();
 		<p class="wc-follow-service" data-wc-follow="service"></p>
 
 		<div class="wc-follow-state" data-wc-state="waiting" hidden>
+			<p class="wc-follow-returned" data-wc-follow="returned" hidden><?php esc_html_e( 'Your ticket went back to the queue.', 'waitcast' ); ?></p>
 			<p class="wc-follow-ahead" data-wc-follow="ahead"
 				data-none="<?php esc_attr_e( 'You are next', 'waitcast' ); ?>"
 				data-one="<?php esc_attr_e( '1 person ahead of you', 'waitcast' ); ?>"

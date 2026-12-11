@@ -102,6 +102,7 @@ final class DailyJobTest extends WP_UnitTestCase {
 				'service_seconds' => '300',
 				'service_count'   => '1',
 				'within_target'   => '3',
+				'returned'        => '0',
 			),
 			$this->stats( $day )
 		);
@@ -124,11 +125,11 @@ final class DailyJobTest extends WP_UnitTestCase {
 	public function test_the_figures_hold_no_personal_data(): void {
 		global $wpdb;
 		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( Schema::DAILY_STATS ) ) );
-		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target' ), $columns );
+		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target', 'returned' ), $columns );
 
 		// The operator's account id is staff's, never a ticket's (#206).
 		$expected = array(
-			Schema::HOURLY_STATS   => array( 'day', 'location_id', 'service_id', 'hour', 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target' ),
+			Schema::HOURLY_STATS   => array( 'day', 'location_id', 'service_id', 'hour', 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target', 'returned' ),
 			Schema::OPERATOR_STATS => array( 'day', 'location_id', 'user_id', 'desk_id', 'service_id', 'called', 'served', 'absent', 'service_seconds', 'service_count' ),
 			Schema::PAUSE_STATS    => array( 'day', 'location_id', 'user_id', 'desk_id', 'reason', 'reason_label', 'pauses', 'seconds' ),
 		);

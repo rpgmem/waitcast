@@ -88,6 +88,7 @@ final class ConsoleController {
 			'/recall'  => array( WP_REST_Server::CREATABLE, 'recall', $ticket ),
 			'/finish'  => array( WP_REST_Server::CREATABLE, 'finish', $ticket ),
 			'/absent'  => array( WP_REST_Server::CREATABLE, 'absent', $ticket ),
+			'/return'  => array( WP_REST_Server::CREATABLE, 'giveBack', $ticket ),
 			'/forward' => array(
 				WP_REST_Server::CREATABLE,
 				'forward',
@@ -232,6 +233,20 @@ final class ConsoleController {
 	 */
 	public static function absent( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		return self::atDesk( static fn ( int $desk ) => TicketService::absent( (int) $request['ticket'], $desk ) );
+	}
+
+	/**
+	 * Return a ticket marked absent today to its queue, from the operator's
+	 * desk, where the location allows it (#346). The service checks the
+	 * location's mode, the returns left, the time window, the hours and that
+	 * the desk serves the ticket.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function giveBack( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$user = get_current_user_id();
+		return self::atDesk( static fn ( int $desk ) => TicketService::returnToQueue( (int) $request['ticket'], $desk, $user ) );
 	}
 
 	/**

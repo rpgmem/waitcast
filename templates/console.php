@@ -140,7 +140,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<button type="button" class="wc-btn wc-btn-primary" data-wc-action="forward"><?php esc_html_e( 'Forward', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="forward-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
 					</div>
-					<p class="wc-console-muted"><?php esc_html_e( 'Forward makes the ticket the next one in the chosen service. Absent closes the ticket: the person issues a new one.', 'waitcast' ); ?></p>
+					<div class="wc-console-confirm" data-wc-console="absent-confirm" role="alertdialog" aria-labelledby="wc-console-absent-confirm-text" hidden>
+						<p id="wc-console-absent-confirm-text"><?php esc_html_e( 'This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one.', 'waitcast' ); ?></p>
+						<div class="wc-console-actions">
+							<button type="button" class="wc-btn wc-btn-caution" data-wc-action="absent-confirm">
+								<?php echo Icons::svg( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Mark absent', 'waitcast' ); ?></span>
+							</button>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="absent-cancel"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
+						</div>
+					</div>
+					<p class="wc-console-muted"><?php esc_html_e( 'Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent list.', 'waitcast' ); ?></p>
 				</div>
 
 				<div class="wc-console-figures">
@@ -185,6 +195,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<ol class="wc-console-list" data-wc-console="queue"></ol>
 					<p class="wc-console-muted" data-wc-field="open-desks"></p>
 				</div>
+
+				<div class="wc-console-card wc-console-absent" data-wc-console="absent" hidden>
+					<div class="wc-console-queue-head">
+						<h3><?php esc_html_e( 'Absent', 'waitcast' ); ?></h3>
+						<span class="wc-console-muted" data-wc-field="absent-count"></span>
+					</div>
+					<ol class="wc-console-list" data-wc-console="absent-list"></ol>
+					<p class="wc-console-muted" data-wc-console="absent-empty" hidden><?php esc_html_e( 'No ticket marked absent today.', 'waitcast' ); ?></p>
+				</div>
 			</aside>
 		</div>
 	</section>
@@ -203,6 +222,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-console-muted" data-wc-field="name"></span>
 			</span>
 			<span class="wc-console-muted wc-console-end-text" data-wc-field="wait"></span>
+		</li>
+	</template>
+	<template data-wc-console="absent-template">
+		<li class="wc-console-item wc-console-absent-item">
+			<span class="wc-console-code" data-wc-field="code"></span>
+			<span class="wc-console-item-who">
+				<span class="wc-console-item-service" data-wc-field="service"></span>
+				<span class="wc-console-muted" data-wc-field="name"></span>
+				<span class="wc-console-muted" data-wc-field="when"></span>
+				<span class="wc-console-muted" data-wc-field="why" hidden></span>
+			</span>
+			<button type="button" class="wc-btn wc-btn-create wc-console-return" data-wc-return hidden>
+				<?php echo Icons::svg( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Return to queue', 'waitcast' ); ?></span>
+			</button>
 		</li>
 	</template>
 	<template data-wc-console="priority-icon">

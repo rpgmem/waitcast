@@ -32,9 +32,9 @@ use WaitCast\Privacy\Encryption;
  * against it; the absent rate is over the tickets called.
  *
  * @phpstan-type Filter array{from: string, to: string, location: int, service: int, group: string}
- * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
- * @phpstan-type Totals array{issued: int, served: int, absent: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
- * @phpstan-type HourRow array{hour: int, issued: int, served: int, absent: int, wait_seconds: int, wait_count: int, within_target: int}
+ * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, returned: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Totals array{issued: int, served: int, absent: int, returned: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type HourRow array{hour: int, issued: int, served: int, absent: int, returned: int, wait_seconds: int, wait_count: int, within_target: int}
  * @phpstan-type OperatorRow array{user_id: int, called: int, served: int, absent: int, service_seconds: int, service_count: int, pauses: int, pause_seconds: int}
  * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
  * @phpstan-type PauseRow array{user_id: int, reason: string, reason_label: string, pauses: int, seconds: int}
@@ -178,7 +178,7 @@ final class Report {
 	 * @return list<HourRow>
 	 */
 	public static function hours( array $filter ): array {
-		$sums = array( 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target' );
+		$sums = array( 'issued', 'served', 'absent', 'returned', 'wait_seconds', 'wait_count', 'within_target' );
 		$rows = array();
 		foreach ( self::read( Schema::HOURLY_STATS, $filter, array( 's.hour' ), $sums, true ) as $row ) {
 			$rows[] = array(
@@ -186,6 +186,7 @@ final class Report {
 				'issued'        => (int) $row['issued'],
 				'served'        => (int) $row['served'],
 				'absent'        => (int) $row['absent'],
+				'returned'      => (int) $row['returned'],
 				'wait_seconds'  => (int) $row['wait_seconds'],
 				'wait_count'    => (int) $row['wait_count'],
 				'within_target' => (int) $row['within_target'],
@@ -462,7 +463,7 @@ final class Report {
 	 */
 	private static function query( array $filter, array $select, array $columns ): array {
 		global $wpdb;
-		$sums  = array( 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target' );
+		$sums  = array( 'issued', 'served', 'absent', 'returned', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target' );
 		$where = 's.day BETWEEN %s AND %s';
 		$args  = array( Schema::table( Schema::DAILY_STATS ), Schema::table( Schema::LOCATIONS ), Schema::table( Schema::SERVICES ), $filter['from'], $filter['to'] );
 		if ( $filter['location'] > 0 ) {
@@ -498,6 +499,7 @@ final class Report {
 			'issued'        => $int( 'issued' ),
 			'served'        => $int( 'served' ),
 			'absent'        => $int( 'absent' ),
+			'returned'      => $int( 'returned' ),
 			'unattended'    => $int( 'unattended' ),
 			'wait'          => self::mean( $int( 'wait_seconds' ), $int( 'wait_count' ) ),
 			'service_time'  => self::mean( $int( 'service_seconds' ), $int( 'service_count' ) ),
