@@ -63,24 +63,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	<section class="wc-console-work" data-wc-screen="work" hidden>
 		<header class="wc-console-bar">
-			<span class="wc-console-desk" data-wc-field="desk"></span>
-			<span class="wc-console-muted" data-wc-field="location"></span>
-			<span class="wc-console-muted wc-console-session" data-wc-field="session" hidden></span>
-			<button type="button" class="wc-btn wc-btn-neutral wc-console-pause-open" data-wc-action="pause-open" aria-expanded="false">
-				<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Pause', 'waitcast' ); ?></span>
-			</button>
-			<span class="wc-console-day-close" data-wc-console="close-entry" hidden>
-				<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-open" aria-haspopup="dialog" aria-describedby="wc-console-close-why">
-					<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+			<div class="wc-console-bar-info">
+				<span class="wc-console-desk" data-wc-field="desk"></span>
+				<span class="wc-console-muted" data-wc-field="location"></span>
+				<span class="wc-console-muted wc-console-session" data-wc-field="session" hidden></span>
+			</div>
+			<?php // The actions dock at the bottom in portrait (#359). ?>
+			<div class="wc-console-bar-actions">
+				<button type="button" class="wc-btn wc-btn-neutral wc-console-pause-open" data-wc-action="pause-open" aria-expanded="false">
+					<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Pause', 'waitcast' ); ?></span>
 				</button>
-				<span class="wc-console-muted wc-console-close-why" id="wc-console-close-why" data-wc-field="close-why" hidden></span>
-			</span>
-			<button type="button" class="wc-btn wc-btn-neutral wc-console-end" data-wc-action="end">
-				<?php echo Icons::svg( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'End shift', 'waitcast' ); ?></span>
-			</button>
+				<span class="wc-console-day-close" data-wc-console="close-entry" hidden>
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-open" aria-haspopup="dialog" aria-describedby="wc-console-close-why">
+						<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+					</button>
+					<span class="wc-console-muted wc-console-close-why" id="wc-console-close-why" data-wc-field="close-why" hidden></span>
+				</span>
+				<button type="button" class="wc-btn wc-btn-neutral wc-console-end" data-wc-action="end">
+					<?php echo Icons::svg( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'End shift', 'waitcast' ); ?></span>
+				</button>
+			</div>
 		</header>
 
 		<div class="wc-console-closing" data-wc-console="close-pending" role="status" hidden>
