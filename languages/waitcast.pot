@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-11 18:56+0000\n"
+"POT-Creation-Date: 2026-12-11 19:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1313,13 +1313,13 @@ msgid "Back in the queue: next"
 msgstr ""
 
 #: src/console/shortcode.php:181
-msgid "Back in the queue: after 1 call"
+msgid "Back in the queue: 1 ticket ahead"
 msgstr ""
 
-#. translators: %d: how many calls come before the returned ticket.
+#. translators: %d: how many tickets are still ahead of the returned ticket.
 #: src/console/shortcode.php:183
 #, php-format
-msgid "Back in the queue: after %d calls"
+msgid "Back in the queue: %d tickets ahead"
 msgstr ""
 
 #. translators: %d: how many tickets were marked absent today.
@@ -5283,7 +5283,7 @@ msgid "A desk cannot be chosen while its location is closed by its opening hours
 msgstr ""
 
 #: templates/docs/console.php:32
-msgid "Where the location lets operators mark absent, the console lists under Absent the day's absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left. Where the call order has a Returned block, Return to queue puts a ticket back in its queue, and the list shows it waiting with how many tickets are still ahead of it, such as Back in the queue: after 1 call. The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
+msgid "Where the location lets operators mark absent, the console lists under Absent the day's absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left. Where the call order has a Returned block, Return to queue puts a ticket back in its queue, and the list shows it waiting with how many tickets are still ahead of it, such as Back in the queue: 1 ticket ahead. The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
 msgstr ""
 
 #: templates/docs/console.php:33
