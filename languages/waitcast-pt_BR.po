@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-11 09:40+0000\n"
+"POT-Creation-Date: 2026-12-11 10:43+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1823,7 +1823,7 @@ msgid "Choose a day from tomorrow on."
 msgstr "Escolha um dia a partir de amanhã."
 
 #: src/issuer/issuer.php:147 src/issuer/issuer.php:234
-#: src/queue/ticket-service.php:662 src/rest/console-controller.php:311
+#: src/queue/ticket-service.php:659 src/rest/console-controller.php:311
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -2381,15 +2381,15 @@ msgstr "O local está fechado por hoje: nenhuma senha retorna à fila."
 msgid "This desk does not serve this ticket."
 msgstr "Este guichê não atende esta senha."
 
-#: src/queue/ticket-service.php:641
+#: src/queue/ticket-service.php:638
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
 
-#: src/queue/ticket-service.php:648
+#: src/queue/ticket-service.php:645
 msgid "This ticket is not marked absent today."
 msgstr "Esta senha não está marcada como ausente hoje."
 
-#: src/queue/ticket-service.php:655
+#: src/queue/ticket-service.php:652
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr "O dia do local foi encerrado. As senhas voltam a ser emitidas e chamadas no próximo dia dele."
 
@@ -5408,8 +5408,8 @@ msgid "Pause takes the operator off the desk without ending the shift: they pick
 msgstr "Pausar tira o operador do guichê sem encerrar o turno: ele escolhe um motivo da lista definida em WaitCast → Configurações → Geral, e o guichê fica livre, para que outro operador possa assumi-lo nesse meio-tempo. O Controle então mostra o motivo e há quanto tempo dura a pausa, com Retomar e Encerrar turno. Retomar devolve o guichê quando ele ainda está livre, ou oferece os guichês para escolher quando alguém o assumiu. Escolher outro guichê ou encerrar o turno também encerra a pausa, e uma pausa deixada aberta termina com o dia. Uma senha em atendimento é finalizada, encaminhada ou marcada como ausente antes de uma pausa."
 
 #: templates/docs/console.php:34
-msgid "Close the day, in the bar beside End shift, ends the location's day early, as the Closing the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do. When it may not be used now it is shown disabled with the reason: Other desks are still open, A desk is serving a ticket, or The day is already closed. It opens a window that says how many tickets are waiting and how many other desks are still open, and asks what becomes of the waiting tickets: Discard marks them unattended, and Carry to the next open day moves them to the location's next open day, where they keep their code and are called first. The location's choice for Tickets still waiting comes chosen."
-msgstr "Encerrar o dia, na barra ao lado de Encerrar turno, encerra o dia do local antes da hora, conforme o cartão Encerrar o dia da aba Geral do local permite (veja Locais, filas e guichês). Um operador não o vê onde o local não deixa os operadores encerrarem o dia; gestores e administradores sempre o veem. Quando não pode ser usado no momento, aparece desativado com o motivo: Outros guichês ainda estão abertos, Um guichê está atendendo uma senha ou O dia já foi encerrado. Ele abre uma janela que diz quantas senhas estão em espera e quantos outros guichês ainda estão abertos, e pergunta o que acontece com as senhas em espera: Descartar as marca como não atendidas, e Transferir para o próximo dia aberto as leva ao próximo dia aberto do local, onde mantêm o código e são chamadas primeiro. A escolha do local para Senhas ainda em espera já vem marcada."
+msgid "Close the day, in the bar beside End shift, ends the location's day early, as the Closing the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do. When it may not be used now it is shown disabled with the reason: Other desks are still open, A desk is serving a ticket, or The day is already closed. It opens a window that says how many tickets are waiting and how many other desks are still open, and asks what becomes of the waiting tickets: Discard marks them unattended, and Carry to the next open day moves them to the location's next open day, where they keep their code and go ahead of that day's tickets of their type, priority tickets still first. The location's choice for Tickets still waiting comes chosen."
+msgstr "Encerrar o dia, na barra ao lado de Encerrar turno, encerra o dia do local antes da hora, conforme o cartão Encerrar o dia da aba Geral do local permite (veja Locais, filas e guichês). Um operador não o vê onde o local não deixa os operadores encerrarem o dia; gestores e administradores sempre o veem. Quando não pode ser usado no momento, aparece desativado com o motivo: Outros guichês ainda estão abertos, Um guichê está atendendo uma senha ou O dia já foi encerrado. Ele abre uma janela que diz quantas senhas estão em espera e quantos outros guichês ainda estão abertos, e pergunta o que acontece com as senhas em espera: Descartar as marca como não atendidas, e Transferir para o próximo dia aberto as leva ao próximo dia aberto do local, onde mantêm o código e passam à frente das senhas do mesmo tipo daquele dia, com as prioritárias sempre primeiro. A escolha do local para Senhas ainda em espera já vem marcada."
 
 #. translators: 1: seconds the button is held, 2: seconds the close can be undone.
 #: templates/docs/console.php:39
@@ -5849,8 +5849,8 @@ msgid "The Closing the day card on the General tab decides who may end the locat
 msgstr "O cartão Encerrar o dia, na aba Geral, decide quem pode terminar o dia do local mais cedo pelo Controle. Um gestor, inclusive um administrador, sempre pode. Operadores podem encerrar o dia deixa os operadores fazerem o mesmo, desligado por padrão; desligado, os operadores não veem Encerrar o dia no Controle; Um operador encerra o dia é Só do último guichê aberto (padrão), quando todos os outros guichês fecharam, ou De qualquer guichê. Ninguém pode encerrá-lo enquanto uma senha estiver em atendimento. O dia é encerrado do guichê de quem o encerra: a emissão, as chamadas e a escolha de guichê param na hora, e durante 15 segundos quem encerrou, ou um gestor, pode desfazer, o que devolve tudo como estava. O local abre de novo no próximo dia dele."
 
 #: templates/docs/locations.php:24
-msgid "Tickets still waiting is what happens to the queue when the day closes, preselected when closing and also applied by the daily job to a day nobody closed. Mark them unattended (default) ends them. Carry them to the next day moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days (with no hours at all, the next calendar day; with none, they are marked unattended): it keeps its code, its follow page and its queue, and goes ahead of every new ticket of its queue in the order it was issued, while the numbering continues after it. A ticket is carried once; carried again it is marked unattended, and a booking's ticket is never carried. Its follow page says it was carried and how many are ahead, and a ticket tied to an account gets a notice."
-msgstr "Senhas ainda em espera é o que acontece com a fila quando o dia é encerrado, pré-selecionado ao encerrar e aplicado também pela rotina diária a um dia que ninguém encerrou. Marcar como não atendidas (padrão) encerra as senhas. Transferir para o próximo dia leva cada uma ao próximo dia do local com horário de funcionamento que não seja fechado nem feriado, em até 60 dias (sem nenhum horário, o próximo dia do calendário; sem nenhum dia, elas são marcadas como não atendidas): ela mantém o seu código, a sua página de acompanhamento e a sua fila, e passa à frente de todas as novas senhas da fila na ordem em que foi emitida, e a numeração continua depois dela. Uma senha é transferida uma vez; transferida de novo, é marcada como não atendida, e a senha de um agendamento nunca é transferida. A página de acompanhamento diz que ela foi transferida e quantas pessoas estão à frente, e uma senha ligada a uma conta recebe um aviso."
+msgid "Tickets still waiting is what happens to the queue when the day closes, preselected when closing and also applied by the daily job to a day nobody closed. Mark them unattended (default) ends them. Carry them to the next day moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days (with no hours at all, the next calendar day; with none, they are marked unattended): it keeps its code, its follow page and its queue, and goes ahead of the new tickets of its type in its queue, in the order it was issued; priority tickets still come first, so a carried general ticket waits for the priority ones of the day. The numbering continues after it. A ticket is carried once; carried again it is marked unattended, and a booking's ticket is never carried. Its follow page says it was carried and how many are ahead, and a ticket tied to an account gets a notice."
+msgstr "Senhas ainda em espera é o que acontece com a fila quando o dia é encerrado, pré-selecionado ao encerrar e aplicado também pela rotina diária a um dia que ninguém encerrou. Marcar como não atendidas (padrão) encerra as senhas. Transferir para o próximo dia leva cada uma ao próximo dia do local com horário de funcionamento que não seja fechado nem feriado, em até 60 dias (sem nenhum horário, o próximo dia do calendário; sem nenhum dia, elas são marcadas como não atendidas): ela mantém o seu código, a sua página de acompanhamento e a sua fila, e passa à frente das novas senhas do mesmo tipo na fila, na ordem em que foi emitida; as prioritárias continuam primeiro, então uma senha geral transferida espera as prioritárias do dia. A numeração continua depois dela. Uma senha é transferida uma vez; transferida de novo, é marcada como não atendida, e a senha de um agendamento nunca é transferida. A página de acompanhamento diz que ela foi transferida e quantas pessoas estão à frente, e uma senha ligada a uma conta recebe um aviso."
 
 #: templates/docs/locations.php:25
 msgid "Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. A location's closed days take a date on which only it issues no ticket."
@@ -6456,78 +6456,9 @@ msgstr "Tocando agora:"
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
 
-#~ msgid "Day turnover, on the General tab, is when the location's day ends, from 00:00 to 12:00 in steps of 15 minutes. At 00:00 the day ends at midnight. A location that serves past midnight sets a later time: with 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the console, the panels and the page that follows a ticket keep showing it. At 04:00 the new day starts: the numbering restarts, the operators choose their desks again, and the tickets still waiting stay out of the queue, to be marked unattended by the daily job (see Reports). The opening hours and the closed days stay on the calendar date."
-#~ msgstr "Virada do dia, na aba Geral, é quando o dia do local termina, de 00:00 a 12:00 em intervalos de 15 minutos. Com 00:00, o dia termina à meia-noite. Um local que atende depois da meia-noite escolhe um horário mais tarde: com 04:00, uma senha emitida à 01:30 entra no dia anterior, com a sua numeração, e o Controle, os painéis e a página que acompanha uma senha continuam a mostrá-la. Às 04:00 começa o novo dia: a numeração recomeça, os operadores escolhem de novo os seus guichês, e as senhas ainda em espera saem da fila, para serem marcadas como não atendidas pela rotina diária (veja Relatórios). O horário de funcionamento e os dias fechados seguem a data do calendário."
-
-#~ msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket: the person issues a new one."
-#~ msgstr "Encaminhar torna a senha a próxima do serviço escolhido. Ausente encerra a senha: a pessoa emite uma nova."
-
-#~ msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent closes it so the person issues a new one, and Forward makes it the next ticket of another service."
-#~ msgstr "O operador escolhe um guichê, que fica com ele até o fim do dia ou até encerrar o turno. Chamar próxima pega a próxima senha que o guichê pode chamar. Chamar de novo repete a chamada no painel, Finalizar encerra como atendida, Ausente encerra e a pessoa retira uma nova senha, e Encaminhar torna a senha a próxima de outro serviço."
-
-#~ msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A walk-in ticket gets no notice."
-#~ msgstr "Uma senha vinda de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligadas, essa pessoa recebe dois avisos no celular, cada um dos quais pode desligar no aplicativo: a vez dela está perto (duas senhas ou menos à frente) e a senha dela foi chamada em um guichê. A chamada é enviada na hora, no momento em que o atendente chama; o painel e a voz continuam sendo a chamada oficial. Uma senha sem agendamento não recebe aviso."
-
-#~ msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar."
-#~ msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe."
-
-#~ msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
-#~ msgstr "Ordem de reprodução, acima da lista da tela, diz como os painéis do local a percorrem. Em ordem toca a lista como ela está organizada. Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar naquele momento terem tocado uma vez, e uma nova rodada nunca começa pelo item que encerrou a anterior. Cada post de um item de posts conta como um item próprio, e os pontos contam os itens tocados na rodada. A lista de músicas tem a própria Ordem de reprodução, que embaralha as faixas da mesma forma."
-
-#~ msgid "A desk cannot be chosen while its location is closed by its opening hours: the console shows it disabled, reading Closed now and when the location reopens. The hour before opening and the hour after the last issue stay open, so operators can sit down before the first ticket and finish the queue, and so does any time a ticket of the location is still waiting today. A location with no opening hours is never closed, and an operator already at a desk keeps it."
-#~ msgstr "Um guichê não pode ser escolhido enquanto o local está fechado pelo horário de funcionamento: o console o mostra desabilitado, com Fechado agora e quando o local reabre. A hora antes da abertura e a hora depois da última emissão continuam abertas, para que os operadores se sentem antes da primeira senha e terminem a fila, assim como qualquer momento em que uma senha do local ainda esteja aguardando hoje. Um local sem horário de funcionamento nunca fica fechado, e um operador que já está em um guichê o mantém."
-
-#~ msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing in the hour after its last ticket is issued, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
-#~ msgstr "Tocar quando liga um item, músicas inclusive, ao horário de funcionamento do local. Sempre é o padrão. Dentro do horário toca enquanto o local emite senhas, e duas opções o restringem pela fila: ninguém aguardando, ou pelo menos N aguardando (N de 1 a 99). Antes de abrir toca na hora anterior à abertura do local, Depois de fechar na hora seguinte à emissão da última senha, e Fora do horário sempre que nenhuma senha é emitida. Um local sem horário de funcionamento está sempre aberto, então as três opções de fora do horário nunca tocam nele."
-
-#~ msgid "The issuer's mode was saved. The issuer shows it at its next request."
-#~ msgstr "O modo do emissor foi salvo. O emissor o aplica na próxima solicitação."
-
-#~ msgid "Save mode"
-#~ msgstr "Salvar modo"
-
-#~ msgid "An active issuer's row chooses what it offers, with Save mode: Tickets (the default), Bookings, or Tickets and bookings. Bookings lets a person book a future day of a calendar linked to one of the location's services, when the plugin that owns the calendar allows it from an issuer; the person types a name, an e-mail and the CPF or RF, which go to that plugin and are never kept by WaitCast. An issuer set to Bookings issues no ticket. The issuer takes the new mode at its next request."
-#~ msgstr "A linha de um emissor ativo escolhe o que ele oferece, com Salvar modo: Senhas (o padrão), Agendamentos, ou Senhas e agendamentos. Agendamentos permite que uma pessoa agende um dia futuro de uma agenda vinculada a um dos serviços do local, quando o plugin dono da agenda permite isso a partir de um emissor; a pessoa digita um nome, um e-mail e o CPF ou RF, que vão para esse plugin e nunca são guardados pelo WaitCast. Um emissor em Agendamentos não emite senhas. O emissor aplica o novo modo na próxima solicitação."
-
-#~ msgid "Bookings and Tickets and bookings are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars; without one, the row has no mode to choose. Nothing new is created for a booking: the issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt, and the booking is listed there like any other."
-#~ msgstr "Agendamentos e Senhas e agendamentos só aparecem enquanto houver um plugin ativo que agenda, como o Free Form Certificate com suas agendas pessoais; sem ele, a linha não tem modo a escolher. Nada novo é criado para um agendamento: o emissor apenas leva o que a pessoa digita até esse plugin, cujas próprias regras decidem os dias e horários, a aprovação, os e-mails e o comprovante, e o agendamento aparece lá como qualquer outro."
-
-#~ msgid "Service may go faster or slower than this. Keep this page open: it updates by itself and tells you when you are called."
-#~ msgstr "O atendimento pode ser mais rápido ou mais lento do que isso. Mantenha esta página aberta: ela se atualiza sozinha e avisa quando você for chamado."
-
-#~ msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, and watch the devices. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
-#~ msgstr "Outro sistema pode gerenciar o que os painéis mostram: incluir e excluir conteúdo, definir o seu agendamento e os seus painéis, ler e alterar a configuração de cada painel e acompanhar os aparelhos. Tudo continua acontecendo no WaitCast e fica guardado aqui; o outro sistema só lê e envia comandos, e todas as regras destas telas valem para ele também."
-
-#~ msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce."
-#~ msgstr "As rotas REST ficam em waitcast/v1. Um aparelho se autentica com o seu token; o controle e a tela de conteúdo, com o login do WordPress e o nonce REST."
-
-#~ msgid "Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures how loud it is, leaving the silences out, and keeps one gain with the file, which raises a quiet track or lowers a loud one, never past the loudest point the file can take. A track keeps its own dynamics, a soft opening stays soft. The measurement is made once per file, and again only when the file is replaced; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged."
-#~ msgstr "As faixas e os vídeos vêm gravados com volumes diferentes, por isso o painel os nivela: quando uma música ou um vídeo com som entra no cache, o painel mede o quanto ele é alto, deixando os silêncios de fora, e guarda um ganho junto com o arquivo, que aumenta uma faixa baixa ou diminui uma alta, nunca além do ponto mais alto que o arquivo suporta. A faixa mantém a própria dinâmica: um início suave continua suave. A medição é feita uma vez por arquivo, e de novo só quando o arquivo é substituído; um vídeo cujo som é ligado depois é medido a partir da cópia que o painel já tem. Um arquivo que o painel não consegue ler, um navegador sem os recursos de áudio ou um painel cujo som ainda não começou toca o arquivo sem alteração."
-
-#~ msgid "The panel plays the test call at its next request. If it shows its sound button, tap the screen once."
-#~ msgstr "O painel toca a chamada de teste na próxima solicitação. Se ele mostrar o botão de som, toque na tela uma vez."
-
-#~ msgid "Test sound"
-#~ msgstr "Testar som"
-
-#~ msgid "Listen to a test call"
-#~ msgstr "Ouvir uma chamada de teste"
-
-#~ msgid "Plays the chime at the chime volume and the phrase at full volume, as typed here, on this computer. The voice needs Site PWA."
-#~ msgstr "Toca o sinal sonoro no volume dele e a frase no volume máximo, como digitada aqui, neste computador. A voz precisa do Site PWA."
-
-#~ msgid "Test sound, on an active panel's row, plays a test call on that panel at its next request: the chime at its volume and the phrase at full scale, as Settings → Panels → Sound sets them, once. Use it beside the TV or speaker: set the device's volume by the voice, then the chime and the content by their sliders. A panel that may not play sound without a tap shows its sound button, and one tap plays the test. A test that the panel does not pick up within two minutes is dropped. Only whoever manages devices can send it."
-#~ msgstr "Testar som, na linha de um painel ativo, toca uma chamada de teste nesse painel na próxima solicitação dele: o sinal sonoro no volume dele e a frase no volume máximo, como definidos em Configurações → Painéis → Som, uma vez. Use ao lado da TV ou da caixa de som: ajuste o volume do aparelho pela voz e depois o sinal sonoro e o conteúdo pelos controles deslizantes. Um painel que não pode tocar som sem um toque mostra o botão de som, e um toque toca o teste. Um teste que o painel não recebe em dois minutos é descartado. Só quem gerencia aparelhos pode enviá-lo."
-
-#~ msgid "Panels, Sound: the volumes of every panel, in a fixed order. The voice is the reference: it is the device's own and can only be lowered, so it always plays at 100%, and the panel's TV or speaker is set by ear on it. Emergency tones always play at 100% too. Chime volume goes from 50% to 100%, 90% by default. Content volume (music and videos with sound) goes from 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so. Listen to a test call plays the chime at its volume and the phrase at 100%, as typed, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change."
-#~ msgstr "Painéis, Som: os volumes de todos os painéis, numa ordem fixa. A voz é a referência: ela é a do próprio aparelho e só pode ser reduzida, então toca sempre a 100%, e a TV ou a caixa de som do painel é ajustada ouvindo-a. Os alertas de emergência também tocam sempre a 100%. O volume do sinal sonoro vai de 50% a 100%, 90% por padrão. O volume do conteúdo (músicas e vídeos com som) vai de 30% a 80%, 70% por padrão, e nunca fica acima do volume do sinal sonoro menos 20 pontos: baixar o sinal sonoro baixa o conteúdo junto, e a tela avisa. Ouvir uma chamada de teste toca o sinal sonoro no volume dele e a frase a 100%, como digitada, neste computador; a voz precisa do Site PWA. Um painel lê os volumes ao carregar, então recarregue-o depois de uma mudança."
-
 #, php-format
 #~ msgid "For every panel. Emergency tones always play at 100%%; a call plays below them, and the content at least %d points below the call. The content pauses during each call and resumes after it. A panel reads these when it loads its page."
 #~ msgstr "Vale para todos os painéis. Os alertas de emergência tocam sempre a 100%%; a chamada fica abaixo deles, e o conteúdo pelo menos %d pontos abaixo da chamada. O conteúdo pausa durante cada chamada e volta depois. O painel lê estes valores ao carregar a página."
-
-#~ msgid "Call volume (chime and voice)"
-#~ msgstr "Volume da chamada (sinal sonoro e voz)"
 
 #, php-format
 #~ msgid "From %1$d%% up to %2$s%% now: the call volume minus %3$d."
@@ -6537,94 +6468,19 @@ msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, u
 #~ msgid "The content was lowered to %1$s%% to stay %2$d points below the call."
 #~ msgstr "O conteúdo foi ajustado para %1$s%% para ficar %2$d pontos abaixo da chamada."
 
-#~ msgid "Plays the chime and the phrase at the call volume, as typed here, on this computer. The voice needs Site PWA."
-#~ msgstr "Toca o sinal sonoro e a frase no volume da chamada, como estão digitados aqui, neste computador. A voz precisa do Site PWA."
-
-#~ msgid "Panels, Sound: the volumes of every panel, in a fixed order. Emergency tones always play at 100%, the loudest sound of a panel. Call volume (chime and voice) goes from 50% to 90%, 90% by default. Content volume (music and videos with sound) goes from 30% to 70%, 50% by default, and never above the call volume minus 20 points: lowering the call lowers the content with it, and the screen says so. Listen to a test call plays the chime and the phrase as typed, at the call volume, on this computer; the voice needs Site PWA. A panel reads the volumes when it loads, so reload it after a change."
-#~ msgstr "Painéis, Som: os volumes de todos os painéis, numa ordem fixa. Os alertas de emergência tocam sempre a 100%, o som mais alto do painel. O Volume da chamada (sinal sonoro e voz) vai de 50% a 90%, 90% por padrão. O Volume do conteúdo (música e vídeos com som) vai de 30% a 70%, 50% por padrão, e nunca passa do volume da chamada menos 20 pontos: baixar a chamada baixa o conteúdo junto, e a tela avisa. Ouvir uma chamada de teste toca o sinal sonoro e a frase como estão digitados, no volume da chamada, neste computador; a voz precisa do Site PWA. O painel lê os volumes ao carregar, então recarregue-o depois de uma mudança."
-
-#~ msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, and after how many days without a visit the daily job revokes a device."
-#~ msgstr "Aparelhos e emissão: de quanto em quanto tempo a visita de um aparelho é registrada (um aparelho fica offline depois do dobro disso), quantas senhas um emissor pode emitir por minuto e após quantos dias sem visita a rotina diária revoga um aparelho."
-
-#~ msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Skip the newest counts each item's own posts, before any is skipped."
-#~ msgstr "Um post é exibido uma vez num painel, mesmo quando pertence às categorias de dois itens de últimos posts, como um post arquivado em duas categorias: ele é exibido pelo primeiro desses itens na lista, e o seguinte o pula e pega o próximo post, então continua mostrando a sua quantidade enquanto houver posts suficientes. Um post escolhido com Um post ou página sempre é exibido pelo seu próprio item, e os itens de últimos posts o pulam onde quer que ele esteja na lista. Itens limitados a painéis diferentes nunca pulam os posts um do outro, porque nenhum painel exibe os dois. Pular os mais recentes conta os posts do próprio item, antes de qualquer um ser pulado."
-
-#~ msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: General, Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were."
-#~ msgstr "O grupo Configurações do menu do WaitCast reúne o que vale para todos os locais, e só um administrador o abre: Geral, Aparelhos e emissão, Painéis e Chave de criptografia. Salvar configurações, na coluna lateral, salva a seção aberta e mantém as outras como estavam."
-
-#~ msgid "Encryption key: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
-#~ msgstr "Chave de criptografia: se a chave própria do plugin está configurada, o que o selo ao lado do título diz (Configurada ou Não configurada), de onde vem a chave que criptografa os nomes, uma linha para colar no wp-config.php, e como trocá-la sem perder os nomes dos últimos 30 dias."
-
 #, php-format
 #~ msgid "Setup: %d step to go."
 #~ msgid_plural "Setup: %d steps to go."
 #~ msgstr[0] "Configuração: falta %d passo."
 #~ msgstr[1] "Configuração: faltam %d passos."
 
-#~ msgid "Needs a look lists a location where tickets wait and no desk is open, the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look), and the setup steps still to do."
-#~ msgstr "Precisa de atenção lista um local onde há senhas aguardando e nenhum guichê aberto, os dispositivos que relatam um aviso (cada linha abre Dispositivos filtrado por esse local e pelos que precisam de atenção) e os passos de configuração que faltam."
-
-#~ msgid "Message on panels"
-#~ msgstr "Mensagem nos painéis"
-
-#~ msgid "Emergency notice"
-#~ msgstr "Alerta de emergência"
-
-#~ msgid "Sent. The panels of that place show it within a few seconds."
-#~ msgstr "Enviado. Os painéis desse lugar o mostram em poucos segundos."
-
-#~ msgid "The notice left the panels."
-#~ msgstr "O alerta saiu dos painéis."
-
-#~ msgid "Sent. The panels show it within a few seconds."
-#~ msgstr "Enviada. Os painéis a mostram em poucos segundos."
-
-#~ msgid "The message left the panel."
-#~ msgstr "A mensagem saiu do painel."
-
-#~ msgid "Showing now"
-#~ msgstr "Na tela agora"
-
 #, php-format
 #~ msgid "%1$s: \"%2$s\" until %3$s"
 #~ msgstr "%1$s: \"%2$s\" até %3$s"
 
-#~ msgid "Send a notice"
-#~ msgstr "Enviar um alerta"
-
-#~ msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set, in the colour of its level; the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
-#~ msgstr "Um alerta de emergência ocupa a tela inteira de todos os painéis do local, inclusive os pareados enquanto ele durar, pelos minutos que você definir, na cor do seu nível; as mídias e a música pausam. Um novo alerta substitui o do mesmo lugar. É uma tela pública: não escreva nomes."
-
-#~ msgid "Choose…"
-#~ msgstr "Escolha…"
-
-#~ msgid "Send the emergency notice"
-#~ msgstr "Enviar o alerta de emergência"
-
-#~ msgid "A short announcement takes the content area of the chosen panels for the minutes you set: the media and the music pause, the chime plays once, and it leaves on its own. A new message replaces the one a panel shows; a call still takes its turn."
-#~ msgstr "Um aviso curto ocupa a área de conteúdo dos painéis escolhidos pelos minutos definidos: as mídias e a música pausam, o sinal sonoro toca uma vez e ele sai sozinho. Uma nova mensagem substitui a que o painel mostra; uma chamada continua tendo a sua vez."
-
-#~ msgid "No panel is paired yet."
-#~ msgstr "Nenhum painel pareado ainda."
-
 #, php-format
 #~ msgid "Showing \"%1$s\" until %2$s"
 #~ msgstr "Mostrando \"%1$s\" até %2$s"
-
-#~ msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too."
-#~ msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram."
-
-#~ msgid "At every level the media and the music pause while it shows. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
-#~ msgstr "Em todos os níveis, as mídias e a música pausam enquanto ele está na tela. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
-
-#~ msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end a notice: managing content is not enough. It is a public screen: write no names."
-#~ msgstr "Só uma conta com o papel WaitCast - Manager, ou um administrador, pode enviar ou encerrar um alerta: gerenciar conteúdo não basta. É uma tela pública: não escreva nomes."
-
-#~ msgid "Message on panels puts a short announcement on the panels you tick: a title, an optional text and the minutes it stays. It takes the content area at once; the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, End now takes it off, and a call still takes its turn. It is a public screen: write no names."
-#~ msgstr "Mensagem nos painéis coloca um comunicado curto nos painéis marcados: um título, um texto opcional e os minutos que ele fica. Ele ocupa a área de conteúdo na hora; as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba, ele sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, Encerrar agora a retira, e uma chamada continua tendo a sua vez. É uma tela pública: não escreva nomes."
-
-#~ msgid "Panel voice"
-#~ msgstr "Voz do painel"
 
 #, php-format
 #~ msgid "The music plays at 80% of the device's volume, and the call chime and the emergency tones at full volume, so a call is heard over the music; set the device's own volume for the room. On an iPhone or iPad the music plays at the device's volume, since the page cannot lower it."
@@ -6634,130 +6490,10 @@ msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, u
 #~ msgid "Panels, Panel voice: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
 #~ msgstr "Painéis, Voz do painel: a frase que um painel fala numa chamada com guichê e numa sem, em que %1$s é a senha, %2$s o guichê e %3$s o serviço; vazio usa a frase padrão. O sinal sonoro é um arquivo de áudio deste site; vazio toca o sinal padrão. O painel lê os dois ao carregar, então recarregue-o depois de uma mudança."
 
-#~ msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, or an unstable connection. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
-#~ msgstr "A lista mostra a situação de cada aparelho e o que merece atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, mídia ainda baixando (com quantos arquivos e desde quando), arquivos que não cabem no limite de armazenamento ou conexão instável. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido em Aparelhos e emissão."
-
-#~ msgid "Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel failed to reach the site in the last hour and the time of the last one; it leaves an hour after the last failure. A panel sends all of this with its health report, every few minutes, as counts and sizes only."
-#~ msgstr "Armazenamento mostra quanto o painel guarda de mídia e o limite que pode ocupar (veja Conteúdo). Um arquivo que não cabe nunca é baixado e nunca toca: o aviso diz quantos arquivos e quanto falta, até que mídias sejam removidas ou encurtadas na tela Conteúdo. Baixando é só informativo e sai da lista sozinho quando tudo estiver guardado. Conexão instável conta as vezes em que o painel não conseguiu falar com o site na última hora e a hora da última; sai uma hora depois da última falha. O painel envia tudo isso no relatório de saúde, a cada poucos minutos, só como contagens e tamanhos."
-
-#~ msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it fails to reach the site until the next answer (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
-#~ msgstr "À direita do relógio, o painel mostra sinais pequenos e discretos da própria situação, para quem cuida dele, e nada quando está tudo bem: um wi-fi fraco, alternando com um wi-fi vazio com um x, desde a primeira vez que não consegue falar com o site até a próxima resposta (depois de algumas falhas seguidas, o aviso \"Sem conexão\" cobre a tela, como antes); uma seta de download num anel que enche enquanto a mídia baixa, que some quando tudo estiver guardado; e um cilindro de armazenamento com um ponto de exclamação enquanto um arquivo não couber no limite de armazenamento, mostrado só depois que os downloads terminam, para que os dois nunca apareçam juntos. Os sinais saem de cena durante uma chamada, uma mensagem e uma emergência, e não trazem número nem nome."
-
-#~ msgid "Normal, or under observation: the risk is low and monitoring goes on. The chime plays once and calls go on."
-#~ msgstr "Normalidade ou observação: o risco é baixo e o monitoramento continua. O sinal sonoro toca uma vez e as chamadas continuam."
-
-#~ msgid "Moderate risk: follow the official bulletins and watch for changes. The chime plays once and calls go on."
-#~ msgstr "Risco moderado: acompanhe os boletins oficiais e fique atento a mudanças. O sinal sonoro toca uma vez e as chamadas continuam."
-
-#~ msgid "High risk: get ready, change the routine and keep away from vulnerable areas; people in risk areas should be ready to leave. The chime plays every minute and calls go on."
-#~ msgstr "Risco alto: prepare-se, mude a rotina e evite áreas vulneráveis; quem está em área de risco deve estar pronto para sair. O sinal sonoro toca a cada minuto e as chamadas continuam."
-
-#~ msgid "Very high risk, strong danger: follow the authorities' instructions and seek a safe place at once. The chime plays every minute and calls go quiet."
-#~ msgstr "Risco muito alto, perigo forte: siga as orientações das autoridades e procure um local seguro imediatamente. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
-
-#~ msgid "Severe threat: act at once to leave risk areas and preserve life. The chime plays every minute and calls go quiet."
-#~ msgstr "Ameaça severa: aja imediatamente para sair das áreas de risco e preservar a vida. O sinal sonoro toca a cada minuto e as chamadas ficam em silêncio."
-
-#~ msgid "The levels follow the Civil Defence colour scale, which people already read as risk. Pick the one that matches what is happening: the colour and the name show on the panels, and the level decides whether the chime repeats and whether calls go quiet."
-#~ msgstr "Os níveis seguem a escala de cores da Defesa Civil, que as pessoas já reconhecem como risco. Escolha o que corresponde ao que está acontecendo: a cor e o nome aparecem nos painéis, e o nível decide se o sinal sonoro se repete e se as chamadas ficam em silêncio."
-
-#~ msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) chime once and calls go on; orange (Alert) chimes again every minute and calls go on; red (Emergency) and purple (Extreme risk) chime every minute and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
-#~ msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o sinal sonoro uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) e roxo (Risco extremo) tocam a cada minuto e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca nem fala nenhuma chamada."
-
-#~ msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, or media still downloading. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
-#~ msgstr "A lista mostra o estado de cada aparelho e o que precisa de atenção: offline, uma versão antiga que uma recarga atualiza, fora da tela cheia, sem voz para chamar senhas, ou mídia ainda baixando. Um aparelho fica offline quando não é visto pelo dobro do intervalo de saúde definido em Aparelhos e emissão."
-
 #, php-format
 #~ msgid "Filter by dates, up to %d days, by location and by service, and group by day, by service or both, by the hour the tickets were issued, by operator, by desk, or the pauses by reason. A day appears once the daily job closes it, shortly after midnight, so today is never shown."
 #~ msgstr "Filtre por datas, até %d dias, por local e por serviço, e agrupe por dia, por serviço ou ambos, pela hora em que as senhas foram emitidas, por operador, por guichê, ou as pausas por motivo. Um dia aparece quando a rotina diária o fecha, pouco depois da meia-noite, então o dia de hoje nunca é mostrado."
 
-#~ msgid "An emergency notice takes the whole screen of every panel of the location, panels paired while it lasts included, for the minutes you set. The chime plays at once and again every minute; calls go quiet on the panels, though operators keep calling, and the media and the music pause. A new notice replaces the one of the same place. It is a public screen: write no names."
-#~ msgstr "Um alerta de emergência ocupa a tela inteira de todos os painéis do local, inclusive os pareados enquanto ele durar, pelos minutos que você definir. O sinal sonoro toca na hora e de novo a cada minuto; as chamadas ficam em silêncio nos painéis, embora os operadores continuem chamando, e as mídias e a música pausam. Um novo alerta substitui o do mesmo lugar. É uma tela pública: não escreva nomes."
-
-#~ msgid "Emergency notice puts one notice over the whole screen of every panel of a location, or of every location: choose Where, write a title, an optional text and the minutes it stays, then Send the emergency notice. Panels paired while it lasts show it too. It shows in red, whatever the panel's colours and layout."
-#~ msgstr "Alerta de emergência põe um alerta sobre a tela inteira de todos os painéis de um local, ou de todos os locais: escolha Onde, escreva um título, um texto opcional e os minutos que ele fica, e clique em Enviar o alerta de emergência. Os painéis pareados enquanto ele durar também o mostram. Ele aparece em vermelho, sejam quais forem as cores e o layout do painel."
-
-#~ msgid "While it shows, the chime plays at once and again every minute, the media and the music pause, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call. When its time is up, or someone presses End now under Showing now, the panel goes back to the calls and the content. A new notice replaces the one of the same place; one for every location and one for a location can both be live, and a panel shows the newer."
-#~ msgstr "Enquanto ele está na tela, o sinal sonoro toca na hora e de novo a cada minuto, as mídias e a música pausam e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca nem fala nenhuma chamada. Quando o tempo acaba, ou alguém clica em Encerrar agora em Na tela agora, o painel volta às chamadas e ao conteúdo. Um novo alerta substitui o do mesmo lugar; um para todos os locais e um para um local podem estar ativos ao mesmo tempo, e o painel mostra o mais recente."
-
-#~ msgid "The day so far, read when this screen was opened. Reload it to see it again; the reports hold the closed days."
-#~ msgstr "O dia até agora, lido quando esta tela foi aberta. Recarregue-a para ver de novo; os relatórios guardam os dias encerrados."
-
-#~ msgid "The figures are read when the screen opens and are not refreshed on their own. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
-#~ msgstr "Os números são lidos quando a tela abre e não se atualizam sozinhos. Quem vê os relatórios vê esta tela; um atalho ou link aparece só para uma tela que a pessoa pode abrir."
-
 #, php-format
 #~ msgid "Filter by dates, up to %d days, by location and by service, and group by day, by service or both. A day appears once the daily job closes it, shortly after midnight, so today is never shown."
 #~ msgstr "Filtre por datas, até %d dias, por local e por serviço, e agrupe por dia, por serviço ou pelos dois. Um dia aparece quando a rotina diária o fecha, logo depois da meia-noite, por isso o dia de hoje nunca aparece."
-
-#~ msgid "The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns; the means are in seconds. The figures keep no name, so they stay after the tickets are deleted."
-#~ msgstr "O CSV traz a mesma tabela, separada por ponto e vírgula, que uma planilha em português lê como colunas; as médias estão em segundos. Os números não guardam nome, por isso ficam depois que as senhas são excluídas."
-
-#~ msgid "Full name (optional)"
-#~ msgstr "Nome completo (opcional)"
-
-#~ msgid "The console also issues a ticket for someone at the desk, with the QR to follow it."
-#~ msgstr "O controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la."
-
-#~ msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows it abbreviated too."
-#~ msgstr "Os painéis e a página de acompanhamento mostram a senha e o guichê. Um nome só aparece onde um painel o liga, e então como primeiro nome e iniciais; o controle também o mostra abreviado."
-
-#~ msgid "Desk active"
-#~ msgstr "Guichê ativo"
-
-#~ msgid "The desk is paused. Switch it on to call the next ticket."
-#~ msgstr "O guichê está pausado. Ative-o para chamar a próxima senha."
-
-#~ msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today."
-#~ msgstr "Uma exclusão que atrapalharia o dia é recusada: uma fila com serviços ou senhas aguardando, um serviço ao qual um guichê está restrito ou cujas senhas aguardam, e um guichê que um operador ocupa hoje."
-
-#~ msgid "WaitCast → Overview is where the menu opens. It shows each active location today: whether it is issuing tickets or when it opens next, how many tickets wait and how many of them are priority, the open desks, and the tickets served and absent so far with the mean wait."
-#~ msgstr "WaitCast → Visão geral é onde o menu abre. Mostra cada local ativo hoje: se está emitindo senhas ou quando abre de novo, quantas senhas aguardam e quantas delas são preferenciais, os guichês abertos e as senhas atendidas e ausentes até agora, com a espera média."
-
-#~ msgid "Holidays and any other day the location issues no ticket, whatever its hours say."
-#~ msgstr "Feriados e qualquer outro dia em que o local não emite senhas, seja qual for o horário."
-
-#~ msgid "Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. Closed days take a date, such as a holiday."
-#~ msgstr "O horário de funcionamento é definido por dia da semana: quando o local abre, quando sai a última senha e quando fecha, o que deixa tempo para a fila esvaziar. Um local sem horário fica sempre aberto; quando um dia tem horário, o dia da semana sem horário fica fechado. Os dias fechados recebem uma data, como um feriado."
-
-#~ msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
-#~ msgstr "Uma contagem regressiva mostra o Título, o tempo que falta até a data e hora de Contar até, pelo relógio do site, e o Texto abaixo da contagem quando houver. Mostrar escolhe as unidades: Dias, Dias e horas, Dias, horas e minutos, ou Dias, horas, minutos e segundos, cada uma passando a horas, minutos e segundos quando falta menos de um dia; Horas, minutos e segundos converte os dias em horas. O painel conta sozinho, também sem conexão, segue para o próximo item quando a contagem chega a zero e deixa o item de fora depois que o momento passa."
-
-#~ msgid "Shuffled draws the list anew each round: nothing plays twice before every item that can play has played once. The music keeps its own order."
-#~ msgstr "Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar terem tocado uma vez. As músicas seguem a própria ordem."
-
-#~ msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music keeps its own order."
-#~ msgstr "Ordem de reprodução, acima da lista da tela, diz como os painéis do local a percorrem. Em ordem toca a lista como ela está organizada. Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar naquele momento terem tocado uma vez, e uma nova rodada nunca começa pelo item que encerrou a anterior. Cada post de um item de posts conta como um item próprio, e os pontos contam os itens tocados na rodada. As músicas seguem a própria ordem."
-
-#~ msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category), and Skip the newest to start further down: with 2 the item plays from the third post, so a second latest-posts item placed later in the list can follow on from the first instead of repeating it; with One post or page, find it by Search posts and pages; and turn on what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many, how many to skip and which categories."
-#~ msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, as categorias (nenhuma marcada é todas) e Pular os mais recentes para começar mais abaixo: com 2, o item começa no terceiro post, e assim um segundo item de posts mais recentes, colocado depois na lista, continua de onde o primeiro parou em vez de repeti-lo; em Um post ou página, encontre-o em Buscar posts e páginas; e ligue o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Painéis, em Configurações. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos, quantos pular e quais categorias."
-
-#~ msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift."
-#~ msgstr "Enquanto o guichê está ocupado, o acesso dura até o fim do dia, para que o logout forçado de um plugin de segurança não interrompa o turno."
-
-#~ msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. End shift returns to the screen."
-#~ msgstr "Com o plugin Site PWA, o controle também é uma tela do aplicativo instalado, chamada Controle WaitCast em Mais → Operador e mostrada só aos operadores. É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, pode travar com o bloqueio de tela do aparelho, e as sessões dele são mantidas mesmo com o encerramento forçado de sessão de um plugin de segurança. Encerrar turno volta para a tela."
-
-#~ msgid "The logo panels and issuers show. Choose one from the Media Library, or keep the site's logo: the theme's logo, or else the site icon."
-#~ msgstr "O logotipo que os painéis e emissores mostram. Escolha um da Biblioteca de Mídia ou mantenha o logotipo do site: o logotipo do tema ou, na falta dele, o ícone do site."
-
-#~ msgid "Use the site's logo"
-#~ msgstr "Usar o logotipo do site"
-
-#~ msgid "General, Logo: the logo panels and issuers show. Choose an image picks a JPG, PNG or WebP from the Media Library; Use the site's logo goes back to the theme's logo, or else the site icon. With neither, panels and issuers show no logo. A panel or an issuer reads the logo when it loads its page."
-#~ msgstr "Geral, Logotipo: o logotipo que os painéis e emissores mostram. Escolher imagem pega um JPG, PNG ou WebP da Biblioteca de Mídia; Usar o logotipo do site volta ao logotipo do tema ou, na falta dele, ao ícone do site. Sem nenhum dos dois, painéis e emissores não mostram logotipo. Um painel ou emissor lê o logotipo ao carregar sua página."
-
-#~ msgid "The issuer shows the site's logo (the theme's logo, or the site icon) beside the location. Where a booking source is set up, the first step also offers to read the booking's QR code, which fills in the person's details. The follow link is valid on the ticket's day only."
-#~ msgstr "O Emissor mostra o logotipo do site (o logotipo do tema ou o ícone do site) ao lado do local. Onde há uma origem de agendamentos, o primeiro passo também oferece ler o QR Code do agendamento, que preenche os dados da pessoa. O link de acompanhamento vale só no dia da senha."
-
-#~ msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: Devices and issuing, Panels and Encryption key. Save settings, in the side column, saves the open section and keeps the others as they were."
-#~ msgstr "O grupo Configurações do menu do WaitCast reúne o que vale para todos os locais, e só um administrador o abre: Aparelhos e emissão, Painéis e Chave de criptografia. Salvar configurações, na coluna lateral, salva a seção aberta e mantém as outras como estavam."
-
-#~ msgid "Waiting for the first call"
-#~ msgstr "Aguardando a primeira chamada"
-
-#~ msgid "Saved, but this site refuses to show the page inside a frame, and the refusal comes from the web server or a CDN, where WaitCast cannot lift it. Allow framing by this site (SAMEORIGIN) there, or the panel shows the page blank."
-#~ msgstr "Salvo, mas este site se recusa a mostrar a página dentro de um quadro, e a recusa vem do servidor web ou de uma CDN, onde o WaitCast não consegue removê-la. Permita lá o enquadramento por este site (SAMEORIGIN), ou o painel mostrará a página em branco."
-
-#~ msgid "A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin's reach: Save then warns, and the page shows blank until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
-#~ msgstr "Uma página deste site aparece no painel mesmo quando uma configuração de segurança recusa o enquadramento, porque o painel a pede com uma assinatura do dia e o plugin então permite o enquadramento apenas por este site; outros sites continuam recusados. Uma recusa enviada pelo servidor web ou por uma CDN está fora do alcance do plugin: ao salvar, um aviso aparece, e a página fica em branco até que o enquadramento por este site (SAMEORIGIN) seja permitido lá. Uma página deste site roda separada do painel, então não consegue ler o que o painel guarda."

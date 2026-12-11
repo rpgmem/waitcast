@@ -167,6 +167,36 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Issue one ticket of a type.
+	 *
+	 * @param string $type `general` or `priority`.
+	 * @param string $name The name.
+	 * @return string Its code.
+	 */
+	private function issueAs( string $type, string $name ): string {
+		$result = TicketService::issue( $this->service, $type, $name, TicketService::SOURCE_ISSUER, array(), $this->tick() );
+		self::assertIsArray( $result, $result instanceof WP_Error ? $result->get_error_code() : '' );
+		return (string) $result['ticket']['code'];
+	}
+
+	/**
+	 * Call and finish tickets at the desk, in turn.
+	 *
+	 * @param int $count How many.
+	 * @return list<string> Their codes, in the order they were called.
+	 */
+	private function callAll( int $count ): array {
+		$codes = array();
+		for ( $i = 0; $i < $count; $i++ ) {
+			$called = TicketService::callNext( $this->desk, $this->operator, $this->tick() );
+			self::assertIsArray( $called, $called instanceof WP_Error ? $called->get_error_code() : 'Nothing to call.' );
+			$codes[] = (string) $called['code'];
+			self::assertIsArray( TicketService::finish( (int) $called['id'], $this->desk, $this->tick() ) );
+		}
+		return $codes;
+	}
+
+	/**
 	 * A ticket as stored now.
 	 *
 	 * @param array{ticket: array<string, mixed>, token: string} $issued An issued ticket.
@@ -406,6 +436,38 @@ final class DayCloseTest extends WP_UnitTestCase {
 		$of = View::of( $this->now( $tickets[0] ), $this->clock );
 		self::assertTrue( $of['carried'] );
 		self::assertSame( '', $of['day'], 'On its day, the page follows it as any other.' );
+	}
+
+	public function test_carried_tickets_lead_their_type_and_never_pass_a_priority_one(): void {
+		$this->sit( $this->manager, $this->desk );
+		$carried_general  = $this->issueAs( TicketService::TYPE_GENERAL, 'Ana Silva' );
+		$carried_priority = $this->issueAs( TicketService::TYPE_PRIORITY, 'Bia Lima' );
+		$this->closeAndSettle( $this->manager, Locations::LEFTOVER_CARRY );
+
+		$this->clock    = self::NOW + DAY_IN_SECONDS;
+		$today_general  = $this->issueAs( TicketService::TYPE_GENERAL, 'Caio Reis' );
+		$today_priority = $this->issueAs( TicketService::TYPE_PRIORITY, 'Dora Melo' );
+		$this->sit( $this->operator, $this->desk, $this->tick() );
+
+		self::assertSame(
+			array( $carried_priority, $today_priority, $carried_general, $today_general ),
+			$this->callAll( 4 ),
+			'Priority first, the carried one ahead of the day\'s own in each type (#361).'
+		);
+	}
+
+	public function test_the_ratio_order_counts_carried_general_tickets_as_general(): void {
+		self::assertTrue( Queues::update( $this->queue, array( 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 1 ) ) );
+		$this->sit( $this->manager, $this->desk );
+		$carried_general = $this->issueAs( TicketService::TYPE_GENERAL, 'Ana Silva' );
+		$this->closeAndSettle( $this->manager, Locations::LEFTOVER_CARRY );
+
+		$this->clock    = self::NOW + DAY_IN_SECONDS;
+		$today_priority = $this->issueAs( TicketService::TYPE_PRIORITY, 'Bia Lima' );
+		$second         = $this->issueAs( TicketService::TYPE_PRIORITY, 'Caio Reis' );
+		$this->sit( $this->operator, $this->desk, $this->tick() );
+
+		self::assertSame( array( $carried_general, $today_priority, $second ), $this->callAll( 3 ), 'One general, then the priority ones: the carried general counts in the ratio.' );
 	}
 
 	public function test_a_ticket_is_carried_once_and_a_booking_never(): void {

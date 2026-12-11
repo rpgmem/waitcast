@@ -451,11 +451,11 @@ final class TicketService {
 	/**
 	 * The ticket a queue offers a desk, by the desk's narrowing and the
 	 * queue's order: a forwarded ticket, then a returned one whose calls have
-	 * happened (#346), then one carried from an earlier day (#349) in the
-	 * order it was issued, then priority or general by the queue's rule. A
-	 * returned ticket not due yet is offered only when nothing else of the
-	 * queue waits for this desk, so it never waits for calls that will not
-	 * come. `first` marks a head that goes before the others' heads.
+	 * happened (#346), then priority or general by the queue's rule, each
+	 * oldest first, so a ticket carried from an earlier day (#349) leads its
+	 * own type. A returned ticket not due yet is offered only when nothing
+	 * else of the queue waits for this desk, so it never waits for calls
+	 * that will not come. `first` marks a head that goes before the others' heads.
 	 *
 	 * @param int                  $queue Queue id.
 	 * @param array<string, mixed> $desk  The desk.
@@ -480,13 +480,10 @@ final class TicketService {
 			}
 		}
 
-		// A ticket carried from an earlier day goes before the day's own
-		// (#349); its issue, a day earlier, ranks it against other queues.
-		$carried = Tickets::firstWaiting( $queue, $day, $filter + array( 'carried' => 1 ) );
-		if ( null !== $carried ) {
-			return self::asHead( $carried['id'], $carried['issued_at'], false );
-		}
-
+		// A ticket carried from an earlier day (#349) has no block of its own:
+		// it keeps its type, and its issue, a day earlier, puts it ahead of the
+		// day's own of that type, so a carried general ticket never goes before
+		// a priority one (#361).
 		$priority = Tickets::firstWaiting( $queue, $day, array( 'type' => self::TYPE_PRIORITY ) + $filter );
 		$general  = isset( $filter['type'] ) ? null : Tickets::firstWaiting( $queue, $day, array( 'type' => self::TYPE_GENERAL ) + $filter );
 		if ( null === $priority || null === $general ) {

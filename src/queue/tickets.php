@@ -145,16 +145,13 @@ final class Tickets {
 	 *
 	 * @param int                       $queue  Queue id.
 	 * @param string                    $day    The day, `Y-m-d`.
-	 * @param array<string, int|string> $filter `type`, `service_id` or `forwarded` to match, and `carried` (1) for the tickets carried from an earlier day only (#349).
+	 * @param array<string, int|string> $filter `type`, `service_id` or `forwarded` to match.
 	 * @return array{id: int, issued_at: int, forwarded: bool}|null
 	 */
 	public static function firstWaiting( int $queue, string $day, array $filter ): ?array {
 		global $wpdb;
 		$sql  = "SELECT id, issued_at, forwarded FROM %i WHERE queue_id = %d AND day = %s AND status = 'issued' AND returned_at IS NULL";
 		$args = array( self::table(), $queue, $day );
-		if ( ! empty( $filter['carried'] ) ) {
-			$sql .= ' AND carried_from IS NOT NULL';
-		}
 		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id', 'forwarded' ) ) ) as $column => $value ) {
 			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
 			$args[] = $column;
