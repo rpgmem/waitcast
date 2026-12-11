@@ -88,6 +88,9 @@ final class Shift {
 		if ( ! OperatorLocations::allows( $user, (int) $row['location_id'] ) ) {
 			return new WP_Error( 'waitcast_desk_elsewhere', __( 'This desk belongs to a location you do not work at.', 'waitcast' ), array( 'status' => 403 ) );
 		}
+		if ( ! OperatorQueues::opens( $user, $row ) ) {
+			return new WP_Error( 'waitcast_desk_queues', __( 'This desk serves queues that are not yours.', 'waitcast' ), array( 'status' => 403 ) );
+		}
 		$reopens = null === $current || $desk !== $current['id'] ? self::closedUntil( (int) $row['location_id'], $now ) : null;
 		if ( null !== $reopens ) {
 			$text = '' === $reopens

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Model;
 
+use WaitCast\Console\OperatorQueues;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WP_Error;
@@ -284,6 +285,8 @@ final class Locations extends TableRepository {
 			self::deleteWhere( $table, 'location_id', $id );
 		}
 		ContentItems::release( $items );
+		// The queues operators served here go with it (#363).
+		OperatorQueues::forget( $id );
 		return parent::delete( $id );
 	}
 }

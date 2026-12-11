@@ -37,7 +37,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array{issuing: bool, next: int|null} $now
  * @var list<array<string, mixed>> $queues
  * @var list<array<string, mixed>> $desks
- * @var list<array{id: int, name: string, here: bool, elsewhere: bool}> $operators
+ * @var list<array{id: int, name: string, here: bool, elsewhere: bool, works: string, queues: list<int>, unlimited: bool}> $operators
+ * @var list<string> $queue_notices
  * @var array<int, string> $services
  * @var array<string, string> $calendars
  * @var array{inherit: bool, own: bool, order: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool, position?: string, nth?: int, max_returns?: int, window?: int, caller?: string, leftover?: string}>}, general: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool}>}, warnings: array<string, string>, notes: array<string, list<string>>, rule_note: string, summary: string, strip: list<string>}|null $call_order

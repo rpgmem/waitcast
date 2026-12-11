@@ -537,7 +537,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$html = $this->render( LocationsPage::TAB_DESKS );
 		self::assertStringContainsString( 'Operators of this location', $html );
 		self::assertStringContainsString( '<span>Ana</span>', $html );
-		self::assertStringContainsString( 'also at other locations', $html );
+		self::assertStringContainsString( 'Works at another location', $html, 'Ana works at the branch only (#363).' );
 		self::assertStringNotContainsString( 'Not an operator', $html, 'Only accounts that may call tickets are listed.' );
 
 		self::assertStringContainsString( 'done=operators', (string) $this->post( 'save_operators', array( 'operators' => array( (string) $ana, (string) $reader ) ) ) );

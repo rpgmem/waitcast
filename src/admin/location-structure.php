@@ -11,6 +11,7 @@ namespace WaitCast\Admin;
 
 use WaitCast\Bookings\Sources;
 use WaitCast\Console\OperatorLocations;
+use WaitCast\Console\OperatorQueues;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
@@ -144,6 +145,68 @@ final class LocationStructure {
 			);
 		}
 		return $desks;
+	}
+
+	/**
+	 * What the queue limits of a location's operators leave uncovered
+	 * (#363), as the Desks tab's notice says it. Nothing while no operator
+	 * who may serve here is limited to queues, so a site that never sets one
+	 * sees nothing new. Then, in the location's order: each queue a limited
+	 * operator serves but can reach through no desk they may open, and each
+	 * queue nobody, or only one operator, can serve.
+	 *
+	 * @param int $location The location.
+	 * @return list<string> One sentence each.
+	 */
+	public static function queueNotices( int $location ): array {
+		$operators = array();
+		$limited   = false;
+		foreach ( OperatorLocations::operators() as $id => $name ) {
+			if ( OperatorLocations::allows( $id, $location ) ) {
+				$operators[ $id ] = $name;
+				$limited          = $limited || array() !== OperatorQueues::of( $id, $location );
+			}
+		}
+		if ( ! $limited ) {
+			return array();
+		}
+
+		$desks  = Desks::where( array( 'location_id' => $location ) );
+		$served = array();
+		foreach ( $desks as $desk ) {
+			$served[ (int) $desk['id'] ] = Desks::servedQueues( $desk );
+		}
+		$queues  = self::ordered( Queues::where( array( 'location_id' => $location ) ) );
+		$reach   = array();
+		$notices = array();
+		foreach ( $operators as $id => $name ) {
+			$mine = OperatorQueues::of( $id, $location );
+			foreach ( $desks as $desk ) {
+				if ( OperatorQueues::opens( $id, $desk ) ) {
+					foreach ( $served[ (int) $desk['id'] ] as $queue ) {
+						$reach[ $queue ][ $id ] = $name;
+					}
+				}
+			}
+			foreach ( $queues as $queue ) {
+				$queue_id = (int) $queue['id'];
+				if ( in_array( $queue_id, $mine, true ) && ! isset( $reach[ $queue_id ][ $id ] ) ) {
+					/* translators: 1: an operator's display name, 2: a queue's name. */
+					$notices[] = sprintf( __( '%1$s serves %2$s, but no desk they may open calls from it: every desk that calls from it also calls from a queue that is not theirs, or there is none.', 'waitcast' ), $name, (string) $queue['name'] );
+				}
+			}
+		}
+		foreach ( $queues as $queue ) {
+			$who = $reach[ (int) $queue['id'] ] ?? array();
+			if ( array() === $who ) {
+				/* translators: %s: a queue's name. */
+				$notices[] = sprintf( __( 'Nobody can serve %s: no operator who may serve here can open a desk that calls from it.', 'waitcast' ), (string) $queue['name'] );
+			} elseif ( 1 === count( $who ) ) {
+				/* translators: 1: a queue's name, 2: an operator's display name. */
+				$notices[] = sprintf( __( 'Only %2$s can serve %1$s. Without them, nobody calls from it.', 'waitcast' ), (string) $queue['name'], (string) reset( $who ) );
+			}
+		}
+		return $notices;
 	}
 
 	/**
@@ -398,6 +461,9 @@ final class LocationStructure {
 	private static function saveOperators( int $location, array $post ): string {
 		$ticked = is_array( $post['operators'] ?? null ) ? array_values( array_map( array( LocationsPage::class, 'int' ), $post['operators'] ) ) : array();
 		OperatorLocations::assign( $location, $ticked );
+		// After the locations, so an operator who stopped working here loses
+		// this location's queues (#363).
+		OperatorQueues::assign( $location, is_array( $post['queues_served'] ?? null ) ? $post['queues_served'] : array() );
 		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'operators' ) );
 	}
 
