@@ -253,7 +253,7 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 							<input id="waitcast-location-close-operators" type="checkbox" name="close_by_operators" value="1" form="waitcast-location-general" <?php checked( '1' === $waitcast_close['close_by_operators'] ); ?>>
 							<?php esc_html_e( 'Operators may close the day', 'waitcast' ); ?>
 						</label>
-						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. A manager may always close it; off, an operator may not.', 'waitcast' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day.', 'waitcast' ); ?></p>
 					</div>
 					<fieldset class="wc-admin-field">
 						<legend><?php esc_html_e( 'An operator closes the day', 'waitcast' ); ?></legend>

@@ -224,6 +224,28 @@ final class DayCloseTest extends WP_UnitTestCase {
 		self::assertNotFalse( wp_next_scheduled( DayClose::HOOK, array( $this->location ) ), 'The backup event is scheduled.' );
 	}
 
+	public function test_close_the_day_is_offered_to_managers_always_and_to_operators_where_allowed(): void {
+		$desk  = (array) Desks::find( $this->desk );
+		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
+
+		$operator = DayClose::view( $this->operator, $desk, $this->tick() );
+		self::assertFalse( $operator['offered'], 'An operator has no Close the day where the location does not allow it (#355).' );
+		self::assertFalse( $operator['allowed'] );
+		self::assertTrue( DayClose::view( $this->manager, $desk, $this->tick() )['offered'] );
+		self::assertTrue( DayClose::view( $admin, $desk, $this->tick() )['offered'], 'An administrator manages locations.' );
+
+		$this->allow();
+		self::assertTrue( DayClose::view( $this->operator, $desk, $this->tick() )['offered'] );
+
+		// Not offered, an operator is still told the day was closed.
+		self::assertTrue( Locations::update( $this->location, array( 'close_by_operators' => false ) ) );
+		$this->sit( $this->manager, $this->desk );
+		self::assertTrue( DayClose::close( $this->manager, '', $this->tick() ) );
+		$after = DayClose::view( $this->operator, $desk, $this->tick() );
+		self::assertFalse( $after['offered'] );
+		self::assertNotNull( $after['pending'] );
+	}
+
 	public function test_the_desk_rule_decides_whether_other_open_desks_hold_an_operator_back(): void {
 		$this->allow();
 		$this->sit( $this->operator, $this->desk );
