@@ -59,6 +59,9 @@ final class Consolidation {
 
 	/**
 	 * The daily figures of every day before today, per location and service.
+	 * A ticket marked absent counts as absent even when it was returned to
+	 * the queue and served later, and `returned` counts the tickets returned
+	 * at least once (#346).
 	 *
 	 * @param string $today `Y-m-d`.
 	 * @return int Rows written.
@@ -70,11 +73,12 @@ final class Consolidation {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables, written in bulk.
 		return (int) $wpdb->query(
 			$wpdb->prepare(
-				"REPLACE INTO %i (day, location_id, service_id, issued, served, absent, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
+				"REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
 				SELECT t.day, t.location_id, t.service_id,
 					COUNT(*),
 					SUM(t.status = 'finished'),
-					SUM(t.status = 'absent'),
+					SUM(t.status = 'absent' OR t.absences > 0),
+					SUM(t.returns > 0),
 					SUM(t.status = 'unattended'),
 					COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, t.issued_at) - t.issued_at)), 0),
 					SUM(t.called_at IS NOT NULL),
@@ -107,12 +111,13 @@ final class Consolidation {
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day = %s', $table, $day ) );
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO %i (day, location_id, service_id, hour, issued, served, absent, wait_seconds, wait_count, within_target)
+				"INSERT INTO %i (day, location_id, service_id, hour, issued, served, absent, returned, wait_seconds, wait_count, within_target)
 				SELECT t.day, t.location_id, t.service_id,
 					LEAST(23, FLOOR((GREATEST(t.issued_at, %d) - %d) / 3600)) AS hour,
 					COUNT(*),
 					SUM(t.status = 'finished'),
-					SUM(t.status = 'absent'),
+					SUM(t.status = 'absent' OR t.absences > 0),
+					SUM(t.returns > 0),
 					COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, t.issued_at) - t.issued_at)), 0),
 					SUM(t.called_at IS NOT NULL),
 					SUM(t.called_at IS NOT NULL AND GREATEST(t.called_at, t.issued_at) - t.issued_at <= 60 * IF(COALESCE(s.wait_target, 0) > 0, s.wait_target, %d))

@@ -26,30 +26,51 @@ final class Queues extends TableRepository {
 	public const ORDER_ALWAYS = 'always';
 	public const ORDER_RATIO  = 'ratio';
 
+	/**
+	 * Where a ticket returned from absent enters the queue (#346), counted in
+	 * calls of the queue after the return: at the next call, after the next
+	 * call, after `return_after` calls, or behind everyone waiting then.
+	 */
+	public const RETURN_NEXT   = 'next';
+	public const RETURN_SECOND = 'second';
+	public const RETURN_AFTER  = 'after';
+	public const RETURN_END    = 'end';
+	public const RETURNS       = array( self::RETURN_NEXT, self::RETURN_SECOND, self::RETURN_AFTER, self::RETURN_END );
+
 	protected const COLUMNS = array(
-		'location_id'    => array(
+		'location_id'     => array(
 			'type' => 'int',
 			'ref'  => Locations::class,
 		),
-		'name'           => array(
+		'name'            => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'priority_order' => array(
+		'priority_order'  => array(
 			'type'    => 'enum',
 			'values'  => array( self::ORDER_ALWAYS, self::ORDER_RATIO ),
 			'default' => self::ORDER_ALWAYS,
 		),
-		'priority_ratio' => array(
+		'priority_ratio'  => array(
 			'type'    => 'int',
 			'range'   => array( 1, 20 ),
 			'default' => 2,
 		),
-		'position'       => array(
+		'position'        => array(
 			'type'    => 'int',
 			'range'   => array( 0, 65535 ),
 			'default' => 0,
+		),
+		'return_position' => array(
+			'type'    => 'enum',
+			'values'  => self::RETURNS,
+			'default' => self::RETURN_SECOND,
+		),
+		'return_after'    => array(
+			'type'    => 'int',
+			'range'   => array( 1, 20 ),
+			'default' => 3,
 		),
 	);
 

@@ -149,6 +149,11 @@
 			if ( note ) {
 				note.hidden = ! shown.estimate;
 			}
+			// A ticket marked absent and returned to the queue says so (#346).
+			var returned = part( 'returned' );
+			if ( returned ) {
+				returned.hidden = ! state.returned;
+			}
 			var counter = part( 'counter' );
 			if ( counter ) {
 				counter.textContent = state.counter ? format( counter.dataset.at, state.counter ) : counter.dataset.none;

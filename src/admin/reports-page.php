@@ -202,6 +202,7 @@ final class ReportsPage {
 				self::column( __( 'Issued', 'waitcast' ), self::COUNT ),
 				self::column( __( 'Served', 'waitcast' ), self::COUNT ),
 				self::column( _x( 'Absent', 'tickets counted', 'waitcast' ), self::COUNT ),
+				self::column( _x( 'Returned', 'tickets counted', 'waitcast' ), self::COUNT ),
 				self::column( __( 'Unattended', 'waitcast' ), self::COUNT ),
 				array( __( 'Mean wait', 'waitcast' ), __( 'Mean wait (seconds)', 'waitcast' ), self::SECONDS ),
 				array( __( 'Mean service', 'waitcast' ), __( 'Mean service (seconds)', 'waitcast' ), self::SECONDS ),
@@ -213,6 +214,7 @@ final class ReportsPage {
 			array( self::COUNT, $f['issued'] ),
 			array( self::COUNT, $f['served'] ),
 			array( self::COUNT, $f['absent'] ),
+			array( self::COUNT, $f['returned'] ),
 			array( self::COUNT, $f['unattended'] ),
 			array( self::SECONDS, $f['wait'] ),
 			array( self::SECONDS, $f['service_time'] ),
@@ -243,11 +245,12 @@ final class ReportsPage {
 	 * @return Table
 	 */
 	private static function hourTable( array $filter ): array {
-		$sum     = array_fill_keys( array( 'issued', 'served', 'absent', 'wait_seconds', 'wait_count', 'within_target' ), 0 );
+		$sum     = array_fill_keys( array( 'issued', 'served', 'absent', 'returned', 'wait_seconds', 'wait_count', 'within_target' ), 0 );
 		$figures = static fn( array $f ): array => array(
 			array( self::COUNT, $f['issued'] ),
 			array( self::COUNT, $f['served'] ),
 			array( self::COUNT, $f['absent'] ),
+			array( self::COUNT, $f['returned'] ),
 			array( self::SECONDS, Report::mean( $f['wait_seconds'], $f['wait_count'] ) ),
 			array( self::SHARE, Report::share( $f['within_target'], $f['issued'] ) ),
 			array( self::SHARE, Report::share( $f['absent'], $f['wait_count'] ) ),
@@ -263,6 +266,7 @@ final class ReportsPage {
 				self::column( __( 'Issued', 'waitcast' ), self::COUNT ),
 				self::column( __( 'Served', 'waitcast' ), self::COUNT ),
 				self::column( _x( 'Absent', 'tickets counted', 'waitcast' ), self::COUNT ),
+				self::column( _x( 'Returned', 'tickets counted', 'waitcast' ), self::COUNT ),
 				array( __( 'Mean wait', 'waitcast' ), __( 'Mean wait (seconds)', 'waitcast' ), self::SECONDS ),
 				array( __( 'Within target', 'waitcast' ), __( 'Within target (%)', 'waitcast' ), self::SHARE ),
 				array( __( 'Absent rate', 'waitcast' ), __( 'Absent rate (%)', 'waitcast' ), self::SHARE ),

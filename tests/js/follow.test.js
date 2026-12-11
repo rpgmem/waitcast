@@ -17,6 +17,7 @@ const MARKUP = `
 			<p data-wc-follow="ahead" data-none="You are next" data-one="1 person ahead of you" data-many="%d people ahead of you"></p>
 			<p data-wc-follow="estimate" data-about="Estimated wait: about %d min" data-none="There is no estimate yet."></p>
 			<span data-wc-follow="estimate-note">Service may vary.</span>
+			<p data-wc-follow="returned" hidden>Your ticket went back to the queue.</p>
 		</div>
 		<div data-wc-state="called" hidden><p data-wc-follow="counter" data-at="Go to %s" data-none="Go to the service desk"></p></div>
 		<div data-wc-state="done" hidden>Done
@@ -144,6 +145,17 @@ describe( 'follow page', () => {
 		expect( part( 'estimate' ).hidden ).toBe( false );
 		expect( part( 'estimate' ).textContent ).toBe( 'There is no estimate yet.' );
 		expect( document.title ).toBe( 'A023 · Your ticket' );
+	} );
+
+	it( 'says a ticket marked absent went back to the queue (#346)', () => {
+		const follow = setup();
+		follow.draw( state() );
+		expect( part( 'returned' ).hidden ).toBe( true );
+		follow.draw( state( { returned: true, ahead: 2 } ) );
+		expect( part( 'returned' ).hidden ).toBe( false );
+		expect( part( 'ahead' ).textContent ).toBe( '2 people ahead of you' );
+		follow.draw( state( { status: 'called', returned: false } ) );
+		expect( part( 'returned' ).hidden ).toBe( true );
 	} );
 
 	it( 'hides what the issuer turned off, and shows both for an answer without the switches (#332)', () => {

@@ -163,6 +163,18 @@ final class Shortcode {
 			'pausedSince'  => __( 'Since %1$s (%2$s)', 'waitcast' ),
 			/* translators: %s: a desk's name. */
 			'pausedDesk'   => __( 'Left %s free', 'waitcast' ),
+			/* translators: %s: a time of day. */
+			'absentAt'     => __( 'Absent at %s', 'waitcast' ),
+			'noReturnLeft' => __( 'No return left', 'waitcast' ),
+			'oneReturn'    => __( '1 return left', 'waitcast' ),
+			/* translators: %d: how many times the ticket can still be returned to the queue. */
+			'returnsLeft'  => __( '%d returns left', 'waitcast' ),
+			'backNext'     => __( 'Back in the queue: next', 'waitcast' ),
+			'backOne'      => __( 'Back in the queue: after 1 call', 'waitcast' ),
+			/* translators: %d: how many calls come before the returned ticket. */
+			'backAfter'    => __( 'Back in the queue: after %d calls', 'waitcast' ),
+			/* translators: %d: how many tickets were marked absent today. */
+			'absentCount'  => __( '%d today', 'waitcast' ),
 		);
 	}
 

@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * form names, whatever ids it posts. Adding and deleting are forms of their
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
- * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, services: list<ServiceView>}
+ * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, return_position: string, return_after: string, services: list<ServiceView>}
  * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
  * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
@@ -105,11 +105,13 @@ final class LocationStructure {
 			$id       = (int) $row['id'];
 			$input    = is_array( $posted[ $id ] ?? null ) ? $posted[ $id ] : null;
 			$queues[] = array(
-				'id'             => $id,
-				'name'           => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
-				'priority_order' => null !== $input ? LocationsPage::text( $input['priority_order'] ?? '' ) : (string) $row['priority_order'],
-				'priority_ratio' => null !== $input ? LocationsPage::text( $input['priority_ratio'] ?? '' ) : (string) $row['priority_ratio'],
-				'services'       => $services[ $id ] ?? array(),
+				'id'              => $id,
+				'name'            => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
+				'priority_order'  => null !== $input ? LocationsPage::text( $input['priority_order'] ?? '' ) : (string) $row['priority_order'],
+				'priority_ratio'  => null !== $input ? LocationsPage::text( $input['priority_ratio'] ?? '' ) : (string) $row['priority_ratio'],
+				'return_position' => null !== $input && isset( $input['return_position'] ) ? LocationsPage::text( $input['return_position'] ) : (string) $row['return_position'],
+				'return_after'    => null !== $input && isset( $input['return_after'] ) ? LocationsPage::text( $input['return_after'] ) : (string) $row['return_after'],
+				'services'        => $services[ $id ] ?? array(),
 			);
 		}
 		return $queues;
@@ -223,7 +225,7 @@ final class LocationStructure {
 		return match ( is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '' ) {
 			'name'                              => __( 'Give it a name, up to 100 characters.', 'waitcast' ),
 			'label'                             => __( 'Give it a name, up to 50 characters.', 'waitcast' ),
-			'priority_ratio'                    => __( 'Use a whole number from 1 to 20.', 'waitcast' ),
+			'priority_ratio', 'return_after'    => __( 'Use a whole number from 1 to 20.', 'waitcast' ),
 			'position'                          => __( 'Use a whole number from 0 to 65535.', 'waitcast' ),
 			'prefix_general', 'prefix_priority' => __( 'Use one to three letters, A to Z.', 'waitcast' ),
 			'queue_id'                          => __( 'Choose one of this location\'s queues.', 'waitcast' ),
@@ -248,19 +250,19 @@ final class LocationStructure {
 			if ( ! is_array( $input ) ) {
 				continue;
 			}
-			self::record(
-				'queue',
-				(int) $row['id'],
-				Queues::update(
-					(int) $row['id'],
-					array(
-						'name'           => LocationsPage::text( $input['name'] ?? '' ),
-						'priority_order' => LocationsPage::text( $input['priority_order'] ?? '' ),
-						'priority_ratio' => LocationsPage::text( $input['priority_ratio'] ?? '' ),
-					)
-				),
-				$errors
+			$data = array(
+				'name'           => LocationsPage::text( $input['name'] ?? '' ),
+				'priority_order' => LocationsPage::text( $input['priority_order'] ?? '' ),
+				'priority_ratio' => LocationsPage::text( $input['priority_ratio'] ?? '' ),
 			);
+			// Printed only while the location returns absent tickets (#346);
+			// a form without them keeps the stored place.
+			foreach ( array( 'return_position', 'return_after' ) as $key ) {
+				if ( isset( $input[ $key ] ) ) {
+					$data[ $key ] = LocationsPage::text( $input[ $key ] );
+				}
+			}
+			self::record( 'queue', (int) $row['id'], Queues::update( (int) $row['id'], $data ), $errors );
 		}
 		$services = is_array( $post['services'] ?? null ) ? $post['services'] : array();
 		foreach ( Services::where( array( 'location_id' => $location ) ) as $row ) {

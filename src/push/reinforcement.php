@@ -13,8 +13,9 @@ use WaitCast\Model\Desks;
 use WaitCast\Queue\Tickets;
 
 /**
- * A ticket tied to an account (a booking's) gets two notices through the Site
- * PWA app (#68): its turn is near, and it was called at a desk. They are a
+ * A ticket tied to an account (a booking's) gets notices through the Site
+ * PWA app (#68): its turn is near, it was called at a desk, and, after it
+ * was marked absent, it is back in the queue (#346). They are a
  * reinforcement, never the call: the panel and its voice stay the official
  * call, and a walk-in ticket with no account gets none.
  *
@@ -49,6 +50,11 @@ final class Reinforcement {
 	public const KIND_CALLED = 'waitcast_called';
 
 	/**
+	 * The kind of the "back in the queue" notice (#346).
+	 */
+	public const KIND_RETURNED = 'waitcast_returned';
+
+	/**
 	 * Tickets ahead at or under which a ticket is told its turn is near.
 	 */
 	public const NEAR = 2;
@@ -65,6 +71,12 @@ final class Reinforcement {
 	public const NEAR_TTL = 30 * MINUTE_IN_SECONDS;
 
 	/**
+	 * How long a "back in the queue" notice is worth sending, in seconds
+	 * (#346).
+	 */
+	public const RETURNED_TTL = 30 * MINUTE_IN_SECONDS;
+
+	/**
 	 * Declare the kinds, so each person can turn each off on the app's
 	 * Preferences. Default priority: the filter only collects entries.
 	 */
@@ -73,21 +85,26 @@ final class Reinforcement {
 	}
 
 	/**
-	 * Add the two kinds.
+	 * Add the three kinds.
 	 *
 	 * @param mixed $types The kinds declared so far.
 	 * @return array<string, mixed>
 	 */
 	public static function types( $types ): array {
-		$types                      = is_array( $types ) ? $types : array();
-		$types[ self::KIND_NEAR ]   = array(
+		$types                        = is_array( $types ) ? $types : array();
+		$types[ self::KIND_NEAR ]     = array(
 			'label'       => __( 'Your turn is near', 'waitcast' ),
 			'description' => __( 'When two tickets or fewer are ahead of yours.', 'waitcast' ),
 			'default'     => true,
 		);
-		$types[ self::KIND_CALLED ] = array(
+		$types[ self::KIND_CALLED ]   = array(
 			'label'       => __( 'Your ticket was called', 'waitcast' ),
 			'description' => __( 'When a desk calls your ticket.', 'waitcast' ),
+			'default'     => true,
+		);
+		$types[ self::KIND_RETURNED ] = array(
+			'label'       => __( 'Your ticket is back in the queue', 'waitcast' ),
+			'description' => __( 'When a ticket marked absent is returned to the queue.', 'waitcast' ),
 			'default'     => true,
 		);
 		return $types;
@@ -131,6 +148,25 @@ final class Reinforcement {
 	}
 
 	/**
+	 * Tell a ticket's account that it went back to the queue after it was
+	 * marked absent (#346).
+	 *
+	 * @param array<string, mixed> $ticket The ticket just returned.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function returned( array $ticket ): void {
+		self::send(
+			$ticket,
+			self::KIND_RETURNED,
+			/* translators: %s: the ticket's code. */
+			sprintf( __( 'Ticket %s is back in the queue', 'waitcast' ), $ticket['code'] ),
+			__( 'Your ticket went back to the queue. Stay close to the panel.', 'waitcast' ),
+			false,
+			self::RETURNED_TTL
+		);
+	}
+
+	/**
 	 * Tell each ticket of a queue's day, once, that its turn is near.
 	 *
 	 * @param int    $queue Queue id.
@@ -164,9 +200,10 @@ final class Reinforcement {
 	 * @param string               $title  The title.
 	 * @param string               $body   The body.
 	 * @param bool                 $urgent Whether it skips Site PWA's cron queue.
+	 * @param int|null             $ttl    How long it is worth sending, when not the call's or the "near" one's.
 	 * @phpstan-param Ticket $ticket
 	 */
-	private static function send( array $ticket, string $kind, string $title, string $body, bool $urgent = false ): void {
+	private static function send( array $ticket, string $kind, string $title, string $body, bool $urgent = false, ?int $ttl = null ): void {
 		if ( null === $ticket['user_id'] ) {
 			return;
 		}
@@ -174,7 +211,7 @@ final class Reinforcement {
 			'title' => $title,
 			'body'  => $body,
 			'tag'   => 'waitcast-ticket-' . $ticket['id'],
-			'ttl'   => $urgent ? self::CALLED_TTL : self::NEAR_TTL,
+			'ttl'   => $ttl ?? ( $urgent ? self::CALLED_TTL : self::NEAR_TTL ),
 		);
 		if ( $urgent ) {
 			$message['urgent'] = true;

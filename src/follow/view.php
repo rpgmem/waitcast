@@ -25,7 +25,8 @@ use WaitCast\Queue\TicketService;
  * in each queue of the location, which the panel shows to anyone anyway.
  * Never a name, and never anything about another ticket but its code and
  * desk. Once the service is finished, `survey` says whether to ask for a
- * score ({@see Survey}).
+ * score ({@see Survey}). `returned` says a waiting ticket went back to the
+ * queue after it was marked absent (#346).
  *
  * The token is the credential: 256 random bits, stored only as its SHA-256,
  * valid on the ticket's day alone. A token that matches nothing and one of
@@ -33,7 +34,7 @@ use WaitCast\Queue\TicketService;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Calling array{queue: string, code: string, counter: string}
- * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool}
  */
 final class View {
 
@@ -116,6 +117,7 @@ final class View {
 				'ahead'    => $shown[ Display::FOLLOW_AHEAD ],
 				'estimate' => $shown[ Display::FOLLOW_ESTIMATE ],
 			),
+			'returned' => self::STATE_WAITING === $state && null !== $ticket['returned_at'],
 		);
 	}
 

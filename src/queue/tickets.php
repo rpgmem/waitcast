@@ -16,7 +16,12 @@ use WaitCast\Database\Schema;
  * this class only reads and writes, and never from a cache, because a ticket
  * changes state every few seconds while its queue moves.
  *
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int}
+ * A ticket marked absent may go back to the queue (#346): `returned_at` says
+ * when, and it is called once `return_calls` calls of its queue have
+ * happened since; {@see self::firstWaiting()} leaves such a ticket out, so it
+ * is reached only through {@see self::returnedWaiting()}.
+ *
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_calls: int}
  */
 final class Tickets {
 
@@ -24,7 +29,7 @@ final class Tickets {
 	 * The columns read back as integers; `forwarded` and `near_sent` read as
 	 * bools and the rest as strings.
 	 */
-	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'device_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from', 'changed_at' );
+	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'device_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from', 'changed_at', 'absences', 'returns', 'absent_at', 'absent_desk', 'returned_at', 'return_calls' );
 
 	/**
 	 * Insert a ticket.
@@ -130,7 +135,8 @@ final class Tickets {
 
 	/**
 	 * The first waiting ticket of a queue's day that matches: forwarded ones
-	 * first, then the oldest.
+	 * first, then the oldest. A ticket returned from absent is not one of
+	 * them: it waits for its own turn ({@see self::returnedWaiting()}).
 	 *
 	 * @param int                       $queue  Queue id.
 	 * @param string                    $day    The day, `Y-m-d`.
@@ -139,7 +145,7 @@ final class Tickets {
 	 */
 	public static function firstWaiting( int $queue, string $day, array $filter ): ?array {
 		global $wpdb;
-		$sql  = "SELECT id, issued_at, forwarded FROM %i WHERE queue_id = %d AND day = %s AND status = 'issued'";
+		$sql  = "SELECT id, issued_at, forwarded FROM %i WHERE queue_id = %d AND day = %s AND status = 'issued' AND returned_at IS NULL";
 		$args = array( self::table(), $queue, $day );
 		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id', 'forwarded' ) ) ) as $column => $value ) {
 			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
@@ -190,10 +196,18 @@ final class Tickets {
 	 * @param int      $queue  Queue id.
 	 * @param string   $day    The day, `Y-m-d`.
 	 * @param string   $type   `general` or `priority`.
-	 * @param int|null $before Count only tickets with a lower id, for a ticket already issued.
+	 * @param int|null $before Count only tickets with a lower id, for a ticket already issued; for a ticket returned from absent, the calls it still waits for.
 	 */
 	public static function waitingAhead( int $queue, string $day, string $type, ?int $before = null ): int {
 		global $wpdb;
+		$returned = null === $before ? null : self::find( $before );
+		if ( null !== $returned && null !== $returned['returned_at'] && TicketService::STATUS_ISSUED === $returned['status'] ) {
+			// A returned ticket is called after the calls it waits for (#346),
+			// never after more people than are waiting.
+			$left   = max( 0, $returned['return_calls'] - self::callsSince( $queue, $day, $returned['returned_at'] ) );
+			$others = max( 0, self::waitingFor( array( $queue ), $day, array() )['total'] - 1 );
+			return min( $left, $others );
+		}
 		$sql  = "SELECT COUNT(*) FROM %i WHERE queue_id = %d AND day = %s AND status = 'issued'";
 		$args = array( self::table(), $queue, $day );
 		if ( TicketService::TYPE_PRIORITY === $type ) {
@@ -346,7 +360,8 @@ final class Tickets {
 	}
 
 	/**
-	 * A location's figures of a day so far: tickets finished and absent, and
+	 * A location's figures of a day so far: tickets finished and marked
+	 * absent (once returned too, #346), and
 	 * the total and count of waits (issue to call) and of services (call to
 	 * finish).
 	 *
@@ -359,7 +374,7 @@ final class Tickets {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT COALESCE(SUM(status = 'finished'), 0) AS finished, COALESCE(SUM(status = 'absent'), 0) AS absent,
+				"SELECT COALESCE(SUM(status = 'finished'), 0) AS finished, COALESCE(SUM(status = 'absent' OR absences > 0), 0) AS absent,
 				COALESCE(SUM(CASE WHEN called_at IS NOT NULL THEN GREATEST(called_at, issued_at) - issued_at END), 0) AS wait_seconds,
 				COALESCE(SUM(called_at IS NOT NULL), 0) AS wait_count,
 				COALESCE(SUM(CASE WHEN status = 'finished' AND finished_at IS NOT NULL THEN GREATEST(finished_at, called_at) - called_at END), 0) AS service_seconds,
@@ -407,6 +422,86 @@ final class Tickets {
 			'seconds' => is_array( $row ) ? (int) $row['seconds'] : 0,
 			'count'   => is_array( $row ) ? (int) $row['count'] : 0,
 		);
+	}
+
+	/**
+	 * How many tickets of a queue's day were called at or after a moment:
+	 * the calls a returned ticket waits for (#346). A ticket called again
+	 * keeps its first call, so a call again does not count.
+	 *
+	 * @param int    $queue Queue id.
+	 * @param string $day   The day, `Y-m-d`.
+	 * @param int    $since The moment, Unix UTC seconds.
+	 */
+	public static function callsSince( int $queue, string $day, int $since ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE queue_id = %d AND day = %s AND called_at >= %d', self::table(), $queue, $day, $since ) );
+	}
+
+	/**
+	 * The tickets of a queue's day that were returned from absent and wait
+	 * again, in the order they were returned (#346), matching a desk's
+	 * narrowing.
+	 *
+	 * @param int                       $queue  Queue id.
+	 * @param string                    $day    The day, `Y-m-d`.
+	 * @param array<string, int|string> $filter `type` or `service_id` to match.
+	 * @return list<array{id: int, issued_at: int, returned_at: int, return_calls: int, absent_desk: int|null}>
+	 */
+	public static function returnedWaiting( int $queue, string $day, array $filter ): array {
+		global $wpdb;
+		$sql  = "SELECT id, issued_at, returned_at, return_calls, absent_desk FROM %i WHERE queue_id = %d AND day = %s AND status = 'issued' AND returned_at IS NOT NULL";
+		$args = array( self::table(), $queue, $day );
+		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
+			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
+			$args[] = $column;
+			$args[] = $value;
+		}
+		$sql .= ' ORDER BY returned_at, id';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		$out  = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$out[] = array(
+				'id'           => (int) $row['id'],
+				'issued_at'    => (int) $row['issued_at'],
+				'returned_at'  => (int) $row['returned_at'],
+				'return_calls' => (int) $row['return_calls'],
+				'absent_desk'  => null === $row['absent_desk'] ? null : (int) $row['absent_desk'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * A desk's absent tickets of a day, and those returned that wait again,
+	 * the latest first (#346): the console's Absent list.
+	 *
+	 * @param int[]                     $queues Queue ids.
+	 * @param string                    $day    The day, `Y-m-d`.
+	 * @param array<string, int|string> $filter `type` or `service_id` to match.
+	 * @param int                       $limit  How many.
+	 * @phpstan-param list<int> $queues
+	 * @return list<Ticket>
+	 */
+	public static function absentList( array $queues, string $day, array $filter, int $limit ): array {
+		global $wpdb;
+		if ( ! $queues ) {
+			return array();
+		}
+		$sql  = "SELECT * FROM %i WHERE day = %s AND ( status = 'absent' OR ( status = 'issued' AND returned_at IS NOT NULL ) ) AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args = array_merge( array( self::table(), $day ), $queues );
+		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
+			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
+			$args[] = $column;
+			$args[] = $value;
+		}
+		$sql   .= ' ORDER BY COALESCE(returned_at, absent_at, 0) DESC, id DESC LIMIT %d';
+		$args[] = $limit;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
 	}
 
 	/**

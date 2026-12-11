@@ -562,4 +562,37 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$this->post( 'save_operators' );
 		self::assertSame( '', get_user_meta( $ana, OperatorLocations::META, true ) );
 	}
+
+	public function test_where_a_returned_ticket_enters_is_asked_only_while_the_location_returns_them(): void {
+		self::assertStringNotContainsString( '[return_position]', $this->render( LocationsPage::TAB_QUEUES ), 'Off, the queue does not ask.' );
+
+		self::assertTrue( Locations::update( $this->location, array( 'absent_mode' => Locations::ABSENT_RETURN ) ) );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'name="queues[' . $this->queue . '][return_position]"', $html );
+		self::assertMatchesRegularExpression( '/value="second"\s+selected/', $html, 'Second by default.' );
+		self::assertStringContainsString( 'name="queues[' . $this->queue . '][return_after]"', $html );
+
+		$row = array(
+			'name'           => 'Main queue',
+			'priority_order' => Queues::ORDER_ALWAYS,
+			'priority_ratio' => '3',
+		);
+		self::assertIsString( $this->post( 'save_queues', array( 'queues' => array( $this->queue => $row + array( 'return_position' => Queues::RETURN_AFTER, 'return_after' => '7' ) ) ) ) );
+		$queue = Queues::find( $this->queue );
+		self::assertNotNull( $queue );
+		self::assertSame( Queues::RETURN_AFTER, $queue['return_position'] );
+		self::assertSame( 7, $queue['return_after'] );
+
+		self::assertIsString( $this->post( 'save_queues', array( 'queues' => array( $this->queue => $row ) ) ), 'A form without the fields keeps them.' );
+		self::assertSame( Queues::RETURN_AFTER, Queues::find( $this->queue )['return_position'] ?? null );
+
+		self::assertNull( $this->post( 'save_queues', array( 'queues' => array( $this->queue => $row + array( 'return_position' => Queues::RETURN_END, 'return_after' => '21' ) ) ) ) );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'Use a whole number from 1 to 20.', $html );
+		self::assertStringContainsString( 'value="21"', $html, 'A refused value keeps what was typed.' );
+		self::assertSame( 7, Queues::find( $this->queue )['return_after'] ?? null );
+
+		self::assertNull( $this->post( 'save_queues', array( 'queues' => array( $this->queue => $row + array( 'return_position' => 'first' ) ) ) ) );
+		self::assertSame( Queues::RETURN_AFTER, Queues::find( $this->queue )['return_position'] ?? null );
+	}
 }

@@ -556,6 +556,33 @@
 	font-weight: 600;
 }
 
+/* The day's absent tickets (#346): a returned one reads as waiting again. */
+.wc-console-absent-item .wc-console-item-who {
+	flex: 1;
+}
+
+.wc-console-absent-item.is-returned .wc-console-code {
+	color: var(--wc-c-muted);
+}
+
+.wc-console-return {
+	flex-shrink: 0;
+}
+
+/* The question before a final absence, inline under the actions. */
+.wc-console-confirm {
+	margin-top: 12px;
+	padding: 12px;
+	border-radius: var(--wc-c-radius);
+	background: var(--wc-c-caution);
+	color: var(--wc-c-caution-ink);
+}
+
+.wc-console-confirm p {
+	margin: 0 0 10px;
+	font-weight: 600;
+}
+
 /*
  * A narrow console stacks the side column under the main one. It asks its
  * own width, never the window's: the Site PWA app frame keeps a phone's

@@ -36,42 +36,86 @@ final class Locations extends TableRepository {
 	 */
 	public const ORDERS = array( self::ORDER_SEQUENTIAL, self::ORDER_RANDOM );
 
+	/**
+	 * What the console does with the day's absent tickets (#346), an ordered
+	 * scale: nothing (today's behaviour), list them, or list them and return
+	 * them to the queue.
+	 */
+	public const ABSENT_OFF    = 'off';
+	public const ABSENT_SEE    = 'see';
+	public const ABSENT_RETURN = 'return';
+	public const ABSENT_MODES  = array( self::ABSENT_OFF, self::ABSENT_SEE, self::ABSENT_RETURN );
+
+	/**
+	 * Who may call a returned ticket: any desk serving its queue, or only the
+	 * desk that marked it absent while that desk is open.
+	 */
+	public const CALLER_ANY  = 'any';
+	public const CALLER_DESK = 'desk';
+
+	/**
+	 * The most returns a location may allow a ticket, and the longest window
+	 * after the absence, in minutes (0 is until the end of the day).
+	 */
+	public const RETURNS_MAX = 5;
+	public const WINDOW_MAX  = 480;
+
 	protected const COLUMNS = array(
-		'name'        => array(
+		'name'           => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'active'      => array(
+		'active'         => array(
 			'type'    => 'bool',
 			'default' => true,
 		),
-		'play_order'  => array(
+		'play_order'     => array(
 			'type'    => 'enum',
 			'values'  => self::ORDERS,
 			'default' => self::ORDER_SEQUENTIAL,
 		),
-		'music_order' => array(
+		'music_order'    => array(
 			'type'    => 'enum',
 			'values'  => self::ORDERS,
 			'default' => self::ORDER_SEQUENTIAL,
 		),
-		'latitude'    => array(
+		'latitude'       => array(
 			'type'    => 'string',
 			'max'     => 12,
 			'pattern' => self::COORDINATE,
 			'default' => '',
 		),
-		'longitude'   => array(
+		'longitude'      => array(
 			'type'    => 'string',
 			'max'     => 12,
 			'pattern' => self::COORDINATE,
 			'default' => '',
 		),
-		'place'       => array(
+		'place'          => array(
 			'type'    => 'string',
 			'max'     => 150,
 			'default' => '',
+		),
+		'absent_mode'    => array(
+			'type'    => 'enum',
+			'values'  => self::ABSENT_MODES,
+			'default' => self::ABSENT_OFF,
+		),
+		'absent_returns' => array(
+			'type'    => 'int',
+			'range'   => array( 1, self::RETURNS_MAX ),
+			'default' => 1,
+		),
+		'absent_window'  => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::WINDOW_MAX ),
+			'default' => 0,
+		),
+		'absent_caller'  => array(
+			'type'    => 'enum',
+			'values'  => array( self::CALLER_ANY, self::CALLER_DESK ),
+			'default' => self::CALLER_ANY,
 		),
 	);
 

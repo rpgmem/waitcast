@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 26;
+	public const REVISION = 27;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -90,6 +90,10 @@ music_order varchar(10) NOT NULL DEFAULT 'sequential',
 latitude varchar(12) NOT NULL DEFAULT '',
 longitude varchar(12) NOT NULL DEFAULT '',
 place varchar(150) NOT NULL DEFAULT '',
+absent_mode varchar(10) NOT NULL DEFAULT 'off',
+absent_returns tinyint(3) unsigned NOT NULL DEFAULT 1,
+absent_window smallint(5) unsigned NOT NULL DEFAULT 0,
+absent_caller varchar(10) NOT NULL DEFAULT 'any',
 PRIMARY KEY  (id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURS]} (
@@ -117,6 +121,8 @@ name varchar(100) NOT NULL DEFAULT '',
 priority_order varchar(10) NOT NULL DEFAULT 'always',
 priority_ratio tinyint(3) unsigned NOT NULL DEFAULT 2,
 position smallint(5) unsigned NOT NULL DEFAULT 0,
+return_position varchar(10) NOT NULL DEFAULT 'second',
+return_after tinyint(3) unsigned NOT NULL DEFAULT 3,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",
@@ -189,6 +195,12 @@ forwarded_from bigint(20) unsigned DEFAULT NULL,
 forwarded tinyint(1) NOT NULL DEFAULT 0,
 near_sent tinyint(1) NOT NULL DEFAULT 0,
 changed_at bigint(20) unsigned NOT NULL DEFAULT 0,
+absences tinyint(3) unsigned NOT NULL DEFAULT 0,
+returns tinyint(3) unsigned NOT NULL DEFAULT 0,
+absent_at bigint(20) unsigned DEFAULT NULL,
+absent_desk bigint(20) unsigned DEFAULT NULL,
+returned_at bigint(20) unsigned DEFAULT NULL,
+return_calls smallint(5) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 UNIQUE KEY location_day_number (location_id,day,number),
@@ -210,6 +222,7 @@ wait_count int(10) unsigned NOT NULL DEFAULT 0,
 service_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 service_count int(10) unsigned NOT NULL DEFAULT 0,
 within_target int(10) unsigned NOT NULL DEFAULT 0,
+returned int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURLY_STATS]} (
@@ -223,6 +236,7 @@ absent int(10) unsigned NOT NULL DEFAULT 0,
 wait_seconds bigint(20) unsigned NOT NULL DEFAULT 0,
 wait_count int(10) unsigned NOT NULL DEFAULT 0,
 within_target int(10) unsigned NOT NULL DEFAULT 0,
+returned int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id,hour)
 ) $collate;",
 			"CREATE TABLE {$t[self::OPERATOR_STATS]} (
