@@ -26,7 +26,8 @@ use WaitCast\Settings;
  * Once a day, in this order:
  * 0. a day closed from the console whose Undo window passed is settled, and
  *    a past day's waiting tickets are carried to the location's next open
- *    day where its `leftover_mode`, or the mode chosen when the day was
+ *    day where its default (the Normal queue block's `leftover`, #365), or
+ *    the mode chosen when the day was
  *    closed, says carry ({@see DayClose}, #349); a booking's ticket or one
  *    carried before is not;
  * 1. a ticket of a past day still issued or called becomes unattended. A

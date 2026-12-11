@@ -37,30 +37,6 @@ final class Locations extends TableRepository {
 	public const ORDERS = array( self::ORDER_SEQUENTIAL, self::ORDER_RANDOM );
 
 	/**
-	 * What the console does with the day's absent tickets (#346), an ordered
-	 * scale: nothing (today's behaviour), list them, or list them and return
-	 * them to the queue.
-	 */
-	public const ABSENT_OFF    = 'off';
-	public const ABSENT_SEE    = 'see';
-	public const ABSENT_RETURN = 'return';
-	public const ABSENT_MODES  = array( self::ABSENT_OFF, self::ABSENT_SEE, self::ABSENT_RETURN );
-
-	/**
-	 * Who may call a returned ticket: any desk serving its queue, or only the
-	 * desk that marked it absent while that desk is open.
-	 */
-	public const CALLER_ANY  = 'any';
-	public const CALLER_DESK = 'desk';
-
-	/**
-	 * The most returns a location may allow a ticket, and the longest window
-	 * after the absence, in minutes (0 is until the end of the day).
-	 */
-	public const RETURNS_MAX = 5;
-	public const WINDOW_MAX  = 480;
-
-	/**
 	 * When an operator may close the day from the console (#349): only from
 	 * the last open desk of the location, or even with other desks open.
 	 */
@@ -70,7 +46,9 @@ final class Locations extends TableRepository {
 	/**
 	 * What closing the day does with the tickets still waiting (#349):
 	 * discard them (unattended, as the daily job always did) or carry them to
-	 * the location's next open day.
+	 * the location's next open day. The default is the Normal queue block's
+	 * `leftover` ({@see \WaitCast\Queue\CallOrder::leftover()}, #365); a
+	 * close records the mode it used in `closing_mode`.
 	 */
 	public const LEFTOVER_DISCARD = 'discard';
 	public const LEFTOVER_CARRY   = 'carry';
@@ -113,25 +91,11 @@ final class Locations extends TableRepository {
 			'max'     => 150,
 			'default' => '',
 		),
-		'absent_mode'        => array(
-			'type'    => 'enum',
-			'values'  => self::ABSENT_MODES,
-			'default' => self::ABSENT_OFF,
-		),
-		'absent_returns'     => array(
-			'type'    => 'int',
-			'range'   => array( 1, self::RETURNS_MAX ),
-			'default' => 1,
-		),
-		'absent_window'      => array(
-			'type'    => 'int',
-			'range'   => array( 0, self::WINDOW_MAX ),
-			'default' => 0,
-		),
-		'absent_caller'      => array(
-			'type'    => 'enum',
-			'values'  => array( self::CALLER_ANY, self::CALLER_DESK ),
-			'default' => self::CALLER_ANY,
+		// Whether an operator may mark a called ticket absent (#346, #365);
+		// whether it may return is the Returned block of the call order.
+		'absent_marking'     => array(
+			'type'    => 'bool',
+			'default' => false,
 		),
 		// When the location's day ends (#348), a wall-clock time checked
 		// against LocationDay's range and step in check().
@@ -139,8 +103,9 @@ final class Locations extends TableRepository {
 			'type'    => 'time',
 			'default' => LocationDay::MIDNIGHT,
 		),
-		// Closing the day (#349): whether operators may, from which desk, and
-		// what becomes of the waiting tickets. The close itself (`closed_day`,
+		// Closing the day (#349): whether operators may, and from which desk;
+		// what becomes of the waiting tickets is the Normal queue block's
+		// (CallOrder::leftover(), #365). The close itself (`closed_day`,
 		// `closing_at`, `closing_mode`, `closing_by`) is not a setting: only
 		// the conditional writes below touch it.
 		'close_by_operators' => array(
@@ -151,11 +116,6 @@ final class Locations extends TableRepository {
 			'type'    => 'enum',
 			'values'  => array( self::CLOSE_LAST, self::CLOSE_ANY ),
 			'default' => self::CLOSE_LAST,
-		),
-		'leftover_mode'      => array(
-			'type'    => 'enum',
-			'values'  => self::LEFTOVER_MODES,
-			'default' => self::LEFTOVER_DISCARD,
 		),
 	);
 
@@ -283,6 +243,27 @@ final class Locations extends TableRepository {
 		}
 		self::changed();
 		return true;
+	}
+
+	/**
+	 * Give a location a call order of its own, as JSON, or NULL to inherit the
+	 * general one (#365). The column is not one of {@see self::COLUMNS}:
+	 * {@see \WaitCast\Queue\CallOrder} sanitises the value before it reaches
+	 * here and again when it reads it.
+	 *
+	 * @param int         $id    Location id.
+	 * @param string|null $order The order as JSON, or null.
+	 * @return bool Whether the location exists.
+	 */
+	public static function setCallOrder( int $id, ?string $order ): bool {
+		global $wpdb;
+		if ( null === self::find( $id ) ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->update( Schema::table( self::TABLE ), array( 'call_order' => $order ), array( 'id' => $id ), array( '%s' ), array( '%d' ) );
+		self::changed();
+		return false !== $done;
 	}
 
 	/**

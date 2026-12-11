@@ -207,10 +207,8 @@ final class StructureOrderTest extends WP_UnitTestCase {
 				'location'        => (string) $this->location,
 				'queues'          => array(
 					$this->queues[0] => array(
-						'name'           => 'Front',
-						'priority_order' => Queues::ORDER_ALWAYS,
-						'priority_ratio' => '2',
-						'position'       => '0',
+						'name'     => 'Front',
+						'position' => '0',
 					),
 				),
 			)

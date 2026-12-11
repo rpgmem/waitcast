@@ -415,20 +415,8 @@ final class LocationsPage {
 				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
 			} elseif ( 'place' === $column ) {
 				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
-			} elseif ( 'absent_mode' === $column ) {
-				self::$errors['absent_mode'] = __( 'Choose Off, See or See and return.', 'waitcast' );
-			} elseif ( 'absent_returns' === $column ) {
-				/* translators: %d: the most returns allowed. */
-				self::$errors['absent_returns'] = sprintf( __( 'Type a number of returns from 1 to %d.', 'waitcast' ), Locations::RETURNS_MAX );
-			} elseif ( 'absent_window' === $column ) {
-				/* translators: %d: the most minutes allowed. */
-				self::$errors['absent_window'] = sprintf( __( 'Type the minutes from 0 to %d; 0 is until the end of the day.', 'waitcast' ), Locations::WINDOW_MAX );
-			} elseif ( 'absent_caller' === $column ) {
-				self::$errors['absent_caller'] = __( 'Choose who calls a returned ticket.', 'waitcast' );
 			} elseif ( 'close_desk_rule' === $column ) {
 				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
-			} elseif ( 'leftover_mode' === $column ) {
-				self::$errors['leftover_mode'] = __( 'Choose what happens to the tickets still waiting.', 'waitcast' );
 			} elseif ( 'day_turnover' === $column ) {
 				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
 			} else {
@@ -440,21 +428,15 @@ final class LocationsPage {
 	}
 
 	/**
-	 * The absent tickets' settings a General save posted (#346), each only
-	 * when it was posted, so a form without them keeps the stored values;
-	 * the model checks every value against its column.
+	 * Whether operators may mark absent, as a General save posted it (#346,
+	 * #365), only when it was posted; the checkbox posts a hidden 0 before
+	 * itself, so unticking it is a real off.
 	 *
 	 * @param array<string, mixed> $post The post.
-	 * @return array<string, string>
+	 * @return array<string, bool>
 	 */
 	private static function absentFields( array $post ): array {
-		$fields = array();
-		foreach ( array( 'absent_mode', 'absent_returns', 'absent_window', 'absent_caller' ) as $key ) {
-			if ( array_key_exists( $key, $post ) ) {
-				$fields[ $key ] = self::text( $post[ $key ] );
-			}
-		}
-		return $fields;
+		return array_key_exists( 'absent_marking', $post ) ? array( 'absent_marking' => '1' === self::text( $post['absent_marking'] ) ) : array();
 	}
 
 	/**
@@ -470,10 +452,8 @@ final class LocationsPage {
 		if ( array_key_exists( 'close_by_operators', $post ) ) {
 			$fields['close_by_operators'] = '1' === self::text( $post['close_by_operators'] );
 		}
-		foreach ( array( 'close_desk_rule', 'leftover_mode' ) as $key ) {
-			if ( array_key_exists( $key, $post ) ) {
-				$fields[ $key ] = self::text( $post[ $key ] );
-			}
+		if ( array_key_exists( 'close_desk_rule', $post ) ) {
+			$fields['close_desk_rule'] = self::text( $post['close_desk_rule'] );
 		}
 		return $fields;
 	}

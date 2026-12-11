@@ -45,8 +45,9 @@ use WP_Error;
  *   queue ({@see TicketService::next()}). A ticket is carried once, and a
  *   booking's never: those become unattended. The next day's numbering
  *   continues after the highest number carried into it.
- * - **A day nobody closed.** The daily job applies the location's
- *   `leftover_mode` to its leftovers ({@see self::carryLeftovers()}), or the
+ * - **A day nobody closed.** The daily job applies the location's default,
+ *   its Normal queue block's `leftover` ({@see CallOrder::leftover()}, #365),
+ *   to its leftovers ({@see self::carryLeftovers()}), or the
  *   mode chosen when the day was closed.
  */
 final class DayClose {
@@ -138,9 +139,8 @@ final class DayClose {
 		if ( null !== $refused || null === $desk ) {
 			return $refused ?? new WP_Error( 'waitcast_close_no_desk', __( 'Choose your desk first.', 'waitcast' ), array( 'status' => 409 ) );
 		}
-		$id       = (int) $desk['location_id'];
-		$location = Locations::find( $id );
-		$mode     = '' === $mode ? (string) ( $location['leftover_mode'] ?? Locations::LEFTOVER_DISCARD ) : $mode;
+		$id   = (int) $desk['location_id'];
+		$mode = '' === $mode ? CallOrder::leftover( $id ) : $mode;
 		if ( ! in_array( $mode, Locations::LEFTOVER_MODES, true ) ) {
 			return new WP_Error( 'waitcast_close_mode', __( 'Choose what happens to the tickets still waiting.', 'waitcast' ), array( 'status' => 400 ) );
 		}
@@ -231,7 +231,7 @@ final class DayClose {
 	 * Carry the leftovers of past days at the locations that carry them: the
 	 * daily job's first step, before it marks what is left unattended. A day
 	 * closed from the console keeps the mode chosen then; any other day takes
-	 * the location's `leftover_mode`.
+	 * the location's default, its Normal queue block's `leftover` (#365).
 	 *
 	 * @param int $now The moment.
 	 * @return int How many tickets were carried.
@@ -243,7 +243,7 @@ final class DayClose {
 			$closed = (string) ( $row['closed_day'] ?? '' );
 			$mode   = (string) ( $row['closing_mode'] ?? '' );
 			foreach ( Tickets::waitingBefore( $id, LocationDay::day( $id, $now ) ) as $ticket ) {
-				$chosen = $ticket['day'] === $closed && '' !== $mode ? $mode : (string) $row['leftover_mode'];
+				$chosen = $ticket['day'] === $closed && '' !== $mode ? $mode : CallOrder::leftover( $id );
 				if ( Locations::LEFTOVER_CARRY === $chosen && self::carry( $ticket, $now ) ) {
 					++$carried;
 				}
@@ -308,7 +308,7 @@ final class DayClose {
 			'refusal'      => null === $refused ? null : (string) $refused->get_error_code(),
 			'waiting'      => Tickets::waitingAtLocation( $id, LocationDay::day( $id, $now ) ),
 			'open_desks'   => self::otherOpenDesks( $desk, $now ),
-			'default_mode' => (string) ( $location['leftover_mode'] ?? Locations::LEFTOVER_DISCARD ),
+			'default_mode' => CallOrder::leftover( $id ),
 			'pending'      => $view,
 			'closed'       => $closed && null === $view,
 		);

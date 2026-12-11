@@ -16,7 +16,8 @@ use WaitCast\Model\LocationDay;
 /**
  * How long a person waits, worked out from how fast the location serves.
  *
- * The estimate is the tickets ahead × the mean service time ÷ the open desks
+ * The estimate is the tickets ahead, in the order the desks call them
+ * ({@see self::ahead()}, #365), × the mean service time ÷ the open desks
  * that may call the ticket. The mean is the larger of the service's and the
  * whole location's, so a service that ran fast on few tickets does not
  * promise a wait the location cannot keep. A day's mean counts only from
@@ -47,7 +48,7 @@ final class Estimate {
 	 */
 	public static function wait( array $service, string $type, int $now, ?int $ticket = null ): array {
 		$day   = LocationDay::day( $service['location_id'], $now );
-		$ahead = Tickets::waitingAhead( $service['queue_id'], $day, $type, $ticket );
+		$ahead = self::ahead( $service, $day, $type, $ticket );
 		if ( 0 === $ahead ) {
 			return array(
 				'ahead'   => 0,
@@ -59,6 +60,52 @@ final class Estimate {
 			'ahead'   => $ahead,
 			'minutes' => null === $mean ? null : (int) ceil( $ahead * $mean / self::desks( $service, $type, $now ) / MINUTE_IN_SECONDS ),
 		);
+	}
+
+	/**
+	 * How many tickets the call order would call before a ticket in its queue
+	 * (#365): its place in the order played forward for any desk, with
+	 * nobody else arriving. A ticket not issued yet goes in last of its type,
+	 * as if issued now.
+	 *
+	 * It is an approximation, and says so: it ignores the desks' narrowing
+	 * and the caller rule of returned tickets, and counts in one queue,
+	 * although a desk serving several queues also calls from the others. The
+	 * divisor, the open desks that may call the ticket, keeps that apart.
+	 *
+	 * @param array{id: int, location_id: int, queue_id: int} $service The service.
+	 * @param string                                          $day     The day, `Y-m-d`.
+	 * @param string                                          $type    `general` or `priority`.
+	 * @param int|null                                        $ticket  A ticket already issued, or null for one about to be.
+	 */
+	public static function ahead( array $service, string $day, string $type, ?int $ticket = null ): int {
+		$extra = null === $ticket ? array(
+			'id'          => CallSequence::VIRTUAL,
+			'queue_id'    => $service['queue_id'],
+			'service_id'  => $service['id'],
+			'type'        => $type,
+			'issued_at'   => PHP_INT_MAX,
+			'forwarded'   => false,
+			'returned_at' => null,
+			'absent_desk' => null,
+			'behind'      => array(),
+		) : null;
+		$order = CallSequence::neutral( $service['location_id'], $service['queue_id'], $day, $extra )->order();
+		$place = array_search( $ticket ?? CallSequence::VIRTUAL, $order, true );
+		return false === $place ? count( $order ) : (int) $place;
+	}
+
+	/**
+	 * Every waiting ticket of a queue's day with how many the call order
+	 * would call before it ({@see self::ahead()}), in one pass.
+	 *
+	 * @param int    $location Location id.
+	 * @param int    $queue    Queue id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @return array<int, int> Ticket id => tickets ahead.
+	 */
+	public static function places( int $location, int $queue, string $day ): array {
+		return array_flip( CallSequence::neutral( $location, $queue, $day )->order() );
 	}
 
 	/**

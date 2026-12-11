@@ -51,43 +51,27 @@ $waitcast_geo      = array();
 foreach ( array( 'place', 'latitude', 'longitude' ) as $waitcast_key ) {
 	$waitcast_geo[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
 }
-// The absent tickets' settings (#346), what was typed when a save was refused.
-$waitcast_absent = array();
-foreach ( array( 'absent_mode', 'absent_returns', 'absent_window', 'absent_caller' ) as $waitcast_key ) {
-	$waitcast_absent[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
-}
-$waitcast_absent_modes   = array(
-	WaitCast\Model\Locations::ABSENT_OFF    => __( 'Off', 'waitcast' ),
-	WaitCast\Model\Locations::ABSENT_SEE    => __( 'See', 'waitcast' ),
-	WaitCast\Model\Locations::ABSENT_RETURN => __( 'See and return', 'waitcast' ),
-);
-$waitcast_absent_callers = array(
-	WaitCast\Model\Locations::CALLER_ANY  => __( 'Any desk serving the queue', 'waitcast' ),
-	WaitCast\Model\Locations::CALLER_DESK => __( 'Only the desk that marked it absent', 'waitcast' ),
-);
+// Whether operators may mark absent (#346, #365), what was posted when a save was refused.
+$waitcast_marking = 'save_general' === $waitcast_action && is_string( $old['absent_marking'] ?? null ) ? '1' === $old['absent_marking'] : ! empty( $location['absent_marking'] );
 // Closing the day from the console (#349), what was posted when a save was refused.
 $waitcast_close = array();
-foreach ( array( 'close_by_operators', 'close_desk_rule', 'leftover_mode' ) as $waitcast_key ) {
+foreach ( array( 'close_by_operators', 'close_desk_rule' ) as $waitcast_key ) {
 	$waitcast_close[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
 }
-$waitcast_close_rules    = array(
+$waitcast_close_rules = array(
 	WaitCast\Model\Locations::CLOSE_LAST => __( 'Only from the last open desk', 'waitcast' ),
 	WaitCast\Model\Locations::CLOSE_ANY  => __( 'From any desk', 'waitcast' ),
 );
-$waitcast_leftover_modes = array(
-	WaitCast\Model\Locations::LEFTOVER_DISCARD => __( 'Mark them unattended', 'waitcast' ),
-	WaitCast\Model\Locations::LEFTOVER_CARRY   => __( 'Carry them to the next day', 'waitcast' ),
-);
-$waitcast_day            = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
-$waitcast_label          = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
-$waitcast_tabs           = array(
+$waitcast_day         = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
+$waitcast_label       = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
+$waitcast_tabs        = array(
 	LocationsPage::TAB_GENERAL => array( 'settings', __( 'General', 'waitcast' ) ),
 	LocationsPage::TAB_HOURS   => array( 'clock', __( 'Hours and holidays', 'waitcast' ) ),
 	LocationsPage::TAB_QUEUES  => array( 'list', __( 'Queues and services', 'waitcast' ) ),
 	LocationsPage::TAB_DESKS   => array( 'user-call', __( 'Desks', 'waitcast' ) ),
 );
-$waitcast_form           = 'waitcast-location-' . $tab;
-$waitcast_error          = static function ( string $key, string $id ) use ( $errors ): void {
+$waitcast_form        = 'waitcast-location-' . $tab;
+$waitcast_error       = static function ( string $key, string $id ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
 		echo '<p id="' . esc_attr( $id ) . '" class="wc-field-error">' . esc_html( $errors[ $key ] ) . '</p>';
 	}
@@ -202,45 +186,15 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 						<?php echo $waitcast_icon( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php esc_html_e( 'Absent tickets', 'waitcast' ); ?></span>
 					</h2>
-					<fieldset class="wc-admin-field">
-						<legend><?php esc_html_e( 'Absent tickets on the console', 'waitcast' ); ?></legend>
-						<div class="wc-segmented">
-							<?php foreach ( $waitcast_absent_modes as $waitcast_value => $waitcast_label ) : ?>
-							<label class="wc-segmented-option">
-								<input type="radio" name="absent_mode" value="<?php echo esc_attr( $waitcast_value ); ?>" form="waitcast-location-general" <?php checked( $waitcast_absent['absent_mode'], $waitcast_value ); ?>>
-								<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
-							</label>
-							<?php endforeach; ?>
-						</div>
-						<?php $waitcast_error( 'absent_mode', 'waitcast-location-absent-mode-error' ); ?>
-						<p class="description"><?php esc_html_e( 'Off, an absent ticket is closed and the person issues a new one. See lists the day\'s absent tickets on the console. See and return also lets an operator put one back in the queue the same day.', 'waitcast' ); ?></p>
-					</fieldset>
 					<div class="wc-admin-field">
-						<label for="waitcast-location-absent-returns"><?php esc_html_e( 'Returns per ticket', 'waitcast' ); ?></label>
-						<input id="waitcast-location-absent-returns" class="small-text" type="number" name="absent_returns" min="1" max="<?php echo esc_attr( (string) WaitCast\Model\Locations::RETURNS_MAX ); ?>" required form="waitcast-location-general" value="<?php echo esc_attr( $waitcast_absent['absent_returns'] ); ?>" <?php echo isset( $errors['absent_returns'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-absent-returns-error"' : ''; ?>>
-						<?php $waitcast_error( 'absent_returns', 'waitcast-location-absent-returns-error' ); ?>
-						<p class="description"><?php esc_html_e( 'How many times one ticket can be returned to the queue. Marked absent again, it counts against them, and the last absence is final.', 'waitcast' ); ?></p>
+						<input type="hidden" name="absent_marking" value="0" form="waitcast-location-general">
+						<label class="wc-toggle" for="waitcast-location-absent-marking">
+							<input id="waitcast-location-absent-marking" type="checkbox" name="absent_marking" value="1" form="waitcast-location-general" <?php checked( $waitcast_marking ); ?>>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Operator may mark absent', 'waitcast' ); ?></span>
+						</label>
+						<p class="description"><?php esc_html_e( 'Marked absent, the ticket leaves the queue and is listed among the console\'s absent tickets for the rest of the day. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order.', 'waitcast' ); ?></p>
 					</div>
-					<div class="wc-admin-field">
-						<label for="waitcast-location-absent-window"><?php esc_html_e( 'Return within (minutes)', 'waitcast' ); ?></label>
-						<input id="waitcast-location-absent-window" class="small-text" type="number" name="absent_window" min="0" max="<?php echo esc_attr( (string) WaitCast\Model\Locations::WINDOW_MAX ); ?>" required form="waitcast-location-general" value="<?php echo esc_attr( $waitcast_absent['absent_window'] ); ?>" <?php echo isset( $errors['absent_window'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-absent-window-error"' : ''; ?>>
-						<?php $waitcast_error( 'absent_window', 'waitcast-location-absent-window-error' ); ?>
-						<p class="description"><?php esc_html_e( 'Counted from the moment the ticket was marked absent. 0 allows the return until the end of the day.', 'waitcast' ); ?></p>
-					</div>
-					<fieldset class="wc-admin-field">
-						<legend><?php esc_html_e( 'Who calls a returned ticket', 'waitcast' ); ?></legend>
-						<div class="wc-segmented">
-							<?php foreach ( $waitcast_absent_callers as $waitcast_value => $waitcast_label ) : ?>
-							<label class="wc-segmented-option">
-								<input type="radio" name="absent_caller" value="<?php echo esc_attr( $waitcast_value ); ?>" form="waitcast-location-general" <?php checked( $waitcast_absent['absent_caller'], $waitcast_value ); ?>>
-								<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
-							</label>
-							<?php endforeach; ?>
-						</div>
-						<?php $waitcast_error( 'absent_caller', 'waitcast-location-absent-caller-error' ); ?>
-						<p class="description"><?php esc_html_e( 'Only the desk that marked it absent can delay the returned ticket, which waits for that desk. When that desk is not open, any desk serving the queue may call it.', 'waitcast' ); ?></p>
-					</fieldset>
-					<p class="description"><?php esc_html_e( 'Where a returned ticket enters its queue is set per queue, on the Queues tab, once See and return is on. No ticket is returned while the location is closed, nor on another day.', 'waitcast' ); ?></p>
 				</section>
 
 				<section class="wc-admin-card">
@@ -270,19 +224,7 @@ $waitcast_error          = static function ( string $key, string $id ) use ( $er
 						<?php $waitcast_error( 'close_desk_rule', 'waitcast-location-close-rule-error' ); ?>
 						<p class="description"><?php esc_html_e( 'Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served.', 'waitcast' ); ?></p>
 					</fieldset>
-					<fieldset class="wc-admin-field">
-						<legend><?php esc_html_e( 'Tickets still waiting', 'waitcast' ); ?></legend>
-						<div class="wc-segmented">
-							<?php foreach ( $waitcast_leftover_modes as $waitcast_value => $waitcast_label ) : ?>
-							<label class="wc-segmented-option">
-								<input type="radio" name="leftover_mode" value="<?php echo esc_attr( $waitcast_value ); ?>" form="waitcast-location-general" <?php checked( $waitcast_close['leftover_mode'], $waitcast_value ); ?>>
-								<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
-							</label>
-							<?php endforeach; ?>
-						</div>
-						<?php $waitcast_error( 'leftover_mode', 'waitcast-location-leftover-error' ); ?>
-						<p class="description"><?php esc_html_e( 'What closing the day does with the tickets still waiting, preselected on the console, and what happens to them at the end of a day nobody closed. A carried ticket keeps its code and goes ahead of the next open day\'s new tickets; a booking\'s ticket, or one carried before, is marked unattended.', 'waitcast' ); ?></p>
-					</fieldset>
+					<p class="description"><?php esc_html_e( 'What closing the day does with the tickets still waiting by default, and what happens to them at the end of a day nobody closed, is the Normal queue block of the call order.', 'waitcast' ); ?></p>
 				</section>
 
 				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">

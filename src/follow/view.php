@@ -120,7 +120,16 @@ final class View {
 		$early   = self::before( $ticket, LocationDay::day( $ticket['location_id'], $now ) );
 		if ( self::STATE_WAITING === $state && $early ) {
 			// Waiting for its day: who is ahead then, and no estimate yet.
-			$wait['ahead'] = Tickets::waitingAhead( $ticket['queue_id'], $ticket['day'], $ticket['type'], $ticket['id'] );
+			$wait['ahead'] = Estimate::ahead(
+				array(
+					'id'          => $ticket['service_id'],
+					'location_id' => $ticket['location_id'],
+					'queue_id'    => $ticket['queue_id'],
+				),
+				$ticket['day'],
+				$ticket['type'],
+				$ticket['id']
+			);
 		} elseif ( self::STATE_WAITING === $state ) {
 			$wait = Estimate::wait(
 				array(

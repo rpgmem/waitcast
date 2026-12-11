@@ -12,11 +12,12 @@ namespace WaitCast\Console;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
-use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\DayClose;
+use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -29,18 +30,19 @@ use WaitCast\Settings;
  * whom they called (#204); the next ticket and the queue carry it
  * abbreviated. Each says whether it is priority, which
  * the screen draws as the issuer's icon beside the code. `rule` is how the
- * desk's queues order priority tickets against general ones (#82): all
- * `always`, all one ratio, or `mixed` when they differ. `pause` is the
+ * location's Normal queue block orders priority tickets against general
+ * ones (#82, #365): `always`, or one ratio. `pause` is the
  * operator's pause (#202): its reason, since when, the desk it left and
  * whether that desk is still theirs to resume at; a desk closed before pauses
  * had reasons reads as a pause without one. `reasons` lists what a pause may
  * be for.
  *
  * `absent` is the day's absent tickets the desk could serve (#346), with the
- * location's `mode`: `off` lists nothing, `see` lists them, and `return`
+ * location's `mode`: `off` lists nothing (operators may not mark absent),
+ * `see` lists them, and `return` (the call order has a Returned block, #365)
  * says per ticket whether it may go back to the queue (`can_return`, or the
  * `reason` it may not). A returned ticket that waits again is listed too,
- * with the calls it still waits for. The ticket being served carries
+ * with the tickets the order would still call before it. The ticket being served carries
  * `returns_left` and `final_absence`, true when it was returned before and
  * has no return left, so the screen asks before marking it absent.
  *
@@ -76,6 +78,14 @@ final class State {
 	 * How many absent tickets the console lists (#346).
 	 */
 	public const ABSENT_SHOWN = 30;
+
+	/**
+	 * The console's absent modes (#346, #365): nothing listed, the day's
+	 * absent tickets listed, or listed with Return.
+	 */
+	public const ABSENT_OFF    = 'off';
+	public const ABSENT_SEE    = 'see';
+	public const ABSENT_RETURN = 'return';
 
 	/**
 	 * The console's state for an operator.
@@ -135,7 +145,7 @@ final class State {
 				'pause'         => $pause,
 				'reasons'       => $reasons,
 				'absent'        => array(
-					'mode' => Locations::ABSENT_OFF,
+					'mode' => self::ABSENT_OFF,
 					'list' => array(),
 				),
 				'close'         => null,
@@ -187,7 +197,7 @@ final class State {
 				'service_mean' => $figures['service_count'] > 0 ? intdiv( $figures['service_seconds'], $figures['service_count'] ) : null,
 			),
 			'open_desks'    => count( $open ),
-			'rule'          => self::rule( $queues ),
+			'rule'          => self::rule( (int) $mine['location_id'] ),
 			'services'      => $services,
 			'session_until' => Session::until( $now ),
 			'pause'         => $pause,
@@ -205,9 +215,9 @@ final class State {
 	 * @return ServingView
 	 */
 	private static function serving( array $ticket ): array {
-		$location = Locations::find( $ticket['location_id'] );
-		$returns  = null !== $location && Locations::ABSENT_RETURN === $location['absent_mode'] ? (int) $location['absent_returns'] : 0;
-		$left     = max( 0, $returns - $ticket['returns'] );
+		$block   = CallOrder::returned( $ticket['location_id'] );
+		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
+		$left    = max( 0, $returns - $ticket['returns'] );
 		return self::ticket( $ticket, true ) + array(
 			'returns_left'  => $left,
 			'final_absence' => $returns > 0 && $ticket['returns'] > 0 && 0 === $left,
@@ -216,7 +226,9 @@ final class State {
 
 	/**
 	 * The day's absent tickets a desk could serve, as the console lists
-	 * them, under its location's mode (#346).
+	 * them, under its location's mode (#346): none where operators may not
+	 * mark absent, listed where they may, and listed with Return where the
+	 * call order has a Returned block (#365).
 	 *
 	 * @param array<string, mixed>      $desk   The operator's desk.
 	 * @param int[]                     $queues The queues it serves.
@@ -228,20 +240,26 @@ final class State {
 	 */
 	private static function absent( array $desk, array $queues, array $filter, int $user, int $now ): array {
 		$location = Locations::find( (int) $desk['location_id'] );
-		$mode     = null === $location ? Locations::ABSENT_OFF : (string) $location['absent_mode'];
-		if ( Locations::ABSENT_OFF === $mode || null === $location ) {
+		if ( null === $location || ! $location['absent_marking'] ) {
 			return array(
-				'mode' => Locations::ABSENT_OFF,
+				'mode' => self::ABSENT_OFF,
 				'list' => array(),
 			);
 		}
-		$returns = Locations::ABSENT_RETURN === $mode ? (int) $location['absent_returns'] : 0;
+		$block   = CallOrder::returned( (int) $location['id'] );
+		$mode    = null === $block ? self::ABSENT_SEE : self::ABSENT_RETURN;
+		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
+		$day     = LocationDay::day( (int) $desk['location_id'], $now );
+		$places  = array();
 		$list    = array();
-		foreach ( Tickets::absentList( $queues, LocationDay::day( (int) $desk['location_id'], $now ), $filter, self::ABSENT_SHOWN ) as $ticket ) {
+		foreach ( Tickets::absentList( $queues, $day, $filter, self::ABSENT_SHOWN ) as $ticket ) {
 			$waiting = TicketService::STATUS_ISSUED === $ticket['status'];
-			$refusal = $waiting || Locations::ABSENT_RETURN !== $mode ? null : TicketService::returnRefusal( $ticket, $desk, $user, $now );
-			$view    = self::ticket( $ticket );
-			$list[]  = array(
+			$refusal = $waiting || self::ABSENT_RETURN !== $mode ? null : TicketService::returnRefusal( $ticket, $desk, $user, $now );
+			if ( $waiting && ! isset( $places[ $ticket['queue_id'] ] ) ) {
+				$places[ $ticket['queue_id'] ] = Estimate::places( $ticket['location_id'], $ticket['queue_id'], $ticket['day'] );
+			}
+			$view   = self::ticket( $ticket );
+			$list[] = array(
 				'id'           => $view['id'],
 				'code'         => $view['code'],
 				'priority'     => $view['priority'],
@@ -250,8 +268,8 @@ final class State {
 				'state'        => $waiting ? 'returned' : 'absent',
 				'absent_at'    => $ticket['absent_at'],
 				'returns_left' => max( 0, $returns - $ticket['returns'] ),
-				'ahead'        => $waiting ? Tickets::waitingAhead( $ticket['queue_id'], $ticket['day'], $ticket['type'], $ticket['id'] ) : 0,
-				'can_return'   => Locations::ABSENT_RETURN === $mode && ! $waiting && null === $refusal,
+				'ahead'        => $waiting ? ( $places[ $ticket['queue_id'] ][ $ticket['id'] ] ?? 0 ) : 0,
+				'can_return'   => self::ABSENT_RETURN === $mode && ! $waiting && null === $refusal,
 				'reason'       => null === $refusal ? '' : $refusal->get_error_message(),
 			);
 		}
@@ -295,38 +313,20 @@ final class State {
 	}
 
 	/**
-	 * How the queues a desk serves order priority tickets: `always` (priority
-	 * first), `ratio` with the number of general tickets between two priority
-	 * ones, or `mixed` when the queues disagree. No queue reads as `always`,
-	 * the model's default.
+	 * How the desk's location orders priority tickets against general ones
+	 * in its Normal queue block (#365): `always` (priority first), or `ratio`
+	 * with the number of general tickets between two priority ones.
 	 *
-	 * @param int[] $queues Queue ids.
-	 * @phpstan-param list<int> $queues
+	 * @param int $location Location id.
 	 * @return array{order: string, ratio: int}
 	 */
-	public static function rule( array $queues ): array {
-		$rules = array();
-		foreach ( $queues as $id ) {
-			$queue = Queues::find( $id );
-			if ( null === $queue ) {
-				continue;
-			}
-			$ratio = Queues::ORDER_RATIO === $queue['priority_order'] ? (int) $queue['priority_ratio'] : 0;
-			$rules[ (string) $queue['priority_order'] . ':' . $ratio ] = array(
-				'order' => (string) $queue['priority_order'],
-				'ratio' => $ratio,
-			);
-		}
-		if ( count( $rules ) > 1 ) {
-			return array(
-				'order' => 'mixed',
-				'ratio' => 0,
-			);
-		}
-		return array() === $rules ? array(
-			'order' => Queues::ORDER_ALWAYS,
-			'ratio' => 0,
-		) : array_values( $rules )[0];
+	public static function rule( int $location ): array {
+		$normal = CallOrder::forLocation( $location )[ CallOrder::NORMAL ] ?? null;
+		$ratio  = null !== $normal && CallOrder::PRIORITY_RATIO === $normal['priority'];
+		return array(
+			'order' => $ratio ? CallOrder::PRIORITY_RATIO : CallOrder::PRIORITY_ALWAYS,
+			'ratio' => $ratio ? $normal['ratio'] : 0,
+		);
 	}
 
 	/**

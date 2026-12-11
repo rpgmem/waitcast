@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Queue\CallOrder;
 use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
 use WaitCast\Database\Schema;
@@ -46,6 +47,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Reports\Consolidation
  */
 final class DayCloseTest extends WP_UnitTestCase {
+
+	use ChangesCallOrder;
 
 	/**
 	 * Monday 2026-12-07, 10:00 UTC, the site's timezone in the tests.
@@ -131,10 +134,16 @@ final class DayCloseTest extends WP_UnitTestCase {
 				array(
 					'close_by_operators' => true,
 					'close_desk_rule'    => $rule,
-					'leftover_mode'      => $mode,
 				)
 			)
 		);
+		$order = CallOrder::general();
+		foreach ( $order as $i => $block ) {
+			if ( CallOrder::NORMAL === $block['id'] ) {
+				$order[ $i ]['leftover'] = $mode;
+			}
+		}
+		CallOrder::saveOwn( $this->location, $order );
 	}
 
 	/**
@@ -457,7 +466,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_ratio_order_counts_carried_general_tickets_as_general(): void {
-		self::assertTrue( Queues::update( $this->queue, array( 'priority_order' => Queues::ORDER_RATIO, 'priority_ratio' => 1 ) ) );
+		$this->block( CallOrder::NORMAL, array( 'priority' => CallOrder::PRIORITY_RATIO, 'ratio' => 1 ) );
 		$this->sit( $this->manager, $this->desk );
 		$carried_general = $this->issueAs( TicketService::TYPE_GENERAL, 'Ana Silva' );
 		$this->closeAndSettle( $this->manager, Locations::LEFTOVER_CARRY );

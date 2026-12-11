@@ -74,7 +74,6 @@ final class ModelTest extends WP_UnitTestCase {
 			),
 			$service
 		);
-		self::assertSame( Queues::ORDER_ALWAYS, Queues::find( $r['queue'] )['priority_order'] ?? null );
 		self::assertNull( Locations::find( 999999 ) );
 	}
 
