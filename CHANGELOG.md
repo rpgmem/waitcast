@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The console closes the day with a held button** (#349, #355). Close the day, beside End shift, shows only to whoever may close there (a manager or administrator always), says why it is refused, shows the tickets waiting and the desks still open, preselects Discard or Carry, and closes after a 4-second hold, with Undo while it lasts. A carried ticket's follow page names its day.
 - **Settings → Call order edits the general call order** (#366). The priority rule with a P/G preview, the blocks with their settings, move, remove and add back, a warning on a block that can offer nothing, a read-only simulation of a desk's next five codes, and the locations with an order of their own.
 - **A location can keep its own call order** (#367). Its General tab's Call order card follows the general order or edits a copy, marking where each block differs, and goes back to it. A desk can take every service with one first, and the console disables or hides Return as the order says.
+- **An operator can be limited to some queues of a location** (#363). Queues served, per operator on the Desks tab, lets them open only a desk whose queues are all theirs; none ticked serves every queue. Each row says where they may serve, and a notice names queues left thinly covered.
 
 ### Changed
 

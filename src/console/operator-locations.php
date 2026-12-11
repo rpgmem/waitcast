@@ -29,6 +29,13 @@ final class OperatorLocations {
 	public const META = 'waitcast_locations';
 
 	/**
+	 * Where an operator may serve, as a location's Desks tab says it (#363).
+	 */
+	public const WORKS_HERE      = 'here';
+	public const WORKS_ELSEWHERE = 'elsewhere';
+	public const WORKS_ANYWHERE  = 'anywhere';
+
+	/**
 	 * The locations an operator is limited to, among those that still exist;
 	 * empty means every location.
 	 *
@@ -62,20 +69,26 @@ final class OperatorLocations {
 
 	/**
 	 * The accounts that may call tickets, as a location's Desks tab lists
-	 * them: whether each works at this location, and whether at others too.
+	 * them: whether each works at this location, and whether at others too;
+	 * where they may serve, one of the `WORKS_*` states; the queues ticked for
+	 * them here (#363), and whether they are never limited to queues.
 	 *
 	 * @param int $location Location id.
-	 * @return list<array{id: int, name: string, here: bool, elsewhere: bool}>
+	 * @return list<array{id: int, name: string, here: bool, elsewhere: bool, works: string, queues: list<int>, unlimited: bool}>
 	 */
 	public static function forLocation( int $location ): array {
 		$rows = array();
 		foreach ( self::operators() as $id => $name ) {
 			$ids    = self::of( $id );
+			$here   = in_array( $location, $ids, true );
 			$rows[] = array(
 				'id'        => $id,
 				'name'      => $name,
-				'here'      => in_array( $location, $ids, true ),
+				'here'      => $here,
 				'elsewhere' => array() !== array_diff( $ids, array( $location ) ),
+				'works'     => $here ? self::WORKS_HERE : ( array() === $ids ? self::WORKS_ANYWHERE : self::WORKS_ELSEWHERE ),
+				'queues'    => OperatorQueues::stored( $id, $location ),
+				'unlimited' => OperatorQueues::unlimited( $id ),
 			);
 		}
 		return $rows;
@@ -109,7 +122,7 @@ final class OperatorLocations {
 	 *
 	 * @return array<int, string> Display names by user id.
 	 */
-	private static function operators(): array {
+	public static function operators(): array {
 		$names = array();
 		foreach ( get_users(
 			array(

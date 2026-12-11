@@ -116,7 +116,7 @@ final class State {
 		$closed = array();
 		foreach ( Desks::where( array(), 'position' ) as $desk ) {
 			$location = (int) $desk['location_id'];
-			if ( isset( $locations[ $location ] ) && OperatorLocations::allows( $user, $location ) ) {
+			if ( isset( $locations[ $location ] ) && OperatorLocations::allows( $user, $location ) && OperatorQueues::opens( $user, $desk ) ) {
 				if ( null === $mine && ! array_key_exists( $location, $closed ) ) {
 					$closed[ $location ] = Shift::closedUntil( $location, $now );
 				}

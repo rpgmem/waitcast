@@ -3,8 +3,8 @@
  * WaitCast → Locations → a location → Desks (#46).
  *
  * Included by templates/admin/location.php, which defines `$desks`,
- * `$queues`, `$services`, `$operators`, `$waitcast_id`, `$waitcast_icon`, `$errors` and
- * `$old`. One form saves every desk; the delete buttons name forms of their
+ * `$queues`, `$services`, `$operators`, `$queue_notices`, `$waitcast_id`, `$waitcast_icon`,
+ * `$errors` and `$old`. One form saves every desk; the delete buttons name forms of their
  * own, printed after it.
  *
  * @package WaitCast
@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\LocationsPage;
+use WaitCast\Console\OperatorLocations;
 use WaitCast\Model\Desks;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,7 +26,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}> $desks
  * @var list<array{id: int, name: string}> $queues
  * @var array<int, string> $services
- * @var list<array{id: int, name: string, here: bool, elsewhere: bool}> $operators
+ * @var list<array{id: int, name: string, here: bool, elsewhere: bool, works: string, queues: list<int>, unlimited: bool}> $operators
+ * @var list<string> $queue_notices
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
  * @var array<string, string> $errors
@@ -186,21 +188,83 @@ $waitcast_label   = 'add_desk' === ( $old['waitcast_action'] ?? '' ) && is_strin
 		<span><?php esc_html_e( 'Operators of this location', 'waitcast' ); ?></span>
 	</h2>
 	<p class="description"><?php esc_html_e( 'A ticked operator chooses only among the desks of the locations they are ticked at. An operator ticked at no location may choose a desk at any location.', 'waitcast' ); ?></p>
+	<p class="description"><?php esc_html_e( 'Queues served: with none ticked, the operator serves every queue of this location. With some ticked, they open only a desk whose queues are all theirs, so a desk that calls from every queue is not for them. Forwarding a ticket stays open to any queue of the location. Managers and administrators serve every queue.', 'waitcast' ); ?></p>
+	<?php if ( array() !== $queue_notices ) : ?>
+		<div class="wc-admin-state is-warning" data-wc-queue-notice>
+			<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<div>
+				<p class="wc-admin-state-title"><?php esc_html_e( 'Some queues are thinly covered', 'waitcast' ); ?></p>
+				<?php foreach ( $queue_notices as $waitcast_notice ) : ?>
+					<p><?php echo esc_html( $waitcast_notice ); ?></p>
+				<?php endforeach; ?>
+			</div>
+		</div>
+	<?php endif; ?>
 	<?php if ( array() === $operators ) : ?>
 		<p class="wc-structure-empty"><?php esc_html_e( 'No account may call tickets yet. Give the WaitCast - Operator role to the people who work at the desks.', 'waitcast' ); ?></p>
 	<?php else : ?>
-		<fieldset class="wc-operators">
-			<legend class="screen-reader-text"><?php esc_html_e( 'Operators of this location', 'waitcast' ); ?></legend>
-			<?php foreach ( $operators as $waitcast_operator ) : ?>
-				<label>
-					<input type="checkbox" name="operators[]" value="<?php echo esc_attr( (string) $waitcast_operator['id'] ); ?>" <?php checked( $waitcast_operator['here'] ); ?>>
-					<span><?php echo esc_html( $waitcast_operator['name'] ); ?></span>
-					<?php if ( $waitcast_operator['elsewhere'] ) : ?>
-						<small><?php esc_html_e( 'also at other locations', 'waitcast' ); ?></small>
-					<?php endif; ?>
-				</label>
-			<?php endforeach; ?>
-		</fieldset>
+		<?php
+		$waitcast_works = array(
+			OperatorLocations::WORKS_HERE      => __( 'Works here', 'waitcast' ),
+			OperatorLocations::WORKS_ELSEWHERE => __( 'Works at another location', 'waitcast' ),
+			OperatorLocations::WORKS_ANYWHERE  => __( 'No location set: may serve at any location', 'waitcast' ),
+		);
+		?>
+		<div class="wc-structure-scroll">
+			<table class="wc-structure-table wc-operators">
+				<thead>
+					<tr>
+						<th scope="col"><?php esc_html_e( 'Operator', 'waitcast' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Where they may serve', 'waitcast' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Queues served', 'waitcast' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $operators as $waitcast_operator ) : ?>
+						<?php $waitcast_oid = $waitcast_operator['id']; ?>
+						<tr data-wc-operator="<?php echo esc_attr( (string) $waitcast_oid ); ?>">
+							<td>
+								<label>
+									<input type="checkbox" name="operators[]" value="<?php echo esc_attr( (string) $waitcast_oid ); ?>" <?php checked( $waitcast_operator['here'] ); ?>>
+									<span><?php echo esc_html( $waitcast_operator['name'] ); ?></span>
+								</label>
+							</td>
+							<td data-wc-works="<?php echo esc_attr( $waitcast_operator['works'] ); ?>">
+								<?php echo esc_html( $waitcast_works[ $waitcast_operator['works'] ] ?? '' ); ?>
+								<?php if ( $waitcast_operator['here'] && $waitcast_operator['elsewhere'] ) : ?>
+									<small><?php esc_html_e( 'also at other locations', 'waitcast' ); ?></small>
+								<?php endif; ?>
+							</td>
+							<td>
+								<?php if ( $waitcast_operator['unlimited'] ) : ?>
+									<?php esc_html_e( 'Every queue: a manager is not limited', 'waitcast' ); ?>
+								<?php elseif ( array() === $queues ) : ?>
+									<?php esc_html_e( 'No queue yet', 'waitcast' ); ?>
+								<?php else : ?>
+									<fieldset class="wc-desk-queues">
+										<legend class="screen-reader-text">
+											<?php
+											/* translators: %s: an operator's display name. */
+											echo esc_html( sprintf( __( 'Queues %s serves', 'waitcast' ), $waitcast_operator['name'] ) );
+											?>
+										</legend>
+										<?php foreach ( $queues as $waitcast_queue ) : ?>
+											<label>
+												<input type="checkbox" name="queues_served[<?php echo esc_attr( (string) $waitcast_oid ); ?>][]" value="<?php echo esc_attr( (string) $waitcast_queue['id'] ); ?>" <?php checked( in_array( $waitcast_queue['id'], $waitcast_operator['queues'], true ) ); ?>>
+												<?php echo esc_html( $waitcast_queue['name'] ); ?>
+											</label>
+										<?php endforeach; ?>
+										<?php if ( array() === $waitcast_operator['queues'] ) : ?>
+											<small><?php esc_html_e( 'None ticked: every queue', 'waitcast' ); ?></small>
+										<?php endif; ?>
+									</fieldset>
+								<?php endif; ?>
+							</td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		</div>
 		<div class="wc-admin-actions">
 			<button type="submit" class="wc-btn wc-btn-primary">
 				<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

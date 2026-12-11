@@ -1144,18 +1144,17 @@
 	white-space: nowrap;
 }
 
+/* A location's operators (#210), where each may serve and their queues (#363). */
 .wc-operators {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-	gap: 0.5rem 1rem;
 	margin: 0 0 1rem;
-	padding: 0;
-	border: 0;
+}
+
+.wc-operators label {
+	white-space: nowrap;
 }
 
 .wc-operators small {
 	display: block;
-	margin-left: 1.5rem;
 	color: var(--wc-admin-muted);
 }
 

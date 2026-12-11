@@ -210,8 +210,10 @@ final class LocationsPage {
 		$queues    = LocationStructure::queues( $id, $old );
 		$desks     = LocationStructure::desks( $id, $old, time() );
 		$operators = OperatorLocations::forLocation( $id );
-		$services  = LocationStructure::serviceNames( $id );
-		$calendars = LocationStructure::calendars( $queues );
+		// What the operators' queue limits leave uncovered (#363), on the Desks tab only.
+		$queue_notices = self::TAB_DESKS === $tab ? LocationStructure::queueNotices( $id ) : array();
+		$services      = LocationStructure::serviceNames( $id );
+		$calendars     = LocationStructure::calendars( $queues );
 		// A location's call order (#367), on its General tab only.
 		$call_order = self::TAB_GENERAL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
 		require Plugin::dir() . 'templates/admin/location.php';
