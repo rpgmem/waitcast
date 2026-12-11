@@ -44,6 +44,13 @@ $waitcast_reasons = static function ( string $prefix ) use ( $errors ): void {
 $waitcast_adding  = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
 $waitcast_new     = static fn( string $action, string $field, string $fallback = '' ): string => $action === $waitcast_adding && is_scalar( $old[ $field ] ?? null ) ? (string) $old[ $field ] : $fallback;
 ?>
+<div class="wc-admin-state is-info wc-admin-notice">
+	<?php echo $waitcast_icon( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+	<p>
+		<?php esc_html_e( 'Which ticket a desk calls first (the priority rule, forwarded and returned tickets) is set for every queue in Settings → Call order.', 'waitcast' ); ?>
+		<a href="<?php echo esc_url( WaitCast\Admin\Menu::url( WaitCast\Admin\Menu::CALL_ORDER ) ); ?>"><?php esc_html_e( 'Open the call order', 'waitcast' ); ?></a>
+	</p>
+</div>
 <p class="wc-order-status" data-wc-order-status role="status" aria-live="polite"></p>
 <form id="waitcast-location-queues" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>" data-wc-order="queues" data-wc-order-location="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 	<?php wp_nonce_field( LocationsPage::NONCE ); ?>
