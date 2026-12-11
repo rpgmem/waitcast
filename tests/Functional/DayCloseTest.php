@@ -138,9 +138,9 @@ final class DayCloseTest extends WP_UnitTestCase {
 			)
 		);
 		$order = CallOrder::general();
-		foreach ( $order as $i => $block ) {
+		foreach ( $order['blocks'] as $i => $block ) {
 			if ( CallOrder::NORMAL === $block['id'] ) {
-				$order[ $i ]['leftover'] = $mode;
+				$order['blocks'][ $i ]['leftover'] = $mode;
 			}
 		}
 		CallOrder::saveOwn( $this->location, $order );
@@ -466,7 +466,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_ratio_order_counts_carried_general_tickets_as_general(): void {
-		$this->block( CallOrder::NORMAL, array( 'priority' => CallOrder::PRIORITY_RATIO, 'ratio' => 1 ) );
+		$this->rule( CallOrder::PRIORITY_RATIO, 1 );
 		$this->sit( $this->manager, $this->desk );
 		$carried_general = $this->issueAs( TicketService::TYPE_GENERAL, 'Ana Silva' );
 		$this->closeAndSettle( $this->manager, Locations::LEFTOVER_CARRY );

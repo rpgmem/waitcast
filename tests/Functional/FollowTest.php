@@ -139,6 +139,7 @@ final class FollowTest extends WP_UnitTestCase {
 
 		$gone = $this->issue( 'Ana Souza' );
 		self::assertIsArray( TicketService::callNext( $this->desk, $this->operator, time() ) );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		self::assertIsArray( TicketService::absent( (int) $gone['ticket']['id'], $this->desk, time() ) );
 		$data = $this->follow( $gone['token'] )->get_data();
 		self::assertSame( View::STATE_CLOSED, $data['status'] );

@@ -278,6 +278,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( $second['code'], $view['current']['code'], 'The next call brings the call back.' );
 		self::assertSame( $first['code'], $view['previous']['code'] );
 
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		TicketService::absent( $second['id'], $this->desk );
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertNull( $view['current'], 'An absent ticket ends the service too.' );

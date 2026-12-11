@@ -146,9 +146,8 @@ final class TicketService {
 	 *
 	 * The location's call order picks it among every queue the desk serves
 	 * ({@see CallSequence}), and it is taken only if it is still waiting; when
-	 * another desk took it a moment before, the order is asked again. The
-	 * block it came from is kept in `call_block`, which the block's priority
-	 * rule counts. A desk given no queue serves every queue of its location.
+	 * another desk took it a moment before, the order is asked again. A desk
+	 * given no queue serves every queue of its location.
 	 *
 	 * @param int      $desk Desk id.
 	 * @param int      $user The operator calling.
@@ -186,7 +185,6 @@ final class TicketService {
 					'forwarded'     => 0,
 					'returned_at'   => null,
 					'return_behind' => null,
-					'call_block'    => $best['block'],
 				)
 			);
 			if ( $called ) {
@@ -257,7 +255,9 @@ final class TicketService {
 	/**
 	 * Mark absent the ticket a desk called. The absence is counted, with its
 	 * moment and the desk, so the location may let the ticket return to the
-	 * queue ({@see self::returnToQueue()}, #346); there is no undo.
+	 * queue ({@see self::returnToQueue()}, #346); there is no undo. A location
+	 * whose `absent_marking` is off refuses it (#365), so a console drawn
+	 * before the setting changed cannot mark one.
 	 *
 	 * @param int      $ticket Ticket id.
 	 * @param int      $desk   Desk id.
@@ -269,6 +269,10 @@ final class TicketService {
 		$row = self::servedBy( $ticket, $desk );
 		if ( $row instanceof WP_Error ) {
 			return $row;
+		}
+		$location = Locations::find( $row['location_id'] );
+		if ( null === $location || ! $location['absent_marking'] ) {
+			return new WP_Error( 'waitcast_absent_off', __( 'This location does not let operators mark a ticket absent. Finish the ticket instead.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		$marked = Tickets::claim(
 			$ticket,

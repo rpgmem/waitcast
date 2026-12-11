@@ -209,9 +209,9 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 	 */
 	private function returned( array $settings ): void {
 		$order = CallOrder::general();
-		foreach ( $order as $i => $block ) {
+		foreach ( $order['blocks'] as $i => $block ) {
 			if ( CallOrder::RETURNED === $block['id'] ) {
-				$order[ $i ] = $settings + $block;
+				$order['blocks'][ $i ] = $settings + $block;
 			}
 		}
 		CallOrder::saveGeneral( $order );
@@ -320,6 +320,23 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 
 		$this->returned( array( 'max_returns' => 2 ) );
 		self::assertSame( 2, $this->giveBack( (int) $again['id'] )['returns'] );
+	}
+
+	public function test_marking_absent_is_refused_where_the_location_keeps_it_off(): void {
+		$this->issue( 'Ana Souza' );
+		$ticket = TicketService::callNext( $this->desk, self::OPERATOR, $this->tick() );
+		self::assertIsArray( $ticket );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => false ) ) );
+
+		$refused = TicketService::absent( (int) $ticket['id'], $this->desk, $this->tick() );
+		self::assertInstanceOf( WP_Error::class, $refused, 'A console drawn before the setting changed cannot mark absent.' );
+		self::assertSame( 'waitcast_absent_off', $refused->get_error_code() );
+		self::assertSame( TicketService::STATUS_CALLED, Tickets::find( (int) $ticket['id'] )['status'] ?? null, 'The ticket is still being served.' );
+
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		$absent = TicketService::absent( (int) $ticket['id'], $this->desk, $this->tick() );
+		self::assertIsArray( $absent, 'Where the location allows it, the same ticket is marked absent.' );
+		self::assertSame( TicketService::STATUS_ABSENT, $absent['status'] );
 	}
 
 	public function test_a_return_after_the_window_is_refused(): void {
@@ -457,10 +474,11 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 		global $wpdb;
 		self::assertGreaterThanOrEqual( 30, Schema::REVISION );
 		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( Schema::TICKETS ) ) );
-		foreach ( array( 'absences', 'returns', 'absent_at', 'absent_desk', 'returned_at', 'return_behind', 'call_block' ) as $column ) {
+		foreach ( array( 'absences', 'returns', 'absent_at', 'absent_desk', 'returned_at', 'return_behind' ) as $column ) {
 			self::assertContains( $column, $columns );
 		}
 		self::assertNotContains( 'return_calls', $columns, 'A return counts positions, not calls (#365).' );
+		self::assertNotContains( 'call_block', $columns, 'One rule, one counter per queue.' );
 		$block = CallOrder::returned( $this->location );
 		self::assertNotNull( $block );
 		self::assertSame( 1, $block['max_returns'] ?? null );

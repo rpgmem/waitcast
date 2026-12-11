@@ -193,7 +193,7 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 							<span class="wc-toggle-track" aria-hidden="true"></span>
 							<span class="wc-toggle-label"><?php esc_html_e( 'Operator may mark absent', 'waitcast' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Marked absent, the ticket leaves the queue and is listed among the console\'s absent tickets for the rest of the day. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order.', 'waitcast' ); ?></p>
+						<p class="description"><?php esc_html_e( 'On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console\'s absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order.', 'waitcast' ); ?></p>
 					</div>
 				</section>
 

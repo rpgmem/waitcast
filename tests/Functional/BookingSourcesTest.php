@@ -463,6 +463,7 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 
 	public function test_an_absent_booking_records_nothing_and_can_be_used_again(): void {
 		list( $ticket, $desk ) = $this->called( 'fake:ok' );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		self::assertIsArray( TicketService::absent( $ticket, $desk ) );
 		self::assertSame( array(), self::$attended );
 		self::assertSame( 200, $this->read( $this->token(), 'fake:ok' )->get_status() );

@@ -23,7 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Queues, services and desks move with ↑ and ↓, as Content does** (#340). A move saves at once and leaves what was typed on the tab alone; the Order number fields are gone, so Save no longer changes the order. Services move within their queue.
 - **On/off settings are toggle switches** (#356). Every setting that turns something on or off on the admin screens is Free Form Certificate's switch instead of a checkbox, still saved with its form; list picks stay checkboxes. Which desk closes the day hides while operators may not close it.
 - **The console follows the app's look, and its actions dock at the bottom upright** (#359). Inside Site PWA it takes the app's accent, corners and light or dark scheme; on a screen held upright Pause, Close the day and End shift sit at the bottom, above the app's navigation.
-- **The call order is a list of blocks, and a returned ticket goes back by position** (#365). Forwarded, Returned, Desk's service, Priority from any service and Normal queue, each with its own priority rule; the settings moved off queues and locations into one general order, a location's own where it differed. A returned ticket waits behind the tickets ahead of it then, and the estimate follows the order.
+- **The call order is a list of blocks, and a returned ticket goes back by position** (#365). One priority rule for the whole order picks the type, then Forwarded, Returned, Desk's service and Normal queue pick the ticket; the settings moved into one general order, a location's own where it differed. A returned ticket waits behind the tickets ahead of it then. With marking absent off the console has no Absent button and the server refuses it.
 
 ### Fixed
 

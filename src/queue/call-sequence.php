@@ -14,22 +14,23 @@ use WaitCast\Model\Desks;
 /**
  * Which ticket a desk calls next, by the call order (#365).
  *
- * The desk walks the blocks of its location's order ({@see CallOrder}) and
- * calls from the first block that offers a ticket, across every queue it
- * serves; within a block the oldest ticket wins (a returned ticket ranked by
- * its return), after the block's priority rule has picked, per queue,
- * between the oldest priority and the oldest general ticket: always the
- * priority one, or one priority after N general ones called from that block
- * in that queue today ({@see Tickets::blockCounters()}). With no priority
- * ticket waiting the rule calls the general one, and with no general one the
- * priority one. The desk's narrowing (priority only, one service) holds in
- * every block, before the order.
+ * First the order's one priority rule decides, per queue the desk serves,
+ * the type of the call: always priority, or one priority after N general
+ * calls of that queue today, whatever block they came from
+ * ({@see Tickets::generalCallsSincePriority()}). Where no ticket of that type
+ * waits for the desk in the queue, in any block, the queue takes the other
+ * type. Then the desk walks the blocks of its location's order
+ * ({@see CallOrder}) and calls from the first block that offers a ticket of
+ * its queue's type; within a block, across the queues, the oldest such
+ * ticket wins (a returned ticket ranked by its return). So "priority first"
+ * is absolute: a general ticket in an earlier block never passes a priority
+ * ticket waiting in a later one. The desk's narrowing (priority only, one
+ * service) holds in every block, before the order.
  *
  * The blocks: Forwarded (tickets forwarded to the queue), Returned (tickets
  * back from absent whose place has come), Desk's service (the desk's
- * preferred service, which desks do not have yet, so it offers nothing),
- * Priority from any service (the oldest priority ticket of every queue the
- * desk serves) and Normal queue (every ticket).
+ * preferred service, which desks do not have yet, so it offers nothing) and
+ * Normal queue (every ticket).
  *
  * A returned ticket waits behind the tickets its return found ahead of it
  * (`return_behind`) and is due once none of them still waits in its queue: a
@@ -51,6 +52,7 @@ use WaitCast\Model\Desks;
  * and how the estimate counts the tickets ahead.
  *
  * @phpstan-import-type Block from CallOrder
+ * @phpstan-import-type Rule from CallOrder
  * @phpstan-import-type Waiting from Tickets
  * @phpstan-type Pick array{ticket: Waiting, block: string}
  */
@@ -71,18 +73,21 @@ final class CallSequence {
 	/**
 	 * Build a sequence.
 	 *
-	 * @param array<string, Block>           $blocks   The blocks to walk, in order, by id.
-	 * @param array                          $waiting  The tickets waiting in the desk's queues.
-	 * @param array<int, array<string, int>> $counters Queue id => block => general calls since its last priority call.
-	 * @param array<string, int|string>      $filter   The desk's narrowing: `type` or `service_id`.
-	 * @param int|null                       $desk     The desk calling, or null for any desk.
-	 * @param array                          $closed   The desks of the location that are not open.
-	 * @param int|null                       $prefer   The desk's preferred service, which desks do not have yet.
+	 * @param array<string, Block>      $blocks   The blocks to walk, in order, by id.
+	 * @param array                     $rule     The order's priority rule.
+	 * @param array                     $waiting  The tickets waiting in the desk's queues.
+	 * @param array<int, int>           $counters Queue id => general calls since its last priority call.
+	 * @param array<string, int|string> $filter   The desk's narrowing: `type` or `service_id`.
+	 * @param int|null                  $desk     The desk calling, or null for any desk.
+	 * @param array                     $closed   The desks of the location that are not open.
+	 * @param int|null                  $prefer   The desk's preferred service, which desks do not have yet.
+	 * @phpstan-param Rule $rule
 	 * @phpstan-param list<Waiting> $waiting
 	 * @phpstan-param list<int> $closed
 	 */
 	public function __construct(
 		private array $blocks,
+		private array $rule,
 		array $waiting,
 		private array $counters = array(),
 		private array $filter = array(),
@@ -111,8 +116,9 @@ final class CallSequence {
 		}
 		return new self(
 			CallOrder::forLocation( (int) $desk['location_id'] ),
+			CallOrder::rule( (int) $desk['location_id'] ),
 			Tickets::waitingIn( $queues, $day ),
-			Tickets::blockCounters( $queues, $day ),
+			Tickets::generalCallsSincePriority( $queues, $day ),
 			Desks::filter( $desk ),
 			(int) $desk['id'],
 			$closed,
@@ -135,7 +141,7 @@ final class CallSequence {
 		if ( null !== $extra ) {
 			$waiting[] = $extra;
 		}
-		return new self( CallOrder::forLocation( $location ), $waiting, Tickets::blockCounters( array( $queue ), $day ) );
+		return new self( CallOrder::forLocation( $location ), CallOrder::rule( $location ), $waiting, Tickets::generalCallsSincePriority( array( $queue ), $day ) );
 	}
 
 	/**
@@ -148,21 +154,33 @@ final class CallSequence {
 		$returns  = isset( $this->blocks[ CallOrder::RETURNED ] );
 		$eligible = array_filter( $this->waiting, array( $this, 'eligible' ) );
 		$callable = $returns ? array_filter( $eligible, array( $this, 'callable' ) ) : array();
+		$pools    = array();
 		$passed   = false;
-		foreach ( $this->blocks as $id => $block ) {
+		foreach ( array_keys( $this->blocks ) as $id ) {
 			if ( CallOrder::RETURNED === $id ) {
-				$pool   = array_filter( $callable, fn( array $ticket ): bool => $this->due( $ticket ) );
-				$passed = true;
-			} else {
-				$pool = array_filter( $eligible, fn( array $ticket ): bool => $this->offers( $id, $ticket, $returns ) );
-				if ( $passed ) {
-					$pool = array_filter( $pool, fn( array $ticket ): bool => ! $this->held( $ticket, $callable ) );
+				$pools[ $id ] = array_filter( $callable, fn( array $ticket ): bool => $this->due( $ticket ) );
+				$passed       = true;
+				continue;
+			}
+			$pool = array_filter( $eligible, fn( array $ticket ): bool => $this->offers( $id, $ticket, $returns ) );
+			if ( $passed ) {
+				$pool = array_filter( $pool, fn( array $ticket ): bool => ! $this->held( $ticket, $callable ) );
+			}
+			$pools[ $id ] = $pool;
+		}
+
+		$types = $this->types( $pools );
+		foreach ( $pools as $id => $pool ) {
+			$best     = null;
+			$returned = CallOrder::RETURNED === $id;
+			foreach ( $pool as $ticket ) {
+				if ( $ticket['type'] === $types[ $ticket['queue_id'] ] && ( null === $best || $this->rank( $ticket, $returned ) < $this->rank( $best, $returned ) ) ) {
+					$best = $ticket;
 				}
 			}
-			$ticket = $this->choose( $id, $block, $pool );
-			if ( null !== $ticket ) {
+			if ( null !== $best ) {
 				return array(
-					'ticket' => $ticket,
+					'ticket' => $best,
 					'block'  => $id,
 				);
 			}
@@ -178,8 +196,30 @@ final class CallSequence {
 	}
 
 	/**
-	 * Record a call: the ticket leaves, and its block's counter in its queue
-	 * moves.
+	 * The type each queue calls now: the one its rule and counter choose,
+	 * or the other where none of that type is offered in any block.
+	 *
+	 * @param array<string, array<int, Waiting>> $pools Block => the tickets it offers.
+	 * @return array<int, string> Queue id => `priority` or `general`.
+	 */
+	private function types( array $pools ): array {
+		$offered = array();
+		foreach ( $pools as $pool ) {
+			foreach ( $pool as $ticket ) {
+				$offered[ $ticket['queue_id'] ][ $ticket['type'] ] = true;
+			}
+		}
+		$types = array();
+		foreach ( $offered as $queue => $kinds ) {
+			$wanted          = CallOrder::prefersGeneral( $this->rule, $this->counters[ $queue ] ?? 0 ) ? TicketService::TYPE_GENERAL : TicketService::TYPE_PRIORITY;
+			$other           = TicketService::TYPE_GENERAL === $wanted ? TicketService::TYPE_PRIORITY : TicketService::TYPE_GENERAL;
+			$types[ $queue ] = isset( $kinds[ $wanted ] ) ? $wanted : $other;
+		}
+		return $types;
+	}
+
+	/**
+	 * Record a call: the ticket leaves, and its queue's counter moves.
 	 *
 	 * @param array $pick What {@see self::pick()} chose.
 	 * @phpstan-param Pick $pick
@@ -187,9 +227,9 @@ final class CallSequence {
 	public function take( array $pick ): void {
 		$ticket = $pick['ticket'];
 		unset( $this->waiting[ $ticket['id'] ] );
-		$count = $this->counters[ $ticket['queue_id'] ][ $pick['block'] ] ?? 0;
+		$count = $this->counters[ $ticket['queue_id'] ] ?? 0;
 
-		$this->counters[ $ticket['queue_id'] ][ $pick['block'] ] = TicketService::TYPE_PRIORITY === $ticket['type'] ? 0 : $count + 1;
+		$this->counters[ $ticket['queue_id'] ] = TicketService::TYPE_PRIORITY === $ticket['type'] ? 0 : $count + 1;
 	}
 
 	/**
@@ -284,7 +324,6 @@ final class CallSequence {
 		return match ( $block ) {
 			CallOrder::FORWARDED    => $ticket['forwarded'],
 			CallOrder::DESK_SERVICE => null !== $this->prefer && $this->prefer === $ticket['service_id'],
-			CallOrder::PRIORITY_ANY => TicketService::TYPE_PRIORITY === $ticket['type'],
 			CallOrder::NORMAL       => true,
 			default                 => false,
 		};
@@ -305,40 +344,6 @@ final class CallSequence {
 			}
 		}
 		return false;
-	}
-
-	/**
-	 * The ticket a block offers: per queue, the block's priority rule picks
-	 * between the oldest priority and the oldest general ticket; then the
-	 * oldest of those.
-	 *
-	 * @param string              $id    The block.
-	 * @param array               $block Its settings.
-	 * @param array<int, Waiting> $pool  The tickets it may offer.
-	 * @phpstan-param Block $block
-	 * @return Waiting|null
-	 */
-	private function choose( string $id, array $block, array $pool ): ?array {
-		$returned = CallOrder::RETURNED === $id;
-		$heads    = array();
-		foreach ( $pool as $ticket ) {
-			$kind = TicketService::TYPE_PRIORITY === $ticket['type'] ? 'priority' : 'general';
-			$held = $heads[ $ticket['queue_id'] ][ $kind ] ?? null;
-			if ( null === $held || $this->rank( $ticket, $returned ) < $this->rank( $held, $returned ) ) {
-				$heads[ $ticket['queue_id'] ][ $kind ] = $ticket;
-			}
-		}
-		$best = null;
-		foreach ( $heads as $queue => $head ) {
-			$priority = $head['priority'] ?? null;
-			$general  = $head['general'] ?? null;
-			$ratio    = CallOrder::PRIORITY_RATIO === $block['priority'] && ( $this->counters[ $queue ][ $id ] ?? 0 ) < $block['ratio'];
-			$ticket   = null !== $general && ( null === $priority || $ratio ) ? $general : $priority;
-			if ( null !== $ticket && ( null === $best || $this->rank( $ticket, $returned ) < $this->rank( $best, $returned ) ) ) {
-				$best = $ticket;
-			}
-		}
-		return $best;
 	}
 
 	/**

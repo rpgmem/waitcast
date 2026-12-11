@@ -185,7 +185,7 @@ final class EstimateTest extends WP_UnitTestCase {
 		self::assertSame( 500.0, Estimate::meanSeconds( $this->location, $this->service, self::TODAY ) );
 	}
 
-	public function test_a_priority_ticket_counts_only_priority_and_forwarded_ahead(): void {
+	public function test_under_always_a_priority_ticket_counts_only_priority_tickets_ahead(): void {
 		$this->waiting( 3 );
 		$this->waiting( 1, TicketService::TYPE_PRIORITY );
 		$this->ticket( array( 'forwarded' => 1 ) );
@@ -193,7 +193,7 @@ final class EstimateTest extends WP_UnitTestCase {
 		$this->ticket( array( 'day' => '2026-12-04' ) );
 
 		self::assertSame( 5, Estimate::wait( $this->service(), TicketService::TYPE_GENERAL, self::NOW )['ahead'] );
-		self::assertSame( 2, Estimate::wait( $this->service(), TicketService::TYPE_PRIORITY, self::NOW )['ahead'] );
+		self::assertSame( 1, Estimate::wait( $this->service(), TicketService::TYPE_PRIORITY, self::NOW )['ahead'], 'A forwarded general ticket does not pass a priority one.' );
 	}
 
 	public function test_an_issued_ticket_counts_only_who_came_before_it(): void {

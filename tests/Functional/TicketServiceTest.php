@@ -205,7 +205,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_ratio_calls_one_priority_after_n_general(): void {
-		$this->block( CallOrder::NORMAL, array( 'priority' => CallOrder::PRIORITY_RATIO, 'ratio' => 2 ) );
+		$this->rule( CallOrder::PRIORITY_RATIO, 2 );
 		foreach ( array( 'G1', 'G2', 'G3', 'G4', 'G5' ) as $i => $name ) {
 			$this->issued( $name, TicketService::TYPE_GENERAL, $i );
 		}
@@ -280,6 +280,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_not_served', $this->code( TicketService::finish( $ticket['id'], $this->desk ) ), 'Not called yet.' );
 
 		TicketService::callNext( $this->desk, 1, self::NOW );
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		self::assertSame( 'waitcast_not_served', $this->code( TicketService::absent( $ticket['id'], $other ) ) );
 
 		$absent = TicketService::absent( $ticket['id'], $this->desk, self::NOW + 30 );

@@ -12,10 +12,13 @@ namespace WaitCast\Queue;
 use WaitCast\Model\Locations;
 
 /**
- * The call order is an ordered list of blocks (#364, #365). A desk walks the
- * blocks in order and calls from the first one that offers a ticket; within
- * a block, the oldest ticket wins, and each block applies its own priority
- * rule ({@see CallSequence}).
+ * The call order is one priority rule and an ordered list of blocks (#364,
+ * #365). The rule decides the type of each call, priority or general: always
+ * priority first, or one priority ticket after `ratio` general calls of the
+ * queue that day. The desk then walks the blocks in order and calls the
+ * first ticket of that type one of them offers; within a block, the oldest
+ * wins. Only when no ticket of that type waits for the desk does it take the
+ * other type the same way ({@see CallSequence}).
  *
  * One general order lives in the `waitcast_call_order` option. A location
  * inherits it while its `call_order` column is NULL, or keeps an order of
@@ -27,7 +30,9 @@ use WaitCast\Model\Locations;
  * stored value the code no longer knows falls back to its default rather
  * than reaching the engine.
  *
- * @phpstan-type Block array{id: string, enabled: bool, priority: string, ratio: int, position?: string, nth?: int, max_returns?: int, window?: int, caller?: string, leftover?: string}
+ * @phpstan-type Block array{id: string, enabled: bool, position?: string, nth?: int, max_returns?: int, window?: int, caller?: string, leftover?: string}
+ * @phpstan-type Rule array{priority: string, ratio: int}
+ * @phpstan-type Order array{priority: string, ratio: int, blocks: list<Block>}
  */
 final class CallOrder {
 
@@ -46,23 +51,17 @@ final class CallOrder {
 	public const FORWARDED    = 'forwarded';
 	public const RETURNED     = 'returned';
 	public const DESK_SERVICE = 'desk_service';
-	public const PRIORITY_ANY = 'priority_any';
 	public const NORMAL       = 'normal';
 
 	/**
-	 * Every block, in the default order.
+	 * Every block, in the default order, every one enabled by default.
 	 */
-	public const BLOCKS = array( self::FORWARDED, self::RETURNED, self::DESK_SERVICE, self::PRIORITY_ANY, self::NORMAL );
+	public const BLOCKS = array( self::FORWARDED, self::RETURNED, self::DESK_SERVICE, self::NORMAL );
 
 	/**
-	 * The blocks in the default order before a manager changes it; Priority
-	 * from any service waits among the available ones.
-	 */
-	public const DEFAULT_ENABLED = array( self::FORWARDED, self::RETURNED, self::DESK_SERVICE, self::NORMAL );
-
-	/**
-	 * A block's priority rule: priority tickets always first, or one priority
-	 * ticket after `ratio` general ones, counted in that block's calls.
+	 * The order's priority rule: priority tickets always first, or one
+	 * priority ticket after `ratio` general calls of the queue that day,
+	 * whatever block they came from.
 	 */
 	public const PRIORITY_ALWAYS = 'always';
 	public const PRIORITY_RATIO  = 'ratio';
@@ -98,24 +97,41 @@ final class CallOrder {
 	public const CALLER_DESK = 'desk';
 
 	/**
-	 * The default order, every block with its default settings.
+	 * The default order: priority always first, every block with its
+	 * default settings.
 	 *
-	 * @return list<Block>
+	 * @return Order
 	 */
 	public static function defaults(): array {
 		return self::sanitize( array() );
 	}
 
 	/**
-	 * An order as it may be stored: each known block once, in the order
-	 * given, the missing ones added after them with their defaults (enabled
-	 * only in a list that names none), the Normal queue block enabled and
-	 * last, every setting within its range.
+	 * An order as it may be stored: the priority rule within its range, and
+	 * each known block once, in the order given, the missing ones added
+	 * after them with their defaults (enabled only in a list that names
+	 * none), the Normal queue block enabled and last, every setting within
+	 * its range.
 	 *
-	 * @param mixed $raw The order as stored or posted: a list of blocks.
-	 * @return list<Block>
+	 * @param mixed $raw The order as stored or posted.
+	 * @return Order
 	 */
 	public static function sanitize( mixed $raw ): array {
+		$raw = is_array( $raw ) ? $raw : array();
+		return array(
+			'priority' => self::PRIORITY_RATIO === ( $raw['priority'] ?? '' ) ? self::PRIORITY_RATIO : self::PRIORITY_ALWAYS,
+			'ratio'    => self::int( $raw['ratio'] ?? null, self::RATIO_MIN, self::RATIO_MAX, self::RATIO_DEFAULT ),
+			'blocks'   => self::blocks( $raw['blocks'] ?? null ),
+		);
+	}
+
+	/**
+	 * The block list of an order, sanitized.
+	 *
+	 * @param mixed $raw The blocks as stored or posted.
+	 * @return list<Block>
+	 */
+	private static function blocks( mixed $raw ): array {
 		$given = array();
 		foreach ( is_array( $raw ) ? $raw : array() as $block ) {
 			$id = is_array( $block ) && is_string( $block['id'] ?? null ) ? $block['id'] : '';
@@ -128,7 +144,7 @@ final class CallOrder {
 			if ( ! isset( $given[ $id ] ) ) {
 				$given[ $id ] = array(
 					'id'      => $id,
-					'enabled' => $empty && in_array( $id, self::DEFAULT_ENABLED, true ),
+					'enabled' => $empty,
 				);
 			}
 		}
@@ -152,10 +168,8 @@ final class CallOrder {
 	 */
 	private static function block( string $id, array $block ): array {
 		$clean = array(
-			'id'       => $id,
-			'enabled'  => self::NORMAL === $id || ! empty( $block['enabled'] ),
-			'priority' => self::PRIORITY_RATIO === ( $block['priority'] ?? '' ) ? self::PRIORITY_RATIO : self::PRIORITY_ALWAYS,
-			'ratio'    => self::int( $block['ratio'] ?? null, self::RATIO_MIN, self::RATIO_MAX, self::RATIO_DEFAULT ),
+			'id'      => $id,
+			'enabled' => self::NORMAL === $id || ! empty( $block['enabled'] ),
 		);
 		if ( self::RETURNED === $id ) {
 			$clean['position']    = in_array( $block['position'] ?? '', self::RETURNS, true ) ? (string) $block['position'] : self::RETURN_SECOND;
@@ -188,7 +202,7 @@ final class CallOrder {
 	/**
 	 * The general order.
 	 *
-	 * @return list<Block>
+	 * @return Order
 	 */
 	public static function general(): array {
 		$stored = get_option( self::OPTION, null );
@@ -209,7 +223,7 @@ final class CallOrder {
 	 * A location's own order, or null when it inherits the general one.
 	 *
 	 * @param int $location Location id.
-	 * @return list<Block>|null
+	 * @return Order|null
 	 */
 	public static function own( int $location ): ?array {
 		$row = Locations::find( $location );
@@ -245,12 +259,39 @@ final class CallOrder {
 		$row      = Locations::find( $location );
 		$absences = null !== $row && ! empty( $row['absent_marking'] );
 		$blocks   = array();
-		foreach ( $order as $block ) {
+		foreach ( $order['blocks'] as $block ) {
 			if ( $block['enabled'] && ( self::RETURNED !== $block['id'] || $absences ) ) {
 				$blocks[ $block['id'] ] = $block;
 			}
 		}
 		return $blocks;
+	}
+
+	/**
+	 * A location's priority rule: its own order's, or the general one's.
+	 *
+	 * @param int $location Location id.
+	 * @return Rule
+	 */
+	public static function rule( int $location ): array {
+		$order = self::own( $location ) ?? self::general();
+		return array(
+			'priority' => $order['priority'],
+			'ratio'    => $order['ratio'],
+		);
+	}
+
+	/**
+	 * Whether a rule calls a general ticket now rather than a priority one,
+	 * when both wait: under `ratio`, while fewer than N general calls were
+	 * made since the queue's last priority call.
+	 *
+	 * @param array $rule    The rule.
+	 * @param int   $general General calls since the last priority call.
+	 * @phpstan-param Rule $rule
+	 */
+	public static function prefersGeneral( array $rule, int $general ): bool {
+		return self::PRIORITY_RATIO === $rule['priority'] && $general < $rule['ratio'];
 	}
 
 	/**

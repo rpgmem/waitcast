@@ -2,7 +2,8 @@
  * The operator's console (#22): choose the desk, call, call again, finish,
  * forward, mark absent and issue, all through `waitcast/v1/console`.
  *
- * Where the location shows absent tickets (#346), the Absent list holds the
+ * The Absent button shows only where the location lets operators mark a
+ * ticket absent (#365). Where it does (#346), the Absent list holds the
  * day's absent tickets the desk could serve, with Return to queue where the
  * location allows it; marking absent a ticket with no return left asks
  * first, inline, because that absence is final.
@@ -482,6 +483,9 @@
 			if ( ! serving || ! serving.final_absence ) {
 				part( 'absent-confirm' ).hidden = true;
 			}
+			// A location that does not let operators mark absent draws no Absent
+			// button; the server refuses it too, for a console drawn before (#365).
+			rootEl.querySelector( '[data-wc-action="absent"]' ).hidden = 'off' === ( state.absent || { mode: 'off' } ).mode;
 			if ( serving ) {
 				code( field( card, 'code' ), serving );
 				setText( card, 'name', serving.name );

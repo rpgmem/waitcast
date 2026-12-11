@@ -7,7 +7,7 @@ namespace WaitCast\Tests\Functional;
 use WaitCast\Queue\CallOrder;
 
 /**
- * Change one block of the general call order (#365) from a test.
+ * Change the general call order (#365) from a test.
  */
 trait ChangesCallOrder {
 
@@ -19,34 +19,50 @@ trait ChangesCallOrder {
 	 */
 	private function block( string $id, array $settings ): void {
 		$order = CallOrder::general();
-		foreach ( $order as $i => $block ) {
+		foreach ( $order['blocks'] as $i => $block ) {
 			if ( $id === $block['id'] ) {
-				$order[ $i ] = $settings + $block;
+				$order['blocks'][ $i ] = $settings + $block;
 			}
 		}
 		CallOrder::saveGeneral( $order );
 	}
 
 	/**
-	 * Save the general order with the blocks in this order, each with its
-	 * settings merged into the defaults; a block left out is disabled.
+	 * Set the general order's priority rule.
+	 *
+	 * @param string $priority `always` or `ratio`.
+	 * @param int    $ratio    General calls between two priority ones.
+	 */
+	private function rule( string $priority, int $ratio = CallOrder::RATIO_DEFAULT ): void {
+		$order             = CallOrder::general();
+		$order['priority'] = $priority;
+		$order['ratio']    = $ratio;
+		CallOrder::saveGeneral( $order );
+	}
+
+	/**
+	 * Save the general order's blocks in this order, each with its settings
+	 * merged into the defaults; a block left out is disabled. The rule is
+	 * kept.
 	 *
 	 * @param array<string, array<string, mixed>> $blocks Block id => settings.
 	 */
 	private function order( array $blocks ): void {
 		$defaults = array();
-		foreach ( CallOrder::defaults() as $block ) {
+		foreach ( CallOrder::defaults()['blocks'] as $block ) {
 			$defaults[ $block['id'] ] = $block;
 		}
-		$order = array();
+		$list = array();
 		foreach ( $blocks as $id => $settings ) {
-			$order[] = array( 'enabled' => true ) + $settings + $defaults[ $id ];
+			$list[] = array( 'enabled' => true ) + $settings + $defaults[ $id ];
 		}
 		foreach ( $defaults as $id => $block ) {
 			if ( ! isset( $blocks[ $id ] ) ) {
-				$order[] = array( 'enabled' => false ) + $block;
+				$list[] = array( 'enabled' => false ) + $block;
 			}
 		}
+		$order           = CallOrder::general();
+		$order['blocks'] = $list;
 		CallOrder::saveGeneral( $order );
 	}
 }

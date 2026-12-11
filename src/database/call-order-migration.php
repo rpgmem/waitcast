@@ -19,8 +19,8 @@ use WaitCast\Queue\CallOrder;
  * `absent_returns`, `absent_window`, `absent_caller`, `leftover_mode`) for
  * {@see CallOrder}, and those columns are dropped.
  *
- * - **The general order** takes the combination of priority rule and return
- *   place most queues used, and the absent settings and leftover mode most
+ * - **The general order** takes the combination of priority rule (the
+ *   order's one rule) and return place most queues used, and the absent settings and leftover mode most
  *   locations used (among those that let operators mark absent, for the
  *   absent settings); a tie goes to the first found.
  * - **A location** whose queues all used another combination, or whose own
@@ -35,9 +35,8 @@ use WaitCast\Queue\CallOrder;
  *   purpose (#364): `next` becomes `first`, `second` stays `second`, `after`
  *   N becomes `nth` N+1, `end` stays `end`.
  * - **`leftover_mode`** becomes the Normal queue block's `leftover`.
- * - **Tickets.** Every call made so far counts as the Normal queue block's,
- *   and a returned ticket still waiting has nobody to wait behind, so it is
- *   due at once: its old count of calls has no position to become.
+ * - **Tickets.** A returned ticket still waiting has nobody to wait behind,
+ *   so it is due at once: its old count of calls has no position to become.
  *
  * It runs from {@see Migrator::install()} after the schema, and only while
  * the old columns are there, so it is done once and a fresh install skips
@@ -46,7 +45,8 @@ use WaitCast\Queue\CallOrder;
  *
  * @phpstan-type OldQueue array{id: int, location_id: int, position: int, priority_order: string, priority_ratio: int, return_position: string, return_after: int}
  * @phpstan-type OldLocation array{id: int, absent_mode: string, absent_returns: int, absent_window: int, absent_caller: string, leftover_mode: string}
- * @phpstan-type Plan array{general: list<array<string, mixed>>, own: array<int, list<array<string, mixed>>>, mixed: list<int>, marking: array<int, bool>}
+ * @phpstan-import-type Order from CallOrder
+ * @phpstan-type Plan array{general: Order, own: array<int, Order>, mixed: list<int>, marking: array<int, bool>}
  */
 final class CallOrderMigration {
 
@@ -148,11 +148,11 @@ final class CallOrderMigration {
 	 * @param array{priority: string, ratio: int, position: string, nth: int}     $queue    The queues' combination.
 	 * @param array{enabled: bool, max_returns: int, window: int, caller: string} $absent The absent settings.
 	 * @param string                                                              $leftover The leftover mode.
-	 * @return list<array<string, mixed>>
+	 * @return Order
 	 */
 	private static function order( array $queue, array $absent, string $leftover ): array {
-		$order = array();
-		foreach ( CallOrder::defaults() as $block ) {
+		$blocks = array();
+		foreach ( CallOrder::defaults()['blocks'] as $block ) {
 			if ( CallOrder::RETURNED === $block['id'] ) {
 				$block = array(
 					'enabled'     => $absent['enabled'],
@@ -164,15 +164,17 @@ final class CallOrderMigration {
 				) + $block;
 			}
 			if ( CallOrder::NORMAL === $block['id'] ) {
-				$block = array(
-					'priority' => $queue['priority'],
-					'ratio'    => $queue['ratio'],
-					'leftover' => $leftover,
-				) + $block;
+				$block = array( 'leftover' => $leftover ) + $block;
 			}
-			$order[] = $block;
+			$blocks[] = $block;
 		}
-		return CallOrder::sanitize( $order );
+		return CallOrder::sanitize(
+			array(
+				'priority' => $queue['priority'],
+				'ratio'    => $queue['ratio'],
+				'blocks'   => $blocks,
+			)
+		);
 	}
 
 	/**
@@ -287,7 +289,7 @@ final class CallOrderMigration {
 
 	/**
 	 * Store a plan: the general order, each location's own and its absent
-	 * marking, the mixed locations, and the tickets' blocks.
+	 * marking, and the mixed locations.
 	 *
 	 * @param array $plan The plan.
 	 * @phpstan-param Plan $plan
@@ -311,7 +313,6 @@ final class CallOrderMigration {
 				array( '%d' )
 			);
 		}
-		$wpdb->query( $wpdb->prepare( "UPDATE %i SET call_block = %s WHERE called_at IS NOT NULL AND call_block = ''", Schema::table( Schema::TICKETS ), CallOrder::NORMAL ) );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		wp_cache_set_last_changed( TableRepository::CACHE_GROUP . ':' . Schema::LOCATIONS );
 	}

@@ -8,10 +8,7 @@ use WaitCast\Database\CallOrderMigration;
 use WaitCast\Database\Schema;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
-use WaitCast\Model\Services;
 use WaitCast\Queue\CallOrder;
-use WaitCast\Queue\Tickets;
-use WaitCast\Queue\TicketService;
 use WP_UnitTestCase;
 
 /**
@@ -85,12 +82,12 @@ final class CallOrderMigrationTest extends WP_UnitTestCase {
 	/**
 	 * A block of an order, by id.
 	 *
-	 * @param list<array<string, mixed>> $order The order.
-	 * @param string                     $id    The block.
+	 * @param array<string, mixed> $order The order.
+	 * @param string               $id    The block.
 	 * @return array<string, mixed>
 	 */
 	private static function blockOf( array $order, string $id ): array {
-		foreach ( $order as $block ) {
+		foreach ( $order['blocks'] as $block ) {
 			if ( $id === $block['id'] ) {
 				return $block;
 			}
@@ -131,11 +128,10 @@ final class CallOrderMigrationTest extends WP_UnitTestCase {
 			),
 			array( self::location( 1 ), self::location( 2 ), self::location( 3 ) )
 		);
-		self::assertSame( CallOrder::PRIORITY_ALWAYS, self::blockOf( $plan['general'], CallOrder::NORMAL )['priority'], 'Most queues win.' );
+		self::assertSame( CallOrder::PRIORITY_ALWAYS, $plan['general']['priority'], 'Most queues win.' );
 		self::assertSame( array( 3 ), array_keys( $plan['own'] ) );
-		$normal = self::blockOf( $plan['own'][3], CallOrder::NORMAL );
-		self::assertSame( CallOrder::PRIORITY_RATIO, $normal['priority'] );
-		self::assertSame( 3, $normal['ratio'] );
+		self::assertSame( CallOrder::PRIORITY_RATIO, $plan['own'][3]['priority'], 'The location whose queues differ keeps its own rule.' );
+		self::assertSame( 3, $plan['own'][3]['ratio'] );
 	}
 
 	public function test_a_location_whose_queues_disagree_takes_its_first_and_is_recorded(): void {
@@ -263,14 +259,9 @@ final class CallOrderMigrationTest extends WP_UnitTestCase {
 				),
 				array( 'id' => $different )
 			);
-			$main    = (int) Queues::insert( array( 'location_id' => $same, 'name' => 'Main' ) );
-			$other   = (int) Queues::insert( array( 'location_id' => $different, 'name' => 'Main' ) );
-			$service = (int) Services::insert( array( 'location_id' => $same, 'queue_id' => $main, 'name' => 'Enrolment' ) );
+			Queues::insert( array( 'location_id' => $same, 'name' => 'Main' ) );
+			$other = (int) Queues::insert( array( 'location_id' => $different, 'name' => 'Main' ) );
 			$wpdb->update( Schema::table( Schema::QUEUES ), array( 'return_position' => 'end' ), array( 'id' => $other ) );
-			$issued = TicketService::issue( $service, TicketService::TYPE_GENERAL, 'Ana Souza', TicketService::SOURCE_ISSUER );
-			self::assertIsArray( $issued );
-			$ticket = (int) $issued['ticket']['id'];
-			$wpdb->update( Schema::table( Schema::TICKETS ), array( 'called_at' => time() ), array( 'id' => $ticket ) );
 
 			self::assertTrue( CallOrderMigration::run() );
 
@@ -283,7 +274,6 @@ final class CallOrderMigrationTest extends WP_UnitTestCase {
 			self::assertFalse( Locations::find( $same )['absent_marking'] ?? null );
 			self::assertTrue( Locations::find( $different )['absent_marking'] ?? null );
 			self::assertSame( array(), CallOrder::mixed() );
-			self::assertSame( CallOrder::NORMAL, Tickets::find( $ticket )['call_block'] ?? null, 'A call made before counts as the Normal queue block\'s.' );
 			foreach ( self::OLD as $table => $columns ) {
 				$present = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( $table ) ) );
 				self::assertSame( array(), array_intersect( array_keys( $columns ), $present ), $table );

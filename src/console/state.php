@@ -30,7 +30,7 @@ use WaitCast\Settings;
  * whom they called (#204); the next ticket and the queue carry it
  * abbreviated. Each says whether it is priority, which
  * the screen draws as the issuer's icon beside the code. `rule` is how the
- * location's Normal queue block orders priority tickets against general
+ * location's call order orders priority tickets against general
  * ones (#82, #365): `always`, or one ratio. `pause` is the
  * operator's pause (#202): its reason, since when, the desk it left and
  * whether that desk is still theirs to resume at; a desk closed before pauses
@@ -313,19 +313,19 @@ final class State {
 	}
 
 	/**
-	 * How the desk's location orders priority tickets against general ones
-	 * in its Normal queue block (#365): `always` (priority first), or `ratio`
-	 * with the number of general tickets between two priority ones.
+	 * How the desk's location orders priority tickets against general ones,
+	 * the one rule of its call order (#365): `always` (priority first), or
+	 * `ratio` with the number of general tickets between two priority ones.
 	 *
 	 * @param int $location Location id.
 	 * @return array{order: string, ratio: int}
 	 */
 	public static function rule( int $location ): array {
-		$normal = CallOrder::forLocation( $location )[ CallOrder::NORMAL ] ?? null;
-		$ratio  = null !== $normal && CallOrder::PRIORITY_RATIO === $normal['priority'];
+		$rule  = CallOrder::rule( $location );
+		$ratio = CallOrder::PRIORITY_RATIO === $rule['priority'];
 		return array(
-			'order' => $ratio ? CallOrder::PRIORITY_RATIO : CallOrder::PRIORITY_ALWAYS,
-			'ratio' => $ratio ? $normal['ratio'] : 0,
+			'order' => $rule['priority'],
+			'ratio' => $ratio ? $rule['ratio'] : 0,
 		);
 	}
 

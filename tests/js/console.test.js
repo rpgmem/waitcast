@@ -568,6 +568,17 @@ describe( 'absent tickets (#346)', () => {
 		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
 	} );
 
+	it( 'draws the Absent button only where the location lets operators mark absent (#365)', async () => {
+		const serving = ticket( { called_at: NOW - 30 } );
+		start( [ reply( 200, state( { serving } ) ), reply( 200, state( { serving, absent: { mode: 'see', list: [] } } ) ), reply( 200, state( { serving, absent: { mode: 'return', list: [] } } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-action="absent"]' ).hidden ).toBe( true );
+		await app.refresh();
+		expect( el( '[data-wc-action="absent"]' ).hidden ).toBe( false );
+		await app.refresh();
+		expect( el( '[data-wc-action="absent"]' ).hidden ).toBe( false );
+	} );
+
 	it( 'lists the day\'s absent tickets read only in See mode', async () => {
 		start( [ reply( 200, state( { absent: { mode: 'see', list: [ item( { can_return: false, returns_left: 0 } ) ] } } ) ) ] );
 		await app.refresh();

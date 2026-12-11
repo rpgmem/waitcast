@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-11 19:00+0000\n"
+"POT-Creation-Date: 2026-12-11 19:37+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1795,7 +1795,7 @@ msgid "Choose a day from tomorrow on."
 msgstr "Escolha um dia a partir de amanhã."
 
 #: src/issuer/issuer.php:147 src/issuer/issuer.php:234
-#: src/queue/ticket-service.php:538 src/rest/console-controller.php:311
+#: src/queue/ticket-service.php:542 src/rest/console-controller.php:311
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -2317,55 +2317,59 @@ msgstr "Digite seu nome completo."
 msgid "There is already a ticket under this name for this service today."
 msgstr "Já existe uma senha com este nome para este serviço hoje."
 
-#: src/queue/ticket-service.php:162 src/queue/ticket-service.php:367
+#: src/queue/ticket-service.php:161 src/queue/ticket-service.php:371
 msgid "Open the desk before calling a ticket."
 msgstr "Abra o guichê antes de chamar uma senha."
 
-#: src/queue/ticket-service.php:165
+#: src/queue/ticket-service.php:164
 msgid "Finish the current ticket before calling the next one."
 msgstr "Finalize a senha atual antes de chamar a próxima."
 
-#: src/queue/ticket-service.php:201
+#: src/queue/ticket-service.php:199
 msgid "Other desks took the waiting tickets first. Try again."
 msgstr "Outros guichês chamaram as senhas em espera antes. Tente de novo."
 
-#: src/queue/ticket-service.php:252
+#: src/queue/ticket-service.php:250
 msgid "The ticket was just called. Wait a few seconds before calling it again."
 msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de novo."
 
-#: src/queue/ticket-service.php:306
+#: src/queue/ticket-service.php:275
+msgid "This location does not let operators mark a ticket absent. Finish the ticket instead."
+msgstr "Este local não permite que os operadores marquem uma senha como ausente. Finalize a senha."
+
+#: src/queue/ticket-service.php:310
 msgid "This ticket no longer exists."
 msgstr "Esta senha não existe mais."
 
-#: src/queue/ticket-service.php:354
+#: src/queue/ticket-service.php:358
 msgid "This location does not return absent tickets to the queue."
 msgstr "Este local não retorna senhas ausentes à fila."
 
-#: src/queue/ticket-service.php:357
+#: src/queue/ticket-service.php:361
 msgid "This ticket has no return left."
 msgstr "Esta senha não tem mais retornos."
 
-#: src/queue/ticket-service.php:361
+#: src/queue/ticket-service.php:365
 msgid "The time to return this ticket is over."
 msgstr "O prazo para retornar esta senha acabou."
 
-#: src/queue/ticket-service.php:364
+#: src/queue/ticket-service.php:368
 msgid "The location is closed for the day: no ticket returns to the queue."
 msgstr "O local está fechado por hoje: nenhuma senha retorna à fila."
 
-#: src/queue/ticket-service.php:373
+#: src/queue/ticket-service.php:377
 msgid "This desk does not serve this ticket."
 msgstr "Este guichê não atende esta senha."
 
-#: src/queue/ticket-service.php:517
+#: src/queue/ticket-service.php:521
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
 
-#: src/queue/ticket-service.php:524
+#: src/queue/ticket-service.php:528
 msgid "This ticket is not marked absent today."
 msgstr "Esta senha não está marcada como ausente hoje."
 
-#: src/queue/ticket-service.php:531
+#: src/queue/ticket-service.php:535
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr "O dia do local foi encerrado. As senhas voltam a ser emitidas e chamadas no próximo dia dele."
 
@@ -3738,8 +3742,8 @@ msgid "Operator may mark absent"
 msgstr "O operador pode marcar ausente"
 
 #: templates/admin/location.php:196
-msgid "Marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order."
-msgstr "Marcada como ausente, a senha sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia. Se ela pode voltar à fila, em que posição, quantas vezes, por quanto tempo e de qual guichê é o bloco Devolvidas da ordem de chamada; o local segue a ordem geral."
+msgid "On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order."
+msgstr "Ligado, o Controle tem o botão Ausente; marcada como ausente, a senha sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia. Desligado, o Controle não tem o botão Ausente. Se ela pode voltar à fila, em que posição, quantas vezes, por quanto tempo e a partir de qual guichê é o bloco Devolvidas da ordem de chamada; o local segue a ordem geral."
 
 #: templates/admin/location.php:203
 msgid "Closing the day"
@@ -5273,8 +5277,8 @@ msgid "Operator console, in the Service group of the WaitCast menu, lists where 
 msgstr "Controle do operador, no grupo Atendimento do menu do WaitCast, lista onde os operadores o abrem: a tela do aplicativo do Site PWA, onde esse plugin está ativo, e cada página publicada que tem o shortcode, cada uma com Copiar e um QR code para abrir no aparelho do guichê. Também traz o shortcode para copiar e os passos para preparar um operador."
 
 #: templates/docs/console.php:30
-msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent closes it so the person issues a new one, unless the location returns absent tickets (below), and Forward makes it the next ticket of another service."
-msgstr "O operador escolhe um guichê, que fica com ele até o fim do dia ou até encerrar o turno. Chamar próxima pega a próxima senha que o guichê pode chamar. Chamar de novo repete a chamada no painel, Finalizar encerra como atendida, Ausente encerra e a pessoa retira uma nova senha, a menos que o local retorne senhas ausentes (abaixo), e Encaminhar torna a senha a próxima de outro serviço."
+msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent, shown only where the location lets operators mark absent, closes it so the person issues a new one, unless the location returns absent tickets (below), and Forward makes it the next ticket of another service."
+msgstr "O operador escolhe um guichê, que fica com ele até o fim do dia ou até encerrar o turno. Chamar próxima pega a próxima senha que o guichê pode chamar. Chamar de novo repete a chamada no painel, Finalizar a encerra como atendida, Ausente, que só aparece onde o local permite que os operadores marquem ausência, a encerra para que a pessoa emita uma nova, a menos que o local devolva senhas ausentes (abaixo), e Encaminhar a torna a próxima senha de outro serviço."
 
 #: templates/docs/console.php:31
 msgid "A desk cannot be chosen while its location is closed by its opening hours: the console shows it disabled, reading Closed now and when the location reopens. The hour before opening, and the time from the last issue until an hour after closing, stay open, so operators can sit down before the first ticket and finish the queue, and so does any time a ticket of the location is still waiting today. A location with no opening hours is never closed, and an operator already at a desk keeps it."
@@ -5299,8 +5303,8 @@ msgid "The day closes only when Hold to close the day is held for %1$d seconds, 
 msgstr "O dia só é encerrado quando Segure para encerrar o dia é mantido pressionado por %1$d segundos, com o ponteiro ou com a tecla Espaço ou Enter, enquanto a barra ao longo dele se enche; um toque não faz nada, e soltar antes recomeça. A emissão e a chamada param na hora no local. Por %2$d segundos o Controle mostra Dia encerrado com Desfazer, que o operador que encerrou, ou um gestor, usa para restaurar tudo como estava; nada é movido até lá. Depois, as senhas em espera são marcadas como não atendidas ou transferidas, e o Controle mostra O dia está encerrado neste local no lugar de Chamar próxima até o próximo dia do local."
 
 #: templates/docs/console.php:45
-msgid "Under the queue, the console says the priority rule of the Normal queue block of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
-msgstr "Abaixo da fila, o Controle informa a regra de prioridade do bloco Fila normal da ordem de chamada do local (prioritárias primeiro, ou uma prioritária a cada tantas gerais) e quantos guichês estão abertos."
+msgid "Under the queue, the console says the priority rule of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
+msgstr "Abaixo da fila, o Controle informa a regra de prioridade da ordem de chamada do local (prioritárias primeiro, ou uma prioritária a cada tantas gerais) e quantos guichês estão abertos."
 
 #: templates/docs/console.php:46
 msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does. The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
@@ -5714,20 +5718,20 @@ msgid "The Weather card on the General tab sets where the weather on the panels 
 msgstr "O cartão Clima da aba Geral define de onde vem o clima dos painéis. Em Buscar um lugar, digite uma cidade ou um bairro e veja o que o Open-Meteo conhece com esse nome; escolher um preenche Lugar, Latitude e Longitude, que você ainda pode alterar. Vazias, os painéis do local não mostram clima. O Open-Meteo recebe as coordenadas e nada mais."
 
 #: templates/docs/locations.php:20
-msgid "The Absent tickets card on the General tab holds Operator may mark absent, off by default. On, a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console lists none, and the person issues a new ticket."
-msgstr "O cartão Senhas ausentes da aba Geral traz O operador pode marcar ausente, desligado por padrão. Ligado, a senha que o operador marca como ausente sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia; desligado, o Controle não lista nenhuma, e a pessoa retira uma nova senha."
+msgid "The Absent tickets card on the General tab holds Operator may mark absent, off by default. On, the console has an Absent button, and a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console has no Absent button and lists none, and a console opened before the change cannot mark one either: the operator finishes the ticket."
+msgstr "O cartão Senhas ausentes da aba Geral tem Operador pode marcar ausência, desligado por padrão. Ligado, o Controle tem o botão Ausente, e uma senha que o operador marca como ausente sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia; desligado, o Controle não tem o botão Ausente e não lista nenhuma, e um Controle aberto antes da mudança também não consegue marcar: o operador finaliza a senha."
 
 #: templates/docs/locations.php:21
-msgid "Which ticket a desk calls next is the call order: a list of blocks walked in turn, across every queue the desk serves. Forwarded takes the tickets forwarded from another service; Returned, the absent tickets returned to the queue whose place has come; Desk's service, the service a desk prefers (not yet set anywhere, so it offers nothing); Priority from any service, the oldest priority ticket of any of the desk's queues (off by default); Normal queue, every ticket, and always last. Within a block the oldest ticket wins, and each block has its own priority rule: priority always first, or one priority after a number of general tickets called from that block, counted per queue and per day. With no priority ticket waiting the block calls a general one, and with no general one a priority one. A desk that serves priority tickets only, or one service, keeps to it in every block."
-msgstr "Qual senha um guichê chama a seguir é a ordem de chamada: uma lista de blocos percorridos em sequência, em todas as filas que o guichê atende. Encaminhadas pega as senhas encaminhadas de outro serviço; Devolvidas, as senhas ausentes devolvidas à fila cuja vez chegou; Serviço do guichê, o serviço que o guichê prefere (ainda não definido em lugar nenhum, então não oferece nada); Prioritárias de qualquer serviço, a senha prioritária mais antiga de qualquer fila do guichê (desligado por padrão); Fila normal, todas as senhas, e sempre por último. Dentro de um bloco vence a senha mais antiga, e cada bloco tem sua própria regra de prioridade: prioritárias sempre primeiro, ou uma prioritária depois de um número de gerais chamadas por aquele bloco, contadas por fila e por dia. Sem prioritária aguardando o bloco chama uma geral, e sem geral uma prioritária. Um guichê que atende só prioritárias, ou um só serviço, mantém isso em todos os blocos."
+msgid "Which ticket a desk calls next is the call order: one priority rule and a list of blocks. The rule decides first whether the call is for a priority or a general ticket: priority always first, or one priority after a number of general calls (1 to 20), counted per queue and per day over every call of the queue, whatever block it came from. The blocks then decide which ticket of that type, walked in turn across every queue the desk serves: Forwarded takes the tickets forwarded from another service; Returned, the absent tickets returned to the queue whose place has come; Desk's service, the service a desk prefers (not yet set anywhere, so it offers nothing); Normal queue, every ticket, and always last. Within a block the oldest ticket wins. With no ticket of that type waiting for the desk in any block, it calls one of the other type the same way; so under priority always first, a general ticket in an earlier block, a forwarded one included, never passes a waiting priority ticket. Across several queues each queue picks its candidate by its own count, and the oldest candidate wins. A desk that serves priority tickets only, or one service, keeps to it in every block."
+msgstr "Qual senha um guichê chama a seguir é a ordem de chamada: uma regra de prioridade e uma lista de blocos. A regra decide primeiro se a chamada é de uma senha prioritária ou geral: prioritárias sempre primeiro, ou uma prioritária depois de um número de chamadas gerais (1 a 20), contadas por fila e por dia sobre todas as chamadas da fila, de qualquer bloco. Os blocos decidem então qual senha desse tipo, percorridos em sequência em todas as filas que o guichê atende: Encaminhadas pega as senhas encaminhadas de outro serviço; Devolvidas, as senhas ausentes devolvidas à fila cuja vez chegou; Serviço do guichê, o serviço que o guichê prefere (ainda não definido em lugar nenhum, então não oferece nada); Fila normal, todas as senhas, e sempre por último. Dentro de um bloco vence a senha mais antiga. Sem senha desse tipo aguardando o guichê em nenhum bloco, ele chama uma do outro tipo do mesmo jeito; assim, com prioritárias sempre primeiro, uma senha geral de um bloco anterior, encaminhada inclusive, nunca passa à frente de uma prioritária que aguarda. Com várias filas, cada fila escolhe sua candidata pela própria contagem, e vence a candidata mais antiga. Um guichê que atende só prioritárias, ou um só serviço, mantém isso em todos os blocos."
 
 #: templates/docs/locations.php:22
 msgid "The Returned block decides whether an absent ticket may go back to its queue and where: first, second, another place or the end. A returned ticket waits behind the tickets that would be called before that place at the moment of the return, and is called once none of them is still waiting; a ticket that arrives later never passes it. The block also sets how many times one ticket may return (1 to 5; marked absent again, it counts against them, and the last absence is final, so the console asks before it), within how many minutes of the absence (0 is until the end of the day), and who calls it: any desk serving the queue, or only the desk that marked it absent, any desk once that one is not open. When nothing else is left for a desk, it calls a returned ticket before its place has come. No ticket returns while the location is closed, nor on another day."
 msgstr "O bloco Devolvidas decide se uma senha ausente pode voltar à fila e em que posição: primeira, segunda, outra posição ou o fim. A senha retornada aguarda atrás das senhas que seriam chamadas antes dessa posição no momento do retorno, e é chamada quando nenhuma delas ainda estiver aguardando; uma senha que chega depois nunca passa à frente dela. O bloco também define quantas vezes uma senha pode retornar (de 1 a 5; marcada como ausente de novo, conta contra elas, e a última ausência é definitiva, por isso o Controle pergunta antes), em quantos minutos depois da ausência (0 é até o fim do dia) e quem a chama: qualquer guichê que atenda a fila, ou só o guichê que a marcou como ausente, qualquer guichê quando esse não estiver aberto. Quando não resta mais nada para um guichê, ele chama uma senha retornada antes de chegar a vez dela. Nenhuma senha retorna com o local fechado, nem em outro dia."
 
 #: templates/docs/locations.php:23
-msgid "There is one general call order, and a location may have one of its own; the screens to edit them come in a later version. The order was built from the settings the queues and locations had before: the combination most queues used became the general order, and a location that differed got its own. A location whose queues disagreed took its first queue's settings. A removed or switched-off block keeps its settings, and the tickets it held are called by the Normal queue block by their issue, so none is stranded."
-msgstr "Há uma ordem de chamada geral, e um local pode ter a sua própria; as telas para editá-las chegam numa versão futura. A ordem foi montada a partir das configurações que as filas e os locais tinham antes: a combinação usada pela maioria das filas virou a ordem geral, e um local que divergia ganhou a sua própria. Um local cujas filas divergiam entre si ficou com as configurações da primeira fila. Um bloco removido ou desligado mantém suas configurações, e as senhas que ele segurava são chamadas pelo bloco Fila normal pela ordem de emissão, então nenhuma fica presa."
+msgid "There is one general call order, and a location may have one of its own; the screens to edit them come in a later version. The order was built from the settings the queues and locations had before: the combination most queues used, their priority rule included, became the general order, and a location that differed got its own. A location whose queues disagreed took its first queue's settings. A removed or switched-off block keeps its settings, and the tickets it held are called by the Normal queue block by their issue, so none is stranded."
+msgstr "Há uma ordem de chamada geral, e um local pode ter a sua própria; as telas para editá-las chegam numa versão futura. A ordem foi montada a partir das configurações que as filas e os locais tinham antes: a combinação usada pela maioria das filas, com a regra de prioridade, virou a ordem geral, e um local que divergia ganhou a sua própria. Um local cujas filas divergiam entre si ficou com as configurações da primeira fila. Um bloco removido ou desligado mantém suas configurações, e as senhas que ele segurava são chamadas pelo bloco Fila normal pela ordem de emissão, então nenhuma fica presa."
 
 #: templates/docs/locations.php:24
 msgid "The Closing the day card on the General tab decides who may end the location's day early from the console. A manager, administrators included, always may. Operators may close the day lets operators do it too, off by default; with it off, operators do not see Close the day on the console; An operator closes the day is Only from the last open desk (default), once every other desk has closed, or From any desk. Nobody may close it while a ticket is being served. The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once, and for 15 seconds the closer, or a manager, may undo it, which restores everything as it was. The location opens again on its next day."
@@ -6340,6 +6344,24 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order."
+#~ msgstr "Marcada como ausente, a senha sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia. Se ela pode voltar à fila, em que posição, quantas vezes, por quanto tempo e de qual guichê é o bloco Devolvidas da ordem de chamada; o local segue a ordem geral."
+
+#~ msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent closes it so the person issues a new one, unless the location returns absent tickets (below), and Forward makes it the next ticket of another service."
+#~ msgstr "O operador escolhe um guichê, que fica com ele até o fim do dia ou até encerrar o turno. Chamar próxima pega a próxima senha que o guichê pode chamar. Chamar de novo repete a chamada no painel, Finalizar encerra como atendida, Ausente encerra e a pessoa retira uma nova senha, a menos que o local retorne senhas ausentes (abaixo), e Encaminhar torna a senha a próxima de outro serviço."
+
+#~ msgid "Under the queue, the console says the priority rule of the Normal queue block of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
+#~ msgstr "Abaixo da fila, o Controle informa a regra de prioridade do bloco Fila normal da ordem de chamada do local (prioritárias primeiro, ou uma prioritária a cada tantas gerais) e quantos guichês estão abertos."
+
+#~ msgid "The Absent tickets card on the General tab holds Operator may mark absent, off by default. On, a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console lists none, and the person issues a new ticket."
+#~ msgstr "O cartão Senhas ausentes da aba Geral traz O operador pode marcar ausente, desligado por padrão. Ligado, a senha que o operador marca como ausente sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia; desligado, o Controle não lista nenhuma, e a pessoa retira uma nova senha."
+
+#~ msgid "Which ticket a desk calls next is the call order: a list of blocks walked in turn, across every queue the desk serves. Forwarded takes the tickets forwarded from another service; Returned, the absent tickets returned to the queue whose place has come; Desk's service, the service a desk prefers (not yet set anywhere, so it offers nothing); Priority from any service, the oldest priority ticket of any of the desk's queues (off by default); Normal queue, every ticket, and always last. Within a block the oldest ticket wins, and each block has its own priority rule: priority always first, or one priority after a number of general tickets called from that block, counted per queue and per day. With no priority ticket waiting the block calls a general one, and with no general one a priority one. A desk that serves priority tickets only, or one service, keeps to it in every block."
+#~ msgstr "Qual senha um guichê chama a seguir é a ordem de chamada: uma lista de blocos percorridos em sequência, em todas as filas que o guichê atende. Encaminhadas pega as senhas encaminhadas de outro serviço; Devolvidas, as senhas ausentes devolvidas à fila cuja vez chegou; Serviço do guichê, o serviço que o guichê prefere (ainda não definido em lugar nenhum, então não oferece nada); Prioritárias de qualquer serviço, a senha prioritária mais antiga de qualquer fila do guichê (desligado por padrão); Fila normal, todas as senhas, e sempre por último. Dentro de um bloco vence a senha mais antiga, e cada bloco tem sua própria regra de prioridade: prioritárias sempre primeiro, ou uma prioritária depois de um número de gerais chamadas por aquele bloco, contadas por fila e por dia. Sem prioritária aguardando o bloco chama uma geral, e sem geral uma prioritária. Um guichê que atende só prioritárias, ou um só serviço, mantém isso em todos os blocos."
+
+#~ msgid "There is one general call order, and a location may have one of its own; the screens to edit them come in a later version. The order was built from the settings the queues and locations had before: the combination most queues used became the general order, and a location that differed got its own. A location whose queues disagreed took its first queue's settings. A removed or switched-off block keeps its settings, and the tickets it held are called by the Normal queue block by their issue, so none is stranded."
+#~ msgstr "Há uma ordem de chamada geral, e um local pode ter a sua própria; as telas para editá-las chegam numa versão futura. A ordem foi montada a partir das configurações que as filas e os locais tinham antes: a combinação usada pela maioria das filas virou a ordem geral, e um local que divergia ganhou a sua própria. Um local cujas filas divergiam entre si ficou com as configurações da primeira fila. Um bloco removido ou desligado mantém suas configurações, e as senhas que ele segurava são chamadas pelo bloco Fila normal pela ordem de emissão, então nenhuma fica presa."
 
 #~ msgid "Use a whole number from 1 to 20."
 #~ msgstr "Use um número inteiro de 1 a 20."

@@ -22,17 +22,13 @@ use WaitCast\Database\Schema;
  * place at the moment of the return. It is due once none of them still
  * waits in its queue ({@see CallSequence}).
  *
- * `call_block` names the block of the call order a ticket was called from
- * (#365), which is what each block's priority rule counts; a call made
- * before the order existed counts as the Normal queue block's.
- *
  * A ticket carried to a later day when its day was closed (#349) takes that
  * day as its `day`, keeps its code and token, and says where it came from in
  * `carried_from`; `carried_at` is the moment its wait counts from again,
  * the opening of the day it was carried to.
  *
  * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, call_block: string, carried_from: string|null, carried_at: int|null}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null}
  */
 final class Tickets {
 
@@ -185,31 +181,29 @@ final class Tickets {
 	}
 
 	/**
-	 * Per queue and block of the call order, the general tickets called today
-	 * from that block since its last priority call (#365): what a block's
-	 * "one priority after N general" compares with N. A call made before
-	 * `call_block` existed counts as the Normal queue block's.
+	 * Per queue, the general tickets called today since the queue's last
+	 * priority call: what a "one priority after N general" rule compares
+	 * with N (#365). Every call of the queue counts, whatever block of the
+	 * call order it came from.
 	 *
 	 * @param int[]  $queues Queue ids.
 	 * @param string $day    The day, `Y-m-d`.
 	 * @phpstan-param list<int> $queues
-	 * @return array<int, array<string, int>> Queue id => block => general calls.
+	 * @return array<int, int> Queue id => general calls.
 	 */
-	public static function blockCounters( array $queues, string $day ): array {
+	public static function generalCallsSincePriority( array $queues, string $day ): array {
 		global $wpdb;
 		if ( ! $queues ) {
 			return array();
 		}
-		$sql = 'SELECT queue_id, call_block, type FROM %i WHERE day = %s AND called_at IS NOT NULL AND queue_id IN (' . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') ORDER BY called_at, id';
+		$sql = 'SELECT queue_id, type FROM %i WHERE day = %s AND called_at IS NOT NULL AND queue_id IN (' . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') ORDER BY called_at, id';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$rows     = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table(), $day ), $queues ) ), ARRAY_A );
 		$counters = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$queue = (int) $row['queue_id'];
-			$block = '' === (string) $row['call_block'] ? CallOrder::NORMAL : (string) $row['call_block'];
-			$count = $counters[ $queue ][ $block ] ?? 0;
 
-			$counters[ $queue ][ $block ] = TicketService::TYPE_PRIORITY === $row['type'] ? 0 : $count + 1;
+			$counters[ $queue ] = TicketService::TYPE_PRIORITY === $row['type'] ? 0 : ( $counters[ $queue ] ?? 0 ) + 1;
 		}
 		return $counters;
 	}

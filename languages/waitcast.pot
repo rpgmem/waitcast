@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.4.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-11 19:01+0000\n"
+"POT-Creation-Date: 2026-12-11 19:37+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1797,7 +1797,7 @@ msgid "Choose a day from tomorrow on."
 msgstr ""
 
 #: src/issuer/issuer.php:147 src/issuer/issuer.php:234
-#: src/queue/ticket-service.php:538 src/rest/console-controller.php:311
+#: src/queue/ticket-service.php:542 src/rest/console-controller.php:311
 msgid "This service is not available."
 msgstr ""
 
@@ -2319,55 +2319,59 @@ msgstr ""
 msgid "There is already a ticket under this name for this service today."
 msgstr ""
 
-#: src/queue/ticket-service.php:162 src/queue/ticket-service.php:367
+#: src/queue/ticket-service.php:161 src/queue/ticket-service.php:371
 msgid "Open the desk before calling a ticket."
 msgstr ""
 
-#: src/queue/ticket-service.php:165
+#: src/queue/ticket-service.php:164
 msgid "Finish the current ticket before calling the next one."
 msgstr ""
 
-#: src/queue/ticket-service.php:201
+#: src/queue/ticket-service.php:199
 msgid "Other desks took the waiting tickets first. Try again."
 msgstr ""
 
-#: src/queue/ticket-service.php:252
+#: src/queue/ticket-service.php:250
 msgid "The ticket was just called. Wait a few seconds before calling it again."
 msgstr ""
 
-#: src/queue/ticket-service.php:306
+#: src/queue/ticket-service.php:275
+msgid "This location does not let operators mark a ticket absent. Finish the ticket instead."
+msgstr ""
+
+#: src/queue/ticket-service.php:310
 msgid "This ticket no longer exists."
 msgstr ""
 
-#: src/queue/ticket-service.php:354
+#: src/queue/ticket-service.php:358
 msgid "This location does not return absent tickets to the queue."
 msgstr ""
 
-#: src/queue/ticket-service.php:357
+#: src/queue/ticket-service.php:361
 msgid "This ticket has no return left."
 msgstr ""
 
-#: src/queue/ticket-service.php:361
+#: src/queue/ticket-service.php:365
 msgid "The time to return this ticket is over."
 msgstr ""
 
-#: src/queue/ticket-service.php:364
+#: src/queue/ticket-service.php:368
 msgid "The location is closed for the day: no ticket returns to the queue."
 msgstr ""
 
-#: src/queue/ticket-service.php:373
+#: src/queue/ticket-service.php:377
 msgid "This desk does not serve this ticket."
 msgstr ""
 
-#: src/queue/ticket-service.php:517
+#: src/queue/ticket-service.php:521
 msgid "This ticket is not being served at this desk."
 msgstr ""
 
-#: src/queue/ticket-service.php:524
+#: src/queue/ticket-service.php:528
 msgid "This ticket is not marked absent today."
 msgstr ""
 
-#: src/queue/ticket-service.php:531
+#: src/queue/ticket-service.php:535
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr ""
 
@@ -3740,7 +3744,7 @@ msgid "Operator may mark absent"
 msgstr ""
 
 #: templates/admin/location.php:196
-msgid "Marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order."
+msgid "On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the call order; the location follows the general order."
 msgstr ""
 
 #: templates/admin/location.php:203
@@ -5275,7 +5279,7 @@ msgid "Operator console, in the Service group of the WaitCast menu, lists where 
 msgstr ""
 
 #: templates/docs/console.php:30
-msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent closes it so the person issues a new one, unless the location returns absent tickets (below), and Forward makes it the next ticket of another service."
+msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent, shown only where the location lets operators mark absent, closes it so the person issues a new one, unless the location returns absent tickets (below), and Forward makes it the next ticket of another service."
 msgstr ""
 
 #: templates/docs/console.php:31
@@ -5301,7 +5305,7 @@ msgid "The day closes only when Hold to close the day is held for %1$d seconds, 
 msgstr ""
 
 #: templates/docs/console.php:45
-msgid "Under the queue, the console says the priority rule of the Normal queue block of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
+msgid "Under the queue, the console says the priority rule of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
 msgstr ""
 
 #: templates/docs/console.php:46
@@ -5716,11 +5720,11 @@ msgid "The Weather card on the General tab sets where the weather on the panels 
 msgstr ""
 
 #: templates/docs/locations.php:20
-msgid "The Absent tickets card on the General tab holds Operator may mark absent, off by default. On, a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console lists none, and the person issues a new ticket."
+msgid "The Absent tickets card on the General tab holds Operator may mark absent, off by default. On, the console has an Absent button, and a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console has no Absent button and lists none, and a console opened before the change cannot mark one either: the operator finishes the ticket."
 msgstr ""
 
 #: templates/docs/locations.php:21
-msgid "Which ticket a desk calls next is the call order: a list of blocks walked in turn, across every queue the desk serves. Forwarded takes the tickets forwarded from another service; Returned, the absent tickets returned to the queue whose place has come; Desk's service, the service a desk prefers (not yet set anywhere, so it offers nothing); Priority from any service, the oldest priority ticket of any of the desk's queues (off by default); Normal queue, every ticket, and always last. Within a block the oldest ticket wins, and each block has its own priority rule: priority always first, or one priority after a number of general tickets called from that block, counted per queue and per day. With no priority ticket waiting the block calls a general one, and with no general one a priority one. A desk that serves priority tickets only, or one service, keeps to it in every block."
+msgid "Which ticket a desk calls next is the call order: one priority rule and a list of blocks. The rule decides first whether the call is for a priority or a general ticket: priority always first, or one priority after a number of general calls (1 to 20), counted per queue and per day over every call of the queue, whatever block it came from. The blocks then decide which ticket of that type, walked in turn across every queue the desk serves: Forwarded takes the tickets forwarded from another service; Returned, the absent tickets returned to the queue whose place has come; Desk's service, the service a desk prefers (not yet set anywhere, so it offers nothing); Normal queue, every ticket, and always last. Within a block the oldest ticket wins. With no ticket of that type waiting for the desk in any block, it calls one of the other type the same way; so under priority always first, a general ticket in an earlier block, a forwarded one included, never passes a waiting priority ticket. Across several queues each queue picks its candidate by its own count, and the oldest candidate wins. A desk that serves priority tickets only, or one service, keeps to it in every block."
 msgstr ""
 
 #: templates/docs/locations.php:22
@@ -5728,7 +5732,7 @@ msgid "The Returned block decides whether an absent ticket may go back to its qu
 msgstr ""
 
 #: templates/docs/locations.php:23
-msgid "There is one general call order, and a location may have one of its own; the screens to edit them come in a later version. The order was built from the settings the queues and locations had before: the combination most queues used became the general order, and a location that differed got its own. A location whose queues disagreed took its first queue's settings. A removed or switched-off block keeps its settings, and the tickets it held are called by the Normal queue block by their issue, so none is stranded."
+msgid "There is one general call order, and a location may have one of its own; the screens to edit them come in a later version. The order was built from the settings the queues and locations had before: the combination most queues used, their priority rule included, became the general order, and a location that differed got its own. A location whose queues disagreed took its first queue's settings. A removed or switched-off block keeps its settings, and the tickets it held are called by the Normal queue block by their issue, so none is stranded."
 msgstr ""
 
 #: templates/docs/locations.php:24
