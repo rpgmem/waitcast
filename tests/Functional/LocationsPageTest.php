@@ -525,7 +525,7 @@ final class LocationsPageTest extends WP_UnitTestCase {
 			'active'          => '1',
 		);
 		$html    = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
-		self::assertMatchesRegularExpression( '/name="absent_marking" value="1" form="waitcast-location-general"\s*>/', $html, 'Off by default.' );
+		self::assertMatchesRegularExpression( '/name="absent_marking" value="1" form="waitcast-location-general"\s*checked/', $html, 'On by default, as Absent always was.' );
 		self::assertStringNotContainsString( 'name="absent_mode"', $html, 'The return settings moved to the call order (#365).' );
 		self::assertStringNotContainsString( 'name="leftover_mode"', $html );
 

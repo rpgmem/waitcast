@@ -485,6 +485,6 @@ final class AbsentReturnTest extends WP_UnitTestCase {
 		self::assertSame( 0, $block['window'] ?? null );
 		self::assertSame( CallOrder::CALLER_ANY, $block['caller'] ?? null );
 		self::assertSame( CallOrder::RETURN_SECOND, $block['position'] ?? null );
-		self::assertFalse( Locations::find( (int) Locations::insert( array( 'name' => 'Annex' ) ) )['absent_marking'] ?? null, 'Off by default.' );
+		self::assertTrue( Locations::find( (int) Locations::insert( array( 'name' => 'Annex' ) ) )['absent_marking'] ?? null, 'On by default, as Absent always was.' );
 	}
 }

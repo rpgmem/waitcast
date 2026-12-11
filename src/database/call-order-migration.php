@@ -27,8 +27,9 @@ use WaitCast\Queue\CallOrder;
  *   absent or leftover settings differ, gets an order of its own. A location
  *   whose queues disagreed among themselves takes its first queue's (by
  *   position) and is recorded in {@see CallOrder::MIXED_OPTION}.
- * - **`absent_mode`** splits: `see` and `return` turn on `absent_marking`,
- *   and `return` alone keeps the Returned block enabled. A location that did
+ * - **`absent_mode`** splits: every location keeps `absent_marking` on,
+ *   because Absent worked everywhere before, and `return` alone keeps the
+ *   Returned block enabled. A location that did
  *   not mark absent keeps the general Returned settings, which nothing reads
  *   there.
  * - **The return place** was counted in calls and is now a position, on
@@ -134,7 +135,9 @@ final class CallOrderMigration {
 			$marks = 'off' !== $location['absent_mode'];
 			$order = self::order( $combo, $marks ? self::absentCombo( $location ) : $absent, $location['leftover_mode'] );
 
-			$plan['marking'][ $id ] = $marks;
+			// Absent was a console action everywhere before #365, whatever the
+			// absent list showed, so every location keeps it.
+			$plan['marking'][ $id ] = true;
 			if ( $order !== $plan['general'] ) {
 				$plan['own'][ $id ] = $order;
 			}

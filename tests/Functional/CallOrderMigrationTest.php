@@ -105,10 +105,11 @@ final class CallOrderMigrationTest extends WP_UnitTestCase {
 		self::assertSame( array(), $plan['mixed'] );
 		self::assertSame(
 			array(
-				1 => false,
-				2 => false,
+				1 => true,
+				2 => true,
 			),
-			$plan['marking']
+			$plan['marking'],
+			'Absent worked everywhere before: no location loses it.'
 		);
 	}
 
@@ -221,11 +222,11 @@ final class CallOrderMigrationTest extends WP_UnitTestCase {
 			array(
 				1 => true,
 				2 => true,
-				3 => false,
+				3 => true,
 				4 => true,
 			),
 			$plan['marking'],
-			'See and return both let operators mark absent.'
+			'Every location keeps Absent, the list included.'
 		);
 		$returned = self::blockOf( $plan['general'], CallOrder::RETURNED );
 		self::assertTrue( $returned['enabled'] );
@@ -271,7 +272,7 @@ final class CallOrderMigrationTest extends WP_UnitTestCase {
 			self::assertNotNull( $own );
 			self::assertSame( CallOrder::RETURN_END, self::blockOf( $own, CallOrder::RETURNED )['position'] );
 			self::assertSame( Locations::LEFTOVER_CARRY, CallOrder::leftover( $different ) );
-			self::assertFalse( Locations::find( $same )['absent_marking'] ?? null );
+			self::assertTrue( Locations::find( $same )['absent_marking'] ?? null, 'Absent worked everywhere before: no location loses it.' );
 			self::assertTrue( Locations::find( $different )['absent_marking'] ?? null );
 			self::assertSame( array(), CallOrder::mixed() );
 			foreach ( self::OLD as $table => $columns ) {

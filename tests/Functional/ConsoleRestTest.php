@@ -303,6 +303,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_absent_list_shows_only_when_the_location_lists_them(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => false ) ) );
 		wp_set_current_user( $this->operator );
 		$this->waiting( 'Ana Souza' );
 		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );

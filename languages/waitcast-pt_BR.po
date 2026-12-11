@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-11 19:37+0000\n"
+"POT-Creation-Date: 2026-12-11 20:04+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -5718,8 +5718,8 @@ msgid "The Weather card on the General tab sets where the weather on the panels 
 msgstr "O cartão Clima da aba Geral define de onde vem o clima dos painéis. Em Buscar um lugar, digite uma cidade ou um bairro e veja o que o Open-Meteo conhece com esse nome; escolher um preenche Lugar, Latitude e Longitude, que você ainda pode alterar. Vazias, os painéis do local não mostram clima. O Open-Meteo recebe as coordenadas e nada mais."
 
 #: templates/docs/locations.php:20
-msgid "The Absent tickets card on the General tab holds Operator may mark absent, off by default. On, the console has an Absent button, and a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console has no Absent button and lists none, and a console opened before the change cannot mark one either: the operator finishes the ticket."
-msgstr "O cartão Senhas ausentes da aba Geral tem Operador pode marcar ausência, desligado por padrão. Ligado, o Controle tem o botão Ausente, e uma senha que o operador marca como ausente sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia; desligado, o Controle não tem o botão Ausente e não lista nenhuma, e um Controle aberto antes da mudança também não consegue marcar: o operador finaliza a senha."
+msgid "The Absent tickets card on the General tab holds Operator may mark absent, on by default. On, the console has an Absent button, and a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console has no Absent button and lists none, and a console opened before the change cannot mark one either: the operator finishes the ticket."
+msgstr "O cartão Senhas ausentes da aba Geral tem Operador pode marcar ausência, ligado por padrão. Ligado, o Controle tem o botão Ausente, e uma senha que o operador marca como ausente sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia; desligado, o Controle não tem o botão Ausente e não lista nenhuma, e um Controle aberto antes da mudança também não consegue marcar: o operador finaliza a senha."
 
 #: templates/docs/locations.php:21
 msgid "Which ticket a desk calls next is the call order: one priority rule and a list of blocks. The rule decides first whether the call is for a priority or a general ticket: priority always first, or one priority after a number of general calls (1 to 20), counted per queue and per day over every call of the queue, whatever block it came from. The blocks then decide which ticket of that type, walked in turn across every queue the desk serves: Forwarded takes the tickets forwarded from another service; Returned, the absent tickets returned to the queue whose place has come; Desk's service, the service a desk prefers (not yet set anywhere, so it offers nothing); Normal queue, every ticket, and always last. Within a block the oldest ticket wins. With no ticket of that type waiting for the desk in any block, it calls one of the other type the same way; so under priority always first, a general ticket in an earlier block, a forwarded one included, never passes a waiting priority ticket. Across several queues each queue picks its candidate by its own count, and the oldest candidate wins. A desk that serves priority tickets only, or one service, keeps to it in every block."

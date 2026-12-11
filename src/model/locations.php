@@ -95,7 +95,7 @@ final class Locations extends TableRepository {
 		// whether it may return is the Returned block of the call order.
 		'absent_marking'     => array(
 			'type'    => 'bool',
-			'default' => false,
+			'default' => true,
 		),
 		// When the location's day ends (#348), a wall-clock time checked
 		// against LocationDay's range and step in check().
