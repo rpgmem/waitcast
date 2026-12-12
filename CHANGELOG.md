@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An issuer can be for access control** (#376, epic #375). Its Configure screen chooses Queue, Access or Queue and access; Access gives no ticket and leaves the queue and the panels alone. Access is offered only while Free Form Certificate answers its identity contract, and an issuer set to it falls back to the queue without it.
 - **An access issuer records who enters** (#377, epic #375). The issuer's Configure screen chooses whether the CPF or RF, the e-mail and a photo are asked, and the notice shown before typing; one record per document, encrypted, the photo in a protected folder. An operator may register an entry on the console, and each entry reaches Free Form Certificate's log by id.
 - **The issuer walks a visitor through an entry** (#377, epic #375). An Access issuer offers Register your entry; the name, each field asked and a photo from the front camera lead to a confirmation with the notice and the age declaration. A Queue and access issuer asks the same after the name and sends them with the ticket.
+- **An operator registers an entry on the console** (#377, epic #375). Register entry lists the stations that record access at the operator's locations, always asks the CPF or RF, takes the photo with the device's camera and records the entry under the operator's account.
 
 ## [1.5.0] (2026-12-12) — `28ab4e2`
 

@@ -437,7 +437,8 @@
 }
 
 .waitcast-console select,
-.waitcast-console input[type="text"] {
+.waitcast-console input[type="text"],
+.waitcast-console input[type="email"] {
 	min-height: 44px;
 	padding: 0 12px;
 	border: 1px solid var(--wc-c-line);
@@ -841,6 +842,57 @@
 		margin: 0;
 		text-align: center;
 	}
+}
+
+/* Registering an entry (#377) */
+
+.wc-console-access {
+	margin-top: 16px;
+}
+
+.wc-console-access-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.wc-console-access-form h3 {
+	margin: 0;
+}
+
+.wc-console-access-form label {
+	font-weight: 600;
+}
+
+.wc-console-access-form [data-wc-access$="-row"] {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.wc-console-access-error:empty {
+	display: none;
+}
+
+.wc-console-access-error {
+	color: var(--wc-c-caution-ink);
+	font-weight: 600;
+}
+
+.wc-console-access-notice {
+	padding: 10px 14px;
+	border-radius: var(--wc-c-control-radius);
+	background: var(--wc-c-caution);
+	color: var(--wc-c-caution-ink);
+	white-space: pre-line;
+}
+
+.wc-console-access-photo {
+	width: 160px;
+	max-width: 100%;
+	aspect-ratio: 3 / 4;
+	border-radius: var(--wc-c-control-radius);
+	object-fit: cover;
 }
 
 /*

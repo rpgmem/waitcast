@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Tests\Functional;
 
+use WaitCast\Access\Identity;
 use WaitCast\Access\Roles;
 use WaitCast\Console\AppScreen;
 use WaitCast\Console\Session;
@@ -27,6 +28,7 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 		wp_styles()->registered  = array();
 		wp_styles()->queue       = array();
 		Shortcode::add();
+		remove_all_filters( 'ffc_identity_api' );
 	}
 
 	public function test_a_visitor_gets_a_sign_in_link_and_no_assets(): void {
@@ -118,6 +120,38 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 		} finally {
 			unset( $_COOKIE[ LOGGED_IN_COOKIE ] );
 		}
+	}
+
+	public function test_the_entry_form_loads_only_for_who_may_register_while_ffc_offers_it(): void {
+		$config = static function (): array {
+			$data = (string) wp_scripts()->get_data( Shortcode::HANDLE, 'data' );
+			self::assertGreaterThan( 0, preg_match_all( '/var waitcastConsole = (\{.*?\});\n/s', $data . "\n", $match ) );
+			$decoded = json_decode( (string) end( $match[1] ), true );
+			self::assertIsArray( $decoded );
+			return $decoded;
+		};
+		$operator = self::factory()->user->create( array( 'role' => Roles::OPERATOR ) );
+		wp_set_current_user( $operator );
+
+		// Without Free Form Certificate: the markup is there, hidden, and no script asks for stations.
+		$html = do_shortcode( '[' . Shortcode::TAG . ']' );
+		self::assertStringContainsString( 'data-wc-access="root" hidden', $html );
+		self::assertFalse( wp_script_is( Shortcode::ACCESS_HANDLE, 'enqueued' ) );
+		self::assertEmpty( $config()['access'] );
+
+		add_filter( 'ffc_identity_api', static fn(): int => Identity::API );
+		do_shortcode( '[' . Shortcode::TAG . ']' );
+		self::assertTrue( wp_script_is( Shortcode::ACCESS_HANDLE, 'enqueued' ) );
+		self::assertNotEmpty( $config()['access'] );
+
+		// An account that may call tickets but not register entries.
+		wp_scripts()->queue = array();
+		$caller = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		get_user_by( 'id', $caller )->add_cap( Roles::CALL );
+		wp_set_current_user( $caller );
+		do_shortcode( '[' . Shortcode::TAG . ']' );
+		self::assertFalse( wp_script_is( Shortcode::ACCESS_HANDLE, 'enqueued' ) );
+		self::assertEmpty( $config()['access'] );
 	}
 
 	public function test_a_manage_options_holder_gets_the_console(): void {
