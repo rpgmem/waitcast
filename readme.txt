@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.4.0
+Stable tag: 1.5.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -48,5 +48,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.4.0 =
-Issuers can book a future day; panels even out the content's loudness, send alerts to chosen panels and show diagnostics on demand; external services work through an Application Password. Details in CHANGELOG.md.
+= 1.5.0 =
+A location's day can end after midnight and be closed early from the console, absent tickets can be returned, the call order is set per location, and issuers choose what they show. Details in CHANGELOG.md.
