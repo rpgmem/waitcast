@@ -30,6 +30,13 @@ final class Shortcode {
 	public const HANDLE = 'waitcast-console';
 
 	/**
+	 * How long Close the day's last button is held before the day closes
+	 * (#349), in milliseconds. The fill of its bar in `console.css` lasts as
+	 * long.
+	 */
+	public const HOLD_MS = 4000;
+
+	/**
 	 * Register the shortcode on `init`, where WordPress expects shortcodes;
 	 * default priority.
 	 */
@@ -99,6 +106,7 @@ final class Shortcode {
 				'locale'   => str_replace( '_', '-', get_locale() ),
 				'timezone' => wp_timezone_string(),
 				'poll'     => 10,
+				'hold'     => self::HOLD_MS,
 				'strings'  => self::strings(),
 			)
 		);
@@ -163,6 +171,46 @@ final class Shortcode {
 			'pausedSince'  => __( 'Since %1$s (%2$s)', 'waitcast' ),
 			/* translators: %s: a desk's name. */
 			'pausedDesk'   => __( 'Left %s free', 'waitcast' ),
+			/* translators: %s: a time of day. */
+			'absentAt'     => __( 'Absent at %s', 'waitcast' ),
+			'noReturnLeft' => __( 'No return left', 'waitcast' ),
+			'oneReturn'    => __( '1 return left', 'waitcast' ),
+			/* translators: %d: how many times the ticket can still be returned to the queue. */
+			'returnsLeft'  => __( '%d returns left', 'waitcast' ),
+			'backNext'     => __( 'Back in the queue: next', 'waitcast' ),
+			'backOne'      => __( 'Back in the queue: 1 ticket ahead', 'waitcast' ),
+			/* translators: %d: how many tickets are still ahead of the returned ticket. */
+			'backAfter'    => __( 'Back in the queue: %d tickets ahead', 'waitcast' ),
+			/* translators: %d: how many tickets were marked absent today. */
+			'absentCount'  => __( '%d today', 'waitcast' ),
+			'returnLate'   => __( 'The time to return this ticket is over.', 'waitcast' ),
+			/* translators: %s: the place the ticket took in the queue when it came back, such as "2nd". */
+			'returnedBack' => __( 'returned · back %s', 'waitcast' ),
+			// The place a returned ticket took (#367), by the locale's ordinal category.
+			/* translators: %d: a place in the queue whose ordinal ends like "1st" (21st, 31st…); write the ordinal as your language does. */
+			'ordinalOne'   => _x( '%dst', 'ordinal', 'waitcast' ),
+			/* translators: %d: a place in the queue whose ordinal ends like "2nd" (22nd…); write the ordinal as your language does. */
+			'ordinalTwo'   => _x( '%dnd', 'ordinal', 'waitcast' ),
+			/* translators: %d: a place in the queue whose ordinal ends like "3rd" (23rd…); write the ordinal as your language does. */
+			'ordinalFew'   => _x( '%drd', 'ordinal', 'waitcast' ),
+			/* translators: %d: any other place in the queue, such as "4th"; write the ordinal as your language does. */
+			'ordinalOther' => _x( '%dth', 'ordinal', 'waitcast' ),
+			// Closing the day (#349): why the entry is disabled, by the refusal's code.
+			'closeOff'     => __( 'Not allowed at this location', 'waitcast' ),
+			'closeDesks'   => __( 'Other desks are still open', 'waitcast' ),
+			'closeServing' => __( 'A desk is serving a ticket', 'waitcast' ),
+			'closeDone'    => __( 'The day is already closed', 'waitcast' ),
+			'closeNoDesk'  => __( 'Choose a desk first', 'waitcast' ),
+			'waitingNone'  => __( 'No ticket waiting', 'waitcast' ),
+			'waitingOne'   => __( '1 ticket waiting', 'waitcast' ),
+			/* translators: %d: how many tickets are waiting, two or more. */
+			'waitingMany'  => __( '%d tickets waiting', 'waitcast' ),
+			'desksNone'    => __( 'No other desk open', 'waitcast' ),
+			'desksOne'     => __( '1 desk still open', 'waitcast' ),
+			/* translators: %d: how many other desks are open, two or more. */
+			'desksMany'    => __( '%d desks still open', 'waitcast' ),
+			/* translators: %d: seconds left to undo closing the day. */
+			'undoLeft'     => __( '%d s left to undo', 'waitcast' ),
 		);
 	}
 

@@ -15,7 +15,11 @@ use WP_Error;
 
 /**
  * A desk serves the queues it is given. What it calls from them is `all` by
- * default, or narrowed to priority tickets, or to one service. An operator
+ * default, or narrowed to priority tickets, or to one service; or every
+ * ticket with one service taken first (`prefer`, #367), which the call
+ * order's Desk's service block reads ({@see \WaitCast\Queue\CallSequence}).
+ * `service_id` names the one service of `service` and the preferred one of
+ * `prefer`, and is null otherwise. An operator
  * opens it on starting and closes it on a break; the estimate counts open
  * desks only.
  */
@@ -26,6 +30,19 @@ final class Desks extends TableRepository {
 	public const SERVES_ALL      = 'all';
 	public const SERVES_PRIORITY = 'priority';
 	public const SERVES_SERVICE  = 'service';
+	public const SERVES_PREFER   = 'prefer';
+
+	/**
+	 * The least time between two stamps of a console's contact, in seconds.
+	 */
+	public const SEEN_EVERY = 60;
+
+	/**
+	 * How long a console counts as online after its last stamp: a visible
+	 * console asks every few seconds, so three missed stamps mean it was
+	 * closed, hidden or lost its connection.
+	 */
+	public const ONLINE_WITHIN = 180;
 
 	protected const COLUMNS = array(
 		'location_id' => array(
@@ -39,7 +56,7 @@ final class Desks extends TableRepository {
 		),
 		'serves'      => array(
 			'type'    => 'enum',
-			'values'  => array( self::SERVES_ALL, self::SERVES_PRIORITY, self::SERVES_SERVICE ),
+			'values'  => array( self::SERVES_ALL, self::SERVES_PRIORITY, self::SERVES_SERVICE, self::SERVES_PREFER ),
 			'default' => self::SERVES_ALL,
 		),
 		'service_id'  => array(
@@ -58,6 +75,11 @@ final class Desks extends TableRepository {
 			'default' => null,
 		),
 		'opened_at'   => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'seen_at'     => array(
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
@@ -108,8 +130,28 @@ final class Desks extends TableRepository {
 	}
 
 	/**
+	 * The service a desk takes first (#367), or null when it prefers none.
+	 *
+	 * @param array<string, mixed> $desk The desk.
+	 */
+	public static function preferred( array $desk ): ?int {
+		return self::SERVES_PREFER === $desk['serves'] && null !== $desk['service_id'] ? (int) $desk['service_id'] : null;
+	}
+
+	/**
+	 * Whether a service is one desks name in `service_id`: narrowed to it or
+	 * taking it first.
+	 *
+	 * @param string $serves A desk's `serves`.
+	 */
+	public static function namesService( string $serves ): bool {
+		return self::SERVES_SERVICE === $serves || self::SERVES_PREFER === $serves;
+	}
+
+	/**
 	 * What a desk's narrowing matches, as a ticket filter: the priority type,
-	 * one service, or nothing for a desk that serves all.
+	 * one service, or nothing for a desk that serves all, or all with one
+	 * service first.
 	 *
 	 * @param array<string, mixed> $desk The desk.
 	 * @return array<string, int|string>
@@ -141,9 +183,10 @@ final class Desks extends TableRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
 		$done = $wpdb->query(
 			$wpdb->prepare(
-				'UPDATE %i SET is_open = 1, opened_by = %d, opened_at = %d WHERE id = %d AND ( is_open = 0 OR opened_by = %d OR opened_by IS NULL OR opened_at IS NULL OR opened_at < %d )',
+				'UPDATE %i SET is_open = 1, opened_by = %d, opened_at = %d, seen_at = %d WHERE id = %d AND ( is_open = 0 OR opened_by = %d OR opened_by IS NULL OR opened_at IS NULL OR opened_at < %d )',
 				Schema::table( self::TABLE ),
 				$user,
+				$now,
 				$now,
 				$desk,
 				$user,
@@ -159,16 +202,23 @@ final class Desks extends TableRepository {
 	}
 
 	/**
-	 * Close every desk opened before a moment: a shift nobody ended lapses
-	 * with its day, and a desk left open would still count as staffed.
+	 * Close every desk opened before its location's working day began
+	 * ({@see LocationDay}, #348): a shift nobody ended lapses with its day,
+	 * and a desk left open would still count as staffed. A location that
+	 * turns over later than midnight keeps its desks open until then.
 	 *
-	 * @param int $since The start of the day, Unix UTC seconds.
+	 * @param int $now The moment, Unix UTC seconds.
 	 * @return int How many desks were closed.
 	 */
-	public static function closeStale( int $since ): int {
+	public static function closeStale( int $now ): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
-		$done = (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE is_open = 1 AND ( opened_at IS NULL OR opened_at < %d )', Schema::table( self::TABLE ), $since ) );
+		$done = 0;
+		foreach ( Locations::where() as $location ) {
+			$id    = (int) $location['id'];
+			$since = LocationDay::start( $id, LocationDay::day( $id, $now ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+			$done += (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE location_id = %d AND is_open = 1 AND ( opened_at IS NULL OR opened_at < %d )', Schema::table( self::TABLE ), $id, $since ) );
+		}
 		self::changed();
 		return $done;
 	}
@@ -184,6 +234,47 @@ final class Desks extends TableRepository {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
 		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0 WHERE id = %d AND opened_by = %d AND is_open = 1', Schema::table( self::TABLE ), $desk, $user ) );
+		self::changed();
+		return 1 === $done;
+	}
+
+	/**
+	 * Record that the operator's console was heard from (#336): at most once
+	 * per {@see self::SEEN_EVERY}, by one conditional update, and only while
+	 * the operator still holds the desk, open or on a pause. The cache is
+	 * retired only when a row changed, so a console's poll costs one cheap
+	 * query most of the time.
+	 *
+	 * @param int $desk Desk id.
+	 * @param int $user The operator.
+	 * @param int $now  The moment.
+	 * @return bool Whether the stamp was written.
+	 */
+	public static function seen( int $desk, int $user, int $now ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET seen_at = %d WHERE id = %d AND opened_by = %d AND ( seen_at IS NULL OR seen_at <= %d )', Schema::table( self::TABLE ), $now, $desk, $user, $now - self::SEEN_EVERY ) );
+		if ( 1 !== $done ) {
+			return false;
+		}
+		self::changed();
+		return true;
+	}
+
+	/**
+	 * Free a desk its operator left held (#336): close it and forget who held
+	 * it, only while that operator still holds it open, so the operator's
+	 * console asks for a desk again. A desk serving a ticket is refused by
+	 * the caller.
+	 *
+	 * @param int $desk   Desk id.
+	 * @param int $holder The operator who held it when the screen was read.
+	 * @return bool Whether this call freed it.
+	 */
+	public static function free( int $desk, int $holder ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, a write that retires its cache below.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET is_open = 0, opened_by = NULL, opened_at = NULL, seen_at = NULL WHERE id = %d AND opened_by = %d AND is_open = 1', Schema::table( self::TABLE ), $desk, $holder ) );
 		self::changed();
 		return 1 === $done;
 	}
@@ -237,15 +328,15 @@ final class Desks extends TableRepository {
 	}
 
 	/**
-	 * A desk narrowed to one service names a service of its location, and only
-	 * then.
+	 * A desk narrowed to one service, or taking one first (#367), names a
+	 * service of its location, and only then.
 	 *
 	 * @param array<string, mixed> $row The row as it would be stored.
 	 * @param int|null             $id  The row's id, null on insert.
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
 		unset( $id );
-		if ( self::SERVES_SERVICE !== $row['serves'] ) {
+		if ( ! self::namesService( (string) $row['serves'] ) ) {
 			return null === $row['service_id'] ? null : self::invalid( 'service_id' );
 		}
 		$service = null === $row['service_id'] ? null : Services::find( (int) $row['service_id'] );

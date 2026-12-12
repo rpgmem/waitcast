@@ -49,6 +49,16 @@ wp_styles()->do_items();
 		<p class="wc-follow-service" data-wc-follow="service"></p>
 
 		<div class="wc-follow-state" data-wc-state="waiting" hidden>
+			<p class="wc-follow-returned" data-wc-follow="returned" hidden><?php esc_html_e( 'Your ticket went back to the queue.', 'waitcast' ); ?></p>
+			<div class="wc-follow-carried" data-wc-follow="carried" hidden>
+				<?php echo Icons::svg( 'calendar-check', 'wc-follow-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<p data-wc-follow="carried-note"
+					data-moves="<?php esc_attr_e( 'Your ticket moves to the next service day.', 'waitcast' ); ?>"
+					data-moved="<?php esc_attr_e( 'Your ticket was carried over from an earlier day.', 'waitcast' ); ?>"></p>
+				<p class="wc-follow-carried-day" data-wc-follow="carried-day"
+					<?php /* translators: %s: a date, as the site writes it. */ ?>
+					data-on="<?php esc_attr_e( 'It will be served on %s.', 'waitcast' ); ?>" hidden></p>
+			</div>
 			<p class="wc-follow-ahead" data-wc-follow="ahead"
 				data-none="<?php esc_attr_e( 'You are next', 'waitcast' ); ?>"
 				data-one="<?php esc_attr_e( '1 person ahead of you', 'waitcast' ); ?>"
@@ -58,7 +68,7 @@ wp_styles()->do_items();
 				<?php /* translators: %d: minutes. */ ?>
 				data-about="<?php esc_attr_e( 'Estimated wait: about %d min', 'waitcast' ); ?>"
 				data-none="<?php esc_attr_e( 'There is no estimate yet.', 'waitcast' ); ?>"></p>
-			<p class="wc-follow-muted"><?php esc_html_e( 'Service may go faster or slower than this. Keep this page open: it updates by itself and tells you when you are called.', 'waitcast' ); ?></p>
+			<p class="wc-follow-muted"><span data-wc-follow="estimate-note"><?php esc_html_e( 'Service may go faster or slower than this.', 'waitcast' ); ?></span> <?php esc_html_e( 'Keep this page open: it updates by itself and tells you when you are called.', 'waitcast' ); ?></p>
 		</div>
 
 		<div class="wc-follow-state wc-follow-called" data-wc-state="called" hidden>

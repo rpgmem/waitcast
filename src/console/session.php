@@ -9,12 +9,13 @@ declare(strict_types=1);
 
 namespace WaitCast\Console;
 
-use DateTimeImmutable;
+use WaitCast\Model\LocationDay;
 use WP_Session_Tokens;
 
 /**
  * Choosing a desk marks the operator's session with the day and makes it
- * last until the end of that day in the site's timezone (#24), so a shift is
+ * last until the end of that day in the site's timezone (#24), the desk's
+ * location's working day, which ends at its turnover (#348), so a shift is
  * not cut short by the length of the sign-in, and End shift is what ends it.
  *
  * A session the installed app opened (Site PWA marks it) is left to the
@@ -32,9 +33,15 @@ final class Session {
 
 	/**
 	 * The key the mark takes in a session's stored information; its value is
-	 * the day, `Y-m-d` in the site's timezone.
+	 * the working day of the desk's location, `Y-m-d`.
 	 */
 	public const MARK = 'waitcast_console';
+
+	/**
+	 * The key that keeps the location of the chosen desk beside the mark
+	 * (#348), whose working day the mark is; absent, the calendar date.
+	 */
+	public const LOCATION = 'waitcast_console_location';
 
 	/**
 	 * Filters whose empty answer makes a plugin skip its forced sign-out.
@@ -74,11 +81,12 @@ final class Session {
 	 * make it and its cookie last until the end of that day. A session the
 	 * app opened is left as it is.
 	 *
-	 * @param int $user The operator, who must be the current user.
-	 * @param int $now  The moment.
+	 * @param int $user     The operator, who must be the current user.
+	 * @param int $now      The moment.
+	 * @param int $location The chosen desk's location, 0 for the calendar date.
 	 * @return bool Whether there was a session to mark.
 	 */
-	public static function keep( int $user, int $now ): bool {
+	public static function keep( int $user, int $now, int $location = 0 ): bool {
 		$token = get_current_user_id() === $user ? wp_get_session_token() : '';
 		if ( '' === $token ) {
 			return false;
@@ -88,9 +96,10 @@ final class Session {
 		if ( ! is_array( $session ) || ! empty( $session[ self::APP_MARK ] ) ) {
 			return false;
 		}
-		$end                   = self::dayEnd( $now );
-		$session[ self::MARK ] = (string) wp_date( 'Y-m-d', $now );
-		$session['expiration'] = $end;
+		$end                       = self::dayEnd( $now, $location );
+		$session[ self::MARK ]     = LocationDay::day( $location, $now );
+		$session[ self::LOCATION ] = $location;
+		$session['expiration']     = $end;
 		$manager->update( $token, $session );
 
 		$length = static fn(): int => max( 1, $end - time() );
@@ -117,7 +126,7 @@ final class Session {
 	 */
 	public static function until( int $now ): ?int {
 		$session = self::current();
-		if ( null === $session || ( $session[ self::MARK ] ?? '' ) !== wp_date( 'Y-m-d', $now ) ) {
+		if ( null === $session || ( $session[ self::MARK ] ?? '' ) !== LocationDay::day( (int) ( $session[ self::LOCATION ] ?? 0 ), $now ) ) {
 			return null;
 		}
 		return isset( $session['expiration'] ) ? (int) $session['expiration'] : null;
@@ -135,12 +144,15 @@ final class Session {
 	}
 
 	/**
-	 * The last second of the moment's day in the site's timezone.
+	 * The last second of a location's working day at a moment
+	 * ({@see LocationDay}, #348); with no location, of the moment's date in
+	 * the site's timezone.
 	 *
-	 * @param int $now The moment.
+	 * @param int $now      The moment.
+	 * @param int $location Location id, 0 for midnight.
 	 */
-	public static function dayEnd( int $now ): int {
-		return ( new DateTimeImmutable( (string) wp_date( 'Y-m-d', $now ) . ' 23:59:59', wp_timezone() ) )->getTimestamp();
+	public static function dayEnd( int $now, int $location = 0 ): int {
+		return LocationDay::end( $location, LocationDay::day( $location, $now ) );
 	}
 
 	/**

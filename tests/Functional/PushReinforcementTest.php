@@ -129,6 +129,7 @@ final class PushReinforcementTest extends WP_UnitTestCase {
 		self::assertSame( 'Go to Desk 2.', $called[0]['message']['body'] );
 		self::assertSame( 'waitcast-ticket-' . $ticket['id'], $called[0]['message']['tag'] );
 		self::assertTrue( $called[0]['message']['urgent'] ?? false, 'the call skips Site PWA\'s cron queue' );
+		self::assertSame( Reinforcement::CALLED_TTL, $called[0]['message']['ttl'] ?? null, 'a call held too long is dropped (#344)' );
 		self::assertStringNotContainsString( 'Maria', implode( ' ', $called[0]['message'] ), 'no name on a locked screen' );
 	}
 
@@ -166,6 +167,7 @@ final class PushReinforcementTest extends WP_UnitTestCase {
 		self::assertSame( '2 tickets are ahead of yours. Stay close to the panel.', $near[0]['message']['body'] );
 		self::assertSame( 'waitcast-ticket-' . $booked['id'], $near[0]['message']['tag'], 'the call replaces it on the device' );
 		self::assertArrayNotHasKey( 'urgent', $near[0]['message'], 'the turn near waits on the queue' );
+		self::assertSame( Reinforcement::NEAR_TTL, $near[0]['message']['ttl'] ?? null, 'a near notice held too long is dropped (#344)' );
 		$row = Tickets::find( (int) $booked['id'] );
 		self::assertIsArray( $row );
 		self::assertTrue( $row['near_sent'] );

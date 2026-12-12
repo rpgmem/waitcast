@@ -31,6 +31,8 @@
 	--wc-admin-halo: rgb(34 113 177 / 18%);
 	--wc-admin-badge: #b32d2e;
 	--wc-admin-badge-ink: #fff;
+	--wc-admin-knob: #fff;
+	--wc-admin-knob-shadow: 0 1px 2px rgb(0 0 0 / 20%);
 }
 
 .waitcast-admin .waitcast-icon {
@@ -1009,6 +1011,110 @@
 	width: 6em;
 }
 
+/*
+ * A service's card colour (#345): the panel's own as a dashed ring, the
+ * swatches of Services::CARD_COLORS, another colour through the colour
+ * field, and a sample card that assets/js/admin-card-color.js paints.
+ */
+.wc-card-color {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: center;
+	min-width: 190px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.wc-card-swatch {
+	position: relative;
+	display: inline-flex;
+	cursor: pointer;
+}
+
+.wc-card-swatch input[type="radio"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+}
+
+.wc-card-dot {
+	box-sizing: border-box;
+	width: 22px;
+	height: 22px;
+	border: 1px solid var(--wc-admin-border);
+	border-radius: 50%;
+	background: var(--wc-card-swatch);
+}
+
+.wc-card-swatch.is-card-default .wc-card-dot {
+	border: 2px dashed var(--wc-admin-muted);
+	background: transparent;
+}
+
+.wc-card-swatch.is-card-blue { --wc-card-swatch: #1d4ed8; }
+.wc-card-swatch.is-card-teal { --wc-card-swatch: #0f766e; }
+.wc-card-swatch.is-card-green { --wc-card-swatch: #15803d; }
+.wc-card-swatch.is-card-purple { --wc-card-swatch: #7e22ce; }
+.wc-card-swatch.is-card-pink { --wc-card-swatch: #be185d; }
+.wc-card-swatch.is-card-red { --wc-card-swatch: #b91c1c; }
+.wc-card-swatch.is-card-orange { --wc-card-swatch: #f97316; }
+.wc-card-swatch.is-card-yellow { --wc-card-swatch: #facc15; }
+.wc-card-swatch.is-card-slate { --wc-card-swatch: #475569; }
+
+.wc-card-swatch input[type="color"] {
+	width: 30px;
+	height: 24px;
+	padding: 0 2px;
+	border: 1px solid var(--wc-admin-border);
+	border-radius: 4px;
+	cursor: pointer;
+}
+
+.wc-card-swatch input[type="radio"]:checked + .wc-card-dot,
+.wc-card-swatch.is-card-custom:has(input[type="radio"]:checked) input[type="color"] {
+	box-shadow: 0 0 0 2px var(--wc-admin-surface), 0 0 0 4px var(--wc-admin-ink);
+}
+
+.wc-card-swatch input[type="radio"]:focus-visible + .wc-card-dot,
+.wc-card-swatch.is-card-custom:has(input[type="radio"]:focus-visible) input[type="color"] {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: 4px;
+}
+
+.wc-card-preview {
+	--wc-card-bg: #f5b942;
+	--wc-card-ink: #000;
+
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: var(--wc-card-bg);
+	color: var(--wc-card-ink);
+	font-weight: 700;
+}
+
+.wc-card-preview[hidden] {
+	display: none;
+}
+
+.wc-structure-move {
+	display: inline-flex;
+	gap: 4px;
+	white-space: nowrap;
+}
+
+.wc-order-status {
+	min-height: 1.5em;
+	margin: 0 0 8px;
+}
+
+.wc-order-status.is-error {
+	color: var(--wc-admin-danger);
+}
+
 .wc-structure-error td {
 	padding-top: 0;
 }
@@ -1038,18 +1144,17 @@
 	white-space: nowrap;
 }
 
+/* A location's operators (#210), where each may serve and their queues (#363). */
 .wc-operators {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-	gap: 0.5rem 1rem;
 	margin: 0 0 1rem;
-	padding: 0;
-	border: 0;
+}
+
+.wc-operators label {
+	white-space: nowrap;
 }
 
 .wc-operators small {
 	display: block;
-	margin-left: 1.5rem;
 	color: var(--wc-admin-muted);
 }
 
@@ -1261,13 +1366,6 @@
 	gap: 8px;
 }
 
-/* What an issuer offers (#305): the select and its button on one line. */
-.wc-device-mode {
-	display: flex;
-	gap: 6px;
-	align-items: center;
-}
-
 .wc-panel-choices {
 	display: flex;
 	flex-direction: column;
@@ -1282,12 +1380,14 @@
 	font-weight: 600;
 }
 
-/* The fields of a panel's card sit one under the other, 16px apart. */
-.wc-panel-settings .wc-admin-card > * + * {
+/* The fields of a panel's or an issuer's card sit one under the other, 16px apart. */
+.wc-panel-settings .wc-admin-card > * + *,
+.wc-issuer-settings .wc-admin-card > * + * {
 	margin-top: 16px;
 }
 
-.wc-panel-settings .wc-admin-card > h2 + * {
+.wc-panel-settings .wc-admin-card > h2 + *,
+.wc-issuer-settings .wc-admin-card > h2 + * {
 	margin-top: 0;
 }
 
@@ -1309,7 +1409,8 @@
 	margin-top: 0;
 }
 
-.wc-panel-settings select {
+.wc-panel-settings select,
+.wc-issuer-settings select {
 	min-width: 180px;
 }
 
@@ -1885,6 +1986,111 @@
 	opacity: 0.6;
 }
 
+/*
+ * An on/off setting (#356): Free Form Certificate's toggle. A native
+ * checkbox, visually hidden but focusable, so it posts and works without a
+ * script; the track says the state by colour and the knob by its side. The
+ * knob stays light in both themes, or it would vanish into the dark track.
+ */
+
+.wc-toggle {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	line-height: 1.3;
+	cursor: pointer;
+	user-select: none;
+}
+
+.wc-admin-field .wc-toggle,
+.wc-panel-choices .wc-toggle,
+.wc-content-choices .wc-toggle {
+	display: inline-flex;
+	margin: 0;
+	font-weight: 400;
+}
+
+.wc-toggle input[type="checkbox"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.wc-toggle-track {
+	position: relative;
+	flex: 0 0 auto;
+	width: 38px;
+	height: 22px;
+	border-radius: 11px;
+	background: var(--wc-admin-border);
+	transition: background-color 0.15s ease;
+}
+
+.wc-toggle-track::after {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: var(--wc-admin-knob);
+	box-shadow: var(--wc-admin-knob-shadow);
+	content: "";
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.wc-toggle input:checked + .wc-toggle-track {
+	background: var(--wc-admin-accent);
+}
+
+.wc-toggle input:checked + .wc-toggle-track::after {
+	transform: translateX(16px);
+}
+
+.wc-toggle:hover input:not(:disabled) + .wc-toggle-track::after {
+	box-shadow: var(--wc-admin-knob-shadow), 0 0 0 7px var(--wc-admin-halo);
+}
+
+.wc-toggle input:focus-visible + .wc-toggle-track {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: 2px;
+}
+
+.wc-toggle input:disabled + .wc-toggle-track {
+	background: var(--wc-admin-line);
+	cursor: not-allowed;
+}
+
+.wc-toggle:has(input:disabled) {
+	color: var(--wc-admin-muted);
+	cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wc-toggle-track,
+	.wc-toggle-track::after {
+		transition: none;
+	}
+}
+
+@media (forced-colors: active) {
+	.wc-toggle-track {
+		border: 1px solid ButtonText;
+	}
+
+	.wc-toggle input:checked + .wc-toggle-track {
+		background: Highlight;
+	}
+
+	.wc-toggle-track::after {
+		background: ButtonText;
+	}
+}
+
 .wc-admin-field legend {
 	margin-bottom: 8px;
 	font-weight: 600;
@@ -1980,6 +2186,8 @@
 	--wc-admin-halo: rgb(93 171 222 / 22%);
 	--wc-admin-badge: #b32d2e;
 	--wc-admin-badge-ink: #fff;
+	--wc-admin-knob: #fff;
+	--wc-admin-knob-shadow: 0 1px 2px rgb(0 0 0 / 20%);
 	--wc-admin-shadow: none;
 
 	color: var(--wc-admin-ink);
@@ -2097,4 +2305,200 @@
 	border-left: 4px solid var(--wc-admin-warning-border);
 	background: var(--wc-admin-warning-bg);
 	color: var(--wc-admin-warning);
+}
+
+/*
+ * Settings → Call order (#366): the order in one sentence, the priority rule
+ * drawn as a strip of P and G, the block cards with their chips, the blocks
+ * taken out, and the simulation in the side column.
+ */
+.wc-call-summary {
+	margin: 8px 0 0;
+	font-size: 14px;
+}
+
+.wc-call-looks {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-top: 16px;
+}
+
+.wc-call-looks-label {
+	font-weight: 600;
+}
+
+.wc-call-strip {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-call-strip li {
+	box-sizing: border-box;
+	min-width: 28px;
+	margin: 0;
+	padding: 2px 6px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 6px;
+	font-variant-numeric: tabular-nums;
+	font-weight: 600;
+	text-align: center;
+}
+
+.wc-call-strip .is-priority {
+	border-color: var(--wc-admin-accent);
+	background: var(--wc-admin-accent);
+	color: var(--wc-admin-accent-ink);
+}
+
+.wc-call-strip .is-general {
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-ink);
+}
+
+.wc-call-strip .is-gap {
+	border-style: dashed;
+	color: var(--wc-admin-muted);
+}
+
+.wc-call-step {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 24px;
+	height: 24px;
+	border-radius: 999px;
+	background: var(--wc-admin-accent-soft);
+	color: var(--wc-admin-ink);
+	font-size: 13px;
+}
+
+.wc-call-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-call-chips li {
+	margin: 0;
+	padding: 2px 10px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 999px;
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-ink);
+	font-size: 12px;
+	line-height: 1.6;
+}
+
+.wc-call-block .wc-admin-state {
+	margin-top: 12px;
+}
+
+.wc-call-actions {
+	margin-top: 12px;
+}
+
+.wc-call-settings {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-call-settings summary {
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.wc-call-settings[open] summary {
+	margin-bottom: 12px;
+}
+
+.wc-call-available {
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-call-available li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	padding: 10px 0;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-call-available-text {
+	display: flex;
+	flex: 1 1 200px;
+	flex-direction: column;
+}
+
+.wc-call-simulated {
+	margin: 12px 0 0 1.5em;
+}
+
+.wc-call-simulated li {
+	margin: 0 0 4px;
+}
+
+.wc-call-simulated-none {
+	margin: 12px 0 0;
+	font-weight: 600;
+}
+
+.wc-call-locations {
+	margin: 0 0 8px;
+}
+
+/*
+ * A location's call order on its General tab (#367): the general order read
+ * only while it follows it, the confirmation of Back to the general order,
+ * and the marks where an order of its own differs from the general one.
+ */
+.wc-call-inherited {
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-call-inherited li {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	padding: 8px 0;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-call-inherited-text {
+	display: flex;
+	flex: 1 1 200px;
+	flex-direction: column;
+}
+
+.wc-call-back {
+	margin: 12px 0 0;
+	padding: 12px;
+	border-left: 4px solid var(--wc-admin-warning-border);
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-warning);
+}
+
+.wc-call-back p {
+	margin: 0 0 8px;
+}
+
+.wc-call-diff li {
+	border-style: dashed;
+	border-color: var(--wc-admin-accent);
 }

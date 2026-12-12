@@ -19,12 +19,13 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
+use WaitCast\Rest\DevicesController;
 use WP_Error;
 
 /**
  * The locations and, per location, its general settings, opening hours and
- * closed days (#44), queues, services and desks ({@see LocationStructure},
- * #46), as #1's "Admin · Local" mockup lays them out: a list, then an edit
+ * closed days (#44), its own call order ({@see CallOrderPage::saveLocation()},
+ * #367), queues, services and desks ({@see LocationStructure}, #46), as #1's "Admin · Local" mockup lays them out: a list, then an edit
  * page with tabs. The list also holds the holidays that close every location
  * ({@see Holidays}, #200), read-only while Free Form Certificate keeps them.
  *
@@ -85,8 +86,11 @@ final class LocationsPage {
 	private static array $old = array();
 
 	/**
-	 * The Weather card's place search (#225), on a location's General tab
-	 * only; {@see Menu::enqueue()} calls it on this section.
+	 * A location's scripts, on its tabs only: the Weather card's place search
+	 * (#225), the ↑ / ↓ of its queues, services and desks (#340), which
+	 * save through the REST route with the REST nonce, and the sample card of
+	 * a service's card colour (#345). {@see Menu::enqueue()}
+	 * calls it on this section.
 	 */
 	public static function enqueue(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- reading which page is open; nothing is written.
@@ -94,6 +98,19 @@ final class LocationsPage {
 			return;
 		}
 		wp_enqueue_script( 'waitcast-admin-weather', Plugin::asset( 'js/admin-weather.js' ), array(), Plugin::assetVersion( 'js/admin-weather.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array(), Plugin::assetVersion( 'js/admin-order.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
+		wp_localize_script(
+			'waitcast-admin-order',
+			'waitcastOrder',
+			array(
+				'url'    => rest_url( DevicesController::NAMESPACE . '/locations/' ),
+				'nonce'  => wp_create_nonce( 'wp_rest' ),
+				'saved'  => __( 'Order saved.', 'waitcast' ),
+				'failed' => __( 'The order could not be saved. Reload the page and try again.', 'waitcast' ),
+			)
+		);
 	}
 
 	/**
@@ -137,6 +154,7 @@ final class LocationsPage {
 			return LocationStructure::process( $action, $location, $post, self::$errors );
 		}
 		return match ( $action ) {
+			CallOrderPage::LOCATION_ACTION => CallOrderPage::saveLocation( $location, $post, self::$errors ),
 			'add_location'    => self::addLocation( $post ),
 			'save_general'    => self::saveGeneral( $location, $post ),
 			'delete_location' => self::deleteLocation( $location ),
@@ -160,10 +178,14 @@ final class LocationsPage {
 		$id     = self::int( sanitize_key( (string) wp_unslash( $_GET['location'] ?? '' ) ) );
 		$tab    = sanitize_key( (string) ( $_GET['tab'] ?? self::TAB_GENERAL ) );
 		$done   = sanitize_key( (string) ( $_GET['done'] ?? '' ) );
+		$kept   = ! empty( $_GET['kept'] );
 		$errors = self::$errors;
 		$old    = self::$old;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		$notice = self::notice( $done );
+		if ( $kept && ! isset( $errors['form'] ) ) {
+			$errors['form'] = __( 'A value out of its range kept its saved setting. Check the order below.', 'waitcast' );
+		}
 
 		if ( 0 === $id ) {
 			$locations = self::summaries();
@@ -188,8 +210,12 @@ final class LocationsPage {
 		$queues    = LocationStructure::queues( $id, $old );
 		$desks     = LocationStructure::desks( $id, $old, time() );
 		$operators = OperatorLocations::forLocation( $id );
-		$services  = LocationStructure::serviceNames( $id );
-		$calendars = LocationStructure::calendars( $queues );
+		// What the operators' queue limits leave uncovered (#363), on the Desks tab only.
+		$queue_notices = self::TAB_DESKS === $tab ? LocationStructure::queueNotices( $id ) : array();
+		$services      = LocationStructure::serviceNames( $id );
+		$calendars     = LocationStructure::calendars( $queues );
+		// A location's call order (#367), on its General tab only.
+		$call_order = self::TAB_GENERAL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
 		require Plugin::dir() . 'templates/admin/location.php';
 	}
 
@@ -372,8 +398,8 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Save a location's name, whether it is active, and the place whose
-	 * weather its panels show (#225).
+	 * Save a location's name, whether it is active, when its day turns over
+	 * (#348), who may close its day and what that does (#349), and the place whose weather its panels show (#225).
 	 *
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
@@ -387,7 +413,7 @@ final class LocationsPage {
 				'place'     => self::text( $post['place'] ?? '' ),
 				'latitude'  => self::coordinate( $post['latitude'] ?? '' ),
 				'longitude' => self::coordinate( $post['longitude'] ?? '' ),
-			)
+			) + self::absentFields( $post ) + self::turnoverField( $post ) + self::closeFields( $post )
 		);
 		if ( $saved instanceof WP_Error ) {
 			$data   = $saved->get_error_data();
@@ -398,12 +424,58 @@ final class LocationsPage {
 				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
 			} elseif ( 'place' === $column ) {
 				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
+			} elseif ( 'close_desk_rule' === $column ) {
+				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
+			} elseif ( 'day_turnover' === $column ) {
+				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
 			} else {
 				self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
 			}
 			return null;
 		}
 		return self::url( $location, self::TAB_GENERAL, array( 'done' => 'saved' ) );
+	}
+
+	/**
+	 * Whether operators may mark absent, as a General save posted it (#346,
+	 * #365), only when it was posted; the checkbox posts a hidden 0 before
+	 * itself, so unticking it is a real off.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 * @return array<string, bool>
+	 */
+	private static function absentFields( array $post ): array {
+		return array_key_exists( 'absent_marking', $post ) ? array( 'absent_marking' => '1' === self::text( $post['absent_marking'] ) ) : array();
+	}
+
+	/**
+	 * Closing the day's settings a General save posted (#349), each only when
+	 * it was posted; the checkbox posts a hidden 0 before itself, so
+	 * unticking it is a real off.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 * @return array<string, bool|string>
+	 */
+	private static function closeFields( array $post ): array {
+		$fields = array();
+		if ( array_key_exists( 'close_by_operators', $post ) ) {
+			$fields['close_by_operators'] = '1' === self::text( $post['close_by_operators'] );
+		}
+		if ( array_key_exists( 'close_desk_rule', $post ) ) {
+			$fields['close_desk_rule'] = self::text( $post['close_desk_rule'] );
+		}
+		return $fields;
+	}
+
+	/**
+	 * The day turnover a General save posted (#348), only when it was posted,
+	 * so a form without it keeps the stored value.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 * @return array<string, string>
+	 */
+	private static function turnoverField( array $post ): array {
+		return array_key_exists( 'day_turnover', $post ) ? array( 'day_turnover' => self::text( $post['day_turnover'] ) ) : array();
 	}
 
 	/**
@@ -584,7 +656,7 @@ final class LocationsPage {
 			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
 			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
 			'operators'       => __( 'Operators saved.', 'waitcast' ),
-			default           => '',
+			default           => CallOrderPage::locationNotice( $done ),
 		};
 	}
 

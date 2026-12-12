@@ -407,7 +407,7 @@ final class ContentItems extends TableRepository {
 
 	/**
 	 * Set the order of a location's items: the ids given come first, in that
-	 * order, and the rest follow in the order they had.
+	 * order, and the rest follow in the order they had ({@see arrange()}).
 	 *
 	 * @param int   $location Location id.
 	 * @param int[] $ids      Item ids.
@@ -415,21 +415,7 @@ final class ContentItems extends TableRepository {
 	 * @return true|WP_Error
 	 */
 	public static function reorder( int $location, array $ids ): true|WP_Error {
-		$items = self::forLocation( $location );
-		$known = array_column( $items, 'id' );
-		foreach ( $ids as $id ) {
-			if ( ! in_array( $id, $known, true ) ) {
-				return self::invalid( 'position' );
-			}
-		}
-		$order = array_values( array_unique( array_merge( $ids, $known ) ) );
-		foreach ( $order as $position => $id ) {
-			$done = self::update( $id, array( 'position' => $position ) );
-			if ( $done instanceof WP_Error ) {
-				return $done;
-			}
-		}
-		return true;
+		return self::arrange( array( 'location_id' => $location ), $ids );
 	}
 
 	/**

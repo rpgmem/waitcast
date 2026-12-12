@@ -11,9 +11,9 @@ namespace WaitCast\Queue;
 
 use WaitCast\Bookings\Sources;
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
-use WaitCast\Model\Queues;
 use WaitCast\Model\Sequences;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
@@ -26,10 +26,15 @@ use WP_Error;
  * whoever asks.
  *
  * States: issued → called → finished, or absent; forwarding puts a called
- * ticket back to issued in another service, first in line there. Every
+ * ticket back to issued in another service, where the Forwarded block of the
+ * call order offers it. Where the location's call order has a Returned
+ * block, an absent ticket of today returns to issued in the same queue
+ * (#346), behind the tickets the order would have called before its place
+ * (#365). Which ticket a desk calls is {@see CallSequence}'s. Every
  * method takes the moment as `$now` (Unix UTC seconds, `time()` when null),
- * and the day a ticket belongs to is that moment's date in the site's
- * timezone.
+ * and the day a ticket belongs to is its location's working day at that
+ * moment ({@see LocationDay}, #348): the date in the site's timezone, or the
+ * date before while the location's day has not turned over.
  *
  * @phpstan-import-type Ticket from Tickets
  */
@@ -67,12 +72,12 @@ final class TicketService {
 	/**
 	 * Issue a ticket.
 	 *
-	 * @param int                                            $service Service id.
-	 * @param string                                         $type    `general` or `priority`.
-	 * @param string                                         $name    The person's full name; required from the issuer.
-	 * @param string                                         $source  `issuer`, `console` or `booking`.
-	 * @param array{user_id?: int|null, source_ref?: string} $extra   The account the ticket belongs to, and the producer's reference.
-	 * @param int|null                                       $now     The moment.
+	 * @param int                                                                  $service Service id.
+	 * @param string                                                               $type    `general` or `priority`.
+	 * @param string                                                               $name    The person's full name; required from the issuer.
+	 * @param string                                                               $source  `issuer`, `console` or `booking`.
+	 * @param array{user_id?: int|null, source_ref?: string, device_id?: int|null} $extra The account the ticket belongs to, the producer's reference, and the issuer that issued it (#332).
+	 * @param int|null                                                             $now     The moment.
 	 * @return array{ticket: Ticket, token: string}|WP_Error The ticket and its follow token, which is not stored and cannot be read again.
 	 */
 	public static function issue( int $service, string $type, string $name, string $source, array $extra = array(), ?int $now = null ): array|WP_Error {
@@ -86,6 +91,9 @@ final class TicketService {
 		if ( null === $row || null === $location || ! $row['active'] || ! $location['active'] ) {
 			return self::unavailable();
 		}
+		if ( LocationDay::closed( (int) $location['id'], $now ) ) {
+			return self::dayClosed();
+		}
 		if ( ! OpeningHours::issuing( (int) $location['id'], $now ) ) {
 			return new WP_Error( 'waitcast_closed', __( 'Tickets are not being issued now.', 'waitcast' ) );
 		}
@@ -94,7 +102,7 @@ final class TicketService {
 		if ( '' === $name && self::SOURCE_ISSUER === $source ) {
 			return new WP_Error( 'waitcast_name_required', __( 'Type your full name.', 'waitcast' ) );
 		}
-		$day  = (string) wp_date( 'Y-m-d', $now );
+		$day  = LocationDay::day( (int) $location['id'], $now );
 		$hash = self::nameHash( $name );
 		if ( '' !== $hash && Tickets::activeWithName( $service, $day, $hash ) ) {
 			return new WP_Error( 'waitcast_duplicate', __( 'There is already a ticket under this name for this service today.', 'waitcast' ) );
@@ -118,6 +126,7 @@ final class TicketService {
 				'user_id'        => isset( $extra['user_id'] ) && $extra['user_id'] > 0 ? (int) $extra['user_id'] : null,
 				'source'         => $source,
 				'source_ref'     => substr( sanitize_text_field( $extra['source_ref'] ?? '' ), 0, 64 ),
+				'device_id'      => isset( $extra['device_id'] ) && $extra['device_id'] > 0 ? (int) $extra['device_id'] : null,
 				'token_hash'     => hash( 'sha256', $token ),
 				'issued_at'      => $now,
 			)
@@ -135,11 +144,10 @@ final class TicketService {
 	/**
 	 * Call the next ticket a desk may serve.
 	 *
-	 * Each queue the desk serves offers its head: a forwarded ticket first,
-	 * then priority or general by the queue's order. The oldest head wins, and
-	 * is taken only if it is still waiting; when another desk took it a moment
-	 * before, the next head is tried. A desk given no queue serves every queue
-	 * of its location.
+	 * The location's call order picks it among every queue the desk serves
+	 * ({@see CallSequence}), and it is taken only if it is still waiting; when
+	 * another desk took it a moment before, the order is asked again. A desk
+	 * given no queue serves every queue of its location.
 	 *
 	 * @param int      $desk Desk id.
 	 * @param int      $user The operator calling.
@@ -155,28 +163,32 @@ final class TicketService {
 		if ( null !== Tickets::servingAt( $desk ) ) {
 			return new WP_Error( 'waitcast_desk_busy', __( 'Finish the current ticket before calling the next one.', 'waitcast' ) );
 		}
+		if ( LocationDay::closed( (int) $row['location_id'], $now ) ) {
+			return self::dayClosed();
+		}
 
-		$queues = Desks::servedQueues( $row );
-		$day    = (string) wp_date( 'Y-m-d', $now );
+		$day = LocationDay::day( (int) $row['location_id'], $now );
 
 		for ( $attempt = 0; $attempt < self::CALL_ATTEMPTS; $attempt++ ) {
-			$best = self::pick( $row, $queues, $day );
+			$best = CallSequence::forDesk( $row, $day )->pick();
 			if ( null === $best ) {
 				return null;
 			}
 			$called = Tickets::claim(
-				$best['id'],
+				$best['ticket']['id'],
 				self::STATUS_ISSUED,
 				array(
-					'status'    => self::STATUS_CALLED,
-					'desk_id'   => $desk,
-					'called_by' => $user,
-					'called_at' => $now,
-					'forwarded' => 0,
+					'status'        => self::STATUS_CALLED,
+					'desk_id'       => $desk,
+					'called_by'     => $user,
+					'called_at'     => $now,
+					'forwarded'     => 0,
+					'returned_at'   => null,
+					'return_behind' => null,
 				)
 			);
 			if ( $called ) {
-				$ticket = Tickets::find( $best['id'] );
+				$ticket = Tickets::find( $best['ticket']['id'] );
 				if ( null !== $ticket ) {
 					// The app's notices: this ticket was called, and who is now near (#68).
 					Reinforcement::afterCall( $ticket );
@@ -196,8 +208,8 @@ final class TicketService {
 	 * @return Ticket|null
 	 */
 	public static function next( array $desk, string $day ): ?array {
-		$best = self::pick( $desk, Desks::servedQueues( $desk ), $day );
-		return null === $best ? null : Tickets::find( $best['id'] );
+		$best = CallSequence::forDesk( $desk, $day )->pick();
+		return null === $best ? null : Tickets::find( $best['ticket']['id'] );
 	}
 
 	/**
@@ -241,7 +253,11 @@ final class TicketService {
 	}
 
 	/**
-	 * Mark absent the ticket a desk called. It does not return to the queue.
+	 * Mark absent the ticket a desk called. The absence is counted, with its
+	 * moment and the desk, so the location may let the ticket return to the
+	 * queue ({@see self::returnToQueue()}, #346); there is no undo. A location
+	 * whose `absent_marking` is off refuses it (#365), so a console drawn
+	 * before the setting changed cannot mark one.
 	 *
 	 * @param int      $ticket Ticket id.
 	 * @param int      $desk   Desk id.
@@ -249,7 +265,118 @@ final class TicketService {
 	 * @return Ticket|WP_Error
 	 */
 	public static function absent( int $ticket, int $desk, ?int $now = null ): array|WP_Error {
-		return self::close( $ticket, $desk, self::STATUS_ABSENT, $now ?? time() );
+		$now = $now ?? time();
+		$row = self::servedBy( $ticket, $desk );
+		if ( $row instanceof WP_Error ) {
+			return $row;
+		}
+		$location = Locations::find( $row['location_id'] );
+		if ( null === $location || ! $location['absent_marking'] ) {
+			return new WP_Error( 'waitcast_absent_off', __( 'This location does not let operators mark a ticket absent. Finish the ticket instead.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		$marked = Tickets::claim(
+			$ticket,
+			self::STATUS_CALLED,
+			array(
+				'status'      => self::STATUS_ABSENT,
+				'absences'    => min( 255, $row['absences'] + 1 ),
+				'absent_at'   => $now,
+				'absent_desk' => $desk,
+			)
+		);
+		return $marked ? self::reread( $ticket ) : self::notServed();
+	}
+
+	/**
+	 * Return a ticket marked absent today to its queue (#346), from a desk
+	 * that may call it. It keeps its code and its queue, and takes the place
+	 * the Returned block names (#365): it waits behind the tickets the call
+	 * order would call before that place now, in its queue and for any desk:
+	 * none for `first`, the first one for `second`, the first N−1 for `nth`,
+	 * all of them for `end`. A ticket that arrives later never passes it
+	 * ({@see CallSequence}). Each return counts against the block's
+	 * `max_returns`.
+	 *
+	 * @param int      $ticket Ticket id.
+	 * @param int      $desk   The desk returning it.
+	 * @param int      $user   The operator.
+	 * @param int|null $now    The moment.
+	 * @return Ticket|WP_Error
+	 */
+	public static function returnToQueue( int $ticket, int $desk, int $user, ?int $now = null ): array|WP_Error {
+		$now = $now ?? time();
+		$row = Tickets::find( $ticket );
+		if ( null === $row ) {
+			return new WP_Error( 'waitcast_not_found', __( 'This ticket no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$refused = self::returnRefusal( $row, Desks::find( $desk ), $user, $now );
+		if ( null !== $refused ) {
+			return $refused;
+		}
+		$back = Tickets::claim(
+			$ticket,
+			self::STATUS_ABSENT,
+			array(
+				'status'        => self::STATUS_ISSUED,
+				'returns'       => min( 255, $row['returns'] + 1 ),
+				'returned_at'   => $now,
+				'return_behind' => implode( ',', self::behind( $row ) ),
+				'desk_id'       => null,
+				'called_by'     => null,
+				'called_at'     => null,
+				'recalled_at'   => null,
+				'near_sent'     => 0,
+			)
+		);
+		if ( ! $back ) {
+			return self::notAbsent();
+		}
+		$returned = self::reread( $ticket );
+		if ( ! $returned instanceof WP_Error ) {
+			Reinforcement::returned( $returned );
+		}
+		return $returned;
+	}
+
+	/**
+	 * Why a ticket cannot be returned to its queue from a desk now, or null
+	 * when it can (#346). The console asks it for every ticket it lists, so
+	 * the button and the server never disagree.
+	 *
+	 * @param array<string, mixed>      $ticket The ticket.
+	 * @param array<string, mixed>|null $desk   The desk returning it.
+	 * @param int                       $user   The operator.
+	 * @param int                       $now    The moment.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function returnRefusal( array $ticket, ?array $desk, int $user, int $now ): ?WP_Error {
+		if ( self::STATUS_ABSENT !== $ticket['status'] || LocationDay::day( $ticket['location_id'], $now ) !== $ticket['day'] ) {
+			return self::notAbsent();
+		}
+		$block = CallOrder::returned( $ticket['location_id'] );
+		if ( null === $block ) {
+			return new WP_Error( 'waitcast_return_off', __( 'This location does not return absent tickets to the queue.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		if ( $ticket['returns'] >= (int) ( $block['max_returns'] ?? 1 ) ) {
+			return new WP_Error( 'waitcast_return_limit', __( 'This ticket has no return left.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		$window = (int) ( $block['window'] ?? 0 );
+		if ( $window > 0 && $now > (int) $ticket['absent_at'] + $window * MINUTE_IN_SECONDS ) {
+			return new WP_Error( 'waitcast_return_late', __( 'The time to return this ticket is over.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		if ( LocationDay::closed( $ticket['location_id'], $now ) || OpeningHours::PHASE_CLOSED === OpeningHours::phase( $ticket['location_id'], $now ) ) {
+			return new WP_Error( 'waitcast_return_closed', __( 'The location is closed for the day: no ticket returns to the queue.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		if ( null === $desk || ! $desk['is_open'] || (int) $desk['opened_by'] !== $user || (int) $desk['location_id'] !== $ticket['location_id'] ) {
+			return new WP_Error( 'waitcast_desk_closed', __( 'Open the desk before calling a ticket.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		$filter = Desks::filter( $desk );
+		if ( ! in_array( $ticket['queue_id'], Desks::servedQueues( $desk ), true )
+			|| ( isset( $filter['type'] ) && $filter['type'] !== $ticket['type'] )
+			|| ( isset( $filter['service_id'] ) && $filter['service_id'] !== $ticket['service_id'] ) ) {
+			return new WP_Error( 'waitcast_return_desk', __( 'This desk does not serve this ticket.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		return null;
 	}
 
 	/**
@@ -321,62 +448,24 @@ final class TicketService {
 	}
 
 	/**
-	 * The ticket a queue offers a desk, by the desk's narrowing and the
-	 * queue's order.
+	 * The tickets a returned ticket waits behind (#365): the first K−1 the
+	 * call order would call in its queue now, for any desk, where K is the
+	 * Returned block's place; every one of them for `end`.
 	 *
-	 * @param int                  $queue Queue id.
-	 * @param array<string, mixed> $desk  The desk.
-	 * @param string               $day   The day, `Y-m-d`.
-	 * @return array{id: int, issued_at: int, forwarded: bool}|null
+	 * @param array<string, mixed> $ticket The ticket returning.
+	 * @phpstan-param Ticket $ticket
+	 * @return list<int> Ticket ids.
 	 */
-	private static function head( int $queue, array $desk, string $day ): ?array {
-		$filter    = Desks::filter( $desk );
-		$forwarded = Tickets::firstWaiting( $queue, $day, $filter + array( 'forwarded' => 1 ) );
-		if ( null !== $forwarded ) {
-			return $forwarded;
-		}
-
-		$priority = Tickets::firstWaiting( $queue, $day, array( 'type' => self::TYPE_PRIORITY ) + $filter );
-		$general  = isset( $filter['type'] ) ? null : Tickets::firstWaiting( $queue, $day, array( 'type' => self::TYPE_GENERAL ) + $filter );
-		if ( null === $priority || null === $general ) {
-			return $priority ?? $general;
-		}
-
-		$order = Queues::find( $queue );
-		if ( null !== $order && Queues::ORDER_RATIO === $order['priority_order'] && Tickets::generalCallsSincePriority( $queue, $day ) < (int) $order['priority_ratio'] ) {
-			return $general;
-		}
-		return $priority;
-	}
-
-	/**
-	 * The head a desk takes among its queues: the one that goes first.
-	 *
-	 * @param array<string, mixed> $desk   The desk.
-	 * @param int[]                $queues Queue ids.
-	 * @param string               $day    The day, `Y-m-d`.
-	 * @return array{id: int, issued_at: int, forwarded: bool}|null
-	 */
-	private static function pick( array $desk, array $queues, string $day ): ?array {
-		$best = null;
-		foreach ( $queues as $queue ) {
-			$head = self::head( $queue, $desk, $day );
-			if ( null !== $head && ( null === $best || self::before( $head, $best ) ) ) {
-				$best = $head;
-			}
-		}
-		return $best;
-	}
-
-	/**
-	 * Whether one queue's head goes before another's: forwarded first, then
-	 * the oldest, then the lowest id.
-	 *
-	 * @param array{id: int, issued_at: int, forwarded: bool} $a One head.
-	 * @param array{id: int, issued_at: int, forwarded: bool} $b The other.
-	 */
-	private static function before( array $a, array $b ): bool {
-		return array( ! $a['forwarded'], $a['issued_at'], $a['id'] ) < array( ! $b['forwarded'], $b['issued_at'], $b['id'] );
+	private static function behind( array $ticket ): array {
+		$block = CallOrder::returned( $ticket['location_id'] );
+		$order = CallSequence::neutral( $ticket['location_id'], $ticket['queue_id'], $ticket['day'] )->order();
+		$ahead = match ( (string) ( $block['position'] ?? CallOrder::RETURN_SECOND ) ) {
+			CallOrder::RETURN_FIRST => 0,
+			CallOrder::RETURN_NTH   => (int) ( $block['nth'] ?? CallOrder::NTH_DEFAULT ) - 1,
+			CallOrder::RETURN_END   => count( $order ),
+			default                 => 1,
+		};
+		return array_slice( $order, 0, $ahead );
 	}
 
 	/**
@@ -384,7 +473,7 @@ final class TicketService {
 	 *
 	 * @param int    $ticket Ticket id.
 	 * @param int    $desk   Desk id.
-	 * @param string $status `finished` or `absent`.
+	 * @param string $status `finished`.
 	 * @param int    $now    The moment.
 	 * @return Ticket|WP_Error
 	 */
@@ -430,6 +519,20 @@ final class TicketService {
 	 */
 	private static function notServed(): WP_Error {
 		return new WP_Error( 'waitcast_not_served', __( 'This ticket is not being served at this desk.', 'waitcast' ) );
+	}
+
+	/**
+	 * The error for a ticket that is not absent today.
+	 */
+	private static function notAbsent(): WP_Error {
+		return new WP_Error( 'waitcast_not_absent', __( 'This ticket is not marked absent today.', 'waitcast' ), array( 'status' => 409 ) );
+	}
+
+	/**
+	 * The error for a location whose day was closed (#349).
+	 */
+	private static function dayClosed(): WP_Error {
+		return new WP_Error( 'waitcast_day_closed', __( 'The location\'s day is closed. Tickets are issued and called again on its next day.', 'waitcast' ), array( 'status' => 409 ) );
 	}
 
 	/**

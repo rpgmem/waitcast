@@ -5,7 +5,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.4.0] (2026-12-09)
+## [1.5.0] (2026-12-12)
+
+### Added
+
+- **Each issuer chooses what it shows** (#332). Its Configure screen on Devices turns off the people ahead and the estimated wait, apart on the issuer and on the follow page of its tickets, hides the "Have a booking?" card, and picks the camera that reads a booking's code; the server leaves out what is off.
+- **An issuer can offer a camera switch while reading** (#334). A switch on its Configure screen, off by default, shows a button in the camera dialog that turns to the device's other camera for that reading; the next one opens the camera chosen again.
+- **Devices lists the consoles in use today** (#336). Each desk held or paused today shows its operator, what it is doing and whether its console is online, which the console's own requests stamp at most once a minute; Release frees a desk left held, refused while it serves a ticket.
+- **Each issuer can set its closed screen title** (#342). A field on its Configure screen replaces "Ticket issuing is closed" with the reception's own words; left empty, the issuer keeps the default.
+- **Each service can colour its tickets on the panels** (#345). A Card colour on the Services tab, a swatch or any colour, paints the lit call and the next tickets with black or white text, whichever reads better; Panel colour, the default, keeps each panel's accent.
+- **The console can list and return absent tickets** (#346). A location chooses Off, See or See and return; a returned ticket goes back to its queue where the queue says, with a returns limit, a time window and an optional desk-only call. Reports add Returned.
+- **A location's day can end after midnight** (#348). Day turnover, on its General tab (00:00 to 12:00), keeps a ticket issued at 01:30 with a 04:00 turnover in the day before, with its numbering, on the console, panels and follow page; the daily job closes and counts that day a night later.
+- **A location's day can be closed early from the console** (#349, #361). A manager, or an operator where the location allows it, closes the day from their desk with a 15-second Undo; the waiting tickets are marked unattended or carried to the next open day, ahead of its tickets of their type, keeping code and follow page. Reports add Carried.
+- **The console closes the day with a held button** (#349, #355). Close the day, beside End shift, shows only to whoever may close there (a manager or administrator always), says why it is refused, shows the tickets waiting and the desks still open, preselects Discard or Carry, and closes after a 4-second hold, with Undo while it lasts. A carried ticket's follow page names its day.
+- **Settings → Call order edits the general call order** (#366). The priority rule with a P/G preview, the blocks with their settings, move, remove and add back, a warning on a block that can offer nothing, a read-only simulation of a desk's next five codes, and the locations with an order of their own.
+- **A location can keep its own call order** (#367). Its General tab's Call order card follows the general order or edits a copy, marking where each block differs, and goes back to it. A desk can take every service with one first, and the console disables or hides Return as the order says.
+- **An operator can be limited to some queues of a location** (#363). Queues served, per operator on the Desks tab, lets them open only a desk whose queues are all theirs; none ticked serves every queue. Each row says where they may serve, and a notice names queues left thinly covered.
+
+### Changed
+
+- **An issuer's mode moved to its Configure screen** (#332), beside its other settings, instead of a select on the device's row.
+- **Queues, services and desks move with ↑ and ↓, as Content does** (#340). A move saves at once and leaves what was typed on the tab alone; the Order number fields are gone, so Save no longer changes the order. Services move within their queue.
+- **On/off settings are toggle switches** (#356). Every setting that turns something on or off on the admin screens is Free Form Certificate's switch instead of a checkbox, still saved with its form; list picks stay checkboxes. Which desk closes the day hides while operators may not close it.
+- **The console follows the app's look, and its actions dock at the bottom upright** (#359). Inside Site PWA it takes the app's accent, corners and light or dark scheme; on a screen held upright Pause, Close the day and End shift sit at the bottom, above the app's navigation.
+- **The call order is a list of blocks, and a returned ticket goes back by position** (#365). One priority rule for the whole order picks the type, then Forwarded, Returned, Desk's service and Normal queue pick the ticket; the settings moved into one general order, a location's own where it differed. A returned ticket waits behind the tickets ahead of it then. With marking absent off the console has no Absent button and the server refuses it.
+
+### Fixed
+
+- **"After closing" lasts until an hour after the location closes** (#338). It ended an hour after the last issue, so with a 16:30 last issue and a 17:00 close, a panel's after-closing content and its lit screen gave way to the dark clock at 17:30 instead of 18:00.
+- **A ticket's push notice no longer arrives late** (#344). The call is worth 10 minutes and the near notice 30: one held longer, by Site PWA's quiet hours, a late cron or a phone that was off, is dropped instead of reaching a person already served or marked absent.
+
+## [1.4.0] (2026-12-09) — `e29210a`
 
 ### Added
 

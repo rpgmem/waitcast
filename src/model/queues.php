@@ -15,38 +15,26 @@ use WaitCast\Queue\Tickets;
 use WP_Error;
 
 /**
- * A queue groups services of one location, and decides how priority tickets
- * are ordered against general ones: always first, or one priority after every
- * `priority_ratio` general tickets.
+ * A queue groups services of one location: the tickets of its services are
+ * called in one line. How priority tickets go against general ones, and
+ * where a returned ticket goes back, is the call order's
+ * ({@see \WaitCast\Queue\CallOrder}, #365), applied per queue.
  */
 final class Queues extends TableRepository {
 
 	protected const TABLE = Schema::QUEUES;
 
-	public const ORDER_ALWAYS = 'always';
-	public const ORDER_RATIO  = 'ratio';
-
 	protected const COLUMNS = array(
-		'location_id'    => array(
+		'location_id' => array(
 			'type' => 'int',
 			'ref'  => Locations::class,
 		),
-		'name'           => array(
+		'name'        => array(
 			'type'    => 'string',
 			'max'     => 100,
 			'pattern' => '/\S/',
 		),
-		'priority_order' => array(
-			'type'    => 'enum',
-			'values'  => array( self::ORDER_ALWAYS, self::ORDER_RATIO ),
-			'default' => self::ORDER_ALWAYS,
-		),
-		'priority_ratio' => array(
-			'type'    => 'int',
-			'range'   => array( 1, 20 ),
-			'default' => 2,
-		),
-		'position'       => array(
+		'position'    => array(
 			'type'    => 'int',
 			'range'   => array( 0, 65535 ),
 			'default' => 0,
@@ -65,7 +53,9 @@ final class Queues extends TableRepository {
 		if ( Services::where( array( 'queue_id' => $id ) ) ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Move the services of this queue to another queue before deleting it.', 'waitcast' ) );
 		}
-		if ( Tickets::waitingFor( array( $id ), (string) wp_date( 'Y-m-d' ), array() )['total'] > 0 ) {
+		$row = self::find( $id );
+		$day = LocationDay::day( null === $row ? 0 : (int) $row['location_id'], time() );
+		if ( Tickets::waitingFor( array( $id ), $day, array() )['total'] > 0 ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Tickets still wait in this queue today. Delete it once they are called.', 'waitcast' ) );
 		}
 		self::deleteWhere( Schema::DESK_QUEUES, 'queue_id', $id );

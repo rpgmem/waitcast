@@ -74,11 +74,12 @@ const MARKUP = `
 		<span data-wc-issuer="code"></span>
 		<span data-wc-issuer="ticket-service"></span>
 		<span data-wc-issuer="ahead"></span>
+		<p data-wc-issuer="wait-note"></p>
 		<figure data-wc-issuer="follow" hidden><div data-wc-issuer="follow-code"></div></figure>
 		<span data-wc-issuer="countdown"></span>
 		<button type="button" data-wc-issuer="done">Done</button>
 	</div>
-	<div data-wc-screen="closed" hidden><p data-wc-issuer="closed-text"></p></div>
+	<div data-wc-screen="closed" hidden><h1 data-wc-issuer="closed-title" data-wc-default="Issuing is closed">Issuing is closed</h1><p data-wc-issuer="closed-text"></p></div>
 </section>`;
 
 const OPEN = {
@@ -196,6 +197,14 @@ describe( 'the words', () => {
 		expect( aheadText( 0, STRINGS ) ).toBe( 'You are next' );
 		expect( aheadText( 1, STRINGS ) ).toBe( '1 person ahead' );
 		expect( aheadText( 4, STRINGS ) ).toBe( '4 people ahead' );
+		expect( aheadText( null, STRINGS ) ).toBe( '', 'the issuer does not show the people ahead (#332)' );
+		expect( aheadText( undefined, STRINGS ) ).toBe( '' );
+	} );
+
+	it( 'words the estimate alone when the people ahead are not shown', () => {
+		expect( waitText( { ahead: null, minutes: 0 }, STRINGS ) ).toBe( 'About 1 min' );
+		expect( waitText( { ahead: null, minutes: 9 }, STRINGS ) ).toBe( 'About 9 min' );
+		expect( waitText( { ahead: null, minutes: null }, STRINGS ) ).toBe( '' );
 	} );
 } );
 
@@ -265,6 +274,38 @@ describe( 'the issuer', () => {
 		expect( el( 'countdown' ).textContent ).toBe( `Back in ${ IDLE_ISSUED - 1 } s.` );
 		vi.advanceTimersByTime( ( IDLE_ISSUED - 1 ) * 1000 );
 		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'shows on the ticket only what the issuer sends, and the note only with the estimate (#332)', async () => {
+		const { device } = await started( [ () => ( { status: 200, data: { ...OPEN, display: { ahead: false, estimate: false } } } ) ] );
+		expect( el( 'wait-note' ).hidden ).toBe( true );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'souza' );
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return Promise.resolve( { ok: true, status: 201, data: { code: 'A001', type: 'general', service: 'Matrícula', ahead: null, minutes: null } } );
+		} );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		expect( el( 'ahead' ).hidden ).toBe( true );
+
+		click( '[data-wc-issuer="done"]' );
+		click( '[data-wc-type="general"]' );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'lima' );
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return Promise.resolve( { ok: true, status: 201, data: { code: 'A002', type: 'general', service: 'Matrícula', ahead: null, minutes: 7 } } );
+		} );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( 'A002' ) );
+		expect( el( 'ahead' ).hidden ).toBe( false );
+		expect( el( 'ahead' ).textContent ).toBe( 'about 7 min' );
 	} );
 
 	it( 'shows the follow QR with the ticket and takes it away with it', async () => {
@@ -437,6 +478,16 @@ describe( 'the issuer', () => {
 		expect( el( 'closed-text' ).textContent ).toBe( 'Not issuing now.' );
 		await issuer.refresh();
 		expect( el( 'closed-text' ).textContent ).toBe( 'No location.' );
+	} );
+
+	it( 'shows the issuer\'s own closed title, and the default without one (#342)', async () => {
+		const { issuer } = await started( [
+			() => ( { status: 200, data: { ...OPEN, issuing: false, closed_title: 'Closed for today' } } ),
+			() => ( { status: 200, data: { ...OPEN, issuing: false, closed_title: '' } } ),
+		] );
+		expect( el( 'closed-title' ).textContent ).toBe( 'Closed for today' );
+		await issuer.refresh();
+		expect( el( 'closed-title' ).textContent ).toBe( 'Issuing is closed' );
 	} );
 
 	it( 'keeps a person mid-way when the location closes, and redraws the services', async () => {
@@ -702,7 +753,7 @@ describe( 'a booking at the issuer (#60)', () => {
 
 		click( '[data-wc-issuer="camera"]' );
 		await vi.waitFor( () => expect( scan ).toHaveBeenCalledTimes( 1 ) );
-		expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.' } );
+		expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.', facing: 'environment', switchable: false } );
 		await Promise.resolve();
 		expect( el( 'booking-error' ).textContent ).toBe( '' );
 
@@ -715,6 +766,15 @@ describe( 'a booking at the issuer (#60)', () => {
 		click( '[data-wc-issuer="camera"]' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
 		expect( device.calls[ 1 ].options.body ).toEqual( { code: CODE } );
+	} );
+
+	it( 'asks Site PWA for the camera the issuer is set to, and the switch where it is on (#332)', async () => {
+		const scan = vi.fn().mockResolvedValue( { ok: false, error: 'cancelled' } );
+		window.SitePwa = { api: 1, supports: ( name ) => 'scan' === name, scan };
+		await started( [ answer( 200, { ...WITH_BOOKINGS, camera: 'user', camera_switch: true } ) ] );
+		click( '[data-wc-issuer="booking-start"]' );
+		click( '[data-wc-issuer="camera"]' );
+		await vi.waitFor( () => expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.', facing: 'user', switchable: true } ) );
 	} );
 
 	it( 'hides the camera where the device cannot scan', async () => {

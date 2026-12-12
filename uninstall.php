@@ -40,6 +40,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_panel_diagnostics' );
 	delete_option( 'waitcast_panel_sound_tests' );
 	delete_option( 'waitcast_holidays' );
+	delete_option( 'waitcast_call_order' );
+	delete_option( 'waitcast_call_order_mixed' );
 	// What a panel shows of a page that refuses its frame, and the pictures
 	// copied for it under uploads (#52).
 	delete_option( 'waitcast_page_previews' );
@@ -80,6 +82,9 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_device_alerts' );
 	wp_clear_scheduled_hook( 'waitcast_weather_refresh' );
 	delete_option( 'waitcast_weather' );
+	// A close waiting out its Undo (#349) is one event per location, with
+	// the location as its argument, which only this call removes.
+	wp_unschedule_hook( 'waitcast_settle_close' );
 	// The last measure of the panels-only folder (#255). The files, their
 	// attachments and the folder's deny rule stay: they are the site's media,
 	// and the rule keeps them off the internet where the server reads it.
@@ -89,6 +94,8 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_metadata( 'user', 0, 'waitcast_console_desk', '', true );
 	// The locations each operator works at (#210).
 	delete_metadata( 'user', 0, 'waitcast_locations', '', true );
+	// The queues each operator serves, by location (#363).
+	delete_metadata( 'user', 0, 'waitcast_queues', '', true );
 	// The codec read from a video WordPress stored none for (#32).
 	delete_metadata( 'post', 0, '_waitcast_video_codec', '', true );
 	// The mark on the captures WaitCast made (#160); the images stay in the

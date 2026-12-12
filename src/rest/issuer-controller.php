@@ -12,6 +12,7 @@ namespace WaitCast\Rest;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Devices;
+use WaitCast\Queue\DayClose;
 use WaitCast\Queue\TicketService;
 use WP_Error;
 use WP_REST_Request;
@@ -217,6 +218,8 @@ final class IssuerController {
 		if ( $auth instanceof WP_Error ) {
 			return $auth;
 		}
+		// A close past its Undo window is applied before anything is read (#349).
+		DayClose::settleDue( time(), $auth['device']['location_id'] );
 		return DevicesController::withNext( self::private( Issuer::state( $auth['device'], time() ) ), $auth['next'] );
 	}
 

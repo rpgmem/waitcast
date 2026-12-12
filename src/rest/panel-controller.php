@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Model\Devices;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
@@ -18,6 +19,7 @@ use WaitCast\Panel\Diagnostics;
 use WaitCast\Panel\SoundTest;
 use WaitCast\Panel\Messages;
 use WaitCast\Panel\Weather;
+use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
 use WaitCast\Settings;
 use WP_Error;
@@ -94,9 +96,11 @@ final class PanelController {
 			return new WP_Error( 'waitcast_not_panel', __( 'This device is not a panel.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		$device = $auth['device'];
-		$day    = (string) wp_date( 'Y-m-d' );
-		$etag   = self::etag( $device, $day );
-		$sent   = trim( (string) $request->get_header( 'if_none_match' ) );
+		// A close past its Undo window is applied before the board is read (#349).
+		DayClose::settleDue( time(), $device['location_id'] );
+		$day  = LocationDay::day( $device['location_id'], time() );
+		$etag = self::etag( $device, $day );
+		$sent = trim( (string) $request->get_header( 'if_none_match' ) );
 
 		$response = $sent === $etag
 			? new WP_REST_Response( null, 304 )
@@ -145,8 +149,9 @@ final class PanelController {
 	 * (#215), and so does the location
 	 * starting or stopping issuing, or its next opening (#184), and a new
 	 * forecast or one that grew too old to show (#225), and the diagnostic
-	 * card shown or taken off (#292), and a test call sent from Devices
-	 * (#321).
+	 * card shown or taken off (#292), a test call sent from Devices
+	 * (#321), and a service of its location renamed or given another card
+	 * colour (#345).
 	 *
 	 * @param array<string, mixed> $device The panel.
 	 * @param string               $day    The day, `Y-m-d`.
@@ -165,6 +170,7 @@ final class PanelController {
 			(string) ( Weather::forLocation( $device['location_id'], time() )['fetched_at'] ?? '' ),
 			Diagnostics::current( $device['id'], time() )['id'] ?? '',
 			SoundTest::current( $device['id'], time() )['id'] ?? '',
+			Board::servicesVersion( $device['location_id'] ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

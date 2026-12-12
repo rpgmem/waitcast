@@ -10,11 +10,14 @@ declare(strict_types=1);
 namespace WaitCast\Console;
 
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
-use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\DayClose;
+use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -27,19 +30,46 @@ use WaitCast\Settings;
  * whom they called (#204); the next ticket and the queue carry it
  * abbreviated. Each says whether it is priority, which
  * the screen draws as the issuer's icon beside the code. `rule` is how the
- * desk's queues order priority tickets against general ones (#82): all
- * `always`, all one ratio, or `mixed` when they differ. `pause` is the
+ * location's call order orders priority tickets against general
+ * ones (#82, #365): `always`, or one ratio. `pause` is the
  * operator's pause (#202): its reason, since when, the desk it left and
  * whether that desk is still theirs to resume at; a desk closed before pauses
  * had reasons reads as a pause without one. `reasons` lists what a pause may
  * be for.
  *
+ * `absent` is the day's absent tickets the desk could serve (#346), with the
+ * location's `mode`: `off` lists nothing (operators may not mark absent),
+ * `see` lists them, and `return` (the call order has a Returned block, #365)
+ * says per ticket whether it may go back to the queue (`can_return`, or the
+ * `reason` it may not). A returned ticket that waits again is listed too,
+ * with the tickets the order would still call before it. An absent ticket
+ * carries `return_until`, the moment its Returned block's window closes, or
+ * null for no window, so the screen disables Return when it passes between
+ * two answers (#367). In the queue, a returned ticket carries `back`, the
+ * place it took when it came back (1 for first), while the order has a
+ * Returned block; null otherwise. The ticket being served carries
+ * `returns_left` and `final_absence`, true when it was returned before and
+ * has no return left, so the screen asks before marking it absent.
+ *
+ * `close` is closing the day at the desk (#349, {@see DayClose::view()}):
+ * whether it is offered to this user at all (#355), whether they may now
+ * and, if not, the refusal's code; the tickets
+ * waiting and the other desks open today; the location's default for the
+ * waiting; the close in its Undo window, with the seconds left and whether
+ * this operator may undo it; and whether the day is closed. A ticket carried
+ * from an earlier day says `carried`, and its `issued_at` is the moment its
+ * wait began again.
+ *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
- * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: TicketView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>}
+ * @phpstan-type ServingView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool}
+ * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
+ * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
+ * @phpstan-type CloseView array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
 final class State {
@@ -50,6 +80,19 @@ final class State {
 	public const QUEUE_SHOWN = 12;
 
 	/**
+	 * How many absent tickets the console lists (#346).
+	 */
+	public const ABSENT_SHOWN = 30;
+
+	/**
+	 * The console's absent modes (#346, #365): nothing listed, the day's
+	 * absent tickets listed, or listed with Return.
+	 */
+	public const ABSENT_OFF    = 'off';
+	public const ABSENT_SEE    = 'see';
+	public const ABSENT_RETURN = 'return';
+
+	/**
 	 * The console's state for an operator.
 	 *
 	 * @param int $user The operator.
@@ -57,8 +100,6 @@ final class State {
 	 * @return View
 	 */
 	public static function forUser( int $user, int $now ): array {
-		$day       = (string) wp_date( 'Y-m-d', $now );
-		$since     = Shift::dayStart( $now );
 		$locations = array();
 		foreach ( Locations::where( array( 'active' => true ), 'name' ) as $location ) {
 			$locations[ (int) $location['id'] ] = (string) $location['name'];
@@ -66,19 +107,28 @@ final class State {
 
 		// The desk list is drawn only while the operator has no desk, so only
 		// then is it worth asking which locations are closed (#248).
-		$mine   = Shift::desk( $user, $now );
+		$mine = Shift::desk( $user, $now );
+		if ( null !== $mine ) {
+			// A close past its Undo window is applied before anything is read (#349).
+			DayClose::settleDue( $now, (int) $mine['location_id'] );
+		}
 		$desks  = array();
 		$closed = array();
 		foreach ( Desks::where( array(), 'position' ) as $desk ) {
 			$location = (int) $desk['location_id'];
-			if ( isset( $locations[ $location ] ) && OperatorLocations::allows( $user, $location ) ) {
+			if ( isset( $locations[ $location ] ) && OperatorLocations::allows( $user, $location ) && OperatorQueues::opens( $user, $desk ) ) {
 				if ( null === $mine && ! array_key_exists( $location, $closed ) ) {
 					$closed[ $location ] = Shift::closedUntil( $location, $now );
 				}
-				$desks[] = self::desk( $desk, $locations, $user, $since, $closed[ $location ] ?? null );
+				$desks[] = self::desk( $desk, $locations, $user, Shift::dayStart( $now, $location ), $closed[ $location ] ?? null );
 			}
 		}
 
+		// Today is the working day of the desk's location (#348); without a
+		// desk, the calendar date.
+		$here    = null === $mine ? 0 : (int) $mine['location_id'];
+		$day     = LocationDay::day( $here, $now );
+		$since   = Shift::dayStart( $now, $here );
 		$pause   = self::pause( $user, $since, $mine );
 		$reasons = Settings::pauseReasons();
 		if ( null === $mine || ! isset( $locations[ (int) $mine['location_id'] ] ) ) {
@@ -99,6 +149,11 @@ final class State {
 				'session_until' => null,
 				'pause'         => $pause,
 				'reasons'       => $reasons,
+				'absent'        => array(
+					'mode' => self::ABSENT_OFF,
+					'list' => array(),
+				),
+				'close'         => null,
 			);
 		}
 
@@ -130,9 +185,9 @@ final class State {
 			'day'           => $day,
 			'desk'          => self::desk( $mine, $locations, $user, $since ),
 			'desks'         => $desks,
-			'serving'       => null === $serving ? null : self::ticket( $serving, true ),
+			'serving'       => null === $serving ? null : self::serving( $serving ),
 			'next'          => null === $next ? null : self::ticket( $next ),
-			'queue'         => array_map( array( self::class, 'ticket' ), Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ) ),
+			'queue'         => self::queue( Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ), (int) $mine['location_id'] ),
 			'last'          => null === $last ? null : array(
 				'code'        => $last['code'],
 				'absent'      => TicketService::STATUS_ABSENT === $last['status'],
@@ -147,12 +202,111 @@ final class State {
 				'service_mean' => $figures['service_count'] > 0 ? intdiv( $figures['service_seconds'], $figures['service_count'] ) : null,
 			),
 			'open_desks'    => count( $open ),
-			'rule'          => self::rule( $queues ),
+			'rule'          => self::rule( (int) $mine['location_id'] ),
 			'services'      => $services,
 			'session_until' => Session::until( $now ),
 			'pause'         => $pause,
 			'reasons'       => $reasons,
+			'absent'        => self::absent( $mine, $queues, $filter, $user, $now ),
+			'close'         => DayClose::view( $user, $mine, $now ),
 		);
+	}
+
+	/**
+	 * The ticket being served, with what marking it absent would mean.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @phpstan-param Ticket $ticket
+	 * @return ServingView
+	 */
+	private static function serving( array $ticket ): array {
+		$block   = CallOrder::returned( $ticket['location_id'] );
+		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
+		$left    = max( 0, $returns - $ticket['returns'] );
+		return self::ticket( $ticket, true ) + array(
+			'returns_left'  => $left,
+			'final_absence' => $returns > 0 && $ticket['returns'] > 0 && 0 === $left,
+		);
+	}
+
+	/**
+	 * The day's absent tickets a desk could serve, as the console lists
+	 * them, under its location's mode (#346): none where operators may not
+	 * mark absent, listed where they may, and listed with Return where the
+	 * call order has a Returned block (#365).
+	 *
+	 * @param array<string, mixed>      $desk   The operator's desk.
+	 * @param int[]                     $queues The queues it serves.
+	 * @param array<string, int|string> $filter Its narrowing.
+	 * @param int                       $user   The operator.
+	 * @param int                       $now    The moment.
+	 * @phpstan-param list<int> $queues
+	 * @return AbsentView
+	 */
+	private static function absent( array $desk, array $queues, array $filter, int $user, int $now ): array {
+		$location = Locations::find( (int) $desk['location_id'] );
+		if ( null === $location || ! $location['absent_marking'] ) {
+			return array(
+				'mode' => self::ABSENT_OFF,
+				'list' => array(),
+			);
+		}
+		$block   = CallOrder::returned( (int) $location['id'] );
+		$mode    = null === $block ? self::ABSENT_SEE : self::ABSENT_RETURN;
+		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
+		$window  = null === $block ? 0 : (int) ( $block['window'] ?? 0 ) * MINUTE_IN_SECONDS;
+		$day     = LocationDay::day( (int) $desk['location_id'], $now );
+		$places  = array();
+		$list    = array();
+		foreach ( Tickets::absentList( $queues, $day, $filter, self::ABSENT_SHOWN ) as $ticket ) {
+			$waiting = TicketService::STATUS_ISSUED === $ticket['status'];
+			$refusal = $waiting || self::ABSENT_RETURN !== $mode ? null : TicketService::returnRefusal( $ticket, $desk, $user, $now );
+			if ( $waiting && ! isset( $places[ $ticket['queue_id'] ] ) ) {
+				$places[ $ticket['queue_id'] ] = Estimate::places( $ticket['location_id'], $ticket['queue_id'], $ticket['day'] );
+			}
+			$view   = self::ticket( $ticket );
+			$list[] = array(
+				'id'           => $view['id'],
+				'code'         => $view['code'],
+				'priority'     => $view['priority'],
+				'name'         => $view['name'],
+				'service'      => $view['service'],
+				'state'        => $waiting ? 'returned' : 'absent',
+				'absent_at'    => $ticket['absent_at'],
+				'returns_left' => max( 0, $returns - $ticket['returns'] ),
+				'ahead'        => $waiting ? ( $places[ $ticket['queue_id'] ][ $ticket['id'] ] ?? 0 ) : 0,
+				'can_return'   => self::ABSENT_RETURN === $mode && ! $waiting && null === $refusal,
+				'reason'       => null === $refusal ? '' : $refusal->get_error_message(),
+				'return_until' => $waiting || $window <= 0 || null === $ticket['absent_at'] ? null : $ticket['absent_at'] + $window,
+			);
+		}
+		return array(
+			'mode' => $mode,
+			'list' => $list,
+		);
+	}
+
+	/**
+	 * The waiting tickets as the console lists them. A returned ticket says
+	 * where it went back only while the location's order has a Returned
+	 * block; without one it is an ordinary ticket again (#365, #367).
+	 *
+	 * @param array $tickets  The tickets.
+	 * @param int   $location The desk's location.
+	 * @phpstan-param list<Ticket> $tickets
+	 * @return list<TicketView>
+	 */
+	private static function queue( array $tickets, int $location ): array {
+		$returns = null !== CallOrder::returned( $location );
+		$list    = array();
+		foreach ( $tickets as $ticket ) {
+			$view = self::ticket( $ticket );
+			if ( ! $returns ) {
+				$view['back'] = null;
+			}
+			$list[] = $view;
+		}
+		return $list;
 	}
 
 	/**
@@ -189,38 +343,20 @@ final class State {
 	}
 
 	/**
-	 * How the queues a desk serves order priority tickets: `always` (priority
-	 * first), `ratio` with the number of general tickets between two priority
-	 * ones, or `mixed` when the queues disagree. No queue reads as `always`,
-	 * the model's default.
+	 * How the desk's location orders priority tickets against general ones,
+	 * the one rule of its call order (#365): `always` (priority first), or
+	 * `ratio` with the number of general tickets between two priority ones.
 	 *
-	 * @param int[] $queues Queue ids.
-	 * @phpstan-param list<int> $queues
+	 * @param int $location Location id.
 	 * @return array{order: string, ratio: int}
 	 */
-	public static function rule( array $queues ): array {
-		$rules = array();
-		foreach ( $queues as $id ) {
-			$queue = Queues::find( $id );
-			if ( null === $queue ) {
-				continue;
-			}
-			$ratio = Queues::ORDER_RATIO === $queue['priority_order'] ? (int) $queue['priority_ratio'] : 0;
-			$rules[ (string) $queue['priority_order'] . ':' . $ratio ] = array(
-				'order' => (string) $queue['priority_order'],
-				'ratio' => $ratio,
-			);
-		}
-		if ( count( $rules ) > 1 ) {
-			return array(
-				'order' => 'mixed',
-				'ratio' => 0,
-			);
-		}
-		return array() === $rules ? array(
-			'order' => Queues::ORDER_ALWAYS,
-			'ratio' => 0,
-		) : array_values( $rules )[0];
+	public static function rule( int $location ): array {
+		$rule  = CallOrder::rule( $location );
+		$ratio = CallOrder::PRIORITY_RATIO === $rule['priority'];
+		return array(
+			'order' => $rule['priority'],
+			'ratio' => $ratio ? $rule['ratio'] : 0,
+		);
 	}
 
 	/**
@@ -269,9 +405,15 @@ final class State {
 			'name'        => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
 			'service'     => null === $service ? '' : (string) $service['name'],
 			'forwarded'   => null !== $ticket['forwarded_from'],
-			'issued_at'   => $ticket['issued_at'],
+			// A carried ticket (#349) waits from the opening of the day it
+			// is served on, not from its issue a day earlier.
+			'issued_at'   => $ticket['carried_at'] ?? $ticket['issued_at'],
 			'called_at'   => $ticket['called_at'],
 			'recalled_at' => $ticket['recalled_at'],
+			'carried'     => null !== $ticket['carried_from'],
+			// The place a returned ticket took when it came back (#367): behind
+			// the tickets its return found ahead of it.
+			'back'        => null === $ticket['returned_at'] ? null : count( array_filter( explode( ',', (string) $ticket['return_behind'] ) ) ) + 1,
 		);
 	}
 }

@@ -11,6 +11,7 @@ namespace WaitCast\Admin;
 
 use WaitCast\Bookings\Sources;
 use WaitCast\Console\OperatorLocations;
+use WaitCast\Console\OperatorQueues;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
@@ -33,10 +34,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * form names, whatever ids it posts. Adding and deleting are forms of their
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
- * @phpstan-type QueueView array{id: int, name: string, priority_order: string, priority_ratio: string, position: string, services: list<ServiceView>}
- * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, position: string, active: bool, booking_calendar: string, wait_target: string}
+ * @phpstan-type QueueView array{id: int, name: string, services: list<ServiceView>}
+ * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
- * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, position: string, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
+ * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
 final class LocationStructure {
 
@@ -92,10 +93,10 @@ final class LocationStructure {
 				'queue_id'         => null !== $input ? LocationsPage::int( $input['queue_id'] ?? 0 ) : (int) $row['queue_id'],
 				'prefix_general'   => null !== $input ? LocationsPage::text( $input['prefix_general'] ?? '' ) : (string) $row['prefix_general'],
 				'prefix_priority'  => null !== $input ? LocationsPage::text( $input['prefix_priority'] ?? '' ) : (string) $row['prefix_priority'],
-				'position'         => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
 				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
 				'wait_target'      => null !== $input ? LocationsPage::text( $input['wait_target'] ?? '' ) : (string) $row['wait_target'],
+				'card_color'       => null !== $input && isset( $input['card_color'] ) ? self::cardColor( $input ) : (string) $row['card_color'],
 			);
 			// A refused move shows the service under the queue it was stored in.
 			$services[ (int) $row['queue_id'] ][] = $view;
@@ -105,12 +106,9 @@ final class LocationStructure {
 			$id       = (int) $row['id'];
 			$input    = is_array( $posted[ $id ] ?? null ) ? $posted[ $id ] : null;
 			$queues[] = array(
-				'id'             => $id,
-				'name'           => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
-				'priority_order' => null !== $input ? LocationsPage::text( $input['priority_order'] ?? '' ) : (string) $row['priority_order'],
-				'priority_ratio' => null !== $input ? LocationsPage::text( $input['priority_ratio'] ?? '' ) : (string) $row['priority_ratio'],
-				'position'       => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
-				'services'       => $services[ $id ] ?? array(),
+				'id'       => $id,
+				'name'     => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
+				'services' => $services[ $id ] ?? array(),
 			);
 		}
 		return $queues;
@@ -129,7 +127,7 @@ final class LocationStructure {
 		$posted = 'save_desks' === ( $old['waitcast_action'] ?? '' ) && is_array( $old['desks'] ?? null ) ? $old['desks'] : array();
 		$desks  = array();
 		$pauses = array();
-		foreach ( Pauses::openAt( $location, Shift::dayStart( $now ) ) as $pause ) {
+		foreach ( Pauses::openAt( $location, Shift::dayStart( $now, $location ) ) as $pause ) {
 			$pauses[ $pause['desk_id'] ] = $pause;
 		}
 		foreach ( self::ordered( Desks::where( array( 'location_id' => $location ) ) ) as $row ) {
@@ -141,13 +139,74 @@ final class LocationStructure {
 				'label'      => null !== $input ? LocationsPage::text( $input['label'] ?? '' ) : (string) $row['label'],
 				'serves'     => null !== $input ? LocationsPage::text( $input['serves'] ?? '' ) : (string) $row['serves'],
 				'service_id' => null !== $input ? LocationsPage::int( $input['service_id'] ?? 0 ) : (int) $row['service_id'],
-				'position'   => null !== $input ? LocationsPage::text( $input['position'] ?? '' ) : (string) $row['position'],
 				'queues'     => null !== $input ? self::ids( $input['queues'] ?? array() ) : Desks::queues( $id ),
 				'held_by'    => false !== $holder ? $holder->display_name : '',
 				'pause'      => false === $holder && isset( $pauses[ $id ] ) ? self::pause( $pauses[ $id ] ) : null,
 			);
 		}
 		return $desks;
+	}
+
+	/**
+	 * What the queue limits of a location's operators leave uncovered
+	 * (#363), as the Desks tab's notice says it. Nothing while no operator
+	 * who may serve here is limited to queues, so a site that never sets one
+	 * sees nothing new. Then, in the location's order: each queue a limited
+	 * operator serves but can reach through no desk they may open, and each
+	 * queue nobody, or only one operator, can serve.
+	 *
+	 * @param int $location The location.
+	 * @return list<string> One sentence each.
+	 */
+	public static function queueNotices( int $location ): array {
+		$operators = array();
+		$limited   = false;
+		foreach ( OperatorLocations::operators() as $id => $name ) {
+			if ( OperatorLocations::allows( $id, $location ) ) {
+				$operators[ $id ] = $name;
+				$limited          = $limited || array() !== OperatorQueues::of( $id, $location );
+			}
+		}
+		if ( ! $limited ) {
+			return array();
+		}
+
+		$desks  = Desks::where( array( 'location_id' => $location ) );
+		$served = array();
+		foreach ( $desks as $desk ) {
+			$served[ (int) $desk['id'] ] = Desks::servedQueues( $desk );
+		}
+		$queues  = self::ordered( Queues::where( array( 'location_id' => $location ) ) );
+		$reach   = array();
+		$notices = array();
+		foreach ( $operators as $id => $name ) {
+			$mine = OperatorQueues::of( $id, $location );
+			foreach ( $desks as $desk ) {
+				if ( OperatorQueues::opens( $id, $desk ) ) {
+					foreach ( $served[ (int) $desk['id'] ] as $queue ) {
+						$reach[ $queue ][ $id ] = $name;
+					}
+				}
+			}
+			foreach ( $queues as $queue ) {
+				$queue_id = (int) $queue['id'];
+				if ( in_array( $queue_id, $mine, true ) && ! isset( $reach[ $queue_id ][ $id ] ) ) {
+					/* translators: 1: an operator's display name, 2: a queue's name. */
+					$notices[] = sprintf( __( '%1$s serves %2$s, but no desk they may open calls from it: every desk that calls from it also calls from a queue that is not theirs, or there is none.', 'waitcast' ), $name, (string) $queue['name'] );
+				}
+			}
+		}
+		foreach ( $queues as $queue ) {
+			$who = $reach[ (int) $queue['id'] ] ?? array();
+			if ( array() === $who ) {
+				/* translators: %s: a queue's name. */
+				$notices[] = sprintf( __( 'Nobody can serve %s: no operator who may serve here can open a desk that calls from it.', 'waitcast' ), (string) $queue['name'] );
+			} elseif ( 1 === count( $who ) ) {
+				/* translators: 1: a queue's name, 2: an operator's display name. */
+				$notices[] = sprintf( __( 'Only %2$s can serve %1$s. Without them, nobody calls from it.', 'waitcast' ), (string) $queue['name'], (string) reset( $who ) );
+			}
+		}
+		return $notices;
 	}
 
 	/**
@@ -181,13 +240,14 @@ final class LocationStructure {
 	}
 
 	/**
-	 * Whether an operator holds a desk today.
+	 * Whether an operator holds a desk today: its location's working day
+	 * (#348).
 	 *
 	 * @param array<string, mixed> $desk The desk's row.
 	 * @param int                  $now  The moment.
 	 */
 	public static function heldToday( array $desk, int $now ): bool {
-		return (bool) $desk['is_open'] && null !== $desk['opened_at'] && (int) $desk['opened_at'] >= Shift::dayStart( $now );
+		return (bool) $desk['is_open'] && null !== $desk['opened_at'] && (int) $desk['opened_at'] >= Shift::dayStart( $now, (int) $desk['location_id'] );
 	}
 
 	/**
@@ -225,12 +285,12 @@ final class LocationStructure {
 		return match ( is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '' ) {
 			'name'                              => __( 'Give it a name, up to 100 characters.', 'waitcast' ),
 			'label'                             => __( 'Give it a name, up to 50 characters.', 'waitcast' ),
-			'priority_ratio'                    => __( 'Use a whole number from 1 to 20.', 'waitcast' ),
 			'position'                          => __( 'Use a whole number from 0 to 65535.', 'waitcast' ),
 			'prefix_general', 'prefix_priority' => __( 'Use one to three letters, A to Z.', 'waitcast' ),
 			'queue_id'                          => __( 'Choose one of this location\'s queues.', 'waitcast' ),
 			'service_id'                        => __( 'Choose one of this location\'s services.', 'waitcast' ),
 			'booking_calendar'                  => __( 'Choose one of the listed calendars.', 'waitcast' ),
+			'card_color'                        => __( 'Choose a card colour, or the panel colour.', 'waitcast' ),
 			default                             => __( 'Choose one of the options.', 'waitcast' ),
 		};
 	}
@@ -249,20 +309,8 @@ final class LocationStructure {
 			if ( ! is_array( $input ) ) {
 				continue;
 			}
-			self::record(
-				'queue',
-				(int) $row['id'],
-				Queues::update(
-					(int) $row['id'],
-					array(
-						'name'           => LocationsPage::text( $input['name'] ?? '' ),
-						'priority_order' => LocationsPage::text( $input['priority_order'] ?? '' ),
-						'priority_ratio' => LocationsPage::text( $input['priority_ratio'] ?? '' ),
-						'position'       => LocationsPage::text( $input['position'] ?? '' ),
-					)
-				),
-				$errors
-			);
+			$data = array( 'name' => LocationsPage::text( $input['name'] ?? '' ) );
+			self::record( 'queue', (int) $row['id'], Queues::update( (int) $row['id'], $data ), $errors );
 		}
 		$services = is_array( $post['services'] ?? null ) ? $post['services'] : array();
 		foreach ( Services::where( array( 'location_id' => $location ) ) as $row ) {
@@ -275,12 +323,15 @@ final class LocationStructure {
 				'queue_id'        => LocationsPage::text( $input['queue_id'] ?? '' ),
 				'prefix_general'  => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
 				'prefix_priority' => strtoupper( LocationsPage::text( $input['prefix_priority'] ?? '' ) ),
-				'position'        => LocationsPage::text( $input['position'] ?? '' ),
 				'active'          => ! empty( $input['active'] ),
 			);
 			// A form printed before the column existed keeps the stored target.
 			if ( isset( $input['wait_target'] ) ) {
 				$data['wait_target'] = LocationsPage::text( $input['wait_target'] );
+			}
+			// A form printed before the column existed keeps the stored colour.
+			if ( isset( $input['card_color'] ) ) {
+				$data['card_color'] = self::cardColor( $input );
 			}
 			// The select is printed only while a source offers calendars; a
 			// form without it keeps the stored link.
@@ -367,9 +418,8 @@ final class LocationStructure {
 				array(
 					'label'      => LocationsPage::text( $input['label'] ?? '' ),
 					'serves'     => $serves,
-					// Only a desk narrowed to one service names one.
-					'service_id' => Desks::SERVES_SERVICE === $serves ? LocationsPage::text( $input['service_id'] ?? '' ) : null,
-					'position'   => LocationsPage::text( $input['position'] ?? '' ),
+					// Only a desk narrowed to one service, or taking one first (#367), names one.
+					'service_id' => Desks::namesService( $serves ) ? LocationsPage::text( $input['service_id'] ?? '' ) : null,
 				)
 			);
 			if ( true === $saved ) {
@@ -411,6 +461,9 @@ final class LocationStructure {
 	private static function saveOperators( int $location, array $post ): string {
 		$ticked = is_array( $post['operators'] ?? null ) ? array_values( array_map( array( LocationsPage::class, 'int' ), $post['operators'] ) ) : array();
 		OperatorLocations::assign( $location, $ticked );
+		// After the locations, so an operator who stopped working here loses
+		// this location's queues (#363).
+		OperatorQueues::assign( $location, is_array( $post['queues_served'] ?? null ) ? $post['queues_served'] : array() );
 		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'operators' ) );
 	}
 
@@ -450,6 +503,21 @@ final class LocationStructure {
 			}
 		}
 		return LocationsPage::url( $location, $tab, array( 'done' => $done ) );
+	}
+
+	/**
+	 * The card colour a service row posted (#345): a swatch's colour, '' for
+	 * the panel's, or with `custom` the colour field's, in lowercase. The
+	 * model refuses anything that is not `#rrggbb` then.
+	 *
+	 * @param array<mixed> $input The service's posted fields.
+	 */
+	private static function cardColor( array $input ): string {
+		$choice = LocationsPage::text( $input['card_color'] ?? '' );
+		if ( 'custom' === $choice ) {
+			$choice = LocationsPage::text( $input['card_color_custom'] ?? '' );
+		}
+		return strtolower( $choice );
 	}
 
 	/**

@@ -189,6 +189,41 @@ abstract class TableRepository {
 	}
 
 	/**
+	 * Put the rows of one list in a new order (#340): the ids given come
+	 * first, in that order, and the rest of the list follows in the order it
+	 * had. A list is the rows matching `$scope`, by position and then id;
+	 * an id outside it refuses the whole order, so a request can never move
+	 * another location's rows. Only the rows whose position changes are
+	 * written.
+	 *
+	 * @param array<string, int> $scope Column => value naming the list, such as its location.
+	 * @param int[]              $ids   Row ids, the new head of the list.
+	 * @phpstan-param list<int> $ids
+	 * @return true|WP_Error
+	 */
+	public static function arrange( array $scope, array $ids ): true|WP_Error {
+		if ( ! isset( static::COLUMNS['position'] ) || array() === $scope ) {
+			return static::invalid( 'position' );
+		}
+		$rows  = static::where( $scope, 'position' );
+		$known = array_map( static fn( array $row ): int => (int) $row['id'], $rows );
+		if ( array() !== array_diff( $ids, $known ) ) {
+			return static::invalid( 'position' );
+		}
+		$was = array_combine( $known, array_map( static fn( array $row ): int => (int) $row['position'], $rows ) );
+		foreach ( array_values( array_unique( array_merge( $ids, $known ) ) ) as $position => $id ) {
+			if ( $was[ $id ] === $position ) {
+				continue;
+			}
+			$done = static::update( $id, array( 'position' => $position ) );
+			if ( $done instanceof WP_Error ) {
+				return $done;
+			}
+		}
+		return true;
+	}
+
+	/**
 	 * Delete the rows of a table whose column equals a value, and mark the
 	 * table changed. For a cascade from a subclass.
 	 *

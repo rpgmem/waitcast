@@ -6,8 +6,12 @@
  * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
  * weekday as the form shows it), `$closures` (from today on), `$now`
  * (issuing, next opening), `$queues` (each with its services), `$desks`,
- * `$services` (id => name), `$calendars` (the booking calendars a service may link to), `$notice`, `$errors` and `$old`. The queues and
- * desks tabs are partials under `location/`.
+ * `$services` (id => name), `$calendars` (the booking calendars a service
+ * may link to), `$call_order` (on the General tab, the location's call order
+ * as {@see WaitCast\Admin\CallOrderPage::locationView()} gives it, #367),
+ * `$notice`, `$errors` and `$old`. The queues and desks tabs are partials
+ * under `location/`, and the call order's editor is the one Settings → Call
+ * order prints.
  *
  * @package WaitCast
  */
@@ -33,9 +37,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array{issuing: bool, next: int|null} $now
  * @var list<array<string, mixed>> $queues
  * @var list<array<string, mixed>> $desks
- * @var list<array{id: int, name: string, here: bool, elsewhere: bool}> $operators
+ * @var list<array{id: int, name: string, here: bool, elsewhere: bool, works: string, queues: list<int>, unlimited: bool}> $operators
+ * @var list<string> $queue_notices
  * @var array<int, string> $services
  * @var array<string, string> $calendars
+ * @var array{inherit: bool, own: bool, order: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool, position?: string, nth?: int, max_returns?: int, window?: int, caller?: string, leftover?: string}>}, general: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool}>}, warnings: array<string, string>, notes: array<string, list<string>>, rule_note: string, summary: string, strip: list<string>}|null $call_order
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
@@ -45,20 +51,33 @@ $waitcast_id     = (int) $location['id'];
 $waitcast_action = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
 $waitcast_name   = 'save_general' === $waitcast_action && is_string( $old['name'] ?? null ) ? $old['name'] : (string) $location['name'];
 $waitcast_active = 'save_general' === $waitcast_action ? ! empty( $old['active'] ) : (bool) $location['active'];
-$waitcast_geo    = array();
+// The day turnover (#348), shown as `H:i`.
+$waitcast_turnover = 'save_general' === $waitcast_action && is_string( $old['day_turnover'] ?? null ) ? $old['day_turnover'] : substr( (string) ( $location['day_turnover'] ?? WaitCast\Model\LocationDay::MIDNIGHT ), 0, 5 );
+$waitcast_geo      = array();
 foreach ( array( 'place', 'latitude', 'longitude' ) as $waitcast_key ) {
 	$waitcast_geo[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
 }
-$waitcast_day   = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
-$waitcast_label = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
-$waitcast_tabs  = array(
+// Whether operators may mark absent (#346, #365), what was posted when a save was refused.
+$waitcast_marking = 'save_general' === $waitcast_action && is_string( $old['absent_marking'] ?? null ) ? '1' === $old['absent_marking'] : ! empty( $location['absent_marking'] );
+// Closing the day from the console (#349), what was posted when a save was refused.
+$waitcast_close = array();
+foreach ( array( 'close_by_operators', 'close_desk_rule' ) as $waitcast_key ) {
+	$waitcast_close[ $waitcast_key ] = 'save_general' === $waitcast_action && is_string( $old[ $waitcast_key ] ?? null ) ? $old[ $waitcast_key ] : (string) ( $location[ $waitcast_key ] ?? '' );
+}
+$waitcast_close_rules = array(
+	WaitCast\Model\Locations::CLOSE_LAST => __( 'Only from the last open desk', 'waitcast' ),
+	WaitCast\Model\Locations::CLOSE_ANY  => __( 'From any desk', 'waitcast' ),
+);
+$waitcast_day         = 'add_closure' === $waitcast_action && is_string( $old['day'] ?? null ) ? $old['day'] : '';
+$waitcast_label       = 'add_closure' === $waitcast_action && is_string( $old['label'] ?? null ) ? $old['label'] : '';
+$waitcast_tabs        = array(
 	LocationsPage::TAB_GENERAL => array( 'settings', __( 'General', 'waitcast' ) ),
 	LocationsPage::TAB_HOURS   => array( 'clock', __( 'Hours and holidays', 'waitcast' ) ),
 	LocationsPage::TAB_QUEUES  => array( 'list', __( 'Queues and services', 'waitcast' ) ),
 	LocationsPage::TAB_DESKS   => array( 'user-call', __( 'Desks', 'waitcast' ) ),
 );
-$waitcast_form  = 'waitcast-location-' . $tab;
-$waitcast_error = static function ( string $key, string $id ) use ( $errors ): void {
+$waitcast_form        = 'waitcast-location-' . $tab;
+$waitcast_error       = static function ( string $key, string $id ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
 		echo '<p id="' . esc_attr( $id ) . '" class="wc-field-error">' . esc_html( $errors[ $key ] ) . '</p>';
 	}
@@ -110,11 +129,18 @@ $waitcast_error = static function ( string $key, string $id ) use ( $errors ): v
 						<p class="description"><?php esc_html_e( 'Shown on the panels, the issuer and the page that follows a ticket.', 'waitcast' ); ?></p>
 					</div>
 					<div class="wc-admin-field">
-						<label for="waitcast-location-active">
+						<label class="wc-toggle" for="waitcast-location-active">
 							<input id="waitcast-location-active" type="checkbox" name="active" value="1" <?php checked( $waitcast_active ); ?>>
-							<?php esc_html_e( 'Active', 'waitcast' ); ?>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Active', 'waitcast' ); ?></span>
 						</label>
 						<p class="description"><?php esc_html_e( 'Off, the location keeps its settings and its figures but issues no ticket.', 'waitcast' ); ?></p>
+					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-location-turnover"><?php esc_html_e( 'Day turnover', 'waitcast' ); ?></label>
+						<input id="waitcast-location-turnover" type="time" name="day_turnover" min="00:00" max="12:00" step="900" required value="<?php echo esc_attr( $waitcast_turnover ); ?>" <?php echo isset( $errors['day_turnover'] ) ? 'aria-invalid="true" aria-describedby="waitcast-location-turnover-error"' : ''; ?>>
+						<?php $waitcast_error( 'day_turnover', 'waitcast-location-turnover-error' ); ?>
+						<p class="description"><?php esc_html_e( 'When the location\'s day ends: from 00:00 to 12:00, in steps of 15 minutes. With 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the waiting tickets stay in the queue until 04:00. At 00:00 the day ends at midnight.', 'waitcast' ); ?></p>
 					</div>
 				</form>
 
@@ -160,6 +186,56 @@ $waitcast_error = static function ( string $key, string $id ) use ( $errors ): v
 					</div>
 					<p class="description"><?php esc_html_e( 'The forecast comes from Open-Meteo, which receives these coordinates and nothing else.', 'waitcast' ); ?></p>
 				</section>
+
+				<section class="wc-admin-card">
+					<h2>
+						<?php echo $waitcast_icon( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Absent tickets', 'waitcast' ); ?></span>
+					</h2>
+					<div class="wc-admin-field">
+						<input type="hidden" name="absent_marking" value="0" form="waitcast-location-general">
+						<label class="wc-toggle" for="waitcast-location-absent-marking">
+							<input id="waitcast-location-absent-marking" type="checkbox" name="absent_marking" value="1" form="waitcast-location-general" <?php checked( $waitcast_marking ); ?>>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Operator may mark absent', 'waitcast' ); ?></span>
+						</label>
+						<p class="description"><?php esc_html_e( 'On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console\'s absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the location\'s call order, below.', 'waitcast' ); ?></p>
+					</div>
+				</section>
+
+				<section class="wc-admin-card">
+					<h2>
+						<?php echo $waitcast_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+					</h2>
+					<div class="wc-admin-field">
+						<input type="hidden" name="close_by_operators" value="0" form="waitcast-location-general">
+						<label class="wc-toggle" for="waitcast-location-close-operators">
+							<input id="waitcast-location-close-operators" type="checkbox" name="close_by_operators" value="1" form="waitcast-location-general" <?php checked( '1' === $waitcast_close['close_by_operators'] ); ?>>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Operators may close the day', 'waitcast' ); ?></span>
+						</label>
+						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day.', 'waitcast' ); ?></p>
+					</div>
+					<fieldset class="wc-admin-field" data-wc-shown-by="waitcast-location-close-operators" <?php echo '1' === $waitcast_close['close_by_operators'] ? '' : 'hidden'; ?>>
+						<legend><?php esc_html_e( 'An operator closes the day', 'waitcast' ); ?></legend>
+						<div class="wc-segmented">
+							<?php foreach ( $waitcast_close_rules as $waitcast_value => $waitcast_label ) : ?>
+							<label class="wc-segmented-option">
+								<input type="radio" name="close_desk_rule" value="<?php echo esc_attr( $waitcast_value ); ?>" form="waitcast-location-general" <?php checked( $waitcast_close['close_desk_rule'], $waitcast_value ); ?>>
+								<span class="wc-segmented-label"><?php echo esc_html( $waitcast_label ); ?></span>
+							</label>
+							<?php endforeach; ?>
+						</div>
+						<?php $waitcast_error( 'close_desk_rule', 'waitcast-location-close-rule-error' ); ?>
+						<p class="description"><?php esc_html_e( 'Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served.', 'waitcast' ); ?></p>
+					</fieldset>
+					<p class="description"><?php esc_html_e( 'What closing the day does with the tickets still waiting by default, and what happens to them at the end of a day nobody closed, is the Normal queue block of the location\'s call order, below.', 'waitcast' ); ?></p>
+				</section>
+
+				<?php if ( null !== $call_order ) : ?>
+					<?php require __DIR__ . '/location/call-order.php'; ?>
+				<?php endif; ?>
 
 				<form class="wc-admin-card wc-danger-zone" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_GENERAL ) ); ?>">
 					<?php wp_nonce_field( LocationsPage::NONCE ); ?>
@@ -213,9 +289,10 @@ $waitcast_error = static function ( string $key, string $id ) use ( $errors ): v
 								?>
 								<tr class="<?php echo isset( $errors[ $waitcast_key ] ) ? 'has-error' : ''; ?>">
 									<th scope="row">
-										<label>
+										<label class="wc-toggle">
 											<input type="checkbox" name="<?php echo esc_attr( $waitcast_base ); ?>[open]" value="1" <?php checked( $waitcast_row['open'] ); ?>>
-											<?php echo esc_html( $waitcast_day_name ); ?>
+											<span class="wc-toggle-track" aria-hidden="true"></span>
+											<span class="wc-toggle-label"><?php echo esc_html( $waitcast_day_name ); ?></span>
 										</label>
 									</th>
 									<?php foreach ( array( 'opens', 'last_issue', 'closes' ) as $waitcast_field ) : ?>

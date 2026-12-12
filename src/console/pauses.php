@@ -9,8 +9,8 @@ declare(strict_types=1);
 
 namespace WaitCast\Console;
 
-use DateTimeImmutable;
 use WaitCast\Database\Schema;
+use WaitCast\Model\LocationDay;
 
 /**
  * Every pause an operator takes at the console (#202): who, at which desk,
@@ -18,9 +18,10 @@ use WaitCast\Database\Schema;
  *
  * A pause frees the desk; it belongs to the operator, not to the desk, and
  * lasts until they resume, choose a desk or end the shift. One left open
- * past its day is ended by the daily job at the end of that day. A pause
- * keeps the reason's id and its text at the time, so a reason renamed later
- * still names the pauses it was given to. Rows are read and written here
+ * past its day is ended by the daily job at the end of that day, the
+ * location's working day ({@see LocationDay}, #348). A pause keeps the
+ * reason's id and its text at the time, so a reason renamed later still
+ * names the pauses it was given to. Rows are read and written here
  * only, straight from the table, never cached: they change on every pause.
  *
  * Every method takes moments as Unix UTC seconds.
@@ -102,22 +103,31 @@ final class Pauses {
 	}
 
 	/**
-	 * End every pause started before a moment at the last second of its own
-	 * day in the site's timezone: nobody resumed it, so the day's end is the
-	 * most it can have lasted. The daily job's step.
+	 * End every pause of a past day at the last second of its own day: the
+	 * working day of its location, which ends at the location's turnover
+	 * ({@see LocationDay}, #348), at midnight in the site's timezone by
+	 * default. Nobody resumed it, so the day's end is the most it can have
+	 * lasted. A pause whose day is still its location's day at `$before` is
+	 * left open. The daily job's step.
 	 *
-	 * @param int $before The start of today.
+	 * @param int $before The moment the days are judged at; a pause started
+	 *                    from it on is never stale.
 	 * @return int How many ended.
 	 */
 	public static function endStale( int $before ): int {
 		global $wpdb;
 		$table = self::table();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
-		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT id, started_at FROM %i WHERE ended_at IS NULL AND started_at < %d', $table, $before ), ARRAY_A );
+		$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT id, location_id, started_at FROM %i WHERE ended_at IS NULL AND started_at < %d', $table, $before ), ARRAY_A );
 		$ended = 0;
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
-			$start = (int) $row['started_at'];
-			$end   = ( new DateTimeImmutable( (string) wp_date( 'Y-m-d', $start ) . ' 23:59:59', wp_timezone() ) )->getTimestamp();
+			$start    = (int) $row['started_at'];
+			$location = (int) $row['location_id'];
+			$day      = LocationDay::day( $location, $start );
+			if ( LocationDay::day( $location, $before ) <= $day ) {
+				continue;
+			}
+			$end = LocationDay::end( $location, $day );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
 			$ended += (int) $wpdb->query( $wpdb->prepare( 'UPDATE %i SET ended_at = %d WHERE id = %d AND ended_at IS NULL', $table, max( $start, $end ), (int) $row['id'] ) );
 		}
@@ -125,15 +135,32 @@ final class Pauses {
 	}
 
 	/**
-	 * Delete the pauses started before a moment.
+	 * Delete the pauses started before a moment, or, for the locations named
+	 * apart, before their own moment: a location whose day turns over later
+	 * than midnight (#348) loses a working day whole, never the part of it
+	 * before midnight, so the day is never counted again from half its
+	 * pauses.
 	 *
-	 * @param int $before Unix UTC seconds.
+	 * @param int             $before    Unix UTC seconds.
+	 * @param array<int, int> $locations Location id => its own moment.
 	 * @return int How many were deleted.
 	 */
-	public static function purge( int $before ): int {
+	public static function purge( int $before, array $locations = array() ): int {
 		global $wpdb;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
-		return (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE started_at < %d', self::table(), $before ) );
+		$table = self::table();
+		if ( array() === $locations ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
+			return (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE started_at < %d', $table, $before ) );
+		}
+		$ids = array_keys( $locations );
+		$sql = 'DELETE FROM %i WHERE started_at < %d AND location_id NOT IN (' . implode( ', ', array_fill( 0, count( $ids ), '%d' ) ) . ')';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table; $sql holds placeholders only, every value goes through prepare().
+		$deleted = (int) $wpdb->query( $wpdb->prepare( $sql, array_merge( array( $table, $before ), $ids ) ) );
+		foreach ( $locations as $location => $moment ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
+			$deleted += (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE location_id = %d AND started_at < %d', $table, $location, $moment ) );
+		}
+		return $deleted;
 	}
 
 	/**

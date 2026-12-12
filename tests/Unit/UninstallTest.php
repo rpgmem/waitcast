@@ -25,11 +25,12 @@ final class UninstallTest extends TestCase {
 	 */
 	private const KNOWN = array(
 		'self::REVISION_OPTION' => \WaitCast\Database\Migrator::REVISION_OPTION,
-		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Panel\Emergency::OPTION, \WaitCast\Panel\Diagnostics::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION, \WaitCast\Model\Holidays::OPTION ),
+		'self::OPTION'          => array( \WaitCast\Settings::OPTION, \WaitCast\Panel\Messages::OPTION, \WaitCast\Panel\Emergency::OPTION, \WaitCast\Panel\Diagnostics::OPTION, \WaitCast\Content\PagePreview::OPTION, \WaitCast\Push\DeviceAlert::OPTION, \WaitCast\Model\Holidays::OPTION, \WaitCast\Queue\CallOrder::OPTION ),
 		'self::REWRITE_OPTION'  => \WaitCast\Devices\Page::REWRITE_OPTION,
 		'self::ROLES_OPTION'    => \WaitCast\Access\Roles::ROLES_OPTION,
 		'self::CHECK_OPTION'    => \WaitCast\Content\PrivateMedia::CHECK_OPTION,
 		'self::RECENT_OPTION'   => \WaitCast\Admin\AlertsPage::RECENT_OPTION,
+		'self::MIXED_OPTION'    => \WaitCast\Queue\CallOrder::MIXED_OPTION,
 	);
 
 	public function test_every_known_option_is_deleted(): void {
@@ -52,6 +53,8 @@ final class UninstallTest extends TestCase {
 		foreach ( array( \WaitCast\Queue\DailyJob::HOOK, \WaitCast\Push\DeviceAlert::HOOK ) as $hook ) {
 			self::assertStringContainsString( "wp_clear_scheduled_hook( '{$hook}' )", $uninstall );
 		}
+		// An event with arguments goes only through wp_unschedule_hook().
+		self::assertStringContainsString( "wp_unschedule_hook( '" . \WaitCast\Queue\DayClose::HOOK . "' )", $uninstall );
 	}
 
 	public function test_the_transients_named_by_a_key_are_deleted(): void {
@@ -68,6 +71,8 @@ final class UninstallTest extends TestCase {
 			self::assertStringContainsString( "remove_role( '{$role}' )", $uninstall );
 		}
 		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\Shift::META . "', '', true )", $uninstall );
+		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\OperatorLocations::META . "', '', true )", $uninstall );
+		self::assertStringContainsString( "delete_metadata( 'user', 0, '" . \WaitCast\Console\OperatorQueues::META . "', '', true )", $uninstall );
 		self::assertStringContainsString( "delete_metadata( 'post', 0, '" . \WaitCast\Content\Media::CODEC_META . "', '', true )", $uninstall );
 	}
 

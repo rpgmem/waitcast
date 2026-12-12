@@ -41,4 +41,28 @@ final class Sequences {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the value the statement above set on this connection.
 		return (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
 	}
+
+	/**
+	 * Make a location's day number on after a number (#349): the counter
+	 * becomes at least `$number`, so a day that receives tickets carried
+	 * from an earlier day numbers its own after the highest of them and a
+	 * code never repeats. One statement; a counter already higher stays.
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @param int    $number   The highest number taken.
+	 */
+	public static function atLeast( int $location, string $day, int $number ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a counter must never be read from a cache.
+		$wpdb->query(
+			$wpdb->prepare(
+				'INSERT INTO %i (location_id, day, last) VALUES (%d, %s, %d) ON DUPLICATE KEY UPDATE last = GREATEST(last, VALUES(last))',
+				Schema::table( Schema::SEQUENCES ),
+				$location,
+				$day,
+				$number
+			)
+		);
+	}
 }

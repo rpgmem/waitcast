@@ -792,6 +792,54 @@ describe( 'the panel', () => {
 		expect( root().classList.contains( 'is-resting' ) ).toBe( false );
 	} );
 
+	it( 'paints the call and each next ticket in its service\'s card colour, and nothing else (#345)', async () => {
+		const call = () => q( '[data-waitcast-panel="call"]' );
+		const items = () => Array.from( document.querySelectorAll( '[data-waitcast-item]' ) );
+		const colored = board( {
+			config: { ...board().config, highlight: 30 },
+			current: { ...board().current, color: '#1d4ed8', ink: '#ffffff' },
+			previous: { ...board().previous, color: '#b91c1c', ink: '#ffffff' },
+			next: [ { code: 'A024', service: 'Matrícula', color: '#facc15', ink: '#000000' }, { code: 'P003', service: 'Declarações', color: '', ink: '' } ],
+		} );
+		device.answers.push( ok( colored ) );
+		await panel.start();
+
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#1d4ed8' );
+		expect( call().style.getPropertyValue( '--wc-p-accent-ink' ) ).toBe( '#ffffff' );
+		expect( call().classList.contains( 'has-color' ) ).toBe( true );
+		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#f5b942', 'The panel keeps its own accent.' );
+		expect( q( '[data-waitcast-panel="previous"]' ).getAttribute( 'style' ) ).toBeNull( 'The previous ticket stays muted.' );
+		expect( items()[ 0 ].style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#facc15' );
+		expect( items()[ 0 ].style.getPropertyValue( '--wc-p-accent-ink' ) ).toBe( '#000000' );
+		expect( items()[ 0 ].classList.contains( 'has-color' ) ).toBe( true );
+		expect( items()[ 1 ].getAttribute( 'style' ) ).toBeNull( 'A service without a colour keeps the panel\'s look.' );
+		expect( items()[ 1 ].classList.contains( 'has-color' ) ).toBe( false );
+
+		// Resting, the block reads "Wait for your call" in the panel's accent.
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( call().classList.contains( 'is-resting' ) ).toBe( true );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
+		expect( call().classList.contains( 'has-color' ) ).toBe( false );
+
+		// A new call of a service without a colour takes the panel's accent.
+		panel.draw( board( { current: { ...board().current, key: '9-1', code: 'A030', color: '', ink: '' } } ) );
+		expect( call().textContent ).toContain( 'A030' );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
+
+		// A coloured call, then nobody served: the idle block keeps no colour.
+		panel.draw( board( { current: { ...board().current, key: '9-2', code: 'A031', color: '#0f766e', ink: '#ffffff' } } ) );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#0f766e' );
+		panel.draw( board( { current: null } ) );
+		expect( call().classList.contains( 'is-idle' ) ).toBe( true );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
+		expect( call().style.getPropertyValue( '--wc-p-accent-ink' ) ).toBe( '' );
+
+		// A value that is not a colour paints nothing.
+		panel.draw( board( { current: { ...board().current, key: '9-3', color: 'red', ink: '#ffffff' }, next: [ { code: 'A024', service: 'Matrícula', color: '#facc15', ink: 'black' } ] } ) );
+		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
+		expect( items()[ 0 ].classList.contains( 'has-color' ) ).toBe( false );
+	} );
+
 	it( 'holds the highlight time to the setting\'s range', () => {
 		expect( highlightFor( {} ) ).toBe( HIGHLIGHT_DEFAULT * 1000 );
 		expect( highlightFor( { highlight: 'x' } ) ).toBe( HIGHLIGHT_DEFAULT * 1000 );

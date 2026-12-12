@@ -95,7 +95,7 @@ $waitcast_categories = static function () use ( $categories ): void {
 $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows ): void {
 	foreach ( $waitcast_shows as $waitcast_bit => $waitcast_label ) {
 		printf(
-			'<label><input type="checkbox" name="post_show" value="%1$s"%2$s> %3$s</label>',
+			'<label class="wc-toggle"><input type="checkbox" name="post_show" value="%1$s"%2$s><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label">%3$s</span></label>',
 			esc_attr( (string) $waitcast_bit ),
 			$defaults && ContentItems::SHOW_EXCERPT === $waitcast_bit ? ' checked' : '',
 			esc_html( $waitcast_label )
@@ -493,14 +493,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</span>
 				</div>
 				<div class="wc-content-tools">
-					<button type="button" class="wc-btn wc-btn-neutral wc-btn-icon" data-wc-move="-1">
-						<?php echo $waitcast_icon( 'chevron-up' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span class="screen-reader-text"><?php esc_html_e( 'Move up', 'waitcast' ); ?></span>
-					</button>
-					<button type="button" class="wc-btn wc-btn-neutral wc-btn-icon" data-wc-move="1">
-						<?php echo $waitcast_icon( 'chevron-down' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span class="screen-reader-text"><?php esc_html_e( 'Move down', 'waitcast' ); ?></span>
-					</button>
+					<?php require __DIR__ . '/partials/move.php'; ?>
 					<button type="button" class="wc-btn wc-btn-neutral" data-wc-toggle aria-expanded="false">
 						<?php echo $waitcast_icon( 'advanced' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span data-wc-label="rules"><?php esc_html_e( 'Rules', 'waitcast' ); ?></span>
@@ -548,7 +541,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</fieldset>
 				<fieldset class="wc-content-choices" data-wc-for="video">
 					<legend><?php esc_html_e( 'Sound', 'waitcast' ); ?></legend>
-					<label><input type="checkbox" name="video_sound" value="1"> <?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></label>
+					<label class="wc-toggle"><input type="checkbox" name="video_sound" value="1"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></span></label>
 					<p class="description"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
 				</fieldset>
 				<div class="wc-content-grid">

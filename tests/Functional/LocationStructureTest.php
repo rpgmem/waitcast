@@ -139,10 +139,8 @@ final class LocationStructureTest extends WP_UnitTestCase {
 			array(
 				'queues'   => array(
 					$this->queue => array(
-						'name'           => 'Front',
-						'priority_order' => Queues::ORDER_RATIO,
-						'priority_ratio' => '3',
-						'position'       => '1',
+						'name'     => 'Front',
+						'position' => '1',
 					),
 				),
 				'services' => array(
@@ -160,8 +158,6 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$queue = Queues::find( $this->queue );
 		self::assertNotNull( $queue );
 		self::assertSame( 'Front', $queue['name'] );
-		self::assertSame( Queues::ORDER_RATIO, $queue['priority_order'] );
-		self::assertSame( 3, $queue['priority_ratio'] );
 		$service = Services::find( $this->service );
 		self::assertNotNull( $service );
 		self::assertSame( $annex, $service['queue_id'] );
@@ -184,6 +180,38 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'now 15 minutes', $html, 'The tab names the global target 0 follows.' );
 	}
 
+	public function test_a_service_s_card_colour_saves_from_a_swatch_or_the_colour_field(): void {
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'data-wc-card-color', $html );
+		self::assertMatchesRegularExpression( '/name="services\[' . $this->service . '\]\[card_color\]" value=""\s+checked/', $html, 'A new service keeps the panel\'s colour.' );
+		foreach ( Services::CARD_COLORS as $slug => $color ) {
+			self::assertStringContainsString( 'is-card-' . $slug, $html );
+			self::assertStringContainsString( 'value="' . $color . '"', $html );
+		}
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => '#15803d' ) ) ) ) );
+		self::assertSame( '#15803d', Services::find( $this->service )['card_color'] ?? null );
+		self::assertMatchesRegularExpression( '/value="#15803d"\s+checked/', $this->render( LocationsPage::TAB_QUEUES ) );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow() ) ) );
+		self::assertSame( '#15803d', Services::find( $this->service )['card_color'] ?? null, 'A form printed before the column keeps the stored colour.' );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => 'custom', 'card_color_custom' => '#AB12CD' ) ) ) ) );
+		self::assertSame( '#ab12cd', Services::find( $this->service )['card_color'] ?? null, 'The colour field is lower-cased before it is checked.' );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertMatchesRegularExpression( '/value="custom"\s+checked/', $html, 'A colour off the swatches ticks Another colour.' );
+		self::assertStringContainsString( '[card_color_custom]" value="#ab12cd"', $html );
+
+		$this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => '' ) ) ) ) );
+		self::assertSame( '', Services::find( $this->service )['card_color'] ?? null, 'The panel\'s colour again.' );
+
+		self::assertNull( $this->post( 'save_queues', array( 'services' => array( $this->service => $this->serviceRow( array( 'card_color' => 'custom', 'card_color_custom' => 'blue' ) ) ) ) ) );
+		self::assertSame( '', Services::find( $this->service )['card_color'] ?? null );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'Choose a card colour, or the panel colour.', $html );
+		self::assertStringContainsString( '[card_color_custom]" value="blue"', $html, 'A refused colour keeps what was typed.' );
+	}
+
 	public function test_a_refused_row_keeps_what_was_typed_and_the_valid_rows_save(): void {
 		$other = (int) Locations::insert( array( 'name' => 'Elsewhere' ) );
 		$alien = (int) Queues::insert(
@@ -198,16 +226,12 @@ final class LocationStructureTest extends WP_UnitTestCase {
 				array(
 					'queues'   => array(
 						$this->queue => array(
-							'name'           => 'Front',
-							'priority_order' => Queues::ORDER_ALWAYS,
-							'priority_ratio' => '99',
-							'position'       => '0',
+							'name'     => 'Front',
+							'position' => '0',
 						),
 						$alien       => array(
-							'name'           => 'Taken over',
-							'priority_order' => Queues::ORDER_ALWAYS,
-							'priority_ratio' => '2',
-							'position'       => '0',
+							'name'     => 'Taken over',
+							'position' => '0',
 						),
 					),
 					'services' => array(
@@ -224,9 +248,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertSame( 'P', $service['prefix_priority'] );
 
 		$html = $this->render( LocationsPage::TAB_QUEUES );
-		self::assertStringContainsString( 'Use a whole number from 1 to 20.', $html );
 		self::assertStringContainsString( 'Use one to three letters, A to Z.', $html );
-		self::assertStringContainsString( 'value="99"', $html );
 		self::assertStringContainsString( 'value="P1"', $html );
 		self::assertStringContainsString( 'value="Front"', $html );
 		self::assertStringNotContainsString( 'Taken over', $html );
@@ -310,7 +332,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 			)
 		);
 		self::assertNull( $this->post( 'delete_service', array( 'service' => (string) $this->service ) ) );
-		self::assertStringContainsString( 'A desk serves only this service.', $this->render( LocationsPage::TAB_QUEUES ) );
+		self::assertStringContainsString( 'A desk serves only this service, or takes it first.', $this->render( LocationsPage::TAB_QUEUES ) );
 
 		Desks::update(
 			$desk,
@@ -515,7 +537,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$html = $this->render( LocationsPage::TAB_DESKS );
 		self::assertStringContainsString( 'Operators of this location', $html );
 		self::assertStringContainsString( '<span>Ana</span>', $html );
-		self::assertStringContainsString( 'also at other locations', $html );
+		self::assertStringContainsString( 'Works at another location', $html, 'Ana works at the branch only (#363).' );
 		self::assertStringNotContainsString( 'Not an operator', $html, 'Only accounts that may call tickets are listed.' );
 
 		self::assertStringContainsString( 'done=operators', (string) $this->post( 'save_operators', array( 'operators' => array( (string) $ana, (string) $reader ) ) ) );
@@ -529,5 +551,15 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertSame( array(), OperatorLocations::of( $ana ), 'A deleted location no longer limits anyone.' );
 		$this->post( 'save_operators' );
 		self::assertSame( '', get_user_meta( $ana, OperatorLocations::META, true ) );
+	}
+
+	public function test_a_queue_no_longer_asks_how_it_orders_or_where_a_return_enters(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		foreach ( array( 'priority_order', 'priority_ratio', 'return_position', 'return_after' ) as $field ) {
+			self::assertStringNotContainsString( '[' . $field . ']', $html, 'The call order holds it since #365.' );
+		}
+		self::assertIsString( $this->post( 'save_queues', array( 'queues' => array( $this->queue => array( 'name' => 'Main queue', 'priority_ratio' => '99' ) ) ) ), 'A stale field posted is ignored.' );
+		self::assertSame( 'Main queue', Queues::find( $this->queue )['name'] ?? null );
 	}
 }

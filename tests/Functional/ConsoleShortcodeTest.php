@@ -63,6 +63,19 @@ final class ConsoleShortcodeTest extends WP_UnitTestCase {
 		self::assertSame( wp_create_nonce( 'wp_rest' ), $config['nonce'] );
 		self::assertStringContainsString( 'action=logout', $config['logout'] );
 		self::assertSame( Shortcode::strings(), $config['strings'] );
+		self::assertSame( (string) Shortcode::HOLD_MS, (string) $config['hold'] );
+
+		// Close the day (#349): the entry beside End shift, its dialog with
+		// both modes and the hold, the Undo notice and the closed day.
+		self::assertStringContainsString( 'data-wc-action="close-open"', $html );
+		self::assertStringContainsString( 'data-wc-console="close-dialog"', $html );
+		self::assertStringContainsString( 'value="discard" data-wc-close-mode', $html );
+		self::assertStringContainsString( 'value="carry" data-wc-close-mode', $html );
+		self::assertStringContainsString( 'data-wc-hold', $html );
+		self::assertStringContainsString( 'data-wc-action="close-undo"', $html );
+		self::assertStringContainsString( 'data-wc-state="closed"', $html );
+		self::assertStringContainsString( 'For 15 seconds you can undo it.', $html );
+		self::assertStringContainsString( 'Press and hold for 4 seconds', $html );
 	}
 
 	public function test_in_the_app_end_shift_keeps_the_sign_in(): void {

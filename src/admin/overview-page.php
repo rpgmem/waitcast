@@ -15,6 +15,7 @@ use WaitCast\Console\Shift;
 use WaitCast\Content\PrivateMedia;
 use WaitCast\Follow\Survey;
 use WaitCast\Model\Desks;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
@@ -150,12 +151,12 @@ final class OverviewPage {
 	 * @return list<LocationView>
 	 */
 	public static function locations( int $now ): array {
-		$day   = (string) wp_date( 'Y-m-d', $now );
-		$since = Shift::dayStart( $now );
 		$names = DevicesPage::locationNames();
 		$rows  = array();
 		foreach ( Locations::where( array( 'active' => true ), 'name' ) as $location ) {
 			$id      = (int) $location['id'];
+			$day     = LocationDay::day( $id, $now );
+			$since   = Shift::dayStart( $now, $id );
 			$issuing = OpeningHours::issuing( $id, $now );
 			$queues  = array_map( static fn( array $queue ): int => (int) $queue['id'], Queues::where( array( 'location_id' => $id ) ) );
 			$waiting = Tickets::waitingFor( array_values( $queues ), $day, array() );

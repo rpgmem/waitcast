@@ -494,7 +494,20 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'form="waitcast-location-hours"', $html );
 		self::assertStringContainsString( 'Off: issuing no ticket.', $html );
 		self::assertStringContainsString( 'No closed day ahead.', $html );
-		self::assertMatchesRegularExpression( '/<th scope="row">\s*<label>\s*<input[^>]+>\s*Monday/', $html, 'The week starts on the site\'s first day.' );
+		self::assertMatchesRegularExpression( '/<th scope="row">\s*<label class="wc-toggle">\s*<input[^>]+>\s*<span class="wc-toggle-track" aria-hidden="true"><\/span>\s*<span class="wc-toggle-label">Monday/', $html, 'The week starts on the site\'s first day.' );
+	}
+
+	public function test_the_desk_rule_shows_only_while_operators_may_close_the_day(): void {
+		$args = array(
+			'location' => (string) $this->location,
+			'tab'      => LocationsPage::TAB_GENERAL,
+		);
+		self::assertMatchesRegularExpression( '/data-wc-shown-by="waitcast-location-close-operators"\s+hidden>/', $this->render( $args ), 'Off by default, the rule starts hidden (#356).' );
+
+		Locations::update( $this->location, array( 'close_by_operators' => true ) );
+		$html = $this->render( $args );
+		self::assertMatchesRegularExpression( '/data-wc-shown-by="waitcast-location-close-operators"\s*>/', $html );
+		self::assertMatchesRegularExpression( '/<label class="wc-toggle" for="waitcast-location-close-operators">/', $html );
 	}
 
 	public function test_an_unknown_location_shows_the_list_with_a_warning(): void {
@@ -503,4 +516,49 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'All locations', $html );
 	}
 
+
+	public function test_the_general_tab_saves_whether_operators_may_mark_absent(): void {
+		$general = array(
+			'waitcast_action' => 'save_general',
+			'location'        => (string) $this->location,
+			'name'            => 'Reception',
+			'active'          => '1',
+		);
+		$html    = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+		self::assertMatchesRegularExpression( '/name="absent_marking" value="1" form="waitcast-location-general"\s*checked/', $html, 'On by default, as Absent always was.' );
+		self::assertStringNotContainsString( 'name="absent_mode"', $html, 'The return settings moved to the call order (#365).' );
+		self::assertStringNotContainsString( 'name="leftover_mode"', $html );
+
+		$redirect = LocationsPage::process( $general + array( 'absent_marking' => '1' ) );
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL, array( 'done' => 'saved' ) ), $redirect );
+		self::assertTrue( Locations::find( $this->location )['absent_marking'] ?? null );
+
+		self::assertIsString( LocationsPage::process( $general ), 'A form without the field keeps it.' );
+		self::assertTrue( Locations::find( $this->location )['absent_marking'] ?? null );
+
+		self::assertIsString( LocationsPage::process( $general + array( 'absent_marking' => '0' ) ), 'The hidden 0 unticks it.' );
+		self::assertFalse( Locations::find( $this->location )['absent_marking'] ?? null );
+	}
+
+	public function test_the_general_tab_saves_the_day_turnover_and_refuses_one_off_the_step(): void {
+		$general = array(
+			'waitcast_action' => 'save_general',
+			'location'        => (string) $this->location,
+			'name'            => 'Reception',
+			'active'          => '1',
+		);
+		$html    = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+		self::assertStringContainsString( 'name="day_turnover" min="00:00" max="12:00" step="900" required value="00:00"', $html, 'Midnight by default.' );
+
+		self::assertIsString( LocationsPage::process( $general + array( 'day_turnover' => '04:00' ) ) );
+		self::assertSame( '04:00:00', Locations::find( $this->location )['day_turnover'] ?? null );
+		self::assertIsString( LocationsPage::process( $general ), 'A form without the field keeps it.' );
+		self::assertSame( '04:00:00', Locations::find( $this->location )['day_turnover'] ?? null );
+
+		self::assertNull( LocationsPage::process( $general + array( 'day_turnover' => '04:10' ) ) );
+		$html = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+		self::assertStringContainsString( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', $html );
+		self::assertStringContainsString( 'value="04:10"', $html, 'A refused value keeps what was typed.' );
+		self::assertSame( '04:00:00', Locations::find( $this->location )['day_turnover'] ?? null );
+	}
 }

@@ -64,6 +64,9 @@ final class SurveyTest extends WP_UnitTestCase {
 		if ( TicketService::STATUS_ISSUED !== $until ) {
 			$called = TicketService::callNext( $this->desk, $this->operator );
 			self::assertIsArray( $called );
+			if ( TicketService::STATUS_ABSENT === $until ) {
+				self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+			}
 			$closed = TicketService::STATUS_ABSENT === $until
 				? TicketService::absent( (int) $called['id'], $this->desk )
 				: TicketService::finish( (int) $called['id'], $this->desk );
