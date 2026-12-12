@@ -76,6 +76,8 @@ final class Plugin {
 		Rest\DevicesController::register();
 		Rest\IssuerController::register();
 		Rest\ConsoleController::register();
+		Rest\AccessController::register();
+		Access\Capture::register();
 		Rest\PanelController::register();
 		// The contract another plugin sends a panel message through (#88).
 		Panel\Messages::register();

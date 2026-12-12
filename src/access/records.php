@@ -1,0 +1,147 @@
+<?php
+/**
+ * The access record's tables.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+namespace WaitCast\Access;
+
+use WaitCast\Database\Schema;
+
+/**
+ * Reads and writes the visitors and their entries (#377). Never cached: a
+ * record is read when someone enters, and a stale copy would split one
+ * person into two.
+ *
+ * @phpstan-type Visitor array{id: int, document_hash: string|null, document_kind: string, document_encrypted: string, name_encrypted: string, email_encrypted: string, photo_file: string, photo_at: int|null, photo_by: int|null, user_id: int|null, created_at: int, updated_at: int}
+ */
+final class Records {
+
+	/**
+	 * The age was declared by the visitor, by filling in the name.
+	 */
+	public const BY_VISITOR = 'visitor';
+
+	/**
+	 * The age was confirmed by the operator, by typing the CPF or RF.
+	 */
+	public const BY_OPERATOR = 'operator';
+
+	/**
+	 * The visitor a document's keyed hash belongs to.
+	 *
+	 * @param string $hash The keyed hash.
+	 * @return array<string, mixed>|null
+	 * @phpstan-return Visitor|null
+	 */
+	public static function visitorByDocument( string $hash ): ?array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a record is never read from a cache.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE document_hash = %s', Schema::table( Schema::VISITORS ), $hash ), ARRAY_A );
+		return is_array( $row ) ? self::visitor( $row ) : null;
+	}
+
+	/**
+	 * A visitor by id.
+	 *
+	 * @param int $id The visitor's id.
+	 * @return array<string, mixed>|null
+	 * @phpstan-return Visitor|null
+	 */
+	public static function visitorById( int $id ): ?array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a record is never read from a cache.
+		$row = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE id = %d', Schema::table( Schema::VISITORS ), $id ), ARRAY_A );
+		return is_array( $row ) ? self::visitor( $row ) : null;
+	}
+
+	/**
+	 * Add a visitor.
+	 *
+	 * @param array<string, mixed> $data Column => value.
+	 * @return int The new id, or 0 when the row was refused (a document already recorded).
+	 */
+	public static function insertVisitor( array $data ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; insert() prepares the values.
+		$done = $wpdb->insert( Schema::table( Schema::VISITORS ), $data );
+		return false === $done ? 0 : (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * Change a visitor.
+	 *
+	 * @param int                  $id   The visitor's id.
+	 * @param array<string, mixed> $data Column => value.
+	 */
+	public static function updateVisitor( int $id, array $data ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
+		return false !== $wpdb->update( Schema::table( Schema::VISITORS ), $data, array( 'id' => $id ) );
+	}
+
+	/**
+	 * Delete a visitor row, its entries left to the caller.
+	 *
+	 * @param int $id The visitor's id.
+	 */
+	public static function deleteVisitor( int $id ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
+		$wpdb->delete( Schema::table( Schema::VISITORS ), array( 'id' => $id ) );
+	}
+
+	/**
+	 * Add an entry.
+	 *
+	 * @param array<string, mixed> $data Column => value.
+	 * @return int The new id, or 0 on failure.
+	 */
+	public static function insertEntry( array $data ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; insert() prepares the values.
+		$done = $wpdb->insert( Schema::table( Schema::ENTRIES ), $data );
+		return false === $done ? 0 : (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * A visitor's entries, newest first.
+	 *
+	 * @param int $visitor The visitor's id.
+	 * @return list<array<string, mixed>>
+	 */
+	public static function entries( int $visitor ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a record is never read from a cache.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE visitor_id = %d ORDER BY entered_at DESC, id DESC', Schema::table( Schema::ENTRIES ), $visitor ), ARRAY_A );
+		return is_array( $rows ) ? array_values( $rows ) : array();
+	}
+
+	/**
+	 * A visitor row with its numbers typed.
+	 *
+	 * @param array<string, mixed> $row The row as read.
+	 * @return array<string, mixed>
+	 * @phpstan-return Visitor
+	 */
+	private static function visitor( array $row ): array {
+		$nullable = static fn( mixed $value ): ?int => null === $value ? null : (int) $value;
+		return array(
+			'id'                 => (int) $row['id'],
+			'document_hash'      => null === $row['document_hash'] ? null : (string) $row['document_hash'],
+			'document_kind'      => (string) $row['document_kind'],
+			'document_encrypted' => (string) $row['document_encrypted'],
+			'name_encrypted'     => (string) $row['name_encrypted'],
+			'email_encrypted'    => (string) $row['email_encrypted'],
+			'photo_file'         => (string) $row['photo_file'],
+			'photo_at'           => $nullable( $row['photo_at'] ),
+			'photo_by'           => $nullable( $row['photo_by'] ),
+			'user_id'            => $nullable( $row['user_id'] ),
+			'created_at'         => (int) $row['created_at'],
+			'updated_at'         => (int) $row['updated_at'],
+		);
+	}
+}

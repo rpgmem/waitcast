@@ -128,7 +128,8 @@ final class IssuerPurposeTest extends WP_UnitTestCase {
 		}
 
 		self::assertTrue( Purpose::save( $this->deviceId( $token ), Purpose::BOTH ) );
-		self::assertSame( 201, $this->issue( $token )->get_status(), 'queue and access still gives a ticket' );
+		self::assertSame( 400, $this->issue( $token )->get_status(), 'queue and access asks the CPF or RF by default (#377)' );
+		self::assertSame( 201, $this->issue( $token, array( 'document' => '1234567' ) )->get_status(), 'queue and access still gives a ticket' );
 	}
 
 	public function test_saving_refuses_what_is_not_an_issuer(): void {
@@ -203,9 +204,10 @@ final class IssuerPurposeTest extends WP_UnitTestCase {
 	/**
 	 * Issue a ticket as a device.
 	 *
-	 * @param string $token The device's token.
+	 * @param string               $token  The device's token.
+	 * @param array<string, mixed> $access What else is sent.
 	 */
-	private function issue( string $token ): WP_REST_Response {
+	private function issue( string $token, array $access = array() ): WP_REST_Response {
 		return $this->call(
 			'POST',
 			'/issuer/tickets',
@@ -214,7 +216,7 @@ final class IssuerPurposeTest extends WP_UnitTestCase {
 				'service' => $this->service,
 				'type'    => TicketService::TYPE_GENERAL,
 				'name'    => 'Maria Silva',
-			)
+			) + $access
 		);
 	}
 
