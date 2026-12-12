@@ -60,6 +60,10 @@ final class Booking {
 	 * @return list<array{calendar: string, name: string, consent: string, approval: bool}>|WP_Error
 	 */
 	public static function calendars( array $device ): array|WP_Error {
+		$refused = Purpose::refusesQueue( $device );
+		if ( null !== $refused ) {
+			return $refused;
+		}
 		if ( ! Mode::books( Mode::of( $device ) ) ) {
 			return Mode::refused();
 		}
@@ -134,6 +138,10 @@ final class Booking {
 	 * @return array{status: string, code: string, day: string, start: string, end: string, label: string, calendar: string}|WP_Error
 	 */
 	public static function book( array $device, array $input, int $now ): array|WP_Error {
+		$refused = Purpose::refusesQueue( $device );
+		if ( null !== $refused ) {
+			return $refused;
+		}
 		if ( ! Mode::books( Mode::of( $device ) ) ) {
 			return Mode::refused();
 		}
@@ -250,6 +258,10 @@ final class Booking {
 	 * @param string               $calendar `<source>:<calendar>`.
 	 */
 	private static function check( array $device, string $calendar ): ?WP_Error {
+		$refused = Purpose::refusesQueue( $device );
+		if ( null !== $refused ) {
+			return $refused;
+		}
 		if ( ! Mode::books( Mode::of( $device ) ) ) {
 			return Mode::refused();
 		}

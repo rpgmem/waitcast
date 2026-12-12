@@ -11,12 +11,13 @@ namespace WaitCast\Admin;
 
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WP_Error;
 
 /**
- * An issuer's configuration on the devices screen (#332): what it offers
- * ({@see Mode}, #305), what it and the follow page of its tickets show of
+ * An issuer's configuration on the devices screen (#332): what it is for
+ * ({@see Purpose}, #376), what it offers ({@see Mode}, #305), what it and the follow page of its tickets show of
  * the wait, whether it shows the "Have a booking?" card, and which camera
  * reads a booking's code ({@see Display}). One form, saved through the two
  * models, so their rules stay theirs.
@@ -52,6 +53,11 @@ final class IssuerSettings {
 			$errors['form'] = __( 'This device is not an active issuer.', 'waitcast' );
 			return null;
 		}
+		$purposes = Purpose::offered();
+		$purpose  = isset( $post['purpose'] ) ? LocationsPage::text( $post['purpose'] ) : null;
+		if ( null !== $purpose && ! array_key_exists( $purpose, $purposes ) ) {
+			$errors['purpose'] = __( 'Choose what this issuer is for.', 'waitcast' );
+		}
 		$offered = Mode::offered( Mode::of( $device ) );
 		$mode    = isset( $post['mode'] ) ? LocationsPage::text( $post['mode'] ) : null;
 		if ( null !== $mode && ! array_key_exists( $mode, $offered ) ) {
@@ -68,6 +74,13 @@ final class IssuerSettings {
 		}
 		if ( array() !== $errors ) {
 			return null;
+		}
+		if ( null !== $purpose && count( $purposes ) > 1 ) {
+			$saved = Purpose::save( $id, $purpose );
+			if ( $saved instanceof WP_Error ) {
+				$errors['form'] = $saved->get_error_message();
+				return null;
+			}
 		}
 		if ( null !== $mode && count( $offered ) > 1 ) {
 			$saved = Mode::save( $id, $mode );
@@ -95,11 +108,12 @@ final class IssuerSettings {
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
 			return array(
+				'purpose'       => Purpose::stored( $device ),
 				'mode'          => Mode::of( $device ),
 				'camera'        => Display::camera( $device ),
 				'camera_switch' => Display::cameraSwitch( $device ),
@@ -108,6 +122,7 @@ final class IssuerSettings {
 			);
 		}
 		return array(
+			'purpose'       => is_string( $old['purpose'] ?? null ) ? $old['purpose'] : Purpose::stored( $device ),
 			'mode'          => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
 			'camera'        => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
 			'camera_switch' => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),

@@ -59,7 +59,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, purpose: string, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -70,6 +70,7 @@ final class Issuer {
 				'next_opening'  => null,
 				'services'      => array(),
 				'bookings'      => false,
+				'purpose'       => Purpose::of( $device ),
 				'mode'          => Mode::of( $device ),
 				'display'       => self::display( $device ),
 				'camera'        => Display::camera( $device ),
@@ -112,6 +113,8 @@ final class Issuer {
 			// registered and the issuer shows the card (#332). Which service
 			// it gives is decided when it is read.
 			'bookings'      => array() !== Sources::all() && Display::of( $device )[ Display::BOOKING_CARD ],
+			// What this issuer is for (#376): the queue, access or both.
+			'purpose'       => Purpose::of( $device ),
 			// What this issuer offers (#305): tickets, bookings or both.
 			'mode'          => Mode::of( $device ),
 			// What it shows of the wait (#332).
@@ -136,6 +139,10 @@ final class Issuer {
 	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issue( array $device, int $service, string $type, string $name, int $now ): array|WP_Error {
+		$refused = Purpose::refusesQueue( $device );
+		if ( null !== $refused ) {
+			return $refused;
+		}
 		if ( ! Mode::tickets( Mode::of( $device ) ) ) {
 			return Mode::refused();
 		}
@@ -263,6 +270,10 @@ final class Issuer {
 	 * @return ScannedBooking|WP_Error
 	 */
 	private static function readBooking( array $device, string $scanned, int $now ): array|WP_Error {
+		$refused = Purpose::refusesQueue( $device );
+		if ( null !== $refused ) {
+			return $refused;
+		}
 		if ( ! Mode::tickets( Mode::of( $device ) ) || ! Display::of( $device )[ Display::BOOKING_CARD ] ) {
 			return Mode::refused();
 		}

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **An issuer can be for access control** (#376, epic #375). Its Configure screen chooses Queue, Access or Queue and access; Access gives no ticket and leaves the queue and the panels alone. Access is offered only while Free Form Certificate answers its identity contract, and an issuer set to it falls back to the queue without it.
+
 ## [1.5.0] (2026-12-12) — `28ab4e2`
 
 ### Added
