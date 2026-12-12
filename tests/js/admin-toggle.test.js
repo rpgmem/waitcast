@@ -43,3 +43,28 @@ describe( 'a setting shown by a toggle (#356)', () => {
 		expect( q( 'input[name="rule"]' ).disabled ).toBe( false );
 	} );
 } );
+
+describe( 'a setting shown by a select (#376)', () => {
+	beforeEach( () => {
+		document.body.innerHTML = `
+			<select id="purpose"><option value="queue">Queue</option><option value="access">Access</option><option value="queue_access">Both</option></select>
+			<div data-wc-shown-by="purpose" data-wc-shown-for="queue queue_access"><select name="mode"></select></div>
+			<p data-wc-shown-by="purpose">Never</p>`;
+	} );
+
+	function pick( value ) {
+		const select = q( '#purpose' );
+		select.value = value;
+		select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	}
+
+	it( 'shows only for the values it names', () => {
+		expect( init( window ) ).toBe( 1 );
+		expect( q( 'div' ).hidden ).toBe( false );
+		pick( 'access' );
+		expect( q( 'div' ).hidden ).toBe( true );
+		pick( 'queue_access' );
+		expect( q( 'div' ).hidden ).toBe( false );
+		expect( q( 'p' ).hidden ).toBe( true, 'an element naming no value never shows' );
+	} );
+} );

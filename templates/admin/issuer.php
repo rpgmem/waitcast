@@ -4,7 +4,8 @@
  *
  * Printed by Admin\DevicesPage::render(), which hands it `$device` (the
  * issuer's row), `$location` (its location's name), `$values` (what the form
- * shows), `$modes` (what it may offer, mode => label), `$labels` (the
+ * shows), `$purposes` (what it may be for, purpose => label), `$modes` (what
+ * it may offer, mode => label), `$labels` (the
  * switches in words, by screen), `$notice`, `$errors` and `$old`.
  *
  * @package WaitCast
@@ -14,6 +15,7 @@ declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Issuer\Display;
+use WaitCast\Issuer\Purpose;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,7 +27,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>} $values
+ * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
  * @var string $notice
@@ -65,13 +68,27 @@ $waitcast_cameras = array(
 		<input type="hidden" name="device" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 
 		<div class="wc-admin-main">
-			<?php if ( count( $modes ) > 1 ) : ?>
-				<section class="wc-admin-card" aria-labelledby="waitcast-issuer-mode-title">
-					<h2 id="waitcast-issuer-mode-title">
-						<?php echo $waitcast_icon( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Offers', 'waitcast' ); ?></span>
-					</h2>
+			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-mode-title">
+				<h2 id="waitcast-issuer-mode-title">
+					<?php echo $waitcast_icon( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Offers', 'waitcast' ); ?></span>
+				</h2>
+				<?php if ( count( $purposes ) > 1 ) : ?>
 					<div class="wc-admin-field">
+						<label for="waitcast-issuer-purpose"><?php esc_html_e( 'What this issuer is for', 'waitcast' ); ?></label>
+						<select id="waitcast-issuer-purpose" name="purpose" <?php echo $waitcast_invalid( 'purpose' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+							<?php foreach ( $purposes as $waitcast_purpose => $waitcast_text ) : ?>
+								<option value="<?php echo esc_attr( $waitcast_purpose ); ?>" <?php selected( $values['purpose'], $waitcast_purpose ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<p class="description"><?php esc_html_e( 'Access records who enters, without a ticket, and leaves the queue and the panels alone. Queue and access gives a ticket and records the entry.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( 'purpose' ); ?>
+					</div>
+				<?php else : ?>
+					<p class="description"><?php echo esc_html( Purpose::unavailable() ); ?></p>
+				<?php endif; ?>
+				<?php if ( count( $modes ) > 1 ) : ?>
+					<div class="wc-admin-field" data-wc-shown-by="waitcast-issuer-purpose" data-wc-shown-for="<?php echo esc_attr( Purpose::QUEUE . ' ' . Purpose::BOTH ); ?>" <?php echo count( $purposes ) < 2 || Purpose::queues( $values['purpose'] ) ? '' : 'hidden'; ?>>
 						<label for="waitcast-issuer-mode"><?php esc_html_e( 'What this issuer offers', 'waitcast' ); ?></label>
 						<select id="waitcast-issuer-mode" name="mode" <?php echo $waitcast_invalid( 'mode' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 							<?php foreach ( $modes as $waitcast_mode => $waitcast_text ) : ?>
@@ -80,8 +97,8 @@ $waitcast_cameras = array(
 						</select>
 						<?php $waitcast_reason( 'mode' ); ?>
 					</div>
-				</section>
-			<?php endif; ?>
+				<?php endif; ?>
+			</section>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-shows-title">
 				<h2 id="waitcast-issuer-shows-title">
