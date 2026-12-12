@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Access\CaptureSettings;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Purpose;
@@ -27,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string} $values
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
@@ -99,6 +100,34 @@ $waitcast_cameras = array(
 					</div>
 				<?php endif; ?>
 			</section>
+
+			<?php if ( count( $purposes ) > 1 ) : ?>
+				<section class="wc-admin-card" aria-labelledby="waitcast-issuer-access-title" data-wc-shown-by="waitcast-issuer-purpose" data-wc-shown-for="<?php echo esc_attr( Purpose::ACCESS . ' ' . Purpose::BOTH ); ?>" <?php echo Purpose::records( $values['purpose'] ) ? '' : 'hidden'; ?>>
+					<h2 id="waitcast-issuer-access-title">
+						<?php echo $waitcast_icon( 'id-card' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Access record', 'waitcast' ); ?></span>
+					</h2>
+					<p class="description"><?php esc_html_e( 'The full name is always asked. A console registering the entry always asks for the CPF or RF.', 'waitcast' ); ?></p>
+					<?php foreach ( CaptureSettings::labels() as $waitcast_field => $waitcast_text ) : ?>
+						<?php $waitcast_key = CaptureSettings::FIELDS_KEY . '-' . $waitcast_field; ?>
+						<div class="wc-admin-field">
+							<label for="waitcast-issuer-<?php echo esc_attr( $waitcast_key ); ?>"><?php echo esc_html( $waitcast_text ); ?></label>
+							<select id="waitcast-issuer-<?php echo esc_attr( $waitcast_key ); ?>" name="<?php echo esc_attr( CaptureSettings::FIELDS_KEY . '[' . $waitcast_field . ']' ); ?>" <?php echo $waitcast_invalid( $waitcast_key ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+								<?php foreach ( CaptureSettings::stateLabels() as $waitcast_state => $waitcast_state_text ) : ?>
+									<option value="<?php echo esc_attr( $waitcast_state ); ?>" <?php selected( $values['access_fields'][ $waitcast_field ] ?? '', $waitcast_state ); ?>><?php echo esc_html( $waitcast_state_text ); ?></option>
+								<?php endforeach; ?>
+							</select>
+							<?php $waitcast_reason( $waitcast_key ); ?>
+						</div>
+					<?php endforeach; ?>
+					<div class="wc-admin-field">
+						<label for="waitcast-issuer-<?php echo esc_attr( CaptureSettings::NOTICE_KEY ); ?>"><?php esc_html_e( 'Purpose notice', 'waitcast' ); ?></label>
+						<textarea id="waitcast-issuer-<?php echo esc_attr( CaptureSettings::NOTICE_KEY ); ?>" name="<?php echo esc_attr( CaptureSettings::NOTICE_KEY ); ?>" rows="3" maxlength="<?php echo esc_attr( (string) CaptureSettings::NOTICE_MAX ); ?>" <?php echo $waitcast_invalid( CaptureSettings::NOTICE_KEY ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>><?php echo esc_textarea( $values['access_notice'] ); ?></textarea>
+						<p class="description"><?php esc_html_e( 'Shown before the person types: why the data is asked for and how long it is kept. Filling in the form declares the person is 18 or over; the screen says so.', 'waitcast' ); ?></p>
+						<?php $waitcast_reason( CaptureSettings::NOTICE_KEY ); ?>
+					</div>
+				</section>
+			<?php endif; ?>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-shows-title">
 				<h2 id="waitcast-issuer-shows-title">

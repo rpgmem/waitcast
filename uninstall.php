@@ -21,7 +21,7 @@ global $wpdb;
 
 // The tables, named here because uninstall runs without the plugin loaded;
 // UninstallTest holds this list to Schema::ALL. On a network, every site.
-$waitcast_tables = array( 'waitcast_locations', 'waitcast_location_hours', 'waitcast_closures', 'waitcast_queues', 'waitcast_services', 'waitcast_desks', 'waitcast_desk_queues', 'waitcast_sequences', 'waitcast_tickets', 'waitcast_daily_stats', 'waitcast_devices', 'waitcast_device_pairings', 'waitcast_content_items', 'waitcast_pauses', 'waitcast_hourly_stats', 'waitcast_operator_stats', 'waitcast_pause_stats', 'waitcast_ratings' );
+$waitcast_tables = array( 'waitcast_locations', 'waitcast_location_hours', 'waitcast_closures', 'waitcast_queues', 'waitcast_services', 'waitcast_desks', 'waitcast_desk_queues', 'waitcast_sequences', 'waitcast_tickets', 'waitcast_daily_stats', 'waitcast_devices', 'waitcast_device_pairings', 'waitcast_content_items', 'waitcast_pauses', 'waitcast_hourly_stats', 'waitcast_operator_stats', 'waitcast_pause_stats', 'waitcast_ratings', 'waitcast_access_visitors', 'waitcast_access_entries' );
 $waitcast_sites  = is_multisite() ? get_sites( array( 'fields' => 'ids' ) ) : array( 0 );
 foreach ( $waitcast_sites as $waitcast_site ) {
 	if ( is_multisite() ) {
@@ -42,6 +42,19 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_holidays' );
 	delete_option( 'waitcast_call_order' );
 	delete_option( 'waitcast_call_order_mixed' );
+	// The visitors' photos (#377): encrypted, but personal data all the same.
+	$waitcast_uploads = wp_upload_dir( null, false );
+	$waitcast_access  = trailingslashit( (string) $waitcast_uploads['basedir'] ) . 'waitcast-access';
+	if ( is_dir( $waitcast_access ) ) {
+		// scandir() rather than glob(): the deny rule is a dot file.
+		foreach ( (array) scandir( $waitcast_access ) as $waitcast_file ) {
+			if ( is_string( $waitcast_file ) && is_file( $waitcast_access . '/' . $waitcast_file ) ) {
+				wp_delete_file( $waitcast_access . '/' . $waitcast_file );
+			}
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's own folder under uploads, emptied just above.
+		rmdir( $waitcast_access );
+	}
 	// What a panel shows of a page that refuses its frame, and the pictures
 	// copied for it under uploads (#52).
 	delete_option( 'waitcast_page_previews' );

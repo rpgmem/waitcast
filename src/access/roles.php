@@ -64,6 +64,13 @@ final class Roles {
 	 */
 	public const SEND_EMERGENCY = 'waitcast_send_emergency';
 
+	/**
+	 * Register a visitor's entry on the console, under the operator's own
+	 * account (#377). Only offered while Free Form Certificate's identity
+	 * contract answers.
+	 */
+	public const REGISTER_ACCESS = 'waitcast_register_access';
+
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
 
@@ -83,7 +90,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 7;
+	public const REVISION = 8;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -107,7 +114,7 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS );
 	}
 
 	/**
@@ -119,11 +126,11 @@ final class Roles {
 		return array(
 			self::OPERATOR              => array(
 				'label' => 'WaitCast - Operator',
-				'caps'  => array( 'read', self::CALL ),
+				'caps'  => array( 'read', self::CALL, self::REGISTER_ACCESS ),
 			),
 			self::MANAGER               => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY ),
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS ),
 			),
 			self::INTEGRATION           => array(
 				'label' => 'WaitCast - Integration',

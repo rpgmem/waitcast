@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace WaitCast\Issuer;
 
+use WaitCast\Access\Capture;
+use WaitCast\Access\CaptureSettings;
 use WaitCast\Bookings\Sources;
 use WaitCast\Follow\Page as FollowPage;
 use WaitCast\Model\Devices;
@@ -37,6 +39,7 @@ use WP_Error;
  * @phpstan-import-type Wait from Estimate
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-import-type Booking from Sources as ScannedBooking
+ * @phpstan-import-type Input from Capture as AccessInput
  */
 final class Issuer {
 
@@ -59,7 +62,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, purpose: string, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -71,6 +74,7 @@ final class Issuer {
 				'services'      => array(),
 				'bookings'      => false,
 				'purpose'       => Purpose::of( $device ),
+				'access'        => self::access( $device ),
 				'mode'          => Mode::of( $device ),
 				'display'       => self::display( $device ),
 				'camera'        => Display::camera( $device ),
@@ -115,6 +119,8 @@ final class Issuer {
 			'bookings'      => array() !== Sources::all() && Display::of( $device )[ Display::BOOKING_CARD ],
 			// What this issuer is for (#376): the queue, access or both.
 			'purpose'       => Purpose::of( $device ),
+			// What it asks for when it records access (#377), null otherwise.
+			'access'        => self::access( $device ),
 			// What this issuer offers (#305): tickets, bookings or both.
 			'mode'          => Mode::of( $device ),
 			// What it shows of the wait (#332).
@@ -130,15 +136,17 @@ final class Issuer {
 	/**
 	 * Issue a ticket from the issuer.
 	 *
-	 * @param array<string, mixed> $device The issuer's row.
+	 * @param array<string, mixed>  $device The issuer's row.
 	 * @phpstan-param Device $device
-	 * @param int                  $service Service id.
-	 * @param string               $type    `general` or `priority`.
-	 * @param string               $name    The full name typed.
-	 * @param int                  $now     The moment, Unix UTC seconds.
+	 * @param int                   $service Service id.
+	 * @param string                $type    `general` or `priority`.
+	 * @param string                $name    The full name typed.
+	 * @param int                   $now     The moment, Unix UTC seconds.
+	 * @param array<string, string> $access What else was typed, where the issuer records access (#377).
+	 * @phpstan-param AccessInput|array{} $access
 	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
-	public static function issue( array $device, int $service, string $type, string $name, int $now ): array|WP_Error {
+	public static function issue( array $device, int $service, string $type, string $name, int $now, array $access = array() ): array|WP_Error {
 		$refused = Purpose::refusesQueue( $device );
 		if ( null !== $refused ) {
 			return $refused;
@@ -156,8 +164,12 @@ final class Issuer {
 		if ( ! self::fullName( $name ) ) {
 			return new WP_Error( 'waitcast_name_invalid', __( 'Type your full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
+		$capture = self::prepareAccess( $device, $name, $access );
+		if ( $capture instanceof WP_Error ) {
+			return $capture;
+		}
 
-		return self::answer(
+		return self::answerWithAccess(
 			TicketService::issue(
 				$service,
 				$type,
@@ -169,10 +181,72 @@ final class Issuer {
 				),
 				$now
 			),
+			$capture,
 			$row,
 			$device,
 			$now
 		);
+	}
+
+	/**
+	 * Record an entry at an issuer, with no ticket (#377): the visitor
+	 * declares being 18 or over by filling in the name. Counted against the
+	 * same rate as a ticket.
+	 *
+	 * @param array<string, mixed>  $device The issuer's row.
+	 * @phpstan-param Device $device
+	 * @param array<string, string> $access What was typed.
+	 * @phpstan-param AccessInput $access
+	 * @param int                   $now    The moment, Unix UTC seconds.
+	 * @return array{recorded: true}|WP_Error
+	 */
+	public static function recordAccess( array $device, array $access, int $now ): array|WP_Error {
+		if ( ! Capture::records( $device ) ) {
+			return new WP_Error( 'waitcast_access_unavailable', __( 'This issuer does not record access.', 'waitcast' ), array( 'status' => 403 ) );
+		}
+		if ( ! self::withinRate( $device['id'], $now ) ) {
+			return new WP_Error( 'waitcast_rate_limited', __( 'Wait a moment before trying again.', 'waitcast' ), array( 'status' => 429 ) );
+		}
+		$stored = Capture::record( $device, $access, 0, $now );
+		return $stored instanceof WP_Error ? $stored : array( 'recorded' => true );
+	}
+
+	/**
+	 * Check an issuer's capture before its ticket is issued, so a refused
+	 * field issues nothing; null where the issuer does not record access.
+	 *
+	 * @param array<string, mixed>  $device The issuer's row.
+	 * @param string                $name   The ticket's name, which is the visitor's.
+	 * @param array<string, string> $access What else was typed.
+	 * @return array<string, string>|WP_Error|null
+	 */
+	private static function prepareAccess( array $device, string $name, array $access ): array|WP_Error|null {
+		if ( ! Capture::records( $device ) ) {
+			return null;
+		}
+		return Capture::prepare( $device, array( 'name' => $name ) + Capture::input( $access ), false );
+	}
+
+	/**
+	 * {@see answer()}, after recording the entry of a ticket just issued.
+	 *
+	 * @param array<string, mixed>|WP_Error $issued  What TicketService::issue() answered.
+	 * @phpstan-param array{ticket: Ticket, token: string}|WP_Error $issued
+	 * @param array<string, string>|null    $capture What {@see prepareAccess()} returned.
+	 * @param array<string, mixed>          $row     The service's row.
+	 * @param array<string, mixed>          $device  The issuer's row.
+	 * @param int                           $now     The moment, Unix UTC seconds.
+	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 */
+	private static function answerWithAccess( array|WP_Error $issued, ?array $capture, array $row, array $device, int $now ): array|WP_Error {
+		if ( null !== $capture && ! $issued instanceof WP_Error ) {
+			// @phpstan-ignore argument.type (prepareAccess() returns Capture's Prepared shape.)
+			$stored = Capture::store( $device, $capture, 0, $now, $issued['ticket']['id'] );
+			if ( $stored instanceof WP_Error ) {
+				return $stored;
+			}
+		}
+		return self::answer( $issued, $row, $device, $now );
 	}
 
 	/**
@@ -223,15 +297,16 @@ final class Issuer {
 	 * trusting what the issuer kept, so the name and the reference are the
 	 * source's, never the device's.
 	 *
-	 * @param array<string, mixed> $device The issuer's row.
+	 * @param array<string, mixed>  $device The issuer's row.
 	 * @phpstan-param Device $device
-	 * @param string               $scanned The text read from the code.
-	 * @param int                  $service The service chosen or linked.
-	 * @param string               $type    `general` or `priority`.
-	 * @param int                  $now     The moment, Unix UTC seconds.
+	 * @param string                $scanned The text read from the code.
+	 * @param int                   $service The service chosen or linked.
+	 * @param string                $type    `general` or `priority`.
+	 * @param int                   $now     The moment, Unix UTC seconds.
+	 * @param array<string, string> $access What else was typed, where the issuer records access (#377).
 	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
-	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now ): array|WP_Error {
+	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now, array $access = array() ): array|WP_Error {
 		$booking = self::readBooking( $device, $scanned, $now );
 		if ( $booking instanceof WP_Error ) {
 			return $booking;
@@ -240,7 +315,11 @@ final class Issuer {
 		if ( null === $row || (int) $row['location_id'] !== $device['location_id'] ) {
 			return new WP_Error( 'waitcast_unavailable', __( 'This service is not available.', 'waitcast' ), array( 'status' => 400 ) );
 		}
-		return self::answer(
+		$capture = self::prepareAccess( $device, $booking['name'], $access );
+		if ( $capture instanceof WP_Error ) {
+			return $capture;
+		}
+		return self::answerWithAccess(
 			TicketService::issue(
 				$service,
 				$type,
@@ -253,6 +332,7 @@ final class Issuer {
 				),
 				$now
 			),
+			$capture,
 			$row,
 			$device,
 			$now
@@ -337,6 +417,16 @@ final class Issuer {
 			'ahead'    => $switches[ Display::ISSUER_AHEAD ],
 			'estimate' => $switches[ Display::ISSUER_ESTIMATE ],
 		);
+	}
+
+	/**
+	 * What the issuer asks for when it records access, or null.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 * @return array{fields: array<string, string>, notice: string}|null
+	 */
+	private static function access( array $device ): ?array {
+		return Capture::records( $device ) ? CaptureSettings::forScreen( $device ) : null;
 	}
 
 	/**

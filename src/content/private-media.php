@@ -73,7 +73,7 @@ final class PrivateMedia {
 	 * What the folder's `.htaccess` says: Apache 2.4, and 2.2 through
 	 * mod_access_compat.
 	 */
-	private const HTACCESS = "# WaitCast: panels-only files are served by the plugin, never directly.\n<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tOrder allow,deny\n\tDeny from all\n</IfModule>\n";
+	private const HTACCESS = "# WaitCast: files here are served by the plugin, never directly.\n<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tOrder allow,deny\n\tDeny from all\n</IfModule>\n";
 
 	/**
 	 * Hook the upload, the listings and the attachment page.
