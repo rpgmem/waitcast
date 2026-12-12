@@ -149,9 +149,9 @@ final class CaptureSettings {
 			$clean[ $field ] = $state;
 		}
 		if ( mb_strlen( $notice ) > self::NOTICE_MAX ) {
-			/* translators: %d: the most characters the notice may have. */
 			return new WP_Error(
 				'waitcast_access_notice',
+				/* translators: %d: the most characters the notice may have. */
 				sprintf( __( 'Write the notice in %d characters or fewer.', 'waitcast' ), self::NOTICE_MAX ),
 				array(
 					'status' => 400,

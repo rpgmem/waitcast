@@ -228,7 +228,7 @@ final class Capture {
 		// Ids only: the log is read by other staff, and the person's data
 		// stays behind this plugin's own audited Reveal (#378).
 		do_action(
-			'ffc_log_external_activity',
+			'ffc_log_external_activity', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Free Form Certificate's action, which writes its activity log.
 			self::LOG_SOURCE,
 			self::LOG_ENTRY,
 			array(
@@ -283,7 +283,7 @@ final class Capture {
 			for ( $c = 0; $c < $t; $c++ ) {
 				$sum += (int) $digits[ $c ] * ( $t + 1 - $c );
 			}
-			if ( (int) $digits[ $t ] !== ( ( 10 * $sum ) % 11 ) % 10 ) {
+			if ( ( ( 10 * $sum ) % 11 ) % 10 !== (int) $digits[ $t ] ) {
 				return '';
 			}
 		}
