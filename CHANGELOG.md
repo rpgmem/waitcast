@@ -19,6 +19,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Access records join WordPress's privacy export and erasure** (#380, epic #375). A request finds records by the e-mail's keyed hash, even with no account, and by the linked account; erasure deletes the record, its entries and photos, logged to FFC. The policy guide describes access control.
 - **Access records get a report of entries per station and day** (#380, epic #375). It counts entries and people and names nobody; its CSV is `;`-separated, neutralises formula cells and is written to Free Form Certificate's activity log. The documentation's Access records topic now covers access control end to end.
 
+### Changed
+
+- **Icons follow Free Form Certificate's redrawn set** (rpgmem/ffcertificate#3252). The wrench, QR corners, modules, pattern, `replicate-down`, `promote` and `cookie` are redrawn, and the priority groups (`elderly`, `autism`, `pregnant`, `lap-child`, `obese`, `blood-donor`) join the registry.
+
 ## [1.5.0] (2026-12-12) — `28ab4e2`
 
 ### Added
