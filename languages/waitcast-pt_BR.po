@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 01:25+0000\n"
+"POT-Creation-Date: 2026-12-13 01:32+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -147,7 +147,7 @@ msgstr "Tire a nova foto."
 
 #: src/access/capture.php:224 src/access/capture.php:255
 #: src/access/capture.php:378 src/access/capture.php:414
-#: src/devices/page.php:427
+#: src/devices/page.php:428
 msgid "The entry could not be recorded. Try again."
 msgstr "Não foi possível registrar a entrada. Tente de novo."
 
@@ -2155,62 +2155,66 @@ msgid "Type the CPF (11 digits) or the RF (7 digits)."
 msgstr "Digite o CPF (11 dígitos) ou o RF (7 dígitos)."
 
 #: src/devices/page.php:412
+msgid "Looking for this CPF or RF…"
+msgstr "Procurando este CPF ou RF…"
+
+#: src/devices/page.php:413
 msgid "Tick the box to agree before booking."
 msgstr "Marque a caixa para concordar antes de agendar."
 
-#: src/devices/page.php:413
+#: src/devices/page.php:414
 msgid "Booking…"
 msgstr "Agendando…"
 
-#: src/devices/page.php:414 src/issuer/booking.php:149
+#: src/devices/page.php:415 src/issuer/booking.php:149
 msgid "Too many bookings from this issuer. Try again later."
 msgstr "Agendamentos demais neste emissor. Tente novamente mais tarde."
 
-#: src/devices/page.php:415
+#: src/devices/page.php:416
 msgid "The booking could not be made. Try again."
 msgstr "Não foi possível fazer o agendamento. Tente de novo."
 
-#: src/devices/page.php:416
+#: src/devices/page.php:417
 msgid "Booking confirmed"
 msgstr "Agendamento confirmado"
 
-#: src/devices/page.php:417
+#: src/devices/page.php:418
 msgid "Booking awaiting approval"
 msgstr "Agendamento aguardando aprovação"
 
-#: src/devices/page.php:418
+#: src/devices/page.php:419
 msgid "On the waiting list"
 msgstr "Na lista de espera"
 
-#: src/devices/page.php:419
+#: src/devices/page.php:420
 msgid "The booking was sent to your e-mail."
 msgstr "O agendamento foi enviado para o seu e-mail."
 
-#: src/devices/page.php:420
+#: src/devices/page.php:421
 msgid "You receive the answer by e-mail."
 msgstr "Você recebe a resposta por e-mail."
 
-#: src/devices/page.php:421
+#: src/devices/page.php:422
 msgid "You are told by e-mail if a place opens."
 msgstr "Você é avisado por e-mail se abrir uma vaga."
 
-#: src/devices/page.php:422
+#: src/devices/page.php:423
 msgid "Entry"
 msgstr "Entrada"
 
-#: src/devices/page.php:423
+#: src/devices/page.php:424
 msgid "The camera could not be opened. Ask at the reception."
 msgstr "Não foi possível abrir a câmera. Peça ajuda na recepção."
 
-#: src/devices/page.php:424
+#: src/devices/page.php:425
 msgid "The photo could not be taken. Try again."
 msgstr "Não foi possível tirar a foto. Tente de novo."
 
-#: src/devices/page.php:425
+#: src/devices/page.php:426
 msgid "Take the photo to go on."
 msgstr "Tire a foto para continuar."
 
-#: src/devices/page.php:426
+#: src/devices/page.php:427
 msgid "Recording…"
 msgstr "Registrando…"
 
@@ -2886,18 +2890,53 @@ msgstr "Esta senha não está marcada como ausente hoje."
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr "O dia do local foi encerrado. As senhas voltam a ser emitidas e chamadas no próximo dia dele."
 
-#: src/rest/access-audit-controller.php:114
+#: src/rest/access-audit-controller.php:117
 msgid "Accounts are created from records only while Free Form Certificate can log it."
 msgstr "Contas só são criadas a partir de registros enquanto o Free Form Certificate puder registrar isso no log."
 
-#: src/rest/access-audit-controller.php:118
-#: src/rest/access-audit-controller.php:158
+#: src/rest/access-audit-controller.php:121
+#: src/rest/access-audit-controller.php:161
 msgid "This record no longer exists."
 msgstr "Este registro não existe mais."
 
-#: src/rest/access-audit-controller.php:154
+#: src/rest/access-audit-controller.php:157
 msgid "Access records are revealed only while Free Form Certificate can log it."
 msgstr "Os registros de acesso só são revelados enquanto o Free Form Certificate puder registrar isso no log."
+
+#: src/rest/access-audit-controller.php:201
+msgid "Current photo"
+msgstr "Foto atual"
+
+#: src/rest/access-audit-controller.php:215
+msgid "Previous photo"
+msgstr "Foto anterior"
+
+#: src/rest/access-audit-controller.php:218
+msgid "Replaced because it was more than a year old"
+msgstr "Substituída por ter mais de um ano"
+
+#: src/rest/access-audit-controller.php:218
+msgid "Replaced because it was not of this person"
+msgstr "Substituída por não ser desta pessoa"
+
+#. translators: %s: a date and time.
+#: src/rest/access-audit-controller.php:221
+#, php-format
+msgid "Deleted on %s"
+msgstr "Apagada em %s"
+
+#: src/rest/access-audit-controller.php:221
+#, php-format
+msgid "To be deleted on %s"
+msgstr "Será apagada em %s"
+
+#: src/rest/access-audit-controller.php:248
+msgid "A deleted account"
+msgstr "Uma conta excluída"
+
+#: src/rest/access-audit-controller.php:248
+msgid "At an issuer"
+msgstr "Num emissor"
 
 #: src/rest/access-controller.php:138
 msgid "This station does not record access, or is not one you may use."
@@ -3099,7 +3138,7 @@ msgstr "Página %1$d de %2$d"
 
 #: templates/admin/access.php:156 templates/admin/tickets.php:169
 #: templates/console.php:131 templates/issuer.php:116 templates/issuer.php:193
-#: templates/issuer.php:230 templates/issuer.php:286
+#: templates/issuer.php:230 templates/issuer.php:310
 msgid "Next"
 msgstr "Próxima"
 
@@ -4322,7 +4361,7 @@ msgstr "O que for desligado fica de fora do que o site envia, não apenas oculto
 msgid "Closed screen title"
 msgstr "Título da tela de encerramento"
 
-#: templates/admin/issuer.php:171 templates/issuer.php:361
+#: templates/admin/issuer.php:171 templates/issuer.php:385
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 
@@ -5409,7 +5448,7 @@ msgid "Nothing was saved where a field is marked below. Check it and save again.
 msgstr "Nada foi salvo onde um campo está marcado abaixo. Confira e salve de novo."
 
 #: templates/admin/partials/steps.php:33 templates/issuer.php:165
-#: templates/issuer.php:316 templates/issuer.php:355
+#: templates/issuer.php:340 templates/issuer.php:379
 msgid "Done"
 msgstr "Concluir"
 
@@ -6007,7 +6046,7 @@ msgstr "A foto tirada"
 msgid "Confirming declares that the person is 18 or over."
 msgstr "Ao confirmar, você declara que a pessoa tem 18 anos ou mais."
 
-#: templates/console.php:279 templates/issuer.php:303
+#: templates/console.php:279 templates/issuer.php:327
 msgid "Confirm entry"
 msgstr "Confirmar entrada"
 
@@ -6170,35 +6209,41 @@ msgstr "Resolução"
 msgid "Tap to turn on the sound"
 msgstr "Toque para ligar o som"
 
-#: templates/docs/access.php:20
+#: templates/docs/access.php:21
 msgid "WaitCast → Access records lists the entries an issuer recorded for access control, newest first, with the location, the station (and the operator, for an entry registered on the console), the name abbreviated and whether there is a CPF or RF, an e-mail, a photo and a linked account. The CPF or RF and the e-mail show masked, and a linked account shows only as Linked."
 msgstr "WaitCast → Registros de acesso lista as entradas que um emissor registrou para o controle de acesso, das mais recentes para as mais antigas, com o local, o ponto (e o operador, para uma entrada registrada no Controle), o nome abreviado e se há CPF ou RF, e-mail, foto e conta vinculada. O CPF ou RF e o e-mail aparecem mascarados, e uma conta vinculada aparece apenas como Vinculada."
 
 #. translators: %d: how many entries a page shows.
-#: templates/docs/access.php:26
+#: templates/docs/access.php:27
 #, php-format
 msgid "Narrow by Location, or type a full CPF or RF to find one person's entries; a part of a number finds nothing, because the stored number is encrypted and only compared whole. A page shows %d entries. The form posts what was searched, so a number never lands in an address or the browser history."
 msgstr "Filtre por Local, ou digite um CPF ou RF completo para achar as entradas de uma pessoa; parte de um número não encontra nada, porque o número guardado é criptografado e só é comparado inteiro. Uma página mostra %d entradas. O formulário envia o que foi pesquisado por POST, então um número nunca vai parar num endereço ou no histórico do navegador."
 
-#: templates/docs/access.php:32
+#: templates/docs/access.php:33
 msgid "Reveal shows one record in full: the name, the CPF or RF, the e-mail, the photo and the linked account. Each Reveal is written to Free Form Certificate's activity log under your name before anything shows, and is refused while that log cannot be written. Nothing revealed stays on the screen after a reload."
 msgstr "Revelar mostra um registro por completo: o nome, o CPF ou RF, o e-mail, a foto e a conta vinculada. Cada Revelar é gravado no log de atividades do Free Form Certificate em seu nome antes de qualquer coisa aparecer, e é recusado enquanto esse log não puder ser gravado. Nada do que foi revelado fica na tela depois de recarregar."
 
-#: templates/docs/access.php:33
+#. translators: %d: how many days the previous photo is kept.
+#: templates/docs/access.php:39
+#, php-format
+msgid "A record keeps at most two photos. A new photo makes the current one the previous one, kept %d days and then deleted; this period is fixed, by a decision on personal data protection (LGPD), and no setting changes it. Reveal lists both with the date, who took each (an operator, or an issuer), why the previous one was replaced (more than a year old, or not of this person) and when its file goes; after that, the date, the author and the reason stay and the photo does not."
+msgstr "Um registro guarda no máximo duas fotos. Uma foto nova torna a atual a anterior, guardada por %d dias e depois apagada; esse prazo é fixo, por uma decisão de proteção de dados pessoais (LGPD), e nenhuma configuração o muda. Revelar lista as duas com a data, quem tirou cada uma (um operador ou um emissor), por que a anterior foi substituída (mais de um ano ou não era desta pessoa) e quando o arquivo dela sai; depois disso, a data, o autor e o motivo ficam, e a foto não."
+
+#: templates/docs/access.php:45
 msgid "An entry is linked to an account automatically when it is recorded: Free Form Certificate is asked for the account with that CPF or RF, then with that e-mail. Nothing on the account changes, and an entry with no account stays unlinked until the person returns."
 msgstr "Uma entrada é vinculada a uma conta automaticamente quando é registrada: o Free Form Certificate é consultado pela conta com aquele CPF ou RF, depois com aquele e-mail. Nada na conta muda, e uma entrada sem conta fica sem vínculo até a pessoa voltar."
 
-#: templates/docs/access.php:34
+#: templates/docs/access.php:46
 msgid "Create user makes an account from a record that has an e-mail and no linked account: a subscriber with the record's name and e-mail, and nothing else of it, the CPF or RF and the photo included. WordPress sends the person an e-mail to set a password. When an account already uses that e-mail, nothing is created and the button becomes Link to that account, which links the record to it. Both are written to Free Form Certificate's activity log, and both are refused while that log cannot be written."
 msgstr "Criar usuário cria uma conta a partir de um registro que tem e-mail e nenhuma conta vinculada: um assinante com o nome e o e-mail do registro, e nada mais dele, nem o CPF ou RF, nem a foto. O WordPress envia à pessoa um e-mail para definir a senha. Quando uma conta já usa esse e-mail, nada é criado e o botão vira Vincular a essa conta, que vincula o registro a ela. As duas ações são gravadas no log de atividades do Free Form Certificate, e as duas são recusadas enquanto esse log não puder ser gravado."
 
 #. translators: %d: the fewest days an issuer keeps its records.
-#: templates/docs/access.php:40
+#: templates/docs/access.php:52
 #, php-format
 msgid "Records leave on their own after the days set on each issuer, %d at least, and a visitor leaves with their last entry."
 msgstr "Os registros saem sozinhos depois dos dias definidos em cada emissor, no mínimo %d, e um visitante sai junto com a sua última entrada."
 
-#: templates/docs/access.php:46
+#: templates/docs/access.php:58
 msgid "The screen needs the \"view access records\" capability and Create user the \"create access users\" one, which only the WaitCast - Auditor role holds. No other role receives them, administrators included: give the role to the people who audit entries, on an account of their own. The role cannot create accounts anywhere else, the Users screen included."
 msgstr "A tela exige a permissão \"ver registros de acesso\" e Criar usuário a permissão \"criar usuários de acesso\", que só a função WaitCast - Auditor tem. Nenhuma outra função as recebe, nem administradores: dê a função às pessoas que auditam as entradas, numa conta própria. A função não cria contas em nenhum outro lugar, nem na tela Usuários."
 
@@ -6553,123 +6598,129 @@ msgid "What this issuer is for, at the top of Offers, chooses between Queue (the
 msgstr "Para que serve este emissor, no alto de Oferece, escolhe entre Fila (o padrão), Acesso e Fila e acesso. Acesso registra quem entra no prédio e não dá senha: nada chega a uma fila e os painéis não mudam. Fila e acesso dá a senha e registra a entrada. O modo acima vale só enquanto o emissor atende a fila. O controle de acesso precisa do Free Form Certificate, ativo e numa versão que ofereça registros de acesso, porque a auditoria de cada registro e o vínculo com uma conta existente ficam nele; sem ele, Oferece avisa e o emissor dá apenas senhas da fila, mesmo um que estava em Acesso."
 
 #: templates/docs/devices.php:41
-msgid "An issuer that records access shows an Access record card. Each of CPF or RF, E-mail and Photo is Not asked, Optional or Required; the full name is always asked. The Purpose notice is shown on the last step, before the person confirms, and each entry keeps the notice the person read; nothing is sent before Confirm entry. Confirming declares the person is 18 or over, and the screen says so. One record is kept per CPF or RF: a later entry with the same document updates the name, the e-mail and the photo, and the earlier photo is deleted. The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. An operator can register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF. Every entry is written to Free Form Certificate's activity log, with record numbers only."
-msgstr "Um emissor que registra acesso mostra o cartão Registro de acesso. Cada um de CPF ou RF, E-mail e Foto é Não pedido, Opcional ou Obrigatório; o nome completo é sempre pedido. O Aviso de finalidade aparece no último passo, antes de a pessoa confirmar, e cada entrada guarda o aviso que a pessoa leu; nada é enviado antes de Confirmar entrada. Confirmar declara que a pessoa tem 18 anos ou mais, e a tela informa isso. Fica um registro por CPF ou RF: uma entrada posterior com o mesmo documento atualiza o nome, o e-mail e a foto, e a foto anterior é apagada. O CPF ou RF, o nome, o e-mail e a foto são criptografados; a foto fica numa pasta que o servidor é instruído a nunca servir. Um operador pode registrar uma entrada no Controle com a própria conta, escolhendo o emissor ao qual ela corresponde; o Controle sempre pede o CPF ou RF. Cada entrada é gravada no registro de atividades do Free Form Certificate, só com números de registro."
+msgid "An issuer that records access shows an Access record card. Each of CPF or RF, E-mail and Photo is Not asked, Optional or Required; the full name is always asked. The Purpose notice is shown on the last step, before the person confirms, and each entry keeps the notice the person read; nothing is sent before Confirm entry. Confirming declares the person is 18 or over, and the screen says so. One record is kept per CPF or RF: a later entry with the same document updates the name and the e-mail, and keeps at most two photos (see Access records). A photo more than a year old is asked again, even where Photo is Optional. The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. An operator can register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF. Every entry is written to Free Form Certificate's activity log, with record numbers only."
+msgstr "Um emissor que registra acesso mostra o cartão Registro de acesso. Cada um de CPF ou RF, E-mail e Foto é Não pedido, Opcional ou Obrigatório; o nome completo é sempre pedido. O Aviso de finalidade aparece no último passo, antes de a pessoa confirmar, e cada entrada guarda o aviso que a pessoa leu; nada é enviado antes de Confirmar entrada. Confirmar declara que a pessoa tem 18 anos ou mais, e a tela informa isso. Fica um registro por CPF ou RF: uma entrada posterior com o mesmo documento atualiza o nome e o e-mail, e guarda no máximo duas fotos (veja Registros de acesso). Uma foto com mais de um ano é pedida de novo, mesmo onde Foto é Opcional. O CPF ou RF, o nome, o e-mail e a foto são criptografados; a foto fica numa pasta que o servidor é instruído a nunca servir. Um operador pode registrar uma entrada no Controle com a própria conta, escolhendo o emissor ao qual ela corresponde; o Controle sempre pede o CPF ou RF. Cada entrada é gravada no registro de atividades do Free Form Certificate, só com números de registro."
 
 #: templates/docs/devices.php:42
-msgid "On an Access issuer the start screen offers Register your entry: the full name, then each field that is asked, in the order CPF or RF, e-mail, photo, and the confirmation. An optional field may be left empty. The photo uses the front camera, which is on only while that step shows; Take again replaces it. On a Queue and access issuer the same steps follow the name, or the kind after a booking is read, and Confirm and issue ticket sends the entry with the ticket, so a refused field issues nothing and opens the step to fix. Back forgets the CPF or RF, and everything typed leaves the screen with the entry or after 45 seconds away."
-msgstr "Num emissor de Acesso, a tela inicial oferece Registre sua entrada: o nome completo, depois cada campo pedido, na ordem CPF ou RF, e-mail, foto, e a confirmação. Um campo opcional pode ficar em branco. A foto usa a câmera frontal, que fica ligada só enquanto esse passo aparece; Tirar de novo substitui a foto. Num emissor de Fila e acesso, os mesmos passos vêm depois do nome, ou do tipo de atendimento depois de lido um agendamento, e Confirmar e emitir senha envia a entrada com a senha, de modo que um campo recusado não emite nada e abre o passo para corrigir. Voltar esquece o CPF ou RF, e tudo o que foi digitado sai da tela com a entrada ou depois de 45 segundos sem uso."
+msgid "On an Access issuer the start screen offers Register your entry: the CPF or RF first where it is asked, then the full name, the e-mail, the photo and the confirmation. An optional field may be left empty. The photo uses the front camera, which is on only while that step shows; Take again replaces it. On a Queue and access issuer the same steps follow the name, or the kind after a booking is read, and Confirm and issue ticket sends the entry with the ticket, so a refused field issues nothing and opens the step to fix. Back forgets the CPF or RF, and everything typed leaves the screen with the entry or after 45 seconds away."
+msgstr "Num emissor de Acesso, a tela inicial oferece Registre sua entrada: primeiro o CPF ou RF, onde é pedido, depois o nome completo, o e-mail, a foto e a confirmação. Um campo opcional pode ficar em branco. A foto usa a câmera frontal, que fica ligada só enquanto esse passo aparece; Tirar de novo substitui a foto. Num emissor de Fila e acesso, os mesmos passos vêm depois do nome, ou do tipo de atendimento depois de lido um agendamento, e Confirmar e emitir senha envia a entrada com a senha, de modo que um campo recusado não emite nada e abre o passo para corrigir. Voltar esquece o CPF ou RF, e tudo o que foi digitado sai da tela com a entrada ou depois de 45 segundos sem uso."
 
-#: templates/docs/devices.php:43
+#. translators: %d: how many lookups an issuer may make in an hour.
+#: templates/docs/devices.php:48
+#, php-format
+msgid "When the CPF or RF belongs to someone already recorded, the issuer shows Visitor found with the first name and the photo on record, and nothing else of the record. Continue goes straight to the confirmation, or to a new photo when the one on record is more than a year old. Not this person takes a new photo, and the one on record is kept as the previous one, marked as not matching. Every lookup is written to Free Form Certificate's activity log, and an issuer may look up %d people an hour; past that, or when the lookup fails, the issuer asks the data as for someone new."
+msgstr "Quando o CPF ou RF é de alguém já registrado, o emissor mostra Visitante encontrado, com o primeiro nome e a foto registrada, e nada mais do registro. Continuar vai direto para a confirmação, ou para uma foto nova quando a registrada tem mais de um ano. Não é esta pessoa tira uma foto nova, e a registrada fica como a anterior, marcada como não correspondente. Cada consulta é gravada no registro de atividades do Free Form Certificate, e um emissor pode consultar %d pessoas por hora; acima disso, ou quando a consulta falha, o emissor pede os dados como para alguém novo."
+
+#: templates/docs/devices.php:54
 msgid "Keep the records for (days), on the Access record card, decides how long this issuer's entries are kept: from 90 to 366 days, 90 by default. Each night the entries older than that are deleted, and then each person left with no entry, with their photo. A record never outlives Free Form Certificate's audit of it, so the card refuses a number above Log Retention (days), in Free Form Certificate → Settings → Advanced, and refuses to save while that log or its \"Entries from other plugins\" item is off; if that retention is lowered later, the shorter one applies. Lowering the number asks for a confirmation, because the next night deletes what it no longer covers. Above 90 days the card reminds you that personal data is kept only as long as its purpose needs."
 msgstr "Manter os registros por (dias), no cartão Registro de acesso, define por quanto tempo as entradas deste emissor são guardadas: de 90 a 366 dias, 90 por padrão. Toda noite as entradas mais antigas que isso são apagadas e, depois, cada pessoa que ficou sem nenhuma entrada, com a sua foto. Um registro nunca dura mais que a auditoria do Free Form Certificate, por isso o cartão recusa um número acima do Tempo de retenção de logs (dias), em Free Form Certificate → Configurações → Avançado, e recusa salvar enquanto esse log ou o item \"Entradas de outros plugins\" estiver desligado; se essa retenção diminuir depois, vale a menor. Diminuir o número pede uma confirmação, porque a noite seguinte apaga o que ele deixa de cobrir. Acima de 90 dias o cartão lembra que dados pessoais são guardados só pelo tempo que a finalidade exige."
 
-#: templates/docs/devices.php:44
+#: templates/docs/devices.php:55
 msgid "The same screen chooses what the issuer shows, each switch on until it is turned off. On the issuer: how many people are ahead, on the issued ticket; the estimated wait, on the services and the issued ticket; and the \"Have a booking?\" card. On the follow page, the page the ticket's QR code opens on a phone, for the tickets this issuer gives: how many people are ahead, and the estimated wait. What is turned off is left out of what the site sends, not only hidden on the screen. With the card off, the issuer also refuses a booking's code, so a handheld reader cannot reach what the screen no longer offers; a ticket issued from the console follows the page's defaults, everything shown."
 msgstr "A mesma tela escolhe o que o emissor mostra, cada opção ligada até ser desligada. No emissor: quantas pessoas estão à frente, na senha emitida; a espera estimada, nos serviços e na senha emitida; e o cartão \"Tem agendamento?\". Na página de acompanhamento, a página que o QR code da senha abre no celular, para as senhas que este emissor emite: quantas pessoas estão à frente e a espera estimada. O que for desligado fica de fora do que o site envia, não apenas oculto na tela. Com o cartão desligado, o emissor também recusa o código de um agendamento, para que um leitor de mão não alcance o que a tela já não oferece; uma senha emitida pelo Controle segue o padrão da página, com tudo à mostra."
 
-#: templates/docs/devices.php:45
+#: templates/docs/devices.php:56
 msgid "Closed screen title, in the same card, is the heading the issuer shows while it cannot issue, in up to 80 characters of plain text. Left empty, it reads \"Ticket issuing is closed\"; the line under it, which says when issuing opens again, stays as it is."
 msgstr "Título da tela de encerramento, no mesmo cartão, é o título que o emissor mostra enquanto não pode emitir, com até 80 caracteres de texto simples. Vazio, mostra \"Emissão encerrada\"; a linha abaixo, que diz quando a emissão volta, continua como está."
 
-#: templates/docs/devices.php:46
+#: templates/docs/devices.php:57
 msgid "Camera chooses which camera reads a booking's QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. The choice needs a Site PWA that honours it; an older one keeps the back camera."
 msgstr "Câmera escolhe qual câmera lê o QR code de um agendamento onde o aparelho lê com a câmera: a traseira (o padrão) ou a frontal, para um emissor voltado para o público. A escolha depende de um Site PWA que a respeite; um mais antigo continua com a traseira."
 
-#: templates/docs/devices.php:47
+#: templates/docs/devices.php:58
 msgid "Below it, a switch shows a button over the camera that turns to the device's other camera for that reading, for a person whose code the chosen camera cannot see. It is off by default, shows only on a device with two cameras, and the next reading opens the camera chosen above again."
 msgstr "Abaixo dela, uma opção mostra um botão sobre a câmera que troca para a outra câmera do aparelho naquela leitura, para quem tem um código que a câmera escolhida não enxerga. Vem desligada, só aparece num aparelho com duas câmeras, e a leitura seguinte volta a abrir a câmera escolhida acima."
 
-#: templates/docs/devices.php:48
+#: templates/docs/devices.php:59
 msgid "On the issuer, Book opens the steps: the calendar (when there are several), the day, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
 msgstr "No emissor, Agendar abre as etapas: a agenda (quando há mais de uma), o dia, o horário, o nome, o e-mail, o CPF ou RF num teclado numérico, mostrado só como pontos, e os termos. O comprovante mostra o dia, o horário e um QR para fotografar, e a tela volta ao início após 45 segundos. Tudo o que foi digitado sai da tela com o comprovante, com Voltar ou quando a pessoa se afasta."
 
-#: templates/docs/devices.php:49
+#: templates/docs/devices.php:60
 msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr "Filtre a lista por local e marque Só os que precisam de atenção para manter os dispositivos ativos que relatam um aviso. WaitCast → Visão geral leva até lá."
 
-#: templates/docs/devices.php:50
+#: templates/docs/devices.php:61
 msgid "Consoles in use today, below the devices, lists every desk an operator holds or left for a pause today, under the same location filter: the operator and since when, what the desk is doing (serving a ticket, shown by its code, free, or on a pause with its reason) and whether its console is online. A console counts as online while it was heard from in the last three minutes; a console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk."
 msgstr "Controles em uso hoje, abaixo dos aparelhos, lista cada guichê que um operador ocupa ou deixou para uma pausa hoje, com o mesmo filtro de local: o operador e desde quando, o que o guichê está fazendo (atendendo uma senha, mostrada pelo código, livre, ou em pausa com o motivo) e se o Controle está online. Um Controle conta como online enquanto se comunicou nos últimos três minutos; um Controle numa aba oculta do navegador para de consultar, então pode aparecer offline enquanto o operador ainda está no guichê."
 
-#: templates/docs/devices.php:51
+#: templates/docs/devices.php:62
 msgid "Release frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first. The operator then chooses a desk again on the console."
 msgstr "Liberar solta um guichê que o operador deixou ocupado sem encerrar o turno, o que o manteria preso até o fim do dia. É recusado enquanto houver uma senha em atendimento ali: o operador a finaliza ou a marca como ausente antes. Depois, o operador escolhe um guichê de novo no Controle."
 
-#: templates/docs/devices.php:52
+#: templates/docs/devices.php:63
 msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
 msgstr "Revogue um aparelho perdido ou substituído: o token dele para de funcionar na hora, e pareá-lo de novo exige um novo código."
 
-#: templates/docs/devices.php:53
+#: templates/docs/devices.php:64
 msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
 msgstr "Parear de novo, em qualquer aparelho da lista, gera um código para esse mesmo aparelho: quando o navegador perdeu a chave, o aparelho foi trocado ou foi revogado. O aparelho mantém o nome, o local e as configurações do painel e volta ativo; quando o código for usado, a chave que ele tinha deixa de funcionar. No aparelho, abra o endereço ou leia o QR, que já leva o código, mesmo que a página ainda mostre o pareamento antigo."
 
-#: templates/docs/devices.php:54
+#: templates/docs/devices.php:65
 msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
 msgstr "Um aparelho revogado fica na lista, por último, por 30 dias, com a data em que sai abaixo do seu estado; depois a rotina diária o exclui, junto com o relatório de saúde. Um aparelho que não foi revogado nunca é excluído."
 
-#: templates/docs/devices.php:55
+#: templates/docs/devices.php:66
 msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
 msgstr "Um aparelho que não se comunica com o site pelos dias definidos em WaitCast → Aparelhos e emissão (7 por padrão, de 1 a 30) é revogado pela rotina diária e mostra \"Revogado automaticamente\". Isso cobre um aparelho perdido ou furtado que foi desligado; um furtado que continua ligado só para quando é revogado aqui, na hora. Aumente o valor antes de um fechamento longo, como as férias escolares, ou pareie os aparelhos de novo depois."
 
-#: templates/docs/devices.php:56
+#: templates/docs/devices.php:67
 msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar. A service with a Card colour, set on its location's Queues and services tab, shows its tickets in that colour instead of the accent."
 msgstr "Configurar, num painel ativo, define o layout (A: as senhas numa faixa ao lado do conteúdo; B: uma chamada ocupa o lugar do conteúdo por um momento, com a senha anterior e as próximas ainda à vista; C: uma chamada aparece sobre o conteúdo; D: só conteúdo), a orientação e as cores, quantas próximas senhas mostrar, quantas vezes repetir uma chamada, se mostra nomes, o que mostra da faixa tocando entre nome, artista e álbum (nome e artista por padrão), se \"Tocando agora\" aparece antes da faixa, ao lado da nota musical (desligado por padrão), se mostra bolinhas de posição em imagens, vídeos e páginas da web e nos posts, e quais filas chama. As bolinhas contam tudo o que toca agora, mídias e posts juntos; desligar uma delas as esconde só enquanto aquele tipo aparece. Nenhuma fila marcada significa todas as filas. A cor de destaque precisa contrastar com o fundo, para a senha ser lida de longe. Um serviço com Cor do cartão, definida na aba Filas e serviços do seu local, mostra as senhas dele nessa cor em vez do destaque."
 
-#: templates/docs/devices.php:57
+#: templates/docs/devices.php:68
 msgid "Apply to other panels, at the end of Configure, copies the panel's saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited."
 msgstr "Aplicar a outros painéis, no fim de Configurar, copia a configuração salva do painel para os painéis marcados ali, agrupados por local: layout, orientação, o que aparece na tela, cores, senhas e proteção da tela. Nomes, locais e pareamento nunca são copiados. As filas exibidas pertencem a um local, então só chegam aos painéis do mesmo local; um painel de outro local mantém as suas. A tela então lista os painéis atualizados e os que ficaram como estavam. Salve antes: a cópia leva o que está salvo, não o que está sendo editado."
 
-#: templates/docs/devices.php:58
+#: templates/docs/devices.php:69
 msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
 msgstr "Ao lado do relógio, o painel mostra o clima do seu local: um ícone das condições, a temperatura e a máxima e a mínima de hoje, em graus Celsius. O layout A põe o logotipo numa linha própria e o clima com o relógio na seguinte. O clima precisa das coordenadas do local (Locais → Geral → Clima); \"O clima, onde o local tem coordenadas\" em Configurar o desliga num painel, e Manter o clima por, em WaitCast → Painéis, diz com que frequência o site pede uma nova previsão."
 
-#: templates/docs/devices.php:59
+#: templates/docs/devices.php:70
 msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
 msgstr "À direita do relógio, o painel mostra sinais pequenos e discretos da própria situação, para quem cuida dele, e nada quando está tudo bem: um wi-fi fraco, alternando com um wi-fi vazio com um x, desde a primeira vez que fica sem resposta do site até a próxima resposta, nunca por um erro do site, já que a conexão está boa (depois de algumas falhas seguidas, o aviso \"Sem conexão\" cobre a tela, como antes); uma seta de download num anel que enche enquanto a mídia baixa, que some quando tudo estiver guardado; e um cilindro de armazenamento com um ponto de exclamação enquanto um arquivo não couber no limite de armazenamento, mostrado só depois que os downloads terminam, para que os dois nunca apareçam juntos. Os sinais saem de cena durante uma chamada, uma mensagem e uma emergência, e não trazem número nem nome."
 
-#: templates/docs/devices.php:60
+#: templates/docs/devices.php:71
 msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart."
 msgstr "Um painel com senhas mostra o tipo de cada chamada (prioritária ou geral) ao lado do serviço e informa, abaixo das próximas senhas, quantas aguardam, gerais e prioritárias separadamente."
 
-#: templates/docs/devices.php:61
+#: templates/docs/devices.php:72
 msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
 msgstr "Quando nenhum guichê está atendendo uma senha das filas do painel, porque cada operador finalizou ou marcou como ausente a última e ninguém chamou de novo, o painel deixa de mostrar essa senha como chamada: ela passa para Anterior, e o lugar da chamada pede que as pessoas aguardem ser chamadas ou, quando ninguém aguarda, que retirem a senha no emissor. A próxima chamada traz o painel de volta e é anunciada como sempre."
 
-#: templates/docs/devices.php:62
+#: templates/docs/devices.php:73
 msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
 msgstr "O painel segue o horário de funcionamento do local, pela mesma regra do Emissor. Fora dele, depois da última emissão ou num dia fechado, um painel sem ninguém aguardando mostra \"Atendimento encerrado\" e quando o local reabre, em vez de pedir que retirem uma senha; enquanto ainda há pessoas aguardando, continua pedindo que aguardem ser chamadas. Um local sem horário definido está sempre aberto."
 
-#: templates/docs/devices.php:63
+#: templates/docs/devices.php:74
 #, php-format
 msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two. It steps when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted. Hiding the step in the change of content keeps the move unnoticed, while stepping more often protects better. Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on from where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
 msgstr "Uma tela que fica horas na mesma imagem pode guardar uma sombra dela: por um tempo no LCD, para sempre no OLED e no plasma. Por isso o painel nunca fica parado. O layout fica um pouco para dentro da tela, com uma margem de 2% do lado menor da tela em cada lado, e se move dentro dessa margem um passo de um ou dois pixels. O passo acontece quando o conteúdo troca, desde que o último tenha pelo menos 15 segundos, e senão a cada 30 segundos; nunca enquanto uma chamada está em destaque. Escondido na troca do conteúdo, o movimento passa despercebido, e passos mais frequentes protegem melhor. Cada lado percorre a margem inteira e volta em 20 a 40 minutos, e um reinício continua de onde parou, para que nenhuma borda do logotipo, do relógio ou dos quadros fique nos mesmos pixels. O fundo ocupa a tela toda e não se move. Isso é proteção, não defeito: o painel foi feito para ficar um pouco para dentro da tela e se deslocar de vez em quando, em todos os layouts, e não dá para desligar. A margem também ajuda uma TV que corta as bordas."
 
-#: templates/docs/devices.php:64
+#: templates/docs/devices.php:75
 msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
 msgstr "\"Apagar fora do horário\", em Configurar → Proteção da tela, vem ligado em todo painel. Enquanto o local está fechado, depois da hora após o fechamento e nos dias fechados, só tocam os itens marcados \"Fora do horário\", nunca os marcados \"Sempre\"; sem nenhum para tocar, a tela fica preta com um pequeno relógio discreto que muda de lugar a cada poucos minutos, e acende de novo uma hora antes da abertura. Uma mensagem, um aviso de emergência e uma chamada acendem o painel enquanto duram. A página mantém a tela acordada, para que o painel esteja pronto na abertura; um navegador não consegue desligar uma TV, então para desligar de verdade use o timer da própria TV ou uma tomada inteligente. Desligado, o painel toca \"Sempre\" à noite como antes: tudo bem num painel só de conteúdo, cujo conteúdo muda o tempo todo, mas um painel com senhas fica com o layout aceso a noite toda."
 
-#: templates/docs/devices.php:65
+#: templates/docs/devices.php:76
 msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
 msgstr "O bloco colorido da chamada acende só em torno de uma chamada. Ele mostra a senha enquanto a voz a chama e por \"Segundos de destaque da chamada\" depois que a voz termina, 20 por padrão, definidos em Configurar → Senhas de 10 a 120. Depois o bloco vira um contorno escuro com \"Aguarde sua chamada\", e a senha, com o guichê, continua legível em \"Última chamada\", no lugar da anterior, para quem estava olhando para outro lado. A próxima chamada acende o bloco de novo. O logotipo, os rótulos e as molduras ficam sempre um pouco esmaecidos, pelo mesmo motivo."
 
-#: templates/docs/devices.php:66
+#: templates/docs/devices.php:77
 msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
 msgstr "Numa TV OLED, ligue também as proteções da própria TV, muitas vezes chamadas de deslocamento de pixels (pixel shift) e luminância do logotipo; elas somam às do painel, não atrapalham."
 
-#: templates/docs/devices.php:67
+#: templates/docs/devices.php:78
 msgid "A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome, install the device page as an app: on the panel, click Install in the address bar, and the panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site's storage. An installed app may play sound without a tap. Then open chrome://apps, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts. The app covers the device page only, nothing else of the site. Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site's address, which allows the sound without installing anything."
 msgstr "O navegador bloqueia o som de uma página em que ninguém tocou, então, depois de recarregar ou quando o computador liga, um painel aberto numa aba mostra o botão de som e fica mudo até alguém tocar nele. No Chrome, instale a página do aparelho como aplicativo: no painel, clique em Instalar na barra de endereço, e o painel abre numa janela própria como o aplicativo WaitCast, mantendo o pareamento, porque o aplicativo e o navegador compartilham o armazenamento do site. Um aplicativo instalado pode tocar som sem toque. Depois abra chrome://apps, clique com o botão direito no WaitCast e escolha abrir o aplicativo ao entrar no computador, para o painel voltar sozinho quando o computador reiniciar. O aplicativo cobre só a página do aparelho, nada mais do site. Onde o Chrome é gerenciado e a instalação de aplicativos está bloqueada, peça a quem o gerencia a política AutoplayAllowlist com o endereço do site, que libera o som sem instalar nada."
 
-#: templates/docs/devices.php:68
+#: templates/docs/devices.php:79
 msgid "While a panel starts, it shows a loading screen with WaitCast's mark, or the site's logo where Settings asks for it, and nothing of its layout. The screen stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice, and a closed location goes straight to black. After five seconds it says Connecting; after twenty without an answer it shows the last board the panel kept today and goes on as offline. A panel started without a connection skips the wait: it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until the site answers and it returns to its usual pace. The board it keeps leaves out messages, emergency notices and the diagnostic card."
 msgstr "Ao iniciar, o painel mostra uma tela de carregamento com a marca do WaitCast, ou o logotipo do site quando as Configurações pedem, e nada do seu layout. A tela fica pelo menos dois segundos e meio para não piscar, mas sai na hora para uma chamada, uma mensagem ou um alerta de emergência, e um local fechado vai direto para o preto. Depois de cinco segundos ela diz Conectando; depois de vinte sem resposta, mostra o último quadro que o painel guardou hoje e segue como sem conexão. Um painel iniciado sem conexão pula a espera: mostra na hora o que guardou e pergunta de novo ao site depois de 10, 20, 40, 80 e 160 segundos, e então a cada 160 segundos, até o site responder e ele voltar ao ritmo normal. O quadro guardado deixa de fora mensagens, alertas de emergência e o cartão de diagnóstico."
 
-#: templates/docs/devices.php:69
+#: templates/docs/devices.php:80
 msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
 msgstr "O aparelho carrega sozinho uma versão mais nova. Cada resposta do site informa a versão da página do aparelho e, quando ela difere da que o aparelho roda, ele recarrega num momento em que ninguém notaria. O painel espera não haver mensagem nem aviso de emergência na tela, nenhuma chamada em destaque e ninguém aguardando nas suas filas, e então a próxima troca no palco ou o local fechado. O emissor espera estar na primeira tela, ou o local fechado. O painel só recarrega onde a última abertura tocou som sem toque, como no aplicativo instalado, para que uma recarga nunca o deixe mudo; nos demais casos mantém o alerta em Aparelhos, e uma recarga manual o atualiza. O aparelho recarrega no máximo uma vez a cada quatro horas para a mesma versão."
 
-#: templates/docs/devices.php:70
+#: templates/docs/devices.php:81
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 
@@ -7169,7 +7220,7 @@ msgstr "Agendar outro dia"
 msgid "Choose a day and a time from tomorrow on. You receive the booking by e-mail."
 msgstr "Escolha um dia e um horário a partir de amanhã. Você recebe o agendamento por e-mail."
 
-#: templates/issuer.php:80 templates/issuer.php:331
+#: templates/issuer.php:80 templates/issuer.php:355
 msgid "Book"
 msgstr "Agendar"
 
@@ -7270,66 +7321,94 @@ msgid "It is never shown on this screen. It is kept encrypted with your entry, s
 msgstr "Ele nunca aparece nesta tela. Fica guardado criptografado com a sua entrada, para que sua próxima visita encontre seu cadastro."
 
 #: templates/issuer.php:268
+msgid "Visitor found"
+msgstr "Visitante encontrado"
+
+#: templates/issuer.php:271
+msgid "The photo on record"
+msgstr "A foto registrada"
+
+#: templates/issuer.php:273
+msgid "Check that the photo is of this person before going on."
+msgstr "Confira se a foto é desta pessoa antes de continuar."
+
+#: templates/issuer.php:274
+msgid "The photo is more than a year old: a new one will be taken."
+msgstr "A foto tem mais de um ano: uma nova será tirada."
+
+#: templates/issuer.php:278
+msgid "Not this person: take a new photo"
+msgstr "Não é esta pessoa: tirar nova foto"
+
+#: templates/issuer.php:281
+msgid "Continue"
+msgstr "Continuar"
+
+#: templates/issuer.php:287
+msgid "Only the first name and the photo are shown here, and the lookup is recorded."
+msgstr "Aqui aparecem só o primeiro nome e a foto, e a consulta é registrada."
+
+#: templates/issuer.php:292
 msgid "Take your photo"
 msgstr "Tire sua foto"
 
-#: templates/issuer.php:269
+#: templates/issuer.php:293
 msgid "Look at the camera, then touch Take photo."
 msgstr "Olhe para a câmera e toque em Tirar foto."
 
-#: templates/issuer.php:272
+#: templates/issuer.php:296
 msgid "Your photo"
 msgstr "Sua foto"
 
-#: templates/issuer.php:275
+#: templates/issuer.php:299
 msgid "Optional: touch Next to go on without a photo."
 msgstr "Opcional: toque em Próxima para continuar sem foto."
 
-#: templates/issuer.php:279
+#: templates/issuer.php:303
 msgid "Take photo"
 msgstr "Tirar foto"
 
-#: templates/issuer.php:283
+#: templates/issuer.php:307
 msgid "Take again"
 msgstr "Tirar de novo"
 
-#: templates/issuer.php:292
+#: templates/issuer.php:316
 msgid "The photo is kept encrypted with your entry and is seen only by whoever checks entries."
 msgstr "A foto fica guardada criptografada com a sua entrada e só é vista por quem confere as entradas."
 
-#: templates/issuer.php:297
+#: templates/issuer.php:321
 msgid "Before you confirm"
 msgstr "Antes de confirmar"
 
-#: templates/issuer.php:299
+#: templates/issuer.php:323
 msgid "By confirming, you declare that you are 18 or over. If you are under 18, ask at the reception."
 msgstr "Ao confirmar, você declara ter 18 anos ou mais. Se tiver menos de 18, procure a recepção."
 
-#: templates/issuer.php:304
+#: templates/issuer.php:328
 msgid "Confirm and issue ticket"
 msgstr "Confirmar e emitir senha"
 
-#: templates/issuer.php:311
+#: templates/issuer.php:335
 msgid "Entry recorded"
 msgstr "Entrada registrada"
 
-#: templates/issuer.php:313
+#: templates/issuer.php:337
 msgid "Welcome. You may go in."
 msgstr "Bem-vindo(a). Pode entrar."
 
-#: templates/issuer.php:321
+#: templates/issuer.php:345
 msgid "Confirm the booking"
 msgstr "Confirme o agendamento"
 
-#: templates/issuer.php:323
+#: templates/issuer.php:347
 msgid "This booking waits for approval. You receive the answer by e-mail."
 msgstr "Este agendamento aguarda aprovação. Você recebe a resposta por e-mail."
 
-#: templates/issuer.php:349
+#: templates/issuer.php:373
 msgid "Your booking"
 msgstr "Seu agendamento"
 
-#: templates/issuer.php:350
+#: templates/issuer.php:374
 msgid "Take a picture of this code. It was also sent to your e-mail."
 msgstr "Fotografe este código. Ele também foi enviado para o seu e-mail."
 
@@ -7464,6 +7543,12 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "An issuer that records access shows an Access record card. Each of CPF or RF, E-mail and Photo is Not asked, Optional or Required; the full name is always asked. The Purpose notice is shown on the last step, before the person confirms, and each entry keeps the notice the person read; nothing is sent before Confirm entry. Confirming declares the person is 18 or over, and the screen says so. One record is kept per CPF or RF: a later entry with the same document updates the name, the e-mail and the photo, and the earlier photo is deleted. The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. An operator can register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF. Every entry is written to Free Form Certificate's activity log, with record numbers only."
+#~ msgstr "Um emissor que registra acesso mostra o cartão Registro de acesso. Cada um de CPF ou RF, E-mail e Foto é Não pedido, Opcional ou Obrigatório; o nome completo é sempre pedido. O Aviso de finalidade aparece no último passo, antes de a pessoa confirmar, e cada entrada guarda o aviso que a pessoa leu; nada é enviado antes de Confirmar entrada. Confirmar declara que a pessoa tem 18 anos ou mais, e a tela informa isso. Fica um registro por CPF ou RF: uma entrada posterior com o mesmo documento atualiza o nome, o e-mail e a foto, e a foto anterior é apagada. O CPF ou RF, o nome, o e-mail e a foto são criptografados; a foto fica numa pasta que o servidor é instruído a nunca servir. Um operador pode registrar uma entrada no Controle com a própria conta, escolhendo o emissor ao qual ela corresponde; o Controle sempre pede o CPF ou RF. Cada entrada é gravada no registro de atividades do Free Form Certificate, só com números de registro."
+
+#~ msgid "On an Access issuer the start screen offers Register your entry: the full name, then each field that is asked, in the order CPF or RF, e-mail, photo, and the confirmation. An optional field may be left empty. The photo uses the front camera, which is on only while that step shows; Take again replaces it. On a Queue and access issuer the same steps follow the name, or the kind after a booking is read, and Confirm and issue ticket sends the entry with the ticket, so a refused field issues nothing and opens the step to fix. Back forgets the CPF or RF, and everything typed leaves the screen with the entry or after 45 seconds away."
+#~ msgstr "Num emissor de Acesso, a tela inicial oferece Registre sua entrada: o nome completo, depois cada campo pedido, na ordem CPF ou RF, e-mail, foto, e a confirmação. Um campo opcional pode ficar em branco. A foto usa a câmera frontal, que fica ligada só enquanto esse passo aparece; Tirar de novo substitui a foto. Num emissor de Fila e acesso, os mesmos passos vêm depois do nome, ou do tipo de atendimento depois de lido um agendamento, e Confirmar e emitir senha envia a entrada com a senha, de modo que um campo recusado não emite nada e abre o passo para corrigir. Voltar esquece o CPF ou RF, e tudo o que foi digitado sai da tela com a entrada ou depois de 45 segundos sem uso."
 
 #~ msgid "The screen needs the \"view access records\" capability, which only the WaitCast - Auditor role holds. No other role receives it, administrators included: give the role to the people who audit entries, on an account of their own."
 #~ msgstr "A tela exige a permissão \"ver registros de acesso\", que só a função WaitCast - Auditor tem. Nenhuma outra função a recebe, nem administradores: dê a função às pessoas que auditam as entradas, numa conta própria."

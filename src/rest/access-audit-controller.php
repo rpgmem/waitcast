@@ -13,6 +13,7 @@ use WaitCast\Access\AccountCreator;
 use WaitCast\Access\Capture;
 use WaitCast\Access\Identity;
 use WaitCast\Access\PhotoStore;
+use WaitCast\Access\PhotoVersions;
 use WaitCast\Access\Records;
 use WaitCast\Access\Roles;
 use WaitCast\Privacy\Encryption;
@@ -27,6 +28,8 @@ use WP_REST_Server;
  * Each Reveal is written to Free Form Certificate's activity log, with the
  * record's number only, before anything is answered; with that log out of
  * reach nothing is revealed. Never cached.
+ *
+ * @phpstan-import-type Visitor from Records
  */
 final class AccessAuditController {
 
@@ -174,10 +177,75 @@ final class AccessAuditController {
 				'email'    => '' === $visitor['email_encrypted'] ? '' : (string) Encryption::decrypt( $visitor['email_encrypted'] ),
 				'photo'    => null === $photo ? null : 'data:image/jpeg;base64,' . base64_encode( $photo ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a photo's transport form, not obfuscation.
 				'account'  => $account instanceof \WP_User ? $account->display_name : '',
+				'history'  => self::history( $visitor, time() ),
 			),
 			200,
 			array( 'Cache-Control' => 'no-store' )
 		);
+	}
+
+	/**
+	 * The record's photos (#379): the current one, then the previous one
+	 * while a new photo replaced it, the previous file shown only inside its
+	 * seven days and its date, author and reason kept after.
+	 *
+	 * @param array<string, mixed> $visitor The visitor.
+	 * @phpstan-param Visitor $visitor
+	 * @param int                  $now     Unix UTC seconds.
+	 * @return list<array{label: string, when: string, by: string, reason: string, until: string, photo: string|null}>
+	 */
+	public static function history( array $visitor, int $now ): array {
+		$history = array();
+		if ( null !== $visitor['photo_at'] ) {
+			$history[] = array(
+				'label'  => __( 'Current photo', 'waitcast' ),
+				'when'   => self::when( $visitor['photo_at'] ),
+				'by'     => self::author( $visitor['photo_by'] ),
+				'reason' => '',
+				'until'  => '',
+				'photo'  => null,
+			);
+		}
+		if ( null === $visitor['previous_photo_at'] ) {
+			return $history;
+		}
+		$file      = PhotoVersions::previous( $visitor, $now );
+		$photo     = '' === $file ? null : PhotoStore::read( $file );
+		$history[] = array(
+			'label'  => __( 'Previous photo', 'waitcast' ),
+			'when'   => self::when( $visitor['previous_photo_at'] ),
+			'by'     => self::author( $visitor['previous_photo_by'] ),
+			'reason' => PhotoVersions::MISMATCH === $visitor['previous_photo_reason'] ? __( 'Replaced because it was not of this person', 'waitcast' ) : __( 'Replaced because it was more than a year old', 'waitcast' ),
+			'until'  => null === $visitor['previous_photo_until'] ? '' : sprintf(
+				/* translators: %s: a date and time. */
+				'' === $file ? __( 'Deleted on %s', 'waitcast' ) : __( 'To be deleted on %s', 'waitcast' ),
+				self::when( $visitor['previous_photo_until'] )
+			),
+			'photo'  => null === $photo ? null : 'data:image/jpeg;base64,' . base64_encode( $photo ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a photo's transport form, not obfuscation.
+		);
+		return $history;
+	}
+
+	/**
+	 * An instant in the site's date and time formats.
+	 *
+	 * @param int $at Unix UTC seconds.
+	 */
+	private static function when( int $at ): string {
+		return (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $at );
+	}
+
+	/**
+	 * Who took a photo: the operator's name, or the issuer.
+	 *
+	 * @param int|null $user The operator's account, 0 or null at an issuer.
+	 */
+	private static function author( ?int $user ): string {
+		$account = null === $user || 0 === $user ? false : get_userdata( $user );
+		if ( $account instanceof \WP_User ) {
+			return $account->display_name;
+		}
+		return null === $user || 0 === $user ? __( 'At an issuer', 'waitcast' ) : __( 'A deleted account', 'waitcast' );
 	}
 
 	/**

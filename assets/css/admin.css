@@ -1260,6 +1260,21 @@
 	border-radius: 4px;
 }
 
+/* The record's photo history (#379). */
+.wc-access-history {
+	margin: 8px 0 0;
+	padding: 0;
+	list-style: none;
+	font-size: 12px;
+}
+
+.wc-access-history li {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin: 0 0 8px;
+}
+
 /* WaitCast → Devices (#48). */
 
 .wc-devices-filter {
