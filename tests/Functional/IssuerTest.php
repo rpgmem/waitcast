@@ -188,6 +188,7 @@ final class IssuerTest extends WP_UnitTestCase {
 		$duplicate = $this->issue( $token, 'maria silva' );
 		self::assertSame( 400, $duplicate->get_status() );
 		self::assertSame( 'waitcast_duplicate', $duplicate->get_data()['code'] );
+		self::assertSame( 'A ticket under this name was just issued. If it is yours, ask the staff.', $duplicate->get_data()['message'], 'The issuer shows the reason, never the other ticket\'s code.' );
 	}
 
 	public function test_each_issuer_is_held_to_the_rate_per_minute(): void {

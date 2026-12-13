@@ -186,13 +186,20 @@ final class TicketServiceTest extends WP_UnitTestCase {
 
 	public function test_a_homonym_gets_a_ticket_once_the_window_has_passed(): void {
 		$this->issued( 'Maria Souza' );
-		$edge = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Souza', TicketService::SOURCE_ISSUER, array(), self::NOW + TicketService::DUPLICATE_WINDOW );
+		self::assertSame( 5 * 60, TicketService::DUPLICATE_WINDOW, 'Five minutes, decided on #1 (#405).' );
+		$edge = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Souza', TicketService::SOURCE_ISSUER, array(), self::NOW + 300 );
 		self::assertInstanceOf( WP_Error::class, $edge, 'The window includes its last second.' );
 		self::assertSame( 'waitcast_duplicate', $edge->get_error_code() );
 
-		$later = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Souza', TicketService::SOURCE_ISSUER, array(), self::NOW + TicketService::DUPLICATE_WINDOW + 1 );
+		$later = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Souza', TicketService::SOURCE_ISSUER, array(), self::NOW + 301 );
 		self::assertIsArray( $later, 'The first ticket is still waiting, and a second person under the same name gets one.' );
-		self::assertSame( 'waitcast_duplicate', $this->errorCodeAt( 'Maria Souza', self::NOW + TicketService::DUPLICATE_WINDOW + 2 ), 'The window starts again from the newest ticket.' );
+		self::assertSame( 'waitcast_duplicate', $this->errorCodeAt( 'Maria Souza', self::NOW + 302 ), 'The window starts again from the newest ticket.' );
+	}
+
+	public function test_a_booking_is_not_held_to_the_name_window(): void {
+		$this->issued( 'Paulo Reis' );
+		$booked = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Paulo Reis', TicketService::SOURCE_BOOKING, array( 'source_ref' => 'ffc:41' ), self::NOW + 1 );
+		self::assertIsArray( $booked, 'A booking is read from its code, and the booking itself guards against a second ticket.' );
 	}
 
 	public function test_the_console_never_refuses_on_the_name(): void {
