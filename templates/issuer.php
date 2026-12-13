@@ -67,7 +67,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					?>
 				</span>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Priority service', 'waitcast' ); ?></span>
-				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, people with a child in their arms or breastfeeding, with obesity, and blood donors.', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, with a child in their arms or breastfeeding, with obesity, and blood donors.', 'waitcast' ); ?></span>
 			</button>
 		</div>
 		<?php // One card for bookings (#430): with both a booking's QR and booking another day it opens a screen that chooses; with one, it goes straight there and wears its name. ?>

@@ -7407,7 +7407,7 @@ msgid "For everyone."
 msgstr "Para todas as pessoas."
 
 #: templates/issuer.php:70
-msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, people with a child in their arms or breastfeeding, with obesity, and blood donors."
+msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, with a child in their arms or breastfeeding, with obesity, and blood donors."
 msgstr "Pessoas com 60 anos ou mais, com deficiência e/ou mobilidade reduzida, com transtorno do espectro autista, as gestantes, com criança de colo ou lactantes, com obesidade e doadores de sangue."
 
 #: templates/issuer.php:78

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 20:00+0000\n"
+"POT-Creation-Date: 2026-12-13 20:02+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7409,7 +7409,7 @@ msgid "For everyone."
 msgstr ""
 
 #: templates/issuer.php:70
-msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, people with a child in their arms or breastfeeding, with obesity, and blood donors."
+msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, with a child in their arms or breastfeeding, with obesity, and blood donors."
 msgstr ""
 
 #: templates/issuer.php:78
