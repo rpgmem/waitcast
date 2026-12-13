@@ -464,13 +464,13 @@
 		/**
 		 * Show a step.
 		 *
-		 * @param {string}  next          type, booking, service, name, issued or closed.
+		 * @param {string}  next          loading, type, booking, service, name, issued or closed.
 		 * @param {boolean} [keepBooking] Keep the booking read (the kind step after it).
 		 */
 		function go( next, keepBooking ) {
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
+			if ( 'loading' === next || 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
 				service = null;
 				typeName( 'clear' );
@@ -1703,7 +1703,9 @@
 			show( 'wait-note', ! state.display || false !== state.display.estimate );
 			show( 'book-card', books );
 			var open = tickets || books || entries;
-			if ( ! open && ( 'type' === step || 'closed' === step ) ) {
+			if ( 'loading' === step ) {
+				go( open ? 'type' : 'closed' );
+			} else if ( ! open && ( 'type' === step || 'closed' === step ) ) {
 				go( 'closed' );
 			} else if ( open && 'closed' === step ) {
 				go( 'type' );
@@ -1749,7 +1751,7 @@
 			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() ) {
 				return false;
 			}
-			if ( 'type' !== step && 'closed' !== step ) {
+			if ( 'loading' !== step && 'type' !== step && 'closed' !== step ) {
 				return false;
 			}
 			return device.update();
@@ -1928,6 +1930,11 @@
 				if ( ! target || ! section.contains( target ) ) {
 					return;
 				}
+				// A touch that lands as its screen leaves does nothing (#399).
+				var screen = target.closest( '[data-wc-screen]' );
+				if ( screen && screen.hidden ) {
+					return;
+				}
 				if ( target.hasAttribute( 'data-wc-type' ) ) {
 					kind = target.getAttribute( 'data-wc-type' );
 					if ( booking && booking.service ) {
@@ -2064,7 +2071,9 @@
 			}
 			part( 'root' ).hidden = false;
 			drawLogo();
-			go( 'type' );
+			// Neither the queues nor the closed screen until the site says
+			// which (#399): a reload while closed showed the queues first.
+			go( 'loading' );
 			tick();
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );
 			timers.poll = win.setInterval( refresh, POLL_EVERY );

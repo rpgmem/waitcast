@@ -45,7 +45,8 @@ const MARKUP = `
 	<span data-wc-issuer="step"></span>
 	<span data-wc-issuer="clock"></span>
 	<p data-wc-issuer="flow-error"></p>
-	<div data-wc-screen="type">
+	<div data-wc-screen="loading">Loading</div>
+	<div data-wc-screen="type" hidden>
 		<button type="button" data-wc-type="general"><span>General</span></button>
 		<button type="button" data-wc-type="priority">Priority</button>
 		<div data-wc-issuer="booking-card" hidden><button type="button" data-wc-issuer="booking-start">Read the QR code</button></div>
@@ -470,6 +471,32 @@ describe( 'the issuer', () => {
 		expect( screen() ).toBe( 'type' );
 	} );
 
+	it( 'opens on the loading screen, and shows the closed one without the queues first (#399)', async () => {
+		const closed = { ...OPEN, issuing: false };
+		let answer;
+		const device = fakeDevice( [ () => ( { status: 200, data: closed } ) ] );
+		device.request.mockImplementationOnce( () => new Promise( ( done ) => {
+			answer = done;
+		} ) );
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		const started = issuer.start();
+		expect( screen() ).toBe( 'loading' );
+		click( '[data-wc-type="general"]' );
+		expect( issuer.state().kind ).toBeNull();
+		expect( screen() ).toBe( 'loading' );
+
+		answer( { ok: true, status: 200, data: closed } );
+		await started;
+		expect( screen() ).toBe( 'closed' );
+	} );
+
+	it( 'stays on the loading screen until the site answers, then shows the queues (#399)', async () => {
+		const { issuer } = await started( [ () => new Error( 'offline' ) ] );
+		expect( screen() ).toBe( 'loading' );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'type' );
+	} );
+
 	it( 'says when it does not know the next opening or has no location', async () => {
 		const { issuer } = await started( [
 			() => ( { status: 200, data: { ...OPEN, issuing: false } } ),
@@ -834,7 +861,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		<span data-wc-issuer="receipt-countdown"></span><button type="button" data-wc-issuer="receipt-done">Done</button>
 	</div>`;
 	const BOOK_MARKUP = MARKUP
-		.replace( '<div data-wc-screen="type">', '<div data-wc-screen="type"><h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><div data-wc-issuer="types">' )
+		.replace( '<div data-wc-screen="type" hidden>', '<div data-wc-screen="type" hidden><h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><div data-wc-issuer="types">' )
 		.replace( '<div data-wc-issuer="booking-card"', '</div><div data-wc-issuer="book-card" hidden><button type="button" data-wc-issuer="book-start">Book</button></div><div data-wc-issuer="booking-card"' )
 		.replace( '<button type="submit" data-wc-issuer="issue">Issue</button>', '<button type="submit" data-wc-issuer="issue"><span data-wc-issuer="issue-label">Issue</span><span data-wc-issuer="next-label" hidden>Next</span></button><p data-wc-issuer="name-privacy"></p>' )
 		.replace( '<div data-wc-screen="closed"', SCREENS + '<div data-wc-screen="closed"' );

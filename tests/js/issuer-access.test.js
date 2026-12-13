@@ -38,7 +38,8 @@ const MARKUP = `
 	<span data-wc-issuer="step"></span>
 	<span data-wc-issuer="clock"></span>
 	<p data-wc-issuer="flow-error"></p>
-	<div data-wc-screen="type">
+	<div data-wc-screen="loading">Loading</div>
+	<div data-wc-screen="type" hidden>
 		<h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><h1 data-wc-issuer="entry-title" hidden>Entry</h1>
 		<div data-wc-issuer="types">
 			<button type="button" data-wc-type="general">General</button>
