@@ -334,7 +334,10 @@ final class Capture {
 		for ( $try = 0; $try < 2; $try++ ) {
 			$found = null === $hash ? null : Records::visitorByDocument( $hash );
 			if ( null !== $found ) {
-				if ( ! Records::updateVisitor( $found['id'], $changes ) ) {
+				// An account created since the last entry is linked now; a link
+				// already made is kept.
+				$account = null === $found['user_id'] ? AccountLink::resolve( $prepared['kind'], $prepared['document'], $prepared['email'] ) : 0;
+				if ( ! Records::updateVisitor( $found['id'], $changes + ( $account > 0 ? array( 'user_id' => $account ) : array() ) ) ) {
 					return new WP_Error( 'waitcast_access_store', __( 'The entry could not be recorded. Try again.', 'waitcast' ), array( 'status' => 500 ) );
 				}
 				// One photo at a time until photo versions arrive (#379).
@@ -346,9 +349,11 @@ final class Capture {
 					'created' => false,
 				);
 			}
-			$id = Records::insertVisitor(
+			$account = AccountLink::resolve( $prepared['kind'], $prepared['document'], $prepared['email'] );
+			$id      = Records::insertVisitor(
 				array_merge(
 					array(
+						'user_id'            => $account > 0 ? $account : null,
 						'document_hash'      => $hash,
 						'document_kind'      => $prepared['kind'],
 						'document_encrypted' => '' === $prepared['document'] ? '' : Encryption::encrypt( $prepared['document'] ),

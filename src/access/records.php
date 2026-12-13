@@ -121,6 +121,57 @@ final class Records {
 	}
 
 	/**
+	 * A page of entries with their visitor, newest first, for the auditor's
+	 * list (#378). Every value goes through a placeholder.
+	 *
+	 * @param array{location: int, document_hash: string} $filter A location id (0 for all) and a document's hash ('' for any).
+	 * @param int                                         $limit  Rows a page.
+	 * @param int                                         $offset Rows skipped.
+	 * @return array{rows: list<array{entry: int, entered_at: int, location_id: int, issuer_id: int, operator: int|null, declared_by: string, visitor: int, document_kind: string, name_encrypted: string, has_email: bool, has_photo: bool, account: int|null}>, total: int}
+	 */
+	public static function search( array $filter, int $limit, int $offset ): array {
+		global $wpdb;
+		$where = array( '1 = 1' );
+		$args  = array( Schema::table( Schema::ENTRIES ), Schema::table( Schema::VISITORS ) );
+		if ( $filter['location'] > 0 ) {
+			$where[] = 'e.location_id = %d';
+			$args[]  = $filter['location'];
+		}
+		if ( '' !== $filter['document_hash'] ) {
+			$where[] = 'v.document_hash = %s';
+			$args[]  = $filter['document_hash'];
+		}
+		$from = 'FROM %i e INNER JOIN %i v ON v.id = e.visitor_id WHERE ' . implode( ' AND ', $where );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the plugin's own tables; the clauses are fixed pieces whose placeholders the sniff cannot count, and every value goes through one.
+		$total = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) ' . $from, $args ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the plugin's own tables; the clauses are fixed pieces whose placeholders the sniff cannot count, and every value goes through one.
+		$found = $wpdb->get_results( $wpdb->prepare( 'SELECT e.id AS entry, e.entered_at, e.location_id, e.issuer_id, e.user_id AS operator, e.declared_by, v.id AS visitor, v.document_kind, v.name_encrypted, v.email_encrypted, v.photo_file, v.user_id AS account ' . $from . ' ORDER BY e.entered_at DESC, e.id DESC LIMIT %d OFFSET %d', array_merge( $args, array( $limit, $offset ) ) ), ARRAY_A );
+
+		$rows = array();
+		foreach ( is_array( $found ) ? $found : array() as $row ) {
+			$rows[] = array(
+				'entry'          => (int) $row['entry'],
+				'entered_at'     => (int) $row['entered_at'],
+				'location_id'    => (int) $row['location_id'],
+				'issuer_id'      => (int) $row['issuer_id'],
+				'operator'       => null === $row['operator'] ? null : (int) $row['operator'],
+				'declared_by'    => (string) $row['declared_by'],
+				'visitor'        => (int) $row['visitor'],
+				'document_kind'  => (string) $row['document_kind'],
+				'name_encrypted' => (string) $row['name_encrypted'],
+				'has_email'      => '' !== (string) $row['email_encrypted'],
+				'has_photo'      => '' !== (string) $row['photo_file'],
+				'account'        => null === $row['account'] ? null : (int) $row['account'],
+			);
+		}
+		return array(
+			'rows'  => $rows,
+			'total' => $total,
+		);
+	}
+
+	/**
 	 * The issuers that have entries (#378).
 	 *
 	 * @return list<int>
