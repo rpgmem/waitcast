@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A closed issuer no longer shows its queues for a moment on a reload** (#399). It starts on a Loading screen, shows a closed state it kept at once, and says it has no connection after 30 s without an answer, asking again from 5 s up to every 30 s.
+
 ## [1.6.0] (2026-12-13) — `6e7dc24`
 
 ### Added

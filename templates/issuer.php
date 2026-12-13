@@ -392,6 +392,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 	</div>
 
+	<?php // The site has not answered for a while since the start (#399): no queue is offered, because none could be issued. ?>
+	<div class="wc-issuer-screen wc-issuer-closed" data-wc-screen="offline" role="status" hidden>
+		<?php echo Icons::svg( 'wifi-off', 'wc-issuer-closed-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<p><?php esc_html_e( 'No connection. The page keeps trying.', 'waitcast' ); ?></p>
+	</div>
+
 	<div class="wc-issuer-screen wc-issuer-closed" data-wc-screen="closed" hidden>
 		<?php echo Icons::svg( 'clock', 'wc-issuer-closed-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<?php $waitcast_closed = __( 'Ticket issuing is closed', 'waitcast' ); ?>

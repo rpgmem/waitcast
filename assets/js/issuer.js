@@ -33,6 +33,17 @@
 	'use strict';
 
 	var POLL_EVERY = 30 * 1000;
+	// With no answer this long after the start, the issuer says it has no
+	// connection instead of loading forever (#399). Until the site answers it
+	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
+	// each further one, and every RETRY_MAX once it gets there.
+	var OFFLINE_AFTER = 30 * 1000;
+	var RETRY_STEP = 5 * 1000;
+	var RETRY_MAX = 30 * 1000;
+	// The last closed state, kept to show the closed screen at once on a
+	// reload (#399), and only for this long. It holds no personal data.
+	var CACHE_KEY = 'waitcast-issuer-state';
+	var CACHE_MAX_AGE = 12 * 60 * 60 * 1000;
 	var IDLE_STEPS = 45 * 1000;
 	var IDLE_ISSUED = 15;
 	var CLOCK_EVERY = 15 * 1000;
@@ -318,7 +329,13 @@
 		// service, or null. Held in memory only, until the ticket or a reset.
 		var booking = null;
 		var bound = false;
-		var timers = { poll: null, clock: null, idle: null, countdown: null };
+		// Whether apply() is drawing the kept state, which it must not keep again.
+		var cached = false;
+		// Requests in a row that got no answer, for retry().
+		var failures = 0;
+		// When the first of those failures happened (elapsed time), or 0.
+		var failingSince = 0;
+		var timers = { poll: null, clock: null, idle: null, countdown: null, offline: null, retry: null };
 		// The booking of a later day (#306): the calendars offered, then what
 		// the person chose and typed. The document is digits only, never drawn.
 		var calendars = [];
@@ -464,13 +481,13 @@
 		/**
 		 * Show a step.
 		 *
-		 * @param {string}  next          loading, type, booking, service, name, issued or closed.
+		 * @param {string}  next          loading, offline, type, booking, service, name, issued or closed.
 		 * @param {boolean} [keepBooking] Keep the booking read (the kind step after it).
 		 */
 		function go( next, keepBooking ) {
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'loading' === next || 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
+			if ( 'loading' === next || 'offline' === next || 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
 				service = null;
 				typeName( 'clear' );
@@ -1703,7 +1720,9 @@
 			show( 'wait-note', ! state.display || false !== state.display.estimate );
 			show( 'book-card', books );
 			var open = tickets || books || entries;
-			if ( 'loading' === step ) {
+			remember( state, open );
+			if ( 'loading' === step || 'offline' === step ) {
+				clear( 'offline' );
 				go( open ? 'type' : 'closed' );
 			} else if ( ! open && ( 'type' === step || 'closed' === step ) ) {
 				go( 'closed' );
@@ -1712,6 +1731,57 @@
 			} else if ( 'service' === step ) {
 				renderServices();
 			}
+		}
+
+		/**
+		 * Keep the state of a closed issuer, so a reload shows the closed
+		 * screen at once (#399); an open one is forgotten, because the queues
+		 * need the site anyway. Storage that fails keeps nothing.
+		 *
+		 * @param {Object}  state The answer of GET issuer.
+		 * @param {boolean} open  Whether anything can be done.
+		 */
+		function remember( state, open ) {
+			if ( cached ) {
+				return;
+			}
+			try {
+				if ( open ) {
+					win.localStorage.removeItem( CACHE_KEY );
+				} else {
+					win.localStorage.setItem( CACHE_KEY, JSON.stringify( { at: Date.now(), state: state } ) );
+				}
+			} catch {
+				// Nothing kept: the start waits for the site.
+			}
+		}
+
+		/**
+		 * The closed state kept by remember(), while it still holds: younger
+		 * than CACHE_MAX_AGE and before its next opening on the site's clock.
+		 *
+		 * @return {Object|null} The state, or null.
+		 */
+		function recalled() {
+			var kept = null;
+			try {
+				kept = JSON.parse( win.localStorage.getItem( CACHE_KEY ) || 'null' );
+			} catch {
+				return null;
+			}
+			if ( ! kept || 'object' !== typeof kept || ! kept.state || 'number' !== typeof kept.at ) {
+				return null;
+			}
+			var age = Date.now() - kept.at;
+			if ( age < 0 || age > CACHE_MAX_AGE ) {
+				return null;
+			}
+			var opens = kept.state.next_opening;
+			var now = env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+			if ( opens && opens * 1000 <= now ) {
+				return null;
+			}
+			return kept.state;
 		}
 
 		/**
@@ -1730,12 +1800,39 @@
 				}
 				return loadCalendars( answer.data ).then( function () {
 					apply( answer.data );
+					return true;
 				} );
-			} ).then( function () {
+			} ).then( function ( answered ) {
+				retry( null === answered );
 				renew();
 			}, function () {
 				// The last state stays until the site answers again.
+				retry( true );
 			} );
+		}
+
+		/**
+		 * Ask again sooner than the poll while the site does not answer
+		 * (#399): RETRY_STEP more after each failure, up to RETRY_MAX, and
+		 * from RETRY_STEP again once an answer came in between. The queues
+		 * give way to the offline screen after OFFLINE_AFTER without an
+		 * answer; a person halfway through, or the closed screen, stays.
+		 *
+		 * @param {boolean} failed Whether the last request got no answer.
+		 */
+		function retry( failed ) {
+			clear( 'retry' );
+			if ( ! failed ) {
+				failures = 0;
+				failingSince = 0;
+				return;
+			}
+			failures++;
+			failingSince = failingSince || Date.now();
+			if ( 'type' === step && Date.now() - failingSince >= OFFLINE_AFTER ) {
+				go( 'offline' );
+			}
+			timers.retry = win.setTimeout( refresh, Math.min( failures * RETRY_STEP, RETRY_MAX ) );
 		}
 
 		/**
@@ -1751,7 +1848,7 @@
 			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() ) {
 				return false;
 			}
-			if ( 'loading' !== step && 'type' !== step && 'closed' !== step ) {
+			if ( 'loading' !== step && 'offline' !== step && 'type' !== step && 'closed' !== step ) {
 				return false;
 			}
 			return device.update();
@@ -2074,9 +2171,28 @@
 			// Neither the queues nor the closed screen until the site says
 			// which (#399): a reload while closed showed the queues first.
 			go( 'loading' );
+			// A closed state kept from before shows at once; the site's answer
+			// then decides, as it does on every poll.
+			var kept = recalled();
+			if ( kept ) {
+				cached = true;
+				apply( kept );
+				cached = false;
+			} else {
+				timers.offline = win.setTimeout( function () {
+					if ( 'loading' === step ) {
+						go( 'offline' );
+					}
+				}, OFFLINE_AFTER );
+			}
 			tick();
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );
-			timers.poll = win.setInterval( refresh, POLL_EVERY );
+			timers.poll = win.setInterval( function () {
+				// The retries own the pace while the start has no answer.
+				if ( ! timers.retry ) {
+					refresh();
+				}
+			}, POLL_EVERY );
 			return refresh();
 		}
 
@@ -2130,6 +2246,11 @@
 		format: format,
 		NAME_ROWS: NAME_ROWS,
 		POLL_EVERY: POLL_EVERY,
+		OFFLINE_AFTER: OFFLINE_AFTER,
+		RETRY_STEP: RETRY_STEP,
+		RETRY_MAX: RETRY_MAX,
+		CACHE_KEY: CACHE_KEY,
+		CACHE_MAX_AGE: CACHE_MAX_AGE,
 		IDLE_STEPS: IDLE_STEPS,
 		IDLE_ISSUED: IDLE_ISSUED,
 	};
