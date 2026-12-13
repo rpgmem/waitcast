@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace WaitCast\Rest;
 
+use WaitCast\Access\Capture;
+use WaitCast\Access\Lookup;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Devices;
@@ -44,6 +46,7 @@ final class IssuerController {
 	 * Register the routes.
 	 */
 	public static function routes(): void {
+		$capture = self::captureArgs();
 		register_rest_route(
 			DevicesController::NAMESPACE,
 			'/issuer',
@@ -76,6 +79,41 @@ final class IssuerController {
 					'name'    => array(
 						'type'      => 'string',
 						'maxLength' => 200,
+						'required'  => true,
+					),
+				) + $capture,
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/access',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'access' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				// The name may be left out for a visitor the CPF or RF finds (#379).
+				'args'                => array(
+					'name' => array(
+						'type'      => 'string',
+						'maxLength' => 200,
+						'default'   => '',
+					),
+				) + $capture,
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/access/lookup',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'lookup' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'document' => array(
+						'type'      => 'string',
+						'maxLength' => 40,
 						'required'  => true,
 					),
 				),
@@ -118,7 +156,7 @@ final class IssuerController {
 						'enum'     => array( TicketService::TYPE_GENERAL, TicketService::TYPE_PRIORITY ),
 						'required' => true,
 					),
-				),
+				) + $capture,
 			)
 		);
 
@@ -234,11 +272,50 @@ final class IssuerController {
 		if ( $auth instanceof WP_Error ) {
 			return $auth;
 		}
-		$ticket = Issuer::issue( $auth['device'], (int) $request['service'], (string) $request['type'], (string) $request['name'], time() );
+		$ticket = Issuer::issue( $auth['device'], (int) $request['service'], (string) $request['type'], (string) $request['name'], time(), self::capture( $request ) );
 		if ( $ticket instanceof WP_Error ) {
 			return $ticket;
 		}
 		return DevicesController::withNext( self::private( $ticket, 201 ), $auth['next'] );
+	}
+
+	/**
+	 * Record an entry with no ticket, at an issuer that records access (#377).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function access( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$input         = self::capture( $request );
+		$input['name'] = (string) $request['name'];
+		$recorded      = Issuer::recordAccess( $auth['device'], $input, time() );
+		if ( $recorded instanceof WP_Error ) {
+			return $recorded;
+		}
+		return DevicesController::withNext( self::private( $recorded, 201 ), $auth['next'] );
+	}
+
+	/**
+	 * Find a recurring visitor by the CPF or RF (#379). A POST, so the
+	 * document stays out of the address and every log that keeps one.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function lookup( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$found = Lookup::find( $auth['device'], (string) $request['document'], time() );
+		if ( $found instanceof WP_Error ) {
+			return $found;
+		}
+		return DevicesController::withNext( self::private( $found ), $auth['next'] );
 	}
 
 	/**
@@ -271,7 +348,7 @@ final class IssuerController {
 		if ( $auth instanceof WP_Error ) {
 			return $auth;
 		}
-		$ticket = Issuer::issueBooking( $auth['device'], (string) $request['code'], (int) $request['service'], (string) $request['type'], time() );
+		$ticket = Issuer::issueBooking( $auth['device'], (string) $request['code'], (int) $request['service'], (string) $request['type'], time(), self::capture( $request ) );
 		if ( $ticket instanceof WP_Error ) {
 			return $ticket;
 		}
@@ -369,6 +446,51 @@ final class IssuerController {
 			return new WP_Error( 'waitcast_not_issuer', __( 'This device is not an issuer.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		return $auth;
+	}
+
+	/**
+	 * The optional fields of an access capture (#377). The photo is a JPEG as
+	 * a data URL, at most a little over its megabyte once encoded.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function captureArgs(): array {
+		return array(
+			'email'    => array(
+				'type'      => 'string',
+				'maxLength' => 200,
+			),
+			'document' => array(
+				'type'      => 'string',
+				'maxLength' => 40,
+			),
+			'photo'    => array(
+				'type'      => 'string',
+				'maxLength' => 1500000,
+			),
+			'mismatch' => array(
+				'type'    => 'boolean',
+				'default' => false,
+			),
+		);
+	}
+
+	/**
+	 * What the request carried of an access capture.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 * @return array{name: string, email: string, document: string, photo: string, mismatch: bool}
+	 */
+	private static function capture( WP_REST_Request $request ): array {
+		return Capture::input(
+			array(
+				'email'    => $request['email'],
+				'document' => $request['document'],
+				'photo'    => $request['photo'],
+				'mismatch' => $request['mismatch'],
+			)
+		);
 	}
 
 	/**

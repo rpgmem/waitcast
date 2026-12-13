@@ -34,6 +34,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="wc-issuer-screen" data-wc-screen="type">
 		<h1 data-wc-issuer="type-title"><?php esc_html_e( 'How will you be served?', 'waitcast' ); ?></h1>
 		<h1 data-wc-issuer="book-title" hidden><?php esc_html_e( 'Book a service', 'waitcast' ); ?></h1>
+		<h1 data-wc-issuer="entry-title" hidden><?php esc_html_e( 'Register your entry', 'waitcast' ); ?></h1>
+		<div class="wc-issuer-booking-card" data-wc-issuer="access-card" hidden>
+			<?php echo Icons::svg( 'id-card', 'wc-issuer-booking-card-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<div class="wc-issuer-booking-card-text">
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'Going in?', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Type your name and what this entrance asks for. It takes a minute.', 'waitcast' ); ?></span>
+			</div>
+			<button type="button" class="wc-btn wc-btn-primary wc-issuer-booking-start" data-wc-issuer="access-start">
+				<?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Start', 'waitcast' ); ?></span>
+			</button>
+		</div>
 		<div class="wc-issuer-types" data-wc-issuer="types">
 			<button type="button" class="wc-issuer-type" data-wc-type="general">
 				<?php echo Icons::svg( 'user', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -41,9 +53,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'For everyone.', 'waitcast' ); ?></span>
 			</button>
 			<button type="button" class="wc-issuer-type is-priority" data-wc-type="priority">
-				<?php echo Icons::svg( 'priority', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<?php // The groups of the Brazilian law Lei 10.048/2000, art. 1: the icons and the note follow its order, while priority service is by order of arrival, every group alike. The wheelchair also stands for reduced mobility. ?>
+				<span class="wc-issuer-type-icons">
+					<?php
+					foreach ( array( 'elderly', 'priority', 'autism', 'pregnant', 'lap-child', 'obese', 'blood-donor' ) as $waitcast_group ) {
+						echo Icons::svg( $waitcast_group, 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry.
+					}
+					?>
+				</span>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Priority service', 'waitcast' ); ?></span>
-				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity.', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability, people with autism spectrum disorder, pregnant people, breastfeeding people, people with a child in their arms, people with reduced mobility, people with obesity and blood donors.', 'waitcast' ); ?></span>
 			</button>
 		</div>
 		<div class="wc-issuer-booking-card" data-wc-issuer="booking-card" hidden>
@@ -109,6 +128,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p class="wc-muted wc-issuer-privacy" data-wc-issuer="name-privacy">
 				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'Your name is used only for your service and is deleted after 30 days. On the panel it appears abbreviated (e.g. Maria S. O.), and only if the panels here show names.', 'waitcast' ); ?></span>
+			</p>
+			<p class="wc-muted wc-issuer-privacy" data-wc-issuer="name-access" hidden>
+				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Your name is recorded with your entry. You see why before you confirm.', 'waitcast' ); ?></span>
 			</p>
 			<div class="wc-keyboard" data-wc-issuer="name-keys"></div>
 			<div class="wc-keyboard-row">
@@ -179,9 +202,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</button>
 			</div>
 			<p class="wc-issuer-error" data-wc-issuer="email-error" role="alert"></p>
-			<p class="wc-muted wc-issuer-privacy">
+			<p class="wc-muted" data-wc-issuer="email-optional" hidden><?php esc_html_e( 'Optional: leave it empty and touch Next to go on.', 'waitcast' ); ?></p>
+			<p class="wc-muted wc-issuer-privacy" data-wc-issuer="email-book">
 				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'The booking and its QR code are sent to this address.', 'waitcast' ); ?></span>
+			</p>
+			<p class="wc-muted wc-issuer-privacy" data-wc-issuer="email-access" hidden>
+				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'It is kept with your entry and is not shown on any screen.', 'waitcast' ); ?></span>
 			</p>
 			<div class="wc-keyboard" data-wc-issuer="email-keys"></div>
 			<div class="wc-keyboard-row">
@@ -211,9 +239,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</button>
 			</div>
 			<p class="wc-issuer-error" data-wc-issuer="document-error" role="alert"></p>
-			<p class="wc-muted wc-issuer-privacy">
+			<p class="wc-muted" data-wc-issuer="document-optional" hidden><?php esc_html_e( 'Optional: leave it empty and touch Next to go on.', 'waitcast' ); ?></p>
+			<p class="wc-muted wc-issuer-privacy" data-wc-issuer="document-book">
 				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'It is never shown on this screen and is not kept here: it goes only to the booking.', 'waitcast' ); ?></span>
+			</p>
+			<p class="wc-muted wc-issuer-privacy" data-wc-issuer="document-access" hidden>
+				<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'It is never shown on this screen. It is kept encrypted with your entry, so your next visit finds you.', 'waitcast' ); ?></span>
 			</p>
 			<div class="wc-keypad">
 				<button type="button" class="wc-key" data-wc-key="1">1</button>
@@ -236,6 +269,83 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</button>
 			</div>
 		</form>
+	</div>
+
+	<div class="wc-issuer-screen wc-issuer-photo wc-issuer-known" data-wc-screen="known" hidden>
+		<h1><?php esc_html_e( 'Visitor found', 'waitcast' ); ?></h1>
+		<p class="wc-issuer-known-name" data-wc-issuer="known-name"></p>
+		<div class="wc-issuer-photo-frame" data-wc-issuer="known-frame" hidden>
+			<img class="wc-issuer-photo-shot" data-wc-issuer="known-photo" alt="<?php esc_attr_e( 'The photo on record', 'waitcast' ); ?>">
+		</div>
+		<p class="wc-muted" data-wc-issuer="known-compare" hidden><?php esc_html_e( 'Check that the photo is of this person before going on.', 'waitcast' ); ?></p>
+		<p class="wc-muted" data-wc-issuer="known-due" hidden><?php esc_html_e( 'The photo is more than a year old: a new one will be taken.', 'waitcast' ); ?></p>
+		<div class="wc-issuer-photo-actions">
+			<button type="button" class="wc-btn wc-btn-neutral" data-wc-issuer="known-other" hidden>
+				<?php echo Icons::svg( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Not this person: take a new photo', 'waitcast' ); ?></span>
+			</button>
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="known-continue">
+				<span><?php esc_html_e( 'Continue', 'waitcast' ); ?></span>
+				<?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			</button>
+		</div>
+		<p class="wc-muted wc-issuer-privacy">
+			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Only the first name and the photo are shown here, and the lookup is recorded.', 'waitcast' ); ?></span>
+		</p>
+	</div>
+
+	<div class="wc-issuer-screen wc-issuer-photo" data-wc-screen="photo" hidden>
+		<h1><?php esc_html_e( 'Take your photo', 'waitcast' ); ?></h1>
+		<p class="wc-muted"><?php esc_html_e( 'Look at the camera, then touch Take photo.', 'waitcast' ); ?></p>
+		<div class="wc-issuer-photo-frame">
+			<video class="wc-issuer-photo-video" data-wc-issuer="photo-video" autoplay muted playsinline hidden></video>
+			<img class="wc-issuer-photo-shot" data-wc-issuer="photo-shot" alt="<?php esc_attr_e( 'Your photo', 'waitcast' ); ?>" hidden>
+		</div>
+		<p class="wc-issuer-error" data-wc-issuer="photo-error" role="alert"></p>
+		<p class="wc-muted" data-wc-issuer="photo-optional" hidden><?php esc_html_e( 'Optional: touch Next to go on without a photo.', 'waitcast' ); ?></p>
+		<div class="wc-issuer-photo-actions">
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="photo-take">
+				<?php echo Icons::svg( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Take photo', 'waitcast' ); ?></span>
+			</button>
+			<button type="button" class="wc-btn wc-btn-neutral" data-wc-issuer="photo-retake" hidden>
+				<?php echo Icons::svg( 'sync' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Take again', 'waitcast' ); ?></span>
+			</button>
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="photo-next">
+				<span><?php esc_html_e( 'Next', 'waitcast' ); ?></span>
+				<?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			</button>
+		</div>
+		<p class="wc-muted wc-issuer-privacy">
+			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'The photo is kept encrypted with your entry and is seen only by whoever checks entries.', 'waitcast' ); ?></span>
+		</p>
+	</div>
+
+	<div class="wc-issuer-screen wc-issuer-entry" data-wc-screen="entry" hidden>
+		<h1><?php esc_html_e( 'Before you confirm', 'waitcast' ); ?></h1>
+		<p class="wc-issuer-entry-notice" data-wc-issuer="entry-notice" hidden></p>
+		<p class="wc-issuer-note"><?php esc_html_e( 'By confirming, you declare that you are 18 or over. If you are under 18, ask at the reception.', 'waitcast' ); ?></p>
+		<p class="wc-issuer-error" data-wc-issuer="entry-error" role="alert"></p>
+		<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="entry-send">
+			<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span data-wc-issuer="entry-send-entry"><?php esc_html_e( 'Confirm entry', 'waitcast' ); ?></span>
+			<span data-wc-issuer="entry-send-ticket" hidden><?php esc_html_e( 'Confirm and issue ticket', 'waitcast' ); ?></span>
+		</button>
+	</div>
+
+	<div class="wc-issuer-screen wc-issuer-issued" data-wc-screen="entered" hidden>
+		<p class="wc-issuer-issued-head" role="status">
+			<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Entry recorded', 'waitcast' ); ?></span>
+		</p>
+		<p class="wc-issuer-ticket-note"><?php esc_html_e( 'Welcome. You may go in.', 'waitcast' ); ?></p>
+		<div class="wc-issuer-issued-foot">
+			<span class="wc-muted" data-wc-issuer="entered-countdown"></span>
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="entered-done"><?php esc_html_e( 'Done', 'waitcast' ); ?></button>
+		</div>
 	</div>
 
 	<div class="wc-issuer-screen" data-wc-screen="consent" hidden>

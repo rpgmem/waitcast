@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 30;
+	public const REVISION = 34;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -49,7 +49,9 @@ final class Schema {
 	public const OPERATOR_STATS = 'waitcast_operator_stats';
 	public const PAUSE_STATS    = 'waitcast_pause_stats';
 	public const RATINGS        = 'waitcast_ratings';
-	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS );
+	public const VISITORS       = 'waitcast_access_visitors';
+	public const ENTRIES        = 'waitcast_access_entries';
+	public const ALL            = array( self::LOCATIONS, self::HOURS, self::CLOSURES, self::QUEUES, self::SERVICES, self::DESKS, self::DESK_QUEUES, self::SEQUENCES, self::TICKETS, self::DAILY_STATS, self::DEVICES, self::PAIRINGS, self::CONTENT, self::PAUSES, self::HOURLY_STATS, self::OPERATOR_STATS, self::PAUSE_STATS, self::RATINGS, self::VISITORS, self::ENTRIES );
 
 	/**
 	 * A table's name with the site's prefix.
@@ -372,6 +374,56 @@ PRIMARY KEY  (id),
 UNIQUE KEY ticket_id (ticket_id),
 KEY location_day (location_id,day),
 KEY created_at (created_at)
+) $collate;",
+			// A person who entered (#377): one row per CPF or RF, by its keyed
+			// hash, or one per entry where the issuer asks for none. Every
+			// personal value is encrypted; the photo is a file of its own, and
+			// the previous one (#379) is kept until previous_photo_until, its
+			// date, operator and reason outliving the file. The e-mail's
+			// keyed hash finds a person with no account for the privacy
+			// tools (#380).
+			"CREATE TABLE {$t[self::VISITORS]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+document_hash char(64) DEFAULT NULL,
+document_kind varchar(3) NOT NULL DEFAULT '',
+document_encrypted text NOT NULL,
+name_encrypted text NOT NULL,
+email_encrypted text NOT NULL,
+email_hash char(64) NOT NULL DEFAULT '',
+photo_file varchar(80) NOT NULL DEFAULT '',
+photo_at bigint(20) unsigned DEFAULT NULL,
+photo_by bigint(20) unsigned DEFAULT NULL,
+previous_photo_file varchar(80) NOT NULL DEFAULT '',
+previous_photo_at bigint(20) unsigned DEFAULT NULL,
+previous_photo_by bigint(20) unsigned DEFAULT NULL,
+previous_photo_reason varchar(10) NOT NULL DEFAULT '',
+previous_photo_until bigint(20) unsigned DEFAULT NULL,
+user_id bigint(20) unsigned DEFAULT NULL,
+created_at bigint(20) unsigned NOT NULL,
+updated_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (id),
+UNIQUE KEY document_hash (document_hash),
+KEY updated_at (updated_at),
+KEY previous_photo_until (previous_photo_until),
+KEY email_hash (email_hash),
+KEY user_id (user_id)
+) $collate;",
+			// Each entry of a visitor: where, when, and who declared the age.
+			"CREATE TABLE {$t[self::ENTRIES]} (
+id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+visitor_id bigint(20) unsigned NOT NULL,
+location_id bigint(20) unsigned NOT NULL,
+issuer_id bigint(20) unsigned NOT NULL,
+user_id bigint(20) unsigned DEFAULT NULL,
+declared_by varchar(10) NOT NULL,
+notice text NOT NULL,
+ticket_id bigint(20) unsigned DEFAULT NULL,
+entered_at bigint(20) unsigned NOT NULL,
+PRIMARY KEY  (id),
+KEY visitor_id (visitor_id),
+KEY location_entered (location_id,entered_at),
+KEY issuer_entered (issuer_id,entered_at),
+KEY entered_at (entered_at)
 ) $collate;",
 		);
 	}

@@ -59,7 +59,7 @@ final class UninstallTest extends TestCase {
 
 	public function test_the_transients_named_by_a_key_are_deleted(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		foreach ( array( \WaitCast\Devices\Pairing::LOCKOUT_PREFIX, \WaitCast\Issuer\Issuer::RATE_PREFIX ) as $prefix ) {
+		foreach ( array( \WaitCast\Devices\Pairing::LOCKOUT_PREFIX, \WaitCast\Issuer\Issuer::RATE_PREFIX, \WaitCast\Access\Lookup::RATE_PREFIX ) as $prefix ) {
 			self::assertStringContainsString( "esc_like( '_transient_{$prefix}' )", $uninstall );
 			self::assertStringContainsString( "esc_like( '_transient_timeout_{$prefix}' )", $uninstall );
 		}

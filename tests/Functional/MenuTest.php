@@ -107,6 +107,11 @@ final class MenuTest extends WP_UnitTestCase {
 			self::assertStringContainsString( '<p class="wc-admin-menu-group">' . esc_html( $title ) . '</p>', $html );
 		}
 		foreach ( array_keys( Menu::sections() ) as $section ) {
+			if ( Menu::ACCESS === $section ) {
+				// Only the Auditor role reads access records, never an administrator (#378).
+				self::assertStringNotContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
+				continue;
+			}
 			self::assertStringContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
 		}
 		self::assertSame( 1, substr_count( $html, 'aria-current="page"' ) );

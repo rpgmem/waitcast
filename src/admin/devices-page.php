@@ -15,6 +15,7 @@ use WaitCast\Devices\Page;
 use WaitCast\Devices\Pairing;
 use WaitCast\Follow\Qr;
 use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Diagnostics;
@@ -74,6 +75,7 @@ final class DevicesPage {
 	 */
 	public static function enqueue(): void {
 		Qr::register();
+		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-devices', Plugin::asset( 'js/admin-devices.js' ), array( Qr::HANDLE ), Plugin::assetVersion( 'js/admin-devices.js' ), true );
 	}
 
@@ -173,6 +175,7 @@ final class DevicesPage {
 				$location = $locations[ (int) $device['location_id'] ] ?? '';
 				$values   = IssuerSettings::values( $device, $old );
 				$modes    = Mode::offered( Mode::of( $device ) );
+				$purposes = Purpose::offered();
 				$labels   = IssuerSettings::labels();
 				require Plugin::dir() . 'templates/admin/issuer.php';
 				return;

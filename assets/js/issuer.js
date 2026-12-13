@@ -11,6 +11,14 @@
  * keypad, never drawn in clear, and, like everything typed, leaves memory on
  * the receipt, Back and the idle return.
  *
+ * An issuer that records access (#377) asks for an entry: the full name
+ * where it is typed here, each field its settings ask for (CPF or RF,
+ * e-mail, a photo from the front camera), then a confirmation with the notice
+ * and the age declaration. An access-only issuer records the entry alone; one
+ * that also serves the queue sends it with the ticket. Nothing is sent before
+ * the confirmation, and the photo, like everything typed, leaves memory with
+ * the entry, Back past its step or the idle return.
+ *
  * It starts when the device page reports a paired device of the issuer kind
  * (`waitcast:device`), and reaches the routes through the device controller,
  * so the token and its rotation stay in one place. The location's state is
@@ -31,6 +39,15 @@
 	var NAME_MAX = 100;
 	var EMAIL_MAX = 254;
 	var IDLE_RECEIPT = 45;
+
+	// The fields an access entry may ask for (#377), in the order they are
+	// asked; each is off, optional or required on the issuer's settings.
+	var ACCESS_FIELDS = [ 'document', 'email', 'photo' ];
+
+	// The longest side of the photo sent, in pixels, and its JPEG quality:
+	// well inside the site's limit (PhotoStore::MAX_BYTES, MAX_SIDE).
+	var PHOTO_SIDE = 800;
+	var PHOTO_QUALITY = 0.85;
 
 	// The e-mail keyboard's rows; @, .com, .br, delete and clear are buttons
 	// of the template.
@@ -150,6 +167,54 @@
 	}
 
 	/**
+	 * The steps of an access entry (#377): the CPF or RF first where it is
+	 * asked, so a recurring visitor is found before typing anything else
+	 * (#379), then the name where it is typed here, each other field the
+	 * issuer asks for, and the confirmation.
+	 *
+	 * @param {Object|null} access   The `access` of GET issuer.
+	 * @param {boolean}     withName Whether the name is one of the steps.
+	 * @return {Array<string>} The steps, in order.
+	 */
+	function accessSteps( access, withName ) {
+		var fields = access && access.fields ? access.fields : {};
+		var asked = function ( field ) {
+			return 'optional' === fields[ field ] || 'required' === fields[ field ];
+		};
+		var steps = asked( 'document' ) ? [ 'document' ] : [];
+		if ( withName ) {
+			steps.push( 'name' );
+		}
+		ACCESS_FIELDS.forEach( function ( field ) {
+			if ( 'document' !== field && asked( field ) ) {
+				steps.push( field );
+			}
+		} );
+		steps.push( 'entry' );
+		return steps;
+	}
+
+	/**
+	 * The steps after a recurring visitor was found (#379): a photo when the
+	 * one on record is due or did not match, then the confirmation. Nothing
+	 * else is typed again.
+	 *
+	 * @param {Array<string>} steps    The entry's steps up to the found visitor.
+	 * @param {Object}        known    What the lookup answered.
+	 * @param {boolean}       mismatch Whether the photo did not match.
+	 * @param {boolean}       photos   Whether the issuer takes photos.
+	 * @return {Array<string>} The steps, in order.
+	 */
+	function knownSteps( steps, known, mismatch, photos ) {
+		var next = steps.slice( 0, steps.indexOf( 'known' ) + 1 );
+		if ( photos && ( mismatch || known.photo_due ) ) {
+			next.push( 'photo' );
+		}
+		next.push( 'entry' );
+		return next;
+	}
+
+	/**
 	 * Fill `%d` / `%s` in a string, in order, or `%1$d` by position, as a
 	 * translation may reorder them.
 	 *
@@ -262,6 +327,18 @@
 		var email = '';
 		var documentDigits = '';
 		var sending = false;
+		// An access entry being made (#377), with `flow` 'access': its steps,
+		// the step Back returns to from the first, what the last one sends,
+		// and the label of the header's chip. The photo is a JPEG data URL,
+		// held in memory only, like everything typed.
+		var capture = null;
+		var photo = '';
+		var stream = null;
+		// A recurring visitor the CPF or RF found (#379): the first name, the
+		// photo on record and whether a new one is due, held only while the
+		// entry is made; and whether the operator said it is not this person.
+		var known = null;
+		var mismatch = false;
 
 		function part( key ) {
 			return doc.querySelector( '[data-wc-issuer="' + key + '"]' );
@@ -333,6 +410,10 @@
 				bookHeader();
 				return;
 			}
+			if ( 'access' === flow ) {
+				accessHeader();
+				return;
+			}
 			var numbers = { type: 1, service: 2, name: 3 };
 			// A booking skips the name, and maybe the service: no count.
 			text( 'step', ! booking && numbers[ step ] ? format( strings.step, numbers[ step ], 3 ) : '' );
@@ -365,6 +446,9 @@
 			if ( 'book' === flow && -1 !== BOOK_STEPS.indexOf( step ) ) {
 				return true;
 			}
+			if ( 'access' === flow && capture && -1 !== capture.steps.indexOf( step ) ) {
+				return true;
+			}
 			return 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
 		}
 
@@ -386,7 +470,7 @@
 		function go( next, keepBooking ) {
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next ) {
+			if ( 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
 				service = null;
 				typeName( 'clear' );
@@ -395,8 +479,9 @@
 				}
 				// Everything typed for a booking leaves with it (#306).
 				forgetBook();
+				forgetKnown();
 			}
-			if ( 'issued' !== next && 'receipt' !== next ) {
+			if ( 'issued' !== next && 'receipt' !== next && 'entered' !== next ) {
 				clear( 'countdown' );
 			}
 			if ( 'issued' !== next ) {
@@ -405,6 +490,10 @@
 			}
 			if ( 'receipt' !== next ) {
 				receiptCode( '' );
+			}
+			if ( 'photo' !== next ) {
+				// The camera is on only while the photo step shows.
+				stopCamera();
 			}
 			doc.querySelectorAll( '[data-wc-screen]' ).forEach( function ( screen ) {
 				screen.hidden = screen.getAttribute( 'data-wc-screen' ) !== next;
@@ -418,10 +507,11 @@
 			if ( 'booking' === next ) {
 				openBooking();
 			}
-			enterBookStep( next );
-			[ 'name', 'flow', 'day', 'slot', 'email', 'document', 'consent' ].forEach( function ( key ) {
+			// Cleared before the step is filled, which may say something.
+			[ 'name', 'flow', 'day', 'slot', 'email', 'document', 'consent', 'photo', 'entry' ].forEach( function ( key ) {
 				text( key + '-error', '' );
 			} );
+			enterBookStep( next );
 			header();
 			armIdle();
 		}
@@ -531,16 +621,21 @@
 			text( 'flow-error', strings.issuing );
 			return env.device.request( 'issuer/booking/ticket', {
 				method: 'POST',
-				body: { code: booking.code, service: id, type: kind },
+				body: withCapture( { code: booking.code, service: id, type: kind } ),
 			} ).then( function ( answer ) {
 				busy = false;
 				if ( answer.ok && answer.data && answer.data.code ) {
+					text( 'flow-error', '' );
 					showIssued( answer.data );
 					refresh();
 					return true;
 				}
 				if ( 429 === answer.status ) {
 					text( 'flow-error', strings.rate );
+					return false;
+				}
+				if ( refusedField( answer ) ) {
+					text( 'flow-error', '' );
 					return false;
 				}
 				if ( answer.status < 500 && answer.data && answer.data.message ) {
@@ -556,6 +651,23 @@
 				text( 'flow-error', strings.failed );
 				return false;
 			} );
+		}
+
+		/**
+		 * Issue a booking's ticket, through the entry's steps first where the
+		 * issuer records access (#377).
+		 *
+		 * @param {number} id     The service.
+		 * @param {string} before The step Back returns to from the entry.
+		 * @return {Promise<boolean>|undefined} What issuing answered, when it ran.
+		 */
+		function bookedTicket( id, before ) {
+			if ( ! needsCapture() ) {
+				return issueBooking( id );
+			}
+			startCapture( false, before, function () {
+				return issueBooking( id );
+			}, true );
 		}
 
 		function show( key, visible ) {
@@ -590,8 +702,10 @@
 		function forgetBook() {
 			flow = 'ticket';
 			plan = null;
+			capture = null;
 			email = '';
 			documentDigits = '';
+			forgetPhoto();
 			showEmail();
 			showDocument();
 			var box = part( 'consent' );
@@ -608,7 +722,7 @@
 		 * @return {Promise<void>} Settles when the list is in.
 		 */
 		function loadCalendars( state ) {
-			if ( ! state.location || 'tickets' === ( state.mode || 'tickets' ) ) {
+			if ( ! state.location || 'tickets' === ( state.mode || 'tickets' ) || 'access' === state.purpose ) {
 				calendars = [];
 				return Promise.resolve();
 			}
@@ -664,9 +778,22 @@
 		 */
 		function enterBookStep( next ) {
 			var booking = 'book' === flow;
-			show( 'issue-label', ! booking );
-			show( 'next-label', booking );
-			show( 'name-privacy', ! booking );
+			var capturing = 'access' === flow;
+			// Where the issuer records access, the name step leads to the
+			// entry's other steps, and the name is kept with the entry.
+			var asks = ! booking && needsCapture();
+			show( 'issue-label', ! booking && ! asks );
+			show( 'next-label', booking || asks );
+			show( 'name-privacy', ! booking && ! asks );
+			show( 'name-access', asks );
+			show( 'email-book', ! capturing );
+			show( 'email-access', capturing );
+			show( 'document-book', ! capturing );
+			show( 'document-access', capturing );
+			if ( capturing ) {
+				enterAccessStep( next );
+				return;
+			}
 			if ( ! booking ) {
 				return;
 			}
@@ -840,6 +967,9 @@
 		}
 
 		function emailNext() {
+			if ( 'access' === flow ) {
+				return fieldNext( 'email', isEmail( email ), strings.emailInvalid );
+			}
 			if ( ! isEmail( email ) ) {
 				text( 'email-error', strings.emailInvalid );
 				return false;
@@ -870,12 +1000,514 @@
 		}
 
 		function documentNext() {
+			if ( 'access' === flow ) {
+				forgetKnown();
+				capture.steps = capture.base.slice();
+				if ( '' !== documentDigits && isDocument( documentDigits ) ) {
+					return lookUp();
+				}
+				return fieldNext( 'document', isDocument( documentDigits ), strings.documentInvalid );
+			}
 			if ( ! isDocument( documentDigits ) ) {
 				text( 'document-error', strings.documentInvalid );
 				return false;
 			}
 			go( 'consent' );
 			return true;
+		}
+
+		/**
+		 * Whether this issuer records an entry with what it issues (#377).
+		 *
+		 * @return {boolean} Whether it does.
+		 */
+		function needsCapture() {
+			return !! ( data && data.access && 'queue' !== data.purpose );
+		}
+
+		/**
+		 * How one of the entry's fields is asked for.
+		 *
+		 * @param {string} field email, document or photo.
+		 * @return {string} off, optional or required.
+		 */
+		function fieldState( field ) {
+			var fields = data && data.access && data.access.fields ? data.access.fields : {};
+			return fields[ field ] || 'off';
+		}
+
+		/**
+		 * Begin an entry's steps.
+		 *
+		 * @param {boolean}  withName Whether the name is typed among them.
+		 * @param {string}   before   The step Back returns to from the first.
+		 * @param {Function} send     What the confirmation sends.
+		 * @param {boolean}  ticket   Whether a ticket is issued with the entry.
+		 */
+		function startCapture( withName, before, send, ticket ) {
+			flow = 'access';
+			email = '';
+			documentDigits = '';
+			forgetPhoto();
+			forgetKnown();
+			var chip = ticket && kind ? strings[ kind ] + ( service ? ' · ' + service.name : '' ) : strings.entryChip;
+			var steps = accessSteps( data && data.access, withName );
+			capture = { steps: steps, base: steps.slice(), before: before, send: send, ticket: ticket, chip: chip };
+			go( capture.steps[ 0 ] );
+		}
+
+		/**
+		 * Look the CPF or RF up (#379). A visitor found opens their first
+		 * name and photo; anyone else, a refusal of the hourly limit or a
+		 * failure goes on to type the data.
+		 *
+		 * @return {Promise<boolean>} Whether the found visitor's step opened.
+		 */
+		function lookUp() {
+			if ( busy ) {
+				return Promise.resolve( false );
+			}
+			busy = true;
+			var button = part( 'document-next' );
+			if ( button ) {
+				button.disabled = true;
+			}
+			text( 'document-error', strings.lookingUp );
+			function done( found ) {
+				busy = false;
+				if ( button ) {
+					button.disabled = false;
+				}
+				return found;
+			}
+			return env.device.request( 'issuer/access/lookup', {
+				method: 'POST',
+				body: { document: documentDigits },
+			} ).then( function ( answer ) {
+				if ( 'document' !== step || ! capture ) {
+					return done( false );
+				}
+				text( 'document-error', '' );
+				if ( answer.ok && answer.data && answer.data.found ) {
+					known = answer.data;
+					capture.steps.splice( capture.steps.indexOf( 'document' ) + 1, 0, 'known' );
+					go( 'known' );
+					return done( true );
+				}
+				if ( 400 === answer.status ) {
+					text( 'document-error', answer.data && answer.data.message ? answer.data.message : strings.documentInvalid );
+					return done( false );
+				}
+				captureNext();
+				return done( false );
+			}, function () {
+				if ( 'document' === step && capture ) {
+					text( 'document-error', '' );
+					captureNext();
+				}
+				return done( false );
+			} );
+		}
+
+		/**
+		 * The found visitor's step: the first name, the photo on record and
+		 * what happens next.
+		 */
+		function showKnown() {
+			var photos = 'off' !== fieldState( 'photo' );
+			text( 'known-name', known ? known.first_name : '' );
+			var image = part( 'known-photo' );
+			var has = !! ( known && known.photo );
+			if ( image ) {
+				if ( has ) {
+					image.src = known.photo;
+				} else {
+					image.removeAttribute( 'src' );
+				}
+			}
+			show( 'known-frame', has );
+			show( 'known-compare', has );
+			show( 'known-due', !! ( photos && known && known.photo_due && has ) );
+			show( 'known-other', photos && has );
+		}
+
+		/**
+		 * Go on with the found visitor.
+		 *
+		 * @param {boolean} other Whether the photo is not of this person.
+		 */
+		function knownNext( other ) {
+			if ( ! known || ! capture ) {
+				return;
+			}
+			mismatch = other;
+			capture.steps = knownSteps( capture.steps, known, mismatch, 'off' !== fieldState( 'photo' ) );
+			captureNext();
+		}
+
+		/**
+		 * Forget the found visitor, the photo on record leaving the screen.
+		 */
+		function forgetKnown() {
+			known = null;
+			mismatch = false;
+			var image = part( 'known-photo' );
+			if ( image ) {
+				image.removeAttribute( 'src' );
+			}
+		}
+
+		function captureNext() {
+			var at = capture ? capture.steps.indexOf( step ) : -1;
+			if ( -1 !== at && at + 1 < capture.steps.length ) {
+				go( capture.steps[ at + 1 ] );
+			}
+		}
+
+		/**
+		 * Back from an entry's step: the step before, or where the entry
+		 * began from the first, forgetting what the entry typed.
+		 */
+		function backCapture() {
+			var at = capture.steps.indexOf( step );
+			if ( at > 0 ) {
+				if ( 'document' === step ) {
+					documentDigits = '';
+				}
+				if ( 'known' === step ) {
+					forgetKnown();
+					capture.steps = capture.base.slice();
+				}
+				go( capture.steps[ at - 1 ] );
+				return;
+			}
+			var before = capture.before;
+			if ( 'type' === before ) {
+				go( 'type', !! booking );
+				return;
+			}
+			flow = 'ticket';
+			capture = null;
+			email = '';
+			documentDigits = '';
+			forgetPhoto();
+			forgetKnown();
+			go( before );
+		}
+
+		function accessHeader() {
+			var at = capture ? capture.steps.indexOf( step ) : -1;
+			text( 'step', -1 !== at ? format( strings.step, at + 1, capture.steps.length ) : '' );
+			show( 'back', midway() );
+			var chip = part( 'chip' );
+			if ( chip ) {
+				var label = capture && -1 !== at ? capture.chip : '';
+				chip.textContent = label;
+				chip.hidden = '' === label;
+				chip.classList.toggle( 'is-priority', !! ( capture && capture.ticket && 'priority' === kind ) );
+			}
+		}
+
+		/**
+		 * Fill the entry's step being shown.
+		 *
+		 * @param {string} next The step.
+		 */
+		function enterAccessStep( next ) {
+			if ( 'email' === next ) {
+				showEmail();
+			} else if ( 'document' === next ) {
+				showDocument();
+			} else if ( 'photo' === next ) {
+				showPhoto();
+			} else if ( 'known' === next ) {
+				showKnown();
+			} else if ( 'entry' === next ) {
+				renderEntry();
+			}
+			var optional = -1 !== ACCESS_FIELDS.indexOf( next ) && 'optional' === fieldState( next );
+			show( next + '-optional', optional );
+		}
+
+		/**
+		 * Go on from a typed field of the entry: an empty optional one is
+		 * left out, anything else must be valid.
+		 *
+		 * @param {string}  field   email or document.
+		 * @param {boolean} valid   Whether what was typed is valid.
+		 * @param {string}  message What to say when it is not.
+		 * @return {boolean} Whether the next step opened.
+		 */
+		function fieldNext( field, valid, message ) {
+			var typed = 'email' === field ? email : documentDigits;
+			if ( '' === typed && 'optional' === fieldState( field ) ) {
+				captureNext();
+				return true;
+			}
+			if ( ! valid ) {
+				text( field + '-error', message );
+				return false;
+			}
+			captureNext();
+			return true;
+		}
+
+		/**
+		 * Whether the browser can open a camera for the photo.
+		 *
+		 * @return {boolean} Whether it can.
+		 */
+		function canPhoto() {
+			var media = win.navigator && win.navigator.mediaDevices;
+			return !! ( media && 'function' === typeof media.getUserMedia );
+		}
+
+		function stopCamera() {
+			if ( stream ) {
+				stream.getTracks().forEach( function ( track ) {
+					track.stop();
+				} );
+				stream = null;
+			}
+			var video = part( 'photo-video' );
+			if ( video ) {
+				video.srcObject = null;
+			}
+		}
+
+		function forgetPhoto() {
+			photo = '';
+			stopCamera();
+			var shot = part( 'photo-shot' );
+			if ( shot ) {
+				shot.removeAttribute( 'src' );
+				shot.hidden = true;
+			}
+		}
+
+		/**
+		 * The photo step: the photo taken, or the camera.
+		 *
+		 * @return {Promise<boolean>} Whether the camera is on.
+		 */
+		function showPhoto() {
+			var shot = part( 'photo-shot' );
+			var video = part( 'photo-video' );
+			show( 'photo-take', ! photo );
+			show( 'photo-retake', !! photo );
+			if ( photo ) {
+				if ( shot ) {
+					shot.src = photo;
+					shot.hidden = false;
+				}
+				if ( video ) {
+					video.hidden = true;
+				}
+				return Promise.resolve( false );
+			}
+			if ( shot ) {
+				shot.hidden = true;
+			}
+			if ( ! canPhoto() ) {
+				show( 'photo-take', false );
+				text( 'photo-error', strings.photoUnavailable );
+				return Promise.resolve( false );
+			}
+			return Promise.resolve( win.navigator.mediaDevices.getUserMedia( { video: { facingMode: 'user' }, audio: false } ) ).then( function ( opened ) {
+				if ( 'photo' !== step || photo ) {
+					opened.getTracks().forEach( function ( track ) {
+						track.stop();
+					} );
+					return false;
+				}
+				stream = opened;
+				if ( video ) {
+					video.srcObject = opened;
+					video.hidden = false;
+					var playing = video.play();
+					if ( playing && 'function' === typeof playing.catch ) {
+						playing.catch( function () {} );
+					}
+				}
+				return true;
+			}, function () {
+				show( 'photo-take', false );
+				text( 'photo-error', strings.photoUnavailable );
+				return false;
+			} );
+		}
+
+		/**
+		 * Take the photo from the camera, at most PHOTO_SIDE on its longer
+		 * side, as a JPEG.
+		 *
+		 * @return {boolean} Whether a photo was taken.
+		 */
+		function takePhoto() {
+			var video = part( 'photo-video' );
+			var width = video ? video.videoWidth : 0;
+			var height = video ? video.videoHeight : 0;
+			if ( ! stream || ! width || ! height ) {
+				text( 'photo-error', strings.photoFailed );
+				return false;
+			}
+			var scale = Math.min( 1, PHOTO_SIDE / Math.max( width, height ) );
+			var canvas = doc.createElement( 'canvas' );
+			canvas.width = Math.round( width * scale );
+			canvas.height = Math.round( height * scale );
+			var context = canvas.getContext( '2d' );
+			if ( ! context ) {
+				text( 'photo-error', strings.photoFailed );
+				return false;
+			}
+			context.drawImage( video, 0, 0, canvas.width, canvas.height );
+			var taken = canvas.toDataURL( 'image/jpeg', PHOTO_QUALITY );
+			if ( 0 !== taken.indexOf( 'data:image/jpeg' ) ) {
+				text( 'photo-error', strings.photoFailed );
+				return false;
+			}
+			stopCamera();
+			photo = taken;
+			text( 'photo-error', '' );
+			showPhoto();
+			return true;
+		}
+
+		function retakePhoto() {
+			forgetPhoto();
+			text( 'photo-error', '' );
+			return showPhoto();
+		}
+
+		function photoNext() {
+			// A found visitor's photo is due again when the one on record is a
+			// year old, and always when it is not of this person (#379).
+			var renew = !! ( known && ( mismatch || ( known.photo_due && known.photo ) ) );
+			if ( ! photo && ( renew || 'required' === fieldState( 'photo' ) ) ) {
+				text( 'photo-error', strings.photoNeeded );
+				return false;
+			}
+			captureNext();
+			return true;
+		}
+
+		/**
+		 * The confirmation: the issuer's notice, the declaration of age and
+		 * the button that sends.
+		 */
+		function renderEntry() {
+			var notice = data && data.access ? data.access.notice || '' : '';
+			text( 'entry-notice', notice );
+			show( 'entry-notice', '' !== notice );
+			var ticket = !! ( capture && capture.ticket );
+			show( 'entry-send-entry', ! ticket );
+			show( 'entry-send-ticket', ticket );
+		}
+
+		/**
+		 * A request's body, with what the entry asked for while one is made.
+		 *
+		 * @param {Object} body The body.
+		 * @return {Object} The body.
+		 */
+		function withCapture( body ) {
+			if ( 'access' === flow ) {
+				body.email = email;
+				body.document = documentDigits;
+				body.photo = photo;
+				body.mismatch = mismatch;
+			}
+			return body;
+		}
+
+		/**
+		 * Open the step a refusal names, with its message.
+		 *
+		 * @param {Object} answer The site's answer.
+		 * @return {boolean} Whether the refusal named a step of the entry.
+		 */
+		function refusedField( answer ) {
+			var body = answer.data || {};
+			var field = body.data && body.data.field;
+			if ( 'access' !== flow || 400 !== answer.status || ! capture || -1 === capture.steps.indexOf( field ) ) {
+				return false;
+			}
+			go( field );
+			text( field + '-error', body.message || '' );
+			return true;
+		}
+
+		/**
+		 * Record an entry with no ticket, at an access issuer.
+		 *
+		 * @return {Promise<boolean>} Whether it was recorded.
+		 */
+		function recordEntry() {
+			if ( busy || 'access' !== flow ) {
+				return Promise.resolve( false );
+			}
+			busy = true;
+			var button = part( 'entry-send' );
+			if ( button ) {
+				button.disabled = true;
+			}
+			text( 'entry-error', strings.recording );
+			function done( message ) {
+				busy = false;
+				if ( button ) {
+					button.disabled = false;
+				}
+				text( 'entry-error', message );
+				return false;
+			}
+			return env.device.request( 'issuer/access', {
+				method: 'POST',
+				body: withCapture( { name: cleanName( name ) } ),
+			} ).then( function ( answer ) {
+				if ( answer.ok ) {
+					done( '' );
+					showEntered();
+					return true;
+				}
+				if ( 429 === answer.status ) {
+					return done( strings.rate );
+				}
+				if ( refusedField( answer ) ) {
+					busy = false;
+					if ( button ) {
+						button.disabled = false;
+					}
+					return false;
+				}
+				return done( answer.status < 500 && answer.data && answer.data.message ? answer.data.message : strings.recordFailed );
+			}, function () {
+				return done( strings.recordFailed );
+			} );
+		}
+
+		function showEntered() {
+			go( 'entered' );
+			var left = IDLE_ISSUED;
+			text( 'entered-countdown', format( strings.returning, left ) );
+			timers.countdown = win.setInterval( function () {
+				left -= 1;
+				if ( left <= 0 ) {
+					go( 'type' );
+					return;
+				}
+				text( 'entered-countdown', format( strings.returning, left ) );
+			}, 1000 );
+		}
+
+		/**
+		 * The start of an entry at an access issuer.
+		 */
+		function startEntry() {
+			if ( ! data || ! data.access || 'access' !== data.purpose ) {
+				return;
+			}
+			go( 'type' );
+			startCapture( true, 'type', recordEntry, false );
 		}
 
 		/**
@@ -1055,16 +1687,22 @@
 			data = state;
 			text( 'location', state.location ? state.location.name : '' );
 			var mode = state.mode || 'tickets';
-			var tickets = !! ( state.location && state.issuing && 'bookings' !== mode );
-			var books = !! ( state.location && 'tickets' !== mode && calendars.length );
+			// An access-only issuer (#377) gives no ticket: it records entries,
+			// whatever the hours, because the site does not gate them.
+			var entries = !! ( state.location && state.access && 'access' === state.purpose );
+			var queue = ! entries;
+			var tickets = !! ( queue && state.location && state.issuing && 'bookings' !== mode );
+			var books = !! ( queue && state.location && 'tickets' !== mode && calendars.length );
 			show( 'types', tickets );
 			show( 'type-title', tickets );
-			show( 'book-title', ! tickets );
+			show( 'book-title', queue && ! tickets );
+			show( 'entry-title', entries );
+			show( 'access-card', entries );
 			show( 'booking-card', tickets && !! state.bookings );
 			// The note about estimates goes with them (#332).
 			show( 'wait-note', ! state.display || false !== state.display.estimate );
 			show( 'book-card', books );
-			var open = tickets || books;
+			var open = tickets || books || entries;
 			if ( ! open && ( 'type' === step || 'closed' === step ) ) {
 				go( 'closed' );
 			} else if ( open && 'closed' === step ) {
@@ -1203,23 +1841,26 @@
 				text( 'name-error', strings.nameShort );
 				return Promise.resolve( false );
 			}
+			// With an entry (#377), the confirmation sends and says.
+			var capturing = 'access' === flow;
+			var error = capturing ? 'entry-error' : 'name-error';
 			busy = true;
-			var button = part( 'issue' );
+			var button = part( capturing ? 'entry-send' : 'issue' );
 			if ( button ) {
 				button.disabled = true;
 			}
-			text( 'name-error', strings.issuing );
+			text( error, strings.issuing );
 			function done( message ) {
 				busy = false;
 				if ( button ) {
 					button.disabled = false;
 				}
-				text( 'name-error', message );
+				text( error, message );
 				return false;
 			}
 			return env.device.request( 'issuer/tickets', {
 				method: 'POST',
-				body: { service: service.id, type: kind, name: cleanName( name ) },
+				body: withCapture( { service: service.id, type: kind, name: cleanName( name ) } ),
 			} ).then( function ( answer ) {
 				if ( answer.ok && answer.data && answer.data.code ) {
 					done( '' );
@@ -1230,10 +1871,41 @@
 				if ( 429 === answer.status ) {
 					return done( strings.rate );
 				}
+				if ( refusedField( answer ) ) {
+					busy = false;
+					if ( button ) {
+						button.disabled = false;
+					}
+					return false;
+				}
 				return done( answer.status < 500 && answer.data && answer.data.message ? answer.data.message : strings.failed );
 			}, function () {
 				return done( strings.failed );
 			} );
+		}
+
+		/**
+		 * The name typed: the next step of the flow being made.
+		 *
+		 * @return {boolean|Promise<boolean>} What the step answered.
+		 */
+		function nameSubmit() {
+			if ( 'book' === flow ) {
+				return nameNext();
+			}
+			if ( 'access' !== flow && ! needsCapture() ) {
+				return issue();
+			}
+			if ( ! isFullName( name ) ) {
+				text( 'name-error', strings.nameShort );
+				return false;
+			}
+			if ( 'access' === flow ) {
+				captureNext();
+			} else {
+				startCapture( false, 'name', issue, true );
+			}
+			return true;
 		}
 
 		function bind() {
@@ -1259,14 +1931,14 @@
 				if ( target.hasAttribute( 'data-wc-type' ) ) {
 					kind = target.getAttribute( 'data-wc-type' );
 					if ( booking && booking.service ) {
-						issueBooking( booking.service );
+						bookedTicket( booking.service, 'type' );
 					} else {
 						go( 'service', true );
 					}
 				} else if ( target.hasAttribute( 'data-wc-service' ) ) {
 					service = serviceById( Number( target.getAttribute( 'data-wc-service' ) ) );
 					if ( service && booking ) {
-						issueBooking( service.id );
+						bookedTicket( service.id, 'service' );
 					} else if ( service ) {
 						go( 'name' );
 					}
@@ -1274,8 +1946,26 @@
 					go( 'booking' );
 				} else if ( 'camera' === target.getAttribute( 'data-wc-issuer' ) ) {
 					camera();
+				} else if ( 'access-start' === target.getAttribute( 'data-wc-issuer' ) ) {
+					startEntry();
+				} else if ( 'photo-take' === target.getAttribute( 'data-wc-issuer' ) ) {
+					takePhoto();
+				} else if ( 'photo-retake' === target.getAttribute( 'data-wc-issuer' ) ) {
+					retakePhoto();
+				} else if ( 'photo-next' === target.getAttribute( 'data-wc-issuer' ) ) {
+					photoNext();
+				} else if ( 'known-continue' === target.getAttribute( 'data-wc-issuer' ) ) {
+					knownNext( false );
+				} else if ( 'known-other' === target.getAttribute( 'data-wc-issuer' ) ) {
+					knownNext( true );
+				} else if ( 'entry-send' === target.getAttribute( 'data-wc-issuer' ) ) {
+					if ( capture ) {
+						capture.send();
+					}
 				} else if ( 'back' === target.getAttribute( 'data-wc-issuer' ) ) {
-					if ( 'book' === flow ) {
+					if ( 'access' === flow && capture ) {
+						backCapture();
+					} else if ( 'book' === flow ) {
 						backBook();
 					} else if ( 'name' === step ) {
 						go( 'service' );
@@ -1284,7 +1974,7 @@
 					} else {
 						go( 'type' );
 					}
-				} else if ( 'done' === target.getAttribute( 'data-wc-issuer' ) || 'receipt-done' === target.getAttribute( 'data-wc-issuer' ) ) {
+				} else if ( 'done' === target.getAttribute( 'data-wc-issuer' ) || 'receipt-done' === target.getAttribute( 'data-wc-issuer' ) || 'entered-done' === target.getAttribute( 'data-wc-issuer' ) ) {
 					go( 'type' );
 				} else if ( 'book-start' === target.getAttribute( 'data-wc-issuer' ) ) {
 					startBook();
@@ -1312,11 +2002,7 @@
 			if ( form ) {
 				form.addEventListener( 'submit', function ( event ) {
 					event.preventDefault();
-					if ( 'book' === flow ) {
-						nameNext();
-					} else {
-						issue();
-					}
+					nameSubmit();
 				} );
 			}
 			var emailForm = part( 'email-form' );
@@ -1402,9 +2088,16 @@
 			read: read,
 			startBook: startBook,
 			book: book,
+			startEntry: startEntry,
+			takePhoto: takePhoto,
+			retakePhoto: retakePhoto,
+			photoNext: photoNext,
+			nameSubmit: nameSubmit,
+			emailNext: emailNext,
+			documentNext: documentNext,
 			press: press,
 			state: function () {
-				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data, booking: booking, flow: flow, plan: plan, email: email, document: documentDigits, calendars: calendars };
+				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data, booking: booking, flow: flow, plan: plan, email: email, document: documentDigits, calendars: calendars, capture: capture, photo: photo };
 			},
 		};
 	}
@@ -1419,6 +2112,8 @@
 		isDocument: isDocument,
 		mask: mask,
 		bookSteps: bookSteps,
+		accessSteps: accessSteps,
+		PHOTO_SIDE: PHOTO_SIDE,
 		EMAIL_ROWS: EMAIL_ROWS,
 		IDLE_RECEIPT: IDLE_RECEIPT,
 		waitText: waitText,

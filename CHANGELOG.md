@@ -5,7 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.5.0] (2026-12-12)
+## [1.6.0] (2026-12-13)
+
+### Added
+
+- **An issuer can be for access control** (#376, epic #375). Its Configure screen chooses Queue, Access or Queue and access; Access gives no ticket and leaves the queue and the panels alone. Access is offered only while Free Form Certificate answers its identity contract, and an issuer set to it falls back to the queue without it.
+- **An access issuer records who enters** (#377, epic #375). The issuer's Configure screen chooses whether the CPF or RF, the e-mail and a photo are asked, and the notice shown before typing; one record per document, encrypted, the photo in a protected folder. An operator may register an entry on the console, and each entry reaches Free Form Certificate's log by id.
+- **The issuer walks a visitor through an entry** (#377, epic #375). An Access issuer offers Register your entry; the name, each field asked and a photo from the front camera lead to a confirmation with the notice and the age declaration. A Queue and access issuer asks the same after the name and sends them with the ticket.
+- **An operator registers an entry on the console** (#377, epic #375). Register entry lists the stations that record access at the operator's locations, always asks the CPF or RF, takes the photo with the device's camera and records the entry under the operator's account.
+- **Access records are kept for a set time** (#378, epic #375). Each access issuer keeps its entries 90 to 366 days, 90 by default, never past Free Form Certificate's audit; lowering it asks for a confirmation. The daily job deletes older entries, then visitors left with none, photo first.
+- **An Auditor reads access records, masked** (#378, epic #375). Only the WaitCast - Auditor role sees WaitCast → Access records, not administrators; Reveal shows one record in full after Free Form Certificate logs it. An entry links to an account by CPF or RF, then e-mail.
+- **An Auditor creates an account from a record** (#378, epic #375). Create user makes a subscriber with the record's name and e-mail, and WordPress mails the person to set a password; an e-mail already in use offers Link to that account. Both are logged in Free Form Certificate. The Auditor has no `create_users`.
+- **A recurring visitor is found by the CPF or RF, and keeps at most two photos** (#379, epic #375). An issuer's lookup answers only the first name and the photo, is logged in Free Form Certificate and limited per hour. A new photo keeps the previous one for 7 days, fixed, then deletes it.
+- **The issuer asks the CPF or RF first and shows a recurring visitor** (#379, epic #375). Visitor found shows the first name and the photo, with Continue and "Not this person", which takes a new photo; Reveal lists both photos with date, author, reason and deletion date.
+- **Access records join WordPress's privacy export and erasure** (#380, epic #375). A request finds records by the e-mail's keyed hash, even with no account, and by the linked account; erasure deletes the record, its entries and photos, logged to FFC. The policy guide describes access control.
+- **Access records get a report of entries per station and day** (#380, epic #375). It counts entries and people and names nobody; its CSV is `;`-separated, neutralises formula cells and is written to Free Form Certificate's activity log. The documentation's Access records topic now covers access control end to end.
+
+### Changed
+
+- **Icons follow Free Form Certificate's redrawn set** (rpgmem/ffcertificate#3252). The wrench, QR corners, modules, pattern, `replicate-down`, `promote` and `cookie` are redrawn, and the priority groups (`elderly`, `autism`, `pregnant`, `lap-child`, `obese`, `blood-donor`) join the registry.
+- **The priority button shows the groups it serves** (#393). Beside the wheelchair, the issuer draws icons for the elderly, autism, pregnancy, a child in arms, obesity and blood donors, and the note names every group of Lei 10.048/2000, reduced mobility and blood donors included.
+
+## [1.5.0] (2026-12-12) — `28ab4e2`
 
 ### Added
 

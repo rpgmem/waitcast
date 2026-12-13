@@ -58,6 +58,11 @@ final class Documentation {
 				'icon'   => 'ticket',
 				'screen' => Menu::TICKETS,
 			),
+			'access'       => array(
+				'title'  => __( 'Access records', 'waitcast' ),
+				'icon'   => 'id-card',
+				'screen' => Menu::ACCESS,
+			),
 			'reports'      => array(
 				'title'  => __( 'Reports', 'waitcast' ),
 				'icon'   => 'chart',

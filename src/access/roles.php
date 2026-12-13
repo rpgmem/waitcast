@@ -64,6 +64,35 @@ final class Roles {
 	 */
 	public const SEND_EMERGENCY = 'waitcast_send_emergency';
 
+	/**
+	 * Register a visitor's entry on the console, under the operator's own
+	 * account (#377). Only offered while Free Form Certificate's identity
+	 * contract answers.
+	 */
+	public const REGISTER_ACCESS = 'waitcast_register_access';
+
+	/**
+	 * Read the access records (#378): the masked list and its Reveal. Held
+	 * by the Auditor role alone; never granted to `manage_options` by
+	 * {@see grant()}, so nobody reads them without being named for it.
+	 */
+	public const VIEW_ACCESS = 'waitcast_view_access';
+
+	/**
+	 * Create a `subscriber` account from one access record (#378), or link the
+	 * record to the account that already holds its e-mail. Held by the Auditor
+	 * alone and, like {@see VIEW_ACCESS}, never granted to `manage_options`.
+	 * WordPress's own `create_users` is not part of it, by decision: an auditor
+	 * creates accounts only through the record's button, never on the Users
+	 * screen.
+	 */
+	public const CREATE_ACCESS_USERS = 'waitcast_create_access_users';
+
+	/**
+	 * Who audits the access records.
+	 */
+	public const AUDITOR = 'waitcast_auditor';
+
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
 
@@ -83,7 +112,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 7;
+	public const REVISION = 10;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -107,7 +136,7 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS );
 	}
 
 	/**
@@ -119,11 +148,15 @@ final class Roles {
 		return array(
 			self::OPERATOR              => array(
 				'label' => 'WaitCast - Operator',
-				'caps'  => array( 'read', self::CALL ),
+				'caps'  => array( 'read', self::CALL, self::REGISTER_ACCESS ),
 			),
 			self::MANAGER               => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY ),
+				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS ),
+			),
+			self::AUDITOR               => array(
+				'label' => 'WaitCast - Auditor',
+				'caps'  => array( 'read', self::VIEW_ACCESS, self::CREATE_ACCESS_USERS ),
 			),
 			self::INTEGRATION           => array(
 				'label' => 'WaitCast - Integration',
@@ -179,7 +212,8 @@ final class Roles {
 	}
 
 	/**
-	 * Every WaitCast capability for a user who may manage the site.
+	 * Every WaitCast capability for a user who may manage the site, except
+	 * the access records', which only the Auditor role holds.
 	 *
 	 * @param array<string, bool> $allcaps The user's capabilities.
 	 * @return array<string, bool>

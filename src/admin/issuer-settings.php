@@ -9,14 +9,17 @@ declare(strict_types=1);
 
 namespace WaitCast\Admin;
 
+use WaitCast\Access\CaptureSettings;
+use WaitCast\Access\Retention;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WP_Error;
 
 /**
- * An issuer's configuration on the devices screen (#332): what it offers
- * ({@see Mode}, #305), what it and the follow page of its tickets show of
+ * An issuer's configuration on the devices screen (#332): what it is for
+ * ({@see Purpose}, #376), what it offers ({@see Mode}, #305), what it and the follow page of its tickets show of
  * the wait, whether it shows the "Have a booking?" card, and which camera
  * reads a booking's code ({@see Display}). One form, saved through the two
  * models, so their rules stay theirs.
@@ -52,6 +55,11 @@ final class IssuerSettings {
 			$errors['form'] = __( 'This device is not an active issuer.', 'waitcast' );
 			return null;
 		}
+		$purposes = Purpose::offered();
+		$purpose  = isset( $post['purpose'] ) ? LocationsPage::text( $post['purpose'] ) : null;
+		if ( null !== $purpose && ! array_key_exists( $purpose, $purposes ) ) {
+			$errors['purpose'] = __( 'Choose what this issuer is for.', 'waitcast' );
+		}
 		$offered = Mode::offered( Mode::of( $device ) );
 		$mode    = isset( $post['mode'] ) ? LocationsPage::text( $post['mode'] ) : null;
 		if ( null !== $mode && ! array_key_exists( $mode, $offered ) ) {
@@ -66,8 +74,31 @@ final class IssuerSettings {
 			/* translators: %d: the most characters the title may have. */
 			$errors[ Display::CLOSED_TITLE ] = sprintf( __( 'Write the title in %d characters or fewer.', 'waitcast' ), Display::CLOSED_TITLE_MAX );
 		}
+		$capture   = count( $purposes ) > 1 ? self::capture( $post, $errors ) : null;
+		$retention = null !== $capture && isset( $post[ Retention::KEY ] ) && Purpose::records( $purpose ?? Purpose::stored( $device ) ) ? self::retention( $device, $post, $errors ) : null;
 		if ( array() !== $errors ) {
 			return null;
+		}
+		if ( null !== $capture ) {
+			$saved = CaptureSettings::save( $id, $capture['fields'], $capture['notice'] );
+			if ( $saved instanceof WP_Error ) {
+				$errors['form'] = $saved->get_error_message();
+				return null;
+			}
+		}
+		if ( null !== $retention ) {
+			$saved = Retention::save( $id, $retention );
+			if ( $saved instanceof WP_Error ) {
+				$errors['form'] = $saved->get_error_message();
+				return null;
+			}
+		}
+		if ( null !== $purpose && count( $purposes ) > 1 ) {
+			$saved = Purpose::save( $id, $purpose );
+			if ( $saved instanceof WP_Error ) {
+				$errors['form'] = $saved->get_error_message();
+				return null;
+			}
 		}
 		if ( null !== $mode && count( $offered ) > 1 ) {
 			$saved = Mode::save( $id, $mode );
@@ -91,28 +122,93 @@ final class IssuerSettings {
 	}
 
 	/**
+	 * The posted capture settings (#377), checked; a refusal goes into
+	 * `$errors` under the field's key.
+	 *
+	 * @param array<string, mixed>  $post   The post.
+	 * @param array<string, string> $errors Filled with field => reason on a refusal.
+	 * @return array{fields: array<string, string>, notice: string}
+	 */
+	private static function capture( array $post, array &$errors ): array {
+		$posted = is_array( $post[ CaptureSettings::FIELDS_KEY ] ?? null ) ? $post[ CaptureSettings::FIELDS_KEY ] : array();
+		$fields = array();
+		foreach ( CaptureSettings::DEFAULTS as $field => $default ) {
+			$state = isset( $posted[ $field ] ) ? LocationsPage::text( $posted[ $field ] ) : $default;
+			if ( ! in_array( $state, CaptureSettings::STATES, true ) ) {
+				$errors[ CaptureSettings::FIELDS_KEY . '-' . $field ] = __( 'Choose whether this field is asked for.', 'waitcast' );
+			}
+			$fields[ $field ] = $state;
+		}
+		$notice = CaptureSettings::cleanNotice( is_string( $post[ CaptureSettings::NOTICE_KEY ] ?? null ) ? $post[ CaptureSettings::NOTICE_KEY ] : '' );
+		if ( mb_strlen( $notice ) > CaptureSettings::NOTICE_MAX ) {
+			/* translators: %d: the most characters the notice may have. */
+			$errors[ CaptureSettings::NOTICE_KEY ] = sprintf( __( 'Write the notice in %d characters or fewer.', 'waitcast' ), CaptureSettings::NOTICE_MAX );
+		}
+		return array(
+			'fields' => $fields,
+			'notice' => $notice,
+		);
+	}
+
+	/**
+	 * The posted retention (#378), checked against its bounds and the audit;
+	 * lowering it asks for the confirmation, because the next night deletes
+	 * what the shorter retention no longer covers.
+	 *
+	 * @param array<string, mixed>  $device The issuer's row.
+	 * @param array<string, mixed>  $post   The post.
+	 * @param array<string, string> $errors Filled with field => reason on a refusal.
+	 * @return int|null The days, or null on a refusal.
+	 */
+	private static function retention( array $device, array $post, array &$errors ): ?int {
+		$days = Retention::check( LocationsPage::text( $post[ Retention::KEY ] ?? '' ) );
+		if ( $days instanceof WP_Error ) {
+			$errors[ Retention::KEY ] = $days->get_error_message();
+			return null;
+		}
+		if ( $days < Retention::days( $device ) && '1' !== ( $post[ Retention::CONFIRM_KEY ] ?? '' ) ) {
+			$errors[ Retention::CONFIRM_KEY ] = __( 'A shorter retention deletes the older records the next night. Tick the confirmation to save it.', 'waitcast' );
+			return null;
+		}
+		return $days;
+	}
+
+	/**
 	 * What the form shows: the stored values, or what a refused post sent.
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @param array<string, mixed> $old    A refused post, or nothing.
-	 * @return array{mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>}
+	 * @return array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string}
 	 */
 	public static function values( array $device, array $old ): array {
 		if ( array() === $old ) {
 			return array(
-				'mode'          => Mode::of( $device ),
-				'camera'        => Display::camera( $device ),
-				'camera_switch' => Display::cameraSwitch( $device ),
-				'closed_title'  => Display::closedTitle( $device ),
-				'switches'      => Display::of( $device ),
+				'access_fields'    => CaptureSettings::fields( $device ),
+				'access_notice'    => CaptureSettings::notice( $device ),
+				'access_retention' => (string) Retention::days( $device ),
+				'purpose'          => Purpose::stored( $device ),
+				'mode'             => Mode::of( $device ),
+				'camera'           => Display::camera( $device ),
+				'camera_switch'    => Display::cameraSwitch( $device ),
+				'closed_title'     => Display::closedTitle( $device ),
+				'switches'         => Display::of( $device ),
 			);
 		}
+		$fields = CaptureSettings::fields( $device );
+		$posted = is_array( $old[ CaptureSettings::FIELDS_KEY ] ?? null ) ? $old[ CaptureSettings::FIELDS_KEY ] : array();
+		foreach ( $fields as $field => $state ) {
+			$fields[ $field ] = is_string( $posted[ $field ] ?? null ) ? $posted[ $field ] : $state;
+		}
 		return array(
-			'mode'          => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
-			'camera'        => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
-			'camera_switch' => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
-			'closed_title'  => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
-			'switches'      => Display::input( $old ),
+			'access_fields'    => $fields,
+			'access_notice'    => is_string( $old[ CaptureSettings::NOTICE_KEY ] ?? null ) ? $old[ CaptureSettings::NOTICE_KEY ] : CaptureSettings::notice( $device ),
+			'access_retention' => is_string( $old[ Retention::KEY ] ?? null ) ? $old[ Retention::KEY ] : (string) Retention::days( $device ),
+			'purpose'          => is_string( $old['purpose'] ?? null ) ? $old['purpose'] : Purpose::stored( $device ),
+			'mode'             => is_string( $old['mode'] ?? null ) ? $old['mode'] : Mode::of( $device ),
+			'camera'           => is_string( $old['camera'] ?? null ) ? $old['camera'] : Display::camera( $device ),
+			'camera_switch'    => '1' === ( $old[ Display::CAMERA_SWITCH ] ?? '' ),
+			'closed_title'     => is_string( $old[ Display::CLOSED_TITLE ] ?? null ) ? $old[ Display::CLOSED_TITLE ] : Display::closedTitle( $device ),
+			'switches'         => Display::input( $old ),
 		);
 	}
 

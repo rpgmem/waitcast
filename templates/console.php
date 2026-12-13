@@ -241,6 +241,49 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</div>
 	</section>
 
+	<section class="wc-console-card wc-console-access" data-wc-access="root" hidden>
+		<button type="button" class="wc-btn wc-btn-create" data-wc-access="open" aria-expanded="false">
+			<?php echo Icons::svg( 'id-card' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Register entry', 'waitcast' ); ?></span>
+		</button>
+		<form class="wc-console-access-form" data-wc-access="form" hidden>
+			<h3><?php esc_html_e( 'Register entry', 'waitcast' ); ?></h3>
+			<p class="wc-console-muted" data-wc-access="station-row" hidden>
+				<label for="wc-console-access-station"><?php esc_html_e( 'Entrance', 'waitcast' ); ?></label>
+				<select id="wc-console-access-station" name="issuer" data-wc-access="station"></select>
+			</p>
+			<p class="wc-console-muted" data-wc-access="place"></p>
+			<label for="wc-console-access-name"><?php esc_html_e( 'Full name', 'waitcast' ); ?></label>
+			<input id="wc-console-access-name" type="text" name="name" required maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off" data-wc-access="name">
+			<p class="wc-console-access-error" data-wc-access="name-error" role="alert"></p>
+			<label for="wc-console-access-document"><?php esc_html_e( 'CPF or RF', 'waitcast' ); ?></label>
+			<input id="wc-console-access-document" type="text" name="document" required inputmode="numeric" maxlength="20" autocomplete="off" data-wc-access="document">
+			<p class="wc-console-access-error" data-wc-access="document-error" role="alert"></p>
+			<div data-wc-access="email-row" hidden>
+				<label for="wc-console-access-email"><?php esc_html_e( 'E-mail', 'waitcast' ); ?></label>
+				<input id="wc-console-access-email" type="email" name="email" maxlength="200" autocomplete="off" data-wc-access="email">
+				<p class="wc-console-access-error" data-wc-access="email-error" role="alert"></p>
+			</div>
+			<div data-wc-access="photo-row" hidden>
+				<label for="wc-console-access-photo"><?php esc_html_e( 'Photo', 'waitcast' ); ?></label>
+				<input id="wc-console-access-photo" type="file" name="photo" accept="image/*" capture="user" data-wc-access="photo">
+				<img class="wc-console-access-photo" data-wc-access="photo-preview" alt="<?php esc_attr_e( 'The photo taken', 'waitcast' ); ?>" hidden>
+				<p class="wc-console-access-error" data-wc-access="photo-error" role="alert"></p>
+			</div>
+			<p class="wc-console-access-notice" data-wc-access="notice" hidden></p>
+			<p class="wc-console-muted"><?php esc_html_e( 'Confirming declares that the person is 18 or over.', 'waitcast' ); ?></p>
+			<p class="wc-console-access-error" data-wc-access="error" role="alert"></p>
+			<div class="wc-console-actions">
+				<button type="submit" class="wc-btn wc-btn-primary" data-wc-access="send">
+					<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Confirm entry', 'waitcast' ); ?></span>
+				</button>
+				<button type="button" class="wc-btn wc-btn-neutral" data-wc-access="close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
+			</div>
+		</form>
+		<p class="wc-console-issued" data-wc-access="done" role="status" hidden></p>
+	</section>
+
 	<dialog class="wc-console-dialog" data-wc-console="close-dialog" aria-labelledby="wc-console-close-title" aria-describedby="wc-console-close-counts">
 		<h2 id="wc-console-close-title">
 			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

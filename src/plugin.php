@@ -76,6 +76,9 @@ final class Plugin {
 		Rest\DevicesController::register();
 		Rest\IssuerController::register();
 		Rest\ConsoleController::register();
+		Rest\AccessController::register();
+		Rest\AccessAuditController::register();
+		Access\Capture::register();
 		Rest\PanelController::register();
 		// The contract another plugin sends a panel message through (#88).
 		Panel\Messages::register();
@@ -101,6 +104,7 @@ final class Plugin {
 		Push\LowScore::register();
 		Panel\Weather::register();
 		Privacy\PersonalData::register();
+		Access\PersonalData::register();
 		Privacy\Policy::register();
 
 		// The page an issuer or a panel opens, and the one a person follows a
@@ -116,6 +120,7 @@ final class Plugin {
 			Admin\SettingsPage::register();
 			Admin\AlertsPage::register();
 			Admin\ReportsPage::register();
+			Admin\AccessPage::register();
 			Admin\MediaModal::register();
 		}
 
