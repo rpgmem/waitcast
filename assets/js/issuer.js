@@ -786,7 +786,7 @@
 			}
 			go( 'type' );
 			flow = 'book';
-			plan = { calendar: 1 === calendars.length ? calendars[ 0 ] : null, day: null, slot: null, days: [], slots: [] };
+			plan = { calendar: 1 === calendars.length ? calendars[ 0 ] : null, day: null, month: null, slot: null, days: [], slots: [] };
 			go( plan.calendar ? 'day' : 'calendar' );
 		}
 
@@ -972,12 +972,136 @@
 		}
 
 		function loadDays() {
+			var month = part( 'month' );
+			if ( month ) {
+				month.hidden = true;
+			}
 			return loadList( 'issuer/book/days?calendar=' + encodeURIComponent( plan.calendar.calendar ), 'days', 'day-error', strings.noDays, function ( days ) {
 				plan.days = days;
-				choices( 'days', days, 'data-wc-day', function ( item ) {
-					return [ dayText( item.day, { weekday: 'long', day: 'numeric', month: 'long' } ), freeText( item.free ), item.day ];
-				} );
+				var months = monthsOf( days );
+				// Back from the times keeps the month on screen; otherwise the first.
+				if ( -1 === months.indexOf( plan.month ) ) {
+					plan.month = months[ 0 ] || null;
+				}
+				renderMonth();
 			} );
+		}
+
+		/**
+		 * The months that hold a day with a free place, in order (#439). Only
+		 * these can be shown, so the arrows never reach a month closed for
+		 * booking, even one between two open ones.
+		 *
+		 * @param {Array} days The days, `{day, free}`.
+		 * @return {Array<string>} `YYYY-MM`.
+		 */
+		function monthsOf( days ) {
+			var months = [];
+			days.forEach( function ( item ) {
+				var key = String( item.day ).slice( 0, 7 );
+				if ( /^\d{4}-\d{2}$/.test( key ) && -1 === months.indexOf( key ) ) {
+					months.push( key );
+				}
+			} );
+			return months.sort();
+		}
+
+		/**
+		 * Draw `plan.month` as a grid from Sunday, as Free Form Certificate's
+		 * calendar does: a day with a free place is a button marked with a dot,
+		 * and every other day is only its number.
+		 */
+		function renderMonth() {
+			var month = part( 'month' );
+			var grid = part( 'days' );
+			if ( ! month || ! grid ) {
+				return;
+			}
+			var months = monthsOf( plan.days );
+			var index = months.indexOf( plan.month );
+			month.hidden = -1 === index;
+			grid.textContent = '';
+			if ( -1 === index ) {
+				return;
+			}
+			var today = todayKey();
+			var free = {};
+			plan.days.forEach( function ( item ) {
+				free[ item.day ] = item.free;
+			} );
+			var year = Number( plan.month.slice( 0, 4 ) );
+			var number = Number( plan.month.slice( 5, 7 ) );
+			text( 'month-title', dayText( plan.month + '-01', { month: 'long', year: 'numeric' } ) );
+			month.querySelectorAll( '[data-wc-month]' ).forEach( function ( arrow ) {
+				var to = index + Number( arrow.getAttribute( 'data-wc-month' ) );
+				arrow.disabled = to < 0 || to >= months.length;
+			} );
+			// 2026-11-01 was a Sunday: the week's heads follow it.
+			for ( var head = 1; head <= 7; head++ ) {
+				var name = doc.createElement( 'span' );
+				name.className = 'wc-issuer-month-head';
+				name.setAttribute( 'aria-hidden', 'true' );
+				name.textContent = dayText( '2026-11-0' + head, { weekday: 'narrow' } );
+				grid.appendChild( name );
+			}
+			var first = new Date( Date.UTC( year, number - 1, 1 ) ).getUTCDay();
+			var length = new Date( Date.UTC( year, number, 0 ) ).getUTCDate();
+			for ( var blank = 0; blank < first; blank++ ) {
+				grid.appendChild( doc.createElement( 'span' ) );
+			}
+			for ( var date = 1; date <= length; date++ ) {
+				var day = plan.month + '-' + ( date < 10 ? '0' : '' ) + date;
+				var cell;
+				// Today is never booked here: that is the tickets' day (#439).
+				if ( free[ day ] && day > today ) {
+					cell = doc.createElement( 'button' );
+					cell.type = 'button';
+					cell.className = 'wc-issuer-month-day is-open';
+					cell.setAttribute( 'data-wc-day', day );
+					cell.setAttribute( 'aria-label', dayText( day, { weekday: 'long', day: 'numeric', month: 'long' } ) + ', ' + freeText( free[ day ] ) );
+					var mark = doc.createElement( 'span' );
+					mark.className = 'wc-issuer-month-dot';
+					mark.setAttribute( 'aria-hidden', 'true' );
+					cell.appendChild( doc.createTextNode( String( date ) ) );
+					cell.appendChild( mark );
+				} else {
+					cell = doc.createElement( 'span' );
+					cell.className = 'wc-issuer-month-day';
+					cell.textContent = String( date );
+				}
+				if ( day === today ) {
+					cell.classList.add( 'is-today' );
+				}
+				grid.appendChild( cell );
+			}
+		}
+
+		/**
+		 * The site's date now, `YYYY-MM-DD`, on the site's clock.
+		 *
+		 * @return {string} The day.
+		 */
+		function todayKey() {
+			var now = env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+			var parts = {};
+			dateFormat( config, { year: 'numeric', month: '2-digit', day: '2-digit' } ).formatToParts( new Date( now ) ).forEach( function ( piece ) {
+				parts[ piece.type ] = piece.value;
+			} );
+			return parts.year + '-' + parts.month + '-' + parts.day;
+		}
+
+		/**
+		 * Move to the next or previous month that holds a free place.
+		 *
+		 * @param {number} step 1 or -1.
+		 */
+		function stepMonth( step ) {
+			var months = monthsOf( plan.days );
+			var to = months.indexOf( plan.month ) + step;
+			if ( to >= 0 && to < months.length ) {
+				plan.month = months[ to ];
+				renderMonth();
+			}
 		}
 
 		/**
@@ -2152,9 +2276,12 @@
 					startBook();
 				} else if ( target.hasAttribute( 'data-wc-calendar' ) ) {
 					plan.calendar = calendars[ Number( target.getAttribute( 'data-wc-calendar' ) ) ] || null;
+					plan.month = null;
 					if ( plan.calendar ) {
 						go( 'day' );
 					}
+				} else if ( target.hasAttribute( 'data-wc-month' ) ) {
+					stepMonth( Number( target.getAttribute( 'data-wc-month' ) ) );
 				} else if ( target.hasAttribute( 'data-wc-day' ) ) {
 					plan.day = target.getAttribute( 'data-wc-day' );
 					go( 'slot' );

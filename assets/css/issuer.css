@@ -388,6 +388,128 @@
 	font-size: 1.25rem;
 }
 
+/* The booking day as a month (#439): a day with a free place is a button
+   marked with a dot; every other day is only its number, dimmed. */
+.wc-issuer-month {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	width: 100%;
+	max-width: 640px;
+}
+
+.wc-issuer-month-nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+}
+
+.wc-issuer-month-title {
+	display: block;
+	font-family: var(--wc-font-display);
+	font-size: 1.6rem;
+}
+
+/* "dezembro de 2026" reads "Dezembro de 2026": only the first letter. */
+.wc-issuer-month-title::first-letter {
+	text-transform: uppercase;
+}
+
+.wc-issuer-month-step {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 64px;
+	height: 64px;
+	border: 2px solid var(--wc-line);
+	border-radius: 16px;
+	background: var(--wc-surface);
+	color: var(--wc-ink);
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.wc-issuer-month-step svg {
+	width: 32px;
+	height: 32px;
+}
+
+.wc-issuer-month-step:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+
+.wc-issuer-month-grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 8px;
+}
+
+.wc-issuer-month-head {
+	padding: 4px 0;
+	color: var(--wc-muted);
+	font-weight: 600;
+	text-align: center;
+	text-transform: uppercase;
+}
+
+.wc-issuer-month-day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	box-sizing: border-box;
+	aspect-ratio: 1;
+	border: 2px solid transparent;
+	border-radius: 14px;
+	color: var(--wc-muted);
+	font: inherit;
+	font-size: 1.5rem;
+	opacity: 0.55;
+}
+
+.wc-issuer-month-day.is-open {
+	border-color: var(--wc-line);
+	background: var(--wc-surface);
+	color: var(--wc-ink);
+	font-weight: 700;
+	opacity: 1;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.wc-issuer-month-day.is-today {
+	border-style: dashed;
+	border-color: var(--wc-muted);
+}
+
+.wc-issuer-month-dot {
+	display: inline-block;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--wc-accent);
+}
+
+.wc-issuer-month-today {
+	display: inline-block;
+	width: 16px;
+	height: 16px;
+	margin-left: 16px;
+	border: 2px dashed var(--wc-muted);
+	border-radius: 5px;
+}
+
+.wc-issuer-month-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
 .wc-issuer-masked {
 	display: flex;
 	align-items: center;

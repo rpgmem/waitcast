@@ -1049,7 +1049,9 @@ describe( 'booking a later day at the issuer (#306)', () => {
 	const BOOK_CONFIG = Object.assign( {}, CONFIG, { strings: BOOK_STRINGS } );
 	const SCREENS = `
 	<div data-wc-screen="calendar" hidden><div data-wc-issuer="calendars"></div></div>
-	<div data-wc-screen="day" hidden><p data-wc-issuer="day-error"></p><div data-wc-issuer="days"></div></div>
+	<div data-wc-screen="day" hidden><p data-wc-issuer="day-error"></p>
+		<div data-wc-issuer="month" hidden><button type="button" data-wc-month="-1">Prev</button><strong data-wc-issuer="month-title"></strong>
+		<button type="button" data-wc-month="1">Next</button><div data-wc-issuer="days"></div></div></div>
 	<div data-wc-screen="slot" hidden><p data-wc-issuer="slot-day"></p><p data-wc-issuer="slot-error"></p><div data-wc-issuer="slots"></div></div>
 	<div data-wc-screen="email" hidden>
 		<form data-wc-issuer="email-form"><input data-wc-issuer="email" readonly><p data-wc-issuer="email-error"></p>
@@ -1085,6 +1087,8 @@ describe( 'booking a later day at the issuer (#306)', () => {
 
 	async function booking( mode, calendars, answers ) {
 		const device = fakeDevice( [ answer( 200, { ...OPEN, mode } ), answer( 200, calendars ), ...( answers || [] ) ] );
+		// The site's clock: 1 December 2026, noon in São Paulo.
+		device.now = () => Date.parse( '2026-12-01T15:00:00Z' );
 		const issuer = createIssuer( { window, config: BOOK_CONFIG, device, keyboard } );
 		await issuer.start();
 		return { device, issuer };
@@ -1181,7 +1185,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( el( 'chip' ).textContent ).toBe( 'Visits' );
 		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
 		expect( device.calls[ 2 ].path ).toBe( 'issuer/book/days?calendar=ffc%3A7' );
-		expect( document.querySelector( '[data-wc-day]' ).textContent ).toContain( '3 free' );
+		expect( document.querySelector( '[data-wc-day]' ).getAttribute( 'aria-label' ) ).toContain( '3 free' );
 
 		click( '[data-wc-day="2026-12-10"]' );
 		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
@@ -1293,6 +1297,92 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		issuer.stop();
 	} );
 
+	it( 'draws the days as a month from Sunday, a dot on each day with a free place (#439)', async () => {
+		await booking( 'both', [ CALENDAR ], [
+			answer( 200, [ { day: '2026-12-02', free: 4 }, { day: '2026-12-10', free: 1 } ] ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( el( 'month' ).hidden ).toBe( false ) );
+		const grid = el( 'days' );
+		expect( grid.querySelectorAll( '.wc-issuer-month-head' ) ).toHaveLength( 7 );
+		// 1 December 2026 is a Tuesday: two blanks after the heads.
+		const cells = [ ...grid.children ].slice( 7 );
+		expect( cells[ 0 ].textContent ).toBe( '' );
+		expect( cells[ 1 ].textContent ).toBe( '' );
+		expect( cells[ 2 ].textContent ).toBe( '1' );
+		expect( cells ).toHaveLength( 2 + 31 );
+		expect( [ ...grid.querySelectorAll( 'button[data-wc-day]' ) ].map( ( b ) => b.getAttribute( 'data-wc-day' ) ) ).toEqual( [ '2026-12-02', '2026-12-10' ] );
+		expect( grid.querySelector( '[data-wc-day="2026-12-02"] .wc-issuer-month-dot' ) ).not.toBeNull();
+		expect( grid.querySelector( '[data-wc-day="2026-12-10"]' ).getAttribute( 'aria-label' ) ).toContain( '1 free' );
+		expect( el( 'month-title' ).textContent ).toContain( '2026' );
+		expect( document.querySelector( '[data-wc-month="-1"]' ).disabled ).toBe( true );
+		expect( document.querySelector( '[data-wc-month="1"]' ).disabled ).toBe( true );
+	} );
+
+	it( 'never offers today, even when the source lists it, and marks it (#439)', async () => {
+		await booking( 'both', [ CALENDAR ], [
+			answer( 200, [ { day: '2026-12-01', free: 9 }, { day: '2026-12-03', free: 2 } ] ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( el( 'month' ).hidden ).toBe( false ) );
+		expect( document.querySelector( '[data-wc-day="2026-12-01"]' ) ).toBeNull();
+		expect( document.querySelector( '[data-wc-day="2026-12-03"]' ) ).not.toBeNull();
+		const today = document.querySelector( '.wc-issuer-month-day.is-today' );
+		expect( today.textContent ).toBe( '1' );
+		expect( today.tagName ).toBe( 'SPAN' );
+	} );
+
+	it( 'moves only between months that hold a free place, skipping a closed one (#439)', async () => {
+		await booking( 'both', [ CALENDAR ], [
+			answer( 200, [ { day: '2026-12-21', free: 2 }, { day: '2027-02-03', free: 5 } ] ),
+			answer( 200, [ SLOT ] ),
+			answer( 200, [ { day: '2026-12-21', free: 2 }, { day: '2027-02-03', free: 5 } ] ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day="2026-12-21"]' ) ).not.toBeNull() );
+		const prev = document.querySelector( '[data-wc-month="-1"]' );
+		const next = document.querySelector( '[data-wc-month="1"]' );
+		expect( prev.disabled ).toBe( true );
+		expect( next.disabled ).toBe( false );
+		click( '[data-wc-month="1"]' );
+		// January has no free place, so the arrow goes straight to February.
+		expect( document.querySelector( '[data-wc-day="2027-02-03"]' ) ).not.toBeNull();
+		expect( el( 'month-title' ).textContent ).toMatch( /fevereiro/i );
+		expect( next.disabled ).toBe( true );
+		expect( prev.disabled ).toBe( false );
+		click( '[data-wc-month="1"]' );
+		expect( el( 'month-title' ).textContent ).toMatch( /fevereiro/i );
+		click( '[data-wc-day="2027-02-03"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
+		click( '[data-wc-issuer="back"]' );
+		// Back to the days, it opens on the month of the day chosen.
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day="2027-02-03"]' ) ).not.toBeNull() );
+		expect( el( 'month-title' ).textContent ).toMatch( /fevereiro/i );
+	} );
+
+	it( 'opens another calendar on its own first month (#439)', async () => {
+		await booking( 'both', [ CALENDAR, { ...CALENDAR, calendar: 'ffc:8', name: 'Meetings' } ], [
+			answer( 200, [ { day: '2026-12-21', free: 2 }, { day: '2027-02-03', free: 5 } ] ),
+			answer( 200, [ { day: '2026-12-22', free: 1 }, { day: '2027-02-04', free: 1 } ] ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		click( '[data-wc-calendar="0"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day="2026-12-21"]' ) ).not.toBeNull() );
+		click( '[data-wc-month="1"]' );
+		click( '[data-wc-issuer="back"]' );
+		click( '[data-wc-calendar="1"]' );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day="2026-12-22"]' ) ).not.toBeNull() );
+		expect( el( 'month-title' ).textContent ).toMatch( /dezembro/i );
+	} );
+
+	it( 'hides the month when no day has a free place', async () => {
+		await booking( 'both', [ CALENDAR ], [ answer( 200, [] ) ] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).not.toBe( 'Loading…' ) );
+		expect( el( 'month' ).hidden ).toBe( true );
+		expect( el( 'days' ).children ).toHaveLength( 0 );
+	} );
+
 	it( 'lists the calendars when there are several, and steps back one at a time', async () => {
 		const { issuer } = await booking( 'both', [ CALENDAR, { ...CALENDAR, calendar: 'ffc:8', name: 'Meetings', approval: true } ], [
 			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
@@ -1302,7 +1392,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 7' );
 		click( '[data-wc-calendar="1"]' );
 		expect( screen() ).toBe( 'day' );
-		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ).textContent ).toContain( '1 free' ) );
+		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ).getAttribute( 'aria-label' ) ).toContain( '1 free' ) );
 		click( '[data-wc-issuer="back"]' );
 		expect( screen() ).toBe( 'calendar' );
 		click( '[data-wc-issuer="back"]' );
