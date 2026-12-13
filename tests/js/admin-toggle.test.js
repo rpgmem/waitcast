@@ -1,5 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
+import { resolve } from 'node:path';
 
 const require = createRequire( import.meta.url );
 const { init } = require( '../../assets/js/admin-toggle.js' );
@@ -66,5 +69,46 @@ describe( 'a setting shown by a select (#376)', () => {
 		pick( 'queue_access' );
 		expect( q( 'div' ).hidden ).toBe( false );
 		expect( q( 'p' ).hidden ).toBe( true, 'an element naming no value never shows' );
+	} );
+} );
+
+describe( 'what the script leaves alone', () => {
+	it( 'follows a toggle named twice once, and ignores a control that is neither a checkbox nor a select', () => {
+		document.body.innerHTML = `
+			<input id="close" type="checkbox">
+			<p data-wc-shown-by="close" hidden>One</p>
+			<p data-wc-shown-by="close" hidden>Two</p>
+			<input id="name" type="text">
+			<p data-wc-shown-by="name">Kept</p>`;
+		expect( init( window ) ).toBe( 1 );
+		expect( q( '[data-wc-shown-by="name"]' ).hidden ).toBe( false );
+	} );
+} );
+
+describe( 'the browser boot', () => {
+	const file = resolve( process.cwd(), 'assets/js/admin-toggle.js' );
+	const run = () => runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
+
+	beforeEach( () => {
+		document.body.innerHTML = `
+			<input id="close" type="checkbox" checked>
+			<p data-wc-shown-by="close" hidden>Note</p>`;
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	it( 'applies the toggles at once on a parsed page', () => {
+		run();
+		expect( q( 'p' ).hidden ).toBe( false );
+	} );
+
+	it( 'waits for the page to be parsed while it is still loading', () => {
+		vi.spyOn( document, 'readyState', 'get' ).mockReturnValue( 'loading' );
+		run();
+		expect( q( 'p' ).hidden ).toBe( true );
+		document.dispatchEvent( new Event( 'DOMContentLoaded' ) );
+		expect( q( 'p' ).hidden ).toBe( false );
 	} );
 } );
