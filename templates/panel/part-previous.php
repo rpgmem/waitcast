@@ -19,6 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<span class="wc-panel-previous-ticket">
 		<?php echo WaitCast\Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span>{{ticket}}</span>
+		<span class="wc-priority-mark" data-waitcast-if="priority" role="img" aria-label="<?php echo esc_attr_x( 'Priority', "a ticket's kind on a panel", 'waitcast' ); ?>"><?php echo WaitCast\Icons::svg( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?></span>
 	</span>
 	<span class="wc-panel-counter" data-waitcast-if="counter">{{counter}}</span>
 </section>

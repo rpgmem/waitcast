@@ -7,6 +7,7 @@ const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER,
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
 	<span data-waitcast-if="ticket">Now calling</span>
+	<span class="pb" data-waitcast-if="priority">Priority</span>
 	<span class="t" data-waitcast-if="ticket">{{ticket}}</span>
 	<span class="n" data-waitcast-if="name">{{name}}</span>
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
@@ -18,7 +19,7 @@ const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span data-waitcast-unless="last">Previous</span><span data-waitcast-if="last">Last call</span><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
 <section data-waitcast-panel="next">
 	<span>Next</span>
-	<ol data-waitcast-list><li data-waitcast-item><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
+	<ol data-waitcast-list><li data-waitcast-item><span class="pm" data-waitcast-if="priority">P</span><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
 	<span data-waitcast-panel="more">+{{more}} waiting</span>
 	<span class="count" data-waitcast-if="waiting">Waiting: {{general}} general · {{priority}} priority</span>
 </section>
@@ -798,14 +799,14 @@ describe( 'the panel', () => {
 		expect( root().classList.contains( 'is-resting' ) ).toBe( false );
 	} );
 
-	it( 'paints the call and each next ticket in its service\'s card colour, and nothing else (#345)', async () => {
+	it( 'paints the call in its service\'s card colour and leaves the next tickets neutral (#345, #428)', async () => {
 		const call = () => q( '[data-waitcast-panel="call"]' );
 		const items = () => Array.from( document.querySelectorAll( '[data-waitcast-item]' ) );
 		const colored = board( {
 			config: { ...board().config, highlight: 30 },
 			current: { ...board().current, color: '#1d4ed8', ink: '#ffffff' },
 			previous: { ...board().previous, color: '#b91c1c', ink: '#ffffff' },
-			next: [ { code: 'A024', service: 'Matrícula', color: '#facc15', ink: '#000000' }, { code: 'P003', service: 'Declarações', color: '', ink: '' } ],
+			next: [ { code: 'A024', service: 'Matrícula', priority: false, color: '#facc15', ink: '#000000' }, { code: 'P003', service: 'Declarações', priority: true } ],
 		} );
 		device.answers.push( ok( colored ) );
 		await panel.start();
@@ -815,11 +816,10 @@ describe( 'the panel', () => {
 		expect( call().classList.contains( 'has-color' ) ).toBe( true );
 		expect( root().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#f5b942', 'The panel keeps its own accent.' );
 		expect( q( '[data-waitcast-panel="previous"]' ).getAttribute( 'style' ) ).toBeNull( 'The previous ticket stays muted.' );
-		expect( items()[ 0 ].style.getPropertyValue( '--wc-p-accent' ) ).toBe( '#facc15' );
-		expect( items()[ 0 ].style.getPropertyValue( '--wc-p-accent-ink' ) ).toBe( '#000000' );
-		expect( items()[ 0 ].classList.contains( 'has-color' ) ).toBe( true );
-		expect( items()[ 1 ].getAttribute( 'style' ) ).toBeNull( 'A service without a colour keeps the panel\'s look.' );
-		expect( items()[ 1 ].classList.contains( 'has-color' ) ).toBe( false );
+		expect( items()[ 0 ].getAttribute( 'style' ) ).toBeNull( 'A next ticket stays neutral, even if its service has a colour.' );
+		expect( items()[ 0 ].classList.contains( 'has-color' ) ).toBe( false );
+		expect( items()[ 0 ].querySelector( '.pm' ).hidden ).toBe( true );
+		expect( items()[ 1 ].querySelector( '.pm' ).hidden ).toBe( false, 'A priority ticket carries the mark.' );
 
 		// Resting, the block reads "Wait for your call" in the panel's accent.
 		await vi.advanceTimersByTimeAsync( 30 * 1000 );
@@ -841,9 +841,17 @@ describe( 'the panel', () => {
 		expect( call().style.getPropertyValue( '--wc-p-accent-ink' ) ).toBe( '' );
 
 		// A value that is not a colour paints nothing.
-		panel.draw( board( { current: { ...board().current, key: '9-3', color: 'red', ink: '#ffffff' }, next: [ { code: 'A024', service: 'Matrícula', color: '#facc15', ink: 'black' } ] } ) );
+		panel.draw( board( { current: { ...board().current, key: '9-3', color: 'red', ink: '#ffffff' } } ) );
 		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
-		expect( items()[ 0 ].classList.contains( 'has-color' ) ).toBe( false );
+	} );
+
+	it( 'shows the priority badge on a priority call only (#428)', async () => {
+		const badge = () => q( '[data-waitcast-panel="call"] .pb' );
+		device.answers.push( ok( board( { current: { ...board().current, priority: true, color: '#1d4ed8', ink: '#ffffff' } } ) ) );
+		await panel.start();
+		expect( badge().hidden ).toBe( false );
+		panel.draw( board( { current: { ...board().current, key: '9-4', priority: false } } ) );
+		expect( badge().hidden ).toBe( true );
 	} );
 
 	it( 'holds the highlight time to the setting\'s range', () => {

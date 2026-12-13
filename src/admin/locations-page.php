@@ -214,6 +214,8 @@ final class LocationsPage {
 		$queue_notices = self::TAB_DESKS === $tab ? LocationStructure::queueNotices( $id ) : array();
 		$services      = LocationStructure::serviceNames( $id );
 		$calendars     = LocationStructure::calendars( $queues );
+		// Why a linked calendar does not show on the issuers (#436), on the Queues tab only.
+		$calendar_notices = self::TAB_QUEUES === $tab ? LocationStructure::calendarNotices( $id, $queues ) : array();
 		// A location's call order (#367), on its General tab only.
 		$call_order = self::TAB_GENERAL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
 		require Plugin::dir() . 'templates/admin/location.php';

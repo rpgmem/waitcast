@@ -1,12 +1,4 @@
 === WaitCast ===
-Contributors: rpgmem
-Tags: fila, senhas, sinalização digital, totem, recepção
-Requires at least: 6.8
-Tested up to: 7.2
-Stable tag: 1.6.2
-Requires PHP: 8.3
-License: AGPLv3 or later
-License URI: https://www.gnu.org/licenses/agpl-3.0.html
 
 Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima.
 
@@ -49,5 +41,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.6.2 =
-Aparelhos diz por que um aparelho desatualizado não se atualizou; Conteúdo espera a escolha de um local; Alertas pede onde antes do quê, e os Recentes podem ser apagados e duram 15 dias. Detalhes no CHANGELOG.md.
+= 1.6.3 =
+O emissor agenda num calendário do mês, nunca no dia corrente, cabe num tablet de 8 polegadas em pé sem rolar e mostra a cor do serviço na senha; os painéis colorem só a chamada. Filas e serviços diz por que um calendário vinculado não é oferecido. Detalhes no CHANGELOG.md.

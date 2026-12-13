@@ -2,7 +2,7 @@
 /**
  * WaitCast → Locations → a location → Queues and services (#46).
  *
- * Included by templates/admin/location.php, which defines `$queues`, `$calendars`,
+ * Included by templates/admin/location.php, which defines `$queues`, `$calendars`, `$calendar_notices`,
  * `$location`, `$waitcast_id`, `$waitcast_icon`, `$errors` and `$old`. One form saves
  * every queue and service; the delete buttons name forms of their own,
  * printed after it, because a form cannot hold another.
@@ -27,6 +27,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, mixed> $location
  * @var list<array{id: int, name: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}>}> $queues
  * @var array<string, string> $calendars
+ * @var list<string> $calendar_notices
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
  * @var array<string, string> $errors
@@ -51,6 +52,17 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 		<a href="<?php echo esc_url( WaitCast\Admin\Menu::url( WaitCast\Admin\Menu::CALL_ORDER ) ); ?>"><?php esc_html_e( 'Open the call order', 'waitcast' ); ?></a>
 	</p>
 </div>
+<?php if ( array() !== $calendar_notices ) : ?>
+	<div class="wc-admin-state is-warning wc-admin-notice" data-wc-calendar-notice>
+		<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<div>
+			<p class="wc-admin-state-title"><?php esc_html_e( 'Some booking calendars do not show on the issuers', 'waitcast' ); ?></p>
+			<?php foreach ( $calendar_notices as $waitcast_notice ) : ?>
+				<p><?php echo esc_html( $waitcast_notice ); ?></p>
+			<?php endforeach; ?>
+		</div>
+	</div>
+<?php endif; ?>
 <p class="wc-order-status" data-wc-order-status role="status" aria-live="polite"></p>
 <form id="waitcast-location-queues" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>" data-wc-order="queues" data-wc-order-location="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 	<?php wp_nonce_field( LocationsPage::NONCE ); ?>

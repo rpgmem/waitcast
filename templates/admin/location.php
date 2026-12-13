@@ -41,6 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<string> $queue_notices
  * @var array<int, string> $services
  * @var array<string, string> $calendars
+ * @var list<string> $calendar_notices
  * @var array{inherit: bool, own: bool, order: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool, position?: string, nth?: int, max_returns?: int, window?: int, caller?: string, leftover?: string}>}, general: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool}>}, warnings: array<string, string>, notes: array<string, list<string>>, rule_note: string, summary: string, strip: list<string>}|null $call_order
  * @var string $notice
  * @var array<string, string> $errors

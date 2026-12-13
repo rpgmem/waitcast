@@ -5,7 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.6.2] (2026-12-13)
+## [1.6.3] (2026-12-13)
+
+### Changed
+
+- **A service's card colour now shows on the issued ticket and only on the panel's call** (#428). The next and previous tickets stay neutral, so only the ticket being called stands out; a priority call keeps its service's colour and carries a priority badge, which a panel's new Priority badge setting (on by default) can turn off.
+- **The issuer's priority note reads more simply** (#434). It names disability and reduced mobility together and says "people" once ("People aged 60 or over, with a disability and/or reduced mobility, …"), and the icons follow its order.
+- **The admin says why a linked calendar does not show on the issuers** (#436). Queues and services names each linked calendar the issuers cannot book and why (no longer offered, a source that does not book, or one that refuses it now), and says when no issuer of the location offers bookings; an issuer set to book with nothing to book says so too.
+- **The issuer's booking day is a month** (#439). Only a day with a free place is a button, marked with a dot, and never today, which belongs to tickets; the arrows reach only months with a free place.
+
+### Fixed
+
+- **The issuer no longer scrolls slightly on a device with safe-area insets** (#426). Its screen now fills the device page's padded area instead of the viewport less a fixed 48px, which overflowed where the device reserves more room at the top or bottom; the boot screen keeps the dynamic viewport height.
+- **The issuer's first step fits a portrait 8-inch tablet** (#430). One Booking card beside the two kinds opens a choice between "I have a booking" and "Book another day", or the one offered at once; with tighter spacing and smaller notes, step 1 no longer scrolls at 600×960 or 534×854.
+- **The device page is as tall as the visible screen** (#432). It takes its height from `window.innerHeight`, measured again on resize, rotation and fullscreen, before `100dvh`, so a browser that ignores `dvh` no longer sizes it by `100vh` and scrolls by its bars' height.
+
+## [1.6.2] (2026-12-13) — `1dabfbe`
 
 ### Changed
 

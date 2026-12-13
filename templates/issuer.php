@@ -58,7 +58,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'For everyone.', 'waitcast' ); ?></span>
 			</button>
 			<button type="button" class="wc-issuer-type is-priority" data-wc-type="priority">
-				<?php // The groups of the Brazilian law Lei 10.048/2000, art. 1: the icons and the note follow its order, while priority service is by order of arrival, every group alike. The wheelchair also stands for reduced mobility. ?>
+				<?php // The groups of the Brazilian law Lei 10.048/2000, art. 1, the icons in the note's order (#434). The order carries no rank: priority service is by order of arrival, every group alike. The wheelchair stands for disability and reduced mobility together, as the note names them, and the child in arms stands for breastfeeding too, which the note joins to it. ?>
 				<span class="wc-issuer-type-icons">
 					<?php
 					foreach ( array( 'elderly', 'priority', 'autism', 'pregnant', 'lap-child', 'obese', 'blood-donor' ) as $waitcast_group ) {
@@ -67,29 +67,40 @@ if ( ! defined( 'ABSPATH' ) ) {
 					?>
 				</span>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Priority service', 'waitcast' ); ?></span>
-				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability, people with autism spectrum disorder, pregnant people, breastfeeding people, people with a child in their arms, people with reduced mobility, people with obesity and blood donors.', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, with a child in their arms or breastfeeding, with obesity, and blood donors.', 'waitcast' ); ?></span>
 			</button>
 		</div>
-		<div class="wc-issuer-booking-card" data-wc-issuer="booking-card" hidden>
-			<?php echo Icons::svg( 'qr', 'wc-issuer-booking-card-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<div class="wc-issuer-booking-card-text">
+		<?php // One card for bookings (#430): with both a booking's QR and booking another day it opens a screen that chooses; with one, it goes straight there and wears its name. ?>
+		<button type="button" class="wc-issuer-type wc-issuer-schedule-card" data-wc-issuer="schedule-card" hidden>
+			<?php echo Icons::svg( 'event', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-issuer-schedule-card-text" data-wc-issuer="schedule-both">
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'Booking', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Have a booking, or want to book another day?', 'waitcast' ); ?></span>
+			</span>
+			<span class="wc-issuer-schedule-card-text" data-wc-issuer="schedule-qr" hidden>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Have a booking?', 'waitcast' ); ?></span>
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'Show the QR code of your booking. Your details come filled in.', 'waitcast' ); ?></span>
-			</div>
-			<button type="button" class="wc-btn wc-btn-neutral wc-issuer-booking-start" data-wc-issuer="booking-start">
-				<?php echo Icons::svg( 'scan' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Read the QR code', 'waitcast' ); ?></span>
-			</button>
-		</div>
-		<div class="wc-issuer-booking-card" data-wc-issuer="book-card" hidden>
-			<?php echo Icons::svg( 'event', 'wc-issuer-booking-card-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<div class="wc-issuer-booking-card-text">
+			</span>
+			<span class="wc-issuer-schedule-card-text" data-wc-issuer="schedule-book" hidden>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Book another day', 'waitcast' ); ?></span>
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'Choose a day and a time from tomorrow on. You receive the booking by e-mail.', 'waitcast' ); ?></span>
-			</div>
-			<button type="button" class="wc-btn wc-btn-primary wc-issuer-booking-start" data-wc-issuer="book-start">
-				<?php echo Icons::svg( 'event' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Book', 'waitcast' ); ?></span>
+			</span>
+			<?php echo Icons::svg( 'chevron-right', 'wc-issuer-schedule-card-go' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		</button>
+	</div>
+
+	<div class="wc-issuer-screen" data-wc-screen="schedule" hidden>
+		<h1><?php esc_html_e( 'Booking', 'waitcast' ); ?></h1>
+		<div class="wc-issuer-types wc-issuer-schedule">
+			<button type="button" class="wc-issuer-type" data-wc-issuer="booking-start">
+				<?php echo Icons::svg( 'qr', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'I have a booking', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Show the QR code of your booking. Your details come filled in.', 'waitcast' ); ?></span>
+			</button>
+			<button type="button" class="wc-issuer-type" data-wc-issuer="book-start">
+				<?php echo Icons::svg( 'event', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'Book another day', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Choose a day and a time from tomorrow on. You receive the booking by e-mail.', 'waitcast' ); ?></span>
 			</button>
 		</div>
 	</div>
@@ -158,7 +169,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Ticket issued', 'waitcast' ); ?></span>
 		</p>
-		<div class="wc-issuer-ticket" role="status">
+		<div class="wc-issuer-ticket" data-wc-issuer="ticket" role="status">
+			<span class="wc-priority-badge" data-wc-issuer="priority-badge" hidden>
+				<?php echo Icons::svg( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php echo esc_html_x( 'Priority', "a ticket's kind on a panel", 'waitcast' ); ?></span>
+			</span>
 			<span class="wc-issuer-ticket-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></span>
 			<span class="wc-issuer-code" data-wc-issuer="code"></span>
 			<span class="wc-issuer-ticket-service" data-wc-issuer="ticket-service"></span>
@@ -186,7 +201,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="wc-issuer-screen" data-wc-screen="day" hidden>
 		<h1><?php esc_html_e( 'Choose the day', 'waitcast' ); ?></h1>
 		<p class="wc-issuer-error" data-wc-issuer="day-error" role="alert"></p>
-		<div class="wc-issuer-choices" data-wc-issuer="days"></div>
+		<?php // A month at a time (#439): only a day with a free place is a button, and the arrows reach only months that have one. ?>
+		<div class="wc-issuer-month" data-wc-issuer="month" hidden>
+			<div class="wc-issuer-month-nav">
+				<button type="button" class="wc-issuer-month-step" data-wc-month="-1" aria-label="<?php esc_attr_e( 'Previous month', 'waitcast' ); ?>">
+					<?php echo Icons::svg( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				</button>
+				<strong class="wc-issuer-month-title" data-wc-issuer="month-title" aria-live="polite"></strong>
+				<button type="button" class="wc-issuer-month-step" data-wc-month="1" aria-label="<?php esc_attr_e( 'Next month', 'waitcast' ); ?>">
+					<?php echo Icons::svg( 'chevron-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				</button>
+			</div>
+			<div class="wc-issuer-month-grid" data-wc-issuer="days"></div>
+			<p class="wc-muted wc-issuer-month-legend"><span class="wc-issuer-month-dot" aria-hidden="true"></span><?php esc_html_e( 'Days with a free place', 'waitcast' ); ?><span class="wc-issuer-month-today" aria-hidden="true"></span><?php esc_html_e( 'Today, not booked here', 'waitcast' ); ?></p>
+		</div>
 	</div>
 
 	<div class="wc-issuer-screen" data-wc-screen="slot" hidden>

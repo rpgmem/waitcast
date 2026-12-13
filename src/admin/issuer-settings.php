@@ -11,6 +11,7 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Retention;
+use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Mode;
 use WaitCast\Issuer\Purpose;
@@ -20,7 +21,7 @@ use WP_Error;
 /**
  * An issuer's configuration on the devices screen (#332): what it is for
  * ({@see Purpose}, #376), what it offers ({@see Mode}, #305), what it and the follow page of its tickets show of
- * the wait, whether it shows the "Have a booking?" card, and which camera
+ * the wait, whether it reads a booking's QR code, and which camera
  * reads a booking's code ({@see Display}). One form, saved through the two
  * models, so their rules stay theirs.
  */
@@ -38,6 +39,20 @@ final class IssuerSettings {
 			return null;
 		}
 		return $device;
+	}
+
+	/**
+	 * What the issuer's Offers card says when the issuer offers bookings and
+	 * has no calendar to show under "Book another day", or '' (#436). Read
+	 * from what is stored, since that is what the issuer does now.
+	 *
+	 * @param array<string, mixed> $device The issuer's row.
+	 */
+	public static function bookingNotice( array $device ): string {
+		if ( ! Purpose::queues( Purpose::of( $device ) ) || ! Mode::books( Mode::of( $device ) ) || Booking::offersCalendar( (int) $device['location_id'] ) ) {
+			return '';
+		}
+		return __( 'This issuer offers bookings, but no active service of its location links a calendar that can be booked from an issuer, so it does not show "Book another day". The location\'s Queues and services tab says why for each linked calendar.', 'waitcast' );
 	}
 
 	/**
@@ -223,7 +238,7 @@ final class IssuerSettings {
 			'issuer' => array(
 				Display::ISSUER_AHEAD    => __( 'How many people are ahead, on the issued ticket', 'waitcast' ),
 				Display::ISSUER_ESTIMATE => __( 'The estimated wait, on the services and the issued ticket', 'waitcast' ),
-				Display::BOOKING_CARD    => __( 'The "Have a booking?" card, which turns a booking\'s QR code into a ticket', 'waitcast' ),
+				Display::BOOKING_CARD    => __( 'Reading a booking\'s QR code ("I have a booking"), which turns it into a ticket', 'waitcast' ),
 			),
 			'follow' => array(
 				Display::FOLLOW_AHEAD    => __( 'How many people are ahead', 'waitcast' ),

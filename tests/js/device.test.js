@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY, REQUEST_TIMEOUT } = require( '../../assets/js/device.js' );
+const { createDevice, fitHeight, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY, REQUEST_TIMEOUT } = require( '../../assets/js/device.js' );
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -85,6 +85,36 @@ beforeEach( () => {
 
 afterEach( () => {
 	vi.useRealTimers();
+} );
+
+describe( 'fitHeight (#432)', () => {
+	afterEach( () => {
+		document.documentElement.style.removeProperty( '--wc-height' );
+	} );
+
+	it( 'writes the visible height, and again when it changes', () => {
+		let height = 854;
+		const win = { document, innerHeight: 0, addEventListener: window.addEventListener.bind( window ) };
+		Object.defineProperty( win, 'innerHeight', { get: () => height } );
+		const write = fitHeight( win );
+		const value = () => document.documentElement.style.getPropertyValue( '--wc-height' );
+		expect( value() ).toBe( '854px' );
+
+		height = 900;
+		window.dispatchEvent( new window.Event( 'resize' ) );
+		expect( value() ).toBe( '900px' );
+		height = 600;
+		window.dispatchEvent( new window.Event( 'orientationchange' ) );
+		expect( value() ).toBe( '600px' );
+		height = 960;
+		document.dispatchEvent( new window.Event( 'fullscreenchange' ) );
+		expect( value() ).toBe( '960px' );
+
+		// A window that reports no height leaves the last one.
+		height = 0;
+		write();
+		expect( value() ).toBe( '960px' );
+	} );
 } );
 
 describe( 'normalizeCode', () => {

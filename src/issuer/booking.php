@@ -40,6 +40,23 @@ final class Booking {
 	public const DAYS_AHEAD = 60;
 
 	/**
+	 * A linked calendar's source no longer lists it (#436).
+	 */
+	public const UNBOOKABLE_GONE = 'gone';
+
+	/**
+	 * A linked calendar's source reads booking codes but does not book
+	 * (#436).
+	 */
+	public const UNBOOKABLE_READS_ONLY = 'reads_only';
+
+	/**
+	 * A linked calendar's source refuses its terms, so an issuer cannot book
+	 * it now (#436).
+	 */
+	public const UNBOOKABLE_REFUSED = 'refused';
+
+	/**
 	 * Prefix of the transient that counts a device's booking attempts in the
 	 * current hour; the device id follows.
 	 */
@@ -68,7 +85,7 @@ final class Booking {
 			return Mode::refused();
 		}
 		$calendars = array();
-		foreach ( self::linked( $device ) as $key ) {
+		foreach ( self::linked( $device['location_id'] ) as $key ) {
 			$split = Booker::split( $key );
 			$terms = Booker::terms( $key );
 			$name  = null === $split ? null : ( Sources::listed( $split['source'] )[ $split['calendar'] ] ?? null );
@@ -83,6 +100,40 @@ final class Booking {
 			);
 		}
 		return $calendars;
+	}
+
+	/**
+	 * Why an issuer would not offer a linked calendar under "Book another
+	 * day", or '' when it would (#436). The same checks as calendars(), in
+	 * the order they fail, so the admin screens say what the issuer does.
+	 *
+	 * @param string $key `<source>:<calendar>`.
+	 */
+	public static function unbookable( string $key ): string {
+		$parts  = explode( ':', $key, 2 );
+		$source = 2 === count( $parts ) ? Sources::get( $parts[0] ) : null;
+		if ( null === $source || ! isset( Sources::listed( $source )[ $parts[1] ] ) ) {
+			return self::UNBOOKABLE_GONE;
+		}
+		if ( null === $source['booking'] ) {
+			return self::UNBOOKABLE_READS_ONLY;
+		}
+		return null === Booker::terms( $key ) ? self::UNBOOKABLE_REFUSED : '';
+	}
+
+	/**
+	 * Whether a location has a calendar its issuers could show under "Book
+	 * another day" (#436), whatever an issuer's mode.
+	 *
+	 * @param int $location The location.
+	 */
+	public static function offersCalendar( int $location ): bool {
+		foreach ( self::linked( $location ) as $key ) {
+			if ( '' === self::unbookable( $key ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -265,7 +316,7 @@ final class Booking {
 		if ( ! Mode::books( Mode::of( $device ) ) ) {
 			return Mode::refused();
 		}
-		if ( ! in_array( $calendar, self::linked( $device ), true ) || null === Booker::terms( $calendar ) ) {
+		if ( ! in_array( $calendar, self::linked( $device['location_id'] ), true ) || null === Booker::terms( $calendar ) ) {
 			return new WP_Error( 'waitcast_calendar_unavailable', __( 'This calendar cannot be booked here.', 'waitcast' ), array( 'status' => 400 ) );
 		}
 		return null;
@@ -289,15 +340,14 @@ final class Booking {
 	 * The calendar keys linked to the active services of the issuer's
 	 * location whose source books, each once, in the services' order.
 	 *
-	 * @param array<string, mixed> $device The issuer's row.
-	 * @phpstan-param Device $device
+	 * @param int $location The location.
 	 * @return list<string>
 	 */
-	private static function linked( array $device ): array {
+	private static function linked( int $location ): array {
 		$keys = array();
 		foreach ( Services::where(
 			array(
-				'location_id' => $device['location_id'],
+				'location_id' => $location,
 				'active'      => true,
 			),
 			'position'

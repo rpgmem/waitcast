@@ -70,6 +70,9 @@
 	// An address the site will accept (Booking::person() asks is_email()).
 	var EMAIL = /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/;
 
+	// A service's card colour as the server stores it (#345, #428).
+	var CARD_COLOR = /^#[0-9a-f]{6}$/;
+
 	// The keyboard's letter rows; the space, delete and clear keys are buttons
 	// of the template.
 	var NAME_ROWS = [ 'QWERTYUIOP´', 'ASDFGHJKLÇ~', 'ZXCVBNM^-\'' ];
@@ -271,6 +274,30 @@
 	 * @param {Object}  strings The strings.
 	 * @return {string} The text, empty when hidden.
 	 */
+	/**
+	 * Give the issued ticket's card its service's colour (#428), as its call
+	 * will on the panels: the accent and its text colour on that card only.
+	 * With no colour, or one that is not `#rrggbb`, the card keeps the
+	 * issuer's accent, so a ticket never keeps the previous one's colour.
+	 *
+	 * @param {?Element} el     The card.
+	 * @param {Object}   ticket The ticket, with `color` and `ink`.
+	 */
+	function paint( el, ticket ) {
+		if ( ! el ) {
+			return;
+		}
+		var color = CARD_COLOR.test( String( ticket.color || '' ) ) ? ticket.color : '';
+		var ink = color && CARD_COLOR.test( String( ticket.ink || '' ) ) ? ticket.ink : '';
+		if ( color && ink ) {
+			el.style.setProperty( '--wc-accent', color );
+			el.style.setProperty( '--wc-accent-ink', ink );
+		} else {
+			el.style.removeProperty( '--wc-accent' );
+			el.style.removeProperty( '--wc-accent-ink' );
+		}
+	}
+
 	function aheadText( ahead, strings ) {
 		if ( null === ahead || undefined === ahead ) {
 			return '';
@@ -339,6 +366,8 @@
 		// The booking of a later day (#306): the calendars offered, then what
 		// the person chose and typed. The document is digits only, never drawn.
 		var calendars = [];
+		// What the bookings' card opens (#430): a booking's QR, a later day.
+		var offers = { qr: false, book: false };
 		var flow = 'ticket';
 		var plan = null;
 		var email = '';
@@ -431,7 +460,8 @@
 				accessHeader();
 				return;
 			}
-			var numbers = { type: 1, service: 2, name: 3 };
+			// The bookings' choice (#430) is still the first step.
+			var numbers = { type: 1, schedule: 1, service: 2, name: 3 };
 			// A booking skips the name, and maybe the service: no count.
 			text( 'step', ! booking && numbers[ step ] ? format( strings.step, numbers[ step ], 3 ) : '' );
 			var back = part( 'back' );
@@ -466,7 +496,7 @@
 			if ( 'access' === flow && capture && -1 !== capture.steps.indexOf( step ) ) {
 				return true;
 			}
-			return 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
+			return 'schedule' === step || 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
 		}
 
 		function armIdle() {
@@ -481,13 +511,13 @@
 		/**
 		 * Show a step.
 		 *
-		 * @param {string}  next          loading, offline, type, booking, service, name, issued or closed.
+		 * @param {string}  next          loading, offline, type, schedule, booking, service, name, issued or closed.
 		 * @param {boolean} [keepBooking] Keep the booking read (the kind step after it).
 		 */
 		function go( next, keepBooking ) {
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'loading' === next || 'offline' === next || 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
+			if ( 'loading' === next || 'offline' === next || 'type' === next || 'schedule' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
 				service = null;
 				typeName( 'clear' );
@@ -756,7 +786,7 @@
 			}
 			go( 'type' );
 			flow = 'book';
-			plan = { calendar: 1 === calendars.length ? calendars[ 0 ] : null, day: null, slot: null, days: [], slots: [] };
+			plan = { calendar: 1 === calendars.length ? calendars[ 0 ] : null, day: null, month: null, slot: null, days: [], slots: [] };
 			go( plan.calendar ? 'day' : 'calendar' );
 		}
 
@@ -785,7 +815,31 @@
 				documentDigits = '';
 				showDocument();
 			}
-			go( at > 0 ? steps[ at - 1 ] : 'type' );
+			go( at > 0 ? steps[ at - 1 ] : bookingsHome() );
+		}
+
+		/**
+		 * Where Back leaves a booking's first screen: the bookings' choice
+		 * while it offers both, the start otherwise (#430).
+		 *
+		 * @return {string} The step.
+		 */
+		function bookingsHome() {
+			return offers.qr && offers.book ? 'schedule' : 'type';
+		}
+
+		/**
+		 * The bookings' card on the start (#430): the choice with both, or
+		 * straight to the one offered.
+		 */
+		function startSchedule() {
+			if ( offers.qr && offers.book ) {
+				go( 'schedule' );
+			} else if ( offers.qr ) {
+				go( 'booking' );
+			} else if ( offers.book ) {
+				startBook();
+			}
 		}
 
 		/**
@@ -918,12 +972,136 @@
 		}
 
 		function loadDays() {
+			var month = part( 'month' );
+			if ( month ) {
+				month.hidden = true;
+			}
 			return loadList( 'issuer/book/days?calendar=' + encodeURIComponent( plan.calendar.calendar ), 'days', 'day-error', strings.noDays, function ( days ) {
 				plan.days = days;
-				choices( 'days', days, 'data-wc-day', function ( item ) {
-					return [ dayText( item.day, { weekday: 'long', day: 'numeric', month: 'long' } ), freeText( item.free ), item.day ];
-				} );
+				var months = monthsOf( days );
+				// Back from the times keeps the month on screen; otherwise the first.
+				if ( -1 === months.indexOf( plan.month ) ) {
+					plan.month = months[ 0 ] || null;
+				}
+				renderMonth();
 			} );
+		}
+
+		/**
+		 * The months that hold a day with a free place, in order (#439). Only
+		 * these can be shown, so the arrows never reach a month closed for
+		 * booking, even one between two open ones.
+		 *
+		 * @param {Array} days The days, `{day, free}`.
+		 * @return {Array<string>} `YYYY-MM`.
+		 */
+		function monthsOf( days ) {
+			var months = [];
+			days.forEach( function ( item ) {
+				var key = String( item.day ).slice( 0, 7 );
+				if ( /^\d{4}-\d{2}$/.test( key ) && -1 === months.indexOf( key ) ) {
+					months.push( key );
+				}
+			} );
+			return months.sort();
+		}
+
+		/**
+		 * Draw `plan.month` as a grid from Sunday, as Free Form Certificate's
+		 * calendar does: a day with a free place is a button marked with a dot,
+		 * and every other day is only its number.
+		 */
+		function renderMonth() {
+			var month = part( 'month' );
+			var grid = part( 'days' );
+			if ( ! month || ! grid ) {
+				return;
+			}
+			var months = monthsOf( plan.days );
+			var index = months.indexOf( plan.month );
+			month.hidden = -1 === index;
+			grid.textContent = '';
+			if ( -1 === index ) {
+				return;
+			}
+			var today = todayKey();
+			var free = {};
+			plan.days.forEach( function ( item ) {
+				free[ item.day ] = item.free;
+			} );
+			var year = Number( plan.month.slice( 0, 4 ) );
+			var number = Number( plan.month.slice( 5, 7 ) );
+			text( 'month-title', dayText( plan.month + '-01', { month: 'long', year: 'numeric' } ) );
+			month.querySelectorAll( '[data-wc-month]' ).forEach( function ( arrow ) {
+				var to = index + Number( arrow.getAttribute( 'data-wc-month' ) );
+				arrow.disabled = to < 0 || to >= months.length;
+			} );
+			// 2026-11-01 was a Sunday: the week's heads follow it.
+			for ( var head = 1; head <= 7; head++ ) {
+				var name = doc.createElement( 'span' );
+				name.className = 'wc-issuer-month-head';
+				name.setAttribute( 'aria-hidden', 'true' );
+				name.textContent = dayText( '2026-11-0' + head, { weekday: 'narrow' } );
+				grid.appendChild( name );
+			}
+			var first = new Date( Date.UTC( year, number - 1, 1 ) ).getUTCDay();
+			var length = new Date( Date.UTC( year, number, 0 ) ).getUTCDate();
+			for ( var blank = 0; blank < first; blank++ ) {
+				grid.appendChild( doc.createElement( 'span' ) );
+			}
+			for ( var date = 1; date <= length; date++ ) {
+				var day = plan.month + '-' + ( date < 10 ? '0' : '' ) + date;
+				var cell;
+				// Today is never booked here: that is the tickets' day (#439).
+				if ( free[ day ] && day > today ) {
+					cell = doc.createElement( 'button' );
+					cell.type = 'button';
+					cell.className = 'wc-issuer-month-day is-open';
+					cell.setAttribute( 'data-wc-day', day );
+					cell.setAttribute( 'aria-label', dayText( day, { weekday: 'long', day: 'numeric', month: 'long' } ) + ', ' + freeText( free[ day ] ) );
+					var mark = doc.createElement( 'span' );
+					mark.className = 'wc-issuer-month-dot';
+					mark.setAttribute( 'aria-hidden', 'true' );
+					cell.appendChild( doc.createTextNode( String( date ) ) );
+					cell.appendChild( mark );
+				} else {
+					cell = doc.createElement( 'span' );
+					cell.className = 'wc-issuer-month-day';
+					cell.textContent = String( date );
+				}
+				if ( day === today ) {
+					cell.classList.add( 'is-today' );
+				}
+				grid.appendChild( cell );
+			}
+		}
+
+		/**
+		 * The site's date now, `YYYY-MM-DD`, on the site's clock.
+		 *
+		 * @return {string} The day.
+		 */
+		function todayKey() {
+			var now = env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+			var parts = {};
+			dateFormat( config, { year: 'numeric', month: '2-digit', day: '2-digit' } ).formatToParts( new Date( now ) ).forEach( function ( piece ) {
+				parts[ piece.type ] = piece.value;
+			} );
+			return parts.year + '-' + parts.month + '-' + parts.day;
+		}
+
+		/**
+		 * Move to the next or previous month that holds a free place.
+		 *
+		 * @param {number} step 1 or -1.
+		 */
+		function stepMonth( step ) {
+			var months = monthsOf( plan.days );
+			var to = months.indexOf( plan.month ) + step;
+			if ( to >= 0 && to < months.length ) {
+				plan.month = months[ to ];
+				renderMonth();
+			}
 		}
 
 		/**
@@ -1715,17 +1893,24 @@
 			show( 'book-title', queue && ! tickets );
 			show( 'entry-title', entries );
 			show( 'access-card', entries );
-			show( 'booking-card', tickets && !! state.bookings );
+			// One card for both kinds of booking (#430), worded for what it opens.
+			offers = { qr: tickets && !! state.bookings, book: books };
+			show( 'schedule-card', offers.qr || offers.book );
+			show( 'schedule-both', offers.qr && offers.book );
+			show( 'schedule-qr', offers.qr && ! offers.book );
+			show( 'schedule-book', offers.book && ! offers.qr );
 			// The note about estimates goes with them (#332).
 			show( 'wait-note', ! state.display || false !== state.display.estimate );
-			show( 'book-card', books );
 			var open = tickets || books || entries;
 			remember( state, open );
 			if ( 'loading' === step || 'offline' === step ) {
 				clear( 'offline' );
 				go( open ? 'type' : 'closed' );
-			} else if ( ! open && ( 'type' === step || 'closed' === step ) ) {
+			} else if ( ! open && ( 'type' === step || 'schedule' === step || 'closed' === step ) ) {
 				go( 'closed' );
+			} else if ( 'schedule' === step && ! ( offers.qr && offers.book ) ) {
+				// The choice left with one of its options.
+				go( 'type' );
 			} else if ( open && 'closed' === step ) {
 				go( 'type' );
 			} else if ( 'service' === step ) {
@@ -1901,6 +2086,9 @@
 
 		function showIssued( ticket ) {
 			text( 'code', ticket.code );
+			paint( part( 'ticket' ), ticket );
+			// The badge says priority whatever the colour (#428).
+			show( 'priority-badge', 'priority' === ticket.type );
 			text( 'ticket-service', ( strings[ ticket.type ] || '' ) + ' · ' + ticket.service );
 			// Either half may be left out by the issuer's switches (#332).
 			var parts = [];
@@ -2046,6 +2234,8 @@
 					} else if ( service ) {
 						go( 'name' );
 					}
+				} else if ( 'schedule-card' === target.getAttribute( 'data-wc-issuer' ) ) {
+					startSchedule();
 				} else if ( 'booking-start' === target.getAttribute( 'data-wc-issuer' ) ) {
 					go( 'booking' );
 				} else if ( 'camera' === target.getAttribute( 'data-wc-issuer' ) ) {
@@ -2075,6 +2265,8 @@
 						go( 'service' );
 					} else if ( 'service' === step && booking ) {
 						go( 'type', true );
+					} else if ( 'booking' === step ) {
+						go( bookingsHome() );
 					} else {
 						go( 'type' );
 					}
@@ -2084,9 +2276,12 @@
 					startBook();
 				} else if ( target.hasAttribute( 'data-wc-calendar' ) ) {
 					plan.calendar = calendars[ Number( target.getAttribute( 'data-wc-calendar' ) ) ] || null;
+					plan.month = null;
 					if ( plan.calendar ) {
 						go( 'day' );
 					}
+				} else if ( target.hasAttribute( 'data-wc-month' ) ) {
+					stepMonth( Number( target.getAttribute( 'data-wc-month' ) ) );
 				} else if ( target.hasAttribute( 'data-wc-day' ) ) {
 					plan.day = target.getAttribute( 'data-wc-day' );
 					go( 'slot' );

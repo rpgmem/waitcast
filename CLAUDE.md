@@ -102,7 +102,7 @@ The same standard as Free Form Certificate (its `CLAUDE.md` → "Issues, pull re
 - **The version** lives in three places, all updated in the same commit:
   - the `Version:` header in `waitcast.php`;
   - `WAITCAST_VERSION`, defined just below it in the same file. `Plugin::VERSION` reads it, and the unit bootstrap reads it from the file's text;
-  - `Stable tag` in `readme.txt` (and in `languages/readme-pt_BR.txt`).
+  - `Stable tag` in `readme.txt`.
 - **The floors** (PHP 8.3, WordPress 6.8) live in the plugin header, `readme.txt`, `Plugin::REQUIRES_PHP` / `REQUIRES_WP` and `phpcs.xml.dist`. `composer.json` declares the PHP floor twice: in `require.php`, and in `config.platform.php`, which makes Composer resolve dev dependencies as if it ran on the floor, so none can quietly require a newer PHP.
 - **The licence** is AGPLv3 or later, in `LICENSE`, the header, `readme.txt`, both manifests and `README.md`.
 - **`PluginIdentityTest`** fails when any of those disagree.
@@ -206,7 +206,7 @@ npm run build   # after editing assets/css or assets/js
 - **`bin/po-catalogue.php` is the one `.po` reader.** The compiler and the tests both use it, so they cannot disagree about what an entry is. `PoCatalogueTest` exercises the shapes this catalogue does not carry yet (a context, a plural, a fuzzy entry) on a synthetic file.
 - **The `.l10n.php` is in `wp i18n make-php`'s shape, byte for byte**, so a catalogue compiled here, saved from Loco or made by WP-CLI is the same file. WP-CLI reads the text domain from the `.po`'s `X-Domain` header; keep it.
 - **`TranslationCatalogueAgreementTest`** fails when the three files of a locale disagree, in either direction, or when the `.l10n.php` is not byte for byte what the compiler writes. **`TranslationCoverageTest`** fails when a source string, the header's Description included, has no translation.
-- **`languages/readme-pt_BR.txt` is the readme a pt_BR administrator reads.** A PR that changes `readme.txt` updates it in the same PR.
+- **`languages/readme-pt_BR.txt` is the readme a pt_BR administrator reads.** A PR that changes `readme.txt` updates it in the same PR. It carries no header block (`Stable tag`, `Tested up to` and the floors), as in the sibling plugins: the updater reads those from `readme.txt` alone, so a copy here would only be one more place to keep in step.
 
 ## Code
 
