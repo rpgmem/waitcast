@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.6.3\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 20:47+0000\n"
+"POT-Creation-Date: 2026-12-13 21:24+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -7120,6 +7120,10 @@ msgid "When a plugin offers bookings, such as Free Form Certificate's personal c
 msgstr ""
 
 #: templates/docs/locations.php:38
+msgid "Book another day, at an issuer that offers bookings, lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick. A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, its tickets join that service's queue, and when it is the only service with a calendar, Book another day opens that calendar at once. Two services linked to the same calendar are both listed."
+msgstr ""
+
+#: templates/docs/locations.php:39
 msgid "A linked calendar that the issuers cannot offer under Book another day is named in a warning at the top of Queues and services, with the reason: its source no longer offers it, its source reads booking codes but does not book, or its source does not let an issuer book it now (the calendar may be inactive or private, or open to signed-in people only). The same warning says when a calendar here can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its Configure screen."
 msgstr ""
 
