@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A recurring visitor is found by the CPF or RF, and keeps at most two photos** (#379, epic #375). An issuer's lookup answers only the first name and the photo, is logged in Free Form Certificate and limited per hour. A new photo keeps the previous one for 7 days, fixed, then deletes it.
 - **The issuer asks the CPF or RF first and shows a recurring visitor** (#379, epic #375). Visitor found shows the first name and the photo, with Continue and "Not this person", which takes a new photo; Reveal lists both photos with date, author, reason and deletion date.
 - **Access records join WordPress's privacy export and erasure** (#380, epic #375). A request finds records by the e-mail's keyed hash, even with no account, and by the linked account; erasure deletes the record, its entries and photos, logged to FFC. The policy guide describes access control.
+- **Access records get a report of entries per station and day** (#380, epic #375). It counts entries and people and names nobody; its CSV is `;`-separated, neutralises formula cells and is written to Free Form Certificate's activity log. The documentation's Access records topic now covers access control end to end.
 
 ## [1.5.0] (2026-12-12) — `28ab4e2`
 

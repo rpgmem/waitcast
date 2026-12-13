@@ -224,6 +224,46 @@ final class Records {
 	}
 
 	/**
+	 * Entries and distinct visitors per day, location and issuer (#380).
+	 * `$starts` are the instants the days begin, in order, followed by the
+	 * instant the last one ends; the bucket is the day's index from 1, by
+	 * MySQL's `INTERVAL()`, so a day that is not 24 hours long on the site's
+	 * clock still counts whole. Every value goes through a placeholder.
+	 *
+	 * @param array<int, int> $starts   Each day's start, then the end of the last.
+	 * @param int             $location A location id, 0 for all.
+	 * @phpstan-param list<int> $starts
+	 * @return list<array{day: int, location_id: int, issuer_id: int, entries: int, visitors: int}>
+	 */
+	public static function entriesPerDay( array $starts, int $location ): array {
+		global $wpdb;
+		if ( count( $starts ) < 2 ) {
+			return array();
+		}
+		$days   = array_slice( $starts, 0, -1 );
+		$bucket = 'INTERVAL(entered_at, ' . implode( ', ', array_fill( 0, count( $days ), '%d' ) ) . ')';
+		$args   = array_merge( $days, array( Schema::table( Schema::ENTRIES ), $starts[0], $starts[ count( $starts ) - 1 ] ) );
+		$where  = 'entered_at >= %d AND entered_at < %d';
+		if ( $location > 0 ) {
+			$where .= ' AND location_id = %d';
+			$args[] = $location;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the plugin's own table; the clauses are fixed pieces whose placeholders the sniff cannot count, and every value goes through one.
+		$found = $wpdb->get_results( $wpdb->prepare( 'SELECT ' . $bucket . ' AS bucket, location_id, issuer_id, COUNT(*) AS entries, COUNT(DISTINCT visitor_id) AS visitors FROM %i WHERE ' . $where . ' GROUP BY bucket, location_id, issuer_id ORDER BY bucket, location_id, issuer_id', $args ), ARRAY_A );
+		$rows  = array();
+		foreach ( is_array( $found ) ? $found : array() as $row ) {
+			$rows[] = array(
+				'day'         => (int) $row['bucket'] - 1,
+				'location_id' => (int) $row['location_id'],
+				'issuer_id'   => (int) $row['issuer_id'],
+				'entries'     => (int) $row['entries'],
+				'visitors'    => (int) $row['visitors'],
+			);
+		}
+		return $rows;
+	}
+
+	/**
 	 * The issuers that have entries (#378).
 	 *
 	 * @return list<int>
