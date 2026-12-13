@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Queue;
 
 use WaitCast\Database\Schema;
+use WaitCast\Panel\Signal;
 
 /**
  * Every query on `waitcast_tickets`. {@see TicketService} holds the rules;
@@ -55,7 +56,11 @@ final class Tickets {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; insert() prepares the values.
 		$done = $wpdb->insert( self::table(), $row, $formats );
 		$wpdb->suppress_errors( $quiet );
-		return false === $done ? 0 : (int) $wpdb->insert_id;
+		if ( false === $done ) {
+			return 0;
+		}
+		Signal::mark( (int) ( $row['location_id'] ?? 0 ) );
+		return (int) $wpdb->insert_id;
 	}
 
 	/**
@@ -520,6 +525,9 @@ final class Tickets {
 			)
 		);
 		$wpdb->suppress_errors( $quiet );
+		if ( 1 === $done ) {
+			Signal::markAll();
+		}
 		return false === $done ? null : 1 === $done;
 	}
 
@@ -553,7 +561,12 @@ final class Tickets {
 			$formats,
 			array( '%d', '%s' )
 		);
-		return 1 === $changed;
+		if ( 1 !== $changed ) {
+			return false;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, by its primary key; a ticket is never read from a cache.
+		Signal::mark( (int) $wpdb->get_var( $wpdb->prepare( 'SELECT location_id FROM %i WHERE id = %d', self::table(), $id ) ) );
+		return true;
 	}
 
 	/**
@@ -693,6 +706,7 @@ final class Tickets {
 	 */
 	public static function forget( int $id, string $blank ): bool {
 		global $wpdb;
+		Signal::markAll();
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
 		return false !== $wpdb->update(
 			self::table(),
