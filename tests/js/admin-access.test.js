@@ -1,0 +1,92 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { createRequire } from 'node:module';
+
+const require = createRequire( import.meta.url );
+const { init, reveal } = require( '../../assets/js/admin-access.js' );
+
+function screen() {
+	document.body.innerHTML = `
+		<p data-wc-access-error data-wc-failed="Not revealed." data-wc-photo-alt="Photo" hidden></p>
+		<table><tbody>
+			<tr data-wc-visitor="7">
+				<td data-wc-field="name">Maria S.</td>
+				<td data-wc-field="document">***.***.***-**</td>
+				<td data-wc-field="email">***@***</td>
+				<td data-wc-field="photo">Yes</td>
+				<td data-wc-field="account">Linked</td>
+				<td><button type="button" data-wc-reveal="7">Reveal</button></td>
+			</tr>
+		</tbody></table>`;
+}
+
+const field = ( key ) => document.querySelector( `[data-wc-field="${ key }"]` );
+const button = () => document.querySelector( '[data-wc-reveal]' );
+const box = () => document.querySelector( '[data-wc-access-error]' );
+const answer = ( ok, body ) => vi.fn( () => Promise.resolve( { ok, json: () => Promise.resolve( body ) } ) );
+
+describe( 'the Reveal button', () => {
+	beforeEach( () => {
+		screen();
+		window.waitcastAccess = { root: '/wp-json/waitcast/v1/access/visitors/', nonce: 'n' };
+	} );
+
+	afterEach( () => {
+		delete window.fetch;
+		delete window.waitcastAccess;
+	} );
+
+	it( 'posts with the nonce and fills the row', async () => {
+		window.fetch = answer( true, { name: 'Maria Silva', document: '123.456.789-09', email: 'm@example.org', photo: 'data:image/jpeg;base64,AAAA', account: 'Maria' } );
+		expect( await reveal( window, button() ) ).toBe( true );
+		expect( window.fetch ).toHaveBeenCalledWith( '/wp-json/waitcast/v1/access/visitors/7/reveal', expect.objectContaining( { method: 'POST', headers: { 'X-WP-Nonce': 'n' } } ) );
+		expect( field( 'name' ).textContent ).toBe( 'Maria Silva' );
+		expect( field( 'document' ).textContent ).toBe( '123.456.789-09' );
+		expect( field( 'email' ).textContent ).toBe( 'm@example.org' );
+		expect( field( 'account' ).textContent ).toBe( 'Maria' );
+		const img = field( 'photo' ).querySelector( 'img' );
+		expect( img.getAttribute( 'src' ) ).toBe( 'data:image/jpeg;base64,AAAA' );
+		expect( img.alt ).toBe( 'Photo' );
+		expect( button().hidden ).toBe( true );
+		expect( box().hidden ).toBe( true );
+	} );
+
+	it( 'keeps a mask where the answer is empty and never draws another kind of image', async () => {
+		window.fetch = answer( true, { name: 'Maria Silva', document: '', email: '', photo: 'javascript:alert(1)', account: '' } );
+		await reveal( window, button() );
+		expect( field( 'email' ).textContent ).toBe( '***@***' );
+		expect( field( 'account' ).textContent ).toBe( 'Linked' );
+		expect( field( 'photo' ).querySelector( 'img' ) ).toBeNull();
+	} );
+
+	it( 'says the site\'s refusal and lets the button try again', async () => {
+		window.fetch = answer( false, { code: 'waitcast_access_unaudited', message: 'Not logged now.' } );
+		expect( await reveal( window, button() ) ).toBe( false );
+		expect( box().hidden ).toBe( false );
+		expect( box().textContent ).toBe( 'Not logged now.' );
+		expect( button().disabled ).toBe( false );
+		expect( field( 'name' ).textContent ).toBe( 'Maria S.' );
+	} );
+
+	it( 'falls back to its own words when the request fails', async () => {
+		window.fetch = vi.fn( () => Promise.reject( new TypeError( '' ) ) );
+		expect( await reveal( window, button() ) ).toBe( false );
+		expect( box().textContent ).toBe( 'Not revealed.' );
+	} );
+
+	it( 'does nothing without its configuration or while disabled', async () => {
+		window.fetch = answer( true, {} );
+		button().disabled = true;
+		expect( await reveal( window, button() ) ).toBe( false );
+		button().disabled = false;
+		delete window.waitcastAccess;
+		expect( await reveal( window, button() ) ).toBe( false );
+		expect( window.fetch ).not.toHaveBeenCalled();
+	} );
+
+	it( 'reveals on a click', async () => {
+		window.fetch = answer( true, { name: 'Maria Silva' } );
+		expect( init( window ) ).toBe( 1 );
+		button().click();
+		await vi.waitFor( () => expect( field( 'name' ).textContent ).toBe( 'Maria Silva' ) );
+	} );
+} );

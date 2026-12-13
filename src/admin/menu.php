@@ -40,6 +40,8 @@ final class Menu {
 
 	public const TICKETS = 'tickets';
 
+	public const ACCESS = 'access';
+
 	public const REPORTS = 'reports';
 
 	public const LOCATIONS = 'locations';
@@ -136,6 +138,13 @@ final class Menu {
 				'icon'  => 'ticket',
 				'cap'   => TicketsPage::CAPABILITY,
 				'page'  => TicketsPage::class,
+			),
+			self::ACCESS     => array(
+				'group' => 'operation',
+				'label' => __( 'Access records', 'waitcast' ),
+				'icon'  => 'id-card',
+				'cap'   => AccessPage::CAPABILITY,
+				'page'  => AccessPage::class,
 			),
 			self::REPORTS    => array(
 				'group' => 'operation',

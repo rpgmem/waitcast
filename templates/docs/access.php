@@ -1,0 +1,45 @@
+<?php
+/**
+ * Documentation topic: access records.
+ *
+ * Included by templates/admin/documentation.php.
+ *
+ * @package WaitCast
+ */
+
+declare(strict_types=1);
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+?>
+<?php
+use WaitCast\Access\Retention;
+use WaitCast\Admin\AccessPage;
+?>
+<p><?php esc_html_e( 'WaitCast → Access records lists the entries an issuer recorded for access control, newest first, with the location, the station (and the operator, for an entry registered on the console), the name abbreviated and whether there is a CPF or RF, an e-mail, a photo and a linked account. The CPF or RF and the e-mail show masked, and a linked account shows only as Linked.', 'waitcast' ); ?></p>
+<p>
+	<?php
+	echo esc_html(
+		sprintf(
+			/* translators: %d: how many entries a page shows. */
+			__( 'Narrow by Location, or type a full CPF or RF to find one person\'s entries; a part of a number finds nothing, because the stored number is encrypted and only compared whole. A page shows %d entries. The form posts what was searched, so a number never lands in an address or the browser history.', 'waitcast' ),
+			AccessPage::PER_PAGE
+		)
+	);
+	?>
+</p>
+<p><?php esc_html_e( 'Reveal shows one record in full: the name, the CPF or RF, the e-mail, the photo and the linked account. Each Reveal is written to Free Form Certificate\'s activity log under your name before anything shows, and is refused while that log cannot be written. Nothing revealed stays on the screen after a reload.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'An entry is linked to an account automatically when it is recorded: Free Form Certificate is asked for the account with that CPF or RF, then with that e-mail. Nothing on the account changes, and an entry with no account stays unlinked until the person returns.', 'waitcast' ); ?></p>
+<p>
+	<?php
+	echo esc_html(
+		sprintf(
+			/* translators: %d: the fewest days an issuer keeps its records. */
+			__( 'Records leave on their own after the days set on each issuer, %d at least, and a visitor leaves with their last entry.', 'waitcast' ),
+			Retention::MIN
+		)
+	);
+	?>
+</p>
+<p><?php esc_html_e( 'The screen needs the "view access records" capability, which only the WaitCast - Auditor role holds. No other role receives it, administrators included: give the role to the people who audit entries, on an account of their own.', 'waitcast' ); ?></p>

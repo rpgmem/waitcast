@@ -1251,6 +1251,15 @@
 	align-items: center;
 }
 
+/* WaitCast → Access records (#378). */
+
+.wc-access-photo {
+	display: block;
+	width: 64px;
+	height: auto;
+	border-radius: 4px;
+}
+
 /* WaitCast → Devices (#48). */
 
 .wc-devices-filter {

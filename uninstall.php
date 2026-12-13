@@ -78,6 +78,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// capability onto WordPress's own roles (Roles::grant() is a filter).
 	remove_role( 'waitcast_operator' );
 	remove_role( 'waitcast_manager' );
+	remove_role( 'waitcast_auditor' );
 	remove_role( 'waitcast_integration' );
 	remove_role( 'waitcast_integration_emergency' );
 	delete_option( 'waitcast_roles_revision' );

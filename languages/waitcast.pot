@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 00:00+0000\n"
+"POT-Creation-Date: 2026-12-13 00:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,15 +18,18 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/access/capture-settings.php:67 templates/console.php:259
+#: src/access/capture-settings.php:67 templates/admin/access.php:66
+#: templates/admin/access.php:105 templates/console.php:259
 msgid "CPF or RF"
 msgstr ""
 
-#: src/access/capture-settings.php:68 templates/console.php:263
+#: src/access/capture-settings.php:68 templates/admin/access.php:106
+#: templates/console.php:263
 msgid "E-mail"
 msgstr ""
 
-#: src/access/capture-settings.php:69 templates/console.php:268
+#: src/access/capture-settings.php:69 templates/admin/access.php:107
+#: templates/console.php:268
 msgid "Photo"
 msgstr ""
 
@@ -97,7 +100,7 @@ msgid "The photo could not be read. Take it again."
 msgstr ""
 
 #: src/access/capture.php:194 src/access/capture.php:225
-#: src/access/capture.php:338 src/access/capture.php:372
+#: src/access/capture.php:341 src/access/capture.php:377
 #: src/devices/page.php:427
 msgid "The entry could not be recorded. Try again."
 msgstr ""
@@ -116,6 +119,20 @@ msgstr ""
 #: src/access/retention.php:128
 #, php-format
 msgid "Free Form Certificate's activity log keeps entries for %d days, and a record cannot outlive its audit. Keep the records for fewer days, or raise Log Retention in Free Form Certificate → Settings → Advanced."
+msgstr ""
+
+#: src/admin/access-page.php:66
+msgid "You do not have permission to view access records."
+msgstr ""
+
+#. translators: 1: the issuer's label, 2: the operator's name.
+#: src/admin/access-page.php:143
+#, php-format
+msgid "%1$s, on the console by %2$s"
+msgstr ""
+
+#: src/admin/access-page.php:155
+msgid "Linked"
 msgstr ""
 
 #: src/admin/alerts-page.php:210
@@ -375,7 +392,7 @@ msgstr ""
 msgid "Block added before Normal queue, with its earlier settings, and the call order saved."
 msgstr ""
 
-#: src/admin/console-page.php:49 src/admin/menu.php:360
+#: src/admin/console-page.php:49 src/admin/menu.php:369
 msgid "You do not have permission to open this page."
 msgstr ""
 
@@ -573,123 +590,128 @@ msgstr ""
 msgid "How WaitCast works"
 msgstr ""
 
-#: src/admin/documentation.php:52 src/admin/menu.php:128
+#: src/admin/documentation.php:52 src/admin/menu.php:130
 #: templates/admin/overview.php:34
 msgid "Overview"
 msgstr ""
 
-#: src/admin/documentation.php:57 src/admin/menu.php:135 src/issuer/mode.php:56
+#: src/admin/documentation.php:57 src/admin/menu.php:137 src/issuer/mode.php:56
 #: templates/admin/panel.php:155 templates/admin/tickets.php:45
 msgid "Tickets"
 msgstr ""
 
-#: src/admin/documentation.php:62 src/admin/menu.php:142
+#: src/admin/documentation.php:62 src/admin/menu.php:144
+#: templates/admin/access.php:40
+msgid "Access records"
+msgstr ""
+
+#: src/admin/documentation.php:67 src/admin/menu.php:151
 #: templates/admin/reports.php:60
 msgid "Reports"
 msgstr ""
 
-#: src/admin/documentation.php:67
+#: src/admin/documentation.php:72
 msgid "Locations, queues and desks"
 msgstr ""
 
-#: src/admin/documentation.php:72
+#: src/admin/documentation.php:77
 msgid "The operator's console"
 msgstr ""
 
-#: src/admin/documentation.php:77
+#: src/admin/documentation.php:82
 msgid "Devices and panels"
 msgstr ""
 
-#: src/admin/documentation.php:82 src/admin/menu.php:170
+#: src/admin/documentation.php:87 src/admin/menu.php:179
 #: templates/admin/content.php:109
 msgid "Content"
 msgstr ""
 
-#: src/admin/documentation.php:87 src/admin/menu.php:177
+#: src/admin/documentation.php:92 src/admin/menu.php:186
 #: templates/admin/alerts.php:57
 msgid "Alerts"
 msgstr ""
 
-#: src/admin/documentation.php:92 src/admin/menu.php:113
+#: src/admin/documentation.php:97 src/admin/menu.php:115
 #: templates/admin/partials/call-order-blocks.php:157
 #: templates/admin/partials/call-order-blocks.php:200
 msgid "Settings"
 msgstr ""
 
-#: src/admin/documentation.php:98 src/admin/menu.php:205
+#: src/admin/documentation.php:103 src/admin/menu.php:214
 #: templates/admin/call-order.php:56 templates/admin/location/call-order.php:52
 msgid "Call order"
 msgstr ""
 
-#: src/admin/documentation.php:103 templates/admin/settings.php:441
+#: src/admin/documentation.php:108 templates/admin/settings.php:441
 msgid "Privacy"
 msgstr ""
 
-#: src/admin/documentation.php:108
+#: src/admin/documentation.php:113
 msgid "Integrations"
 msgstr ""
 
-#: src/admin/documentation.php:113
+#: src/admin/documentation.php:118
 msgid "For developers"
 msgstr ""
 
-#: src/admin/documentation.php:178
+#: src/admin/documentation.php:183
 msgid "An encryption key of the site's own"
 msgstr ""
 
-#: src/admin/documentation.php:179
+#: src/admin/documentation.php:184
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr ""
 
-#: src/admin/documentation.php:184
+#: src/admin/documentation.php:189
 msgid "A location"
 msgstr ""
 
-#: src/admin/documentation.php:185
+#: src/admin/documentation.php:190
 msgid "It starts with one queue for every service. Opening hours are optional: without them it is always open."
 msgstr ""
 
-#: src/admin/documentation.php:190
+#: src/admin/documentation.php:195
 msgid "A desk"
 msgstr ""
 
-#: src/admin/documentation.php:191
+#: src/admin/documentation.php:196
 msgid "Operators choose one on the console before they call."
 msgstr ""
 
-#: src/admin/documentation.php:196
+#: src/admin/documentation.php:201
 msgid "Operators and managers"
 msgstr ""
 
-#: src/admin/documentation.php:197
+#: src/admin/documentation.php:202
 msgid "Give an account the role \"WaitCast - Operator\" to call tickets, or \"WaitCast - Manager\" to also run the screens. Administrators already hold every WaitCast permission."
 msgstr ""
 
-#: src/admin/documentation.php:202
+#: src/admin/documentation.php:207
 msgid "A paired issuer"
 msgstr ""
 
-#: src/admin/documentation.php:203
+#: src/admin/documentation.php:208
 msgid "The tablet or totem where people take a ticket."
 msgstr ""
 
-#: src/admin/documentation.php:208
+#: src/admin/documentation.php:213
 msgid "A paired panel"
 msgstr ""
 
-#: src/admin/documentation.php:209
+#: src/admin/documentation.php:214
 msgid "The screen that calls the tickets and plays the content."
 msgstr ""
 
-#: src/admin/documentation.php:214
+#: src/admin/documentation.php:219
 msgid "Content for the panels"
 msgstr ""
 
-#: src/admin/documentation.php:215
+#: src/admin/documentation.php:220
 msgid "Images, videos, pages and music. A panel without content shows the location's name."
 msgstr ""
 
-#: src/admin/documentation.php:287
+#: src/admin/documentation.php:292
 msgid "You do not have permission to read the WaitCast documentation."
 msgstr ""
 
@@ -988,11 +1010,11 @@ msgstr ""
 msgid "Panels only (WaitCast): off the internet, played by paired panels."
 msgstr ""
 
-#: src/admin/menu.php:110
+#: src/admin/menu.php:112
 msgid "Operation"
 msgstr ""
 
-#: src/admin/menu.php:111 src/admin/reports-page.php:200
+#: src/admin/menu.php:113 src/admin/reports-page.php:200
 #: src/admin/reports-page.php:450 src/admin/reports-page.php:491
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:110
 #: templates/admin/location/queues.php:132 templates/admin/reports.php:41
@@ -1001,43 +1023,43 @@ msgstr ""
 msgid "Service"
 msgstr ""
 
-#: src/admin/menu.php:112
+#: src/admin/menu.php:114
 msgid "Screens"
 msgstr ""
 
-#: src/admin/menu.php:149 templates/admin/console.php:122
+#: src/admin/menu.php:158 templates/admin/console.php:122
 #: templates/admin/locations.php:51
 msgid "Locations"
 msgstr ""
 
-#: src/admin/menu.php:156 templates/admin/console.php:73
+#: src/admin/menu.php:165 templates/admin/console.php:73
 msgid "Operator console"
 msgstr ""
 
-#: src/admin/menu.php:163 templates/admin/devices.php:59
+#: src/admin/menu.php:172 templates/admin/devices.php:59
 msgid "Devices"
 msgstr ""
 
-#: src/admin/menu.php:184 src/admin/tickets-page.php:151
+#: src/admin/menu.php:193 src/admin/tickets-page.php:151
 #: src/devices/page.php:372 templates/admin/location.php:74
 #: templates/admin/location.php:123 templates/console.php:207
 msgid "General"
 msgstr ""
 
-#: src/admin/menu.php:191 templates/admin/settings.php:223
+#: src/admin/menu.php:200 templates/admin/settings.php:223
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/menu.php:198 templates/admin/content.php:727
+#: src/admin/menu.php:207 templates/admin/content.php:727
 #: templates/admin/settings.php:270
 msgid "Panels"
 msgstr ""
 
-#: src/admin/menu.php:212 templates/admin/documentation.php:35
+#: src/admin/menu.php:221 templates/admin/documentation.php:35
 msgid "Documentation"
 msgstr ""
 
-#: src/admin/menu.php:299 src/privacy/policy.php:36 templates/admin/menu.php:35
+#: src/admin/menu.php:308 src/privacy/policy.php:36 templates/admin/menu.php:35
 msgid "WaitCast"
 msgstr ""
 
@@ -1133,6 +1155,7 @@ msgstr ""
 
 #: src/admin/reports-page.php:199 src/admin/reports-page.php:352
 #: src/admin/reports-page.php:449 src/admin/reports-page.php:490
+#: templates/admin/access.php:57 templates/admin/access.php:102
 #: templates/admin/content.php:248 templates/admin/devices.php:117
 #: templates/admin/devices.php:145 templates/admin/devices.php:281
 #: templates/admin/devices.php:386 templates/admin/locations.php:69
@@ -2496,9 +2519,9 @@ msgstr ""
 msgid "Priority service"
 msgstr ""
 
-#: src/privacy/personal-data.php:107 templates/admin/content.php:528
-#: templates/admin/devices.php:395 templates/admin/location.php:126
-#: templates/admin/location/queues.php:90
+#: src/privacy/personal-data.php:107 templates/admin/access.php:104
+#: templates/admin/content.php:528 templates/admin/devices.php:395
+#: templates/admin/location.php:126 templates/admin/location/queues.php:90
 #: templates/admin/location/queues.php:235
 #: templates/admin/location/queues.php:258 templates/admin/locations.php:183
 #: templates/admin/tickets.php:132
@@ -2809,6 +2832,14 @@ msgstr ""
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr ""
 
+#: src/rest/access-audit-controller.php:80
+msgid "Access records are revealed only while Free Form Certificate can log it."
+msgstr ""
+
+#: src/rest/access-audit-controller.php:84
+msgid "This record no longer exists."
+msgstr ""
+
 #: src/rest/access-controller.php:138
 msgid "This station does not record access, or is not one you may use."
 msgstr ""
@@ -2908,6 +2939,93 @@ msgstr ""
 
 #: src/update/github-updater.php:333
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
+msgstr ""
+
+#: templates/admin/access.php:53 templates/admin/devices.php:131
+#: templates/admin/reports.php:68 templates/admin/tickets.php:52
+msgid "Filter"
+msgstr ""
+
+#: templates/admin/access.php:59 templates/admin/location.php:99
+#: templates/admin/locations.php:61 templates/admin/reports.php:82
+#: templates/admin/tickets.php:66
+msgid "All locations"
+msgstr ""
+
+#: templates/admin/access.php:73 templates/admin/content.php:62
+#: templates/admin/reports.php:115 templates/admin/tickets.php:104
+msgid "Show"
+msgstr ""
+
+#. translators: %d: the fewest days an issuer keeps its records.
+#: templates/admin/access.php:79
+#, php-format
+msgid "Each issuer keeps its records for the days set on its Configure screen, %d at least. The list masks every record; Reveal shows one in full and is written to Free Form Certificate's activity log under your name."
+msgstr ""
+
+#. translators: %s: how many entries match.
+#: templates/admin/access.php:89
+#, php-format
+msgid "%s entry"
+msgid_plural "%s entries"
+msgstr[0] ""
+msgstr[1] ""
+
+#: templates/admin/access.php:93
+msgid "The record could not be revealed. Try again."
+msgstr ""
+
+#: templates/admin/access.php:93
+msgid "The visitor's photo"
+msgstr ""
+
+#: templates/admin/access.php:95
+msgid "No entries match."
+msgstr ""
+
+#: templates/admin/access.php:101
+msgid "Entered"
+msgstr ""
+
+#: templates/admin/access.php:103
+msgid "Station"
+msgstr ""
+
+#: templates/admin/access.php:108
+msgid "Account"
+msgstr ""
+
+#: templates/admin/access.php:109
+msgid "Actions"
+msgstr ""
+
+#: templates/admin/access.php:121 templates/device.php:96
+msgid "Yes"
+msgstr ""
+
+#: templates/admin/access.php:126
+msgid "Reveal"
+msgstr ""
+
+#: templates/admin/access.php:135 templates/admin/tickets.php:157
+msgid "Pages"
+msgstr ""
+
+#: templates/admin/access.php:138 templates/admin/tickets.php:160
+#: templates/panel/part-previous.php:17
+msgid "Previous"
+msgstr ""
+
+#. translators: 1: the page shown, 2: how many pages there are.
+#: templates/admin/access.php:143 templates/admin/tickets.php:165
+#, php-format
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: templates/admin/access.php:147 templates/admin/tickets.php:169
+#: templates/console.php:131 templates/issuer.php:116 templates/issuer.php:193
+#: templates/issuer.php:230 templates/issuer.php:286
+msgid "Next"
 msgstr ""
 
 #: templates/admin/alerts.php:59
@@ -3223,11 +3341,6 @@ msgstr ""
 
 #: templates/admin/content.php:58
 msgid "Count down to"
-msgstr ""
-
-#: templates/admin/content.php:62 templates/admin/reports.php:115
-#: templates/admin/tickets.php:104
-msgid "Show"
 msgstr ""
 
 #: templates/admin/content.php:70
@@ -3821,11 +3934,6 @@ msgstr ""
 msgid "Only those that need a look"
 msgstr ""
 
-#: templates/admin/devices.php:131 templates/admin/reports.php:68
-#: templates/admin/tickets.php:52
-msgid "Filter"
-msgstr ""
-
 #: templates/admin/devices.php:135
 msgid "No device needs a look."
 msgstr ""
@@ -4196,11 +4304,6 @@ msgstr ""
 #: templates/admin/location.php:93
 #, php-format
 msgid "Edit location: %s"
-msgstr ""
-
-#: templates/admin/location.php:99 templates/admin/locations.php:61
-#: templates/admin/reports.php:82 templates/admin/tickets.php:66
-msgid "All locations"
 msgstr ""
 
 #: templates/admin/location.php:105
@@ -5681,26 +5784,6 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: templates/admin/tickets.php:157
-msgid "Pages"
-msgstr ""
-
-#: templates/admin/tickets.php:160 templates/panel/part-previous.php:17
-msgid "Previous"
-msgstr ""
-
-#. translators: 1: the page shown, 2: how many pages there are.
-#: templates/admin/tickets.php:165
-#, php-format
-msgid "Page %1$d of %2$d"
-msgstr ""
-
-#: templates/admin/tickets.php:169 templates/console.php:131
-#: templates/issuer.php:116 templates/issuer.php:193 templates/issuer.php:230
-#: templates/issuer.php:286
-msgid "Next"
-msgstr ""
-
 #: templates/console.php:29
 msgid "Sign in again"
 msgstr ""
@@ -5930,10 +6013,6 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
-#: templates/device.php:96
-msgid "Yes"
-msgstr ""
-
 #: templates/device.php:97
 msgid "No"
 msgstr ""
@@ -6014,6 +6093,34 @@ msgstr ""
 
 #: templates/device.php:165
 msgid "Tap to turn on the sound"
+msgstr ""
+
+#: templates/docs/access.php:20
+msgid "WaitCast → Access records lists the entries an issuer recorded for access control, newest first, with the location, the station (and the operator, for an entry registered on the console), the name abbreviated and whether there is a CPF or RF, an e-mail, a photo and a linked account. The CPF or RF and the e-mail show masked, and a linked account shows only as Linked."
+msgstr ""
+
+#. translators: %d: how many entries a page shows.
+#: templates/docs/access.php:26
+#, php-format
+msgid "Narrow by Location, or type a full CPF or RF to find one person's entries; a part of a number finds nothing, because the stored number is encrypted and only compared whole. A page shows %d entries. The form posts what was searched, so a number never lands in an address or the browser history."
+msgstr ""
+
+#: templates/docs/access.php:32
+msgid "Reveal shows one record in full: the name, the CPF or RF, the e-mail, the photo and the linked account. Each Reveal is written to Free Form Certificate's activity log under your name before anything shows, and is refused while that log cannot be written. Nothing revealed stays on the screen after a reload."
+msgstr ""
+
+#: templates/docs/access.php:33
+msgid "An entry is linked to an account automatically when it is recorded: Free Form Certificate is asked for the account with that CPF or RF, then with that e-mail. Nothing on the account changes, and an entry with no account stays unlinked until the person returns."
+msgstr ""
+
+#. translators: %d: the fewest days an issuer keeps its records.
+#: templates/docs/access.php:39
+#, php-format
+msgid "Records leave on their own after the days set on each issuer, %d at least, and a visitor leaves with their last entry."
+msgstr ""
+
+#: templates/docs/access.php:45
+msgid "The screen needs the \"view access records\" capability, which only the WaitCast - Auditor role holds. No other role receives it, administrators included: give the role to the people who audit entries, on an account of their own."
 msgstr ""
 
 #: templates/docs/alerts.php:17
