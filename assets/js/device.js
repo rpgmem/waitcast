@@ -42,6 +42,11 @@
 	var CLOCK_MAX_TRIP = 10 * 1000;
 	var HEALTH_EVERY = 5 * 60 * 1000;
 	var RETRY_AFTER = 10 * 1000;
+	// A request with no answer this long fails like a dropped connection: a
+	// connection that hangs would otherwise hold a poll for minutes, and a
+	// panel, which asks again only after an answer, would stop. Below the
+	// issuer's 30 s poll, so a slow answer still lands before the next one.
+	var REQUEST_TIMEOUT = 25 * 1000;
 
 	/**
 	 * A code as the site reads it: upper case, only the alphabet's letters,
@@ -230,7 +235,7 @@
 		 * Call a route as the device.
 		 *
 		 * @param {string} path            Route under the namespace.
-		 * @param {Object} [options]       method, body and extra headers.
+		 * @param {Object} [options]       method, body, extra headers and timeout (ms).
 		 * @return {Promise<{ok: boolean, status: number, data: *, headers: Headers}>} The answer.
 		 */
 		function request( path, options ) {
@@ -244,15 +249,26 @@
 				headers[ 'Content-Type' ] = 'application/json';
 			}
 			var sent = Date.now();
+			var timer = null;
+			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
+			var expired = new Promise( function ( resolve, reject ) {
+				timer = win.setTimeout( function () {
+					if ( controller ) {
+						controller.abort();
+					}
+					reject( new Error( 'timeout' ) );
+				}, opts.timeout || REQUEST_TIMEOUT );
+			} );
 			// A query in the path joins the base's own one (`?rest_route=`
 			// where the site has no pretty permalinks).
 			var url = config.rest + ( -1 !== String( config.rest ).indexOf( '?' ) ? String( path ).replace( '?', '&' ) : path );
-			return env.fetch( url, {
+			var answered = env.fetch( url, {
 				method: opts.method || 'GET',
 				headers: headers,
 				body: opts.body === undefined ? undefined : JSON.stringify( opts.body ),
 				credentials: 'omit',
 				cache: 'no-store',
+				signal: controller ? controller.signal : undefined,
 			} ).then( function ( response ) {
 				measure( sent, response.headers );
 				var revision = response.headers.get( REVISION_HEADER );
@@ -271,6 +287,14 @@
 					}
 					return { ok: response.ok, status: response.status, data: data, headers: response.headers };
 				} );
+			} );
+			// The body counts too: an answer that stops halfway also expires.
+			return Promise.race( [ answered, expired ] ).then( function ( result ) {
+				win.clearTimeout( timer );
+				return result;
+			}, function ( error ) {
+				win.clearTimeout( timer );
+				throw error;
 			} );
 		}
 
@@ -635,6 +659,7 @@
 		RELOAD_GUARD: RELOAD_GUARD,
 		SOUND_KEY: SOUND_KEY,
 		HEALTH_EVERY: HEALTH_EVERY,
+		REQUEST_TIMEOUT: REQUEST_TIMEOUT,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {
