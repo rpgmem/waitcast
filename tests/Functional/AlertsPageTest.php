@@ -137,7 +137,7 @@ final class AlertsPageTest extends WP_UnitTestCase {
 		$this->holder( Roles::MANAGE_CONTENT );
 		self::assertSame( array( 'wc_alert_error' => 'waitcast_emergency_forbidden' ), AlertsPage::process( array( 'kind' => 'emergency', 'where' => array( 'all' ), 'level' => 'red', 'title' => 'T', 'minutes' => '15' ), $now ), 'Managing content is not enough for an emergency.' );
 		self::assertSame( array(), Emergency::live( $now ) );
-		self::assertSame( array(), AlertsPage::recent(), 'A refused alert is not remembered.' );
+		self::assertSame( array(), AlertsPage::recent( time() ), 'A refused alert is not remembered.' );
 
 		self::assertSame( 'Choose where the alert shows.', AlertsPage::feedback( array( 'wc_alert_error' => 'waitcast_alert_where' ) )['error'] );
 		self::assertSame( 'Give the notice a title.', AlertsPage::feedback( array( 'wc_alert_error' => 'waitcast_emergency_title' ) )['error'] );
@@ -197,7 +197,7 @@ final class AlertsPageTest extends WP_UnitTestCase {
 		AlertsPage::process( array( 'kind' => 'message', 'where' => array( 'all' ), 'title' => 'T3', 'minutes' => '5' ), $now );
 		AlertsPage::process( array( 'kind' => 'emergency', 'where' => array( 'all' ), 'level' => 'yellow', 'title' => ' <b>Drill</b> ', 'body' => 'x', 'minutes' => '15' ), $now );
 
-		$recent = AlertsPage::recent();
+		$recent = AlertsPage::recent( $now );
 		self::assertSame( array( 'Drill', 'T3', 'T6', 'T5', 'T4' ), array_column( $recent, 'title' ) );
 		self::assertSame(
 			array(
@@ -205,14 +205,58 @@ final class AlertsPageTest extends WP_UnitTestCase {
 				'level' => 'yellow',
 				'title' => 'Drill',
 				'body'  => 'x',
+				'sent'  => $now,
 			),
 			$recent[0]
 		);
 		self::assertSame( '', $recent[1]['level'] );
 		self::assertFalse( wp_load_alloptions()[ AlertsPage::RECENT_OPTION ] ?? false, 'Not autoloaded.' );
 
-		update_option( AlertsPage::RECENT_OPTION, array( 'x', array( 'kind' => 'other', 'title' => 'T' ), array( 'kind' => 'emergency', 'title' => 'Old' ) ) );
-		self::assertSame( array( array( 'kind' => 'emergency', 'level' => Emergency::DEFAULT_LEVEL, 'title' => 'Old', 'body' => '' ) ), AlertsPage::recent(), 'Read leniently.' );
+		update_option( AlertsPage::RECENT_OPTION, array( 'x', array( 'kind' => 'other', 'title' => 'T', 'sent' => $now ), array( 'kind' => 'emergency', 'title' => 'Old', 'sent' => $now ), array( 'kind' => 'message', 'title' => 'Undated' ) ) );
+		self::assertSame( array( array( 'kind' => 'emergency', 'level' => Emergency::DEFAULT_LEVEL, 'title' => 'Old', 'body' => '', 'sent' => $now ) ), AlertsPage::recent( $now ), 'Read leniently; an undated one is past the window.' );
+	}
+
+	public function test_recent_keeps_an_alert_fifteen_days_from_its_last_send(): void {
+		$sent = time() - 10 * DAY_IN_SECONDS;
+		AlertsPage::process( array( 'kind' => 'message', 'where' => array( 'all' ), 'title' => 'Lunch', 'minutes' => '5' ), $sent );
+		AlertsPage::process( array( 'kind' => 'message', 'where' => array( 'all' ), 'title' => 'Break', 'minutes' => '5' ), $sent );
+		$limit = $sent + AlertsPage::RECENT_DAYS * DAY_IN_SECONDS;
+
+		self::assertSame( array( 'Break', 'Lunch' ), array_column( AlertsPage::recent( $limit ), 'title' ), 'Still there on the fifteenth day.' );
+		self::assertSame( array(), AlertsPage::recent( $limit + 1 ), 'Gone after it.' );
+
+		AlertsPage::process( array( 'kind' => 'message', 'where' => array( 'all' ), 'title' => 'Lunch', 'minutes' => '5' ), $sent + DAY_IN_SECONDS );
+		self::assertSame( array( 'Lunch' ), array_column( AlertsPage::recent( $limit + 1 ), 'title' ), 'Sending it again starts its fifteen days again.' );
+	}
+
+	public function test_delete_takes_one_alert_off_recent_by_its_kind(): void {
+		$now = time();
+		AlertsPage::process( array( 'kind' => 'message', 'where' => array( 'all' ), 'title' => 'Lunch', 'minutes' => '5' ), $now );
+		AlertsPage::process( array( 'kind' => 'message', 'where' => array( 'all' ), 'title' => 'Break', 'minutes' => '5' ), $now );
+		AlertsPage::process( array( 'kind' => 'emergency', 'where' => array( 'all' ), 'level' => 'yellow', 'title' => 'Drill', 'minutes' => '15' ), $now );
+
+		self::assertSame(
+			array( 'wc_alert' => 'forgotten' ),
+			AlertsPage::drop(
+				array(
+					'kind'  => 'message',
+					'level' => '',
+					'title' => 'Lunch',
+					'body'  => '',
+				)
+			)
+		);
+		self::assertSame( array( 'Drill', 'Break' ), array_column( AlertsPage::recent( time() ), 'title' ) );
+		self::assertFalse( wp_load_alloptions()[ AlertsPage::RECENT_OPTION ] ?? false, 'Still not autoloaded.' );
+
+		AlertsPage::drop( array( 'kind' => 'emergency', 'level' => 'red', 'title' => 'Drill', 'body' => '' ) );
+		self::assertSame( array( 'Drill', 'Break' ), array_column( AlertsPage::recent( time() ), 'title' ), 'Another level is another alert.' );
+
+		$content = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		get_userdata( $content )->add_cap( Roles::MANAGE_CONTENT );
+		wp_set_current_user( $content );
+		self::assertSame( array( 'wc_alert_error' => 'waitcast_emergency_forbidden' ), AlertsPage::drop( array( 'kind' => 'emergency', 'level' => 'yellow', 'title' => 'Drill', 'body' => '' ) ) );
+		self::assertSame( array( 'Drill', 'Break' ), array_column( AlertsPage::recent( time() ), 'title' ), 'A refused delete keeps the list.' );
 	}
 
 	public function test_the_tree_lists_every_active_location_with_its_panels(): void {
@@ -238,7 +282,9 @@ final class AlertsPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'value="location:' . $this->reception . '"', $html );
 		self::assertStringContainsString( 'value="panel:' . $this->door . '"', $html );
 		self::assertStringContainsString( 'Reception, every panel (2)', $html );
-		self::assertSame( 5, substr_count( $html, 'name="level"' ), 'Every level is offered.' );
+		self::assertSame( 5, substr_count( $html, 'name="level"' ) - substr_count( $html, 'type="hidden" name="level"' ), 'Every level is offered.' );
+		self::assertStringContainsString( 'name="action" value="' . AlertsPage::FORGET_ACTION . '"', $html, 'Recent offers Delete.' );
+		self::assertStringContainsString( 'type="hidden" name="body" value="B &quot;q&quot;"', $html );
 		self::assertSame( 5, substr_count( $html, 'data-wc-listen="' ), 'Each level can be heard (#253).' );
 		self::assertStringContainsString( 'name="minutes" value="5"  checked', str_replace( "checked='checked'", 'checked', $html ) );
 		self::assertSame( 1, substr_count( $html, 'name="minutes" value="120"' ), 'Each preset once, whichever kinds offer it.' );
@@ -275,7 +321,7 @@ final class AlertsPageTest extends WP_UnitTestCase {
 
 	public function test_the_actions_and_the_section_check_the_capability_first(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::OPERATOR ) ) );
-		foreach ( array( 'send', 'end', 'render' ) as $method ) {
+		foreach ( array( 'send', 'end', 'forget', 'render' ) as $method ) {
 			try {
 				call_user_func( array( AlertsPage::class, $method ) );
 				self::fail( $method . ' ran without the capability.' );
@@ -287,7 +333,7 @@ final class AlertsPageTest extends WP_UnitTestCase {
 
 	public function test_the_actions_need_their_nonce(): void {
 		$_REQUEST = array();
-		foreach ( array( 'send', 'end' ) as $method ) {
+		foreach ( array( 'send', 'end', 'forget' ) as $method ) {
 			try {
 				call_user_func( array( AlertsPage::class, $method ) );
 				self::fail( $method . ' ran without its nonce.' );
@@ -301,6 +347,7 @@ final class AlertsPageTest extends WP_UnitTestCase {
 		AlertsPage::register();
 		self::assertSame( 10, has_action( 'admin_post_' . AlertsPage::SEND_ACTION, array( AlertsPage::class, 'send' ) ) );
 		self::assertSame( 10, has_action( 'admin_post_' . AlertsPage::END_ACTION, array( AlertsPage::class, 'end' ) ) );
+		self::assertSame( 10, has_action( 'admin_post_' . AlertsPage::FORGET_ACTION, array( AlertsPage::class, 'forget' ) ) );
 		AlertsPage::enqueue();
 		self::assertTrue( wp_script_is( 'waitcast-alert-tones' ) );
 		self::assertTrue( wp_script_is( 'waitcast-admin-alerts' ) );

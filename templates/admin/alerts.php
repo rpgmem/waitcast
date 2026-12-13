@@ -29,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<string> $alerts_kinds
  * @var list<array{kind: string, id: string, level: string, label: string, title: string, where: list<string>, until: int, can_end: bool}> $alerts_live
  * @var list<array{id: int, name: string, panels: list<array{id: int, label: string}>}> $alerts_tree
- * @var list<array{kind: string, level: string, title: string, body: string}> $alerts_recent
+ * @var list<array{kind: string, level: string, title: string, body: string, sent: int}> $alerts_recent
  * @var array{notice: string, error: string} $alerts_message
  */
 $waitcast_post      = admin_url( 'admin-post.php' );
@@ -192,6 +192,9 @@ $waitcast_names   = array(
 				<?php endif; ?>
 			</fieldset>
 
+			<p class="description wc-alerts-prompt" data-wc-alerts-prompt hidden><?php esc_html_e( 'Tick at least one location or panel to write the alert.', 'waitcast' ); ?></p>
+
+			<div data-wc-alerts-rest>
 			<?php if ( $waitcast_emergency ) : ?>
 				<fieldset class="wc-admin-field wc-emergency-levels" data-wc-alerts-only="<?php echo esc_attr( AlertsPage::EMERGENCY ); ?>">
 					<legend><?php esc_html_e( 'Level', 'waitcast' ); ?></legend>
@@ -295,6 +298,7 @@ $waitcast_names   = array(
 					<span data-wc-alerts-only="<?php echo esc_attr( AlertsPage::EMERGENCY ); ?>"><?php esc_html_e( 'Send emergency notice…', 'waitcast' ); ?></span>
 				</button>
 			</p>
+			</div>
 		</form>
 	<?php endif; ?>
 </section>
@@ -314,6 +318,18 @@ $waitcast_names   = array(
 						<?php echo Icons::svg( 'sync' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php esc_html_e( 'Use again', 'waitcast' ); ?></span>
 					</button>
+					<form method="post" action="<?php echo esc_url( $waitcast_post ); ?>">
+						<input type="hidden" name="action" value="<?php echo esc_attr( AlertsPage::FORGET_ACTION ); ?>">
+						<input type="hidden" name="kind" value="<?php echo esc_attr( $waitcast_alert['kind'] ); ?>">
+						<input type="hidden" name="level" value="<?php echo esc_attr( $waitcast_alert['level'] ); ?>">
+						<input type="hidden" name="title" value="<?php echo esc_attr( $waitcast_alert['title'] ); ?>">
+						<input type="hidden" name="body" value="<?php echo esc_attr( $waitcast_alert['body'] ); ?>">
+						<?php wp_nonce_field( AlertsPage::FORGET_ACTION ); ?>
+						<button type="submit" class="wc-btn wc-btn-danger">
+							<?php echo Icons::svg( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Delete', 'waitcast' ); ?></span>
+						</button>
+					</form>
 				</li>
 			<?php endforeach; ?>
 		</ul>

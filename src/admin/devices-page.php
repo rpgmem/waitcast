@@ -318,6 +318,9 @@ final class DevicesPage {
 			/* translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture". */
 			return '' === $where ? $text : sprintf( __( '%1$s (%2$s)', 'waitcast' ), $text, $where );
 		}
+		if ( DeviceHealth::WARN_OUTDATED === $warning ) {
+			return self::outdated( $health );
+		}
 		if ( DeviceHealth::WARN_CLOCK_OFF === $warning && is_int( $health['clock_offset'] ?? null ) ) {
 			$span = human_time_diff( 0, abs( $health['clock_offset'] ) );
 			return $health['clock_offset'] > 0
@@ -336,12 +339,51 @@ final class DevicesPage {
 		}
 		return match ( $warning ) {
 			DeviceHealth::WARN_OFFLINE        => __( 'Offline', 'waitcast' ),
-			DeviceHealth::WARN_OUTDATED       => __( 'Runs an older version: reload it', 'waitcast' ),
 			DeviceHealth::WARN_NOT_FULLSCREEN => __( 'Not in fullscreen', 'waitcast' ),
 			DeviceHealth::WARN_NO_VOICE       => __( 'No voice to call tickets', 'waitcast' ),
 			DeviceHealth::WARN_PENDING_MEDIA  => __( 'Media still downloading', 'waitcast' ),
 			default                           => $warning,
 		};
+	}
+
+	/**
+	 * The outdated warning (#416): both versions, then whether the device
+	 * updates by itself and what holds it, from the reasons its last check
+	 * reported. A page older than those reasons sends none, and is told
+	 * when it would update and when it needs a reload by hand.
+	 *
+	 * @param array<string, mixed> $health The device's cleaned report.
+	 */
+	private static function outdated( array $health ): string {
+		$runs = is_string( $health['version'] ?? null ) && '' !== $health['version'] ? $health['version'] : '?';
+		/* translators: 1: the version the device runs, 2: the version the site has. */
+		$head  = sprintf( __( 'Runs version %1$s; the site has %2$s.', 'waitcast' ), $runs, Plugin::VERSION );
+		$holds = is_array( $health['update_hold'] ?? null ) ? $health['update_hold'] : null;
+		if ( null === $holds ) {
+			$tail = __( 'It updates by itself at a quiet moment, if its sound plays without a tap; otherwise reload it by hand.', 'waitcast' );
+		} elseif ( in_array( 'storage', $holds, true ) ) {
+			$tail = __( 'It cannot update by itself: the browser keeps no storage for the site. Reload it by hand.', 'waitcast' );
+		} elseif ( in_array( 'repeat', $holds, true ) ) {
+			$tail = __( 'It already reloaded for this version and still runs the old page, so a cache is likely serving it. Clear the site\'s cache, then reload it by hand.', 'waitcast' );
+		} elseif ( in_array( 'sound', $holds, true ) ) {
+			$tail = __( 'It cannot update by itself: its sound needed a tap at the last start. Reload it and tap Sound, or let the site play sound without a tap (see Documentation, Devices).', 'waitcast' );
+		} elseif ( array() === $holds ) {
+			$tail = __( 'It updates by itself at its next check.', 'waitcast' );
+		} else {
+			$why = array_map(
+				static fn( string $hold ): string => match ( $hold ) {
+					'alert'   => __( 'a message or emergency notice is on screen', 'waitcast' ),
+					'calling' => __( 'a call is on screen', 'waitcast' ),
+					'waiting' => __( 'people are waiting', 'waitcast' ),
+					'busy'    => __( 'someone is taking a ticket', 'waitcast' ),
+					default   => __( 'it waits for the next item on screen or the closing', 'waitcast' ),
+				},
+				$holds
+			);
+			/* translators: %s: what keeps the device from updating, such as "people are waiting". */
+			$tail = sprintf( __( 'It updates by itself once nothing holds it; now %s.', 'waitcast' ), implode( wp_get_list_item_separator(), $why ) );
+		}
+		return $head . ' ' . $tail;
 	}
 
 	/**

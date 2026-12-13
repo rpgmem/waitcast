@@ -20,6 +20,8 @@ function page( { emergency = true, recent = true } = {} ) {
 				</ul>
 			</li>
 		</ul>
+		<p data-wc-alerts-prompt hidden>Tick a target.</p>
+		<div data-wc-alerts-rest>
 		${ emergency ? `<fieldset data-wc-alerts-only="emergency">
 			<input type="radio" name="level" value="yellow" data-wc-alerts-level data-wc-alerts-label="Attention">
 			<input type="radio" name="level" value="red" data-wc-alerts-level data-wc-alerts-label="Emergency">
@@ -39,6 +41,7 @@ function page( { emergency = true, recent = true } = {} ) {
 			<button type="button" data-wc-alerts-yes>Send now</button><button type="button" data-wc-alerts-no>Back</button>
 		</div>
 		<p data-wc-alerts-submit><button type="submit">Send</button></p>
+		</div>
 	</form>
 	${ recent ? `<section data-wc-alerts-recent hidden>
 		<button type="button" data-wc-alerts-reuse data-kind="emergency" data-level="red" data-title="Again" data-body="Body"><span>Use again</span></button>
@@ -160,6 +163,33 @@ describe( 'the Alerts form (#286)', () => {
 		expect( q( '[data-wc-alerts-child]' ).disabled ).toBe( true );
 	} );
 
+	it( 'shows the rest of the form only once a location or panel is ticked (#419)', () => {
+		page();
+		init( window );
+		const rest = q( '[data-wc-alerts-rest]' );
+		const prompt = q( '[data-wc-alerts-prompt]' );
+		expect( rest.hidden ).toBe( true );
+		expect( prompt.hidden ).toBe( false );
+
+		pick( '[data-wc-alerts-child][value="panel:2"]' );
+		expect( rest.hidden ).toBe( false );
+		expect( prompt.hidden ).toBe( true );
+		q( '[data-wc-alerts-title]' ).value = 'Kept';
+		untick( '[data-wc-alerts-child][value="panel:2"]' );
+		expect( rest.hidden ).toBe( true );
+		expect( q( '[data-wc-alerts-title]' ).value ).toBe( 'Kept' );
+
+		pick( '[data-wc-alerts-parent]' );
+		expect( rest.hidden ).toBe( false );
+		untick( '[data-wc-alerts-parent]' );
+
+		// Every location counts only for an emergency, where it is enabled.
+		pick( '[data-wc-alerts-all]' );
+		expect( rest.hidden ).toBe( true );
+		pick( '[data-wc-alerts-kind][value="emergency"]' );
+		expect( rest.hidden ).toBe( false );
+	} );
+
 	it( 'draws the preview in the level\'s colours', () => {
 		init( window );
 		type( '[data-wc-alerts-title]', 'Water' );
@@ -236,6 +266,10 @@ describe( 'the Alerts form (#286)', () => {
 		expect( q( '[data-wc-alerts-level][value="red"]' ).checked ).toBe( true );
 		expect( q( '[data-wc-alerts-title]' ).value ).toBe( 'Again' );
 		expect( q( '[data-wc-alerts-body]' ).value ).toBe( 'Body' );
+		// No target yet: the first one takes the focus (#419).
+		expect( document.activeElement ).toBe( q( '[data-wc-alerts-all]' ) );
+		pick( '[data-wc-alerts-parent]' );
+		q( '[data-wc-alerts-reuse] span' ).click();
 		expect( document.activeElement ).toBe( q( '[data-wc-alerts-title]' ) );
 		expect( q( '[data-wc-alerts-show="title"]' ).textContent ).toBe( 'Again' );
 		document.querySelectorAll( '[data-wc-alerts-reuse]' )[ 1 ].click();
