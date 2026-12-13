@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **The issuer no longer scrolls slightly on a device with safe-area insets** (#426). Its screen now fills the device page's padded area instead of the viewport less a fixed 48px, which overflowed where the device reserves more room at the top or bottom; the boot screen keeps the dynamic viewport height.
+- **The issuer's first step fits a portrait 8-inch tablet** (#430). Stacked, the kinds and booking cards take tighter spacing and smaller notes, and "Have a booking?" and "Book another day" share a row when both show, so step 1 no longer scrolls at about 600×960.
 
 ## [1.6.2] (2026-12-13) — `1dabfbe`
 
