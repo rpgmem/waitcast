@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: fila, senhas, sinalização digital, totem, recepção
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.6.0
+Stable tag: 1.6.1
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -49,5 +49,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.6.0 =
-Controle de acesso: um emissor ou o console registra quem entra, criptografado, guardado de 90 a 366 dias e lido mascarado por um novo papel Auditor (requer Free Form Certificate 7.5.0). O botão de prioridade mostra os grupos atendidos. Detalhes no CHANGELOG.md.
+= 1.6.1 =
+O emissor mostra Carregando em vez de uma fila fechada ao recarregar e avisa quando está sem conexão; duas pessoas com o mesmo nome podem tirar senha, recusada só dentro de 5 minutos. Detalhes no CHANGELOG.md.

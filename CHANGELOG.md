@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.6.1] (2026-12-13)
+
 ### Changed
 
 - **Two people with the same name can both take a ticket** (#405). The issuer refuses a second active ticket under the same name for the same service only within 5 minutes of the first, which still stops a double tap or a retry, and the console no longer checks the name.
