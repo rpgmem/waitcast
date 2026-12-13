@@ -14,8 +14,10 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
+use WaitCast\Panel\Emergency;
 use WaitCast\Panel\Messages;
 use WaitCast\Panel\Signal;
+use WaitCast\Panel\Weather;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
@@ -31,6 +33,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Rest\PanelController
  * @covers \WaitCast\Queue\Tickets
  * @covers \WaitCast\Panel\Config
+ * @covers \WaitCast\Panel\Weather
  */
 final class PanelSignalTest extends WP_UnitTestCase {
 
@@ -128,17 +131,61 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		self::assertSame( $other, $this->said( $this->other ) );
 	}
 
-	public function test_a_message_or_the_settings_move_every_location(): void {
+	public function test_a_message_moves_its_panels_location_and_the_settings_every_location(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		self::assertIsArray( Messages::send( array( $this->panel ), 'Notice', 'Text', 5, 'admin', time() ) );
 		Signal::flush();
 		self::assertNotNull( $this->said( $this->location ) );
-		self::assertNotNull( $this->said( $this->other ) );
+		self::assertNull( $this->said( $this->other ), 'A message to one panel leaves the other locations alone.' );
+
+		$this->clear();
+		self::assertIsArray( Messages::send( array( $this->panel ), 'Notice', 'Another', 5, 'admin', time() ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'A message replacing another moves it again.' );
+
+		$this->clear();
+		Messages::end( $this->panel, time() );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'Ending it moves it again.' );
+		self::assertNull( $this->said( $this->other ) );
 
 		$this->clear();
 		update_option( 'waitcast_settings', array( 'panel_names' => true ) );
 		Signal::flush();
 		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_an_emergency_moves_only_the_locations_it_reaches(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$notice = Emergency::sendToPanels( array( $this->panel ), Emergency::DEFAULT_LEVEL, 'Leave', 'Now', 5, time() );
+		self::assertIsArray( $notice );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNull( $this->said( $this->other ), 'A notice to one panel leaves the other locations alone.' );
+
+		$this->clear();
+		self::assertIsArray( Emergency::send( $this->other, Emergency::DEFAULT_LEVEL, 'Leave', 'Now', 5, time() ) );
+		Signal::flush();
+		self::assertNull( $this->said( $this->location ), 'A notice to a location leaves the others alone.' );
+		self::assertNotNull( $this->said( $this->other ) );
+
+		$this->clear();
+		self::assertIsArray( Emergency::send( Emergency::EVERYWHERE, Emergency::DEFAULT_LEVEL, 'Leave', 'Now', 5, time() ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_a_forecast_moves_the_locations_at_its_coordinates_only(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'latitude' => '-23.55', 'longitude' => '-46.63' ) ) );
+		$this->clear();
+		$key = Weather::keyOf( Locations::find( $this->location ) );
+		self::assertNotNull( $key );
+		update_option( Weather::OPTION, array( $key => array( 'fetched_at' => time() ) ), false );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNull( $this->said( $this->other ) );
 	}
 
 	public function test_a_panels_configuration_and_a_service_move_it(): void {

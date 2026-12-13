@@ -11,6 +11,7 @@ namespace WaitCast\Panel;
 
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
+use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Privacy\Encryption;
 
@@ -66,15 +67,18 @@ final class Signal {
 	private const NAME_LENGTH = 32;
 
 	/**
-	 * The options whose change reaches a panel's board.
+	 * The option whose change reaches every panel.
 	 */
-	private const OPTIONS = array(
-		'waitcast_settings',
+	private const EVERY_PANEL = 'waitcast_settings';
+
+	/**
+	 * The options kept by panel id, each one's change marking that panel's
+	 * location only.
+	 */
+	private const BY_PANEL = array(
 		'waitcast_panel_messages',
-		'waitcast_panel_emergency',
 		'waitcast_panel_diagnostics',
 		'waitcast_panel_sound_tests',
-		'waitcast_weather',
 	);
 
 	/**
@@ -104,9 +108,10 @@ final class Signal {
 	 * the last moment of the request, after the answer is out.
 	 */
 	public static function register(): void {
-		foreach ( self::OPTIONS as $option ) {
-			add_action( 'add_option_' . $option, array( self::class, 'markAll' ) );
-			add_action( 'update_option_' . $option, array( self::class, 'markAll' ) );
+		foreach ( array( self::EVERY_PANEL, Emergency::OPTION, Weather::OPTION, ...self::BY_PANEL ) as $option ) {
+			add_action( 'add_option_' . $option, array( self::class, 'optionAdded' ), 10, 2 );
+			add_action( 'update_option_' . $option, array( self::class, 'optionUpdated' ), 10, 3 );
+			// A deleted option leaves no value to compare; it happens only on uninstall and in tests.
 			add_action( 'delete_option_' . $option, array( self::class, 'markAll' ) );
 		}
 		add_action( 'wp_cache_set_last_changed', array( self::class, 'tableChanged' ) );
@@ -129,6 +134,103 @@ final class Signal {
 	 */
 	public static function markAll(): void {
 		self::$marked = true;
+	}
+
+	/**
+	 * Mark what an option added for the first time reaches.
+	 *
+	 * @param string $option Option name.
+	 * @param mixed  $value  Its value.
+	 */
+	public static function optionAdded( string $option, mixed $value ): void {
+		self::optionUpdated( array(), $value, $option );
+	}
+
+	/**
+	 * Mark the locations an option's change reaches: every one for the
+	 * settings; for an option kept by panel, emergency scope or weather
+	 * pair, only those whose entry changed, so a notice to one panel moves
+	 * its location's file alone.
+	 *
+	 * @param mixed  $old    The value before.
+	 * @param mixed  $value  The value after.
+	 * @param string $option Option name.
+	 */
+	public static function optionUpdated( mixed $old, mixed $value, string $option ): void {
+		if ( self::EVERY_PANEL === $option || ! is_array( $old ) || ! is_array( $value ) ) {
+			self::markAll();
+			return;
+		}
+		foreach ( self::changedKeys( $old, $value ) as $key ) {
+			if ( Weather::OPTION === $option ) {
+				self::markWeather( (string) $key );
+			} elseif ( Emergency::OPTION === $option ) {
+				self::markScope( $key );
+			} else {
+				self::markPanel( (int) $key );
+			}
+		}
+	}
+
+	/**
+	 * The keys whose entry was added, removed or changed.
+	 *
+	 * @param array<mixed> $old   The value before.
+	 * @param array<mixed> $value The value after.
+	 * @return array<int, int|string>
+	 */
+	private static function changedKeys( array $old, array $value ): array {
+		$keys = array();
+		foreach ( array_keys( $old + $value ) as $key ) {
+			if ( ! array_key_exists( $key, $old ) || ! array_key_exists( $key, $value ) || $old[ $key ] !== $value[ $key ] ) {
+				$keys[] = $key;
+			}
+		}
+		return $keys;
+	}
+
+	/**
+	 * Mark a panel's location, or every location for a panel not found.
+	 *
+	 * @param int $panel Panel id.
+	 */
+	private static function markPanel( int $panel ): void {
+		$device = Devices::find( $panel );
+		if ( null === $device ) {
+			self::markAll();
+			return;
+		}
+		self::mark( (int) $device['location_id'] );
+	}
+
+	/**
+	 * Mark what an emergency scope reaches: one panel's location, one
+	 * location, or every location.
+	 *
+	 * @param int|string $scope A scope of {@see Emergency}.
+	 */
+	private static function markScope( int|string $scope ): void {
+		$panel = Emergency::panelOf( $scope );
+		if ( null !== $panel ) {
+			self::markPanel( $panel );
+		} elseif ( Emergency::EVERYWHERE === (int) $scope ) {
+			self::markAll();
+		} else {
+			self::mark( (int) $scope );
+		}
+	}
+
+	/**
+	 * Mark the locations whose forecast a weather key holds.
+	 *
+	 * @param string $key A key of {@see Weather}.
+	 */
+	private static function markWeather( string $key ): void {
+		foreach ( Locations::where() as $location ) {
+			if ( Weather::keyOf( $location ) === $key ) {
+				self::mark( (int) $location['id'] );
+			}
+		}
 	}
 
 	/**
