@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.6.4] (2026-12-13)
+
 ### Changed
 
 - **Book another day asks the service, not the calendar** (#444). The issuer lists one choice per service whose calendar it can book, by the service's name, and the chip, the summary and the receipt name it; two services on one calendar are both offered.
