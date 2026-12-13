@@ -8,6 +8,7 @@ use WaitCast\Access\Roles;
 use WaitCast\Console\Shift;
 use WaitCast\Devices\DeviceAuth;
 use WaitCast\Devices\Pairing;
+use WaitCast\Model\ContentItems;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -34,6 +35,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Queue\Tickets
  * @covers \WaitCast\Panel\Config
  * @covers \WaitCast\Panel\Weather
+ * @covers \WaitCast\Rest\ContentController
  */
 final class PanelSignalTest extends WP_UnitTestCase {
 
@@ -228,6 +230,86 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		self::assertArrayNotHasKey( Signal::HEARTBEAT_HEADER, $headers );
 	}
 
+	/**
+	 * What a location's content file holds, null when there is none.
+	 */
+	private function contentSaid( int $location ): ?string {
+		$file = Signal::path() . '/' . Signal::name( $location, Signal::CONTENT ) . '.txt';
+		return file_exists( $file ) ? (string) file_get_contents( $file ) : null;
+	}
+
+	public function test_the_content_file_is_another_file(): void {
+		self::assertNotSame( Signal::name( $this->location ), Signal::name( $this->location, Signal::CONTENT ) );
+		self::assertSame( 32, strlen( Signal::name( $this->location, Signal::CONTENT ) ) );
+	}
+
+	public function test_a_ticket_moves_the_board_and_an_item_the_content_only(): void {
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Silva Oliveira', TicketService::SOURCE_ISSUER ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNull( $this->contentSaid( $this->location ), 'A ticket leaves the content file alone.' );
+
+		$this->clear();
+		self::assertIsInt( ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_PAGE, 'url' => 'https://example.org/news' ) ) );
+		Signal::flush();
+		self::assertNotNull( $this->contentSaid( $this->location ) );
+		self::assertNull( $this->said( $this->location ), 'An item leaves the board file alone.' );
+	}
+
+	public function test_a_location_moves_both(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'name' => 'Front desk' ) ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNotNull( $this->contentSaid( $this->location ) );
+	}
+
+	public function test_a_published_post_moves_the_content_and_a_draft_does_not(): void {
+		$draft = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+		wp_update_post( array( 'ID' => $draft, 'post_title' => 'Still a draft' ) );
+		update_post_meta( $draft, '_edit_lock', time() . ':1' );
+		Signal::flush();
+		self::assertNull( $this->contentSaid( $this->location ), 'A draft reaches no panel.' );
+
+		wp_publish_post( $draft );
+		Signal::flush();
+		$published = $this->contentSaid( $this->location );
+		self::assertNotNull( $published, 'Publishing moves it.' );
+
+		$this->clear();
+		wp_update_post( array( 'ID' => $draft, 'post_title' => 'Edited' ) );
+		Signal::flush();
+		self::assertNotNull( $this->contentSaid( $this->location ), 'Editing a published post moves it.' );
+
+		$this->clear();
+		update_post_meta( $draft, '_edit_lock', time() . ':1' );
+		Signal::flush();
+		self::assertNull( $this->contentSaid( $this->location ), 'The edit lock does not.' );
+
+		$this->clear();
+		wp_trash_post( $draft );
+		Signal::flush();
+		self::assertNotNull( $this->contentSaid( $this->location ), 'Unpublishing moves it.' );
+		self::assertNull( $this->said( $this->location ), 'A post leaves the board alone.' );
+	}
+
+	public function test_a_files_metadata_moves_the_content(): void {
+		$file = self::factory()->attachment->create( array( 'post_mime_type' => 'image/jpeg' ) );
+		$this->clear();
+		update_post_meta( $file, '_wp_attachment_metadata', array( 'width' => 10 ) );
+		Signal::flush();
+		self::assertNotNull( $this->contentSaid( $this->location ) );
+	}
+
+	public function test_the_manifest_names_the_content_file_and_its_heartbeat(): void {
+		$request = new WP_REST_Request( 'GET', '/' . DevicesController::NAMESPACE . '/panel/content' );
+		$request->set_header( DeviceAuth::HEADER, $this->token );
+		$response = rest_get_server()->dispatch( $request );
+		self::assertSame( 200, $response->get_status() );
+		$headers = $response->get_headers();
+		self::assertStringEndsWith( '/' . Signal::FOLDER . '/' . Signal::name( $this->location, Signal::CONTENT ) . '.txt', $headers[ Signal::HEADER ] );
+		self::assertSame( (string) Signal::CONTENT_HEARTBEAT, $headers[ Signal::HEARTBEAT_HEADER ] );
+	}
+
 	public function test_a_file_no_location_names_is_pruned(): void {
 		Signal::write( $this->location );
 		$stale = Signal::path() . '/0123456789abcdef0123456789abcdef.txt';
@@ -236,6 +318,7 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		Signal::flush();
 		self::assertFileDoesNotExist( $stale );
 		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNotNull( $this->contentSaid( $this->location ), 'The content file stays.' );
 		self::assertFileExists( Signal::path() . '/index.php' );
 	}
 }
