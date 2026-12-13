@@ -22,6 +22,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Icons follow Free Form Certificate's redrawn set** (rpgmem/ffcertificate#3252). The wrench, QR corners, modules, pattern, `replicate-down`, `promote` and `cookie` are redrawn, and the priority groups (`elderly`, `autism`, `pregnant`, `lap-child`, `obese`, `blood-donor`) join the registry.
+- **The priority button shows the groups it serves** (#393). Beside the wheelchair, the issuer draws icons for the elderly, autism, pregnancy, a child in arms, obesity and blood donors, and the note names every group of Lei 10.048/2000, reduced mobility and blood donors included.
 
 ## [1.5.0] (2026-12-12) — `28ab4e2`
 
