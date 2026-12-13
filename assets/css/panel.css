@@ -11,6 +11,8 @@
 	--wc-p-accent-ink: #000;
 	--wc-p-bg: #0f1720;
 	--wc-p-bg-ink: #fff;
+	--wc-p-badge: #fff;
+	--wc-p-badge-ink: #111;
 	--wc-p-unit: min(1vw, 1.6vh);
 	--wc-p-gap: calc(var(--wc-p-unit) * 2);
 
@@ -930,15 +932,6 @@
 	border-radius: calc(var(--wc-p-unit) * 1);
 }
 
-/* A service with a card colour (#345): panel.js puts it on the item as the accent. */
-
-.wc-panel-next-item.has-color {
-	border-style: solid;
-	border-color: var(--wc-p-accent);
-	background: var(--wc-p-accent);
-	color: var(--wc-p-accent-ink);
-}
-
 .wc-panel-next-ticket {
 	font-family: var(--wc-font-display);
 	font-size: calc(var(--wc-p-unit) * 2.6);
@@ -1677,4 +1670,49 @@
 	margin: 0;
 	font-variant-numeric: tabular-nums;
 	overflow-wrap: anywhere;
+}
+
+/*
+ * Priority (#428): the call carries a badge, the lists a mark, both dark on
+ * white so they read on any service colour and on the panel's own ground.
+ * Colour says the service; this says priority, never colour alone.
+ */
+
+.wc-panel .wc-priority-badge {
+	display: inline-flex;
+	align-items: center;
+	align-self: center;
+	gap: calc(var(--wc-p-unit) * 0.5);
+	padding: calc(var(--wc-p-unit) * 0.3) calc(var(--wc-p-unit) * 1.1) calc(var(--wc-p-unit) * 0.3) calc(var(--wc-p-unit) * 0.6);
+	border: 2px solid var(--wc-p-badge-ink);
+	border-radius: 999px;
+	background: var(--wc-p-badge);
+	color: var(--wc-p-badge-ink);
+	font-size: calc(var(--wc-p-unit) * 1.8);
+	font-weight: 800;
+	line-height: 1.2;
+}
+
+.wc-panel .wc-priority-badge .waitcast-icon {
+	width: 1.3em;
+	height: 1.3em;
+}
+
+.wc-panel .wc-priority-mark {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	width: 1.1em;
+	height: 1.1em;
+	margin-right: 0.25em;
+	border-radius: 50%;
+	background: var(--wc-p-badge);
+	color: var(--wc-p-badge-ink);
+	vertical-align: -0.12em;
+}
+
+.wc-panel .wc-priority-mark .waitcast-icon {
+	width: 0.8em;
+	height: 0.8em;
 }

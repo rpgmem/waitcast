@@ -256,6 +256,8 @@
 			ticket: call.code,
 			counter: call.counter,
 			kind: call.kind,
+			// 1 or 0: `present()` counts false as a value.
+			priority: call.priority ? 1 : 0,
 			service: call.service,
 			name: call.name,
 		} : {};
@@ -713,8 +715,9 @@
 				data.next.forEach( function ( ticket ) {
 					if ( item ) {
 						var copy = item.cloneNode( true );
-						apply( copy, { ticket: ticket.code, service: ticket.service } );
-						tint( copy, ticket );
+						// The next tickets stay neutral (#428): only the call
+						// wears its service's colour.
+						apply( copy, { ticket: ticket.code, service: ticket.service, priority: ticket.priority ? 1 : 0 } );
 						list.appendChild( copy );
 					}
 				} );

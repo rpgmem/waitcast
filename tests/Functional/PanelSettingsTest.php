@@ -210,6 +210,22 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertSame( 'Choose one of the options.', PanelSettings::reason( 'dark_closed', $refused ) );
 	}
 
+	public function test_the_priority_badge_is_on_by_default_and_saves_both_ways(): void {
+		self::assertTrue( Config::defaults()['priority_badge'], 'On for a new panel (#428).' );
+		self::assertTrue( $this->stored()['priority_badge'], 'A panel saved before the setting existed reads it on.' );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="priority_badge" value="1" aria-describedby="waitcast-panel-priority-badge-help"\s+checked/', $html );
+
+		self::assertNotNull( DevicesPage::process( $this->post() ) );
+		self::assertFalse( $this->stored()['priority_badge'], 'Unticked, it saves off.' );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'priority_badge' => '1' ) ) ) );
+		self::assertTrue( $this->stored()['priority_badge'] );
+
+		$refused = Config::save( $this->panel, array( 'priority_badge' => 'yes' ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'priority_badge', $refused->get_error_data()['key'] ?? null );
+	}
+
 	public function test_the_highlight_time_saves_and_says_its_range(): void {
 		$html = $this->render( array( 'panel' => (string) $this->panel ) );
 		self::assertMatchesRegularExpression( '/name="highlight" min="10" max="120" required value="20"/', $html, 'A new panel highlights a call for 20 seconds (#239).' );

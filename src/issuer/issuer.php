@@ -18,6 +18,7 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Services;
+use WaitCast\Panel\Config;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
@@ -144,7 +145,7 @@ final class Issuer {
 	 * @param int                        $now     The moment, Unix UTC seconds.
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
 	 * @phpstan-param AccessInput|array{} $access
-	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issue( array $device, int $service, string $type, string $name, int $now, array $access = array() ): array|WP_Error {
 		$refused = Purpose::refusesQueue( $device );
@@ -236,7 +237,7 @@ final class Issuer {
 	 * @param array<string, mixed>            $row     The service's row.
 	 * @param array<string, mixed>            $device  The issuer's row.
 	 * @param int                             $now     The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	private static function answerWithAccess( array|WP_Error $issued, ?array $capture, array $row, array $device, int $now ): array|WP_Error {
 		if ( null !== $capture && ! $issued instanceof WP_Error ) {
@@ -304,7 +305,7 @@ final class Issuer {
 	 * @param string                     $type    `general` or `priority`.
 	 * @param int                        $now     The moment, Unix UTC seconds.
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
-	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now, array $access = array() ): array|WP_Error {
 		$booking = self::readBooking( $device, $scanned, $now );
@@ -385,7 +386,7 @@ final class Issuer {
 	 * @param array<string, mixed>          $row    The service's row.
 	 * @param array<string, mixed>          $device The issuer's row, whose switches decide what is shown (#332).
 	 * @param int                           $now    The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	private static function answer( array|WP_Error $issued, array $row, array $device, int $now ): array|WP_Error {
 		if ( $issued instanceof WP_Error ) {
@@ -395,10 +396,16 @@ final class Issuer {
 		$ticket = $issued['ticket'];
 		$shown  = self::display( $device );
 		$wait   = Display::filter( Estimate::wait( self::service( $row ), $ticket['type'], $now, $ticket['id'] ), $shown['ahead'], $shown['estimate'] );
+		// The ticket wears its service's card colour (#428), as its call
+		// will on the panels, with the text colour that reads on it; '' for
+		// both keeps the issuer's accent.
+		$color = (string) ( $row['card_color'] ?? '' );
 		return array(
 			'code'    => $ticket['code'],
 			'type'    => $ticket['type'],
 			'service' => (string) $row['name'],
+			'color'   => $color,
+			'ink'     => '' === $color ? '' : Config::ink( $color ),
 			'ahead'   => $wait['ahead'],
 			'minutes' => $wait['minutes'],
 			'follow'  => FollowPage::url( $issued['token'] ),

@@ -141,7 +141,7 @@ final class IssuerTest extends WP_UnitTestCase {
 		$data = $first->get_data();
 		self::assertMatchesRegularExpression( '~^' . preg_quote( home_url( '/waitcast/follow/#' ), '~' ) . '[A-Za-z0-9_-]{43}$~', $data['follow'], 'The ticket comes with the address that follows it.' );
 		unset( $data['follow'] );
-		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'ahead' => 0, 'minutes' => 0 ), $data );
+		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0 ), $data, 'A service with no card colour: the ticket keeps the accent.' );
 
 		$second = $this->issue( $token, "Ana D'Ávila-Souza", null, TicketService::TYPE_PRIORITY );
 		self::assertSame( 'P002', $second->get_data()['code'] );
@@ -157,6 +157,17 @@ final class IssuerTest extends WP_UnitTestCase {
 		global $wpdb;
 		$refs = $wpdb->get_col( $wpdb->prepare( 'SELECT source_ref FROM %i WHERE source = %s', \WaitCast\Database\Schema::table( \WaitCast\Database\Schema::TICKETS ), TicketService::SOURCE_ISSUER ) );
 		self::assertSame( array_fill( 0, 3, 'device:' . $device['id'] ), $refs );
+	}
+
+	public function test_an_issued_ticket_wears_its_service_s_card_colour(): void {
+		$token = $this->token();
+		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#1d4ed8' ) ) );
+		$blue = $this->issue( $token, 'Maria Silva' )->get_data();
+		self::assertSame( array( '#1d4ed8', '#ffffff' ), array( $blue['color'], $blue['ink'] ), 'The colour, with the text colour that reads on it (#428).' );
+
+		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#facc15' ) ) );
+		$yellow = $this->issue( $token, 'Ana Souza', null, TicketService::TYPE_PRIORITY )->get_data();
+		self::assertSame( array( '#facc15', '#000000', 'priority' ), array( $yellow['color'], $yellow['ink'], $yellow['type'] ), 'A priority ticket keeps its service\'s colour.' );
 	}
 
 	public function test_a_name_must_be_a_full_name(): void {

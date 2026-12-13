@@ -158,7 +158,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Ticket issued', 'waitcast' ); ?></span>
 		</p>
-		<div class="wc-issuer-ticket" role="status">
+		<div class="wc-issuer-ticket" data-wc-issuer="ticket" role="status">
+			<span class="wc-priority-badge" data-wc-issuer="priority-badge" hidden>
+				<?php echo Icons::svg( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php echo esc_html_x( 'Priority', "a ticket's kind on a panel", 'waitcast' ); ?></span>
+			</span>
 			<span class="wc-issuer-ticket-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></span>
 			<span class="wc-issuer-code" data-wc-issuer="code"></span>
 			<span class="wc-issuer-ticket-service" data-wc-issuer="ticket-service"></span>

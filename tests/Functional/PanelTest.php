@@ -220,7 +220,7 @@ final class PanelTest extends WP_UnitTestCase {
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertSame( 'Reception', $view['location'] );
 		self::assertNull( $view['current'] );
-		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'color' => '', 'ink' => '' ) ), $view['next'] );
+		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'priority' => false ) ), $view['next'] );
 		self::assertSame( 3, $view['more'] );
 		self::assertSame( '#000000', $view['config']['accent_ink'] );
 		self::assertFalse( $view['config']['show_name'] );
@@ -301,7 +301,32 @@ final class PanelTest extends WP_UnitTestCase {
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertSame( $priority['code'], $view['current']['code'] );
 		self::assertSame( 'Priority', $view['current']['kind'] );
+		self::assertTrue( $view['current']['priority'], 'The call carries the priority badge (#428).' );
 		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0 ), $view['waiting'] );
+		self::assertSame( array( false, false ), array_column( $view['next'], 'priority' ) );
+	}
+
+	public function test_the_priority_badge_marks_a_priority_ticket_unless_the_panel_turns_it_off(): void {
+		$day      = (string) wp_date( 'Y-m-d' );
+		$priority = $this->issue( 'Maria Silva Oliveira', TicketService::TYPE_PRIORITY );
+		$this->issue( 'Ana Souza', TicketService::TYPE_PRIORITY );
+		$this->issue( 'Rui Costa' );
+
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( true, true, false ), array_column( $view['next'], 'priority' ), 'On by default (#428).' );
+
+		TicketService::callNext( $this->desk, $this->operator, time() );
+		self::assertTrue( Board::view( (array) Devices::find( $this->panel ), $day )['current']['priority'] );
+		TicketService::finish( $priority['id'], $this->desk );
+		TicketService::callNext( $this->desk, $this->operator, time() );
+		self::assertTrue( Board::view( (array) Devices::find( $this->panel ), $day )['previous']['priority'], 'The previous call carries it too.' );
+
+		self::assertIsArray( Config::save( $this->panel, array( 'priority_badge' => false ) ) );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertFalse( $view['current']['priority'], 'Turned off, the call carries no badge.' );
+		self::assertFalse( $view['previous']['priority'] );
+		self::assertSame( 'Priority', $view['previous']['kind'], 'The word on the call stays.' );
+		self::assertSame( array( false ), array_column( $view['next'], 'priority' ) );
 	}
 
 	public function test_the_board_keeps_to_the_chosen_queues(): void {
@@ -374,11 +399,12 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( '#ffffff', $view['current']['ink'] );
 		self::assertSame(
 			array(
-				array( 'code' => $second['code'], 'service' => 'Enrolment', 'color' => '#1d4ed8', 'ink' => '#ffffff' ),
-				array( 'code' => $issued['ticket']['code'], 'service' => 'Documents', 'color' => '#facc15', 'ink' => '#000000' ),
-				array( 'code' => $view['next'][2]['code'], 'service' => 'Plain', 'color' => '', 'ink' => '' ),
+				array( 'code' => $second['code'], 'service' => 'Enrolment', 'priority' => false ),
+				array( 'code' => $issued['ticket']['code'], 'service' => 'Documents', 'priority' => false ),
+				array( 'code' => $view['next'][2]['code'], 'service' => 'Plain', 'priority' => false ),
 			),
-			$view['next']
+			$view['next'],
+			'The next tickets stay neutral: only the call wears a colour (#428).'
 		);
 
 		TicketService::finish( $first['id'], $this->desk );
