@@ -58,16 +58,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'For everyone.', 'waitcast' ); ?></span>
 			</button>
 			<button type="button" class="wc-issuer-type is-priority" data-wc-type="priority">
-				<?php // The groups of the Brazilian law Lei 10.048/2000, art. 1, the conditions first and then the groups named on their own, the icons in the note's order (#434). The order carries no rank: priority service is by order of arrival, every group alike. The wheelchair stands for disability and reduced mobility together, as the note names them. ?>
+				<?php // The groups of the Brazilian law Lei 10.048/2000, art. 1, the icons in the note's order (#434). The order carries no rank: priority service is by order of arrival, every group alike. The wheelchair stands for disability and reduced mobility together, as the note names them. ?>
 				<span class="wc-issuer-type-icons">
 					<?php
-					foreach ( array( 'elderly', 'priority', 'autism', 'obese', 'lap-child', 'pregnant', 'blood-donor' ) as $waitcast_group ) {
+					foreach ( array( 'elderly', 'priority', 'autism', 'lap-child', 'pregnant', 'obese', 'blood-donor' ) as $waitcast_group ) {
 						echo Icons::svg( $waitcast_group, 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry.
 					}
 					?>
 				</span>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Priority service', 'waitcast' ); ?></span>
-				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, with obesity or with a child in their arms; pregnant and breastfeeding people; and blood donors.', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, with a child in their arms, pregnant or breastfeeding, with obesity, and blood donors.', 'waitcast' ); ?></span>
 			</button>
 		</div>
 		<?php // One card for bookings (#430): with both a booking's QR and booking another day it opens a screen that chooses; with one, it goes straight there and wears its name. ?>
