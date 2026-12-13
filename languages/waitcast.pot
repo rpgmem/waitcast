@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 17:45+0000\n"
+"POT-Creation-Date: 2026-12-13 17:49+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -280,34 +280,38 @@ msgstr ""
 msgid "Linked"
 msgstr ""
 
-#: src/admin/alerts-page.php:210
+#: src/admin/alerts-page.php:255
 msgid "Choose where the alert shows."
 msgstr ""
 
-#: src/admin/alerts-page.php:221
+#: src/admin/alerts-page.php:266
 msgid "Message sent. The panels show it within a few seconds."
 msgstr ""
 
-#: src/admin/alerts-page.php:222
+#: src/admin/alerts-page.php:267
 msgid "Emergency notice sent. The panels show it within a few seconds."
 msgstr ""
 
-#: src/admin/alerts-page.php:223
+#: src/admin/alerts-page.php:268
 msgid "The alert left the panels."
 msgstr ""
 
-#: src/admin/alerts-page.php:292 templates/admin/alerts.php:50
+#: src/admin/alerts-page.php:269
+msgid "The alert left Recent."
+msgstr ""
+
+#: src/admin/alerts-page.php:338 templates/admin/alerts.php:50
 #: templates/admin/alerts.php:132
 msgid "Message"
 msgstr ""
 
-#: src/admin/alerts-page.php:306 templates/admin/alerts.php:156
+#: src/admin/alerts-page.php:352 templates/admin/alerts.php:156
 #: templates/admin/alerts.php:157 templates/admin/devices.php:119
 msgid "Every location"
 msgstr ""
 
 #. translators: %s: a location's name.
-#: src/admin/alerts-page.php:434
+#: src/admin/alerts-page.php:507
 #, php-format
 msgid "%s, every panel"
 msgstr ""
@@ -315,13 +319,13 @@ msgstr ""
 #. translators: 1: a location's name, 2: a panel's name.
 #. translators: 1: the issuer's name, 2: its location.
 #. translators: 1: the panel's name, 2: its location.
-#: src/admin/alerts-page.php:451 templates/admin/alerts.php:178
+#: src/admin/alerts-page.php:524 templates/admin/alerts.php:178
 #: templates/admin/issuer.php:59 templates/admin/panel.php:71
 #, php-format
 msgid "%1$s · %2$s"
 msgstr ""
 
-#: src/admin/alerts-page.php:469
+#: src/admin/alerts-page.php:542
 msgid "You do not have permission to send alerts to panels."
 msgstr ""
 
@@ -3421,6 +3425,12 @@ msgstr ""
 msgid "Use again"
 msgstr ""
 
+#: templates/admin/alerts.php:330 templates/admin/location/desks.php:137
+#: templates/admin/location/queues.php:190 templates/device.php:57
+#: templates/issuer.php:146 templates/issuer.php:226 templates/issuer.php:273
+msgid "Delete"
+msgstr ""
+
 #: templates/admin/call-order.php:65 templates/admin/call-order.php:82
 #: templates/admin/location.php:371 templates/admin/location/call-order.php:47
 msgid "Save changes"
@@ -4883,12 +4893,6 @@ msgstr ""
 #: templates/admin/location/desks.php:129
 #, php-format
 msgid "%1$s on a pause: %2$s, since %3$s"
-msgstr ""
-
-#: templates/admin/location/desks.php:137
-#: templates/admin/location/queues.php:190 templates/device.php:57
-#: templates/issuer.php:146 templates/issuer.php:226 templates/issuer.php:273
-msgid "Delete"
 msgstr ""
 
 #: templates/admin/location/desks.php:167
@@ -6429,26 +6433,30 @@ msgid "To send one, choose the Kind, then Where: every location (emergency only)
 msgstr ""
 
 #: templates/docs/alerts.php:20
-msgid "The rest of the form shows once at least one location or panel is ticked (or every location, for an emergency); until then the screen asks for one. Unticking every target hides it again and keeps what was typed."
+msgid "An alert stays in Recent for 15 days after it was last sent; sending it again starts its 15 days again. Delete takes one off the list at once; it does not touch an alert on the air."
 msgstr ""
 
 #: templates/docs/alerts.php:21
-msgid "A message takes the content area: the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, and a call still takes its turn. Sending one needs the permission to manage content."
+msgid "The rest of the form shows once at least one location or panel is ticked (or every location, for an emergency); until then the screen asks for one. Unticking every target hides it again and keeps what was typed."
 msgstr ""
 
 #: templates/docs/alerts.php:22
-msgid "An emergency notice takes the whole screen, in the colour of its level, and asks you to confirm before it goes. Sent to a location or to every location, it reaches the panels paired while it lasts too; sent to single panels, it reaches those only. A new notice replaces the one of the same place; when a panel has more than one, it shows the newer."
+msgid "A message takes the content area: the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, and a call still takes its turn. Sending one needs the permission to manage content."
 msgstr ""
 
 #: templates/docs/alerts.php:23
-msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
+msgid "An emergency notice takes the whole screen, in the colour of its level, and asks you to confirm before it goes. Sent to a location or to every location, it reaches the panels paired while it lasts too; sent to single panels, it reaches those only. A new notice replaces the one of the same place; when a panel has more than one, it shows the newer."
 msgstr ""
 
 #: templates/docs/alerts.php:24
-msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
+msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
 msgstr ""
 
 #: templates/docs/alerts.php:25
+msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
+msgstr ""
+
+#: templates/docs/alerts.php:26
 msgid "At every level the media and the music pause while it shows. Only an account with the WaitCast - Manager role, or an administrator, may send or end an emergency notice: managing content is not enough, and without that permission the Emergency kind does not show."
 msgstr ""
 

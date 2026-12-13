@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 17:45+0000\n"
+"POT-Creation-Date: 2026-12-13 17:49+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -278,34 +278,38 @@ msgstr "%1$s, no Controle por %2$s"
 msgid "Linked"
 msgstr "Vinculada"
 
-#: src/admin/alerts-page.php:210
+#: src/admin/alerts-page.php:255
 msgid "Choose where the alert shows."
 msgstr "Escolha onde o alerta aparece."
 
-#: src/admin/alerts-page.php:221
+#: src/admin/alerts-page.php:266
 msgid "Message sent. The panels show it within a few seconds."
 msgstr "Mensagem enviada. Os painéis a mostram em poucos segundos."
 
-#: src/admin/alerts-page.php:222
+#: src/admin/alerts-page.php:267
 msgid "Emergency notice sent. The panels show it within a few seconds."
 msgstr "Alerta de emergência enviado. Os painéis o mostram em poucos segundos."
 
-#: src/admin/alerts-page.php:223
+#: src/admin/alerts-page.php:268
 msgid "The alert left the panels."
 msgstr "O alerta saiu dos painéis."
 
-#: src/admin/alerts-page.php:292 templates/admin/alerts.php:50
+#: src/admin/alerts-page.php:269
+msgid "The alert left Recent."
+msgstr "O alerta saiu de Recentes."
+
+#: src/admin/alerts-page.php:338 templates/admin/alerts.php:50
 #: templates/admin/alerts.php:132
 msgid "Message"
 msgstr "Mensagem"
 
-#: src/admin/alerts-page.php:306 templates/admin/alerts.php:156
+#: src/admin/alerts-page.php:352 templates/admin/alerts.php:156
 #: templates/admin/alerts.php:157 templates/admin/devices.php:119
 msgid "Every location"
 msgstr "Todos os locais"
 
 #. translators: %s: a location's name.
-#: src/admin/alerts-page.php:434
+#: src/admin/alerts-page.php:507
 #, php-format
 msgid "%s, every panel"
 msgstr "%s, todos os painéis"
@@ -313,13 +317,13 @@ msgstr "%s, todos os painéis"
 #. translators: 1: a location's name, 2: a panel's name.
 #. translators: 1: the issuer's name, 2: its location.
 #. translators: 1: the panel's name, 2: its location.
-#: src/admin/alerts-page.php:451 templates/admin/alerts.php:178
+#: src/admin/alerts-page.php:524 templates/admin/alerts.php:178
 #: templates/admin/issuer.php:59 templates/admin/panel.php:71
 #, php-format
 msgid "%1$s · %2$s"
 msgstr "%1$s · %2$s"
 
-#: src/admin/alerts-page.php:469
+#: src/admin/alerts-page.php:542
 msgid "You do not have permission to send alerts to panels."
 msgstr "Você não tem permissão para enviar alertas aos painéis."
 
@@ -3419,6 +3423,12 @@ msgstr "Recentes"
 msgid "Use again"
 msgstr "Usar de novo"
 
+#: templates/admin/alerts.php:330 templates/admin/location/desks.php:137
+#: templates/admin/location/queues.php:190 templates/device.php:57
+#: templates/issuer.php:146 templates/issuer.php:226 templates/issuer.php:273
+msgid "Delete"
+msgstr "Apagar"
+
 #: templates/admin/call-order.php:65 templates/admin/call-order.php:82
 #: templates/admin/location.php:371 templates/admin/location/call-order.php:47
 msgid "Save changes"
@@ -4882,12 +4892,6 @@ msgstr "Com %s"
 #, php-format
 msgid "%1$s on a pause: %2$s, since %3$s"
 msgstr "%1$s em pausa: %2$s, desde %3$s"
-
-#: templates/admin/location/desks.php:137
-#: templates/admin/location/queues.php:190 templates/device.php:57
-#: templates/issuer.php:146 templates/issuer.php:226 templates/issuer.php:273
-msgid "Delete"
-msgstr "Apagar"
 
 #: templates/admin/location/desks.php:167
 msgid "Add a desk"
@@ -6427,26 +6431,30 @@ msgid "To send one, choose the Kind, then Where: every location (emergency only)
 msgstr "Para enviar, escolha o Tipo e depois Onde: todos os locais (só emergência), todos os painéis de um local ou painéis avulsos. Escreva um título e um texto opcional, escolha a Duração (ou Outro… para 1 a 240 minutos) e envie. É uma tela pública: não escreva nomes. A prévia mostra como o painel vai ficar, e Recentes guarda os últimos alertas enviados, com Usar de novo para preencher o formulário com um deles."
 
 #: templates/docs/alerts.php:20
+msgid "An alert stays in Recent for 15 days after it was last sent; sending it again starts its 15 days again. Delete takes one off the list at once; it does not touch an alert on the air."
+msgstr "Um alerta fica em Recentes por 15 dias depois do último envio; enviá-lo de novo recomeça os 15 dias. Apagar tira um da lista na hora; não mexe em um alerta no ar."
+
+#: templates/docs/alerts.php:21
 msgid "The rest of the form shows once at least one location or panel is ticked (or every location, for an emergency); until then the screen asks for one. Unticking every target hides it again and keeps what was typed."
 msgstr "O restante do formulário aparece quando pelo menos um local ou painel está marcado (ou todos os locais, numa emergência); até lá a tela pede um. Desmarcar todos os destinos o esconde de novo e mantém o que foi digitado."
 
-#: templates/docs/alerts.php:21
+#: templates/docs/alerts.php:22
 msgid "A message takes the content area: the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, and a call still takes its turn. Sending one needs the permission to manage content."
 msgstr "Uma mensagem ocupa a área de conteúdo: as mídias e a música pausam, o sinal sonoro toca uma vez e nada é falado. Quando o tempo acaba ela sai e o conteúdo segue com o próximo item. Uma nova mensagem substitui a que o painel mostra, e as chamadas continuam na sua vez. Enviar uma exige a permissão de gerenciar o conteúdo."
 
-#: templates/docs/alerts.php:22
+#: templates/docs/alerts.php:23
 msgid "An emergency notice takes the whole screen, in the colour of its level, and asks you to confirm before it goes. Sent to a location or to every location, it reaches the panels paired while it lasts too; sent to single panels, it reaches those only. A new notice replaces the one of the same place; when a panel has more than one, it shows the newer."
 msgstr "Um alerta de emergência ocupa a tela inteira, na cor do seu nível, e pede confirmação antes de sair. Enviado a um local ou a todos os locais, chega também aos painéis pareados enquanto dura; enviado a painéis avulsos, chega só a esses. Um novo alerta substitui o do mesmo lugar; quando um painel tem mais de um, mostra o mais recente."
 
-#: templates/docs/alerts.php:23
+#: templates/docs/alerts.php:24
 msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
 msgstr "Todo alerta tem um Nível da escala de cores da Defesa Civil, e o formulário explica cada um. Ele aparece na cor do seu nível, com o nome do nível acima do título, sejam quais forem as cores e o layout do painel. Verde (Observação) e amarelo (Atenção) tocam o seu toque uma vez e as chamadas continuam; laranja (Alerta) toca de novo a cada minuto e as chamadas continuam; vermelho (Emergência) toca a cada minuto e roxo (Risco extremo) a cada 30 segundos, e as chamadas ficam em silêncio no painel: os operadores continuam chamando e o controle funciona como sempre, mas o painel não toca o sinal sonoro nem fala nenhuma chamada."
 
-#: templates/docs/alerts.php:24
+#: templates/docs/alerts.php:25
 msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
 msgstr "Cada nível tem o seu próprio toque de alerta, que o distingue de ouvido de uma chamada e dos outros níveis: um toque suave (verde), dois toques ascendentes (amarelo), bipes rápidos de três em três (laranja), um toque alternado agudo e grave (vermelho) e um som que sobe continuamente (roxo). Do laranja em diante, o painel fala o nível e o título depois do toque, quando o aparelho tem uma voz no idioma do site. Os toques são gerados pelo próprio painel, então funcionam offline, e o sinal sonoro escolhido nas configurações continua sendo o som das chamadas. Ouvir, ao lado de cada nível no formulário, toca o som no seu navegador."
 
-#: templates/docs/alerts.php:25
+#: templates/docs/alerts.php:26
 msgid "At every level the media and the music pause while it shows. Only an account with the WaitCast - Manager role, or an administrator, may send or end an emergency notice: managing content is not enough, and without that permission the Emergency kind does not show."
 msgstr "Em todos os níveis as mídias e a música pausam enquanto ele aparece. Só uma conta com o papel WaitCast - Gestor, ou um administrador, pode enviar ou encerrar um alerta de emergência: gerenciar o conteúdo não basta, e sem essa permissão o tipo Emergência não aparece."
 
