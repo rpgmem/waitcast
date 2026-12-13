@@ -201,7 +201,20 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<div class="wc-issuer-screen" data-wc-screen="day" hidden>
 		<h1><?php esc_html_e( 'Choose the day', 'waitcast' ); ?></h1>
 		<p class="wc-issuer-error" data-wc-issuer="day-error" role="alert"></p>
-		<div class="wc-issuer-choices" data-wc-issuer="days"></div>
+		<?php // A month at a time (#439): only a day with a free place is a button, and the arrows reach only months that have one. ?>
+		<div class="wc-issuer-month" data-wc-issuer="month" hidden>
+			<div class="wc-issuer-month-nav">
+				<button type="button" class="wc-issuer-month-step" data-wc-month="-1" aria-label="<?php esc_attr_e( 'Previous month', 'waitcast' ); ?>">
+					<?php echo Icons::svg( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				</button>
+				<strong class="wc-issuer-month-title" data-wc-issuer="month-title" aria-live="polite"></strong>
+				<button type="button" class="wc-issuer-month-step" data-wc-month="1" aria-label="<?php esc_attr_e( 'Next month', 'waitcast' ); ?>">
+					<?php echo Icons::svg( 'chevron-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				</button>
+			</div>
+			<div class="wc-issuer-month-grid" data-wc-issuer="days"></div>
+			<p class="wc-muted wc-issuer-month-legend"><span class="wc-issuer-month-dot" aria-hidden="true"></span><?php esc_html_e( 'Days with a free place', 'waitcast' ); ?><span class="wc-issuer-month-today" aria-hidden="true"></span><?php esc_html_e( 'Today, not booked here', 'waitcast' ); ?></p>
+		</div>
 	</div>
 
 	<div class="wc-issuer-screen" data-wc-screen="slot" hidden>
