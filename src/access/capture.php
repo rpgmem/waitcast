@@ -48,6 +48,12 @@ final class Capture {
 	public const HASH_CONTEXT = 'access-document';
 
 	/**
+	 * The context of the e-mail's keyed hash, which finds a person with no
+	 * account for WordPress's privacy tools (#380).
+	 */
+	public const EMAIL_CONTEXT = 'access-email';
+
+	/**
 	 * The source this plugin writes under in Free Form Certificate's log.
 	 */
 	public const LOG_SOURCE = 'waitcast';
@@ -80,6 +86,7 @@ final class Capture {
 		$labels[ $prefix . \WaitCast\Rest\AccessAuditController::LOG_LINKED ]  = __( 'Access Record Linked to an Account (WaitCast)', 'waitcast' );
 		$labels[ $prefix . Lookup::LOG_LOOKUP ]                                = __( 'Visitor Looked Up at an Issuer (WaitCast)', 'waitcast' );
 		$labels[ $prefix . Lookup::LOG_REFUSED ]                               = __( 'Visitor Lookup Refused by the Hourly Limit (WaitCast)', 'waitcast' );
+		$labels[ $prefix . PersonalData::LOG_ERASED ]                          = __( 'Access Record Erased on a Privacy Request (WaitCast)', 'waitcast' );
 		return $labels;
 	}
 
@@ -352,6 +359,7 @@ final class Capture {
 		);
 		if ( '' !== $prepared['email'] ) {
 			$changes['email_encrypted'] = Encryption::encrypt( $prepared['email'] );
+			$changes['email_hash']      = Encryption::hash( $prepared['email'], self::EMAIL_CONTEXT );
 		}
 		$fresh = array();
 		if ( '' !== $photo ) {

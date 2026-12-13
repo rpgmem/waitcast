@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace WaitCast\Privacy;
 
+use WaitCast\Access\Identity;
+use WaitCast\Access\PhotoVersions;
+use WaitCast\Access\Retention;
 use WaitCast\Follow\Survey;
 use WaitCast\Queue\DailyJob;
 
@@ -71,6 +74,32 @@ final class Policy {
 				)
 			) . '</p>',
 		);
+		if ( Identity::available() ) {
+			$paragraphs = array_merge( $paragraphs, self::access() );
+		}
 		return implode( "\n", $paragraphs );
+	}
+
+	/**
+	 * The paragraphs about access control (#380), suggested only while it is
+	 * offered, since a site that records no entry has nothing to say.
+	 *
+	 * @return list<string>
+	 */
+	private static function access(): array {
+		return array(
+			'<p class="privacy-policy-tutorial">' . esc_html__( 'The paragraphs below describe access control, where a reception records who enters the building. Say how long your issuers keep the records (between the shortest and the longest period WaitCast allows) and who audits them.', 'waitcast' ) . '</p>',
+			'<p><strong class="privacy-policy-tutorial">' . esc_html__( 'Suggested text:', 'waitcast' ) . '</strong> ' . esc_html__( 'When you enter the building, we record your full name and, where our reception asks for them, your CPF or RF, your e-mail address and a photo taken at the entrance, together with the date, the place and the purpose notice you read. Recording an entry declares that you are 18 or over. We use these records for the building\'s security.', 'waitcast' ) . '</p>',
+			'<p>' . esc_html(
+				sprintf(
+					/* translators: 1: the fewest days a record is kept; 2: the most; 3: how many days a replaced photo is kept. */
+					__( 'Every value is stored encrypted, and the photo in a folder the site never serves. We keep one record per CPF or RF, so you do not retype your data on a later visit: the entrance screen then shows only your first name and photo, for staff to confirm it is you, and every such lookup is recorded. Entries are deleted after the period our reception set, between %1$d and %2$d days, and your record goes with your last entry. A record keeps at most two photos: when a new one is taken, the previous one is kept %3$d days and then deleted.', 'waitcast' ),
+					Retention::MIN,
+					Retention::MAX,
+					(int) ( PhotoVersions::KEEP_PREVIOUS / DAY_IN_SECONDS )
+				)
+			) . '</p>',
+			'<p>' . esc_html__( 'Only staff with the auditor role see the full records, one at a time, and each time it is written to the site\'s activity log. When your CPF, RF or e-mail matches an account on this site, the record is linked to it. You can ask for a copy of your records or for their deletion through the site\'s privacy request, with your e-mail address, even without an account here; deleting them also deletes the photos.', 'waitcast' ) . '</p>',
+		);
 	}
 }
