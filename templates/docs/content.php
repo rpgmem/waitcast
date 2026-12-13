@@ -18,6 +18,7 @@ use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 ?>
 <p><?php esc_html_e( 'WaitCast → Content sets what a location\'s panels play: a screen list of images, videos, web pages and posts, and a music list, each in order. Add, under the screen list, offers Images or videos, which opens the Media Library, and Web page, The latest posts and One post or page, which put a new item at the end of the list with only its own fields: it is saved by its Add and dropped by Cancel. Music has its own Add music button. The accepted formats are under Accepted formats.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'With more than one location, the screen opens with no location chosen: pick one in Location, at the top, and only then do its lists show. Nothing is read or saved before, so content never lands on a location nobody picked. With a single location, its lists show at once.', 'waitcast' ); ?></p>
 <p>
 	<?php
 	echo esc_html(

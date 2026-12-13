@@ -120,7 +120,17 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 
 	<div class="wc-admin-layout" data-wc-screen hidden>
 		<div class="wc-admin-main">
-			<section class="wc-admin-card" aria-labelledby="waitcast-screen-title">
+			<div class="wc-admin-card" data-wc-location-field>
+				<div class="wc-admin-field">
+					<label for="waitcast-content-location"><?php esc_html_e( 'Location', 'waitcast' ); ?></label>
+					<select id="waitcast-content-location" data-wc-location>
+						<option value="" data-wc-location-none><?php esc_html_e( 'Choose a location', 'waitcast' ); ?></option>
+					</select>
+				</div>
+				<p class="description" data-wc-location-prompt><?php esc_html_e( 'Choose the location whose panels you want to change. Nothing is shown or saved until you do.', 'waitcast' ); ?></p>
+			</div>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-screen-title" data-wc-needs-location>
 				<h2 id="waitcast-screen-title">
 					<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'On screen', 'waitcast' ); ?></span>
@@ -207,7 +217,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</details>
 			</section>
 
-			<section class="wc-admin-card" aria-labelledby="waitcast-music-title">
+			<section class="wc-admin-card" aria-labelledby="waitcast-music-title" data-wc-needs-location>
 				<h2 id="waitcast-music-title">
 					<?php echo $waitcast_icon( 'music' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Music', 'waitcast' ); ?></span>
@@ -243,11 +253,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 		</div>
 
 		<aside class="wc-admin-side">
-			<div class="wc-admin-card">
-				<div class="wc-admin-field" data-wc-location-field>
-					<label for="waitcast-content-location"><?php esc_html_e( 'Location', 'waitcast' ); ?></label>
-					<select id="waitcast-content-location" data-wc-location></select>
-				</div>
+			<div class="wc-admin-card" data-wc-needs-location>
 				<h2>
 					<?php echo $waitcast_icon( 'database' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Space on a panel', 'waitcast' ); ?></span>

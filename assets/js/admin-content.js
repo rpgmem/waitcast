@@ -1176,6 +1176,7 @@
 		function choose( id ) {
 			location = id;
 			error( '' );
+			chosen( true );
 			[ 'screen', 'music' ].forEach( function ( list ) {
 				var order = q( '[data-wc-play-order="' + list + '"]' );
 				if ( order ) {
@@ -1183,6 +1184,28 @@
 				}
 			} );
 			return load();
+		}
+
+		/**
+		 * Show the lists once a location is chosen, and the prompt until
+		 * then (#418): with several locations nothing is drawn, read or
+		 * saved before the manager picks one, so an edit never lands on a
+		 * location chosen for them.
+		 *
+		 * @param {boolean} yes Whether a location is chosen.
+		 */
+		function chosen( yes ) {
+			rootEl.querySelectorAll( '[data-wc-needs-location]' ).forEach( function ( el ) {
+				el.hidden = ! yes;
+			} );
+			var prompt = q( '[data-wc-location-prompt]' );
+			if ( prompt ) {
+				prompt.hidden = yes;
+			}
+			var none = q( '[data-wc-location-none]' );
+			if ( yes && none ) {
+				none.remove();
+			}
 		}
 
 		/**
@@ -1221,7 +1244,8 @@
 		}
 
 		/**
-		 * Start: the locations into the picker, then the first one's list.
+		 * Start: the locations into the picker, then the list of the only one,
+		 * or nothing until a location is picked (#418).
 		 *
 		 * @return {Promise<void>} Settles when drawn.
 		 */
@@ -1242,10 +1266,13 @@
 				option.textContent = entry.name;
 				select.appendChild( option );
 			} );
-			// One location needs no picker.
+			// One location needs no picker; several wait for a choice (#418).
 			q( '[data-wc-location-field]' ).hidden = locations.length < 2;
+			select.value = '';
 			select.addEventListener( 'change', function () {
-				choose( Number( select.value ) );
+				if ( '' !== select.value ) {
+					choose( Number( select.value ) );
+				}
 			} );
 			rootEl.querySelectorAll( '[data-wc-play-order]' ).forEach( function ( order ) {
 				order.addEventListener( 'change', function () {
@@ -1280,7 +1307,11 @@
 					}
 				} );
 			}
-			return choose( locations[ 0 ].id );
+			if ( 1 === locations.length ) {
+				return choose( locations[ 0 ].id );
+			}
+			chosen( false );
+			return Promise.resolve();
 		}
 
 		return {

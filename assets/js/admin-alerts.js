@@ -182,12 +182,31 @@
 			}
 		}
 
+		/**
+		 * Show the rest of the form only once it has somewhere to go
+		 * (#419): until a location, a panel or every location is ticked,
+		 * a prompt stands in for the level, the text, the duration and
+		 * Send, so nothing is written for a target nobody chose.
+		 */
+		function target() {
+			var rest = form.querySelector( '[data-wc-alerts-rest]' );
+			var prompt = form.querySelector( '[data-wc-alerts-prompt]' );
+			var none = 0 === where().length;
+			if ( rest ) {
+				rest.hidden = none;
+			}
+			if ( prompt ) {
+				prompt.hidden = ! none;
+			}
+		}
+
 		function sync() {
 			var current = kind();
 			setOnly( current );
 			durations( current );
 			customField();
 			tree();
+			target();
 			draw();
 			ask( false );
 		}
@@ -215,6 +234,15 @@
 				body.value = button.getAttribute( 'data-body' ) || '';
 			}
 			sync();
+			var rest = form.querySelector( '[data-wc-alerts-rest]' );
+			if ( rest && rest.hidden ) {
+				// No target yet (#419): the first one is the next step.
+				var first = form.querySelector( '[data-wc-alerts-all]:not([disabled]), [data-wc-alerts-parent], [data-wc-alerts-child]' );
+				if ( first ) {
+					first.focus();
+				}
+				return;
+			}
 			if ( title ) {
 				title.focus();
 			}

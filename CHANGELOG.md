@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Devices says why an outdated device has not updated itself** (#416). Its warning names both versions and what holds it: people waiting, a call or alert on screen, the next item or the closing, or what stops it for good, such as sound that needed a tap or a cache serving the old page.
+- **Content waits for a location to be chosen** (#418). With several locations, the screen opens with none chosen and the picker at the top, and shows, reads and saves nothing until one is picked, so edits no longer land on the first location by default.
+- **Alerts asks where before what** (#419). The level, text, duration and Send show only once a location or panel is ticked; until then a prompt asks for one, and what was typed is kept.
+- **Recent alerts can be deleted and last 15 days** (#421). Each row of the Alerts section's Recent card has Delete, and an alert leaves the list 15 days after it was last sent, so an old text is not sent again by mistake.
 
 ## [1.6.1] (2026-12-13) — `7fae98e`
 

@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * The redirect back carries `wc_alert` (what happened) or `wc_alert_error`
  * (a code of {@see reasons()}).
  *
- * @phpstan-type Recent array{kind: string, level: string, title: string, body: string}
+ * @phpstan-type Recent array{kind: string, level: string, title: string, body: string, sent: int}
  * @phpstan-type LiveRow array{kind: string, id: string, level: string, label: string, title: string, where: list<string>, until: int, can_end: bool}
  * @phpstan-type TreeLocation array{id: int, name: string, panels: list<array{id: int, label: string}>}
  */
@@ -45,6 +45,8 @@ final class AlertsPage {
 
 	public const END_ACTION = 'waitcast_alert_end';
 
+	public const FORGET_ACTION = 'waitcast_alert_forget';
+
 	public const MESSAGE = 'message';
 
 	public const EMERGENCY = 'emergency';
@@ -55,6 +57,13 @@ final class AlertsPage {
 	public const RECENT_OPTION = 'waitcast_alert_recent';
 
 	public const RECENT_MAX = 5;
+
+	/**
+	 * How long an alert stays in Recent after it was last sent: 15 days,
+	 * the maintainer's decision, so an old text never lingers to be sent
+	 * again by mistake.
+	 */
+	public const RECENT_DAYS = 15;
 
 	/**
 	 * The minutes offered for each kind, the first being the default.
@@ -71,6 +80,7 @@ final class AlertsPage {
 	public static function register(): void {
 		add_action( 'admin_post_' . self::SEND_ACTION, array( self::class, 'send' ) );
 		add_action( 'admin_post_' . self::END_ACTION, array( self::class, 'end' ) );
+		add_action( 'admin_post_' . self::FORGET_ACTION, array( self::class, 'forget' ) );
 	}
 
 	/**
@@ -98,7 +108,7 @@ final class AlertsPage {
 		$alerts_kinds   = self::kinds();
 		$alerts_live    = self::live( $now );
 		$alerts_tree    = self::tree();
-		$alerts_recent  = array_values( array_filter( self::recent(), static fn( array $alert ): bool => in_array( $alert['kind'], $alerts_kinds, true ) ) );
+		$alerts_recent  = array_values( array_filter( self::recent( $now ), static fn( array $alert ): bool => in_array( $alert['kind'], $alerts_kinds, true ) ) );
 		$alerts_message = self::feedback( wp_unslash( $_GET ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the redirect's message keys, only looked up in fixed lists.
 		require Plugin::dir() . 'templates/admin/alerts.php';
 	}
@@ -130,6 +140,40 @@ final class AlertsPage {
 		$ended = self::stop( wp_unslash( $_POST ), time() ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the capability and the nonce.
 		wp_safe_redirect( self::back( $ended ) );
 		exit;
+	}
+
+	/**
+	 * Take the posted alert off Recent, then go back to the screen.
+	 */
+	public static function forget(): void {
+		self::guard( self::FORGET_ACTION );
+		$forgotten = self::drop( wp_unslash( $_POST ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the capability and the nonce.
+		wp_safe_redirect( self::back( $forgotten ) );
+		exit;
+	}
+
+	/**
+	 * Take one alert off Recent, found by its kind, level, title and text,
+	 * so a list that moved since the screen was drawn never loses another
+	 * one. Each kind needs its own capability, as Use again shows it.
+	 *
+	 * @param array<string, mixed> $post The unslashed post.
+	 * @return array<string, string> The redirect's arguments.
+	 */
+	public static function drop( array $post ): array {
+		$kind = $post['kind'] ?? null;
+		if ( ! in_array( $kind, self::kinds(), true ) ) {
+			return array( 'wc_alert_error' => self::EMERGENCY === $kind ? 'waitcast_emergency_forbidden' : 'waitcast_message_forbidden' );
+		}
+		$alert = array(
+			'kind'  => $kind,
+			'level' => is_string( $post['level'] ?? null ) ? $post['level'] : '',
+			'title' => is_string( $post['title'] ?? null ) ? $post['title'] : '',
+			'body'  => is_string( $post['body'] ?? null ) ? $post['body'] : '',
+		);
+		$kept  = array_values( array_filter( self::recent( time() ), static fn( array $old ): bool => ! self::same( $old, $alert ) ) );
+		update_option( self::RECENT_OPTION, $kept, false );
+		return array( 'wc_alert' => 'forgotten' );
 	}
 
 	/**
@@ -171,7 +215,8 @@ final class AlertsPage {
 				'level' => $level,
 				'title' => $sent['title'],
 				'body'  => $sent['body'],
-			)
+			),
+			$now
 		);
 		return array( 'wc_alert' => self::EMERGENCY === $kind ? 'emergency' : 'message' );
 	}
@@ -221,6 +266,7 @@ final class AlertsPage {
 			'message'   => __( 'Message sent. The panels show it within a few seconds.', 'waitcast' ),
 			'emergency' => __( 'Emergency notice sent. The panels show it within a few seconds.', 'waitcast' ),
 			'ended'     => __( 'The alert left the panels.', 'waitcast' ),
+			'forgotten' => __( 'The alert left Recent.', 'waitcast' ),
 		);
 		$notice  = is_string( $get['wc_alert'] ?? null ) ? $get['wc_alert'] : '';
 		$error   = is_string( $get['wc_alert_error'] ?? null ) ? $get['wc_alert_error'] : '';
@@ -340,15 +386,23 @@ final class AlertsPage {
 	}
 
 	/**
-	 * The alerts sent last, newest first, read leniently.
+	 * The alerts sent in the last `RECENT_DAYS`, newest first, read
+	 * leniently. One stored without its sending time (before #421) is
+	 * past the window, since its age cannot be told.
 	 *
+	 * @param int $now Unix UTC timestamp.
 	 * @return list<Recent>
 	 */
-	public static function recent(): array {
-		$raw = get_option( self::RECENT_OPTION, array() );
-		$out = array();
+	public static function recent( int $now ): array {
+		$raw   = get_option( self::RECENT_OPTION, array() );
+		$since = $now - self::RECENT_DAYS * DAY_IN_SECONDS;
+		$out   = array();
 		foreach ( is_array( $raw ) ? $raw : array() as $alert ) {
 			if ( ! is_array( $alert ) || ! in_array( $alert['kind'] ?? null, array( self::MESSAGE, self::EMERGENCY ), true ) || ! is_string( $alert['title'] ?? null ) ) {
+				continue;
+			}
+			$sent = $alert['sent'] ?? null;
+			if ( ! is_int( $sent ) || $sent < $since ) {
 				continue;
 			}
 			$level = is_string( $alert['level'] ?? null ) && isset( Emergency::levels()[ $alert['level'] ] ) ? $alert['level'] : '';
@@ -357,19 +411,38 @@ final class AlertsPage {
 				'level' => self::EMERGENCY === $alert['kind'] ? ( '' === $level ? Emergency::DEFAULT_LEVEL : $level ) : '',
 				'title' => $alert['title'],
 				'body'  => is_string( $alert['body'] ?? null ) ? $alert['body'] : '',
+				'sent'  => $sent,
 			);
 		}
 		return array_slice( $out, 0, self::RECENT_MAX );
 	}
 
 	/**
-	 * Keep an alert just sent at the head of the recent ones, once.
+	 * Keep an alert just sent at the head of the recent ones, once, with
+	 * the time it was sent.
 	 *
 	 * @param array{kind: string, level: string, title: string, body: string} $alert The alert.
+	 * @param int                                                             $now   Unix UTC timestamp.
 	 */
-	private static function remember( array $alert ): void {
-		$kept = array_filter( self::recent(), static fn( array $old ): bool => $old !== $alert );
-		update_option( self::RECENT_OPTION, array_slice( array_merge( array( $alert ), array_values( $kept ) ), 0, self::RECENT_MAX ), false );
+	private static function remember( array $alert, int $now ): void {
+		$kept = array_filter( self::recent( $now ), static fn( array $old ): bool => ! self::same( $old, $alert ) );
+		update_option( self::RECENT_OPTION, array_slice( array_merge( array( $alert + array( 'sent' => $now ) ), array_values( $kept ) ), 0, self::RECENT_MAX ), false );
+	}
+
+	/**
+	 * Whether two alerts are the same one: kind, level, title and text,
+	 * whenever each was sent.
+	 *
+	 * @param array<string, mixed> $one   An alert.
+	 * @param array<string, mixed> $other Another.
+	 */
+	private static function same( array $one, array $other ): bool {
+		foreach ( array( 'kind', 'level', 'title', 'body' ) as $key ) {
+			if ( ( $one[ $key ] ?? null ) !== ( $other[ $key ] ?? null ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
