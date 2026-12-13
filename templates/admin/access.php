@@ -5,7 +5,9 @@
  * Printed by Admin\AccessPage::render(), which hands it whether Free Form
  * Certificate answers (`$available`), the checked `$filter`, the page's
  * `$entries` as masked rows, the `$total` that match and the `$pages` they
- * fill, and the `$locations` to filter by.
+ * fill, the `$locations` to filter by, and the report's `$period`, its
+ * `$report` rows (Access\EntryReport::rows()) and the `$csv` address of
+ * its download.
  *
  * @package WaitCast
  */
@@ -15,7 +17,9 @@ declare(strict_types=1);
 use WaitCast\Access\Retention;
 use WaitCast\Access\Roles;
 use WaitCast\Admin\AccessPage;
+use WaitCast\Access\EntryReport;
 use WaitCast\Admin\Menu;
+use WaitCast\Admin\ReportsPage;
 use WaitCast\Icons;
 use WaitCast\Issuer\Purpose;
 
@@ -32,6 +36,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var int $total
  * @var int $pages
  * @var list<array<string, mixed>> $locations
+ * @var array{from: string, to: string, location: int} $period
+ * @var list<array{day: string, location_id: int, location: string, issuer_id: int, station: string, entries: int, visitors: int}> $report
+ * @var string $csv
  */
 $waitcast_icon   = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_create = $available && current_user_can( Roles::CREATE_ACCESS_USERS );
@@ -160,5 +167,86 @@ $waitcast_create = $available && current_user_can( Roles::CREATE_ACCESS_USERS );
 				<?php endif; ?>
 			<?php endif; ?>
 		</section>
+	</form>
+
+	<form class="wc-admin-card wc-reports-filter wc-access-report" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
+		<input type="hidden" name="page" value="<?php echo esc_attr( Menu::SLUG ); ?>">
+		<input type="hidden" name="section" value="<?php echo esc_attr( Menu::ACCESS ); ?>">
+		<h2>
+			<?php echo $waitcast_icon( 'chart' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Entries per station and day', 'waitcast' ); ?></span>
+		</h2>
+		<div class="wc-reports-fields">
+			<label>
+				<span><?php esc_html_e( 'From', 'waitcast' ); ?></span>
+				<input type="date" name="report_from" value="<?php echo esc_attr( $period['from'] ); ?>" required>
+			</label>
+			<label>
+				<span><?php esc_html_e( 'To', 'waitcast' ); ?></span>
+				<input type="date" name="report_to" value="<?php echo esc_attr( $period['to'] ); ?>" required>
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Location', 'waitcast' ); ?></span>
+				<select name="report_location">
+					<option value="0"><?php esc_html_e( 'All locations', 'waitcast' ); ?></option>
+					<?php foreach ( $locations as $waitcast_row ) : ?>
+						<option value="<?php echo esc_attr( (string) $waitcast_row['id'] ); ?>" <?php selected( $period['location'], (int) $waitcast_row['id'] ); ?>><?php echo esc_html( (string) $waitcast_row['name'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</label>
+		</div>
+		<div class="wc-admin-actions">
+			<button type="submit" class="wc-btn wc-btn-primary">
+				<?php echo $waitcast_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Show', 'waitcast' ); ?></span>
+			</button>
+			<?php if ( $available ) : ?>
+				<a class="wc-btn wc-btn-neutral" href="<?php echo esc_url( $csv ); ?>">
+					<?php echo $waitcast_icon( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Download CSV', 'waitcast' ); ?></span>
+				</a>
+			<?php endif; ?>
+		</div>
+		<p class="description">
+			<?php
+			/* translators: %d: the longest period the report covers, in days. */
+			echo esc_html( sprintf( __( 'Counts only: how many entries each station recorded on each day, and how many people they were. Nobody is named, here or in the CSV. A period covers %d days at most, today included. Each download is written to Free Form Certificate\'s activity log under your name.', 'waitcast' ), EntryReport::MAX_DAYS ) );
+			?>
+		</p>
+		<?php if ( array() === $report ) : ?>
+			<p class="wc-reports-empty"><?php esc_html_e( 'No entries in this period.', 'waitcast' ); ?></p>
+		<?php else : ?>
+			<div class="wc-reports-scroll">
+				<table class="widefat striped wc-reports-table">
+					<thead>
+						<tr>
+							<th scope="col"><?php esc_html_e( 'Day', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Location', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'Station', 'waitcast' ); ?></th>
+							<th scope="col" class="wc-reports-number"><?php esc_html_e( 'Entries', 'waitcast' ); ?></th>
+							<th scope="col" class="wc-reports-number"><?php esc_html_e( 'People', 'waitcast' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $report as $waitcast_row ) : ?>
+							<tr>
+								<td><?php echo esc_html( ReportsPage::day( $waitcast_row['day'] ) ); ?></td>
+								<td><?php echo esc_html( $waitcast_row['location'] ); ?></td>
+								<td><?php echo esc_html( $waitcast_row['station'] ); ?></td>
+								<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( $waitcast_row['entries'] ) ); ?></td>
+								<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( $waitcast_row['visitors'] ) ); ?></td>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+					<tfoot>
+						<tr>
+							<th scope="row" colspan="3"><?php esc_html_e( 'Total', 'waitcast' ); ?></th>
+							<td class="wc-reports-number"><?php echo esc_html( number_format_i18n( array_sum( array_column( $report, 'entries' ) ) ) ); ?></td>
+							<td></td>
+						</tr>
+					</tfoot>
+				</table>
+			</div>
+		<?php endif; ?>
 	</form>
 </div>

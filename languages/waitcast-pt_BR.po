@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 01:40+0000\n"
+"POT-Creation-Date: 2026-12-13 01:46+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -41,17 +41,17 @@ msgid "An account needs the record's name and e-mail, and this record has no e-m
 msgstr "Uma conta precisa do nome e do e-mail do registro, e este registro não tem e-mail."
 
 #: src/access/capture-settings.php:67 src/access/personal-data.php:183
-#: templates/admin/access.php:68 templates/admin/access.php:108
+#: templates/admin/access.php:75 templates/admin/access.php:115
 #: templates/console.php:259
 msgid "CPF or RF"
 msgstr "CPF ou RF"
 
 #: src/access/capture-settings.php:68 src/access/personal-data.php:184
-#: templates/admin/access.php:109 templates/console.php:263
+#: templates/admin/access.php:116 templates/console.php:263
 msgid "E-mail"
 msgstr "E-mail"
 
-#: src/access/capture-settings.php:69 templates/admin/access.php:110
+#: src/access/capture-settings.php:69 templates/admin/access.php:117
 #: templates/console.php:268
 msgid "Photo"
 msgstr "Foto"
@@ -106,55 +106,92 @@ msgid "Visitor Looked Up at an Issuer (WaitCast)"
 msgstr "Visitante consultado em um emissor (WaitCast)"
 
 #: src/access/capture.php:88
+msgid "Access Report Downloaded (WaitCast)"
+msgstr "Relatório de acesso baixado (WaitCast)"
+
+#: src/access/capture.php:89
 msgid "Visitor Lookup Refused by the Hourly Limit (WaitCast)"
 msgstr "Consulta de visitante recusada pelo limite por hora (WaitCast)"
 
-#: src/access/capture.php:89
+#: src/access/capture.php:90
 msgid "Access Record Erased on a Privacy Request (WaitCast)"
 msgstr "Registro de acesso apagado por uma solicitação de privacidade (WaitCast)"
 
-#: src/access/capture.php:135 src/issuer/issuer.php:205
+#: src/access/capture.php:136 src/issuer/issuer.php:205
 msgid "This issuer does not record access."
 msgstr "Este emissor não registra acesso."
 
-#: src/access/capture.php:148
+#: src/access/capture.php:149
 msgid "Type the CPF or the RF."
 msgstr "Digite o CPF ou o RF."
 
-#: src/access/capture.php:153 src/access/lookup.php:69
+#: src/access/capture.php:154 src/access/lookup.php:69
 msgid "This CPF or RF is not valid. Check the digits."
 msgstr "Este CPF ou RF não é válido. Confira os dígitos."
 
-#: src/access/capture.php:165
+#: src/access/capture.php:166
 msgid "Type the full name, with at least a first and a last name."
 msgstr "Digite o nome completo, com pelo menos nome e sobrenome."
 
-#: src/access/capture.php:173
+#: src/access/capture.php:174
 msgid "Type the e-mail address."
 msgstr "Digite o e-mail."
 
-#: src/access/capture.php:176 src/devices/page.php:410
+#: src/access/capture.php:177 src/devices/page.php:410
 #: src/issuer/booking.php:219
 msgid "Type a valid e-mail address."
 msgstr "Digite um e-mail válido."
 
-#: src/access/capture.php:191
+#: src/access/capture.php:192
 msgid "Take the photo."
 msgstr "Tire a foto."
 
-#: src/access/capture.php:196
+#: src/access/capture.php:197
 msgid "The photo could not be read. Take it again."
 msgstr "Não foi possível ler a foto. Tire de novo."
 
-#: src/access/capture.php:201
+#: src/access/capture.php:202
 msgid "Take the new photo."
 msgstr "Tire a nova foto."
 
-#: src/access/capture.php:231 src/access/capture.php:262
-#: src/access/capture.php:386 src/access/capture.php:422
+#: src/access/capture.php:232 src/access/capture.php:263
+#: src/access/capture.php:387 src/access/capture.php:423
 #: src/devices/page.php:428
 msgid "The entry could not be recorded. Try again."
 msgstr "Não foi possível registrar a entrada. Tente de novo."
+
+#: src/access/entry-report.php:127 src/admin/reports-page.php:198
+#: src/admin/reports-page.php:489 src/privacy/personal-data.php:104
+#: templates/admin/access.php:223 templates/admin/location.php:276
+#: templates/admin/reports.php:40 templates/admin/tickets.php:56
+msgid "Day"
+msgstr "Dia"
+
+#: src/access/entry-report.php:127 templates/admin/access.php:226
+msgid "Entries"
+msgstr "Entradas"
+
+#: src/access/entry-report.php:127 src/access/personal-data.php:204
+#: src/admin/reports-page.php:199 src/admin/reports-page.php:352
+#: src/admin/reports-page.php:449 src/admin/reports-page.php:490
+#: templates/admin/access.php:66 templates/admin/access.php:112
+#: templates/admin/access.php:189 templates/admin/access.php:224
+#: templates/admin/content.php:248 templates/admin/devices.php:117
+#: templates/admin/devices.php:145 templates/admin/devices.php:281
+#: templates/admin/devices.php:386 templates/admin/locations.php:69
+#: templates/admin/overview/today.php:38 templates/admin/reports.php:80
+#: templates/admin/tickets.php:64 templates/device.php:117
+msgid "Location"
+msgstr "Local"
+
+#: src/access/entry-report.php:127 templates/admin/access.php:227
+msgid "People"
+msgstr "Pessoas"
+
+#: src/access/entry-report.php:127 src/access/personal-data.php:205
+#: templates/admin/access.php:113 templates/admin/access.php:225
+msgid "Station"
+msgstr "Emissor"
 
 #: src/access/lookup.php:56
 msgid "This issuer does not look visitors up."
@@ -169,7 +206,7 @@ msgid "WaitCast access records"
 msgstr "Registros de acesso do WaitCast"
 
 #: src/access/personal-data.php:99 src/admin/documentation.php:62
-#: src/admin/menu.php:144 templates/admin/access.php:42
+#: src/admin/menu.php:144 templates/admin/access.php:49
 msgid "Access records"
 msgstr "Registros de acesso"
 
@@ -178,7 +215,7 @@ msgid "Building entries"
 msgstr "Entradas no prédio"
 
 #: src/access/personal-data.php:182 src/privacy/personal-data.php:107
-#: templates/admin/access.php:107 templates/admin/content.php:528
+#: templates/admin/access.php:114 templates/admin/content.php:528
 #: templates/admin/devices.php:395 templates/admin/location.php:126
 #: templates/admin/location/queues.php:90
 #: templates/admin/location/queues.php:235
@@ -191,25 +228,9 @@ msgstr "Nome"
 msgid "Recorded"
 msgstr "Registrado"
 
-#: src/access/personal-data.php:203 templates/admin/access.php:104
+#: src/access/personal-data.php:203 templates/admin/access.php:111
 msgid "Entered"
 msgstr "Entrada"
-
-#: src/access/personal-data.php:204 src/admin/reports-page.php:199
-#: src/admin/reports-page.php:352 src/admin/reports-page.php:449
-#: src/admin/reports-page.php:490 templates/admin/access.php:59
-#: templates/admin/access.php:105 templates/admin/content.php:248
-#: templates/admin/devices.php:117 templates/admin/devices.php:145
-#: templates/admin/devices.php:281 templates/admin/devices.php:386
-#: templates/admin/locations.php:69 templates/admin/overview/today.php:38
-#: templates/admin/reports.php:80 templates/admin/tickets.php:64
-#: templates/device.php:117
-msgid "Location"
-msgstr "Local"
-
-#: src/access/personal-data.php:205 templates/admin/access.php:106
-msgid "Station"
-msgstr "Emissor"
 
 #: src/access/personal-data.php:206
 msgid "Notice read"
@@ -243,17 +264,17 @@ msgstr "O log de atividades do Free Form Certificate não está guardando as ent
 msgid "Free Form Certificate's activity log keeps entries for %d days, and a record cannot outlive its audit. Keep the records for fewer days, or raise Log Retention in Free Form Certificate → Settings → Advanced."
 msgstr "O log de atividades do Free Form Certificate guarda as entradas por %d dias, e um registro não pode durar mais que a sua auditoria. Mantenha os registros por menos dias ou aumente o Tempo de retenção de logs em Free Form Certificate → Configurações → Avançado."
 
-#: src/admin/access-page.php:66
+#: src/admin/access-page.php:83 src/admin/access-page.php:108
 msgid "You do not have permission to view access records."
 msgstr "Você não tem permissão para ver os registros de acesso."
 
 #. translators: 1: the issuer's label, 2: the operator's name.
-#: src/admin/access-page.php:143
+#: src/admin/access-page.php:227
 #, php-format
 msgid "%1$s, on the console by %2$s"
 msgstr "%1$s, no Controle por %2$s"
 
-#: src/admin/access-page.php:155
+#: src/admin/access-page.php:239
 msgid "Linked"
 msgstr "Vinculada"
 
@@ -1263,12 +1284,6 @@ msgstr "Use um número inteiro de segundos de %1$d a %2$d."
 #: src/admin/panel-settings.php:314
 msgid "Tick only queues of this panel's location."
 msgstr "Marque só filas do local deste painel."
-
-#: src/admin/reports-page.php:198 src/admin/reports-page.php:489
-#: src/privacy/personal-data.php:104 templates/admin/location.php:276
-#: templates/admin/reports.php:40 templates/admin/tickets.php:56
-msgid "Day"
-msgstr "Dia"
 
 #: src/admin/reports-page.php:202 src/admin/reports-page.php:269
 #: src/privacy/personal-data.php:108 templates/admin/tickets.php:136
@@ -3100,100 +3115,131 @@ msgstr "Outro"
 msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr "A verificação de integridade do pacote de atualização (SHA-256) falhou. Instalação cancelada."
 
-#: templates/admin/access.php:55 templates/admin/devices.php:131
+#: templates/admin/access.php:62 templates/admin/devices.php:131
 #: templates/admin/reports.php:68 templates/admin/tickets.php:52
 msgid "Filter"
 msgstr "Filtro"
 
-#: templates/admin/access.php:61 templates/admin/location.php:99
-#: templates/admin/locations.php:61 templates/admin/reports.php:82
-#: templates/admin/tickets.php:66
+#: templates/admin/access.php:68 templates/admin/access.php:191
+#: templates/admin/location.php:99 templates/admin/locations.php:61
+#: templates/admin/reports.php:82 templates/admin/tickets.php:66
 msgid "All locations"
 msgstr "Todos os locais"
 
-#: templates/admin/access.php:75 templates/admin/content.php:62
-#: templates/admin/reports.php:115 templates/admin/tickets.php:104
+#: templates/admin/access.php:82 templates/admin/access.php:201
+#: templates/admin/content.php:62 templates/admin/reports.php:115
+#: templates/admin/tickets.php:104
 msgid "Show"
 msgstr "Mostrar"
 
 #. translators: %d: the fewest days an issuer keeps its records.
-#: templates/admin/access.php:81
+#: templates/admin/access.php:88
 #, php-format
 msgid "Each issuer keeps its records for the days set on its Configure screen, %d at least. The list masks every record; Reveal shows one in full and is written to Free Form Certificate's activity log under your name."
 msgstr "Cada emissor guarda seus registros pelos dias definidos na tela Configurar, no mínimo %d. A lista mascara todos os registros; Revelar mostra um por completo e fica gravado no log de atividades do Free Form Certificate em seu nome."
 
 #. translators: %s: how many entries match.
-#: templates/admin/access.php:91
+#: templates/admin/access.php:98
 #, php-format
 msgid "%s entry"
 msgid_plural "%s entries"
 msgstr[0] "%s entrada"
 msgstr[1] "%s entradas"
 
-#: templates/admin/access.php:95
+#: templates/admin/access.php:102
 msgid "Link to that account"
 msgstr "Vincular a essa conta"
 
-#: templates/admin/access.php:95
+#: templates/admin/access.php:102
 msgid "The record could not be revealed. Try again."
 msgstr "Não foi possível revelar o registro. Tente de novo."
 
-#: templates/admin/access.php:95
+#: templates/admin/access.php:102
 msgid "The visitor's photo"
 msgstr "Foto do visitante"
 
-#: templates/admin/access.php:96
+#: templates/admin/access.php:103
 msgid "Account created. WordPress sent the person an e-mail to set a password."
 msgstr "Conta criada. O WordPress enviou à pessoa um e-mail para definir a senha."
 
-#: templates/admin/access.php:96
+#: templates/admin/access.php:103
 msgid "Record linked to the account."
 msgstr "Registro vinculado à conta."
 
-#: templates/admin/access.php:98
+#: templates/admin/access.php:105
 msgid "No entries match."
 msgstr "Nenhuma entrada encontrada."
 
-#: templates/admin/access.php:111
+#: templates/admin/access.php:118
 msgid "Account"
 msgstr "Conta"
 
-#: templates/admin/access.php:112
+#: templates/admin/access.php:119
 msgid "Actions"
 msgstr "Ações"
 
-#: templates/admin/access.php:124 templates/device.php:96
+#: templates/admin/access.php:131 templates/device.php:96
 msgid "Yes"
 msgstr "Sim"
 
-#: templates/admin/access.php:129
+#: templates/admin/access.php:136
 msgid "Reveal"
 msgstr "Revelar"
 
-#: templates/admin/access.php:134
+#: templates/admin/access.php:141
 msgid "Create user"
 msgstr "Criar usuário"
 
-#: templates/admin/access.php:144 templates/admin/tickets.php:157
+#: templates/admin/access.php:151 templates/admin/tickets.php:157
 msgid "Pages"
 msgstr "Páginas"
 
-#: templates/admin/access.php:147 templates/admin/tickets.php:160
+#: templates/admin/access.php:154 templates/admin/tickets.php:160
 #: templates/panel/part-previous.php:17
 msgid "Previous"
 msgstr "Anterior"
 
 #. translators: 1: the page shown, 2: how many pages there are.
-#: templates/admin/access.php:152 templates/admin/tickets.php:165
+#: templates/admin/access.php:159 templates/admin/tickets.php:165
 #, php-format
 msgid "Page %1$d of %2$d"
 msgstr "Página %1$d de %2$d"
 
-#: templates/admin/access.php:156 templates/admin/tickets.php:169
+#: templates/admin/access.php:163 templates/admin/tickets.php:169
 #: templates/console.php:131 templates/issuer.php:116 templates/issuer.php:193
 #: templates/issuer.php:230 templates/issuer.php:310
 msgid "Next"
 msgstr "Próxima"
+
+#: templates/admin/access.php:177
+msgid "Entries per station and day"
+msgstr "Entradas por estação e dia"
+
+#: templates/admin/access.php:181 templates/admin/reports.php:72
+msgid "From"
+msgstr "De"
+
+#: templates/admin/access.php:185 templates/admin/reports.php:76
+msgid "To"
+msgstr "Até"
+
+#: templates/admin/access.php:206 templates/admin/reports.php:119
+msgid "Download CSV"
+msgstr "Baixar CSV"
+
+#. translators: %d: the longest period the report covers, in days.
+#: templates/admin/access.php:213
+#, php-format
+msgid "Counts only: how many entries each station recorded on each day, and how many people they were. Nobody is named, here or in the CSV. A period covers %d days at most, today included. Each download is written to Free Form Certificate's activity log under your name."
+msgstr "Apenas contagens: quantas entradas cada estação registrou em cada dia e quantas pessoas eram. Ninguém é identificado, nem aqui nem no CSV. Um período cobre no máximo %d dias, contando hoje. Cada download é registrado no log de atividades do Free Form Certificate em seu nome."
+
+#: templates/admin/access.php:217
+msgid "No entries in this period."
+msgstr "Nenhuma entrada neste período."
+
+#: templates/admin/access.php:243 templates/admin/reports.php:162
+msgid "Total"
+msgstr "Total"
 
 #: templates/admin/alerts.php:59
 msgid "Use alerts sparingly: one that shows too often stops being read. A message is for a passing announcement; an emergency notice only for a real risk."
@@ -5525,14 +5571,6 @@ msgstr "Notas de satisfação"
 msgid "Satisfaction comments"
 msgstr "Comentários de satisfação"
 
-#: templates/admin/reports.php:72
-msgid "From"
-msgstr "De"
-
-#: templates/admin/reports.php:76
-msgid "To"
-msgstr "Até"
-
 #: templates/admin/reports.php:91 templates/admin/tickets.php:75
 msgid "All services"
 msgstr "Todos os serviços"
@@ -5540,10 +5578,6 @@ msgstr "Todos os serviços"
 #: templates/admin/reports.php:104
 msgid "Group by"
 msgstr "Agrupar por"
-
-#: templates/admin/reports.php:119
-msgid "Download CSV"
-msgstr "Baixar CSV"
 
 #. translators: %d: the longest period a report covers, in days.
 #: templates/admin/reports.php:125
@@ -5560,10 +5594,6 @@ msgstr "De %1$s a %2$s"
 #: templates/admin/reports.php:141
 msgid "No figures for this period."
 msgstr "Não há números para este período."
-
-#: templates/admin/reports.php:162
-msgid "Total"
-msgstr "Total"
 
 #. translators: %d: how many days a survey comment is kept.
 #: templates/admin/reports.php:173
@@ -6262,47 +6292,67 @@ msgstr "Resolução"
 msgid "Tap to turn on the sound"
 msgstr "Toque para ligar o som"
 
-#: templates/docs/access.php:21
+#: templates/docs/access.php:22
+msgid "Access control records who enters a building. An issuer does it when What this issuer is for, on its Offers card in Devices, is Access (entries only, no ticket) or Queue and access (a ticket and the entry together); an operator can also register an entry on the console. It needs Free Form Certificate, active and in a version that offers access records, because every entry, Reveal, download and account change is written to its activity log and the link to an existing account comes from it. Without it nothing here is offered and the queue keeps working alone."
+msgstr "O controle de acesso registra quem entra em um prédio. Um emissor faz isso quando Para que serve este emissor, no cartão Oferece em Aparelhos, é Acesso (só entradas, sem senha) ou Fila e acesso (a senha e a entrada juntas); um operador também pode registrar uma entrada no Controle. Ele precisa do Free Form Certificate, ativo e em uma versão que ofereça registros de acesso, porque cada entrada, Revelar, download e mudança de conta é registrada no log de atividades dele, e o vínculo com uma conta existente vem dele. Sem ele nada disto é oferecido e a fila continua funcionando sozinha."
+
+#: templates/docs/access.php:23
+msgid "Confirming an entry is the person's declaration of being 18 or over: the last step says so and no separate box is asked. On the console the operator who types the CPF or RF confirms it, and the entry keeps who declared. The fields an issuer asks, its purpose notice and how long it keeps its records are set on its Access record card in Devices."
+msgstr "Confirmar uma entrada é a declaração da pessoa de que tem 18 anos ou mais: o último passo diz isso e nenhuma caixa à parte é pedida. No Controle, quem confirma é o operador que digita o CPF ou RF, e a entrada guarda quem declarou. Os campos que um emissor pede, o aviso de finalidade e por quanto tempo ele guarda os registros são definidos no cartão Registro de acesso, em Aparelhos."
+
+#. translators: 1: the fewest days an issuer keeps its records, 2: the most, 3: the default.
+#: templates/docs/access.php:29
+#, php-format
+msgid "Each issuer keeps its records from %1$d to %2$d days, %3$d by default, and never longer than Free Form Certificate's activity log keeps WaitCast's entries: a record is not kept without its audit."
+msgstr "Cada emissor guarda seus registros de %1$d a %2$d dias, %3$d por padrão, e nunca por mais tempo do que o log de atividades do Free Form Certificate guarda as entradas do WaitCast: um registro não é mantido sem a sua auditoria."
+
+#: templates/docs/access.php:37
 msgid "WaitCast → Access records lists the entries an issuer recorded for access control, newest first, with the location, the station (and the operator, for an entry registered on the console), the name abbreviated and whether there is a CPF or RF, an e-mail, a photo and a linked account. The CPF or RF and the e-mail show masked, and a linked account shows only as Linked."
 msgstr "WaitCast → Registros de acesso lista as entradas que um emissor registrou para o controle de acesso, das mais recentes para as mais antigas, com o local, o ponto (e o operador, para uma entrada registrada no Controle), o nome abreviado e se há CPF ou RF, e-mail, foto e conta vinculada. O CPF ou RF e o e-mail aparecem mascarados, e uma conta vinculada aparece apenas como Vinculada."
 
 #. translators: %d: how many entries a page shows.
-#: templates/docs/access.php:27
+#: templates/docs/access.php:43
 #, php-format
 msgid "Narrow by Location, or type a full CPF or RF to find one person's entries; a part of a number finds nothing, because the stored number is encrypted and only compared whole. A page shows %d entries. The form posts what was searched, so a number never lands in an address or the browser history."
 msgstr "Filtre por Local, ou digite um CPF ou RF completo para achar as entradas de uma pessoa; parte de um número não encontra nada, porque o número guardado é criptografado e só é comparado inteiro. Uma página mostra %d entradas. O formulário envia o que foi pesquisado por POST, então um número nunca vai parar num endereço ou no histórico do navegador."
 
-#: templates/docs/access.php:33
+#: templates/docs/access.php:49
 msgid "Reveal shows one record in full: the name, the CPF or RF, the e-mail, the photo and the linked account. Each Reveal is written to Free Form Certificate's activity log under your name before anything shows, and is refused while that log cannot be written. Nothing revealed stays on the screen after a reload."
 msgstr "Revelar mostra um registro por completo: o nome, o CPF ou RF, o e-mail, a foto e a conta vinculada. Cada Revelar é gravado no log de atividades do Free Form Certificate em seu nome antes de qualquer coisa aparecer, e é recusado enquanto esse log não puder ser gravado. Nada do que foi revelado fica na tela depois de recarregar."
 
 #. translators: %d: how many days the previous photo is kept.
-#: templates/docs/access.php:39
+#: templates/docs/access.php:55
 #, php-format
 msgid "A record keeps at most two photos. A new photo makes the current one the previous one, kept %d days and then deleted; this period is fixed, by a decision on personal data protection (LGPD), and no setting changes it. Reveal lists both with the date, who took each (an operator, or an issuer), why the previous one was replaced (more than a year old, or not of this person) and when its file goes; after that, the date, the author and the reason stay and the photo does not."
 msgstr "Um registro guarda no máximo duas fotos. Uma foto nova torna a atual a anterior, guardada por %d dias e depois apagada; esse prazo é fixo, por uma decisão de proteção de dados pessoais (LGPD), e nenhuma configuração o muda. Revelar lista as duas com a data, quem tirou cada uma (um operador ou um emissor), por que a anterior foi substituída (mais de um ano ou não era desta pessoa) e quando o arquivo dela sai; depois disso, a data, o autor e o motivo ficam, e a foto não."
 
-#: templates/docs/access.php:45
+#: templates/docs/access.php:61
 msgid "An entry is linked to an account automatically when it is recorded: Free Form Certificate is asked for the account with that CPF or RF, then with that e-mail. Nothing on the account changes, and an entry with no account stays unlinked until the person returns."
 msgstr "Uma entrada é vinculada a uma conta automaticamente quando é registrada: o Free Form Certificate é consultado pela conta com aquele CPF ou RF, depois com aquele e-mail. Nada na conta muda, e uma entrada sem conta fica sem vínculo até a pessoa voltar."
 
-#: templates/docs/access.php:46
+#: templates/docs/access.php:62
 msgid "Create user makes an account from a record that has an e-mail and no linked account: a subscriber with the record's name and e-mail, and nothing else of it, the CPF or RF and the photo included. WordPress sends the person an e-mail to set a password. When an account already uses that e-mail, nothing is created and the button becomes Link to that account, which links the record to it. Both are written to Free Form Certificate's activity log, and both are refused while that log cannot be written."
 msgstr "Criar usuário cria uma conta a partir de um registro que tem e-mail e nenhuma conta vinculada: um assinante com o nome e o e-mail do registro, e nada mais dele, nem o CPF ou RF, nem a foto. O WordPress envia à pessoa um e-mail para definir a senha. Quando uma conta já usa esse e-mail, nada é criado e o botão vira Vincular a essa conta, que vincula o registro a ela. As duas ações são gravadas no log de atividades do Free Form Certificate, e as duas são recusadas enquanto esse log não puder ser gravado."
 
 #. translators: %d: the fewest days an issuer keeps its records.
-#: templates/docs/access.php:52
+#: templates/docs/access.php:68
 #, php-format
 msgid "Records leave on their own after the days set on each issuer, %d at least, and a visitor leaves with their last entry."
 msgstr "Os registros saem sozinhos depois dos dias definidos em cada emissor, no mínimo %d, e um visitante sai junto com a sua última entrada."
 
-#: templates/docs/access.php:58
+#: templates/docs/access.php:74
 msgid "WordPress's privacy tools (Tools → Export Personal Data and Erase Personal Data) cover access records, also for a person with no account: a request finds the records that carry its e-mail address and those linked to the account with that address. The export lists the record and every entry, with the dates of the photos; the erasure deletes the record, its entries and both photos, and is written to Free Form Certificate's activity log. The suggested privacy policy text (Settings → Privacy → Policy Guide) describes access control while it is offered."
 msgstr "As ferramentas de privacidade do WordPress (Ferramentas → Exportar dados pessoais e Apagar dados pessoais) cobrem os registros de acesso, também para uma pessoa sem conta: uma solicitação encontra os registros que têm o endereço de e-mail dela e os vinculados à conta com esse endereço. A exportação lista o registro e cada entrada, com as datas das fotos; a exclusão apaga o registro, suas entradas e as duas fotos, e é gravada no registro de atividades do Free Form Certificate. O texto sugerido para a política de privacidade (Configurações → Privacidade → Guia de políticas) descreve o controle de acesso enquanto ele é oferecido."
 
-#: templates/docs/access.php:59
+#: templates/docs/access.php:75
 msgid "The screen needs the \"view access records\" capability and Create user the \"create access users\" one, which only the WaitCast - Auditor role holds. No other role receives them, administrators included: give the role to the people who audit entries, on an account of their own. The role cannot create accounts anywhere else, the Users screen included."
 msgstr "A tela exige a permissão \"ver registros de acesso\" e Criar usuário a permissão \"criar usuários de acesso\", que só a função WaitCast - Auditor tem. Nenhuma outra função as recebe, nem administradores: dê a função às pessoas que auditam as entradas, numa conta própria. A função não cria contas em nenhum outro lugar, nem na tela Usuários."
+
+#. translators: %d: the longest period the report covers, in days.
+#: templates/docs/access.php:81
+#, php-format
+msgid "Entries per station and day, below the list, counts the entries each station recorded on each day and how many people they were, for a period of up to %d days, today included. It names nobody, and neither does its Download CSV, which is separated by semicolons for a spreadsheet. Each download is written to Free Form Certificate's activity log under your name, with the period and the location, and is refused while that log cannot be written."
+msgstr "Entradas por estação e dia, abaixo da lista, conta as entradas que cada estação registrou em cada dia e quantas pessoas eram, em um período de até %d dias, contando hoje. Não identifica ninguém, nem o seu Baixar CSV, separado por ponto e vírgula para planilhas. Cada download é registrado no log de atividades do Free Form Certificate em seu nome, com o período e o local, e é recusado enquanto esse log não puder ser escrito."
 
 #: templates/docs/alerts.php:17
 msgid "Alerts puts something on the panels over the calls and the content. Use it sparingly: an alert that shows every day stops being read. A message is for a passing announcement; an emergency notice only for a real risk."

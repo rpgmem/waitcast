@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Capture;
+use WaitCast\Access\EntryReport;
 use WaitCast\Access\Identity;
 use WaitCast\Access\Records;
 use WaitCast\Access\Roles;
+use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Plugin;
@@ -29,7 +31,9 @@ use WaitCast\Rest\AccessAuditController;
  *
  * The filter posts with a nonce and the screen answers the same request, so
  * a searched CPF or RF never reaches an address, a log or the history; it is
- * matched by its keyed hash. There is no download.
+ * matched by its keyed hash. The list has no download; the report below it
+ * (#380) counts entries per station and day, names nobody, and its CSV is
+ * written to Free Form Certificate's activity log.
  *
  * @phpstan-type Filter array{location: int, document: string, document_hash: string, page: int}
  * @phpstan-type Row array{visitor: int, when: string, location: string, station: string, name: string, document: string, email: string, photo: bool, account: string, creatable: bool}
@@ -49,6 +53,11 @@ final class AccessPage {
 	public const PER_PAGE = 50;
 
 	/**
+	 * The report's download action and its nonce's.
+	 */
+	public const CSV_ACTION = 'waitcast_access_csv';
+
+	/**
 	 * What a masked CPF, RF and e-mail look like, Free Form Certificate's
 	 * placeholders, so the two plugins show the same shape.
 	 */
@@ -57,6 +66,14 @@ final class AccessPage {
 		'rf'    => '***.***-*',
 		'email' => '***@***',
 	);
+
+	/**
+	 * Hook the report's download on its `admin_post_` action, which
+	 * WordPress fires only for a signed-in user.
+	 */
+	public static function register(): void {
+		add_action( 'admin_post_' . self::CSV_ACTION, array( self::class, 'download' ) );
+	}
 
 	/**
 	 * Print the screen.
@@ -75,7 +92,74 @@ final class AccessPage {
 		$total     = $found['total'];
 		$pages     = max( 1, (int) ceil( $total / self::PER_PAGE ) );
 		$locations = Locations::where( array(), 'name' );
+		$period    = self::period();
+		$report    = $available ? EntryReport::rows( $period ) : array();
+		$csv       = self::csvUrl( $period );
 		require Plugin::dir() . 'templates/admin/access.php';
+	}
+
+	/**
+	 * Send the report's CSV, write the download to Free Form Certificate's
+	 * activity log, and stop. Refused while that log cannot be written, as
+	 * Reveal is.
+	 */
+	public static function download(): void {
+		if ( ! current_user_can( self::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You do not have permission to view access records.', 'waitcast' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( self::CSV_ACTION );
+		if ( ! Identity::available() ) {
+			wp_die( esc_html( Purpose::unavailable() ), '', array( 'response' => 503 ) );
+		}
+		$period = self::period();
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="' . EntryReport::filename( $period ) . '"' );
+		$out = fopen( 'php://output', 'w' );
+		if ( false !== $out ) {
+			EntryReport::log( $period, EntryReport::csv( $out, $period ) );
+			fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- php://output, which WP_Filesystem does not write.
+		}
+		exit;
+	}
+
+	/**
+	 * The report's period, from the query string, checked by
+	 * EntryReport::filter().
+	 *
+	 * @return array{from: string, to: string, location: int}
+	 */
+	public static function period(): array {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only filter of counts; EntryReport::filter() checks every value, and the download checks its nonce before calling this.
+		$input = wp_unslash( $_GET );
+		$input = is_array( $input ) ? $input : array();
+		return EntryReport::filter(
+			array(
+				'from'     => $input['report_from'] ?? null,
+				'to'       => $input['report_to'] ?? null,
+				'location' => $input['report_location'] ?? null,
+			),
+			time()
+		);
+	}
+
+	/**
+	 * The download's address for a period, with its nonce, unescaped.
+	 *
+	 * @param array{from: string, to: string, location: int} $period A period from period().
+	 */
+	public static function csvUrl( array $period ): string {
+		// Not wp_nonce_url(), which escapes for HTML: the template escapes.
+		return add_query_arg(
+			array(
+				'action'          => self::CSV_ACTION,
+				'_wpnonce'        => wp_create_nonce( self::CSV_ACTION ),
+				'report_from'     => $period['from'],
+				'report_to'       => $period['to'],
+				'report_location' => $period['location'],
+			),
+			admin_url( 'admin-post.php' )
+		);
 	}
 
 	/**
