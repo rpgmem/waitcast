@@ -55,4 +55,5 @@ use WaitCast\Admin\AccessPage;
 	);
 	?>
 </p>
+<p><?php esc_html_e( 'WordPress\'s privacy tools (Tools → Export Personal Data and Erase Personal Data) cover access records, also for a person with no account: a request finds the records that carry its e-mail address and those linked to the account with that address. The export lists the record and every entry, with the dates of the photos; the erasure deletes the record, its entries and both photos, and is written to Free Form Certificate\'s activity log. The suggested privacy policy text (Settings → Privacy → Policy Guide) describes access control while it is offered.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'The screen needs the "view access records" capability and Create user the "create access users" one, which only the WaitCast - Auditor role holds. No other role receives them, administrators included: give the role to the people who audit entries, on an account of their own. The role cannot create accounts anywhere else, the Users screen included.', 'waitcast' ); ?></p>

@@ -16,7 +16,7 @@ use WaitCast\Database\Schema;
  * record is read when someone enters, and a stale copy would split one
  * person into two.
  *
- * @phpstan-type Visitor array{id: int, document_hash: string|null, document_kind: string, document_encrypted: string, name_encrypted: string, email_encrypted: string, photo_file: string, photo_at: int|null, photo_by: int|null, previous_photo_file: string, previous_photo_at: int|null, previous_photo_by: int|null, previous_photo_reason: string, previous_photo_until: int|null, user_id: int|null, created_at: int, updated_at: int}
+ * @phpstan-type Visitor array{id: int, document_hash: string|null, document_kind: string, document_encrypted: string, name_encrypted: string, email_encrypted: string, email_hash: string, photo_file: string, photo_at: int|null, photo_by: int|null, previous_photo_file: string, previous_photo_at: int|null, previous_photo_by: int|null, previous_photo_reason: string, previous_photo_until: int|null, user_id: int|null, created_at: int, updated_at: int}
  */
 final class Records {
 
@@ -121,6 +121,42 @@ final class Records {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; insert() prepares the values.
 		$done = $wpdb->insert( Schema::table( Schema::ENTRIES ), $data );
 		return false === $done ? 0 : (int) $wpdb->insert_id;
+	}
+
+	/**
+	 * The visitors an e-mail or an account belongs to, for WordPress's
+	 * privacy tools (#380): the e-mail's keyed hash finds a person with no
+	 * account, and the account finds the records linked to it by the CPF or
+	 * RF. Ordered by id, so a page is stable while none is deleted.
+	 *
+	 * @param string $email_hash The e-mail's keyed hash.
+	 * @param int    $user       The account, 0 for none.
+	 * @param int    $limit      Rows a page.
+	 * @param int    $offset     Rows skipped.
+	 * @return list<array<string, mixed>>
+	 * @phpstan-return list<Visitor>
+	 */
+	public static function visitorsOf( string $email_hash, int $user, int $limit, int $offset ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a record is never read from a cache.
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE email_hash = %s OR ( %d > 0 AND user_id = %d ) ORDER BY id LIMIT %d OFFSET %d', Schema::table( Schema::VISITORS ), $email_hash, $user, $user, $limit, $offset ), ARRAY_A );
+		$out  = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$out[] = self::visitor( $row );
+		}
+		return $out;
+	}
+
+	/**
+	 * Delete a visitor's entries.
+	 *
+	 * @param int $visitor The visitor's id.
+	 * @return int How many were deleted.
+	 */
+	public static function deleteEntries( int $visitor ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table.
+		return (int) $wpdb->delete( Schema::table( Schema::ENTRIES ), array( 'visitor_id' => $visitor ), array( '%d' ) );
 	}
 
 	/**
@@ -299,6 +335,7 @@ final class Records {
 			'document_encrypted'    => (string) $row['document_encrypted'],
 			'name_encrypted'        => (string) $row['name_encrypted'],
 			'email_encrypted'       => (string) $row['email_encrypted'],
+			'email_hash'            => (string) ( $row['email_hash'] ?? '' ),
 			'photo_file'            => (string) $row['photo_file'],
 			'photo_at'              => $nullable( $row['photo_at'] ),
 			'photo_by'              => $nullable( $row['photo_by'] ),

@@ -104,6 +104,7 @@ final class Plugin {
 		Push\LowScore::register();
 		Panel\Weather::register();
 		Privacy\PersonalData::register();
+		Access\PersonalData::register();
 		Privacy\Policy::register();
 
 		// The page an issuer or a panel opens, and the one a person follows a
