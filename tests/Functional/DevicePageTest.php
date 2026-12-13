@@ -139,10 +139,10 @@ final class DevicePageTest extends WP_UnitTestCase {
 	public function test_the_document_carries_the_issuer_app(): void {
 		$html = Page::document();
 
-		foreach ( array( 'type', 'booking', 'service', 'name', 'issued', 'closed', 'calendar', 'day', 'slot', 'email', 'document', 'consent', 'receipt' ) as $screen ) {
+		foreach ( array( 'type', 'schedule', 'booking', 'service', 'name', 'issued', 'closed', 'calendar', 'day', 'slot', 'email', 'document', 'consent', 'receipt' ) as $screen ) {
 			self::assertStringContainsString( 'data-wc-screen="' . $screen . '"', $html, $screen );
 		}
-		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'logo', 'closed-text', 'booking-card', 'booking-start', 'booking-form', 'booking-code', 'camera', 'booking-error', 'flow-error', 'book-card', 'book-start', 'email-keys', 'document', 'consent', 'book', 'receipt-code' ) as $part ) {
+		foreach ( array( 'root', 'services', 'service-template', 'name-form', 'name', 'name-keys', 'issue', 'code', 'logo', 'closed-text', 'schedule-card', 'schedule-both', 'schedule-qr', 'schedule-book', 'booking-start', 'booking-form', 'booking-code', 'camera', 'booking-error', 'flow-error', 'book-start', 'email-keys', 'document', 'consent', 'book', 'receipt-code' ) as $part ) {
 			self::assertStringContainsString( 'data-wc-issuer="' . $part . '"', $html, $part );
 		}
 		self::assertSame( 4, substr_count( $html, 'inputmode="none"' ), 'Neither the pairing code, the name, a booking\'s code nor the e-mail opens the device\'s keyboard.' );

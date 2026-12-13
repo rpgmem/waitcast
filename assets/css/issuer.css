@@ -136,6 +136,55 @@
 	aspect-ratio: 1;
 }
 
+/*
+ * Bookings (#430): one card on the start, a row beside the two kinds, and
+ * the choice it opens when both a booking's QR and a later day are offered.
+ */
+.wc-issuer-schedule-card {
+	flex-direction: row;
+	align-items: center;
+	gap: 20px;
+	padding: 20px 28px;
+}
+
+.wc-issuer-schedule-card[hidden],
+.wc-issuer-schedule-card-text[hidden] {
+	display: none;
+}
+
+.wc-issuer-schedule-card .wc-issuer-type-icon,
+.wc-issuer-schedule .wc-issuer-type-icon {
+	flex: 0 0 auto;
+	color: var(--wc-accent);
+}
+
+.wc-issuer-schedule-card .wc-issuer-type-icon {
+	width: 48px;
+	height: 48px;
+}
+
+.wc-issuer-schedule-card-text {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wc-issuer-schedule-card .wc-issuer-type-name {
+	font-size: 1.5rem;
+}
+
+.wc-issuer-schedule-card-go {
+	flex: 0 0 auto;
+	width: 32px;
+	height: 32px;
+	color: var(--wc-muted);
+}
+
+.wc-issuer-schedule .wc-issuer-type {
+	justify-content: center;
+}
+
 /* Step 2: the service */
 
 .wc-issuer-services {
@@ -644,7 +693,7 @@
 	}
 
 	/*
-	 * Stacked, the two kinds and the booking cards share a portrait
+	 * Stacked, the two kinds and the bookings' card share a portrait
 	 * tablet's height: tighter spacing keeps step 1 on one screen (#430).
 	 */
 	.wc-issuer,
@@ -681,30 +730,17 @@
 		min-height: 56px;
 	}
 
-	/*
-	 * With both "Have a booking?" and "Book another day" on step 1, the two
-	 * cards share a row, each a column without its icon (#430).
-	 */
-	.wc-issuer-screen:has(> [data-wc-issuer="booking-card"]:not([hidden])):has(> [data-wc-issuer="book-card"]:not([hidden])) {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		align-content: start;
+	.wc-issuer-schedule-card {
+		gap: 16px;
+		padding: 16px 20px;
 	}
 
-	.wc-issuer-screen:has(> [data-wc-issuer="booking-card"]:not([hidden])):has(> [data-wc-issuer="book-card"]:not([hidden])) > :not(.wc-issuer-booking-card) {
-		grid-column: 1 / -1;
+	.wc-issuer-schedule-card .wc-issuer-type-icon {
+		width: 40px;
+		height: 40px;
 	}
 
-	.wc-issuer-screen:has(> [data-wc-issuer="booking-card"]:not([hidden])):has(> [data-wc-issuer="book-card"]:not([hidden])) .wc-issuer-booking-card {
-		flex-direction: column;
-		align-items: stretch;
-	}
-
-	.wc-issuer-screen:has(> [data-wc-issuer="booking-card"]:not([hidden])):has(> [data-wc-issuer="book-card"]:not([hidden])) .wc-issuer-booking-card-icon {
-		display: none;
-	}
-
-	.wc-issuer-screen:has(> [data-wc-issuer="booking-card"]:not([hidden])):has(> [data-wc-issuer="book-card"]:not([hidden])) .wc-issuer-booking-card-text {
-		flex: none;
+	.wc-issuer-schedule-card .wc-issuer-type-name {
+		font-size: 1.3rem;
 	}
 }
