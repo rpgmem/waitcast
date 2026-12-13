@@ -14,6 +14,10 @@ use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\OperatorQueues;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
+use WaitCast\Issuer\Booking;
+use WaitCast\Issuer\Mode;
+use WaitCast\Issuer\Purpose;
+use WaitCast\Model\Devices;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
@@ -207,6 +211,71 @@ final class LocationStructure {
 			}
 		}
 		return $notices;
+	}
+
+	/**
+	 * Why a calendar linked to an active service of a location does not show
+	 * on its issuers under "Book another day", one sentence each (#436): no
+	 * longer offered, a source that does not book, or one that refuses the
+	 * calendar now. With a calendar that can be booked, also whether no
+	 * issuer of the location offers bookings. Each calendar is named once,
+	 * with the first service that links it.
+	 *
+	 * @param int                                                                                      $location The location.
+	 * @param list<array{services: list<array{name: string, active: bool, booking_calendar: string}>}> $queues   The location's queues, as queues() reads them.
+	 * @return list<string>
+	 */
+	public static function calendarNotices( int $location, array $queues ): array {
+		$names    = Sources::calendars();
+		$notices  = array();
+		$seen     = array();
+		$bookable = false;
+		foreach ( $queues as $queue ) {
+			foreach ( $queue['services'] as $service ) {
+				$key = $service['booking_calendar'];
+				if ( '' === $key || ! $service['active'] || isset( $seen[ $key ] ) ) {
+					continue;
+				}
+				$seen[ $key ] = true;
+				$calendar     = $names[ $key ] ?? $key;
+				$why          = Booking::unbookable( $key );
+				if ( Booking::UNBOOKABLE_GONE === $why ) {
+					/* translators: 1: a booking calendar, 2: a service's name. */
+					$notices[] = sprintf( __( '%1$s, linked to %2$s, is no longer offered by its source. Choose another calendar for the service, or none.', 'waitcast' ), $calendar, $service['name'] );
+				} elseif ( Booking::UNBOOKABLE_READS_ONLY === $why ) {
+					/* translators: 1: a booking calendar, 2: a service's name. */
+					$notices[] = sprintf( __( '%1$s, linked to %2$s: its source reads booking codes but does not book, so the issuers offer "I have a booking" for it and never "Book another day".', 'waitcast' ), $calendar, $service['name'] );
+				} elseif ( Booking::UNBOOKABLE_REFUSED === $why ) {
+					/* translators: 1: a booking calendar, 2: a service's name. */
+					$notices[] = sprintf( __( '%1$s, linked to %2$s: its source does not let an issuer book it now, so the issuers leave it out of "Book another day". The calendar may be inactive or private, or open to signed-in people only; change that where the calendar is set up.', 'waitcast' ), $calendar, $service['name'] );
+				} else {
+					$bookable = true;
+				}
+			}
+		}
+		if ( $bookable && ! self::issuerBooks( $location ) ) {
+			$notices[] = __( 'A calendar here can be booked, but no issuer of this location offers bookings. On Devices, open an issuer\'s Configure and set What this issuer offers to Bookings or Tickets and bookings.', 'waitcast' );
+		}
+		return $notices;
+	}
+
+	/**
+	 * Whether an active issuer of a location serves the queue and books.
+	 *
+	 * @param int $location The location.
+	 */
+	private static function issuerBooks( int $location ): bool {
+		foreach ( Devices::where(
+			array(
+				'location_id' => $location,
+				'kind'        => Devices::KIND_ISSUER,
+			)
+		) as $device ) {
+			if ( null === $device['revoked_at'] && Purpose::queues( Purpose::of( $device ) ) && Mode::books( Mode::of( $device ) ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

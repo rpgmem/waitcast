@@ -175,6 +175,7 @@ final class DevicesPage {
 				$location = $locations[ (int) $device['location_id'] ] ?? '';
 				$values   = IssuerSettings::values( $device, $old );
 				$modes    = Mode::offered( Mode::of( $device ) );
+				$booking  = IssuerSettings::bookingNotice( $device );
 				$purposes = Purpose::offered();
 				$labels   = IssuerSettings::labels();
 				require Plugin::dir() . 'templates/admin/issuer.php';

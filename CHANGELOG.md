@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **A service's card colour now shows on the issued ticket and only on the panel's call** (#428). The next and previous tickets stay neutral, so only the ticket being called stands out; a priority call keeps its service's colour and carries a priority badge, which a panel's new Priority badge setting (on by default) can turn off.
+- **The admin says why a linked calendar does not show on the issuers** (#436). Queues and services names each linked calendar the issuers cannot book and why (no longer offered, a source that does not book, or one that refuses it now), and says when no issuer of the location offers bookings; an issuer set to book with nothing to book says so too.
 
 ### Fixed
 

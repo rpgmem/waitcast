@@ -16,6 +16,7 @@ declare(strict_types=1);
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Retention;
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Admin\LocationsPage;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Icons;
@@ -32,6 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string} $values
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
+ * @var string $booking
  * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
  * @var string $notice
  * @var array<string, string> $errors
@@ -98,6 +100,15 @@ $waitcast_cameras = array(
 							<?php endforeach; ?>
 						</select>
 						<?php $waitcast_reason( 'mode' ); ?>
+					</div>
+				<?php endif; ?>
+				<?php if ( '' !== $booking ) : ?>
+					<div class="wc-admin-state is-warning" data-wc-booking-notice>
+						<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<p>
+							<?php echo esc_html( $booking ); ?>
+							<a href="<?php echo esc_url( LocationsPage::url( (int) $device['location_id'], LocationsPage::TAB_QUEUES ) ); ?>"><?php esc_html_e( 'Open Queues and services', 'waitcast' ); ?></a>
+						</p>
 					</div>
 				<?php endif; ?>
 			</section>
