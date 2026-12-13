@@ -53,7 +53,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'For everyone.', 'waitcast' ); ?></span>
 			</button>
 			<button type="button" class="wc-issuer-type is-priority" data-wc-type="priority">
-				<?php // The groups of Lei 10.048/2000, art. 1, their icons and the note follow the order of the law. Priority service itself is by order of arrival, every group alike. The wheelchair also stands for reduced mobility. ?>
+				<?php // The groups of Lei 10.048/2000, art. 1: the icons and the note follow the order of the law, while priority service is by order of arrival, every group alike. The wheelchair also stands for reduced mobility. ?>
 				<span class="wc-issuer-type-icons">
 					<?php
 					foreach ( array( 'elderly', 'priority', 'autism', 'pregnant', 'lap-child', 'obese', 'blood-donor' ) as $waitcast_group ) {
