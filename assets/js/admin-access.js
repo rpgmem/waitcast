@@ -5,8 +5,14 @@
  * visitor's id) posts to `waitcast/v1/access/visitors/<id>/reveal` with the
  * REST nonce; the site logs the reveal in Free Form Certificate before it
  * answers, and the answer fills that row's `data-wc-field` cells. Nothing
- * revealed is kept: a reload shows the list masked again. The strings come
- * from the error element's data attributes, so the script holds none.
+ * revealed is kept: a reload shows the list masked again.
+ *
+ * Create user (`data-wc-account`, the visitor's id) posts to
+ * `.../<id>/account`; a 409 `waitcast_access_email_taken` turns the button
+ * into "Link to that account", which posts again with `link`. The account is
+ * never named by the page: the site finds it by the record's own e-mail.
+ * The strings come from the two state elements' data attributes, so the
+ * script holds none.
  */
 ( function ( root ) {
 	'use strict';
@@ -92,6 +98,75 @@
 	}
 
 	/**
+	 * Say what was done, or clear it.
+	 *
+	 * @param {Document} doc The document.
+	 * @param {string}   key `created`, `linked` or '' to clear.
+	 */
+	function done( doc, key ) {
+		var box = doc.querySelector( '[data-wc-access-done]' );
+		if ( ! box ) {
+			return;
+		}
+		box.textContent = key ? box.getAttribute( 'data-wc-' + key ) || '' : '';
+		box.hidden = ! key;
+	}
+
+	/**
+	 * Create an account from a record, or link it to the account of its
+	 * e-mail once the site said one exists.
+	 *
+	 * @param {Window}  win    The window.
+	 * @param {Element} button The Create user button.
+	 * @return {Promise<boolean>} Whether the record is now linked.
+	 */
+	function account( win, button ) {
+		var config = win.waitcastAccess || {};
+		var id = parseInt( button.getAttribute( 'data-wc-account' ), 10 );
+		var row = button.closest( 'tr' );
+		var link = 'true' === button.getAttribute( 'data-wc-link' );
+		if ( ! id || ! row || button.disabled || ! config.root ) {
+			return Promise.resolve( false );
+		}
+		button.disabled = true;
+		error( win.document, '' );
+		done( win.document, '' );
+		return win.fetch( config.root + id + '/account', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'X-WP-Nonce': config.nonce || '', 'Content-Type': 'application/json' },
+			body: JSON.stringify( { link: link } ),
+		} ).then( function ( response ) {
+			return response.json().then( function ( body ) {
+				if ( ! response.ok ) {
+					var failure = new Error( body && 'string' === typeof body.message ? body.message : '' );
+					failure.code = body && body.code;
+					throw failure;
+				}
+				return body || {};
+			} );
+		} ).then( function ( body ) {
+			var cell = row.querySelector( '[data-wc-field="account"]' );
+			if ( cell && 'string' === typeof body.account && '' !== body.account ) {
+				cell.textContent = body.account;
+			}
+			button.hidden = true;
+			done( win.document, link ? 'linked' : 'created' );
+			return true;
+		} ).catch( function ( failure ) {
+			button.disabled = false;
+			error( win.document, failure && failure.message ? failure.message : null );
+			if ( failure && 'waitcast_access_email_taken' === failure.code ) {
+				var box = win.document.querySelector( '[data-wc-access-error]' );
+				var label = button.querySelector( 'span' ) || button;
+				button.setAttribute( 'data-wc-link', 'true' );
+				label.textContent = box ? box.getAttribute( 'data-wc-link-label' ) || '' : '';
+			}
+			return false;
+		} );
+	}
+
+	/**
 	 * Listen for a Reveal.
 	 *
 	 * @param {Window} win The window.
@@ -99,17 +174,22 @@
 	 */
 	function init( win ) {
 		win.document.addEventListener( 'click', function ( event ) {
-			var button = event.target && event.target.closest ? event.target.closest( '[data-wc-reveal]' ) : null;
+			var target = event.target && event.target.closest ? event.target : null;
+			var button = target ? target.closest( '[data-wc-reveal]' ) : null;
+			var create = target ? target.closest( '[data-wc-account]' ) : null;
 			if ( button ) {
 				event.preventDefault();
 				reveal( win, button );
+			} else if ( create ) {
+				event.preventDefault();
+				account( win, create );
 			}
 		} );
 		return win.document.querySelectorAll( '[data-wc-reveal]' ).length;
 	}
 
 	if ( 'undefined' !== typeof module && module.exports ) {
-		module.exports = { init: init, reveal: reveal, fill: fill, error: error };
+		module.exports = { init: init, reveal: reveal, account: account, fill: fill, error: error };
 	} else {
 		init( root );
 	}

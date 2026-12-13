@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Rest;
 
+use WaitCast\Access\AccountCreator;
 use WaitCast\Access\Capture;
 use WaitCast\Access\Identity;
 use WaitCast\Access\PhotoStore;
@@ -40,6 +41,16 @@ final class AccessAuditController {
 	public const LOG_REVEAL = 'access_revealed';
 
 	/**
+	 * The action written when an account is created from a record.
+	 */
+	public const LOG_CREATED = 'access_account_created';
+
+	/**
+	 * The action written when a record is linked to the account of its e-mail.
+	 */
+	public const LOG_LINKED = 'access_account_linked';
+
+	/**
 	 * Hook the route on `rest_api_init`, default priority.
 	 */
 	public static function register(): void {
@@ -66,6 +77,69 @@ final class AccessAuditController {
 					),
 				),
 			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/access/visitors/(?P<id>\d+)/account',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'account' ),
+				'permission_callback' => static fn(): bool => current_user_can( Roles::CREATE_ACCESS_USERS ),
+				'args'                => array(
+					'id'   => array(
+						'type'     => 'integer',
+						'minimum'  => 1,
+						'required' => true,
+					),
+					'link' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			)
+		);
+	}
+
+	/**
+	 * Create a `subscriber` account from one record, or, with `link`, tie the
+	 * record to the account that holds its e-mail. The account is never named
+	 * by the request: it is made, or found by the record's own e-mail. Written
+	 * to Free Form Certificate's log with ids only, after it happens.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function account( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		if ( ! Identity::available() ) {
+			return new WP_Error( 'waitcast_access_unaudited', __( 'Accounts are created from records only while Free Form Certificate can log it.', 'waitcast' ), array( 'status' => 503 ) );
+		}
+		$visitor = Records::visitorById( (int) $request['id'] );
+		if ( null === $visitor ) {
+			return new WP_Error( 'waitcast_access_not_found', __( 'This record no longer exists.', 'waitcast' ), array( 'status' => 404 ) );
+		}
+		$link = true === $request['link'];
+		$user = $link ? AccountCreator::linkByEmail( $visitor ) : AccountCreator::create( $visitor );
+		if ( $user instanceof WP_Error ) {
+			return $user;
+		}
+		do_action(
+			'ffc_log_external_activity', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Free Form Certificate's action, which writes its activity log.
+			Capture::LOG_SOURCE,
+			$link ? self::LOG_LINKED : self::LOG_CREATED,
+			array(
+				'visitor' => $visitor['id'],
+				'user'    => $user,
+			),
+			get_current_user_id()
+		);
+		$account = get_userdata( $user );
+		return new WP_REST_Response(
+			array(
+				'account' => $account instanceof \WP_User ? $account->display_name : '',
+				'created' => ! $link,
+			),
+			$link ? 200 : 201,
+			array( 'Cache-Control' => 'no-store' )
 		);
 	}
 

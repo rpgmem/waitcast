@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 use WaitCast\Access\Retention;
+use WaitCast\Access\Roles;
 use WaitCast\Admin\AccessPage;
 use WaitCast\Admin\Menu;
 use WaitCast\Icons;
@@ -27,12 +28,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var bool $available
  * @var array{location: int, document: string, document_hash: string, page: int} $filter
- * @var list<array{visitor: int, when: string, location: string, station: string, name: string, document: string, email: string, photo: bool, account: string}> $entries
+ * @var list<array{visitor: int, when: string, location: string, station: string, name: string, document: string, email: string, photo: bool, account: string, creatable: bool}> $entries
  * @var int $total
  * @var int $pages
  * @var list<array<string, mixed>> $locations
  */
-$waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_icon   = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_create = $available && current_user_can( Roles::CREATE_ACCESS_USERS );
 ?>
 <div class="wc-section wc-access" data-wc-access-list>
 	<h2 class="wc-admin-title wc-section-title">
@@ -90,7 +92,8 @@ $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 					?>
 				</span>
 			</h2>
-			<p class="wc-admin-state is-warning" role="alert" data-wc-access-error data-wc-failed="<?php esc_attr_e( 'The record could not be revealed. Try again.', 'waitcast' ); ?>" data-wc-photo-alt="<?php esc_attr_e( 'The visitor\'s photo', 'waitcast' ); ?>" hidden></p>
+			<p class="wc-admin-state is-warning" role="alert" data-wc-access-error data-wc-failed="<?php esc_attr_e( 'The record could not be revealed. Try again.', 'waitcast' ); ?>" data-wc-photo-alt="<?php esc_attr_e( 'The visitor\'s photo', 'waitcast' ); ?>" data-wc-link-label="<?php esc_attr_e( 'Link to that account', 'waitcast' ); ?>" hidden></p>
+			<p class="wc-admin-state is-success" role="status" data-wc-access-done data-wc-created="<?php esc_attr_e( 'Account created. WordPress sent the person an e-mail to set a password.', 'waitcast' ); ?>" data-wc-linked="<?php esc_attr_e( 'Record linked to the account.', 'waitcast' ); ?>" hidden></p>
 			<?php if ( array() === $entries ) : ?>
 				<p class="wc-reports-empty"><?php esc_html_e( 'No entries match.', 'waitcast' ); ?></p>
 			<?php else : ?>
@@ -120,11 +123,17 @@ $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 									<td data-wc-field="email"><?php echo esc_html( $waitcast_entry['email'] ); ?></td>
 									<td data-wc-field="photo"><?php echo esc_html( $waitcast_entry['photo'] ? __( 'Yes', 'waitcast' ) : '—' ); ?></td>
 									<td data-wc-field="account"><?php echo esc_html( $waitcast_entry['account'] ); ?></td>
-									<td>
+									<td class="wc-access-actions">
 										<button type="button" class="wc-btn wc-btn-caution" data-wc-reveal="<?php echo esc_attr( (string) $waitcast_entry['visitor'] ); ?>" <?php disabled( ! $available ); ?>>
 											<?php echo $waitcast_icon( 'eye' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 											<span><?php esc_html_e( 'Reveal', 'waitcast' ); ?></span>
 										</button>
+										<?php if ( $waitcast_create && $waitcast_entry['creatable'] ) : ?>
+											<button type="button" class="wc-btn wc-btn-create" data-wc-account="<?php echo esc_attr( (string) $waitcast_entry['visitor'] ); ?>">
+												<?php echo $waitcast_icon( 'user-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+												<span><?php esc_html_e( 'Create user', 'waitcast' ); ?></span>
+											</button>
+										<?php endif; ?>
 									</td>
 								</tr>
 							<?php endforeach; ?>

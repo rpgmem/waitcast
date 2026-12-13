@@ -66,8 +66,12 @@ final class Capture {
 	 * @return array<string, string>
 	 */
 	public static function labels( mixed $labels ): array {
-		$labels = is_array( $labels ) ? $labels : array();
-		$labels[ 'external_' . self::LOG_SOURCE . '_' . self::LOG_ENTRY ] = __( 'Access Entry Recorded (WaitCast)', 'waitcast' );
+		$labels                              = is_array( $labels ) ? $labels : array();
+		$prefix                              = 'external_' . self::LOG_SOURCE . '_';
+		$labels[ $prefix . self::LOG_ENTRY ] = __( 'Access Entry Recorded (WaitCast)', 'waitcast' );
+		$labels[ $prefix . \WaitCast\Rest\AccessAuditController::LOG_REVEAL ]  = __( 'Access Record Revealed (WaitCast)', 'waitcast' );
+		$labels[ $prefix . \WaitCast\Rest\AccessAuditController::LOG_CREATED ] = __( 'Account Created from an Access Record (WaitCast)', 'waitcast' );
+		$labels[ $prefix . \WaitCast\Rest\AccessAuditController::LOG_LINKED ]  = __( 'Access Record Linked to an Account (WaitCast)', 'waitcast' );
 		return $labels;
 	}
 

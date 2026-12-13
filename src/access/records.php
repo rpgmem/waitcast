@@ -84,6 +84,22 @@ final class Records {
 	}
 
 	/**
+	 * Tie a visitor to an account, only while it has none (#378): a
+	 * conditional update, so two auditors acting at once never link one
+	 * record twice.
+	 *
+	 * @param int $id   The visitor's id.
+	 * @param int $user The account's id.
+	 * @return bool Whether this call linked it.
+	 */
+	public static function linkAccount( int $id, int $user ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a conditional write, never cached.
+		$done = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET user_id = %d, updated_at = %d WHERE id = %d AND user_id IS NULL', Schema::table( Schema::VISITORS ), $user, time(), $id ) );
+		return 1 === $done;
+	}
+
+	/**
 	 * Delete a visitor row, its entries left to the caller.
 	 *
 	 * @param int $id The visitor's id.

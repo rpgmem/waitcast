@@ -79,6 +79,16 @@ final class Roles {
 	public const VIEW_ACCESS = 'waitcast_view_access';
 
 	/**
+	 * Create a `subscriber` account from one access record (#378), or link the
+	 * record to the account that already holds its e-mail. Held by the Auditor
+	 * alone and, like {@see VIEW_ACCESS}, never granted to `manage_options`.
+	 * WordPress's own `create_users` is not part of it, by decision: an auditor
+	 * creates accounts only through the record's button, never on the Users
+	 * screen.
+	 */
+	public const CREATE_ACCESS_USERS = 'waitcast_create_access_users';
+
+	/**
 	 * Who audits the access records.
 	 */
 	public const AUDITOR = 'waitcast_auditor';
@@ -102,7 +112,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 9;
+	public const REVISION = 10;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -146,7 +156,7 @@ final class Roles {
 			),
 			self::AUDITOR               => array(
 				'label' => 'WaitCast - Auditor',
-				'caps'  => array( 'read', self::VIEW_ACCESS ),
+				'caps'  => array( 'read', self::VIEW_ACCESS, self::CREATE_ACCESS_USERS ),
 			),
 			self::INTEGRATION           => array(
 				'label' => 'WaitCast - Integration',

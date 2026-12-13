@@ -32,7 +32,7 @@ use WaitCast\Rest\AccessAuditController;
  * matched by its keyed hash. There is no download.
  *
  * @phpstan-type Filter array{location: int, document: string, document_hash: string, page: int}
- * @phpstan-type Row array{visitor: int, when: string, location: string, station: string, name: string, document: string, email: string, photo: bool, account: string}
+ * @phpstan-type Row array{visitor: int, when: string, location: string, station: string, name: string, document: string, email: string, photo: bool, account: string, creatable: bool}
  */
 final class AccessPage {
 
@@ -143,16 +143,18 @@ final class AccessPage {
 			$station = sprintf( __( '%1$s, on the console by %2$s', 'waitcast' ), $station, $operator instanceof \WP_User ? $operator->display_name : '—' );
 		}
 		return array(
-			'visitor'  => $entry['visitor'],
-			'when'     => (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $entry['entered_at'] ),
-			'location' => null === $location ? '—' : (string) $location['name'],
-			'station'  => $station,
-			'name'     => null === $name || '' === $name ? '—' : Names::abbreviate( $name ),
-			'document' => self::MASKS[ $entry['document_kind'] ] ?? '—',
-			'email'    => $entry['has_email'] ? self::MASKS['email'] : '—',
-			'photo'    => $entry['has_photo'],
+			'visitor'   => $entry['visitor'],
+			'when'      => (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $entry['entered_at'] ),
+			'location'  => null === $location ? '—' : (string) $location['name'],
+			'station'   => $station,
+			'name'      => null === $name || '' === $name ? '—' : Names::abbreviate( $name ),
+			'document'  => self::MASKS[ $entry['document_kind'] ] ?? '—',
+			'email'     => $entry['has_email'] ? self::MASKS['email'] : '—',
+			'photo'     => $entry['has_photo'],
 			// Which account would name the person: the list only says there is one.
-			'account'  => null === $entry['account'] ? '—' : __( 'Linked', 'waitcast' ),
+			'account'   => null === $entry['account'] ? '—' : __( 'Linked', 'waitcast' ),
+			// An account can be made only from a record with an e-mail and none linked.
+			'creatable' => null === $entry['account'] && $entry['has_email'],
 		);
 	}
 }

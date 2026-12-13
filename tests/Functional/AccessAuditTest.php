@@ -26,6 +26,7 @@ use WP_UnitTestCase;
  * masked, Reveal is logged in Free Form Certificate before it answers, and
  * an entry is tied to an account by the document first, then the e-mail.
  *
+ * @covers \WaitCast\Access\AccountCreator
  * @covers \WaitCast\Access\AccountLink
  * @covers \WaitCast\Access\Capture
  * @covers \WaitCast\Access\Records
@@ -112,9 +113,12 @@ final class AccessAuditTest extends WP_UnitTestCase {
 		self::assertNotNull( $role );
 		self::assertTrue( $role->has_cap( Roles::VIEW_ACCESS ) );
 		self::assertTrue( $role->has_cap( 'read' ) );
+		self::assertTrue( $role->has_cap( Roles::CREATE_ACCESS_USERS ) );
+		self::assertFalse( $role->has_cap( 'create_users' ), 'an auditor makes accounts only through the record' );
 
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
 		self::assertFalse( user_can( $admin, Roles::VIEW_ACCESS ), 'managing the site is not auditing visitors' );
+		self::assertFalse( user_can( $admin, Roles::CREATE_ACCESS_USERS ) );
 		self::assertTrue( user_can( $admin, Roles::CALL ), 'the rest still reaches an administrator' );
 		foreach ( array( 'waitcast_operator', 'waitcast_manager' ) as $slug ) {
 			$other = get_role( $slug );
@@ -246,6 +250,97 @@ final class AccessAuditTest extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		self::assertSame( 403, $this->reveal( $visitor )->get_status() );
 		self::assertSame( array(), $this->logged );
+	}
+
+	public function test_an_account_is_made_from_a_record_and_the_person_is_mailed(): void {
+		$this->record( 'Maria da Silva', self::CPF, 'Maria@Example.org' );
+		$visitor = (int) $this->visitorRow()['id'];
+		$auditor = self::factory()->user->create( array( 'role' => Roles::AUDITOR ) );
+		wp_set_current_user( $auditor );
+		$this->logged = array();
+		reset_phpmailer_instance();
+
+		$response = $this->account( $visitor );
+		self::assertSame( 201, $response->get_status() );
+		self::assertSame( array( 'account' => 'Maria da Silva', 'created' => true ), $response->get_data() );
+		$user = get_user_by( 'email', 'maria@example.org' );
+		self::assertInstanceOf( \WP_User::class, $user );
+		self::assertSame( array( 'subscriber' ), $user->roles );
+		self::assertSame( 'Maria', $user->first_name );
+		self::assertSame( 'da Silva', $user->last_name );
+		self::assertSame( 'maria', $user->user_login );
+		self::assertSame( $user->ID, $this->visitorRow()['user_id'] );
+		self::assertSame( array( array( Capture::LOG_SOURCE, AccessAuditController::LOG_CREATED, array( 'visitor' => $visitor, 'user' => $user->ID ), $auditor ) ), $this->logged );
+		$mail = tests_retrieve_phpmailer_instance()->get_sent();
+		self::assertNotFalse( $mail );
+		self::assertSame( 'maria@example.org', $mail->to[0][0], 'WordPress asks the person to set a password' );
+		self::assertSame( '', (string) get_user_meta( $user->ID, 'waitcast_photo', true ), 'nothing of the record but the name and e-mail' );
+
+		self::assertSame( 'waitcast_access_linked', $this->account( $visitor )->get_data()['code'], 'a linked record makes no second account' );
+	}
+
+	public function test_a_taken_email_offers_the_link_instead(): void {
+		$owner = self::factory()->user->create( array( 'user_email' => 'maria@example.org', 'display_name' => 'Maria on the site' ) );
+		$this->record( 'Maria Silva', self::CPF, 'maria@example.org' );
+		$visitor = (int) $this->visitorRow()['id'];
+		self::assertNull( $this->visitorRow()['user_id'], 'no identity filter answered, so the record is unlinked' );
+		$auditor = self::factory()->user->create( array( 'role' => Roles::AUDITOR ) );
+		wp_set_current_user( $auditor );
+		$users = count_users()['total_users'];
+
+		$taken = $this->account( $visitor );
+		self::assertSame( 409, $taken->get_status() );
+		self::assertSame( 'waitcast_access_email_taken', $taken->get_data()['code'] );
+		self::assertSame( $users, count_users()['total_users'] );
+		self::assertNull( $this->visitorRow()['user_id'] );
+
+		$this->logged = array();
+		$linked       = $this->account( $visitor, true );
+		self::assertSame( 200, $linked->get_status() );
+		self::assertSame( array( 'account' => 'Maria on the site', 'created' => false ), $linked->get_data() );
+		self::assertSame( $owner, $this->visitorRow()['user_id'] );
+		self::assertSame( AccessAuditController::LOG_LINKED, $this->logged[0][1] );
+		self::assertSame( $users, count_users()['total_users'] );
+	}
+
+	public function test_an_account_needs_an_email_an_auditor_and_free_form_certificate(): void {
+		$this->record( 'João Souza', self::CPF, '' );
+		$visitor = (int) $this->visitorRow()['id'];
+		$users   = count_users()['total_users'];
+
+		wp_set_current_user( 0 );
+		self::assertSame( 401, $this->account( $visitor )->get_status() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		self::assertSame( 403, $this->account( $visitor )->get_status() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::AUDITOR ) ) );
+		self::assertSame( 422, $this->account( $visitor )->get_status() );
+		self::assertSame( 404, $this->account( $visitor + 1000 )->get_status() );
+		self::assertSame( 422, $this->account( $visitor, true )->get_status(), 'a link too goes only by the record\'s own e-mail' );
+		remove_all_filters( Identity::FILTER );
+		self::assertSame( 503, $this->account( $visitor )->get_status() );
+		self::assertSame( 2 + $users, count_users()['total_users'], 'only the two test accounts were added' );
+	}
+
+	public function test_the_list_offers_create_user_only_where_it_can_work(): void {
+		$this->record( 'Maria Silva', self::CPF, 'maria@example.org' );
+		$this->record( 'João Souza', '1234567', '' );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::AUDITOR ) ) );
+		self::assertSame( 1, substr_count( $this->render(), 'data-wc-account=' ) );
+		self::assertArrayHasKey( 'external_waitcast_' . AccessAuditController::LOG_CREATED, Capture::labels( array() ) );
+		self::assertArrayHasKey( 'external_waitcast_' . AccessAuditController::LOG_REVEAL, Capture::labels( array() ) );
+	}
+
+	/**
+	 * Ask to create or link a visitor's account.
+	 *
+	 * @param int  $visitor The visitor's id.
+	 * @param bool $link    Link to the account of the record's e-mail instead.
+	 */
+	private function account( int $visitor, bool $link = false ): WP_REST_Response {
+		$request = new WP_REST_Request( 'POST', '/' . AccessAuditController::NAMESPACE . '/access/visitors/' . $visitor . '/account' );
+		$request->set_param( 'link', $link );
+		return rest_get_server()->dispatch( $request );
 	}
 
 	/**
