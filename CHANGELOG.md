@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **A service's card colour now shows on the issued ticket and only on the panel's call** (#428). The next and previous tickets stay neutral, so only the ticket being called stands out; a priority call keeps its service's colour and carries a priority badge, which a panel's new Priority badge setting (on by default) can turn off.
+- **The issuer's priority note reads more simply** (#434). It names disability and reduced mobility together and says "people" once ("People aged 60 or over, with a disability and/or reduced mobility, …"), and the icons follow its order.
 
 ### Fixed
 
