@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 21:24+0000\n"
+"POT-Creation-Date: 2026-12-13 22:03+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -2569,8 +2569,8 @@ msgid "General"
 msgstr "Geral"
 
 #: src/panel/config.php:173 src/rest/content-controller.php:453
-#: src/rest/content-controller.php:479 src/rest/panel-controller.php:96
-#: src/rest/panel-controller.php:123
+#: src/rest/content-controller.php:479 src/rest/panel-controller.php:97
+#: src/rest/panel-controller.php:130
 msgid "This device is not a panel."
 msgstr "Este aparelho não é um painel."
 
@@ -2581,7 +2581,7 @@ msgid "The accent and the background must contrast at least %s:1. Pick a lighter
 msgstr "O destaque e o fundo precisam ter contraste de pelo menos %s:1. Escolha um destaque mais claro ou mais escuro."
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:338
+#: src/panel/config.php:342
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr "A configuração \"%s\" do painel não é válida."
@@ -6954,18 +6954,22 @@ msgid "While a panel starts, it shows a loading screen with WaitCast's mark, or 
 msgstr "Ao iniciar, o painel mostra uma tela de carregamento com a marca do WaitCast, ou o logotipo do site quando as Configurações pedem, e nada do seu layout. A tela fica pelo menos dois segundos e meio para não piscar, mas sai na hora para uma chamada, uma mensagem ou um alerta de emergência, e um local fechado vai direto para o preto. Depois de cinco segundos ela diz Conectando; depois de vinte sem resposta, mostra o último quadro que o painel guardou hoje e segue como sem conexão. Um painel iniciado sem conexão pula a espera: mostra na hora o que guardou e pergunta de novo ao site depois de 10, 20, 40, 80 e 160 segundos, e então a cada 160 segundos, até o site responder e ele voltar ao ritmo normal. O quadro guardado deixa de fora mensagens, alertas de emergência e o cartão de diagnóstico."
 
 #: templates/docs/devices.php:82
+msgid "A panel learns that something changed from a small file under uploads, in the waitcast-signal folder: one per location, named by a code made from the site's encryption key, holding only the moment of the last change. The web server hands it out without running WordPress, so the panel reads it every 2 seconds at almost no cost to the site, and asks the site for the board only when it changes, and every 30 seconds whatever it says. A call shows as quickly as before; a message or an emergency notice that runs out, and the opening hours, take up to 30 seconds. Where the folder cannot be written, or the uploads are served from another address, the panel asks the site every 2 seconds, as it always did."
+msgstr "O painel fica sabendo que algo mudou por um pequeno arquivo em uploads, na pasta waitcast-signal: um por local, com um nome gerado a partir da chave de criptografia do site, guardando só o momento da última mudança. O servidor web entrega esse arquivo sem rodar o WordPress, então o painel o lê a cada 2 segundos quase sem custo para o site, e pede o quadro ao site só quando ele muda, e a cada 30 segundos em qualquer caso. Uma chamada aparece tão rápido quanto antes; uma mensagem ou um aviso de emergência que termina, e o horário de funcionamento, levam até 30 segundos. Onde a pasta não pode ser gravada, ou os uploads são servidos por outro endereço, o painel pergunta ao site a cada 2 segundos, como sempre fez."
+
+#: templates/docs/devices.php:83
 msgid "A device waits up to 25 seconds for each answer from the site. Past that, it counts the request as having no answer, as with a dropped connection, so a connection that hangs never holds a panel or an issuer still: the panel goes on to its no-connection notice, and the issuer asks again as above."
 msgstr "Um aparelho espera até 25 segundos por cada resposta do site. Passado isso, conta a requisição como sem resposta, como numa conexão caída, então uma conexão travada nunca deixa um painel ou um emissor parado: o painel segue para o aviso de sem conexão, e o emissor tenta de novo como descrito acima."
 
-#: templates/docs/devices.php:83
+#: templates/docs/devices.php:84
 msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
 msgstr "O aparelho carrega sozinho uma versão mais nova. Cada resposta do site informa a versão da página do aparelho e, quando ela difere da que o aparelho roda, ele recarrega num momento em que ninguém notaria. O painel espera não haver mensagem nem aviso de emergência na tela, nenhuma chamada em destaque e ninguém aguardando nas suas filas, e então a próxima troca no palco ou o local fechado. O emissor espera estar na primeira tela, ou o local fechado. O painel só recarrega onde a última abertura tocou som sem toque, como no aplicativo instalado, para que uma recarga nunca o deixe mudo; nos demais casos mantém o alerta em Aparelhos, e uma recarga manual o atualiza. O aparelho recarrega no máximo uma vez a cada quatro horas para a mesma versão."
 
-#: templates/docs/devices.php:84
+#: templates/docs/devices.php:85
 msgid "While a device runs an older version, its warning on Devices names the version it runs and the site's, and says why it has not updated yet: what it waits for (people waiting, a call, a message or emergency notice on screen, the next item on screen or the closing, someone taking a ticket), which clears on its own; or what stops it until someone acts: its sound needed a tap at the last start (reload it and tap Sound, or let it play sound without a tap as above), it already reloaded for this version and still runs the old page (a cache is serving it: clear the site's cache), or the browser keeps no storage for the site. A device running a version older than this check only says when it would update."
 msgstr "Enquanto um aparelho roda uma versão anterior, o aviso em Aparelhos mostra a versão que ele roda e a do site, e diz por que ainda não atualizou: o que ele aguarda (pessoas aguardando, uma chamada, uma mensagem ou alerta de emergência na tela, o próximo item na tela ou o fechamento, alguém tirando uma senha), que se resolve sozinho; ou o que o impede até que alguém aja: o som precisou de um toque na última inicialização (recarregue-o e toque em Som, ou deixe-o tocar som sem toque como acima), ele já recarregou para esta versão e continua com a página antiga (um cache a está servindo: limpe o cache do site), ou o navegador não guarda dados do site. Um aparelho com uma versão anterior a esta verificação diz apenas quando atualizaria."
 
-#: templates/docs/devices.php:85
+#: templates/docs/devices.php:86
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 

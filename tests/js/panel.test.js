@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable, SIGNAL_TIMEOUT } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -1311,5 +1311,141 @@ describe( 'the panel on the device page', () => {
 		await vi.advanceTimersByTimeAsync( 15 * 1000 );
 		document.dispatchEvent( new CustomEvent( 'waitcast:shown' ) );
 		expect( window.localStorage.getItem( 'waitcast-orbit' ) ).not.toBe( before );
+	} );
+} );
+
+describe( 'panel change signal (#450)', () => {
+	let device;
+	let panel;
+	let read;
+	let said;
+
+	function signalHeaders( etag, url, heartbeat ) {
+		const values = { ETag: etag, 'X-WaitCast-Signal': url, 'X-WaitCast-Heartbeat': heartbeat };
+		return { get: ( name ) => ( undefined === values[ name ] ? null : values[ name ] ) };
+	}
+
+	function okSignal( data, etag ) {
+		return { ok: true, status: 200, data, headers: signalHeaders( etag || '"v1"', 'https://example.org/wp-content/uploads/waitcast-signal/abc.txt', '30' ) };
+	}
+
+	function notModified() {
+		return { ok: false, status: 304, data: null, headers: signalHeaders( '"v1"', 'https://example.org/wp-content/uploads/waitcast-signal/abc.txt', '30' ) };
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		vi.setSystemTime( new Date( '2026-12-06T13:05:00Z' ) );
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+		device = fakeDevice();
+		said = '100';
+		read = vi.fn( () => Promise.resolve( null === said ? { ok: false, text: () => Promise.resolve( '' ) } : { ok: true, text: () => Promise.resolve( said + '\n' ) } ) );
+		window.fetch = read;
+		panel = createPanel( { window, config: CONFIG, device } );
+	} );
+
+	afterEach( () => {
+		panel.stop();
+		delete window.fetch;
+		vi.useRealTimers();
+	} );
+
+	it( 'reads the signal between polls and asks the route only when it moves', async () => {
+		device.answers.push( okSignal( board() ) );
+		await panel.start();
+		expect( panel.state().signal ).toBe( 'https://example.org/wp-content/uploads/waitcast-signal/abc.txt' );
+		expect( panel.state().heartbeat ).toBe( 30000 );
+
+		// The first read learns the value and asks the route once.
+		device.answers.push( notModified() );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( read ).toHaveBeenCalledTimes( 1 );
+		expect( read.mock.calls[ 0 ][ 0 ] ).toMatch( /abc\.txt\?v=\d+$/ );
+		expect( read.mock.calls[ 0 ][ 1 ].cache ).toBe( 'no-store' );
+		expect( device.calls ).toHaveLength( 2 );
+
+		// The same value: the route is left alone.
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 3 );
+		expect( read ).toHaveBeenCalledTimes( 4 );
+		expect( device.calls ).toHaveLength( 2 );
+
+		// It moved: the route is asked and draws the new board.
+		said = '200';
+		device.answers.push( okSignal( board( { current: { key: '8-120', code: 'A024', counter: 'Guichê 1', service: 'Matrícula', name: null } } ), '"v2"' ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls ).toHaveLength( 3 );
+		expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A024' );
+	} );
+
+	it( 'asks the route on the heartbeat even when the signal stays', async () => {
+		device.answers.push( okSignal( board() ) );
+		await panel.start();
+		device.answers.push( notModified() );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		const before = device.calls.length;
+		for ( let i = 0; i < 20; i++ ) {
+			device.answers.push( notModified() );
+		}
+		await vi.advanceTimersByTimeAsync( 30000 );
+		expect( device.calls.length - before ).toBe( 1, 'One poll of the route in a heartbeat while nothing moved.' );
+	} );
+
+	it( 'falls back to the route when the signal cannot be read', async () => {
+		device.answers.push( okSignal( board() ) );
+		await panel.start();
+		said = null;
+		for ( let i = 0; i < 5; i++ ) {
+			device.answers.push( notModified() );
+		}
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 3 );
+		expect( read ).toHaveBeenCalledTimes( 3 );
+		expect( device.calls ).toHaveLength( 4 );
+	} );
+
+	it( 'takes anything but a number as unreadable', async () => {
+		device.answers.push( okSignal( board() ) );
+		await panel.start();
+		said = '<html>not found</html>';
+		device.answers.push( notModified() );
+		device.answers.push( notModified() );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( device.calls ).toHaveLength( 3 );
+	} );
+
+	it( 'falls back to the route when a read never answers', async () => {
+		device.answers.push( okSignal( board() ) );
+		await panel.start();
+		read.mockImplementation( ( url, opts ) => new Promise( ( resolve, reject ) => {
+			opts.signal.addEventListener( 'abort', () => reject( new Error( 'aborted' ) ) );
+		} ) );
+		device.answers.push( notModified() );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY + SIGNAL_TIMEOUT );
+		expect( device.calls ).toHaveLength( 2 );
+	} );
+
+	it( 'polls the route every time without a signal', async () => {
+		device.answers.push( ok( board() ) );
+		await panel.start();
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
+		device.answers.push( { ok: false, status: 304, data: null, headers: headers( null ) } );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( read ).not.toHaveBeenCalled();
+		expect( device.calls ).toHaveLength( 3 );
+		expect( panel.state().signal ).toBe( null );
+	} );
+
+	it( 'polls the route while it fails, the signal aside', async () => {
+		device.answers.push( okSignal( board() ) );
+		await panel.start();
+		device.answers.push( { ok: false, status: 503, data: null, headers: headers( null ) } );
+		said = null;
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		read.mockClear();
+		said = '100';
+		device.answers.push( notModified() );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( read ).not.toHaveBeenCalled();
+		expect( device.calls ).toHaveLength( 3 );
 	} );
 } );

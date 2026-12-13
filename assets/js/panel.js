@@ -70,6 +70,11 @@
 
 	var POLL_EVERY = 2 * 1000;
 	var POLL_OFFLINE = 5 * 1000;
+	// The change signal (#450): its address and the heartbeat come in the
+	// route's headers; the read gives up after SIGNAL_TIMEOUT.
+	var SIGNAL_HEADER = 'X-WaitCast-Signal';
+	var HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
+	var SIGNAL_TIMEOUT = 5 * 1000;
 	var OFFLINE_AFTER = 3;
 	var CALL_HOLD = 10 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
@@ -306,6 +311,10 @@
 		var layout = null;
 		var regions = {};
 		var etag = '';
+		// The change signal (#450): the file's address, the seconds between
+		// polls of the route while it holds, what it said last and when the
+		// route was last asked.
+		var signal = { url: null, heartbeat: 0, last: null, polled: 0 };
 		var lastKey = null;
 		var board = null;
 		var failures = 0;
@@ -1059,11 +1068,15 @@
 		 */
 		function poll() {
 			var headers = etag ? { 'If-None-Match': etag } : {};
+			signal.polled = Date.now();
 			return env.device.request( 'panel', { headers: headers } ).then( function ( answer ) {
 				if ( 401 === answer.status || 403 === answer.status ) {
 					// No longer a panel: the device page shows the pairing.
 					stop();
 					return;
+				}
+				if ( answer.ok || 304 === answer.status ) {
+					follow( answer.headers );
 				}
 				if ( 304 === answer.status ) {
 					answered();
@@ -1118,6 +1131,74 @@
 			return device.update( { sound: true, waiting: waiting } );
 		}
 
+		/**
+		 * Keep the signal's address and heartbeat from the route's answer;
+		 * an answer without them turns the signal off (#450).
+		 *
+		 * @param {Headers|undefined} headers The answer's headers.
+		 */
+		function follow( headers ) {
+			var url = ( headers && headers.get( SIGNAL_HEADER ) ) || null;
+			var seconds = Number( headers && headers.get( HEARTBEAT_HEADER ) ) || 0;
+			if ( url !== signal.url ) {
+				signal.last = null;
+			}
+			signal.url = url && seconds > 0 ? url : null;
+			signal.heartbeat = seconds * 1000;
+		}
+
+		/**
+		 * Read the signal file, never from a cache.
+		 *
+		 * @return {Promise<string|null>} What it says, null when it could not be read.
+		 */
+		function readSignal() {
+			if ( 'function' !== typeof win.fetch ) {
+				return Promise.resolve( null );
+			}
+			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
+			var timer = win.setTimeout( function () {
+				if ( controller ) {
+					controller.abort();
+				}
+			}, SIGNAL_TIMEOUT );
+			var url = signal.url + ( -1 === signal.url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
+			return win.fetch( url, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ).then( function ( response ) {
+				return response.ok ? response.text() : null;
+			} ).then( function ( text ) {
+				win.clearTimeout( timer );
+				var value = null === text ? '' : String( text ).trim();
+				return /^\d+$/.test( value ) ? value : null;
+			}, function () {
+				win.clearTimeout( timer );
+				return null;
+			} );
+		}
+
+		/**
+		 * One step of the loop: the route itself while the signal is off,
+		 * failing or due its heartbeat; otherwise the signal, and the route
+		 * only when it moved (#450). A signal that cannot be read falls back
+		 * to the route, so the loop is never worse than polling it.
+		 *
+		 * @return {Promise<void>} Settles when the step is done.
+		 */
+		function beat() {
+			if ( ! signal.url || failures > 0 || null !== backoff || Date.now() - signal.polled >= signal.heartbeat ) {
+				return poll();
+			}
+			return readSignal().then( function ( value ) {
+				if ( null === value ) {
+					return poll();
+				}
+				if ( value === signal.last ) {
+					return undefined;
+				}
+				signal.last = value;
+				return poll();
+			} );
+		}
+
 		function schedule() {
 			if ( ! running ) {
 				return;
@@ -1129,7 +1210,7 @@
 			}
 			timers.poll = win.setTimeout( function () {
 				timers.poll = null;
-				poll().then( schedule );
+				beat().then( schedule );
 			}, wait );
 		}
 
@@ -1325,7 +1406,7 @@
 			},
 			health: health,
 			state: function () {
-				return { loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount };
+				return { loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount, signal: signal.url, heartbeat: signal.heartbeat };
 			},
 		};
 	}
@@ -1337,6 +1418,7 @@
 		present: present,
 		POLL_EVERY: POLL_EVERY,
 		POLL_OFFLINE: POLL_OFFLINE,
+		SIGNAL_TIMEOUT: SIGNAL_TIMEOUT,
 		OFFLINE_AFTER: OFFLINE_AFTER,
 		CALL_HOLD: CALL_HOLD,
 		FAILURES_FOR: FAILURES_FOR,

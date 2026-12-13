@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A panel reads a small file between its polls** (#450). Each location's panels read a static file the web server answers without WordPress, every 2 seconds, and ask the site only when it changes and every 30 seconds; a call shows as fast as before, with far fewer requests per panel. Without the file a panel polls as before.
+
 ## [1.6.4] (2026-12-13) — `3b10369`
 
 ### Changed

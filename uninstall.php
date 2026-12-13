@@ -55,6 +55,17 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's own folder under uploads, emptied just above.
 		rmdir( $waitcast_access );
 	}
+	// The change signal each location's panels read (#450).
+	$waitcast_signal = trailingslashit( (string) $waitcast_uploads['basedir'] ) . 'waitcast-signal';
+	if ( is_dir( $waitcast_signal ) ) {
+		foreach ( (array) scandir( $waitcast_signal ) as $waitcast_file ) {
+			if ( is_string( $waitcast_file ) && is_file( $waitcast_signal . '/' . $waitcast_file ) ) {
+				wp_delete_file( $waitcast_signal . '/' . $waitcast_file );
+			}
+		}
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- the plugin's own folder under uploads, emptied just above.
+		rmdir( $waitcast_signal );
+	}
 	// What a panel shows of a page that refuses its frame, and the pictures
 	// copied for it under uploads (#52).
 	delete_option( 'waitcast_page_previews' );
