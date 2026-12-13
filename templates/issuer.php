@@ -53,9 +53,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'For everyone.', 'waitcast' ); ?></span>
 			</button>
 			<button type="button" class="wc-issuer-type is-priority" data-wc-type="priority">
-				<?php echo Icons::svg( 'priority', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<?php // The groups of Lei 10.048/2000, art. 1, in the order they are served: the elderly first, blood donors after every other group (its § 2). The wheelchair also stands for reduced mobility. ?>
+				<span class="wc-issuer-type-icons">
+					<?php
+					foreach ( array( 'elderly', 'priority', 'autism', 'pregnant', 'lap-child', 'obese', 'blood-donor' ) as $waitcast_group ) {
+						echo Icons::svg( $waitcast_group, 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry.
+					}
+					?>
+				</span>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Priority service', 'waitcast' ); ?></span>
-				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity.', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability, people with autism spectrum disorder, pregnant people, breastfeeding people, people with a child in their arms, people with reduced mobility, people with obesity and blood donors.', 'waitcast' ); ?></span>
 			</button>
 		</div>
 		<div class="wc-issuer-booking-card" data-wc-issuer="booking-card" hidden>

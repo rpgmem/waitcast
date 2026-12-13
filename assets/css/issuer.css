@@ -124,6 +124,19 @@
 	line-height: 1.35;
 }
 
+/* The wheelchair and the other groups the priority note names, in one row (#393). */
+.wc-issuer-type-icons {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 56px));
+	gap: 14px;
+}
+
+.wc-issuer-type-icons .wc-issuer-type-icon {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 1;
+}
+
 /* Step 2: the service */
 
 .wc-issuer-services {
@@ -579,6 +592,10 @@
 @media (max-width: 760px) {
 	.wc-issuer-types {
 		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wc-issuer-type-icons {
+		gap: 8px;
 	}
 
 	.wc-issuer-name-row {

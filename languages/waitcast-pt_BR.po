@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 01:46+0000\n"
+"POT-Creation-Date: 2026-12-13 14:56+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -2640,7 +2640,7 @@ msgstr "Atendimento geral"
 msgid "Kind"
 msgstr "Tipo"
 
-#: src/privacy/personal-data.php:106 templates/issuer.php:57
+#: src/privacy/personal-data.php:106 templates/issuer.php:64
 msgid "Priority service"
 msgstr "Atendimento prioritário"
 
@@ -3206,8 +3206,8 @@ msgid "Page %1$d of %2$d"
 msgstr "Página %1$d de %2$d"
 
 #: templates/admin/access.php:163 templates/admin/tickets.php:169
-#: templates/console.php:131 templates/issuer.php:116 templates/issuer.php:193
-#: templates/issuer.php:230 templates/issuer.php:310
+#: templates/console.php:131 templates/issuer.php:123 templates/issuer.php:200
+#: templates/issuer.php:237 templates/issuer.php:317
 msgid "Next"
 msgstr "Próxima"
 
@@ -4460,7 +4460,7 @@ msgstr "O que for desligado fica de fora do que o site envia, não apenas oculto
 msgid "Closed screen title"
 msgstr "Título da tela de encerramento"
 
-#: templates/admin/issuer.php:171 templates/issuer.php:385
+#: templates/admin/issuer.php:171 templates/issuer.php:392
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 
@@ -4825,7 +4825,7 @@ msgstr "%1$s em pausa: %2$s, desde %3$s"
 
 #: templates/admin/location/desks.php:137
 #: templates/admin/location/queues.php:190 templates/device.php:57
-#: templates/issuer.php:134 templates/issuer.php:214 templates/issuer.php:261
+#: templates/issuer.php:141 templates/issuer.php:221 templates/issuer.php:268
 msgid "Delete"
 msgstr "Apagar"
 
@@ -5546,8 +5546,8 @@ msgstr "Este site não usa HTTPS e a exigência está desligada: qualquer pessoa
 msgid "Nothing was saved where a field is marked below. Check it and save again."
 msgstr "Nada foi salvo onde um campo está marcado abaixo. Confira e salve de novo."
 
-#: templates/admin/partials/steps.php:33 templates/issuer.php:165
-#: templates/issuer.php:340 templates/issuer.php:379
+#: templates/admin/partials/steps.php:33 templates/issuer.php:172
+#: templates/issuer.php:347 templates/issuer.php:386
 msgid "Done"
 msgstr "Concluir"
 
@@ -6093,7 +6093,7 @@ msgstr "Encaminhar torna a senha a próxima do serviço escolhido. Ausente encer
 msgid "Served today"
 msgstr "Atendidos hoje"
 
-#: templates/console.php:200 templates/issuer.php:115
+#: templates/console.php:200 templates/issuer.php:122
 msgid "Issue ticket"
 msgstr "Emitir senha"
 
@@ -6129,7 +6129,7 @@ msgstr "A foto tirada"
 msgid "Confirming declares that the person is 18 or over."
 msgstr "Ao confirmar, você declara que a pessoa tem 18 anos ou mais."
 
-#: templates/console.php:279 templates/issuer.php:327
+#: templates/console.php:279 templates/issuer.php:334
 msgid "Confirm entry"
 msgstr "Confirmar entrada"
 
@@ -6193,8 +6193,8 @@ msgstr "Digite o código de pareamento que um gestor criou para este aparelho."
 msgid "Pairing code"
 msgstr "Código de pareamento"
 
-#: templates/device.php:61 templates/issuer.php:138 templates/issuer.php:218
-#: templates/issuer.php:256
+#: templates/device.php:61 templates/issuer.php:145 templates/issuer.php:225
+#: templates/issuer.php:263
 msgid "Clear"
 msgstr "Limpar"
 
@@ -7175,7 +7175,7 @@ msgstr "Uma página mostra %d senhas, na ordem em que foram emitidas. A tela nã
 msgid "The screen needs the \"view tickets\" capability, which the WaitCast - Manager role holds; the Operator role does not."
 msgstr "A tela exige a permissão \"ver senhas\", que a função WaitCast - Gestor tem; a função Operador não."
 
-#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:150
+#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:157
 msgid "Your ticket"
 msgstr "Sua senha"
 
@@ -7303,219 +7303,219 @@ msgstr "Começar"
 msgid "For everyone."
 msgstr "Para todas as pessoas."
 
-#: templates/issuer.php:58
-msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
-msgstr "Pessoas com 60 anos ou mais, com deficiência ou transtorno do espectro autista, gestantes, lactantes, pessoas com criança de colo e pessoas obesas."
+#: templates/issuer.php:65
+msgid "People aged 60 or over, people with a disability, people with autism spectrum disorder, pregnant people, breastfeeding people, people with a child in their arms, people with reduced mobility, people with obesity and blood donors."
+msgstr "Pessoas com 60 anos ou mais, pessoas com deficiência, pessoas com transtorno do espectro autista, gestantes, lactantes, pessoas com criança de colo, pessoas com mobilidade reduzida, pessoas obesas e doadores de sangue."
 
-#: templates/issuer.php:64
+#: templates/issuer.php:71
 msgid "Have a booking?"
 msgstr "Tem agendamento?"
 
-#: templates/issuer.php:65
+#: templates/issuer.php:72
 msgid "Show the QR code of your booking. Your details come filled in."
 msgstr "Mostre o QR Code do seu agendamento. Seus dados já vêm preenchidos."
 
-#: templates/issuer.php:69
+#: templates/issuer.php:76
 msgid "Read the QR code"
 msgstr "Ler QR Code"
 
-#: templates/issuer.php:75
+#: templates/issuer.php:82
 msgid "Book another day"
 msgstr "Agendar outro dia"
 
-#: templates/issuer.php:76
+#: templates/issuer.php:83
 msgid "Choose a day and a time from tomorrow on. You receive the booking by e-mail."
 msgstr "Escolha um dia e um horário a partir de amanhã. Você recebe o agendamento por e-mail."
 
-#: templates/issuer.php:80 templates/issuer.php:355
+#: templates/issuer.php:87 templates/issuer.php:362
 msgid "Book"
 msgstr "Agendar"
 
-#: templates/issuer.php:87
+#: templates/issuer.php:94
 msgid "Show your booking"
 msgstr "Mostre seu agendamento"
 
-#: templates/issuer.php:88
+#: templates/issuer.php:95
 msgid "Hold the QR code on your booking to the reader."
 msgstr "Aproxime do leitor o QR code do seu agendamento."
 
-#: templates/issuer.php:90
+#: templates/issuer.php:97
 msgid "Booking code"
 msgstr "Código do agendamento"
 
-#: templates/issuer.php:95
+#: templates/issuer.php:102
 msgid "Use the camera"
 msgstr "Usar a câmera"
 
-#: templates/issuer.php:101
+#: templates/issuer.php:108
 msgid "Which service do you need?"
 msgstr "Qual serviço você precisa?"
 
-#: templates/issuer.php:106
+#: templates/issuer.php:113
 msgid "Waits are estimates: the service may move faster or slower."
 msgstr "As esperas são estimativas: o atendimento pode andar mais rápido ou mais devagar."
 
-#: templates/issuer.php:111
+#: templates/issuer.php:118
 msgid "Type your full name"
 msgstr "Digite seu nome completo"
 
-#: templates/issuer.php:123
+#: templates/issuer.php:130
 msgid "Your name is used only for your service and is deleted after 30 days. On the panel it appears abbreviated (e.g. Maria S. O.), and only if the panels here show names."
 msgstr "Seu nome serve só para o seu atendimento e é apagado em 30 dias. No painel, aparece abreviado (ex.: Maria S. O.) e apenas se os painéis daqui mostrarem nomes."
 
-#: templates/issuer.php:127
+#: templates/issuer.php:134
 msgid "Your name is recorded with your entry. You see why before you confirm."
 msgstr "Seu nome é registrado com a sua entrada. Você vê o motivo antes de confirmar."
 
-#: templates/issuer.php:131
+#: templates/issuer.php:138
 msgid "Space"
 msgstr "Espaço"
 
-#: templates/issuer.php:147
+#: templates/issuer.php:154
 msgid "Ticket issued"
 msgstr "Senha emitida"
 
-#: templates/issuer.php:154
+#: templates/issuer.php:161
 msgid "The service may move faster or slower. Watch the panel and listen for the call."
 msgstr "O atendimento pode andar mais rápido ou mais devagar. Fique atento ao painel e à chamada por voz."
 
-#: templates/issuer.php:159
+#: templates/issuer.php:166
 msgid "Follow on your phone"
 msgstr "Acompanhe pelo celular"
 
-#: templates/issuer.php:160
+#: templates/issuer.php:167
 msgid "Point the camera. The link shows your place and the estimated wait, and is valid today only."
 msgstr "Aponte a câmera. O link mostra sua posição e o tempo estimado, e vale só hoje."
 
-#: templates/issuer.php:170
+#: templates/issuer.php:177
 msgid "What do you want to book?"
 msgstr "O que você quer agendar?"
 
-#: templates/issuer.php:175
+#: templates/issuer.php:182
 msgid "Choose the day"
 msgstr "Escolha o dia"
 
-#: templates/issuer.php:181
+#: templates/issuer.php:188
 msgid "Choose the time"
 msgstr "Escolha o horário"
 
-#: templates/issuer.php:189
+#: templates/issuer.php:196
 msgid "Type your e-mail"
 msgstr "Digite seu e-mail"
 
-#: templates/issuer.php:198 templates/issuer.php:235
+#: templates/issuer.php:205 templates/issuer.php:242
 msgid "Optional: leave it empty and touch Next to go on."
 msgstr "Opcional: deixe em branco e toque em Próxima para continuar."
 
-#: templates/issuer.php:201
+#: templates/issuer.php:208
 msgid "The booking and its QR code are sent to this address."
 msgstr "O agendamento e seu QR code são enviados para este endereço."
 
-#: templates/issuer.php:205
+#: templates/issuer.php:212
 msgid "It is kept with your entry and is not shown on any screen."
 msgstr "Ele fica guardado com a sua entrada e não aparece em nenhuma tela."
 
-#: templates/issuer.php:226
+#: templates/issuer.php:233
 msgid "Type your CPF or RF, digits only"
 msgstr "Digite seu CPF ou RF, só números"
 
-#: templates/issuer.php:238
+#: templates/issuer.php:245
 msgid "It is never shown on this screen and is not kept here: it goes only to the booking."
 msgstr "Ele nunca aparece nesta tela e não fica guardado aqui: vai apenas para o agendamento."
 
-#: templates/issuer.php:242
+#: templates/issuer.php:249
 msgid "It is never shown on this screen. It is kept encrypted with your entry, so your next visit finds you."
 msgstr "Ele nunca aparece nesta tela. Fica guardado criptografado com a sua entrada, para que sua próxima visita encontre seu cadastro."
 
-#: templates/issuer.php:268
+#: templates/issuer.php:275
 msgid "Visitor found"
 msgstr "Visitante encontrado"
 
-#: templates/issuer.php:271
+#: templates/issuer.php:278
 msgid "The photo on record"
 msgstr "A foto registrada"
 
-#: templates/issuer.php:273
+#: templates/issuer.php:280
 msgid "Check that the photo is of this person before going on."
 msgstr "Confira se a foto é desta pessoa antes de continuar."
 
-#: templates/issuer.php:274
+#: templates/issuer.php:281
 msgid "The photo is more than a year old: a new one will be taken."
 msgstr "A foto tem mais de um ano: uma nova será tirada."
 
-#: templates/issuer.php:278
+#: templates/issuer.php:285
 msgid "Not this person: take a new photo"
 msgstr "Não é esta pessoa: tirar nova foto"
 
-#: templates/issuer.php:281
+#: templates/issuer.php:288
 msgid "Continue"
 msgstr "Continuar"
 
-#: templates/issuer.php:287
+#: templates/issuer.php:294
 msgid "Only the first name and the photo are shown here, and the lookup is recorded."
 msgstr "Aqui aparecem só o primeiro nome e a foto, e a consulta é registrada."
 
-#: templates/issuer.php:292
+#: templates/issuer.php:299
 msgid "Take your photo"
 msgstr "Tire sua foto"
 
-#: templates/issuer.php:293
+#: templates/issuer.php:300
 msgid "Look at the camera, then touch Take photo."
 msgstr "Olhe para a câmera e toque em Tirar foto."
 
-#: templates/issuer.php:296
+#: templates/issuer.php:303
 msgid "Your photo"
 msgstr "Sua foto"
 
-#: templates/issuer.php:299
+#: templates/issuer.php:306
 msgid "Optional: touch Next to go on without a photo."
 msgstr "Opcional: toque em Próxima para continuar sem foto."
 
-#: templates/issuer.php:303
+#: templates/issuer.php:310
 msgid "Take photo"
 msgstr "Tirar foto"
 
-#: templates/issuer.php:307
+#: templates/issuer.php:314
 msgid "Take again"
 msgstr "Tirar de novo"
 
-#: templates/issuer.php:316
+#: templates/issuer.php:323
 msgid "The photo is kept encrypted with your entry and is seen only by whoever checks entries."
 msgstr "A foto fica guardada criptografada com a sua entrada e só é vista por quem confere as entradas."
 
-#: templates/issuer.php:321
+#: templates/issuer.php:328
 msgid "Before you confirm"
 msgstr "Antes de confirmar"
 
-#: templates/issuer.php:323
+#: templates/issuer.php:330
 msgid "By confirming, you declare that you are 18 or over. If you are under 18, ask at the reception."
 msgstr "Ao confirmar, você declara ter 18 anos ou mais. Se tiver menos de 18, procure a recepção."
 
-#: templates/issuer.php:328
+#: templates/issuer.php:335
 msgid "Confirm and issue ticket"
 msgstr "Confirmar e emitir senha"
 
-#: templates/issuer.php:335
+#: templates/issuer.php:342
 msgid "Entry recorded"
 msgstr "Entrada registrada"
 
-#: templates/issuer.php:337
+#: templates/issuer.php:344
 msgid "Welcome. You may go in."
 msgstr "Bem-vindo(a). Pode entrar."
 
-#: templates/issuer.php:345
+#: templates/issuer.php:352
 msgid "Confirm the booking"
 msgstr "Confirme o agendamento"
 
-#: templates/issuer.php:347
+#: templates/issuer.php:354
 msgid "This booking waits for approval. You receive the answer by e-mail."
 msgstr "Este agendamento aguarda aprovação. Você recebe a resposta por e-mail."
 
-#: templates/issuer.php:373
+#: templates/issuer.php:380
 msgid "Your booking"
 msgstr "Seu agendamento"
 
-#: templates/issuer.php:374
+#: templates/issuer.php:381
 msgid "Take a picture of this code. It was also sent to your e-mail."
 msgstr "Fotografe este código. Ele também foi enviado para o seu e-mail."
 
@@ -7650,6 +7650,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
+#~ msgstr "Pessoas com 60 anos ou mais, com deficiência ou transtorno do espectro autista, gestantes, lactantes, pessoas com criança de colo e pessoas obesas."
 
 #~ msgid "An issuer that records access shows an Access record card. Each of CPF or RF, E-mail and Photo is Not asked, Optional or Required; the full name is always asked. The Purpose notice is shown on the last step, before the person confirms, and each entry keeps the notice the person read; nothing is sent before Confirm entry. Confirming declares the person is 18 or over, and the screen says so. One record is kept per CPF or RF: a later entry with the same document updates the name, the e-mail and the photo, and the earlier photo is deleted. The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. An operator can register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF. Every entry is written to Free Form Certificate's activity log, with record numbers only."
 #~ msgstr "Um emissor que registra acesso mostra o cartão Registro de acesso. Cada um de CPF ou RF, E-mail e Foto é Não pedido, Opcional ou Obrigatório; o nome completo é sempre pedido. O Aviso de finalidade aparece no último passo, antes de a pessoa confirmar, e cada entrada guarda o aviso que a pessoa leu; nada é enviado antes de Confirmar entrada. Confirmar declara que a pessoa tem 18 anos ou mais, e a tela informa isso. Fica um registro por CPF ou RF: uma entrada posterior com o mesmo documento atualiza o nome, o e-mail e a foto, e a foto anterior é apagada. O CPF ou RF, o nome, o e-mail e a foto são criptografados; a foto fica numa pasta que o servidor é instruído a nunca servir. Um operador pode registrar uma entrada no Controle com a própria conta, escolhendo o emissor ao qual ela corresponde; o Controle sempre pede o CPF ou RF. Cada entrada é gravada no registro de atividades do Free Form Certificate, só com números de registro."

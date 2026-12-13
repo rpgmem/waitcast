@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.5.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 01:46+0000\n"
+"POT-Creation-Date: 2026-12-13 14:56+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2642,7 +2642,7 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
-#: src/privacy/personal-data.php:106 templates/issuer.php:57
+#: src/privacy/personal-data.php:106 templates/issuer.php:64
 msgid "Priority service"
 msgstr ""
 
@@ -3208,8 +3208,8 @@ msgid "Page %1$d of %2$d"
 msgstr ""
 
 #: templates/admin/access.php:163 templates/admin/tickets.php:169
-#: templates/console.php:131 templates/issuer.php:116 templates/issuer.php:193
-#: templates/issuer.php:230 templates/issuer.php:310
+#: templates/console.php:131 templates/issuer.php:123 templates/issuer.php:200
+#: templates/issuer.php:237 templates/issuer.php:317
 msgid "Next"
 msgstr ""
 
@@ -4462,7 +4462,7 @@ msgstr ""
 msgid "Closed screen title"
 msgstr ""
 
-#: templates/admin/issuer.php:171 templates/issuer.php:385
+#: templates/admin/issuer.php:171 templates/issuer.php:392
 msgid "Ticket issuing is closed"
 msgstr ""
 
@@ -4827,7 +4827,7 @@ msgstr ""
 
 #: templates/admin/location/desks.php:137
 #: templates/admin/location/queues.php:190 templates/device.php:57
-#: templates/issuer.php:134 templates/issuer.php:214 templates/issuer.php:261
+#: templates/issuer.php:141 templates/issuer.php:221 templates/issuer.php:268
 msgid "Delete"
 msgstr ""
 
@@ -5548,8 +5548,8 @@ msgstr ""
 msgid "Nothing was saved where a field is marked below. Check it and save again."
 msgstr ""
 
-#: templates/admin/partials/steps.php:33 templates/issuer.php:165
-#: templates/issuer.php:340 templates/issuer.php:379
+#: templates/admin/partials/steps.php:33 templates/issuer.php:172
+#: templates/issuer.php:347 templates/issuer.php:386
 msgid "Done"
 msgstr ""
 
@@ -6095,7 +6095,7 @@ msgstr ""
 msgid "Served today"
 msgstr ""
 
-#: templates/console.php:200 templates/issuer.php:115
+#: templates/console.php:200 templates/issuer.php:122
 msgid "Issue ticket"
 msgstr ""
 
@@ -6131,7 +6131,7 @@ msgstr ""
 msgid "Confirming declares that the person is 18 or over."
 msgstr ""
 
-#: templates/console.php:279 templates/issuer.php:327
+#: templates/console.php:279 templates/issuer.php:334
 msgid "Confirm entry"
 msgstr ""
 
@@ -6195,8 +6195,8 @@ msgstr ""
 msgid "Pairing code"
 msgstr ""
 
-#: templates/device.php:61 templates/issuer.php:138 templates/issuer.php:218
-#: templates/issuer.php:256
+#: templates/device.php:61 templates/issuer.php:145 templates/issuer.php:225
+#: templates/issuer.php:263
 msgid "Clear"
 msgstr ""
 
@@ -7177,7 +7177,7 @@ msgstr ""
 msgid "The screen needs the \"view tickets\" capability, which the WaitCast - Manager role holds; the Operator role does not."
 msgstr ""
 
-#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:150
+#: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:157
 msgid "Your ticket"
 msgstr ""
 
@@ -7305,219 +7305,219 @@ msgstr ""
 msgid "For everyone."
 msgstr ""
 
-#: templates/issuer.php:58
-msgid "People aged 60 or over, people with a disability or with autism spectrum disorder, pregnant and breastfeeding people, people with a child in their arms and people with obesity."
+#: templates/issuer.php:65
+msgid "People aged 60 or over, people with a disability, people with autism spectrum disorder, pregnant people, breastfeeding people, people with a child in their arms, people with reduced mobility, people with obesity and blood donors."
 msgstr ""
 
-#: templates/issuer.php:64
+#: templates/issuer.php:71
 msgid "Have a booking?"
 msgstr ""
 
-#: templates/issuer.php:65
+#: templates/issuer.php:72
 msgid "Show the QR code of your booking. Your details come filled in."
 msgstr ""
 
-#: templates/issuer.php:69
+#: templates/issuer.php:76
 msgid "Read the QR code"
 msgstr ""
 
-#: templates/issuer.php:75
+#: templates/issuer.php:82
 msgid "Book another day"
 msgstr ""
 
-#: templates/issuer.php:76
+#: templates/issuer.php:83
 msgid "Choose a day and a time from tomorrow on. You receive the booking by e-mail."
 msgstr ""
 
-#: templates/issuer.php:80 templates/issuer.php:355
+#: templates/issuer.php:87 templates/issuer.php:362
 msgid "Book"
 msgstr ""
 
-#: templates/issuer.php:87
+#: templates/issuer.php:94
 msgid "Show your booking"
 msgstr ""
 
-#: templates/issuer.php:88
+#: templates/issuer.php:95
 msgid "Hold the QR code on your booking to the reader."
 msgstr ""
 
-#: templates/issuer.php:90
+#: templates/issuer.php:97
 msgid "Booking code"
 msgstr ""
 
-#: templates/issuer.php:95
+#: templates/issuer.php:102
 msgid "Use the camera"
 msgstr ""
 
-#: templates/issuer.php:101
+#: templates/issuer.php:108
 msgid "Which service do you need?"
 msgstr ""
 
-#: templates/issuer.php:106
+#: templates/issuer.php:113
 msgid "Waits are estimates: the service may move faster or slower."
 msgstr ""
 
-#: templates/issuer.php:111
+#: templates/issuer.php:118
 msgid "Type your full name"
 msgstr ""
 
-#: templates/issuer.php:123
+#: templates/issuer.php:130
 msgid "Your name is used only for your service and is deleted after 30 days. On the panel it appears abbreviated (e.g. Maria S. O.), and only if the panels here show names."
 msgstr ""
 
-#: templates/issuer.php:127
+#: templates/issuer.php:134
 msgid "Your name is recorded with your entry. You see why before you confirm."
 msgstr ""
 
-#: templates/issuer.php:131
+#: templates/issuer.php:138
 msgid "Space"
 msgstr ""
 
-#: templates/issuer.php:147
+#: templates/issuer.php:154
 msgid "Ticket issued"
 msgstr ""
 
-#: templates/issuer.php:154
+#: templates/issuer.php:161
 msgid "The service may move faster or slower. Watch the panel and listen for the call."
 msgstr ""
 
-#: templates/issuer.php:159
+#: templates/issuer.php:166
 msgid "Follow on your phone"
 msgstr ""
 
-#: templates/issuer.php:160
+#: templates/issuer.php:167
 msgid "Point the camera. The link shows your place and the estimated wait, and is valid today only."
 msgstr ""
 
-#: templates/issuer.php:170
+#: templates/issuer.php:177
 msgid "What do you want to book?"
 msgstr ""
 
-#: templates/issuer.php:175
+#: templates/issuer.php:182
 msgid "Choose the day"
 msgstr ""
 
-#: templates/issuer.php:181
+#: templates/issuer.php:188
 msgid "Choose the time"
 msgstr ""
 
-#: templates/issuer.php:189
+#: templates/issuer.php:196
 msgid "Type your e-mail"
 msgstr ""
 
-#: templates/issuer.php:198 templates/issuer.php:235
+#: templates/issuer.php:205 templates/issuer.php:242
 msgid "Optional: leave it empty and touch Next to go on."
 msgstr ""
 
-#: templates/issuer.php:201
+#: templates/issuer.php:208
 msgid "The booking and its QR code are sent to this address."
 msgstr ""
 
-#: templates/issuer.php:205
+#: templates/issuer.php:212
 msgid "It is kept with your entry and is not shown on any screen."
 msgstr ""
 
-#: templates/issuer.php:226
+#: templates/issuer.php:233
 msgid "Type your CPF or RF, digits only"
 msgstr ""
 
-#: templates/issuer.php:238
+#: templates/issuer.php:245
 msgid "It is never shown on this screen and is not kept here: it goes only to the booking."
 msgstr ""
 
-#: templates/issuer.php:242
+#: templates/issuer.php:249
 msgid "It is never shown on this screen. It is kept encrypted with your entry, so your next visit finds you."
 msgstr ""
 
-#: templates/issuer.php:268
+#: templates/issuer.php:275
 msgid "Visitor found"
 msgstr ""
 
-#: templates/issuer.php:271
+#: templates/issuer.php:278
 msgid "The photo on record"
 msgstr ""
 
-#: templates/issuer.php:273
+#: templates/issuer.php:280
 msgid "Check that the photo is of this person before going on."
 msgstr ""
 
-#: templates/issuer.php:274
+#: templates/issuer.php:281
 msgid "The photo is more than a year old: a new one will be taken."
 msgstr ""
 
-#: templates/issuer.php:278
+#: templates/issuer.php:285
 msgid "Not this person: take a new photo"
 msgstr ""
 
-#: templates/issuer.php:281
+#: templates/issuer.php:288
 msgid "Continue"
 msgstr ""
 
-#: templates/issuer.php:287
+#: templates/issuer.php:294
 msgid "Only the first name and the photo are shown here, and the lookup is recorded."
 msgstr ""
 
-#: templates/issuer.php:292
+#: templates/issuer.php:299
 msgid "Take your photo"
 msgstr ""
 
-#: templates/issuer.php:293
+#: templates/issuer.php:300
 msgid "Look at the camera, then touch Take photo."
 msgstr ""
 
-#: templates/issuer.php:296
+#: templates/issuer.php:303
 msgid "Your photo"
 msgstr ""
 
-#: templates/issuer.php:299
+#: templates/issuer.php:306
 msgid "Optional: touch Next to go on without a photo."
 msgstr ""
 
-#: templates/issuer.php:303
+#: templates/issuer.php:310
 msgid "Take photo"
 msgstr ""
 
-#: templates/issuer.php:307
+#: templates/issuer.php:314
 msgid "Take again"
 msgstr ""
 
-#: templates/issuer.php:316
+#: templates/issuer.php:323
 msgid "The photo is kept encrypted with your entry and is seen only by whoever checks entries."
 msgstr ""
 
-#: templates/issuer.php:321
+#: templates/issuer.php:328
 msgid "Before you confirm"
 msgstr ""
 
-#: templates/issuer.php:323
+#: templates/issuer.php:330
 msgid "By confirming, you declare that you are 18 or over. If you are under 18, ask at the reception."
 msgstr ""
 
-#: templates/issuer.php:328
+#: templates/issuer.php:335
 msgid "Confirm and issue ticket"
 msgstr ""
 
-#: templates/issuer.php:335
+#: templates/issuer.php:342
 msgid "Entry recorded"
 msgstr ""
 
-#: templates/issuer.php:337
+#: templates/issuer.php:344
 msgid "Welcome. You may go in."
 msgstr ""
 
-#: templates/issuer.php:345
+#: templates/issuer.php:352
 msgid "Confirm the booking"
 msgstr ""
 
-#: templates/issuer.php:347
+#: templates/issuer.php:354
 msgid "This booking waits for approval. You receive the answer by e-mail."
 msgstr ""
 
-#: templates/issuer.php:373
+#: templates/issuer.php:380
 msgid "Your booking"
 msgstr ""
 
-#: templates/issuer.php:374
+#: templates/issuer.php:381
 msgid "Take a picture of this code. It was also sent to your e-mail."
 msgstr ""
 
