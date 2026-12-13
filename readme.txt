@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -19,6 +19,7 @@ WaitCast runs a reception's queue and its screens from WordPress, on the tablets
 * **Console:** a page where a signed-in operator takes a desk for the shift and calls, calls again, finishes, marks absent or forwards a ticket. With Site PWA it is also a screen of the app.
 * **Estimates:** the issuer and the follow page show the people ahead and an approximate wait, from the day's service times.
 * **Reports:** daily figures per location and service, with a CSV export. A ticket's name is encrypted and deleted after 30 days; the reports never keep one.
+* **Access control:** an issuer, or an operator on the console, records who enters: the name, the CPF or RF, the e-mail and a photo, as each issuer asks. The records are encrypted, kept 90 to 366 days and read masked by the Auditor role alone, and a recurring visitor is found by the CPF or RF. Needs Free Form Certificate, which keeps the audit.
 
 Site PWA, when active, gives the devices fullscreen, a screen that stays on, the voice and push notices: to a signed-in person when their ticket is near or called, and to managers when a device stops answering. Free Form Certificate can feed it tickets from its bookings. Neither is required.
 
@@ -48,5 +49,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.5.0 =
-A location's day can end after midnight and be closed early from the console, absent tickets can be returned, the call order is set per location, and issuers choose what they show. Details in CHANGELOG.md.
+= 1.6.0 =
+Access control: an issuer or the console records who enters, encrypted, kept 90 to 366 days and read masked by a new Auditor role (needs Free Form Certificate 7.5.0). The priority button draws the groups it serves. Details in CHANGELOG.md.

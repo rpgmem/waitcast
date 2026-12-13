@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: fila, senhas, sinalização digital, totem, recepção
 Requires at least: 6.8
 Tested up to: 7.1.5
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -19,6 +19,7 @@ O WaitCast cuida da fila e das telas de uma recepção a partir do WordPress, no
 * **Controle:** uma página onde um operador conectado assume um guichê pelo turno e chama, chama de novo, finaliza, marca ausente ou encaminha uma senha. Com o Site PWA, também é uma tela do aplicativo.
 * **Estimativas:** o emissor e a página de acompanhamento mostram quantas pessoas estão à frente e uma espera aproximada, pelos tempos de atendimento do dia.
 * **Relatórios:** números diários por local e serviço, com exportação em CSV. O nome de uma senha é criptografado e apagado após 30 dias; os relatórios nunca guardam nomes.
+* **Controle de acesso:** um emissor, ou um operador no console, registra quem entra: o nome, o CPF ou RF, o e-mail e uma foto, conforme cada emissor pede. Os registros são criptografados, guardados de 90 a 366 dias e lidos mascarados só pelo papel Auditor, e um visitante recorrente é encontrado pelo CPF ou RF. Requer o Free Form Certificate, que guarda a auditoria.
 
 O Site PWA, quando ativo, dá aos aparelhos tela cheia, tela sempre ligada, a voz e avisos: para a pessoa conectada quando sua senha está perto ou é chamada e para os gestores quando um aparelho para de responder. O Free Form Certificate pode alimentá-lo com senhas dos seus agendamentos. Nenhum dos dois é obrigatório.
 
@@ -48,5 +49,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.5.0 =
-O dia de um local pode terminar depois da meia-noite e ser encerrado pelo console, senhas ausentes podem voltar, a ordem de chamada é definida por local e cada emissor escolhe o que mostra. Detalhes no CHANGELOG.md.
+= 1.6.0 =
+Controle de acesso: um emissor ou o console registra quem entra, criptografado, guardado de 90 a 366 dias e lido mascarado por um novo papel Auditor (requer Free Form Certificate 7.5.0). O botão de prioridade mostra os grupos atendidos. Detalhes no CHANGELOG.md.
