@@ -559,6 +559,14 @@ describe( 'a request that gets no answer', () => {
 		vi.useRealTimers();
 	} );
 
+	it( 'gives up after 25 seconds, before the issuer says it has no connection', () => {
+		// 25 s was chosen to outlast a slow connection and still fail before
+		// the issuer's 30 s without an answer (#403).
+		const { OFFLINE_AFTER } = require( '../../assets/js/issuer.js' );
+		expect( REQUEST_TIMEOUT ).toBe( 25 * 1000 );
+		expect( REQUEST_TIMEOUT ).toBeLessThan( OFFLINE_AFTER );
+	} );
+
 	it( 'fails after REQUEST_TIMEOUT and aborts the fetch', async () => {
 		let signal;
 		const fetch = vi.fn( ( url, init ) => {
