@@ -45,7 +45,7 @@ use WaitCast\Settings;
  * clock never shows.
  *
  * @phpstan-import-type Device from Devices
- * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null}
+ * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, update_hold: list<string>|null}
  */
 final class DeviceHealth {
 
@@ -73,6 +73,22 @@ final class DeviceHealth {
 	 * names them; anything else is unknown.
 	 */
 	public const STALL_STEPS = array( 'show', 'source', 'sourced', 'no-source', 'decode', 'first-frame' );
+
+	/**
+	 * Why an outdated device has not reloaded into the newer page (#416),
+	 * as its health report names them: what the app waits for (a message
+	 * or emergency notice on screen, a call lit, people waiting, the next
+	 * item on the stage, someone at the issuer), then what the device
+	 * itself refuses ({@see self::HOLDS_STOP}).
+	 */
+	public const HOLDS = array( 'alert', 'calling', 'waiting', 'stage', 'busy', 'sound', 'repeat', 'storage' );
+
+	/**
+	 * The reasons that keep a device on the old page until someone acts:
+	 * its sound needs a tap, it already reloaded for this version and
+	 * still runs the old page, or the browser keeps no storage.
+	 */
+	public const HOLDS_STOP = array( 'sound', 'repeat', 'storage' );
 
 	/**
 	 * How long a connection failure keeps the unstable warning, in seconds.
@@ -170,7 +186,29 @@ final class DeviceHealth {
 			'pending_since'  => self::count( $input['pending_since'] ?? null ),
 			'failed_at'      => self::count( $input['failed_at'] ?? null ),
 			'site_error_at'  => self::count( $input['site_error_at'] ?? null ),
+			'update_hold'    => self::holds( $input['update_hold'] ?? null ),
 		);
+	}
+
+	/**
+	 * The reasons an outdated device names, known ones only, each once, in
+	 * the order sent; null when the device sent no list, which an older
+	 * page never does.
+	 *
+	 * @param mixed $value The value sent.
+	 * @return list<string>|null
+	 */
+	private static function holds( mixed $value ): ?array {
+		if ( ! is_array( $value ) ) {
+			return null;
+		}
+		$holds = array();
+		foreach ( $value as $hold ) {
+			if ( is_string( $hold ) && in_array( $hold, self::HOLDS, true ) && ! in_array( $hold, $holds, true ) ) {
+				$holds[] = $hold;
+			}
+		}
+		return $holds;
 	}
 
 	/**

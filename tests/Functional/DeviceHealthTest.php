@@ -130,9 +130,17 @@ final class DeviceHealthTest extends WP_UnitTestCase {
 				'pending_since'  => null,
 				'failed_at'      => null,
 				'site_error_at'  => null,
+				'update_hold'    => null,
 			),
 			$clean
 		);
+	}
+
+	public function test_the_reasons_an_outdated_device_names_are_known_ones_each_once(): void {
+		self::assertSame( array( 'waiting', 'sound' ), DeviceHealth::clean( array( 'update_hold' => array( 'waiting', 'reboot', 'sound', 'waiting', 3, array() ) ) )['update_hold'] );
+		self::assertSame( array(), DeviceHealth::clean( array( 'update_hold' => array() ) )['update_hold'] );
+		self::assertNull( DeviceHealth::clean( array( 'update_hold' => 'sound' ) )['update_hold'] );
+		self::assertSame( DeviceHealth::HOLDS_STOP, array_values( array_intersect( DeviceHealth::HOLDS, DeviceHealth::HOLDS_STOP ) ) );
 	}
 
 	public function test_the_server_keeps_when_downloading_started_whatever_the_device_says(): void {

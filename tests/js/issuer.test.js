@@ -696,22 +696,23 @@ describe( 'the issuer', () => {
 		expect( screen() ).toBe( 'service' );
 	} );
 
-	it( 'loads a newer page only at the first step or while closed (#278)', async () => {
+	it( 'loads a newer page only at the first step or while closed, and says a person holds it (#278, #416)', async () => {
 		const { device, issuer } = await started();
 		device.outdated = vi.fn( () => true );
 		device.update = vi.fn( () => true );
 		click( '[data-wc-type="general"]' );
 		await issuer.refresh();
-		expect( device.update ).not.toHaveBeenCalled();
+		expect( device.update ).toHaveBeenLastCalledWith( { waiting: [ 'busy' ] } );
 
 		click( '[data-wc-issuer="back"]' );
 		expect( screen() ).toBe( 'type' );
 		await issuer.refresh();
-		expect( device.update ).toHaveBeenCalledTimes( 1 );
+		expect( device.update ).toHaveBeenLastCalledWith( { waiting: [] } );
+		expect( device.update ).toHaveBeenCalledTimes( 2 );
 
 		device.outdated.mockReturnValue( false );
 		await issuer.refresh();
-		expect( device.update ).toHaveBeenCalledTimes( 1 );
+		expect( device.update ).toHaveBeenCalledTimes( 2 );
 	} );
 
 	it( 'lists no service when none takes tickets', async () => {

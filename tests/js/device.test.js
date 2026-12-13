@@ -490,6 +490,48 @@ describe( 'the device page', () => {
 			await panel.request( 'panel' );
 			expect( panel.update() ).toBe( true );
 		} );
+
+		it( 'reports why it has not reloaded while outdated, the app\'s reasons with its own (#416)', async () => {
+			vi.useFakeTimers();
+			vi.setSystemTime( Date.UTC( 2026, 11, 13, 12, 0, 0 ) );
+			const reload = vi.fn();
+			const current = page( answering( '1.3.1.100' ), reload );
+			await current.request( 'panel' );
+			expect( current.update( { waiting: [ 'stage' ] } ) ).toBe( false );
+			expect( ( await current.snapshot() ).update_hold ).toBeUndefined();
+
+			const panel = page( answering( '1.3.2.200' ), reload );
+			await panel.request( 'panel' );
+			expect( ( await panel.snapshot() ).update_hold ).toBeUndefined();
+			// The app waits, and the sound guard is named beside it.
+			expect( panel.update( { sound: true, waiting: [ 'waiting' ] } ) ).toBe( false );
+			expect( ( await panel.snapshot() ).update_hold ).toEqual( [ 'waiting', 'sound' ] );
+			panel.sound( 'free' );
+			expect( panel.update( { sound: true, waiting: [ 'stage' ] } ) ).toBe( false );
+			expect( ( await panel.snapshot() ).update_hold ).toEqual( [ 'stage' ] );
+			expect( reload ).not.toHaveBeenCalled();
+			expect( panel.update( { sound: true, waiting: [] } ) ).toBe( true );
+
+			// Back on the old page within the guard: repeat.
+			const again = page( answering( '1.3.2.200' ), reload );
+			await again.request( 'panel' );
+			expect( again.update( { sound: true, waiting: [] } ) ).toBe( false );
+			expect( ( await again.snapshot() ).update_hold ).toEqual( [ 'repeat' ] );
+			expect( reload ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		it( 'reports storage alone where the browser keeps nothing (#416)', async () => {
+			const reload = vi.fn();
+			const panel = page( answering( '1.3.2.200' ), reload );
+			await panel.request( 'panel' );
+			const set = vi.spyOn( Storage.prototype, 'setItem' ).mockImplementation( () => {
+				throw new Error( 'refused' );
+			} );
+			expect( panel.update( { sound: true, waiting: [ 'waiting' ] } ) ).toBe( false );
+			set.mockRestore();
+			expect( ( await panel.snapshot() ).update_hold ).toEqual( [ 'waiting', 'storage' ] );
+			expect( reload ).not.toHaveBeenCalled();
+		} );
 	} );
 
 	it( 'keeps the offset for a restart without a connection, and ignores one it cannot read (#266)', async () => {

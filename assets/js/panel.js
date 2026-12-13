@@ -1088,7 +1088,8 @@
 		 * call lit, and either another item has just reached the stage or
 		 * the location is closed. The device controller adds its own
 		 * guards (once per revision in four hours, and only where the last
-		 * load played sound without a tap).
+		 * load played sound without a tap). What the panel waits for is
+		 * passed as `waiting`, so the health report says why (#416).
 		 *
 		 * @param {boolean} change Called for a new item on the stage.
 		 * @return {boolean} Whether the page reloads.
@@ -1098,18 +1099,20 @@
 			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() || ! board ) {
 				return false;
 			}
-			if ( [ 'has-message', 'has-emergency', 'is-calling' ].some( function ( name ) {
-				return rootEl.classList.contains( name );
-			} ) ) {
-				return false;
+			var waiting = [];
+			if ( rootEl.classList.contains( 'has-message' ) || rootEl.classList.contains( 'has-emergency' ) ) {
+				waiting.push( 'alert' );
 			}
-			if ( ( board.current && ! resting ) || ( Number( ( board.waiting || {} ).total ) || 0 ) > 0 ) {
-				return false;
+			if ( rootEl.classList.contains( 'is-calling' ) || ( board.current && ! resting ) ) {
+				waiting.push( 'calling' );
 			}
-			if ( true !== change && 'closed' !== board.phase ) {
-				return false;
+			if ( ( Number( ( board.waiting || {} ).total ) || 0 ) > 0 ) {
+				waiting.push( 'waiting' );
 			}
-			return device.update( { sound: true } );
+			if ( ! waiting.length && true !== change && 'closed' !== board.phase ) {
+				waiting.push( 'stage' );
+			}
+			return device.update( { sound: true, waiting: waiting } );
 		}
 
 		function schedule() {
