@@ -87,22 +87,24 @@ final class Tickets {
 
 	/**
 	 * Whether a service has a ticket waiting or being served under a name
-	 * today.
+	 * today, issued at or after a moment.
 	 *
 	 * @param int    $service Service id.
 	 * @param string $day     The day, `Y-m-d`.
 	 * @param string $hash    The name's keyed hash.
+	 * @param int    $since   The earliest issue time that counts (Unix seconds).
 	 */
-	public static function activeWithName( int $service, string $day, string $hash ): bool {
+	public static function activeWithName( int $service, string $day, string $hash, int $since ): bool {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
 		return null !== $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT id FROM %i WHERE service_id = %d AND name_hash = %s AND day = %s AND status IN ('issued', 'called') LIMIT 1",
+				"SELECT id FROM %i WHERE service_id = %d AND name_hash = %s AND day = %s AND status IN ('issued', 'called') AND issued_at >= %d LIMIT 1",
 				self::table(),
 				$service,
 				$hash,
-				$day
+				$day,
+				$since
 			)
 		);
 	}

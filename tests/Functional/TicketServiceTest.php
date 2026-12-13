@@ -154,12 +154,22 @@ final class TicketServiceTest extends WP_UnitTestCase {
 	 * @param string $name The name.
 	 */
 	private function errorCode( string $name ): string {
-		$result = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, $name, TicketService::SOURCE_ISSUER, array(), self::NOW );
+		return $this->errorCodeAt( $name, self::NOW );
+	}
+
+	/**
+	 * The error code an issue from the issuer at a moment returns.
+	 *
+	 * @param string $name The name.
+	 * @param int    $now  The moment.
+	 */
+	private function errorCodeAt( string $name, int $now ): string {
+		$result = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, $name, TicketService::SOURCE_ISSUER, array(), $now );
 		self::assertInstanceOf( WP_Error::class, $result );
 		return (string) $result->get_error_code();
 	}
 
-	public function test_a_second_active_ticket_under_the_same_name_is_refused(): void {
+	public function test_a_second_active_ticket_under_the_same_name_is_refused_within_the_window(): void {
 		$first = $this->issued( 'José da Silva' );
 		self::assertSame( 'waitcast_duplicate', $this->errorCode( '  jose  DA silva ' ), 'No case, no accents, no extra spaces.' );
 
@@ -172,6 +182,23 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_duplicate', $this->errorCode( 'José da Silva' ), 'Still active while it is served.' );
 		TicketService::finish( $first['id'], $this->desk, self::NOW + 20 );
 		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'José da Silva', TicketService::SOURCE_ISSUER, array(), self::NOW + 30 ) );
+	}
+
+	public function test_a_homonym_gets_a_ticket_once_the_window_has_passed(): void {
+		$this->issued( 'Maria Souza' );
+		$edge = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Souza', TicketService::SOURCE_ISSUER, array(), self::NOW + TicketService::DUPLICATE_WINDOW );
+		self::assertInstanceOf( WP_Error::class, $edge, 'The window includes its last second.' );
+		self::assertSame( 'waitcast_duplicate', $edge->get_error_code() );
+
+		$later = TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Souza', TicketService::SOURCE_ISSUER, array(), self::NOW + TicketService::DUPLICATE_WINDOW + 1 );
+		self::assertIsArray( $later, 'The first ticket is still waiting, and a second person under the same name gets one.' );
+		self::assertSame( 'waitcast_duplicate', $this->errorCodeAt( 'Maria Souza', self::NOW + TicketService::DUPLICATE_WINDOW + 2 ), 'The window starts again from the newest ticket.' );
+	}
+
+	public function test_the_console_never_refuses_on_the_name(): void {
+		$this->issued( 'Ana Lima' );
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Lima', TicketService::SOURCE_CONSOLE, array(), self::NOW + 1 ) );
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Lima', TicketService::SOURCE_CONSOLE, array(), self::NOW + 2 ), 'Not even against its own ticket.' );
 	}
 
 	public function test_tickets_are_issued_only_inside_the_opening_hours(): void {

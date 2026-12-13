@@ -54,6 +54,15 @@ final class TicketService {
 	public const SOURCE_BOOKING = 'booking';
 
 	/**
+	 * How long, in seconds, the issuer refuses a second active ticket under
+	 * the same name in the same service (#405). Long enough to stop a double
+	 * tap or a retry after a slow answer, short enough to let a homonym who
+	 * arrives later through. The console has no such check: the staff see
+	 * the person.
+	 */
+	public const DUPLICATE_WINDOW = 5 * 60;
+
+	/**
 	 * The longest name kept, in characters.
 	 */
 	public const NAME_MAX = 100;
@@ -104,8 +113,8 @@ final class TicketService {
 		}
 		$day  = LocationDay::day( (int) $location['id'], $now );
 		$hash = self::nameHash( $name );
-		if ( '' !== $hash && Tickets::activeWithName( $service, $day, $hash ) ) {
-			return new WP_Error( 'waitcast_duplicate', __( 'There is already a ticket under this name for this service today.', 'waitcast' ) );
+		if ( self::SOURCE_ISSUER === $source && '' !== $hash && Tickets::activeWithName( $service, $day, $hash, $now - self::DUPLICATE_WINDOW ) ) {
+			return new WP_Error( 'waitcast_duplicate', __( 'A ticket under this name was just issued. If it is yours, ask the staff.', 'waitcast' ) );
 		}
 
 		$number = Sequences::next( (int) $location['id'], $day );
