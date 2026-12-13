@@ -50,7 +50,11 @@ const MARKUP = `
 	<div data-wc-screen="type" hidden>
 		<button type="button" data-wc-type="general"><span>General</span></button>
 		<button type="button" data-wc-type="priority">Priority</button>
-		<div data-wc-issuer="booking-card" hidden><button type="button" data-wc-issuer="booking-start">Read the QR code</button></div>
+		<button type="button" data-wc-issuer="schedule-card" hidden><span data-wc-issuer="schedule-both">Booking</span><span data-wc-issuer="schedule-qr" hidden>Have a booking?</span><span data-wc-issuer="schedule-book" hidden>Book another day</span></button>
+	</div>
+	<div data-wc-screen="schedule" hidden>
+		<button type="button" data-wc-issuer="booking-start">I have a booking</button>
+		<button type="button" data-wc-issuer="book-start">Book another day</button>
 	</div>
 	<div data-wc-screen="booking" hidden>
 		<form data-wc-issuer="booking-form"><input data-wc-issuer="booking-code"></form>
@@ -808,7 +812,7 @@ describe( 'a booking at the issuer (#60)', () => {
 
 	async function atBooking( answers ) {
 		const run = await started( [ answer( 200, WITH_BOOKINGS ), ...( answers || [] ) ] );
-		click( '[data-wc-issuer="booking-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		return run;
 	}
 
@@ -826,10 +830,15 @@ describe( 'a booking at the issuer (#60)', () => {
 
 	it( 'offers the booking only where a source is registered', async () => {
 		await started();
-		expect( el( 'booking-card' ).hidden ).toBe( true );
+		expect( el( 'schedule-card' ).hidden ).toBe( true );
 		document.body.innerHTML = MARKUP;
 		await started( [ answer( 200, WITH_BOOKINGS ) ] );
-		expect( el( 'booking-card' ).hidden ).toBe( false );
+		expect( el( 'schedule-card' ).hidden ).toBe( false );
+		// The QR alone: the card wears its name and opens the reader.
+		expect( el( 'schedule-qr' ).hidden ).toBe( false );
+		expect( el( 'schedule-both' ).hidden ).toBe( true );
+		click( '[data-wc-issuer="schedule-card"]' );
+		expect( screen() ).toBe( 'booking' );
 	} );
 
 	it( 'draws the site logo once, and nothing without one', async () => {
@@ -957,7 +966,7 @@ describe( 'a booking at the issuer (#60)', () => {
 		expect( el( 'chip' ).hidden ).toBe( true );
 		expect( el( 'back' ).hidden ).toBe( true );
 
-		click( '[data-wc-issuer="booking-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		reader( CODE );
 		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
 		vi.advanceTimersByTime( IDLE_STEPS );
@@ -965,7 +974,7 @@ describe( 'a booking at the issuer (#60)', () => {
 		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 3' );
 
 		// The booking screen returns too.
-		click( '[data-wc-issuer="booking-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		vi.advanceTimersByTime( IDLE_STEPS );
 		expect( screen() ).toBe( 'type' );
 	} );
@@ -1001,7 +1010,7 @@ describe( 'a booking at the issuer (#60)', () => {
 		const scan = vi.fn().mockResolvedValue( { ok: false, error: 'cancelled' } );
 		window.SitePwa = { api: 1, supports: ( name ) => 'scan' === name, scan };
 		await started( [ answer( 200, { ...WITH_BOOKINGS, camera: 'user', camera_switch: true } ) ] );
-		click( '[data-wc-issuer="booking-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		click( '[data-wc-issuer="camera"]' );
 		await vi.waitFor( () => expect( scan ).toHaveBeenCalledWith( { hint: 'Point the camera.', facing: 'user', switchable: true } ) );
 	} );
@@ -1064,7 +1073,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 	</div>`;
 	const BOOK_MARKUP = MARKUP
 		.replace( '<div data-wc-screen="type" hidden>', '<div data-wc-screen="type" hidden><h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><div data-wc-issuer="types">' )
-		.replace( '<div data-wc-issuer="booking-card"', '</div><div data-wc-issuer="book-card" hidden><button type="button" data-wc-issuer="book-start">Book</button></div><div data-wc-issuer="booking-card"' )
+		.replace( '<button type="button" data-wc-issuer="schedule-card"', '</div><button type="button" data-wc-issuer="schedule-card"' )
 		.replace( '<button type="submit" data-wc-issuer="issue">Issue</button>', '<button type="submit" data-wc-issuer="issue"><span data-wc-issuer="issue-label">Issue</span><span data-wc-issuer="next-label" hidden>Next</span></button><p data-wc-issuer="name-privacy"></p>' )
 		.replace( '<div data-wc-screen="closed"', SCREENS + '<div data-wc-screen="closed"' );
 	const CALENDAR = { calendar: 'ffc:7', name: 'Visits', consent: 'I agree.', approval: false };
@@ -1094,7 +1103,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 	}
 
 	async function toConsent( issuer, answers ) {
-		click( '[data-wc-issuer="book-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ) ).not.toBeNull() );
 		click( '[data-wc-day="2026-12-10"]' );
 		await vi.waitFor( () => expect( document.querySelector( '[data-wc-slot]' ) ).not.toBeNull() );
@@ -1141,7 +1150,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		const issuer = createIssuer( { window, config: BOOK_CONFIG, device, keyboard } );
 		await issuer.start();
 		expect( device.calls.map( ( c ) => c.path ) ).toEqual( [ 'issuer' ] );
-		expect( el( 'book-card' ).hidden ).toBe( true );
+		expect( el( 'schedule-card' ).hidden ).toBe( true );
 		expect( el( 'types' ).hidden ).toBe( false );
 	} );
 
@@ -1150,7 +1159,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( el( 'types' ).hidden ).toBe( true );
 		expect( el( 'type-title' ).hidden ).toBe( true );
 		expect( el( 'book-title' ).hidden ).toBe( false );
-		expect( el( 'book-card' ).hidden ).toBe( false );
+		expect( el( 'schedule-card' ).hidden ).toBe( false );
 		expect( screen() ).toBe( 'type' );
 
 		document.body.innerHTML = BOOK_MARKUP;
@@ -1166,7 +1175,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 			answer( 200, [ SLOT ] ),
 			answer( 201, { status: 'confirmed', code: 'https://example.org/r/abc', day: '2026-12-10', start: '09:00', end: '09:30', label: '', calendar: 'Visits' } ),
 		] );
-		click( '[data-wc-issuer="book-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		expect( screen() ).toBe( 'day' );
 		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 6' );
 		expect( el( 'chip' ).textContent ).toBe( 'Visits' );
@@ -1231,11 +1240,64 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( el( 'receipt-qr' ).hidden ).toBe( true );
 	} );
 
+	it( 'opens the bookings choice with both, and goes straight to the one left (#430)', async () => {
+		let state = { ...OPEN, mode: 'both', bookings: true };
+		const reply = ( path ) => {
+			if ( 'issuer' === path ) {
+				return { status: 200, data: state };
+			}
+			return { status: 200, data: 'issuer/book' === path ? [ CALENDAR ] : [ { day: '2026-12-10', free: 3 } ] };
+		};
+		const device = fakeDevice( Array.from( { length: 40 }, () => reply ) );
+		const issuer = createIssuer( { window, config: BOOK_CONFIG, device, keyboard } );
+		await issuer.start();
+		expect( el( 'schedule-card' ).hidden ).toBe( false );
+		expect( el( 'schedule-both' ).hidden ).toBe( false );
+		expect( el( 'schedule-qr' ).hidden ).toBe( true );
+		expect( el( 'schedule-book' ).hidden ).toBe( true );
+
+		click( '[data-wc-issuer="schedule-card"]' );
+		expect( screen() ).toBe( 'schedule' );
+		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 3' );
+		expect( el( 'back' ).hidden ).toBe( false );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+
+		// Back from either option returns to the choice.
+		click( '[data-wc-issuer="schedule-card"]' );
+		click( '[data-wc-issuer="booking-start"]' );
+		expect( screen() ).toBe( 'booking' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'schedule' );
+		click( '[data-wc-issuer="book-start"]' );
+		expect( screen() ).toBe( 'day' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'schedule' );
+		expect( issuer.state().flow ).toBe( 'ticket' );
+
+		// Walking away returns to the start.
+		await vi.advanceTimersByTimeAsync( IDLE_STEPS );
+		expect( screen() ).toBe( 'type' );
+
+		// The QR leaves: the card goes straight to booking a later day.
+		click( '[data-wc-issuer="schedule-card"]' );
+		state = { ...OPEN, mode: 'both' };
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( screen() ).toBe( 'type' );
+		expect( el( 'schedule-both' ).hidden ).toBe( true );
+		expect( el( 'schedule-book' ).hidden ).toBe( false );
+		click( '[data-wc-issuer="schedule-card"]' );
+		expect( screen() ).toBe( 'day' );
+		click( '[data-wc-issuer="back"]' );
+		expect( screen() ).toBe( 'type' );
+		issuer.stop();
+	} );
+
 	it( 'lists the calendars when there are several, and steps back one at a time', async () => {
 		const { issuer } = await booking( 'both', [ CALENDAR, { ...CALENDAR, calendar: 'ffc:8', name: 'Meetings', approval: true } ], [
 			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
 		] );
-		click( '[data-wc-issuer="book-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		expect( screen() ).toBe( 'calendar' );
 		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 7' );
 		click( '[data-wc-calendar="1"]' );
@@ -1250,17 +1312,17 @@ describe( 'booking a later day at the issuer (#306)', () => {
 
 	it( 'says why a list is empty or failed', async () => {
 		await booking( 'both', [ CALENDAR ], [ answer( 200, [] ) ] );
-		click( '[data-wc-issuer="book-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( 'No day free.' ) );
 
 		document.body.innerHTML = BOOK_MARKUP;
 		await booking( 'both', [ CALENDAR ], [ answer( 503, { message: 'down' } ) ] );
-		click( '[data-wc-issuer="book-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( 'Could not load.' ) );
 
 		document.body.innerHTML = BOOK_MARKUP;
 		await booking( 'both', [ CALENDAR ], [ () => new Error( 'offline' ) ] );
-		click( '[data-wc-issuer="book-start"]' );
+		click( '[data-wc-issuer="schedule-card"]' );
 		await vi.waitFor( () => expect( el( 'day-error' ).textContent ).toBe( 'Could not load.' ) );
 	} );
 

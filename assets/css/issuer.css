@@ -136,6 +136,55 @@
 	aspect-ratio: 1;
 }
 
+/*
+ * Bookings (#430): one card on the start, a row beside the two kinds, and
+ * the choice it opens when both a booking's QR and a later day are offered.
+ */
+.wc-issuer-schedule-card {
+	flex-direction: row;
+	align-items: center;
+	gap: 20px;
+	padding: 20px 28px;
+}
+
+.wc-issuer-schedule-card[hidden],
+.wc-issuer-schedule-card-text[hidden] {
+	display: none;
+}
+
+.wc-issuer-schedule-card .wc-issuer-type-icon,
+.wc-issuer-schedule .wc-issuer-type-icon {
+	flex: 0 0 auto;
+	color: var(--wc-accent);
+}
+
+.wc-issuer-schedule-card .wc-issuer-type-icon {
+	width: 48px;
+	height: 48px;
+}
+
+.wc-issuer-schedule-card-text {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wc-issuer-schedule-card .wc-issuer-type-name {
+	font-size: 1.5rem;
+}
+
+.wc-issuer-schedule-card-go {
+	flex: 0 0 auto;
+	width: 32px;
+	height: 32px;
+	color: var(--wc-muted);
+}
+
+.wc-issuer-schedule .wc-issuer-type {
+	justify-content: center;
+}
+
 /* Step 2: the service */
 
 .wc-issuer-services {
@@ -626,8 +675,72 @@
 		flex-direction: column;
 	}
 
-	.wc-issuer-type-name,
 	.wc-issuer-name label {
 		font-size: 1.6rem;
+	}
+
+	.wc-issuer-type-name {
+		font-size: 1.45rem;
+	}
+
+	.wc-issuer-type-note {
+		font-size: 0.875rem;
+		line-height: 1.3;
+	}
+
+	.wc-issuer-type-icons {
+		grid-template-columns: repeat(7, minmax(0, 44px));
+	}
+
+	/*
+	 * Stacked, the two kinds and the bookings' card share a portrait
+	 * tablet's height: tighter spacing keeps step 1 on one screen (#430).
+	 */
+	.wc-issuer,
+	.wc-issuer-screen,
+	.wc-issuer-types {
+		gap: 16px;
+	}
+
+	.wc-issuer-type {
+		gap: 10px;
+		padding: 20px 24px;
+	}
+
+	.wc-issuer-type-icon {
+		width: 44px;
+		height: 44px;
+	}
+
+	.wc-issuer-booking-card {
+		gap: 12px 16px;
+		padding: 16px 20px;
+	}
+
+	.wc-issuer-booking-card-icon {
+		width: 40px;
+		height: 40px;
+	}
+
+	.wc-issuer-booking-card .wc-issuer-type-name {
+		font-size: 1.3rem;
+	}
+
+	.wc-issuer-booking-start {
+		min-height: 56px;
+	}
+
+	.wc-issuer-schedule-card {
+		gap: 16px;
+		padding: 16px 20px;
+	}
+
+	.wc-issuer-schedule-card .wc-issuer-type-icon {
+		width: 40px;
+		height: 40px;
+	}
+
+	.wc-issuer-schedule-card .wc-issuer-type-name {
+		font-size: 1.3rem;
 	}
 }

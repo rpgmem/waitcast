@@ -47,7 +47,11 @@ const MARKUP = `
 			<button type="button" data-wc-type="priority">Priority</button>
 		</div>
 		<div data-wc-issuer="access-card" hidden><button type="button" data-wc-issuer="access-start">Start</button></div>
-		<div data-wc-issuer="booking-card" hidden><button type="button" data-wc-issuer="booking-start">Read</button></div>
+		<button type="button" data-wc-issuer="schedule-card" hidden><span data-wc-issuer="schedule-both">Booking</span><span data-wc-issuer="schedule-qr" hidden>Have a booking?</span><span data-wc-issuer="schedule-book" hidden>Book another day</span></button>
+	</div>
+	<div data-wc-screen="schedule" hidden>
+		<button type="button" data-wc-issuer="booking-start">I have a booking</button>
+		<button type="button" data-wc-issuer="book-start">Book another day</button>
 	</div>
 	<div data-wc-screen="booking" hidden>
 		<form data-wc-issuer="booking-form"><input data-wc-issuer="booking-code"></form>
@@ -617,7 +621,7 @@ describe( 'an entry with a ticket (#377)', () => {
 			answer( 400, { code: 'waitcast_access_document', message: 'Check the digits.', data: { status: 400, field: 'document' } } ),
 			answer( 201, ISSUED ),
 		] );
-		tap( 'booking-start' );
+		tap( 'schedule-card' );
 		el( 'booking-code' ).value = CODE;
 		submit( 'booking-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
@@ -651,7 +655,7 @@ describe( 'an entry with a ticket (#377)', () => {
 
 	it( 'returns to the service from the first field of a booking with no service linked', async () => {
 		const { issuer } = await started( LEAN, [ answer( 200, { name: 'Maria S.', service: null, services: [] } ) ] );
-		tap( 'booking-start' );
+		tap( 'schedule-card' );
 		el( 'booking-code' ).value = CODE;
 		submit( 'booking-form' );
 		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );

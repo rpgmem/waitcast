@@ -49,6 +49,24 @@ final class DeviceViewportTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/\.wc-issuer\s*\{[^}]*flex:\s*1 0 auto;/', $this->sheet( 'issuer.css' ) );
 	}
 
+	/**
+	 * Stacked on a portrait tablet, step 1 holds the two kinds and the
+	 * bookings' card on one screen (#430): measured in Chromium at 600x960
+	 * with the pt_BR texts, it overflowed by 105px with the landscape spacing
+	 * and the booking card, and by 344px with "Book another day" too. One
+	 * card now opens both, and the narrow block keeps the tighter spacing and
+	 * the smaller notes that measurement fits in.
+	 */
+	public function test_the_stacked_first_step_uses_tighter_spacing(): void {
+		$css = $this->sheet( 'issuer.css' );
+		$this->assertSame( 1, preg_match( '/@media \(max-width: 760px\)\s*\{(.*)\}\s*$/s', $css, $narrow ), 'The narrow block was not found.' );
+		$block = $narrow[1];
+		$this->assertMatchesRegularExpression( '/\.wc-issuer-type\s*\{[^}]*padding:\s*20px 24px;/', $block );
+		$this->assertMatchesRegularExpression( '/\.wc-issuer,\s*\.wc-issuer-screen,\s*\.wc-issuer-types\s*\{[^}]*gap:\s*16px;/', $block );
+		$this->assertMatchesRegularExpression( '/\.wc-issuer-schedule-card\s*\{[^}]*padding:\s*16px 20px;/', $block );
+		$this->assertMatchesRegularExpression( '/\.wc-issuer-type-note\s*\{[^}]*font-size:\s*0\.875rem;/', $block );
+	}
+
 	private function sheet( string $name ): string {
 		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/css/' . $name );
 		$this->assertNotSame( '', $css, "{$name} could not be read." );

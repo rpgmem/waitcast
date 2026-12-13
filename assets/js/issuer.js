@@ -366,6 +366,8 @@
 		// The booking of a later day (#306): the calendars offered, then what
 		// the person chose and typed. The document is digits only, never drawn.
 		var calendars = [];
+		// What the bookings' card opens (#430): a booking's QR, a later day.
+		var offers = { qr: false, book: false };
 		var flow = 'ticket';
 		var plan = null;
 		var email = '';
@@ -458,7 +460,8 @@
 				accessHeader();
 				return;
 			}
-			var numbers = { type: 1, service: 2, name: 3 };
+			// The bookings' choice (#430) is still the first step.
+			var numbers = { type: 1, schedule: 1, service: 2, name: 3 };
 			// A booking skips the name, and maybe the service: no count.
 			text( 'step', ! booking && numbers[ step ] ? format( strings.step, numbers[ step ], 3 ) : '' );
 			var back = part( 'back' );
@@ -493,7 +496,7 @@
 			if ( 'access' === flow && capture && -1 !== capture.steps.indexOf( step ) ) {
 				return true;
 			}
-			return 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
+			return 'schedule' === step || 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
 		}
 
 		function armIdle() {
@@ -508,13 +511,13 @@
 		/**
 		 * Show a step.
 		 *
-		 * @param {string}  next          loading, offline, type, booking, service, name, issued or closed.
+		 * @param {string}  next          loading, offline, type, schedule, booking, service, name, issued or closed.
 		 * @param {boolean} [keepBooking] Keep the booking read (the kind step after it).
 		 */
 		function go( next, keepBooking ) {
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'loading' === next || 'offline' === next || 'type' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
+			if ( 'loading' === next || 'offline' === next || 'type' === next || 'schedule' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
 				service = null;
 				typeName( 'clear' );
@@ -812,7 +815,31 @@
 				documentDigits = '';
 				showDocument();
 			}
-			go( at > 0 ? steps[ at - 1 ] : 'type' );
+			go( at > 0 ? steps[ at - 1 ] : bookingsHome() );
+		}
+
+		/**
+		 * Where Back leaves a booking's first screen: the bookings' choice
+		 * while it offers both, the start otherwise (#430).
+		 *
+		 * @return {string} The step.
+		 */
+		function bookingsHome() {
+			return offers.qr && offers.book ? 'schedule' : 'type';
+		}
+
+		/**
+		 * The bookings' card on the start (#430): the choice with both, or
+		 * straight to the one offered.
+		 */
+		function startSchedule() {
+			if ( offers.qr && offers.book ) {
+				go( 'schedule' );
+			} else if ( offers.qr ) {
+				go( 'booking' );
+			} else if ( offers.book ) {
+				startBook();
+			}
 		}
 
 		/**
@@ -1742,17 +1769,24 @@
 			show( 'book-title', queue && ! tickets );
 			show( 'entry-title', entries );
 			show( 'access-card', entries );
-			show( 'booking-card', tickets && !! state.bookings );
+			// One card for both kinds of booking (#430), worded for what it opens.
+			offers = { qr: tickets && !! state.bookings, book: books };
+			show( 'schedule-card', offers.qr || offers.book );
+			show( 'schedule-both', offers.qr && offers.book );
+			show( 'schedule-qr', offers.qr && ! offers.book );
+			show( 'schedule-book', offers.book && ! offers.qr );
 			// The note about estimates goes with them (#332).
 			show( 'wait-note', ! state.display || false !== state.display.estimate );
-			show( 'book-card', books );
 			var open = tickets || books || entries;
 			remember( state, open );
 			if ( 'loading' === step || 'offline' === step ) {
 				clear( 'offline' );
 				go( open ? 'type' : 'closed' );
-			} else if ( ! open && ( 'type' === step || 'closed' === step ) ) {
+			} else if ( ! open && ( 'type' === step || 'schedule' === step || 'closed' === step ) ) {
 				go( 'closed' );
+			} else if ( 'schedule' === step && ! ( offers.qr && offers.book ) ) {
+				// The choice left with one of its options.
+				go( 'type' );
 			} else if ( open && 'closed' === step ) {
 				go( 'type' );
 			} else if ( 'service' === step ) {
@@ -2076,6 +2110,8 @@
 					} else if ( service ) {
 						go( 'name' );
 					}
+				} else if ( 'schedule-card' === target.getAttribute( 'data-wc-issuer' ) ) {
+					startSchedule();
 				} else if ( 'booking-start' === target.getAttribute( 'data-wc-issuer' ) ) {
 					go( 'booking' );
 				} else if ( 'camera' === target.getAttribute( 'data-wc-issuer' ) ) {
@@ -2105,6 +2141,8 @@
 						go( 'service' );
 					} else if ( 'service' === step && booking ) {
 						go( 'type', true );
+					} else if ( 'booking' === step ) {
+						go( bookingsHome() );
 					} else {
 						go( 'type' );
 					}

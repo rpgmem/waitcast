@@ -15,8 +15,8 @@ use WP_Error;
 /**
  * Five switches per issuer (#332): the people ahead and the estimated wait,
  * each on the issuer and on the follow page its tickets' QR opens, and the
- * "Have a booking?" card, which a registered booking source otherwise always
- * shows.
+ * reading of a booking's QR code, which a registered booking source
+ * otherwise always offers.
  *
  * They belong to the device, as its mode does, because one reception may
  * want the wait shown at one totem and not at another. They are kept in the
@@ -53,8 +53,8 @@ final class Display {
 	public const FOLLOW_ESTIMATE = 'follow_estimate';
 
 	/**
-	 * The issuer's "Have a booking?" card, which turns a booking's QR code into
-	 * a ticket (#60). Off, the issuer also refuses a booking's code, so a
+	 * The issuer's reading of a booking's QR code ("I have a booking"), which
+	 * turns it into a ticket (#60). Off, the issuer also refuses a booking's code, so a
 	 * handheld reader cannot reach what the screen no longer offers.
 	 */
 	public const BOOKING_CARD = 'booking_card';

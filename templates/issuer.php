@@ -70,26 +70,37 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, people with a disability, people with autism spectrum disorder, pregnant people, breastfeeding people, people with a child in their arms, people with reduced mobility, people with obesity and blood donors.', 'waitcast' ); ?></span>
 			</button>
 		</div>
-		<div class="wc-issuer-booking-card" data-wc-issuer="booking-card" hidden>
-			<?php echo Icons::svg( 'qr', 'wc-issuer-booking-card-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<div class="wc-issuer-booking-card-text">
+		<?php // One card for bookings (#430): with both a booking's QR and booking another day it opens a screen that chooses; with one, it goes straight there and wears its name. ?>
+		<button type="button" class="wc-issuer-type wc-issuer-schedule-card" data-wc-issuer="schedule-card" hidden>
+			<?php echo Icons::svg( 'event', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-issuer-schedule-card-text" data-wc-issuer="schedule-both">
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'Booking', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Have a booking, or want to book another day?', 'waitcast' ); ?></span>
+			</span>
+			<span class="wc-issuer-schedule-card-text" data-wc-issuer="schedule-qr" hidden>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Have a booking?', 'waitcast' ); ?></span>
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'Show the QR code of your booking. Your details come filled in.', 'waitcast' ); ?></span>
-			</div>
-			<button type="button" class="wc-btn wc-btn-neutral wc-issuer-booking-start" data-wc-issuer="booking-start">
-				<?php echo Icons::svg( 'scan' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Read the QR code', 'waitcast' ); ?></span>
-			</button>
-		</div>
-		<div class="wc-issuer-booking-card" data-wc-issuer="book-card" hidden>
-			<?php echo Icons::svg( 'event', 'wc-issuer-booking-card-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<div class="wc-issuer-booking-card-text">
+			</span>
+			<span class="wc-issuer-schedule-card-text" data-wc-issuer="schedule-book" hidden>
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'Book another day', 'waitcast' ); ?></span>
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'Choose a day and a time from tomorrow on. You receive the booking by e-mail.', 'waitcast' ); ?></span>
-			</div>
-			<button type="button" class="wc-btn wc-btn-primary wc-issuer-booking-start" data-wc-issuer="book-start">
-				<?php echo Icons::svg( 'event' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Book', 'waitcast' ); ?></span>
+			</span>
+			<?php echo Icons::svg( 'chevron-right', 'wc-issuer-schedule-card-go' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		</button>
+	</div>
+
+	<div class="wc-issuer-screen" data-wc-screen="schedule" hidden>
+		<h1><?php esc_html_e( 'Booking', 'waitcast' ); ?></h1>
+		<div class="wc-issuer-types wc-issuer-schedule">
+			<button type="button" class="wc-issuer-type" data-wc-issuer="booking-start">
+				<?php echo Icons::svg( 'qr', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'I have a booking', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Show the QR code of your booking. Your details come filled in.', 'waitcast' ); ?></span>
+			</button>
+			<button type="button" class="wc-issuer-type" data-wc-issuer="book-start">
+				<?php echo Icons::svg( 'event', 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span class="wc-issuer-type-name"><?php esc_html_e( 'Book another day', 'waitcast' ); ?></span>
+				<span class="wc-issuer-type-note"><?php esc_html_e( 'Choose a day and a time from tomorrow on. You receive the booking by e-mail.', 'waitcast' ); ?></span>
 			</button>
 		</div>
 	</div>

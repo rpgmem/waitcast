@@ -20,7 +20,7 @@ use WP_Error;
 /**
  * An issuer's configuration on the devices screen (#332): what it is for
  * ({@see Purpose}, #376), what it offers ({@see Mode}, #305), what it and the follow page of its tickets show of
- * the wait, whether it shows the "Have a booking?" card, and which camera
+ * the wait, whether it reads a booking's QR code, and which camera
  * reads a booking's code ({@see Display}). One form, saved through the two
  * models, so their rules stay theirs.
  */
@@ -223,7 +223,7 @@ final class IssuerSettings {
 			'issuer' => array(
 				Display::ISSUER_AHEAD    => __( 'How many people are ahead, on the issued ticket', 'waitcast' ),
 				Display::ISSUER_ESTIMATE => __( 'The estimated wait, on the services and the issued ticket', 'waitcast' ),
-				Display::BOOKING_CARD    => __( 'The "Have a booking?" card, which turns a booking\'s QR code into a ticket', 'waitcast' ),
+				Display::BOOKING_CARD    => __( 'Reading a booking\'s QR code ("I have a booking"), which turns it into a ticket', 'waitcast' ),
 			),
 			'follow' => array(
 				Display::FOLLOW_AHEAD    => __( 'How many people are ahead', 'waitcast' ),
