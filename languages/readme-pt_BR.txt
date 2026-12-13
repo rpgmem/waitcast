@@ -41,5 +41,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.6.4 =
-Agendar outro dia, no emissor, pergunta primeiro o serviço, listando cada serviço com agenda pelo próprio nome, e o comprovante o nomeia. A documentação orienta vincular a agenda de um setor inteiro a um serviço genérico, como Outros. Detalhes no CHANGELOG.md.
+= 1.6.5 =
+Os painéis leem um pequeno arquivo que o servidor entrega sem o WordPress, um para senhas e avisos e outro para o conteúdo, e só consultam o site quando ele muda, então cada painel pesa bem menos no site. As chamadas aparecem tão rápido quanto antes. Detalhes no CHANGELOG.md.
