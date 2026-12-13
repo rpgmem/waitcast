@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 1.6.1
+Stable tag: 1.6.2
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -49,5 +49,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.6.1 =
-The issuer shows Loading instead of a closed queue on a reload and says when it has no connection; two people with the same name can both take a ticket, refused only within 5 minutes. Details in CHANGELOG.md.
+= 1.6.2 =
+Devices says why an outdated device has not updated itself; Content waits for a location to be chosen; Alerts asks where before what, and Recent alerts can be deleted and last 15 days. Details in CHANGELOG.md.
