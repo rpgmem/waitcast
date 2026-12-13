@@ -136,13 +136,13 @@ final class Issuer {
 	/**
 	 * Issue a ticket from the issuer.
 	 *
-	 * @param array<string, mixed>  $device The issuer's row.
+	 * @param array<string, mixed>       $device The issuer's row.
 	 * @phpstan-param Device $device
-	 * @param int                   $service Service id.
-	 * @param string                $type    `general` or `priority`.
-	 * @param string                $name    The full name typed.
-	 * @param int                   $now     The moment, Unix UTC seconds.
-	 * @param array<string, string> $access What else was typed, where the issuer records access (#377).
+	 * @param int                        $service Service id.
+	 * @param string                     $type    `general` or `priority`.
+	 * @param string                     $name    The full name typed.
+	 * @param int                        $now     The moment, Unix UTC seconds.
+	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
 	 * @phpstan-param AccessInput|array{} $access
 	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
@@ -193,11 +193,11 @@ final class Issuer {
 	 * declares being 18 or over by filling in the name. Counted against the
 	 * same rate as a ticket.
 	 *
-	 * @param array<string, mixed>  $device The issuer's row.
+	 * @param array<string, mixed>       $device The issuer's row.
 	 * @phpstan-param Device $device
-	 * @param array<string, string> $access What was typed.
+	 * @param array<string, string|bool> $access What was typed.
 	 * @phpstan-param AccessInput $access
-	 * @param int                   $now    The moment, Unix UTC seconds.
+	 * @param int                        $now    The moment, Unix UTC seconds.
 	 * @return array{recorded: true}|WP_Error
 	 */
 	public static function recordAccess( array $device, array $access, int $now ): array|WP_Error {
@@ -215,10 +215,10 @@ final class Issuer {
 	 * Check an issuer's capture before its ticket is issued, so a refused
 	 * field issues nothing; null where the issuer does not record access.
 	 *
-	 * @param array<string, mixed>  $device The issuer's row.
-	 * @param string                $name   The ticket's name, which is the visitor's.
-	 * @param array<string, string> $access What else was typed.
-	 * @return array<string, string>|WP_Error|null
+	 * @param array<string, mixed>       $device The issuer's row.
+	 * @param string                     $name   The ticket's name, which is the visitor's.
+	 * @param array<string, string|bool> $access What else was typed.
+	 * @return array<string, string|bool>|WP_Error|null
 	 */
 	private static function prepareAccess( array $device, string $name, array $access ): array|WP_Error|null {
 		if ( ! Capture::records( $device ) ) {
@@ -230,12 +230,12 @@ final class Issuer {
 	/**
 	 * {@see answer()}, after recording the entry of a ticket just issued.
 	 *
-	 * @param array<string, mixed>|WP_Error $issued  What TicketService::issue() answered.
+	 * @param array<string, mixed>|WP_Error   $issued  What TicketService::issue() answered.
 	 * @phpstan-param array{ticket: Ticket, token: string}|WP_Error $issued
-	 * @param array<string, string>|null    $capture What {@see prepareAccess()} returned.
-	 * @param array<string, mixed>          $row     The service's row.
-	 * @param array<string, mixed>          $device  The issuer's row.
-	 * @param int                           $now     The moment, Unix UTC seconds.
+	 * @param array<string, string|bool>|null $capture What {@see prepareAccess()} returned.
+	 * @param array<string, mixed>            $row     The service's row.
+	 * @param array<string, mixed>            $device  The issuer's row.
+	 * @param int                             $now     The moment, Unix UTC seconds.
 	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	private static function answerWithAccess( array|WP_Error $issued, ?array $capture, array $row, array $device, int $now ): array|WP_Error {
@@ -297,13 +297,13 @@ final class Issuer {
 	 * trusting what the issuer kept, so the name and the reference are the
 	 * source's, never the device's.
 	 *
-	 * @param array<string, mixed>  $device The issuer's row.
+	 * @param array<string, mixed>       $device The issuer's row.
 	 * @phpstan-param Device $device
-	 * @param string                $scanned The text read from the code.
-	 * @param int                   $service The service chosen or linked.
-	 * @param string                $type    `general` or `priority`.
-	 * @param int                   $now     The moment, Unix UTC seconds.
-	 * @param array<string, string> $access What else was typed, where the issuer records access (#377).
+	 * @param string                     $scanned The text read from the code.
+	 * @param int                        $service The service chosen or linked.
+	 * @param string                     $type    `general` or `priority`.
+	 * @param int                        $now     The moment, Unix UTC seconds.
+	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
 	 * @return array{code: string, type: string, service: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
 	 */
 	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now, array $access = array() ): array|WP_Error {

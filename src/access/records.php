@@ -16,7 +16,7 @@ use WaitCast\Database\Schema;
  * record is read when someone enters, and a stale copy would split one
  * person into two.
  *
- * @phpstan-type Visitor array{id: int, document_hash: string|null, document_kind: string, document_encrypted: string, name_encrypted: string, email_encrypted: string, photo_file: string, photo_at: int|null, photo_by: int|null, user_id: int|null, created_at: int, updated_at: int}
+ * @phpstan-type Visitor array{id: int, document_hash: string|null, document_kind: string, document_encrypted: string, name_encrypted: string, email_encrypted: string, photo_file: string, photo_at: int|null, photo_by: int|null, previous_photo_file: string, previous_photo_at: int|null, previous_photo_by: int|null, previous_photo_reason: string, previous_photo_until: int|null, user_id: int|null, created_at: int, updated_at: int}
  */
 final class Records {
 
@@ -220,14 +220,14 @@ final class Records {
 	 *
 	 * @param int $before Unix UTC seconds.
 	 * @param int $limit  The most rows read.
-	 * @return list<array{id: int, photo_file: string}>
+	 * @return list<array{id: int, photo_file: string, previous_photo_file: string}>
 	 */
 	public static function orphanVisitors( int $before, int $limit ): array {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables; a record is never read from a cache.
 		$rows     = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT v.id, v.photo_file FROM %i v WHERE v.updated_at < %d AND NOT EXISTS (SELECT 1 FROM %i e WHERE e.visitor_id = v.id) ORDER BY v.id LIMIT %d',
+				'SELECT v.id, v.photo_file, v.previous_photo_file FROM %i v WHERE v.updated_at < %d AND NOT EXISTS (SELECT 1 FROM %i e WHERE e.visitor_id = v.id) ORDER BY v.id LIMIT %d',
 				Schema::table( Schema::VISITORS ),
 				$before,
 				Schema::table( Schema::ENTRIES ),
@@ -238,11 +238,49 @@ final class Records {
 		$visitors = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$visitors[] = array(
-				'id'         => (int) $row['id'],
-				'photo_file' => (string) $row['photo_file'],
+				'id'                  => (int) $row['id'],
+				'photo_file'          => (string) $row['photo_file'],
+				'previous_photo_file' => (string) $row['previous_photo_file'],
 			);
 		}
 		return $visitors;
+	}
+
+	/**
+	 * Up to `$limit` previous photos whose time is over (#379), still with
+	 * their file.
+	 *
+	 * @param int $now   Unix UTC seconds.
+	 * @param int $limit The most rows read.
+	 * @return list<array{id: int, file: string}>
+	 */
+	public static function expiredPreviousPhotos( int $now, int $limit ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a record is never read from a cache.
+		$rows   = $wpdb->get_results( $wpdb->prepare( "SELECT id, previous_photo_file FROM %i WHERE previous_photo_file <> '' AND previous_photo_until <= %d ORDER BY id LIMIT %d", Schema::table( Schema::VISITORS ), $now, $limit ), ARRAY_A );
+		$photos = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$photos[] = array(
+				'id'   => (int) $row['id'],
+				'file' => (string) $row['previous_photo_file'],
+			);
+		}
+		return $photos;
+	}
+
+	/**
+	 * Forget a previous photo's file, keeping its date, operator, reason and
+	 * deletion date: a conditional update on the file it names, so a photo
+	 * taken meanwhile is never forgotten in its place.
+	 *
+	 * @param int    $id   The visitor's id.
+	 * @param string $file The file the row still names.
+	 */
+	public static function forgetPreviousPhoto( int $id, string $file ): bool {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a conditional write, never cached.
+		$done = $wpdb->query( $wpdb->prepare( "UPDATE %i SET previous_photo_file = '' WHERE id = %d AND previous_photo_file = %s", Schema::table( Schema::VISITORS ), $id, $file ) );
+		return 1 === $done;
 	}
 
 	/**
@@ -255,18 +293,23 @@ final class Records {
 	private static function visitor( array $row ): array {
 		$nullable = static fn( mixed $value ): ?int => null === $value ? null : (int) $value;
 		return array(
-			'id'                 => (int) $row['id'],
-			'document_hash'      => null === $row['document_hash'] ? null : (string) $row['document_hash'],
-			'document_kind'      => (string) $row['document_kind'],
-			'document_encrypted' => (string) $row['document_encrypted'],
-			'name_encrypted'     => (string) $row['name_encrypted'],
-			'email_encrypted'    => (string) $row['email_encrypted'],
-			'photo_file'         => (string) $row['photo_file'],
-			'photo_at'           => $nullable( $row['photo_at'] ),
-			'photo_by'           => $nullable( $row['photo_by'] ),
-			'user_id'            => $nullable( $row['user_id'] ),
-			'created_at'         => (int) $row['created_at'],
-			'updated_at'         => (int) $row['updated_at'],
+			'id'                    => (int) $row['id'],
+			'document_hash'         => null === $row['document_hash'] ? null : (string) $row['document_hash'],
+			'document_kind'         => (string) $row['document_kind'],
+			'document_encrypted'    => (string) $row['document_encrypted'],
+			'name_encrypted'        => (string) $row['name_encrypted'],
+			'email_encrypted'       => (string) $row['email_encrypted'],
+			'photo_file'            => (string) $row['photo_file'],
+			'photo_at'              => $nullable( $row['photo_at'] ),
+			'photo_by'              => $nullable( $row['photo_by'] ),
+			'previous_photo_file'   => (string) $row['previous_photo_file'],
+			'previous_photo_at'     => $nullable( $row['previous_photo_at'] ),
+			'previous_photo_by'     => $nullable( $row['previous_photo_by'] ),
+			'previous_photo_reason' => (string) $row['previous_photo_reason'],
+			'previous_photo_until'  => $nullable( $row['previous_photo_until'] ),
+			'user_id'               => $nullable( $row['user_id'] ),
+			'created_at'            => (int) $row['created_at'],
+			'updated_at'            => (int) $row['updated_at'],
 		);
 	}
 }

@@ -21,8 +21,9 @@ use WP_Error;
  * capped when the daily job deletes.
  *
  * The daily job deletes an issuer's entries older than its retention, then
- * every visitor left with no entry, photo file first. An entry whose issuer
- * was deleted keeps the default.
+ * every visitor left with no entry, photo files first, then every previous
+ * photo whose seven days are over ({@see PhotoVersions}). An entry whose
+ * issuer was deleted keeps the default.
  */
 final class Retention {
 
@@ -154,7 +155,7 @@ final class Retention {
 	 * Delete what is past its retention.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{entries: int, visitors: int} How many rows went.
+	 * @return array{entries: int, visitors: int, photos: int} How many rows went, and previous photos (#379).
 	 */
 	public static function purge( int $now ): array {
 		$entries = 0;
@@ -172,8 +173,10 @@ final class Retention {
 			$read    = count( $orphans );
 			foreach ( $orphans as $orphan ) {
 				// The file first: a row left behind is found again tomorrow, a file is not.
-				if ( '' !== $orphan['photo_file'] ) {
-					PhotoStore::delete( $orphan['photo_file'] );
+				foreach ( array( $orphan['photo_file'], $orphan['previous_photo_file'] ) as $file ) {
+					if ( '' !== $file ) {
+						PhotoStore::delete( $file );
+					}
 				}
 				Records::deleteVisitor( $orphan['id'] );
 				++$visitors;
@@ -183,6 +186,7 @@ final class Retention {
 		return array(
 			'entries'  => $entries,
 			'visitors' => $visitors,
+			'photos'   => PhotoVersions::purge( $now ),
 		);
 	}
 }

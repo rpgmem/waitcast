@@ -194,7 +194,7 @@ final class AccessCaptureTest extends WP_UnitTestCase {
 		self::assertInstanceOf( WP_Error::class, CaptureSettings::save( $id, array(), str_repeat( 'x', CaptureSettings::NOTICE_MAX + 1 ) ) );
 	}
 
-	public function test_the_photo_is_encrypted_on_disk_and_the_previous_one_replaced(): void {
+	public function test_the_photo_is_encrypted_on_disk_and_the_previous_one_kept(): void {
 		$token = $this->issuer( Purpose::ACCESS );
 		CaptureSettings::save( $this->deviceId( $token ), array( CaptureSettings::PHOTO => CaptureSettings::REQUIRED ), '' );
 
@@ -213,7 +213,8 @@ final class AccessCaptureTest extends WP_UnitTestCase {
 
 		self::assertSame( 201, $this->call( 'POST', '/issuer/access', $token, array( 'name' => 'Maria Silva', 'document' => self::CPF, 'photo' => base64_encode( self::jpeg( 3 ) ) ) )->get_status() );
 		self::assertNotSame( $first, $this->rows( Schema::VISITORS )[0]['photo_file'] );
-		self::assertNull( PhotoStore::file( $first ), 'the earlier photo is deleted' );
+		self::assertSame( $first, $this->rows( Schema::VISITORS )[0]['previous_photo_file'], 'the earlier photo becomes the previous one (#379)' );
+		self::assertNotNull( PhotoStore::file( $first ), 'kept for its seven days' );
 		self::assertNull( PhotoStore::file( '../wp-config.php' ) );
 	}
 
