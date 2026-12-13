@@ -1078,7 +1078,8 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		.replace( '<button type="button" data-wc-issuer="schedule-card"', '</div><button type="button" data-wc-issuer="schedule-card"' )
 		.replace( '<button type="submit" data-wc-issuer="issue">Issue</button>', '<button type="submit" data-wc-issuer="issue"><span data-wc-issuer="issue-label">Issue</span><span data-wc-issuer="next-label" hidden>Next</span></button><p data-wc-issuer="name-privacy"></p>' )
 		.replace( '<div data-wc-screen="closed"', SCREENS + '<div data-wc-screen="closed"' );
-	const CALENDAR = { calendar: 'ffc:7', name: 'Visits', consent: 'I agree.', approval: false };
+	// One choice per service (#444): `name` is the service's, never the source's calendar.
+	const CALENDAR = { calendar: 'ffc:7', service: 3, name: 'Visits', consent: 'I agree.', approval: false };
 	const SLOT = { id: '09:00', start: '09:00', end: '09:30', free: 2, label: '' };
 
 	function answer( status, data ) {
@@ -1177,7 +1178,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		const { device, issuer } = await booking( 'both', [ CALENDAR ], [
 			answer( 200, [ { day: '2026-12-10', free: 3 } ] ),
 			answer( 200, [ SLOT ] ),
-			answer( 201, { status: 'confirmed', code: 'https://example.org/r/abc', day: '2026-12-10', start: '09:00', end: '09:30', label: '', calendar: 'Visits' } ),
+			answer( 201, { status: 'confirmed', code: 'https://example.org/r/abc', day: '2026-12-10', start: '09:00', end: '09:30', label: '', calendar: 'Personal calendar 7' } ),
 		] );
 		click( '[data-wc-issuer="schedule-card"]' );
 		expect( screen() ).toBe( 'day' );
@@ -1235,6 +1236,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 			options: { method: 'POST', body: { calendar: 'ffc:7', day: '2026-12-10', slot: '09:00', name: 'Ana Souza', email: 'ana@x.com', document: '51817842080', consent: true } },
 		} );
 		expect( el( 'receipt-head' ).textContent ).toBe( 'Confirmed' );
+		expect( el( 'receipt-calendar' ).textContent ).toBe( 'Visits' );
 		expect( el( 'receipt-note' ).textContent ).toBe( 'Sent by e-mail.' );
 		expect( el( 'receipt-qr' ).hidden ).toBe( false );
 		expect( issuer.state() ).toMatchObject( { name: '', email: '', document: '', plan: null, flow: 'ticket' } );
@@ -1375,6 +1377,18 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( el( 'month-title' ).textContent ).toMatch( /dezembro/i );
 	} );
 
+	it( 'offers two services that share a calendar as two choices (#444)', async () => {
+		const { device } = await booking( 'both', [ CALENDAR, { ...CALENDAR, service: 5, name: 'Hiring' } ], [
+			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
+		] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		expect( screen() ).toBe( 'calendar' );
+		expect( [ ...el( 'calendars' ).querySelectorAll( '.wc-issuer-service-name' ) ].map( ( node ) => node.textContent ) ).toEqual( [ 'Visits', 'Hiring' ] );
+		click( '[data-wc-calendar="1"]' );
+		expect( el( 'chip' ).textContent ).toBe( 'Hiring' );
+		await vi.waitFor( () => expect( device.calls.some( ( call ) => 'issuer/book/days?calendar=ffc%3A7' === call.path ) ).toBe( true ) );
+	} );
+
 	it( 'hides the month when no day has a free place', async () => {
 		await booking( 'both', [ CALENDAR ], [ answer( 200, [] ) ] );
 		click( '[data-wc-issuer="schedule-card"]' );
@@ -1383,15 +1397,17 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		expect( el( 'days' ).children ).toHaveLength( 0 );
 	} );
 
-	it( 'lists the calendars when there are several, and steps back one at a time', async () => {
-		const { issuer } = await booking( 'both', [ CALENDAR, { ...CALENDAR, calendar: 'ffc:8', name: 'Meetings', approval: true } ], [
+	it( 'lists the services when several book, and steps back one at a time', async () => {
+		const { issuer } = await booking( 'both', [ CALENDAR, { ...CALENDAR, calendar: 'ffc:8', service: 4, name: 'Meetings', approval: true } ], [
 			answer( 200, [ { day: '2026-12-10', free: 1 } ] ),
 		] );
 		click( '[data-wc-issuer="schedule-card"]' );
 		expect( screen() ).toBe( 'calendar' );
 		expect( el( 'step' ).textContent ).toBe( 'Step 1 of 7' );
+		expect( [ ...el( 'calendars' ).querySelectorAll( '.wc-issuer-service-name' ) ].map( ( node ) => node.textContent ) ).toEqual( [ 'Visits', 'Meetings' ] );
 		click( '[data-wc-calendar="1"]' );
 		expect( screen() ).toBe( 'day' );
+		expect( el( 'chip' ).textContent ).toBe( 'Meetings' );
 		await vi.waitFor( () => expect( document.querySelector( '[data-wc-day]' ).getAttribute( 'aria-label' ) ).toContain( '1 free' ) );
 		click( '[data-wc-issuer="back"]' );
 		expect( screen() ).toBe( 'calendar' );

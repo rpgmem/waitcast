@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: WaitCast 1.6.2\n"
+"Project-Id-Version: WaitCast 1.6.3\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 20:19+0000\n"
+"POT-Creation-Date: 2026-12-13 20:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -140,7 +140,7 @@ msgid "Type the e-mail address."
 msgstr ""
 
 #: src/access/capture.php:177 src/devices/page.php:410
-#: src/issuer/booking.php:270
+#: src/issuer/booking.php:280
 msgid "Type a valid e-mail address."
 msgstr ""
 
@@ -2217,7 +2217,7 @@ msgstr ""
 msgid "No service is taking tickets now."
 msgstr ""
 
-#: src/devices/page.php:388 src/issuer/booking.php:267
+#: src/devices/page.php:388 src/issuer/booking.php:277
 #: src/issuer/issuer.php:166
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
@@ -2314,7 +2314,7 @@ msgstr ""
 msgid "Booking…"
 msgstr ""
 
-#: src/devices/page.php:415 src/issuer/booking.php:200
+#: src/devices/page.php:415 src/issuer/booking.php:210
 msgid "Too many bookings from this issuer. Try again later."
 msgstr ""
 
@@ -2416,23 +2416,23 @@ msgstr ""
 msgid "This ticket was already rated. Thank you."
 msgstr ""
 
-#: src/issuer/booking.php:221
+#: src/issuer/booking.php:231
 msgid "This time is no longer free. Choose another."
 msgstr ""
 
-#: src/issuer/booking.php:273
+#: src/issuer/booking.php:283
 msgid "Type your CPF (11 digits) or your RF (7 digits)."
 msgstr ""
 
-#: src/issuer/booking.php:276
+#: src/issuer/booking.php:286
 msgid "Agree to the terms to book."
 msgstr ""
 
-#: src/issuer/booking.php:320
+#: src/issuer/booking.php:330
 msgid "This calendar cannot be booked here."
 msgstr ""
 
-#: src/issuer/booking.php:334
+#: src/issuer/booking.php:344
 msgid "Choose a day from tomorrow on."
 msgstr ""
 
@@ -6871,7 +6871,7 @@ msgid "Below it, a switch shows a button over the camera that turns to the devic
 msgstr ""
 
 #: templates/docs/devices.php:61
-msgid "On the issuer's first screen, the Booking card opens a choice between \"I have a booking\" and \"Book another day\" when the issuer offers both, and Back from either returns to that choice; when it offers one, the card carries that one's name and opens it at once. Book another day opens the steps: the calendar (when there are several), the day on a month that marks with a dot only the days with a free place, from tomorrow on, because today belongs to tickets, its arrows reaching only months with a free place, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
+msgid "On the issuer's first screen, the Booking card opens a choice between \"I have a booking\" and \"Book another day\" when the issuer offers both, and Back from either returns to that choice; when it offers one, the card carries that one's name and opens it at once. Book another day opens the steps: the service (when several have a calendar to book, each listed by its own name, and Back returns to the list to choose another), the day on a month that marks with a dot only the days with a free place, from tomorrow on, because today belongs to tickets, its arrows reaching only months with a free place, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
 msgstr ""
 
 #: templates/docs/devices.php:62
@@ -7532,7 +7532,7 @@ msgid "Point the camera. The link shows your place and the estimated wait, and i
 msgstr ""
 
 #: templates/issuer.php:197
-msgid "What do you want to book?"
+msgid "Which service is the booking for?"
 msgstr ""
 
 #: templates/issuer.php:202

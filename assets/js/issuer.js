@@ -5,7 +5,7 @@
  * linked to one, the service.
  *
  * An issuer whose mode includes bookings (#306) also books a later day of a
- * calendar a source offers: calendar, day, time, full name, e-mail, CPF or
+ * calendar a source offers: the service it is linked to (#444), day, time, full name, e-mail, CPF or
  * RF, consent, then the receipt with its QR. WaitCast only carries these to
  * the source, which books on its own path. The CPF or RF is typed on a
  * keypad, never drawn in clear, and, like everything typed, leaves memory on
@@ -1771,7 +1771,7 @@
 				done();
 				var body = answer.data || {};
 				if ( answer.ok && body.code ) {
-					showReceipt( body );
+					showReceipt( body, plan.calendar.name );
 					return true;
 				}
 				if ( 'book' !== flow ) {
@@ -1802,14 +1802,16 @@
 		/**
 		 * The booking made: the day, the time and the code to photograph.
 		 *
-		 * @param {Object} made The answer of POST issuer/book.
+		 * @param {Object} made    The answer of POST issuer/book.
+		 * @param {string} service The service booked, which the receipt
+		 *                         names rather than the source's calendar (#444).
 		 */
-		function showReceipt( made ) {
+		function showReceipt( made, service ) {
 			go( 'receipt' );
 			var status = 'pending' === made.status || 'waitlist' === made.status ? made.status : 'confirmed';
 			text( 'receipt-head', { confirmed: strings.booked, pending: strings.bookedPending, waitlist: strings.bookedWaitlist }[ status ] );
 			text( 'receipt-note', { confirmed: strings.receiptSent, pending: strings.receiptPending, waitlist: strings.receiptWaitlist }[ status ] );
-			text( 'receipt-calendar', made.calendar );
+			text( 'receipt-calendar', service );
 			text( 'receipt-day', dayText( made.day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } ) );
 			text( 'receipt-time', timeText( made ) );
 			receiptCode( made.code );
