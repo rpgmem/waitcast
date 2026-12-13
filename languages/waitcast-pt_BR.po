@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 20:47+0000\n"
+"POT-Creation-Date: 2026-12-13 21:24+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -7118,6 +7118,10 @@ msgid "When a plugin offers bookings, such as Free Form Certificate's personal c
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um Calendário de agendamento. No emissor, Tenho agendamento lê o código com um leitor de mão, ou com a câmera do aparelho quando o Site PWA pode usá-la; depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar o nome; sem serviço vinculado, ou com vários, a pessoa escolhe um. Finalizar essa senha num guichê marca o agendamento como comparecido; Ausente não registra nada."
 
 #: templates/docs/locations.php:38
+msgid "Book another day, at an issuer that offers bookings, lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick. A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, its tickets join that service's queue, and when it is the only service with a calendar, Book another day opens that calendar at once. Two services linked to the same calendar are both listed."
+msgstr "Agendar outro dia, num emissor que oferece agendamentos, lista os serviços cuja agenda ele pode agendar, cada um pelo próprio nome; por isso, vincule cada agenda ao serviço que a pessoa escolheria. Uma agenda que atende um setor inteiro, e não um serviço, é vinculada a um serviço genérico, como Outros: a pessoa agenda o setor por ele, as senhas dele entram na fila desse serviço e, quando ele é o único serviço com agenda, Agendar outro dia abre essa agenda direto. Dois serviços vinculados à mesma agenda aparecem os dois."
+
+#: templates/docs/locations.php:39
 msgid "A linked calendar that the issuers cannot offer under Book another day is named in a warning at the top of Queues and services, with the reason: its source no longer offers it, its source reads booking codes but does not book, or its source does not let an issuer book it now (the calendar may be inactive or private, or open to signed-in people only). The same warning says when a calendar here can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its Configure screen."
 msgstr "Um calendário vinculado que os emissores não podem oferecer em Agendar outro dia é citado num aviso no alto de Filas e serviços, com o motivo: a sua origem não o oferece mais, a sua origem lê códigos de agendamento mas não agenda, ou a sua origem não deixa um emissor agendá-lo agora (o calendário pode estar inativo ou privado, ou aberto só a quem entrou com sua conta). O mesmo aviso diz quando um calendário daqui pode ser agendado mas nenhum emissor do local oferece agendamentos, e um emissor que oferece agendamentos sem nada para agendar diz isso na sua tela Configurar."
 
