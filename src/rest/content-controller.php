@@ -19,6 +19,7 @@ use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
+use WaitCast\Panel\Signal;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -459,6 +460,12 @@ final class ContentController {
 		$response = $sent === $etag ? new WP_REST_Response( null, 304 ) : new WP_REST_Response( $manifest, 200 );
 		$response->header( 'ETag', $etag );
 		$response->header( 'Cache-Control', 'no-store' );
+		// Where the player reads whether to ask again (#452).
+		$signal = Signal::url( (int) $auth['device']['location_id'], Signal::CONTENT );
+		if ( null !== $signal ) {
+			$response->header( Signal::HEADER, $signal );
+			$response->header( Signal::HEARTBEAT_HEADER, (string) Signal::CONTENT_HEARTBEAT );
+		}
 		return DevicesController::withNext( $response, $auth['next'] );
 	}
 

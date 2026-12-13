@@ -11,9 +11,11 @@ namespace WaitCast\Panel;
 
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
+use WaitCast\Content\PrivateMedia;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Privacy\Encryption;
+use WP_Post;
 
 /**
  * A small static file per location that changes whenever a panel of that
@@ -57,9 +59,35 @@ final class Signal {
 	public const HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
 
 	/**
-	 * The hash context, which keeps these names apart from every other hash.
+	 * The channel of the board: tickets, messages, notices.
 	 */
-	private const CONTEXT = 'signal';
+	public const BOARD = 'board';
+
+	/**
+	 * The channel of the content manifest (#452).
+	 */
+	public const CONTENT = 'content';
+
+	/**
+	 * Seconds between the player's asks of the manifest while the content
+	 * signal holds: a safety net for a change no hook sees, since the day
+	 * turning is the player's own to notice.
+	 */
+	public const CONTENT_HEARTBEAT = 900;
+
+	/**
+	 * The hash context of each channel, which keeps these names apart from
+	 * each other and from every other hash.
+	 */
+	private const CONTEXTS = array(
+		self::BOARD   => 'signal',
+		self::CONTENT => 'signal-content',
+	);
+
+	/**
+	 * The attachment meta whose change replaces what a panel downloads.
+	 */
+	private const FILE_META = array( '_wp_attachment_metadata', '_wp_attached_file', PrivateMedia::META );
 
 	/**
 	 * Characters of the hash kept in the file's name.
@@ -96,11 +124,11 @@ final class Signal {
 	);
 
 	/**
-	 * The locations marked in this request; `true` marks every one.
+	 * The locations marked in this request by channel; `true` marks every one.
 	 *
-	 * @var array<int, true>|true
+	 * @var array<string, array<int, true>|true>
 	 */
-	private static array|bool $marked = array();
+	private static array $marked = array();
 
 	/**
 	 * Hook the options, the tables and the write at the end of the request.
@@ -112,28 +140,85 @@ final class Signal {
 			add_action( 'add_option_' . $option, array( self::class, 'optionAdded' ), 10, 2 );
 			add_action( 'update_option_' . $option, array( self::class, 'optionUpdated' ), 10, 3 );
 			// A deleted option leaves no value to compare; it happens only on uninstall and in tests.
-			add_action( 'delete_option_' . $option, array( self::class, 'markAll' ) );
+			add_action( 'delete_option_' . $option, array( self::class, 'markAll' ), 10, 0 );
 		}
 		add_action( 'wp_cache_set_last_changed', array( self::class, 'tableChanged' ) );
+		// A post or a file an item may play: its status, its terms, its file.
+		add_action( 'transition_post_status', array( self::class, 'postTransitioned' ), 10, 3 );
+		add_action( 'post_updated', array( self::class, 'postChanged' ), 10, 1 );
+		add_action( 'delete_post', array( self::class, 'postChanged' ), 10, 1 );
+		add_action( 'edit_attachment', array( self::class, 'postChanged' ), 10, 1 );
+		add_action( 'set_object_terms', array( self::class, 'postChanged' ), 10, 1 );
+		foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+			add_action( $hook, array( self::class, 'metaChanged' ), 10, 3 );
+		}
 		add_action( 'shutdown', array( self::class, 'flush' ) );
 	}
 
 	/**
 	 * Mark one location changed.
 	 *
-	 * @param int $location Location id.
+	 * @param int    $location Location id.
+	 * @param string $channel  {@see self::BOARD} or {@see self::CONTENT}.
 	 */
-	public static function mark( int $location ): void {
-		if ( true !== self::$marked && $location > 0 ) {
-			self::$marked[ $location ] = true;
+	public static function mark( int $location, string $channel = self::BOARD ): void {
+		$marked = self::$marked[ $channel ] ?? array();
+		if ( true !== $marked && $location > 0 ) {
+			$marked[ $location ]      = true;
+			self::$marked[ $channel ] = $marked;
 		}
 	}
 
 	/**
 	 * Mark every location changed.
+	 *
+	 * @param string $channel {@see self::BOARD} or {@see self::CONTENT}.
 	 */
-	public static function markAll(): void {
-		self::$marked = true;
+	public static function markAll( string $channel = self::BOARD ): void {
+		self::$marked[ $channel ] = true;
+	}
+
+	/**
+	 * Mark every location's content when a post enters or leaves
+	 * publication; a change while published is {@see self::postChanged()}.
+	 *
+	 * @param string  $after  The new status.
+	 * @param string  $before The old status.
+	 * @param WP_Post $post   The post.
+	 */
+	public static function postTransitioned( string $after, string $before, WP_Post $post ): void {
+		if ( $after !== $before && ( 'publish' === $after || 'publish' === $before ) && 'post' === $post->post_type ) {
+			self::markAll( self::CONTENT );
+		}
+	}
+
+	/**
+	 * Mark every location's content when a published post or a file an item
+	 * may play changed or is about to be deleted. A draft, a revision or an
+	 * autosave reaches no panel.
+	 *
+	 * @param int $post Post id.
+	 */
+	public static function postChanged( int $post ): void {
+		$type = get_post_type( $post );
+		if ( 'attachment' === $type || ( 'post' === $type && 'publish' === get_post_status( $post ) ) ) {
+			self::markAll( self::CONTENT );
+		}
+	}
+
+	/**
+	 * Mark every location's content when a file's meta or a post's image
+	 * changed. The edit lock, which the editor renews every minute, is not.
+	 *
+	 * @param int|array<int, int> $meta Meta id, or ids on delete.
+	 * @param int                 $post Post id.
+	 * @param string              $key  Meta key.
+	 */
+	public static function metaChanged( int|array $meta, int $post, string $key ): void {
+		unset( $meta );
+		if ( in_array( $key, self::FILE_META, true ) || ( '_thumbnail_id' === $key && 'post' === get_post_type( $post ) ) ) {
+			self::markAll( self::CONTENT );
+		}
 	}
 
 	/**
@@ -242,7 +327,12 @@ final class Signal {
 		foreach ( self::TABLES as $table ) {
 			if ( TableRepository::CACHE_GROUP . ':' . $table === $group ) {
 				self::markAll();
-				return;
+			}
+		}
+		// A location holds the play orders; the items are the manifest.
+		foreach ( array( Schema::LOCATIONS, Schema::CONTENT ) as $table ) {
+			if ( TableRepository::CACHE_GROUP . ':' . $table === $group ) {
+				self::markAll( self::CONTENT );
 			}
 		}
 	}
@@ -256,12 +346,17 @@ final class Signal {
 		if ( array() === $marked ) {
 			return;
 		}
-		$ids = true === $marked ? array_map( static fn( array $row ): int => (int) $row['id'], Locations::where() ) : array_keys( $marked );
-		foreach ( $ids as $id ) {
-			self::write( $id );
+		$all = null;
+		foreach ( $marked as $channel => $locations ) {
+			if ( true === $locations ) {
+				$all ??= array_map( static fn( array $row ): int => (int) $row['id'], Locations::where() );
+			}
+			foreach ( true === $locations ? $all : array_keys( $locations ) as $id ) {
+				self::write( $id, $channel );
+			}
 		}
-		if ( true === $marked ) {
-			self::prune( $ids );
+		if ( null !== $all ) {
+			self::prune( $all );
 		}
 	}
 
@@ -270,15 +365,16 @@ final class Signal {
 	 * file to read or it would be on another host, which the panel could
 	 * not fetch.
 	 *
-	 * @param int $location Location id.
+	 * @param int    $location Location id.
+	 * @param string $channel  {@see self::BOARD} or {@see self::CONTENT}.
 	 */
-	public static function url( int $location ): ?string {
-		$file = self::file( $location );
-		if ( ! file_exists( $file ) && ! self::write( $location ) ) {
+	public static function url( int $location, string $channel = self::BOARD ): ?string {
+		$file = self::file( $location, $channel );
+		if ( ! file_exists( $file ) && ! self::write( $location, $channel ) ) {
 			return null;
 		}
 		$uploads = wp_upload_dir( null, false );
-		$url     = untrailingslashit( (string) $uploads['baseurl'] ) . '/' . self::FOLDER . '/' . self::name( $location ) . '.txt';
+		$url     = untrailingslashit( (string) $uploads['baseurl'] ) . '/' . self::FOLDER . '/' . self::name( $location, $channel ) . '.txt';
 		if ( wp_parse_url( $url, PHP_URL_HOST ) !== wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 			return null;
 		}
@@ -288,10 +384,11 @@ final class Signal {
 	/**
 	 * The file's name, without its extension.
 	 *
-	 * @param int $location Location id.
+	 * @param int    $location Location id.
+	 * @param string $channel  {@see self::BOARD} or {@see self::CONTENT}.
 	 */
-	public static function name( int $location ): string {
-		return substr( Encryption::hash( 'location:' . $location, self::CONTEXT ), 0, self::NAME_LENGTH );
+	public static function name( int $location, string $channel = self::BOARD ): string {
+		return substr( Encryption::hash( 'location:' . $location, self::CONTEXTS[ $channel ] ?? self::CONTEXTS[ self::BOARD ] ), 0, self::NAME_LENGTH );
 	}
 
 	/**
@@ -305,10 +402,11 @@ final class Signal {
 	/**
 	 * Write a location's file with the moment of this write.
 	 *
-	 * @param int $location Location id.
+	 * @param int    $location Location id.
+	 * @param string $channel  {@see self::BOARD} or {@see self::CONTENT}.
 	 * @return bool Whether it was written.
 	 */
-	public static function write( int $location ): bool {
+	public static function write( int $location, string $channel = self::BOARD ): bool {
 		$path = self::path();
 		if ( ! wp_mkdir_p( $path ) ) {
 			return false;
@@ -318,7 +416,7 @@ final class Signal {
 			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- an empty index, so a server that lists folders lists nothing.
 			file_put_contents( $index, "<?php\n// Silence is golden.\n" );
 		}
-		$file = self::file( $location );
+		$file = self::file( $location, $channel );
 		// An unwritable folder or file only means the panel polls the route, as before.
 		if ( ! wp_is_writable( $path ) || ( file_exists( $file ) && ! wp_is_writable( $file ) ) ) {
 			return false;
@@ -336,7 +434,9 @@ final class Signal {
 	public static function prune( array $locations ): void {
 		$keep = array( 'index.php' => true );
 		foreach ( $locations as $id ) {
-			$keep[ self::name( $id ) . '.txt' ] = true;
+			foreach ( array_keys( self::CONTEXTS ) as $channel ) {
+				$keep[ self::name( $id, $channel ) . '.txt' ] = true;
+			}
 		}
 		$files = glob( self::path() . '/*' );
 		foreach ( is_array( $files ) ? $files : array() as $file ) {
@@ -349,9 +449,10 @@ final class Signal {
 	/**
 	 * A location's file.
 	 *
-	 * @param int $location Location id.
+	 * @param int    $location Location id.
+	 * @param string $channel  {@see self::BOARD} or {@see self::CONTENT}.
 	 */
-	private static function file( int $location ): string {
-		return self::path() . '/' . self::name( $location ) . '.txt';
+	private static function file( int $location, string $channel ): string {
+		return self::path() . '/' . self::name( $location, $channel ) . '.txt';
 	}
 }
