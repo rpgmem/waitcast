@@ -37,6 +37,7 @@ body.waitcast-device {
 body.waitcast-device {
 	min-height: 100vh;
 	min-height: 100dvh;
+	min-height: var(--wc-height, 100dvh);
 	-webkit-user-select: none;
 	user-select: none;
 	-webkit-tap-highlight-color: transparent;
@@ -79,12 +80,15 @@ body.waitcast-device {
 	box-sizing: border-box;
 	min-height: 100vh;
 	min-height: 100dvh;
+	min-height: var(--wc-height, 100dvh);
 	padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
 
 /*
- * The app's screen fills what the padding leaves, whatever the safe-area
- * insets are, instead of subtracting a fixed 48px from the viewport (#426).
+ * The screens are as tall as --wc-height, the visible height device.js
+ * measures (#432); without it, dvh, then vh. The app's screen fills what
+ * the padding leaves, whatever the safe-area insets are, instead of
+ * subtracting a fixed 48px from the viewport (#426).
  */
 .wc-app {
 	display: flex;

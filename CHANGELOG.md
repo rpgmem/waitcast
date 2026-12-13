@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The issuer no longer scrolls slightly on a device with safe-area insets** (#426). Its screen now fills the device page's padded area instead of the viewport less a fixed 48px, which overflowed where the device reserves more room at the top or bottom; the boot screen keeps the dynamic viewport height.
 - **The issuer's first step fits a portrait 8-inch tablet** (#430). One Booking card beside the two kinds opens a choice between "I have a booking" and "Book another day", or the one offered at once; with tighter spacing and smaller notes, step 1 no longer scrolls at 600×960 or 534×854.
+- **The device page is as tall as the visible screen** (#432). It takes its height from `window.innerHeight`, measured again on resize, rotation and fullscreen, before `100dvh`, so a browser that ignores `dvh` no longer sizes it by `100vh` and scrolls by its bars' height.
 
 ## [1.6.2] (2026-12-13) — `1dabfbe`
 

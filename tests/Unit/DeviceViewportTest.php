@@ -39,6 +39,21 @@ final class DeviceViewportTest extends TestCase {
 		$this->assertGreaterThan( 0, $read, 'The scan read no sheet.' );
 	}
 
+	/**
+	 * The screens are as tall as the visible height device.js measures
+	 * (#432), with dvh then vh as the fallbacks, so a browser that ignores
+	 * dvh does not size the page by `100vh`, the height with its bars
+	 * retracted.
+	 */
+	public function test_the_screens_follow_the_measured_height(): void {
+		$css = $this->sheet( 'device.css' );
+		$this->assertMatchesRegularExpression(
+			'/\.wc-boot,\s*\.wc-pair,\s*\.wc-app\s*\{[^}]*min-height:\s*100vh;\s*min-height:\s*100dvh;\s*min-height:\s*var\(--wc-height,\s*100dvh\);/',
+			$css
+		);
+		$this->assertMatchesRegularExpression( '/body\.waitcast-device\s*\{[^}]*min-height:\s*var\(--wc-height,\s*100dvh\);/', $css );
+	}
+
 	public function test_the_app_is_a_column_its_screens_fill(): void {
 		$this->assertMatchesRegularExpression(
 			'/\.wc-app\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/',
