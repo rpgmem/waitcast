@@ -194,7 +194,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</div>
 
 	<div class="wc-issuer-screen" data-wc-screen="calendar" hidden>
-		<h1><?php esc_html_e( 'What do you want to book?', 'waitcast' ); ?></h1>
+		<h1><?php esc_html_e( 'Which service is the booking for?', 'waitcast' ); ?></h1>
 		<div class="wc-issuer-services" data-wc-issuer="calendars"></div>
 	</div>
 

@@ -384,13 +384,58 @@ final class IssuerBookingTest extends WP_UnitTestCase {
 			array(
 				array(
 					'calendar' => 'shop:7',
-					'name'     => 'Visits',
+					'service'  => $this->serviceId( 'Service 0' ),
+					'name'     => 'Service 0',
 					'consent'  => 'I agree to the terms.',
 					'approval' => true,
 				),
 			),
-			$data
+			$data,
+			'one choice per service, named by the service, never by the source\'s calendar (#444)'
 		);
+	}
+
+	public function test_two_services_on_one_calendar_are_both_offered_in_the_services_order(): void {
+		$extra = (int) Services::insert(
+			array(
+				'location_id'      => $this->location,
+				'queue_id'         => $this->queue,
+				'name'             => 'Hiring',
+				'prefix_general'   => 'H',
+				'position'         => 9,
+				'booking_calendar' => 'shop:7',
+			)
+		);
+		$inactive = (int) Services::insert(
+			array(
+				'location_id'      => $this->location,
+				'queue_id'         => $this->queue,
+				'name'             => 'Retired',
+				'prefix_general'   => 'R',
+				'position'         => 10,
+				'booking_calendar' => 'shop:7',
+				'active'           => 0,
+			)
+		);
+		$data = $this->call( 'GET', '/issuer/book', $this->token() )->get_data();
+		self::assertSame( array( 'Service 0', 'Hiring' ), array_column( $data, 'name' ), 'an inactive service is not offered' );
+		self::assertSame( array( $this->serviceId( 'Service 0' ), $extra ), array_column( $data, 'service' ) );
+		self::assertSame( array( 'shop:7', 'shop:7' ), array_column( $data, 'calendar' ) );
+		self::assertNotContains( $inactive, array_column( $data, 'service' ) );
+	}
+
+	/**
+	 * A fixture service's id by its name.
+	 *
+	 * @param string $name The service's name.
+	 */
+	private function serviceId( string $name ): int {
+		foreach ( Services::where( array( 'location_id' => $this->location ) ) as $row ) {
+			if ( $name === $row['name'] ) {
+				return (int) $row['id'];
+			}
+		}
+		self::fail( 'no service named ' . $name );
 	}
 
 	public function test_days_start_tomorrow_and_drop_what_is_malformed(): void {
