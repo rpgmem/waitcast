@@ -73,7 +73,8 @@ const MARKUP = `
 		</form>
 	</div>
 	<div data-wc-screen="issued" hidden>
-		<span data-wc-issuer="code"></span>
+		<div data-wc-issuer="ticket"><span data-wc-issuer="priority-badge" hidden>Priority</span>
+		<span data-wc-issuer="code"></span></div>
 		<span data-wc-issuer="ticket-service"></span>
 		<span data-wc-issuer="ahead"></span>
 		<p data-wc-issuer="wait-note"></p>
@@ -309,6 +310,38 @@ describe( 'the issuer', () => {
 		await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( 'A002' ) );
 		expect( el( 'ahead' ).hidden ).toBe( false );
 		expect( el( 'ahead' ).textContent ).toBe( 'about 7 min' );
+	} );
+
+	it( 'paints the issued ticket in its service\'s card colour and badges a priority one (#428)', async () => {
+		const { device } = await started();
+		const issue = async ( data, last ) => {
+			click( '[data-wc-type="' + data.type + '"]' );
+			click( '[data-wc-service="3"]' );
+			typeWord( 'ana' );
+			press( 'space' );
+			typeWord( last );
+			device.request.mockImplementationOnce( ( path, options ) => {
+				device.calls.push( { path, options } );
+				return Promise.resolve( { ok: true, status: 201, data: { service: 'Matrícula', ahead: 0, minutes: null, ...data } } );
+			} );
+			el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+			await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( data.code ) );
+		};
+		const card = () => el( 'ticket' );
+
+		await issue( { code: 'P001', type: 'priority', color: '#facc15', ink: '#000000' }, 'souza' );
+		expect( card().style.getPropertyValue( '--wc-accent' ) ).toBe( '#facc15' );
+		expect( card().style.getPropertyValue( '--wc-accent-ink' ) ).toBe( '#000000' );
+		expect( el( 'priority-badge' ).hidden ).toBe( false );
+
+		click( '[data-wc-issuer="done"]' );
+		await issue( { code: 'A002', type: 'general', color: '', ink: '' }, 'lima' );
+		expect( card().style.getPropertyValue( '--wc-accent' ) ).toBe( '', 'A ticket never keeps the previous one\'s colour.' );
+		expect( el( 'priority-badge' ).hidden ).toBe( true );
+
+		click( '[data-wc-issuer="done"]' );
+		await issue( { code: 'A003', type: 'general', color: 'red', ink: '#ffffff' }, 'reis' );
+		expect( card().style.getPropertyValue( '--wc-accent' ) ).toBe( '', 'A value that is not a colour paints nothing.' );
 	} );
 
 	it( 'shows the follow QR with the ticket and takes it away with it', async () => {

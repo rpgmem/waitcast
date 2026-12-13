@@ -268,6 +268,31 @@
 	color: var(--wc-accent-ink);
 }
 
+/*
+ * A priority ticket's badge (#428): dark on white, so it reads on any
+ * service colour the ticket wears; colour says the service, this says
+ * priority.
+ */
+.wc-issuer .wc-priority-badge {
+	display: inline-flex;
+	align-items: center;
+	align-self: flex-start;
+	gap: 8px;
+	margin-bottom: 8px;
+	padding: 4px 14px 4px 8px;
+	border: 2px solid var(--wc-badge-ink);
+	border-radius: 999px;
+	background: var(--wc-badge);
+	color: var(--wc-badge-ink);
+	font-size: 1.1rem;
+	font-weight: 800;
+}
+
+.wc-issuer .wc-priority-badge .waitcast-icon {
+	width: 1.6em;
+	height: 1.6em;
+}
+
 .wc-issuer-ticket-label {
 	font-size: 1rem;
 	font-weight: 700;

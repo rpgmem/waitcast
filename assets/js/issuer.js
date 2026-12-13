@@ -70,6 +70,9 @@
 	// An address the site will accept (Booking::person() asks is_email()).
 	var EMAIL = /^[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+$/;
 
+	// A service's card colour as the server stores it (#345, #428).
+	var CARD_COLOR = /^#[0-9a-f]{6}$/;
+
 	// The keyboard's letter rows; the space, delete and clear keys are buttons
 	// of the template.
 	var NAME_ROWS = [ 'QWERTYUIOP´', 'ASDFGHJKLÇ~', 'ZXCVBNM^-\'' ];
@@ -271,6 +274,30 @@
 	 * @param {Object}  strings The strings.
 	 * @return {string} The text, empty when hidden.
 	 */
+	/**
+	 * Give the issued ticket's card its service's colour (#428), as its call
+	 * will on the panels: the accent and its text colour on that card only.
+	 * With no colour, or one that is not `#rrggbb`, the card keeps the
+	 * issuer's accent, so a ticket never keeps the previous one's colour.
+	 *
+	 * @param {?Element} el     The card.
+	 * @param {Object}   ticket The ticket, with `color` and `ink`.
+	 */
+	function paint( el, ticket ) {
+		if ( ! el ) {
+			return;
+		}
+		var color = CARD_COLOR.test( String( ticket.color || '' ) ) ? ticket.color : '';
+		var ink = color && CARD_COLOR.test( String( ticket.ink || '' ) ) ? ticket.ink : '';
+		if ( color && ink ) {
+			el.style.setProperty( '--wc-accent', color );
+			el.style.setProperty( '--wc-accent-ink', ink );
+		} else {
+			el.style.removeProperty( '--wc-accent' );
+			el.style.removeProperty( '--wc-accent-ink' );
+		}
+	}
+
 	function aheadText( ahead, strings ) {
 		if ( null === ahead || undefined === ahead ) {
 			return '';
@@ -1901,6 +1928,9 @@
 
 		function showIssued( ticket ) {
 			text( 'code', ticket.code );
+			paint( part( 'ticket' ), ticket );
+			// The badge says priority whatever the colour (#428).
+			show( 'priority-badge', 'priority' === ticket.type );
 			text( 'ticket-service', ( strings[ ticket.type ] || '' ) + ' · ' + ticket.service );
 			// Either half may be left out by the issuer's switches (#332).
 			var parts = [];

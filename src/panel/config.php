@@ -30,7 +30,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, queues: list<int>}
  */
 final class Config {
 
@@ -55,7 +55,7 @@ final class Config {
 	/**
 	 * The yes/no settings.
 	 */
-	public const SWITCHES = array( 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed' );
+	public const SWITCHES = array( 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge' );
 
 	public const NEXT_MAX = 10;
 
@@ -90,26 +90,29 @@ final class Config {
 	 */
 	public static function defaults(): array {
 		return array(
-			'layout'       => 'a',
-			'orientation'  => 'landscape',
-			'accent'       => self::ACCENT_DEFAULT,
-			'background'   => self::BACKGROUND_DEFAULT,
-			'next_count'   => 3,
-			'repeat'       => 0,
-			'highlight'    => 20,
-			'names'        => 'inherit',
-			'logo'         => true,
-			'clock'        => true,
-			'weather'      => true,
-			'track_title'  => true,
-			'track_artist' => true,
-			'track_album'  => false,
-			'now_playing'  => false,
-			'dots_media'   => true,
-			'dots_posts'   => true,
+			'layout'         => 'a',
+			'orientation'    => 'landscape',
+			'accent'         => self::ACCENT_DEFAULT,
+			'background'     => self::BACKGROUND_DEFAULT,
+			'next_count'     => 3,
+			'repeat'         => 0,
+			'highlight'      => 20,
+			'names'          => 'inherit',
+			'logo'           => true,
+			'clock'          => true,
+			'weather'        => true,
+			'track_title'    => true,
+			'track_artist'   => true,
+			'track_album'    => false,
+			'now_playing'    => false,
+			'dots_media'     => true,
+			'dots_posts'     => true,
 			// Burn-in protection (#239): on by default, and it outranks "Always".
-			'dark_closed'  => true,
-			'queues'       => array(),
+			'dark_closed'    => true,
+			// A priority call and a priority ticket in the lists carry the
+			// priority badge (#428): on by default.
+			'priority_badge' => true,
+			'queues'         => array(),
 		);
 	}
 
@@ -222,25 +225,26 @@ final class Config {
 		}
 
 		$clean = array(
-			'layout'       => (string) $values['layout'],
-			'orientation'  => (string) $values['orientation'],
-			'accent'       => $accent,
-			'background'   => $background,
-			'next_count'   => (int) $values['next_count'],
-			'repeat'       => (int) $values['repeat'],
-			'highlight'    => (int) $values['highlight'],
-			'names'        => (string) $values['names'],
-			'logo'         => $values['logo'],
-			'clock'        => $values['clock'],
-			'weather'      => $values['weather'],
-			'track_title'  => $values['track_title'],
-			'track_artist' => $values['track_artist'],
-			'track_album'  => $values['track_album'],
-			'now_playing'  => $values['now_playing'],
-			'dots_media'   => $values['dots_media'],
-			'dots_posts'   => $values['dots_posts'],
-			'dark_closed'  => $values['dark_closed'],
-			'queues'       => $queues,
+			'layout'         => (string) $values['layout'],
+			'orientation'    => (string) $values['orientation'],
+			'accent'         => $accent,
+			'background'     => $background,
+			'next_count'     => (int) $values['next_count'],
+			'repeat'         => (int) $values['repeat'],
+			'highlight'      => (int) $values['highlight'],
+			'names'          => (string) $values['names'],
+			'logo'           => $values['logo'],
+			'clock'          => $values['clock'],
+			'weather'        => $values['weather'],
+			'track_title'    => $values['track_title'],
+			'track_artist'   => $values['track_artist'],
+			'track_album'    => $values['track_album'],
+			'now_playing'    => $values['now_playing'],
+			'dots_media'     => $values['dots_media'],
+			'dots_posts'     => $values['dots_posts'],
+			'dark_closed'    => $values['dark_closed'],
+			'priority_badge' => $values['priority_badge'],
+			'queues'         => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );
 		return $saved instanceof WP_Error ? $saved : $clean;

@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var array{id: string, seconds: int}|null $card
@@ -181,6 +181,16 @@ $waitcast_shows   = array(
 						<?php $waitcast_reason( 'names' ); ?>
 					</div>
 				</div>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'Priority badge', 'waitcast' ); ?></legend>
+					<label class="wc-toggle">
+						<input type="checkbox" name="priority_badge" value="1" aria-describedby="waitcast-panel-priority-badge-help" <?php checked( $values['priority_badge'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Priority badge', 'waitcast' ); ?></span>
+					</label>
+				</fieldset>
+				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call carries a badge with the priority icon and the word "Priority", dark on white so it reads on any service colour, and a priority ticket in the next and previous lists carries the icon. Turned off, a priority ticket is told apart only by its code and the word on the call.', 'waitcast' ); ?></p>
+				<?php $waitcast_reason( 'priority_badge' ); ?>
 				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 					<legend><?php esc_html_e( 'Queues shown', 'waitcast' ); ?></legend>
 					<p class="description"><?php esc_html_e( 'With none ticked, the panel shows every queue of its location.', 'waitcast' ); ?></p>

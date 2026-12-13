@@ -222,30 +222,31 @@ final class PanelSettings {
 	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param array<string, mixed> $old    What a refused form posted.
-	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, queues: list<int>}
+	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, queues: list<int>}
 	 */
 	public static function values( array $device, array $old ): array {
 		$values = Config::of( $device );
 		$shown  = array(
-			'layout'       => $values['layout'],
-			'orientation'  => $values['orientation'],
-			'accent'       => $values['accent'],
-			'background'   => $values['background'],
-			'next_count'   => (string) $values['next_count'],
-			'repeat'       => (string) $values['repeat'],
-			'highlight'    => (string) $values['highlight'],
-			'names'        => $values['names'],
-			'logo'         => $values['logo'],
-			'clock'        => $values['clock'],
-			'weather'      => $values['weather'],
-			'track_title'  => $values['track_title'],
-			'track_artist' => $values['track_artist'],
-			'track_album'  => $values['track_album'],
-			'now_playing'  => $values['now_playing'],
-			'dots_media'   => $values['dots_media'],
-			'dots_posts'   => $values['dots_posts'],
-			'dark_closed'  => $values['dark_closed'],
-			'queues'       => $values['queues'],
+			'layout'         => $values['layout'],
+			'orientation'    => $values['orientation'],
+			'accent'         => $values['accent'],
+			'background'     => $values['background'],
+			'next_count'     => (string) $values['next_count'],
+			'repeat'         => (string) $values['repeat'],
+			'highlight'      => (string) $values['highlight'],
+			'names'          => $values['names'],
+			'logo'           => $values['logo'],
+			'clock'          => $values['clock'],
+			'weather'        => $values['weather'],
+			'track_title'    => $values['track_title'],
+			'track_artist'   => $values['track_artist'],
+			'track_album'    => $values['track_album'],
+			'now_playing'    => $values['now_playing'],
+			'dots_media'     => $values['dots_media'],
+			'dots_posts'     => $values['dots_posts'],
+			'dark_closed'    => $values['dark_closed'],
+			'priority_badge' => $values['priority_badge'],
+			'queues'         => $values['queues'],
 		);
 		if ( 'save_panel' !== ( $old['waitcast_action'] ?? '' ) || LocationsPage::int( $old['device'] ?? 0 ) !== (int) $device['id'] ) {
 			return $shown;
@@ -312,7 +313,7 @@ final class PanelSettings {
 			/* translators: 1: the fewest seconds, 2: the most seconds. */
 			'highlight'   => sprintf( __( 'Use a whole number of seconds from %1$d to %2$d.', 'waitcast' ), Config::HIGHLIGHT_MIN, Config::HIGHLIGHT_MAX ),
 			'queues'      => __( 'Tick only queues of this panel\'s location.', 'waitcast' ),
-			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed' => __( 'Choose one of the options.', 'waitcast' ),
+			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge' => __( 'Choose one of the options.', 'waitcast' ),
 			default       => $error->get_error_message(),
 		};
 	}
