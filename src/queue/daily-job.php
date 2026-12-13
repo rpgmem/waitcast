@@ -125,7 +125,7 @@ final class DailyJob {
 	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{carried: int, unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, access_entries_deleted: int, access_visitors_deleted: int} What changed.
+	 * @return array{carried: int, unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, access_entries_deleted: int, access_visitors_deleted: int, access_photos_deleted: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -197,6 +197,7 @@ final class DailyJob {
 			'comments_cleared'        => $comments,
 			'access_entries_deleted'  => $access['entries'],
 			'access_visitors_deleted' => $access['visitors'],
+			'access_photos_deleted'   => $access['photos'],
 		);
 	}
 

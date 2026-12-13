@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 01:15+0000\n"
+"POT-Creation-Date: 2026-12-13 01:25+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -67,7 +67,7 @@ msgstr "Opcional"
 msgid "Required"
 msgstr "Obrigatório"
 
-#: src/access/capture-settings.php:134 src/access/retention.php:144
+#: src/access/capture-settings.php:134 src/access/retention.php:145
 #: src/admin/devices-page.php:183 src/admin/issuer-settings.php:55
 #: src/issuer/display.php:218 src/issuer/mode.php:117
 #: src/issuer/purpose.php:137
@@ -84,73 +84,93 @@ msgstr "Escolha se cada campo é pedido."
 msgid "Write the notice in %d characters or fewer."
 msgstr "Escreva o aviso em até %d caracteres."
 
-#: src/access/capture.php:71
+#: src/access/capture.php:77
 msgid "Access Entry Recorded (WaitCast)"
 msgstr "Entrada registrada no controle de acesso (WaitCast)"
 
-#: src/access/capture.php:72
+#: src/access/capture.php:78
 msgid "Access Record Revealed (WaitCast)"
 msgstr "Registro de acesso revelado (WaitCast)"
 
-#: src/access/capture.php:73
+#: src/access/capture.php:79
 msgid "Account Created from an Access Record (WaitCast)"
 msgstr "Conta criada a partir de um registro de acesso (WaitCast)"
 
-#: src/access/capture.php:74
+#: src/access/capture.php:80
 msgid "Access Record Linked to an Account (WaitCast)"
 msgstr "Registro de acesso vinculado a uma conta (WaitCast)"
 
-#: src/access/capture.php:117 src/issuer/issuer.php:205
+#: src/access/capture.php:81
+msgid "Visitor Looked Up at an Issuer (WaitCast)"
+msgstr "Visitante consultado em um emissor (WaitCast)"
+
+#: src/access/capture.php:82
+msgid "Visitor Lookup Refused by the Hourly Limit (WaitCast)"
+msgstr "Consulta de visitante recusada pelo limite por hora (WaitCast)"
+
+#: src/access/capture.php:128 src/issuer/issuer.php:205
 msgid "This issuer does not record access."
 msgstr "Este emissor não registra acesso."
 
-#: src/access/capture.php:126
+#: src/access/capture.php:141
+msgid "Type the CPF or the RF."
+msgstr "Digite o CPF ou o RF."
+
+#: src/access/capture.php:146 src/access/lookup.php:69
+msgid "This CPF or RF is not valid. Check the digits."
+msgstr "Este CPF ou RF não é válido. Confira os dígitos."
+
+#: src/access/capture.php:158
 msgid "Type the full name, with at least a first and a last name."
 msgstr "Digite o nome completo, com pelo menos nome e sobrenome."
 
-#: src/access/capture.php:134
+#: src/access/capture.php:166
 msgid "Type the e-mail address."
 msgstr "Digite o e-mail."
 
-#: src/access/capture.php:137 src/devices/page.php:410
+#: src/access/capture.php:169 src/devices/page.php:410
 #: src/issuer/booking.php:219
 msgid "Type a valid e-mail address."
 msgstr "Digite um e-mail válido."
 
-#: src/access/capture.php:147
-msgid "Type the CPF or the RF."
-msgstr "Digite o CPF ou o RF."
-
-#: src/access/capture.php:152
-msgid "This CPF or RF is not valid. Check the digits."
-msgstr "Este CPF ou RF não é válido. Confira os dígitos."
-
-#: src/access/capture.php:162
+#: src/access/capture.php:184
 msgid "Take the photo."
 msgstr "Tire a foto."
 
-#: src/access/capture.php:167
+#: src/access/capture.php:189
 msgid "The photo could not be read. Take it again."
 msgstr "Não foi possível ler a foto. Tire de novo."
 
-#: src/access/capture.php:198 src/access/capture.php:229
-#: src/access/capture.php:345 src/access/capture.php:381
+#: src/access/capture.php:194
+msgid "Take the new photo."
+msgstr "Tire a nova foto."
+
+#: src/access/capture.php:224 src/access/capture.php:255
+#: src/access/capture.php:378 src/access/capture.php:414
 #: src/devices/page.php:427
 msgid "The entry could not be recorded. Try again."
 msgstr "Não foi possível registrar a entrada. Tente de novo."
 
+#: src/access/lookup.php:56
+msgid "This issuer does not look visitors up."
+msgstr "Este emissor não consulta visitantes."
+
+#: src/access/lookup.php:62
+msgid "This issuer has looked up too many visitors in the last hour. Type the data instead."
+msgstr "Este emissor consultou visitantes demais na última hora. Digite os dados."
+
 #. translators: 1: fewest days, 2: most days.
-#: src/access/retention.php:112
+#: src/access/retention.php:113
 #, php-format
 msgid "Keep the records between %1$d and %2$d days."
 msgstr "Mantenha os registros entre %1$d e %2$d dias."
 
-#: src/access/retention.php:120
+#: src/access/retention.php:121
 msgid "Free Form Certificate's activity log is not keeping WaitCast's entries. Turn on the activity log and its \"Entries from other plugins\" item in Free Form Certificate → Settings → Advanced."
 msgstr "O log de atividades do Free Form Certificate não está guardando as entradas do WaitCast. Ative o log de atividades e o item \"Entradas de outros plugins\" em Free Form Certificate → Configurações → Avançado."
 
 #. translators: %d: the days Free Form Certificate's activity log keeps entries.
-#: src/access/retention.php:128
+#: src/access/retention.php:129
 #, php-format
 msgid "Free Form Certificate's activity log keeps entries for %d days, and a record cannot outlive its audit. Keep the records for fewer days, or raise Log Retention in Free Form Certificate → Settings → Advanced."
 msgstr "O log de atividades do Free Form Certificate guarda as entradas por %d dias, e um registro não pode durar mais que a sua auditoria. Mantenha os registros por menos dias ou aumente o Tempo de retenção de logs em Free Form Certificate → Configurações → Avançado."
@@ -2944,7 +2964,7 @@ msgstr[1] "%1$s, dos últimos %2$d dias"
 msgid "This ticket can no longer be followed. A ticket is followed on the day it was issued."
 msgstr "Esta senha não pode mais ser acompanhada. Uma senha é acompanhada no dia em que foi emitida."
 
-#: src/rest/issuer-controller.php:408
+#: src/rest/issuer-controller.php:446
 msgid "This device is not an issuer."
 msgstr "Este aparelho não é um emissor."
 

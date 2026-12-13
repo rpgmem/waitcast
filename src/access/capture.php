@@ -30,9 +30,15 @@ use WP_Error;
  * Everything is checked before anything is written, and the capture is one
  * request, so a capture abandoned on the screen stores nothing.
  *
+ * A visitor already recorded under the CPF or RF (#379) need not type the
+ * name again: the record's is kept. Their photo is asked for again when it
+ * is a year old ({@see PhotoVersions::stale()}), and always when the
+ * operator says it does not match the person (`mismatch`), which keeps the
+ * old one beside the new one for the auditor.
+ *
  * @phpstan-import-type Visitor from Records
- * @phpstan-type Input array{name: string, email: string, document: string, photo: string}
- * @phpstan-type Prepared array{name: string, email: string, document: string, kind: string, photo: string, notice: string}
+ * @phpstan-type Input array{name: string, email: string, document: string, photo: string, mismatch: bool}
+ * @phpstan-type Prepared array{name: string, email: string, document: string, kind: string, photo: string, mismatch: bool, notice: string}
  */
 final class Capture {
 
@@ -72,6 +78,8 @@ final class Capture {
 		$labels[ $prefix . \WaitCast\Rest\AccessAuditController::LOG_REVEAL ]  = __( 'Access Record Revealed (WaitCast)', 'waitcast' );
 		$labels[ $prefix . \WaitCast\Rest\AccessAuditController::LOG_CREATED ] = __( 'Account Created from an Access Record (WaitCast)', 'waitcast' );
 		$labels[ $prefix . \WaitCast\Rest\AccessAuditController::LOG_LINKED ]  = __( 'Access Record Linked to an Account (WaitCast)', 'waitcast' );
+		$labels[ $prefix . Lookup::LOG_LOOKUP ]                                = __( 'Visitor Looked Up at an Issuer (WaitCast)', 'waitcast' );
+		$labels[ $prefix . Lookup::LOG_REFUSED ]                               = __( 'Visitor Lookup Refused by the Hourly Limit (WaitCast)', 'waitcast' );
 		return $labels;
 	}
 
@@ -79,16 +87,18 @@ final class Capture {
 	 * The raw input of a request, as strings.
 	 *
 	 * @param array<string, mixed> $params The request's parameters.
-	 * @return array<string, string>
+	 * @return array{name: string, email: string, document: string, photo: string, mismatch: bool}
 	 * @phpstan-return Input
 	 */
 	public static function input( array $params ): array {
-		$text = static fn( mixed $value ): string => is_string( $value ) ? $value : '';
+		$text     = static fn( mixed $value ): string => is_string( $value ) ? $value : '';
+		$mismatch = $params['mismatch'] ?? false;
 		return array(
 			'name'     => $text( $params['name'] ?? '' ),
 			'email'    => $text( $params['email'] ?? '' ),
 			'document' => $text( $params['document'] ?? '' ),
 			'photo'    => $text( $params['photo'] ?? '' ),
+			'mismatch' => true === $mismatch || 1 === $mismatch || '1' === $mismatch || 'true' === $mismatch,
 		);
 	}
 
@@ -105,37 +115,21 @@ final class Capture {
 	/**
 	 * Check a capture against an issuer's settings, writing nothing.
 	 *
-	 * @param array<string, mixed>  $issuer   The issuer's row.
-	 * @param array<string, string> $input   What was typed.
+	 * @param array<string, mixed>       $issuer   The issuer's row.
+	 * @param array<string, string|bool> $input What was typed.
 	 * @phpstan-param Input $input
-	 * @param bool                  $operator Whether an operator registers it (the console).
-	 * @return array<string, string>|WP_Error
+	 * @param bool                       $operator Whether an operator registers it (the console).
+	 * @param int|null                   $now      The moment, Unix UTC seconds; null for now.
+	 * @return array<string, string|bool>|WP_Error
 	 * @phpstan-return Prepared|WP_Error
 	 */
-	public static function prepare( array $issuer, array $input, bool $operator ): array|WP_Error {
+	public static function prepare( array $issuer, array $input, bool $operator, ?int $now = null ): array|WP_Error {
 		if ( ! self::records( $issuer ) ) {
 			return new WP_Error( 'waitcast_access_unavailable', __( 'This issuer does not record access.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		$fields = CaptureSettings::fields( $issuer );
 		if ( $operator ) {
 			$fields[ CaptureSettings::DOCUMENT ] = CaptureSettings::REQUIRED;
-		}
-
-		$name = TicketService::cleanName( $input['name'] );
-		if ( ! Issuer::fullName( $name ) ) {
-			return self::refused( 'name', __( 'Type the full name, with at least a first and a last name.', 'waitcast' ) );
-		}
-
-		$email = '';
-		if ( CaptureSettings::OFF !== $fields[ CaptureSettings::EMAIL ] ) {
-			$email = strtolower( trim( sanitize_email( $input['email'] ) ) );
-			if ( '' === trim( $input['email'] ) ) {
-				if ( CaptureSettings::REQUIRED === $fields[ CaptureSettings::EMAIL ] ) {
-					return self::refused( 'email', __( 'Type the e-mail address.', 'waitcast' ) );
-				}
-			} elseif ( ! is_email( $email ) ) {
-				return self::refused( 'email', __( 'Type a valid e-mail address.', 'waitcast' ) );
-			}
 		}
 
 		$document = '';
@@ -154,11 +148,39 @@ final class Capture {
 				$document = $digits;
 			}
 		}
+		$known = '' === $document ? null : Records::visitorByDocument( Encryption::hash( $document, self::HASH_CONTEXT ) );
 
+		$name = TicketService::cleanName( $input['name'] );
+		if ( '' === $name && null !== $known ) {
+			$name = (string) Encryption::decrypt( $known['name_encrypted'] );
+		}
+		if ( ! Issuer::fullName( $name ) ) {
+			return self::refused( 'name', __( 'Type the full name, with at least a first and a last name.', 'waitcast' ) );
+		}
+
+		$email = '';
+		if ( CaptureSettings::OFF !== $fields[ CaptureSettings::EMAIL ] ) {
+			$email = strtolower( trim( sanitize_email( $input['email'] ) ) );
+			if ( '' === trim( $input['email'] ) ) {
+				if ( CaptureSettings::REQUIRED === $fields[ CaptureSettings::EMAIL ] && ( null === $known || '' === $known['email_encrypted'] ) ) {
+					return self::refused( 'email', __( 'Type the e-mail address.', 'waitcast' ) );
+				}
+			} elseif ( ! is_email( $email ) ) {
+				return self::refused( 'email', __( 'Type a valid e-mail address.', 'waitcast' ) );
+			}
+		}
+
+		// A recurring visitor's photo is asked for again when it is a year
+		// old or does not match them (#379).
+		$mismatch = null !== $known && $input['mismatch'];
+		$rule     = $fields[ CaptureSettings::PHOTO ];
+		if ( CaptureSettings::OFF !== $rule && null !== $known && ( $mismatch || PhotoVersions::stale( $known, $now ?? time() ) ) ) {
+			$rule = CaptureSettings::REQUIRED;
+		}
 		$photo = '';
-		if ( CaptureSettings::OFF !== $fields[ CaptureSettings::PHOTO ] ) {
+		if ( CaptureSettings::OFF !== $rule ) {
 			if ( '' === $input['photo'] ) {
-				if ( CaptureSettings::REQUIRED === $fields[ CaptureSettings::PHOTO ] ) {
+				if ( CaptureSettings::REQUIRED === $rule ) {
 					return self::refused( 'photo', __( 'Take the photo.', 'waitcast' ) );
 				}
 			} else {
@@ -168,6 +190,9 @@ final class Capture {
 				}
 			}
 		}
+		if ( $mismatch && '' === $photo ) {
+			return self::refused( 'photo', __( 'Take the new photo.', 'waitcast' ) );
+		}
 
 		return array(
 			'name'     => $name,
@@ -175,6 +200,7 @@ final class Capture {
 			'document' => $document,
 			'kind'     => $kind,
 			'photo'    => $photo,
+			'mismatch' => $mismatch,
 			'notice'   => CaptureSettings::notice( $issuer ),
 		);
 	}
@@ -182,12 +208,12 @@ final class Capture {
 	/**
 	 * Store a prepared capture: the visitor, the photo and the entry.
 	 *
-	 * @param array<string, mixed>  $issuer   The issuer's row.
-	 * @param array<string, string> $prepared What {@see prepare()} returned.
+	 * @param array<string, mixed>       $issuer   The issuer's row.
+	 * @param array<string, string|bool> $prepared What {@see prepare()} returned.
 	 * @phpstan-param Prepared $prepared
-	 * @param int                   $operator The operator's account, 0 at an issuer.
-	 * @param int                   $now      The moment, Unix UTC seconds.
-	 * @param int|null              $ticket   The ticket issued with the entry, if any.
+	 * @param int                        $operator The operator's account, 0 at an issuer.
+	 * @param int                        $now      The moment, Unix UTC seconds.
+	 * @param int|null                   $ticket   The ticket issued with the entry, if any.
 	 * @return array{entry: int, visitor: int}|WP_Error
 	 */
 	public static function store( array $issuer, array $prepared, int $operator, int $now, ?int $ticket = null ): array|WP_Error {
@@ -254,15 +280,15 @@ final class Capture {
 	/**
 	 * Prepare and store in one call, for a capture with no ticket.
 	 *
-	 * @param array<string, mixed>  $issuer   The issuer's row.
-	 * @param array<string, string> $input    What was typed.
+	 * @param array<string, mixed>       $issuer   The issuer's row.
+	 * @param array<string, string|bool> $input What was typed.
 	 * @phpstan-param Input $input
-	 * @param int                   $operator The operator's account, 0 at an issuer.
-	 * @param int                   $now      The moment, Unix UTC seconds.
+	 * @param int                        $operator The operator's account, 0 at an issuer.
+	 * @param int                        $now      The moment, Unix UTC seconds.
 	 * @return array{entry: int, visitor: int}|WP_Error
 	 */
 	public static function record( array $issuer, array $input, int $operator, int $now ): array|WP_Error {
-		$prepared = self::prepare( $issuer, $input, $operator > 0 );
+		$prepared = self::prepare( $issuer, $input, $operator > 0, $now );
 		return $prepared instanceof WP_Error ? $prepared : self::store( $issuer, $prepared, $operator, $now );
 	}
 
@@ -310,11 +336,11 @@ final class Capture {
 	 * The visitor for a capture: the one its document belongs to, brought up
 	 * to date, or a new one.
 	 *
-	 * @param array<string, string> $prepared What {@see prepare()} returned.
+	 * @param array<string, string|bool> $prepared What {@see prepare()} returned.
 	 * @phpstan-param Prepared $prepared
-	 * @param string                $photo    The stored photo's file name, '' for none.
-	 * @param int                   $operator The operator's account, 0 at an issuer.
-	 * @param int                   $now      The moment, Unix UTC seconds.
+	 * @param string                     $photo    The stored photo's file name, '' for none.
+	 * @param int                        $operator The operator's account, 0 at an issuer.
+	 * @param int                        $now      The moment, Unix UTC seconds.
 	 * @return array{id: int, created: bool}|WP_Error
 	 */
 	private static function visitor( array $prepared, string $photo, int $operator, int $now ): array|WP_Error {
@@ -327,10 +353,13 @@ final class Capture {
 		if ( '' !== $prepared['email'] ) {
 			$changes['email_encrypted'] = Encryption::encrypt( $prepared['email'] );
 		}
+		$fresh = array();
 		if ( '' !== $photo ) {
-			$changes['photo_file'] = $photo;
-			$changes['photo_at']   = $now;
-			$changes['photo_by']   = $operator > 0 ? $operator : null;
+			$fresh = array(
+				'photo_file' => $photo,
+				'photo_at'   => $now,
+				'photo_by'   => $operator > 0 ? $operator : null,
+			);
 		}
 
 		// Two tries: a visitor recorded at the same moment by another issuer
@@ -340,13 +369,16 @@ final class Capture {
 			if ( null !== $found ) {
 				// An account created since the last entry is linked now; a link
 				// already made is kept.
-				$account = null === $found['user_id'] ? AccountLink::resolve( $prepared['kind'], $prepared['document'], $prepared['email'] ) : 0;
-				if ( ! Records::updateVisitor( $found['id'], $changes + ( $account > 0 ? array( 'user_id' => $account ) : array() ) ) ) {
+				$account  = null === $found['user_id'] ? AccountLink::resolve( $prepared['kind'], $prepared['document'], $prepared['email'] ) : 0;
+				$versions = '' === $photo ? array(
+					'changes' => array(),
+					'delete'  => array(),
+				) : PhotoVersions::replace( $found, $photo, $operator, $prepared['mismatch'], $now );
+				if ( ! Records::updateVisitor( $found['id'], $versions['changes'] + $changes + ( $account > 0 ? array( 'user_id' => $account ) : array() ) ) ) {
 					return new WP_Error( 'waitcast_access_store', __( 'The entry could not be recorded. Try again.', 'waitcast' ), array( 'status' => 500 ) );
 				}
-				// One photo at a time until photo versions arrive (#379).
-				if ( '' !== $photo && '' !== $found['photo_file'] ) {
-					PhotoStore::delete( $found['photo_file'] );
+				foreach ( $versions['delete'] as $file ) {
+					PhotoStore::delete( $file );
 				}
 				return array(
 					'id'      => $found['id'],
@@ -365,6 +397,7 @@ final class Capture {
 						'photo_file'         => '',
 						'created_at'         => $now,
 					),
+					$fresh,
 					$changes
 				)
 			);

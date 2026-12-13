@@ -356,6 +356,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 			'document' => $document,
 			'email'    => $email,
 			'photo'    => '',
+			'mismatch' => false,
 		);
 		$prepared = Capture::prepare( $this->issuer, $input, false );
 		self::assertIsArray( $prepared );

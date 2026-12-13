@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 32;
+	public const REVISION = 33;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -377,7 +377,9 @@ KEY created_at (created_at)
 ) $collate;",
 			// A person who entered (#377): one row per CPF or RF, by its keyed
 			// hash, or one per entry where the issuer asks for none. Every
-			// personal value is encrypted; the photo is a file of its own.
+			// personal value is encrypted; the photo is a file of its own, and
+			// the previous one (#379) is kept until previous_photo_until, its
+			// date, operator and reason outliving the file.
 			"CREATE TABLE {$t[self::VISITORS]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 document_hash char(64) DEFAULT NULL,
@@ -388,12 +390,18 @@ email_encrypted text NOT NULL,
 photo_file varchar(80) NOT NULL DEFAULT '',
 photo_at bigint(20) unsigned DEFAULT NULL,
 photo_by bigint(20) unsigned DEFAULT NULL,
+previous_photo_file varchar(80) NOT NULL DEFAULT '',
+previous_photo_at bigint(20) unsigned DEFAULT NULL,
+previous_photo_by bigint(20) unsigned DEFAULT NULL,
+previous_photo_reason varchar(10) NOT NULL DEFAULT '',
+previous_photo_until bigint(20) unsigned DEFAULT NULL,
 user_id bigint(20) unsigned DEFAULT NULL,
 created_at bigint(20) unsigned NOT NULL,
 updated_at bigint(20) unsigned NOT NULL,
 PRIMARY KEY  (id),
 UNIQUE KEY document_hash (document_hash),
-KEY updated_at (updated_at)
+KEY updated_at (updated_at),
+KEY previous_photo_until (previous_photo_until)
 ) $collate;",
 			// Each entry of a visitor: where, when, and who declared the age.
 			"CREATE TABLE {$t[self::ENTRIES]} (

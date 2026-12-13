@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Rest;
 
 use WaitCast\Access\Capture;
+use WaitCast\Access\Lookup;
 use WaitCast\Issuer\Booking;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Devices;
@@ -91,13 +92,31 @@ final class IssuerController {
 				'callback'            => array( self::class, 'access' ),
 				// The device's token is checked in the callback.
 				'permission_callback' => '__return_true',
+				// The name may be left out for a visitor the CPF or RF finds (#379).
 				'args'                => array(
 					'name' => array(
 						'type'      => 'string',
 						'maxLength' => 200,
-						'required'  => true,
+						'default'   => '',
 					),
 				) + $capture,
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/issuer/access/lookup',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'lookup' ),
+				// The device's token is checked in the callback.
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'document' => array(
+						'type'      => 'string',
+						'maxLength' => 40,
+						'required'  => true,
+					),
+				),
 			)
 		);
 		$code = array(
@@ -281,6 +300,25 @@ final class IssuerController {
 	}
 
 	/**
+	 * Find a recurring visitor by the CPF or RF (#379). A POST, so the
+	 * document stays out of the address and every log that keeps one.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function lookup( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$auth = self::issuer( $request );
+		if ( $auth instanceof WP_Error ) {
+			return $auth;
+		}
+		$found = Lookup::find( $auth['device'], (string) $request['document'], time() );
+		if ( $found instanceof WP_Error ) {
+			return $found;
+		}
+		return DevicesController::withNext( self::private( $found ), $auth['next'] );
+	}
+
+	/**
 	 * Read a booking's code (#56). A POST, so the code stays out of the
 	 * address and every log that keeps one.
 	 *
@@ -430,6 +468,10 @@ final class IssuerController {
 				'type'      => 'string',
 				'maxLength' => 1500000,
 			),
+			'mismatch' => array(
+				'type'    => 'boolean',
+				'default' => false,
+			),
 		);
 	}
 
@@ -438,7 +480,7 @@ final class IssuerController {
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
-	 * @return array{name: string, email: string, document: string, photo: string}
+	 * @return array{name: string, email: string, document: string, photo: string, mismatch: bool}
 	 */
 	private static function capture( WP_REST_Request $request ): array {
 		return Capture::input(
@@ -446,6 +488,7 @@ final class IssuerController {
 				'email'    => $request['email'],
 				'document' => $request['document'],
 				'photo'    => $request['photo'],
+				'mismatch' => $request['mismatch'],
 			)
 		);
 	}
