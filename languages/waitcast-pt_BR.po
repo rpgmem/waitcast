@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 19:56+0000\n"
+"POT-Creation-Date: 2026-12-13 20:00+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -7407,8 +7407,8 @@ msgid "For everyone."
 msgstr "Para todas as pessoas."
 
 #: templates/issuer.php:70
-msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, with a child in their arms, pregnant or breastfeeding, with obesity, and blood donors."
-msgstr "Pessoas com 60 anos ou mais, com deficiência e/ou mobilidade reduzida, com transtorno do espectro autista, com criança de colo, gestantes ou lactantes, com obesidade e doadores de sangue."
+msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, people with a child in their arms or breastfeeding, with obesity, and blood donors."
+msgstr "Pessoas com 60 anos ou mais, com deficiência e/ou mobilidade reduzida, com transtorno do espectro autista, as gestantes, com criança de colo ou lactantes, com obesidade e doadores de sangue."
 
 #: templates/issuer.php:78
 msgid "Have a booking, or want to book another day?"
@@ -7757,6 +7757,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, with a child in their arms, pregnant or breastfeeding, with obesity, and blood donors."
+#~ msgstr "Pessoas com 60 anos ou mais, com deficiência e/ou mobilidade reduzida, com transtorno do espectro autista, com criança de colo, gestantes ou lactantes, com obesidade e doadores de sangue."
 
 #~ msgid "People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, with obesity or with a child in their arms; pregnant and breastfeeding people; and blood donors."
 #~ msgstr "Pessoas com 60 anos ou mais, com deficiência e/ou mobilidade reduzida, com transtorno do espectro autista, com obesidade ou com criança de colo; gestantes, lactantes e doadores de sangue."
