@@ -699,8 +699,33 @@
 		};
 	}
 
+	/**
+	 * Keep the page as tall as what is visible (#432): `--wc-height` on
+	 * `<html>` carries `innerHeight`, which device.css prefers to `100dvh`,
+	 * because a browser that ignores `dvh` falls back to `100vh`, the height
+	 * with its bars retracted, and the page then scrolls by their height.
+	 *
+	 * @param {Window} win The window.
+	 * @return {Function} Writes the height again.
+	 */
+	function fitHeight( win ) {
+		var style = win.document.documentElement.style;
+		function write() {
+			if ( win.innerHeight > 0 ) {
+				style.setProperty( '--wc-height', win.innerHeight + 'px' );
+			}
+		}
+		[ 'resize', 'orientationchange' ].forEach( function ( name ) {
+			win.addEventListener( name, write );
+		} );
+		win.document.addEventListener( 'fullscreenchange', write );
+		write();
+		return write;
+	}
+
 	var api = {
 		createDevice: createDevice,
+		fitHeight: fitHeight,
 		normalizeCode: normalizeCode,
 		keyboard: keyboard,
 		rowsOf: rowsOf,
@@ -722,6 +747,7 @@
 
 	root.WaitCast = root.WaitCast || {};
 	root.WaitCast.keyboard = keyboard;
+	fitHeight( root );
 	var controller = createDevice( {
 		window: root,
 		config: root.waitcastDevice || {},
