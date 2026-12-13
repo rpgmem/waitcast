@@ -32,7 +32,8 @@ const MARKUP = `
 		</div>
 		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
 		<button type="button" data-wc-add="music" data-wc-frame-title="Music" data-wc-frame-button="Add music">Add music</button>
-		<div data-wc-location-field><select data-wc-location></select></div>
+		<div data-wc-location-field><select data-wc-location><option value="" data-wc-location-none>Choose a location</option></select><p data-wc-location-prompt>Choose first.</p></div>
+		<div data-wc-needs-location></div>
 		<select data-wc-play-order="screen"><option value="sequential">In order</option><option value="random">Shuffled</option></select>
 		<select data-wc-play-order="music"><option value="sequential">In order</option><option value="random">Shuffled</option></select>
 		<p data-wc-usage> {{used}} of {{limit}} </p>
@@ -224,6 +225,20 @@ function setup( options ) {
 	return { screen, fetch };
 }
 
+/**
+ * Start the screen as a manager would: with several locations, pick the
+ * first one, which the screen no longer does by itself (#418).
+ *
+ * @param {Object} screen The screen.
+ * @return {Promise<void>} Settles when drawn.
+ */
+async function startAt( screen ) {
+	await screen.start();
+	if ( null === screen.state().location ) {
+		await screen.choose( 1 );
+	}
+}
+
 beforeEach( () => {
 	document.body.innerHTML = MARKUP;
 	document.documentElement.lang = 'en-US';
@@ -273,7 +288,7 @@ describe( 'the screen', () => {
 
 	it( 'draws the first location\'s lists, in order, with the space they take', async () => {
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
 		expect( fetch.mock.calls[ 0 ][ 1 ].headers[ 'X-WP-Nonce' ] ).toBe( 'fake-nonce' );
 		expect( fetch.mock.calls[ 0 ][ 1 ].credentials ).toBe( 'same-origin' );
@@ -306,20 +321,52 @@ describe( 'the screen', () => {
 	it( 'warns past the limit, and says when a list is empty', async () => {
 		const { screen, fetch } = setup( { list: [] } );
 		fetch.answers.push( () => ( { status: 200, body: listing( [], { bytes: 2048 * 1048576, over_limit: true } ) } ) );
-		await screen.start();
+		await startAt( screen );
 		expect( q( '[data-wc-over]' ).hidden ).toBe( false );
 		expect( q( '[data-wc-meter]' ).style.width ).toBe( '100%' );
 		expect( q( '[data-wc-empty="music"]' ).hidden ).toBe( false );
 	} );
 
+	it( 'waits for a location to be picked when there are several, and reads nothing before (#418)', async () => {
+		const { screen, fetch } = setup();
+		await screen.start();
+		const select = q( '[data-wc-location]' );
+		expect( fetch ).not.toHaveBeenCalled();
+		expect( screen.state().location ).toBe( null );
+		expect( select.value ).toBe( '' );
+		expect( q( '[data-wc-needs-location]' ).hidden ).toBe( true );
+		expect( q( '[data-wc-location-prompt]' ).hidden ).toBe( false );
+
+		// The placeholder picked again does nothing.
+		select.dispatchEvent( new Event( 'change' ) );
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+
+		select.value = '2';
+		select.dispatchEvent( new Event( 'change' ) );
+		await flush();
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=2' );
+		expect( q( '[data-wc-needs-location]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-location-prompt]' ).hidden ).toBe( true );
+		expect( q( '[data-wc-location-none]' ) ).toBe( null );
+		expect( Array.from( select.options ).map( ( o ) => o.textContent ) ).toEqual( [ 'Reception', 'Library' ] );
+	} );
+
+	it( 'draws the only location at once (#418)', async () => {
+		const { screen, fetch } = setup( { config: { locations: [ CONFIG.locations[ 0 ] ] } } );
+		await screen.start();
+		expect( fetch.mock.calls[ 0 ][ 0 ] ).toBe( CONFIG.rest + 'content?location_id=1' );
+		expect( q( '[data-wc-needs-location]' ).hidden ).toBe( false );
+	} );
+
 	it( 'hides the picker for one location, and reads another when picked', async () => {
 		const one = setup( { config: { locations: [ CONFIG.locations[ 0 ] ] } } );
-		await one.screen.start();
+		await startAt( one.screen );
 		expect( q( '[data-wc-location-field]' ).hidden ).toBe( true );
 
 		document.body.innerHTML = MARKUP;
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		const select = q( '[data-wc-location]' );
 		select.value = '2';
 		select.dispatchEvent( new Event( 'change' ) );
@@ -331,7 +378,7 @@ describe( 'the screen', () => {
 	it( 'shows and saves each list\'s play order per location, putting it back when refused (#192, #194)', async () => {
 		const locations = [ { id: 1, name: 'Reception', order: 'random', music: 'sequential', panels: [] }, { id: 2, name: 'Library', order: 'sequential', music: 'random', panels: [] } ];
 		const { screen, fetch } = setup( { config: { locations } } );
-		await screen.start();
+		await startAt( screen );
 		const order = q( '[data-wc-play-order="screen"]' );
 		const music = q( '[data-wc-play-order="music"]' );
 		expect( [ order.value, music.value ] ).toEqual( [ 'random', 'sequential' ] );
@@ -366,7 +413,7 @@ describe( 'the screen', () => {
 	it( 'shows the site\'s message when the list cannot be read', async () => {
 		const { screen, fetch } = setup();
 		fetch.answers.push( () => ( { status: 403, body: { code: 'rest_forbidden', message: 'Not allowed.' } } ) );
-		await screen.start();
+		await startAt( screen );
 		expect( q( '[data-wc-error]' ).hidden ).toBe( false );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Not allowed.' );
 	} );
@@ -374,7 +421,7 @@ describe( 'the screen', () => {
 	it( 'says the site did not answer when the request fails', async () => {
 		const { screen, fetch } = setup();
 		fetch.answers.push( () => new Error( 'offline' ) );
-		await screen.start();
+		await startAt( screen );
 		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'No answer.' );
 		fetch.answers.push( () => ( { status: 500 } ) );
 		await screen.load();
@@ -386,7 +433,7 @@ describe( 'adding', () => {
 	it( 'adds what the picker chose, in order and by kind, then reads the list again', async () => {
 		const media = fakeMedia( [ { id: 31, mime: 'image/png' }, { id: 32, mime: 'video/mp4' } ] );
 		const { screen, fetch } = setup( { media } );
-		await screen.start();
+		await startAt( screen );
 		fetch.answers.push( () => ( { status: 201, body: {} } ), () => ( { status: 201, body: {} } ) );
 		q( '[data-wc-add="screen"]' ).click();
 		await flush();
@@ -403,7 +450,7 @@ describe( 'adding', () => {
 	it( 'adds music as music', async () => {
 		const media = fakeMedia( [ { id: 41, mime: 'audio/mpeg' } ] );
 		const { screen, fetch } = setup( { media } );
-		await screen.start();
+		await startAt( screen );
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
 		q( '[data-wc-add="music"]' ).click();
 		await flush();
@@ -414,7 +461,7 @@ describe( 'adding', () => {
 	it( 'stops at the first file refused, saying why', async () => {
 		const media = fakeMedia( [ { id: 31, mime: 'video/mp4' }, { id: 32, mime: 'image/png' } ] );
 		const { screen, fetch } = setup( { media } );
-		await screen.start();
+		await startAt( screen );
 		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_media_codec', message: 'This video is HEVC (H.265).', data: { status: 400 } } } ) );
 		q( '[data-wc-add="screen"]' ).click();
 		await flush();
@@ -427,7 +474,7 @@ describe( 'adding', () => {
 
 	it( 'does nothing without the Media Library picker', async () => {
 		const { screen, fetch } = setup( { media: null } );
-		await screen.start();
+		await startAt( screen );
 		q( '[data-wc-add="screen"]' ).click();
 		await flush();
 		expect( fetch ).toHaveBeenCalledTimes( 1 );
@@ -435,7 +482,7 @@ describe( 'adding', () => {
 
 	it( 'opens one Add menu, closed by Escape, a click outside or a choice', async () => {
 		const { screen } = setup();
-		await screen.start();
+		await startAt( screen );
 		const button = q( '[data-wc-add-menu]' );
 		const options = q( '[data-wc-add-options]' );
 		button.click();
@@ -459,7 +506,7 @@ describe( 'adding', () => {
 
 	it( 'opens a new web page at the end of the list, and Cancel drops it without a request', async () => {
 		const { screen, fetch } = setup( { list: [] } );
-		await screen.start();
+		await startAt( screen );
 		expect( q( '[data-wc-empty="screen"]' ).hidden ).toBe( false );
 		const form = screen.draft( 'page' );
 		expect( document.activeElement ).toBe( form.elements.namedItem( 'url' ) );
@@ -475,7 +522,7 @@ describe( 'adding', () => {
 
 	it( 'adds a new web page, and keeps it open with the address marked when it is refused', async () => {
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		let form = screen.draft( 'page' );
 		form.elements.namedItem( 'url' ).value = ' https://news.test/ ';
 		fetch.answers.push( () => ( { status: 201, body: {} } ) );
@@ -526,7 +573,7 @@ describe( 'adding', () => {
 describe( 'an item', () => {
 	it( 'moves within its own list, sending the whole order', async () => {
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		fetch.answers.push( () => ( { status: 200, body: [] } ) );
 		rows( 'screen' )[ 0 ].querySelector( '[data-wc-move="1"]' ).click();
 		await flush();
@@ -542,7 +589,7 @@ describe( 'an item', () => {
 
 	it( 'does not move past either end', async () => {
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		await screen.move( screen.state().items[ 0 ], -1 );
 		await screen.move( screen.state().items[ 4 ], 1 );
 		await screen.move( { id: 99, kind: 'image' }, 1 );
@@ -551,7 +598,7 @@ describe( 'an item', () => {
 
 	it( 'folds its rules until asked, with only the fields of its kind', async () => {
 		const { screen } = setup();
-		await screen.start();
+		await startAt( screen );
 		const [ image, video, page ] = rows( 'screen' );
 		const toggle = image.querySelector( '[data-wc-toggle]' );
 		const form = image.querySelector( '[data-wc-rules]' );
@@ -580,7 +627,7 @@ describe( 'an item', () => {
 			item( 3, 'video', { panels: '99' } ),
 		];
 		const { screen } = setup( { list } );
-		await screen.start();
+		await startAt( screen );
 		const items = rows( 'screen' );
 		const only = ( li ) => li.querySelector( '[data-wc-only]' );
 
@@ -596,7 +643,7 @@ describe( 'an item', () => {
 	it( 'shows the rules it has, and hides the panels where the location has none', async () => {
 		const list = [ item( 1, 'page', { duration: 20, reload: 300, weekdays: 2 + 4, time_from: '08:00:00', time_to: '12:30:00', panels: '8' } ) ];
 		const { screen } = setup( { list } );
-		await screen.start();
+		await startAt( screen );
 		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
 		expect( form.elements.namedItem( 'duration' ).value ).toBe( '20' );
 		expect( form.elements.namedItem( 'reload' ).value ).toBe( '300' );
@@ -612,7 +659,7 @@ describe( 'an item', () => {
 	it( 'edits a track\'s name, artist and album with its rules, and names the artist in the list', async () => {
 		const list = [ item( 4, 'music', { title: 'Song', track_title: 'Song', track_artist: 'Band', track_album: '' } ), item( 1, 'image' ) ];
 		const { screen, fetch } = setup( { list } );
-		await screen.start();
+		await startAt( screen );
 		const [ track ] = rows( 'music' );
 		const [ image ] = rows( 'screen' );
 		expect( track.querySelector( '[data-wc-title]' ).textContent ).toBe( 'Song · Band' );
@@ -638,7 +685,7 @@ describe( 'an item', () => {
 			item( 3, 'video', { mime: 'video/mp4' } ),
 		];
 		const { screen, fetch } = setup( { list } );
-		await screen.start();
+		await startAt( screen );
 		const [ captioned, plain, video ] = rows( 'screen' );
 		const form = captioned.querySelector( '[data-wc-rules]' );
 		expect( form.elements.namedItem( 'image_fit' ).value ).toBe( 'cover' );
@@ -661,7 +708,7 @@ describe( 'an item', () => {
 
 	it( 'saves its rules, and marks the field a refusal names', async () => {
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		const page = rows( 'screen' )[ 2 ];
 		const form = page.querySelector( '[data-wc-rules]' );
 		form.elements.namedItem( 'duration' ).value = '45';
@@ -720,7 +767,7 @@ describe( 'an item', () => {
 
 	it( 'turns a video\'s sound on and off, and offers it on videos only (#188)', async () => {
 		const { screen, fetch } = setup( { list: [ item( 1, 'video', { video_sound: 1 } ), item( 2, 'image' ) ] } );
-		await screen.start();
+		await startAt( screen );
 		const [ video, image ] = rows( 'screen' );
 		const form = video.querySelector( '[data-wc-rules]' );
 		const box = form.elements.namedItem( 'video_sound' );
@@ -739,7 +786,7 @@ describe( 'an item', () => {
 
 	it( 'edits when an item plays, with N only for "at least N waiting" (#189)', async () => {
 		const { screen, fetch } = setup( { list: [ item( 1, 'image', { play_when: 'busy', waiting_min: 4 } ), item( 2, 'image' ) ] } );
-		await screen.start();
+		await startAt( screen );
 		const [ busy, plain ] = rows( 'screen' );
 		expect( busy.querySelector( '[data-wc-ruled]' ).hidden ).toBe( false );
 		expect( plain.querySelector( '[data-wc-ruled]' ).hidden ).toBe( true );
@@ -767,7 +814,7 @@ describe( 'an item', () => {
 
 	it( 'edits how often an item plays, with N bounded by its mode, never on music (#198)', async () => {
 		const { screen, fetch } = setup( { list: [ item( 1, 'image', { frequency: 'less', frequency_every: 3 } ), item( 2, 'image' ) ] } );
-		await screen.start();
+		await startAt( screen );
 		const [ rare, plain ] = rows( 'screen' );
 		expect( rare.querySelector( '[data-wc-ruled]' ).hidden ).toBe( false );
 		expect( plain.querySelector( '[data-wc-ruled]' ).hidden ).toBe( true );
@@ -795,7 +842,7 @@ describe( 'an item', () => {
 		expect( rules( form, 'image' ) ).toMatchObject( { frequency: 'normal', frequency_every: 0 } );
 		expect( rules( form, 'music' ) ).not.toHaveProperty( 'frequency' );
 		const music = setup( { list: [ item( 4, 'music' ) ] } );
-		await music.screen.start();
+		await startAt( music.screen );
 		const track = rows( 'music' )[ 0 ].querySelector( '[data-wc-rules]' );
 		expect( track.querySelector( '[data-wc-frequency-field]' ).parentElement.hidden ).toBe( true, 'music takes no frequency' );
 	} );
@@ -803,7 +850,7 @@ describe( 'an item', () => {
 	it( 'says whether a file is panels only, and moves a public one after the warning', async () => {
 		const list = [ item( 1, 'image', { panels_only: true } ), item( 2, 'video', { panels_only: false } ), item( 3, 'page', { panels_only: null } ) ];
 		const { screen, fetch } = setup( { list } );
-		await screen.start();
+		await startAt( screen );
 		const [ locked, open, page ] = rows( 'screen' );
 		expect( locked.querySelector( '[data-wc-private]' ).hidden ).toBe( false );
 		expect( locked.querySelector( '[data-wc-public]' ).hidden ).toBe( true );
@@ -839,7 +886,7 @@ describe( 'an item', () => {
 
 	it( 'is removed, keeping the file, and a refusal says why', async () => {
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		fetch.answers.push( () => ( { status: 204 } ) );
 		rows( 'music' )[ 0 ].querySelector( '[data-wc-remove]' ).click();
 		await flush();
@@ -862,7 +909,7 @@ describe( 'posts', () => {
 
 	it( 'adds the latest posts of the categories ticked, with what the card shows', async () => {
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		q( '[data-wc-draft="latest"]' ).click();
 		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
 		expect( form.querySelector( 'div[data-wc-source="one"]' ).hidden ).toBe( true );
@@ -886,7 +933,7 @@ describe( 'posts', () => {
 		vi.useFakeTimers();
 		try {
 			const { screen, fetch } = setup();
-			await screen.start();
+			await startAt( screen );
 			fetch.answers.push( ( url ) => ( { status: 200, body: url.endsWith( 'search=' ) ? [ { id: 42, title: 'Spring &amp; fair' }, { id: 43, title: 'About' } ] : [] } ) );
 			const form = screen.draft( 'one' );
 			await vi.advanceTimersByTimeAsync( 0 );
@@ -931,7 +978,7 @@ describe( 'posts', () => {
 	} );
 	it( 'edits the latest posts\' count, categories and card, and only the card of a fixed post', async () => {
 		const { screen, fetch } = setup( { list: POSTS } );
-		await screen.start();
+		await startAt( screen );
 		const [ latest, fixed ] = rows( 'screen' );
 		expect( latest.querySelector( '[data-wc-kind="post"]' ).hidden ).toBe( false );
 		const form = latest.querySelector( '[data-wc-rules]' );
@@ -1007,7 +1054,7 @@ describe( 'a link card', () => {
 
 	it( 'adds a new link card with its address, title and text, and marks the field a refusal names', async () => {
 		const { screen, fetch } = setup( { list: [] } );
-		await screen.start();
+		await startAt( screen );
 		q( '[data-wc-draft="link"]' ).click();
 		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
 		expect( form.elements.namedItem( 'kind' ).value ).toBe( 'link' );
@@ -1030,7 +1077,7 @@ describe( 'a link card', () => {
 	it( 'edits its address, title, text and picture under their own names, with no capture', async () => {
 		const list = [ item( 1, 'image' ), LINK ];
 		const { screen, fetch } = setup( { list } );
-		await screen.start();
+		await startAt( screen );
 		const row = rows( 'screen' )[ 1 ];
 		expect( row.querySelector( '[data-wc-kind="link"]' ).hidden ).toBe( false );
 		expect( row.querySelector( '[data-wc-title]' ).textContent ).toBe( 'Survey' );
@@ -1058,7 +1105,7 @@ describe( 'a link card', () => {
 	it( 'shows a chosen picture and removes it', async () => {
 		const linked = Object.assign( {}, LINK, { card_image: 55, card_image_url: 'https://site.test/a-300.jpg' } );
 		const { screen } = setup( { list: [ linked ] } );
-		await screen.start();
+		await startAt( screen );
 		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
 		expect( form.querySelector( '[data-wc-picture-preview]' ).hidden ).toBe( false );
 		expect( form.querySelector( '[data-wc-picture-label="link"]' ).hidden ).toBe( true );
@@ -1074,7 +1121,7 @@ describe( 'today\'s figures (#186)', () => {
 
 	it( 'adds them with an optional title', async () => {
 		const { screen, fetch } = setup( { list: [] } );
-		await screen.start();
+		await startAt( screen );
 		q( '[data-wc-draft="figures"]' ).click();
 		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
 		expect( form.elements.namedItem( 'kind' ).value ).toBe( 'figures' );
@@ -1087,7 +1134,7 @@ describe( 'today\'s figures (#186)', () => {
 
 	it( 'edits the title under its own name and the duration, and marks a refused title', async () => {
 		const { screen, fetch } = setup( { list: [ item( 1, 'image' ), FIGURES ] } );
-		await screen.start();
+		await startAt( screen );
 		const row = rows( 'screen' )[ 1 ];
 		expect( row.querySelector( '[data-wc-kind="figures"]' ).hidden ).toBe( false );
 		const form = row.querySelector( '[data-wc-rules]' );
@@ -1111,7 +1158,7 @@ describe( 'a countdown (#196)', () => {
 
 	it( 'adds one with its title, moment, choice and text', async () => {
 		const { screen, fetch } = setup( { list: [] } );
-		await screen.start();
+		await startAt( screen );
 		q( '[data-wc-draft="countdown"]' ).click();
 		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
 		form.elements.namedItem( 'caption_title' ).value = ' Enrolment ';
@@ -1125,7 +1172,7 @@ describe( 'a countdown (#196)', () => {
 
 	it( 'edits its fields under their own names and marks a refused moment', async () => {
 		const { screen, fetch } = setup( { list: [ item( 1, 'image' ), COUNTDOWN ] } );
-		await screen.start();
+		await startAt( screen );
 		const row = rows( 'screen' )[ 1 ];
 		expect( row.querySelector( '[data-wc-kind="countdown"]' ).hidden ).toBe( false );
 		const form = row.querySelector( '[data-wc-rules]' );
@@ -1168,7 +1215,7 @@ describe( 'a page\'s card picture', () => {
 
 	it( 'shows the page\'s own picture by default and sends 0 for it', async () => {
 		const { screen } = setup();
-		await screen.start();
+		await startAt( screen );
 		const form = pageForm();
 		expect( form.querySelector( '[data-wc-picture]' ).hidden ).toBe( false );
 		expect( form.querySelector( '[data-wc-picture-preview]' ).hidden ).toBe( true );
@@ -1183,7 +1230,7 @@ describe( 'a page\'s card picture', () => {
 	it( 'shows a chosen picture, sends its id, and goes back to the page\'s', async () => {
 		const list = [ item( 1, 'image' ), item( 2, 'video' ), item( 3, 'page', { card_image: 55, card_image_url: 'https://site.test/a-300.jpg' } ) ];
 		const { screen, fetch } = setup( { list } );
-		await screen.start();
+		await startAt( screen );
 		const form = pageForm();
 		const preview = form.querySelector( '[data-wc-picture-preview]' );
 		expect( preview.hidden ).toBe( false );
@@ -1210,7 +1257,7 @@ describe( 'a page\'s card picture', () => {
 			state: () => ( { get: () => ( { first: () => ( { toJSON: () => ( { id: 77, url: 'https://site.test/b.jpg', sizes: { medium: { url: 'https://site.test/b-300.jpg' } } } ) } ) } ) } ),
 		} ) );
 		const { screen } = setup( { media } );
-		await screen.start();
+		await startAt( screen );
 		const form = pageForm();
 		form.querySelector( '[data-wc-picture-choose]' ).click();
 		expect( media.mock.calls[ 0 ][ 0 ].multiple ).toBe( false );
@@ -1222,7 +1269,7 @@ describe( 'a page\'s card picture', () => {
 
 	it( 'hides Choose without the picker', async () => {
 		const { screen } = setup( { media: null } );
-		await screen.start();
+		await startAt( screen );
 		expect( pageForm().querySelector( '[data-wc-picture-choose]' ).hidden ).toBe( true );
 		screen.choosePicture( pageForm(), pageForm().querySelector( '[data-wc-picture-choose]' ) );
 	} );
@@ -1233,7 +1280,7 @@ describe( 'a page\'s card picture', () => {
 		const blob = new Blob( [ 'jpeg' ], { type: 'image/jpeg' } );
 		const grabbed = vi.fn( () => Promise.resolve( blob ) );
 		const { screen, fetch } = setup( { grab: grabbed } );
-		await screen.start();
+		await startAt( screen );
 		const form = pageForm();
 		const capture = form.querySelector( '[data-wc-picture-capture]' );
 		expect( capture.hidden ).toBe( false );
@@ -1261,7 +1308,7 @@ describe( 'a page\'s card picture', () => {
 		const cancelled = Object.assign( new Error( 'no' ), { name: 'NotAllowedError' } );
 		displayMedia = { getDisplayMedia: vi.fn( () => Promise.reject( cancelled ) ) };
 		const { screen, fetch } = setup();
-		await screen.start();
+		await startAt( screen );
 		const form = pageForm();
 		await screen.capturePicture( item( 3, 'page', { url: '' } ), form );
 		expect( q( '[data-wc-error]' ).hidden ).toBe( true );
@@ -1275,7 +1322,7 @@ describe( 'a page\'s card picture', () => {
 	it( 'shows the site\'s refusal of a capture', async () => {
 		displayMedia = { getDisplayMedia: () => Promise.resolve( shared().stream ) };
 		const { screen, fetch } = setup( { grab: () => Promise.resolve( new Blob( [ 'x' ] ) ) } );
-		await screen.start();
+		await startAt( screen );
 		fetch.answers.push( () => ( { status: 400, body: { message: 'Too large.' } } ) );
 		await screen.capturePicture( item( 3, 'page', { url: '' } ), pageForm() );
 		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/capture' );

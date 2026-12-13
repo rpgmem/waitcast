@@ -192,6 +192,9 @@ $waitcast_names   = array(
 				<?php endif; ?>
 			</fieldset>
 
+			<p class="description wc-alerts-prompt" data-wc-alerts-prompt hidden><?php esc_html_e( 'Tick at least one location or panel to write the alert.', 'waitcast' ); ?></p>
+
+			<div data-wc-alerts-rest>
 			<?php if ( $waitcast_emergency ) : ?>
 				<fieldset class="wc-admin-field wc-emergency-levels" data-wc-alerts-only="<?php echo esc_attr( AlertsPage::EMERGENCY ); ?>">
 					<legend><?php esc_html_e( 'Level', 'waitcast' ); ?></legend>
@@ -295,6 +298,7 @@ $waitcast_names   = array(
 					<span data-wc-alerts-only="<?php echo esc_attr( AlertsPage::EMERGENCY ); ?>"><?php esc_html_e( 'Send emergency notice…', 'waitcast' ); ?></span>
 				</button>
 			</p>
+			</div>
 		</form>
 	<?php endif; ?>
 </section>
