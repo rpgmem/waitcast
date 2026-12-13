@@ -69,12 +69,15 @@ final class Booking {
 	public const DOCUMENT_PATTERN = '/^(?:\d{7}|\d{11})$/';
 
 	/**
-	 * The calendars this issuer books, in the order of its location's
-	 * services.
+	 * What this issuer books, one choice per active service of its location
+	 * whose linked calendar can be booked from an issuer, in the services'
+	 * order (#444). A person picks the service, the name on the ticket
+	 * screen, never a source's calendar name; two services linked to one
+	 * calendar are both offered.
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
-	 * @return list<array{calendar: string, name: string, consent: string, approval: bool}>|WP_Error
+	 * @return list<array{calendar: string, service: int, name: string, consent: string, approval: bool}>|WP_Error
 	 */
 	public static function calendars( array $device ): array|WP_Error {
 		$refused = Purpose::refusesQueue( $device );
@@ -84,22 +87,29 @@ final class Booking {
 		if ( ! Mode::books( Mode::of( $device ) ) ) {
 			return Mode::refused();
 		}
-		$calendars = array();
+		$offered = array();
 		foreach ( self::linked( $device['location_id'] ) as $key ) {
 			$split = Booker::split( $key );
 			$terms = Booker::terms( $key );
-			$name  = null === $split ? null : ( Sources::listed( $split['source'] )[ $split['calendar'] ] ?? null );
-			if ( null === $terms || null === $name ) {
+			if ( null !== $terms && null !== $split && isset( Sources::listed( $split['source'] )[ $split['calendar'] ] ) ) {
+				$offered[ $key ] = $terms;
+			}
+		}
+		$choices = array();
+		foreach ( self::services( $device['location_id'] ) as $row ) {
+			$key = (string) $row['booking_calendar'];
+			if ( ! isset( $offered[ $key ] ) ) {
 				continue;
 			}
-			$calendars[] = array(
+			$choices[] = array(
 				'calendar' => $key,
-				'name'     => $name,
-				'consent'  => $terms['consent'],
-				'approval' => $terms['approval'],
+				'service'  => (int) $row['id'],
+				'name'     => (string) $row['name'],
+				'consent'  => $offered[ $key ]['consent'],
+				'approval' => $offered[ $key ]['approval'],
 			);
 		}
-		return $calendars;
+		return $choices;
 	}
 
 	/**
@@ -345,6 +355,24 @@ final class Booking {
 	 */
 	private static function linked( int $location ): array {
 		$keys = array();
+		foreach ( self::services( $location ) as $row ) {
+			$key = (string) $row['booking_calendar'];
+			if ( ! in_array( $key, $keys, true ) ) {
+				$keys[] = $key;
+			}
+		}
+		return $keys;
+	}
+
+	/**
+	 * The active services of a location linked to a calendar in the
+	 * `<source>:<calendar>` shape, in their order.
+	 *
+	 * @param int $location The location.
+	 * @return list<array<string, mixed>>
+	 */
+	private static function services( int $location ): array {
+		$rows = array();
 		foreach ( Services::where(
 			array(
 				'location_id' => $location,
@@ -353,11 +381,11 @@ final class Booking {
 			'position'
 		) as $row ) {
 			$key = is_string( $row['booking_calendar'] ?? null ) ? $row['booking_calendar'] : '';
-			if ( '' !== $key && ! in_array( $key, $keys, true ) && null !== Booker::split( $key ) ) {
-				$keys[] = $key;
+			if ( '' !== $key && null !== Booker::split( $key ) ) {
+				$rows[] = $row;
 			}
 		}
-		return $keys;
+		return $rows;
 	}
 
 	/**
