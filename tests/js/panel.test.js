@@ -641,40 +641,46 @@ describe( 'the panel', () => {
 		expect( x() ).not.toBe( held, 'At rest, the layout takes the step it missed.' );
 	} );
 
-	it( 'reloads into a newer page only at a moment nobody would notice (#278)', async () => {
+	it( 'reloads into a newer page only at a moment nobody would notice, and says what holds it (#278, #416)', async () => {
 		const updates = [];
 		device.outdated = () => true;
+		// The controller reloads only when the app waits for nothing.
 		device.update = ( options ) => {
 			updates.push( options );
-			return true;
+			return 0 === options.waiting.length;
 		};
+		const last = () => updates[ updates.length - 1 ];
 		const quiet = { current: null, waiting: { total: 0, general: 0, priority: 0 } };
 
 		// Open, nobody waiting, nothing lit: only a new item on the stage.
 		device.answers.push( ok( board( quiet ) ) );
 		await panel.start();
-		expect( updates ).toHaveLength( 0 );
+		expect( last() ).toEqual( { sound: true, waiting: [ 'stage' ] } );
 		panel.changed();
-		expect( updates ).toEqual( [ { sound: true } ] );
+		expect( last() ).toEqual( { sound: true, waiting: [] } );
 
 		// Somebody waiting holds it, a new item or not.
 		panel.draw( board( { current: null } ) );
 		panel.changed();
-		expect( updates ).toHaveLength( 1 );
+		expect( last().waiting ).toEqual( [ 'waiting' ] );
 
 		// A call lit holds it.
 		panel.draw( board( { waiting: quiet.waiting } ) );
 		panel.changed();
-		expect( updates ).toHaveLength( 1 );
+		expect( last().waiting ).toEqual( [ 'calling' ] );
 
 		// A message or an emergency holds it, even closed.
 		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed', message: { id: 'm1', title: 'Hi', body: '', seconds: 30 } } ) ) );
 		panel.changed();
+		// The call drawn before is still lit, and is named too.
+		expect( last().waiting ).toEqual( [ 'alert', 'calling' ] );
 		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed', emergency: { id: 'e1', title: 'Leave', body: '', seconds: 30, level: 'red', label: 'Red' } } ) ) );
 		panel.changed();
-		expect( updates ).toHaveLength( 1 );
+		expect( last().waiting ).toContain( 'alert' );
 		panel.draw( board( Object.assign( {}, quiet, { phase: 'closed' } ) ) );
-		expect( updates ).toHaveLength( 1, 'The emergency is still showing.' );
+		panel.changed();
+		expect( last().waiting ).not.toEqual( [] );
+		expect( updates.filter( ( options ) => 0 === options.waiting.length ) ).toHaveLength( 1 );
 	} );
 
 	it( 'reloads a closed location on its poll, without waiting for a new item (#278)', async () => {
@@ -690,7 +696,7 @@ describe( 'the panel', () => {
 		outdated = true;
 		device.answers.push( { ok: false, status: 304, data: null, headers: headers( '"v1"' ) } );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
-		expect( update ).toHaveBeenCalledWith( { sound: true } );
+		expect( update ).toHaveBeenCalledWith( { sound: true, waiting: [] } );
 	} );
 
 	it( 'leaves the page alone with a device that cannot update (#278)', async () => {

@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: WaitCast 1.6.0\n"
+"Project-Id-Version: WaitCast 1.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 16:27+0000\n"
+"POT-Creation-Date: 2026-12-13 17:37+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -650,19 +650,19 @@ msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: a length of time, such as "5 minutes".
-#: src/admin/devices-page.php:325
+#: src/admin/devices-page.php:328
 #, php-format
 msgid "The computer's clock is %s behind the site: the panel follows the site, but correct the computer's date and time"
 msgstr ""
 
 #. translators: %s: a length of time, such as "5 minutes".
-#: src/admin/devices-page.php:327
+#: src/admin/devices-page.php:330
 #, php-format
 msgid "The computer's clock is %s ahead of the site: the panel follows the site, but correct the computer's date and time"
 msgstr ""
 
 #. translators: 1: a number of failed requests, 2: a time of day.
-#: src/admin/devices-page.php:331
+#: src/admin/devices-page.php:334
 #, php-format
 msgid "Unstable connection: %1$d failure in the last hour, the last at %2$s"
 msgid_plural "Unstable connection: %1$d failures in the last hour, the last at %2$s"
@@ -670,64 +670,112 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: a number of requests the site answered with an error, 2: a time of day.
-#: src/admin/devices-page.php:335
+#: src/admin/devices-page.php:338
 #, php-format
 msgid "The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device"
 msgid_plural "The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/admin/devices-page.php:338 templates/admin/devices.php:172
+#: src/admin/devices-page.php:341 templates/admin/devices.php:172
 #: templates/admin/devices.php:324
 msgid "Offline"
 msgstr ""
 
-#: src/admin/devices-page.php:339
-msgid "Runs an older version: reload it"
-msgstr ""
-
-#: src/admin/devices-page.php:340
+#: src/admin/devices-page.php:342
 msgid "Not in fullscreen"
 msgstr ""
 
-#: src/admin/devices-page.php:341
+#: src/admin/devices-page.php:343
 msgid "No voice to call tickets"
 msgstr ""
 
-#: src/admin/devices-page.php:342
+#: src/admin/devices-page.php:344
 msgid "Media still downloading"
 msgstr ""
 
-#: src/admin/devices-page.php:353 src/admin/tickets-page.php:178
+#. translators: 1: the version the device runs, 2: the version the site has.
+#: src/admin/devices-page.php:360
+#, php-format
+msgid "Runs version %1$s; the site has %2$s."
+msgstr ""
+
+#: src/admin/devices-page.php:363
+msgid "It updates by itself at a quiet moment, if its sound plays without a tap; otherwise reload it by hand."
+msgstr ""
+
+#: src/admin/devices-page.php:365
+msgid "It cannot update by itself: the browser keeps no storage for the site. Reload it by hand."
+msgstr ""
+
+#: src/admin/devices-page.php:367
+msgid "It already reloaded for this version and still runs the old page, so a cache is likely serving it. Clear the site's cache, then reload it by hand."
+msgstr ""
+
+#: src/admin/devices-page.php:369
+msgid "It cannot update by itself: its sound needed a tap at the last start. Reload it and tap Sound, or let the site play sound without a tap (see Documentation, Devices)."
+msgstr ""
+
+#: src/admin/devices-page.php:371
+msgid "It updates by itself at its next check."
+msgstr ""
+
+#: src/admin/devices-page.php:375
+msgid "a message or emergency notice is on screen"
+msgstr ""
+
+#: src/admin/devices-page.php:376
+msgid "a call is on screen"
+msgstr ""
+
+#: src/admin/devices-page.php:377
+msgid "people are waiting"
+msgstr ""
+
+#: src/admin/devices-page.php:378
+msgid "someone is taking a ticket"
+msgstr ""
+
+#: src/admin/devices-page.php:379
+msgid "it waits for the next item on screen or the closing"
+msgstr ""
+
+#. translators: %s: what keeps the device from updating, such as "people are waiting".
+#: src/admin/devices-page.php:384
+#, php-format
+msgid "It updates by itself once nothing holds it; now %s."
+msgstr ""
+
+#: src/admin/devices-page.php:395 src/admin/tickets-page.php:178
 msgid "Issuer"
 msgstr ""
 
-#: src/admin/devices-page.php:353 src/devices/page.php:272
+#: src/admin/devices-page.php:395 src/devices/page.php:272
 #: templates/device.php:119
 msgid "Panel"
 msgstr ""
 
-#: src/admin/devices-page.php:367
+#: src/admin/devices-page.php:409
 msgid "Choose an issuer or a panel."
 msgstr ""
 
-#: src/admin/devices-page.php:370
+#: src/admin/devices-page.php:412
 msgid "Choose one of the locations."
 msgstr ""
 
-#: src/admin/devices-page.php:373 src/admin/location-structure.php:287
+#: src/admin/devices-page.php:415 src/admin/location-structure.php:287
 msgid "Give it a name, up to 50 characters."
 msgstr ""
 
-#: src/admin/devices-page.php:451
+#: src/admin/devices-page.php:493
 msgid "The panel shows its diagnostics from its next request, and sends a health report when it opens them."
 msgstr ""
 
-#: src/admin/devices-page.php:452
+#: src/admin/devices-page.php:494
 msgid "The panel hides its diagnostics at its next request."
 msgstr ""
 
-#: src/admin/devices-page.php:465 src/devices/pairing.php:117
+#: src/admin/devices-page.php:507 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr ""
 
@@ -1622,9 +1670,9 @@ msgstr ""
 msgid "Finish the current ticket first."
 msgstr ""
 
-#: src/console/shift.php:268 src/queue/day-close.php:105
-#: src/queue/day-close.php:110 src/queue/day-close.php:140
-#: src/queue/day-close.php:164
+#: src/console/shift.php:268 src/queue/day-close.php:107
+#: src/queue/day-close.php:112 src/queue/day-close.php:142
+#: src/queue/day-close.php:166
 msgid "Choose your desk first."
 msgstr ""
 
@@ -2872,35 +2920,35 @@ msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/queue/day-close.php:113 src/queue/day-close.php:148
+#: src/queue/day-close.php:115 src/queue/day-close.php:150
 msgid "The day is already closed."
 msgstr ""
 
-#: src/queue/day-close.php:117
+#: src/queue/day-close.php:119
 msgid "Only a manager may close the day at this location."
 msgstr ""
 
-#: src/queue/day-close.php:120
+#: src/queue/day-close.php:122
 msgid "A ticket is being served at this location. Finish it first."
 msgstr ""
 
-#: src/queue/day-close.php:123
+#: src/queue/day-close.php:125
 msgid "Other desks are still open. The day is closed from the last open desk."
 msgstr ""
 
-#: src/queue/day-close.php:145
+#: src/queue/day-close.php:147
 msgid "Choose what happens to the tickets still waiting."
 msgstr ""
 
-#: src/queue/day-close.php:169 src/queue/day-close.php:178
+#: src/queue/day-close.php:171 src/queue/day-close.php:180
 msgid "There is no close to undo."
 msgstr ""
 
-#: src/queue/day-close.php:172
+#: src/queue/day-close.php:174
 msgid "It is too late to undo: the day is closed."
 msgstr ""
 
-#: src/queue/day-close.php:175
+#: src/queue/day-close.php:177
 msgid "Only whoever closed the day, or a manager, may undo it."
 msgstr ""
 
@@ -6842,6 +6890,10 @@ msgid "A device loads a newer version by itself. Every answer from the site name
 msgstr ""
 
 #: templates/docs/devices.php:84
+msgid "While a device runs an older version, its warning on Devices names the version it runs and the site's, and says why it has not updated yet: what it waits for (people waiting, a call, a message or emergency notice on screen, the next item on screen or the closing, someone taking a ticket), which clears on its own; or what stops it until someone acts: its sound needed a tap at the last start (reload it and tap Sound, or let it play sound without a tap as above), it already reloaded for this version and still runs the old page (a cache is serving it: clear the site's cache), or the browser keeps no storage for the site. A device running a version older than this check only says when it would update."
+msgstr ""
+
+#: templates/docs/devices.php:85
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 

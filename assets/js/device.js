@@ -24,7 +24,10 @@
  * RELOAD_GUARD, so a page cache serving the old page cannot loop; and a
  * caller that plays sound passes `sound`, which reloads only where the last
  * load played sound without a tap (`sound()` records it), so an update never
- * leaves a panel silent until someone touches it.
+ * leaves a panel silent until someone touches it. The app passes what it
+ * waits for as `waiting`; those reasons and the guards' (`blockers()`) are
+ * kept and sent as `update_hold` in the health report while the page is
+ * outdated, so Devices says why it has not updated (#416).
  */
 ( function ( root ) {
 	'use strict';
@@ -136,6 +139,7 @@
 		var samples = [];
 		var offset = storedOffset();
 		var latest = '';
+		var holds = null;
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-part="' + name + '"]' );
@@ -352,6 +356,9 @@
 			};
 			if ( undefined !== speaks ) {
 				body.voice = speaks;
+			}
+			if ( latest && null !== holds ) {
+				body.update_hold = holds.slice();
 			}
 			if ( null !== offset ) {
 				body.clock_offset = Math.round( offset / 1000 );
@@ -590,21 +597,30 @@
 		}
 
 		/**
-		 * Reload into the newer page, when the guards allow it. The caller
-		 * has already decided the moment is safe.
+		 * What keeps this page from reloading into the newer one, apart from
+		 * the moment the app waits for (#416): `sound` where the caller
+		 * plays sound and the last load needed a tap, `repeat` where the
+		 * page already reloaded for this revision within RELOAD_GUARD and
+		 * still runs the old one, `storage` where the browser keeps none.
 		 *
 		 * @param {Object}  [options]       Options.
-		 * @param {boolean} [options.sound] The page plays sound: reload only
-		 *                                  where the last load played it
-		 *                                  without a tap.
-		 * @return {boolean} Whether the page reloads.
+		 * @param {boolean} [options.sound] The page plays sound.
+		 * @return {string[]} The reasons, empty when nothing blocks.
 		 */
-		function update( options ) {
-			if ( ! latest ) {
-				return false;
+		function blockers( options ) {
+			var reasons = [];
+			var stored = true;
+			try {
+				win.localStorage.setItem( RELOAD_KEY + '-probe', '1' );
+				win.localStorage.removeItem( RELOAD_KEY + '-probe' );
+			} catch {
+				stored = false;
+			}
+			if ( ! stored ) {
+				return [ 'storage' ];
 			}
 			if ( options && options.sound && 'free' !== read( SOUND_KEY ) ) {
-				return false;
+				reasons.push( 'sound' );
 			}
 			var last = null;
 			try {
@@ -613,12 +629,49 @@
 				last = null;
 			}
 			if ( last && last.revision === latest && Date.now() - Number( last.at ) < RELOAD_GUARD ) {
+				reasons.push( 'repeat' );
+			}
+			return reasons;
+		}
+
+		/**
+		 * Why the last check did not reload, which the health report
+		 * carries while the page is outdated (#416).
+		 *
+		 * @param {string[]} reasons The app's reasons and the blockers.
+		 */
+		function hold( reasons ) {
+			holds = Array.isArray( reasons ) ? reasons.slice() : null;
+		}
+
+		/**
+		 * Reload into the newer page, when the guards allow it. The app
+		 * passes why the moment is not right, if it is not; the reasons and
+		 * the guards' are kept for the health report, and the page reloads
+		 * only when there are none.
+		 *
+		 * @param {Object}   [options]         Options.
+		 * @param {boolean}  [options.sound]   The page plays sound: reload
+		 *                                     only where the last load
+		 *                                     played it without a tap.
+		 * @param {string[]} [options.waiting] What the app waits for.
+		 * @return {boolean} Whether the page reloads.
+		 */
+		function update( options ) {
+			if ( ! latest ) {
+				hold( null );
+				return false;
+			}
+			var reasons = ( ( options && options.waiting ) || [] ).concat( blockers( options ) );
+			hold( reasons );
+			if ( reasons.length ) {
 				return false;
 			}
 			try {
 				win.localStorage.setItem( RELOAD_KEY, JSON.stringify( { revision: latest, at: Date.now() } ) );
 			} catch {
 				// Without storage the guard cannot hold, so the page stays.
+				hold( [ 'storage' ] );
 				return false;
 			}
 			( env.reload || function () {

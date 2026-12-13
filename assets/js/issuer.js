@@ -1839,7 +1839,9 @@
 		 * Reload into a newer device page while the issuer sits on its start
 		 * or closed screen, with nobody halfway through taking a ticket
 		 * (#278). The device controller adds its once-per-revision guard; an
-		 * issuer plays no sound, so the sound guard does not apply.
+		 * issuer plays no sound, so the sound guard does not apply. A person
+		 * halfway through is passed as `busy`, which the health report
+		 * carries (#416).
 		 *
 		 * @return {boolean} Whether the page reloads.
 		 */
@@ -1848,10 +1850,8 @@
 			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() ) {
 				return false;
 			}
-			if ( 'loading' !== step && 'offline' !== step && 'type' !== step && 'closed' !== step ) {
-				return false;
-			}
-			return device.update();
+			var busy = 'loading' !== step && 'offline' !== step && 'type' !== step && 'closed' !== step;
+			return device.update( { waiting: busy ? [ 'busy' ] : [] } );
 		}
 
 		function tick() {

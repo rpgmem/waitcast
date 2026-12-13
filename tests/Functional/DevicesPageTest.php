@@ -265,7 +265,7 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'is-online', $html );
 		self::assertStringContainsString( '0.0.1', $html );
 		foreach ( array( DeviceHealth::WARN_OUTDATED, DeviceHealth::WARN_NOT_FULLSCREEN, DeviceHealth::WARN_NO_VOICE, DeviceHealth::WARN_PENDING_MEDIA, DeviceHealth::WARN_OFFLINE ) as $warning ) {
-			self::assertStringContainsString( esc_html( DevicesPage::warning( $warning ) ), $html, $warning );
+			self::assertStringContainsString( esc_html( DevicesPage::warning( $warning, array( 'version' => '0.0.1' ) ) ), $html, $warning );
 		}
 		self::assertStringContainsString( 'Never seen', $html );
 		self::assertStringContainsString( 'Issuer', $html );
@@ -325,6 +325,25 @@ final class DevicesPageTest extends WP_UnitTestCase {
 		// No limit, and an issuer that never said.
 		self::assertSame( '3 MB', DevicesPage::storage( array( 'cache_bytes' => 3 * MB_IN_BYTES, 'cache_limit' => 0 ) ) );
 		self::assertSame( '', DevicesPage::storage( array() ) );
+	}
+
+	public function test_the_outdated_warning_names_both_versions_and_what_holds_the_device(): void {
+		$text = static fn( ?array $holds ): string => DevicesPage::warning( DeviceHealth::WARN_OUTDATED, array( 'version' => '1.4.0', 'update_hold' => $holds ) );
+		$head = 'Runs version 1.4.0; the site has ' . Plugin::VERSION . '. ';
+
+		// A page older than the reasons sends none.
+		self::assertSame( $head . 'It updates by itself at a quiet moment, if its sound plays without a tap; otherwise reload it by hand.', $text( null ) );
+		self::assertSame( $head . 'It updates by itself at its next check.', $text( array() ) );
+		self::assertSame( $head . 'It updates by itself once nothing holds it; now people are waiting, a call is on screen.', $text( array( 'waiting', 'calling' ) ) );
+		self::assertSame( $head . 'It updates by itself once nothing holds it; now a message or emergency notice is on screen.', $text( array( 'alert' ) ) );
+		self::assertSame( $head . 'It updates by itself once nothing holds it; now it waits for the next item on screen or the closing.', $text( array( 'stage' ) ) );
+		self::assertSame( $head . 'It updates by itself once nothing holds it; now someone is taking a ticket.', $text( array( 'busy' ) ) );
+
+		// What stops it for good wins over what only delays it.
+		self::assertStringContainsString( 'its sound needed a tap at the last start', $text( array( 'waiting', 'sound' ) ) );
+		self::assertStringContainsString( 'a cache is likely serving it', $text( array( 'sound', 'repeat' ) ) );
+		self::assertStringContainsString( 'the browser keeps no storage', $text( array( 'waiting', 'repeat', 'storage' ) ) );
+		self::assertStringStartsWith( 'Runs version ?;', DevicesPage::warning( DeviceHealth::WARN_OUTDATED ) );
 	}
 
 	public function test_revoked_devices_come_last_and_the_filter_narrows_by_location(): void {

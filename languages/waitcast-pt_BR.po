@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 16:27+0000\n"
+"POT-Creation-Date: 2026-12-13 17:36+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -648,19 +648,19 @@ msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
 
 #. translators: %s: a length of time, such as "5 minutes".
-#: src/admin/devices-page.php:325
+#: src/admin/devices-page.php:328
 #, php-format
 msgid "The computer's clock is %s behind the site: the panel follows the site, but correct the computer's date and time"
 msgstr "O relógio do computador está %s atrasado em relação ao site: o painel segue o site, mas corrija a data e a hora do computador"
 
 #. translators: %s: a length of time, such as "5 minutes".
-#: src/admin/devices-page.php:327
+#: src/admin/devices-page.php:330
 #, php-format
 msgid "The computer's clock is %s ahead of the site: the panel follows the site, but correct the computer's date and time"
 msgstr "O relógio do computador está %s adiantado em relação ao site: o painel segue o site, mas corrija a data e a hora do computador"
 
 #. translators: 1: a number of failed requests, 2: a time of day.
-#: src/admin/devices-page.php:331
+#: src/admin/devices-page.php:334
 #, php-format
 msgid "Unstable connection: %1$d failure in the last hour, the last at %2$s"
 msgid_plural "Unstable connection: %1$d failures in the last hour, the last at %2$s"
@@ -668,64 +668,112 @@ msgstr[0] "Conexão instável: %1$d falha na última hora, a última às %2$s"
 msgstr[1] "Conexão instável: %1$d falhas na última hora, a última às %2$s"
 
 #. translators: 1: a number of requests the site answered with an error, 2: a time of day.
-#: src/admin/devices-page.php:335
+#: src/admin/devices-page.php:338
 #, php-format
 msgid "The site answered with an error %1$d time in the last hour, the last at %2$s: an update or a site outage, not the device"
 msgid_plural "The site answered with an error %1$d times in the last hour, the last at %2$s: an update or a site outage, not the device"
 msgstr[0] "O site respondeu com erro %1$d vez na última hora, a última às %2$s: uma atualização ou uma queda do site, não o aparelho"
 msgstr[1] "O site respondeu com erro %1$d vezes na última hora, a última às %2$s: uma atualização ou uma queda do site, não o aparelho"
 
-#: src/admin/devices-page.php:338 templates/admin/devices.php:172
+#: src/admin/devices-page.php:341 templates/admin/devices.php:172
 #: templates/admin/devices.php:324
 msgid "Offline"
 msgstr "Desconectado"
 
-#: src/admin/devices-page.php:339
-msgid "Runs an older version: reload it"
-msgstr "Roda uma versão anterior: recarregue-o"
-
-#: src/admin/devices-page.php:340
+#: src/admin/devices-page.php:342
 msgid "Not in fullscreen"
 msgstr "Fora da tela cheia"
 
-#: src/admin/devices-page.php:341
+#: src/admin/devices-page.php:343
 msgid "No voice to call tickets"
 msgstr "Sem voz para chamar senhas"
 
-#: src/admin/devices-page.php:342
+#: src/admin/devices-page.php:344
 msgid "Media still downloading"
 msgstr "Mídia ainda baixando"
 
-#: src/admin/devices-page.php:353 src/admin/tickets-page.php:178
+#. translators: 1: the version the device runs, 2: the version the site has.
+#: src/admin/devices-page.php:360
+#, php-format
+msgid "Runs version %1$s; the site has %2$s."
+msgstr "Roda a versão %1$s; o site tem a %2$s."
+
+#: src/admin/devices-page.php:363
+msgid "It updates by itself at a quiet moment, if its sound plays without a tap; otherwise reload it by hand."
+msgstr "Atualiza sozinho num momento tranquilo, se o som tocar sem um toque; caso contrário, recarregue-o manualmente."
+
+#: src/admin/devices-page.php:365
+msgid "It cannot update by itself: the browser keeps no storage for the site. Reload it by hand."
+msgstr "Não consegue atualizar sozinho: o navegador não guarda dados do site. Recarregue-o manualmente."
+
+#: src/admin/devices-page.php:367
+msgid "It already reloaded for this version and still runs the old page, so a cache is likely serving it. Clear the site's cache, then reload it by hand."
+msgstr "Já recarregou para esta versão e continua com a página antiga, então provavelmente um cache a está servindo. Limpe o cache do site e recarregue-o manualmente."
+
+#: src/admin/devices-page.php:369
+msgid "It cannot update by itself: its sound needed a tap at the last start. Reload it and tap Sound, or let the site play sound without a tap (see Documentation, Devices)."
+msgstr "Não consegue atualizar sozinho: o som precisou de um toque na última inicialização. Recarregue-o e toque em Som, ou permita que o site toque som sem toque (veja Documentação, Aparelhos)."
+
+#: src/admin/devices-page.php:371
+msgid "It updates by itself at its next check."
+msgstr "Atualiza sozinho na próxima verificação."
+
+#: src/admin/devices-page.php:375
+msgid "a message or emergency notice is on screen"
+msgstr "há uma mensagem ou alerta de emergência na tela"
+
+#: src/admin/devices-page.php:376
+msgid "a call is on screen"
+msgstr "há uma chamada na tela"
+
+#: src/admin/devices-page.php:377
+msgid "people are waiting"
+msgstr "há pessoas aguardando"
+
+#: src/admin/devices-page.php:378
+msgid "someone is taking a ticket"
+msgstr "alguém está tirando uma senha"
+
+#: src/admin/devices-page.php:379
+msgid "it waits for the next item on screen or the closing"
+msgstr "aguarda o próximo item na tela ou o fechamento"
+
+#. translators: %s: what keeps the device from updating, such as "people are waiting".
+#: src/admin/devices-page.php:384
+#, php-format
+msgid "It updates by itself once nothing holds it; now %s."
+msgstr "Atualiza sozinho quando nada o segurar; agora %s."
+
+#: src/admin/devices-page.php:395 src/admin/tickets-page.php:178
 msgid "Issuer"
 msgstr "Emissor"
 
-#: src/admin/devices-page.php:353 src/devices/page.php:272
+#: src/admin/devices-page.php:395 src/devices/page.php:272
 #: templates/device.php:119
 msgid "Panel"
 msgstr "Painel"
 
-#: src/admin/devices-page.php:367
+#: src/admin/devices-page.php:409
 msgid "Choose an issuer or a panel."
 msgstr "Escolha um emissor ou um painel."
 
-#: src/admin/devices-page.php:370
+#: src/admin/devices-page.php:412
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:373 src/admin/location-structure.php:287
+#: src/admin/devices-page.php:415 src/admin/location-structure.php:287
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
-#: src/admin/devices-page.php:451
+#: src/admin/devices-page.php:493
 msgid "The panel shows its diagnostics from its next request, and sends a health report when it opens them."
 msgstr "O painel mostra o diagnóstico a partir da próxima requisição e envia um relatório de saúde ao abri-lo."
 
-#: src/admin/devices-page.php:452
+#: src/admin/devices-page.php:494
 msgid "The panel hides its diagnostics at its next request."
 msgstr "O painel esconde o diagnóstico na próxima requisição."
 
-#: src/admin/devices-page.php:465 src/devices/pairing.php:117
+#: src/admin/devices-page.php:507 src/devices/pairing.php:117
 msgid "This device no longer exists."
 msgstr "Este aparelho não existe mais."
 
@@ -1620,9 +1668,9 @@ msgstr "Você já está em pausa."
 msgid "Finish the current ticket first."
 msgstr "Finalize a senha atual primeiro."
 
-#: src/console/shift.php:268 src/queue/day-close.php:105
-#: src/queue/day-close.php:110 src/queue/day-close.php:140
-#: src/queue/day-close.php:164
+#: src/console/shift.php:268 src/queue/day-close.php:107
+#: src/queue/day-close.php:112 src/queue/day-close.php:142
+#: src/queue/day-close.php:166
 msgid "Choose your desk first."
 msgstr "Escolha seu guichê primeiro."
 
@@ -2870,35 +2918,35 @@ msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
 msgstr[0] "%d senha antes da sua. Fique perto do painel."
 msgstr[1] "%d senhas antes da sua. Fique perto do painel."
 
-#: src/queue/day-close.php:113 src/queue/day-close.php:148
+#: src/queue/day-close.php:115 src/queue/day-close.php:150
 msgid "The day is already closed."
 msgstr "O dia já foi encerrado."
 
-#: src/queue/day-close.php:117
+#: src/queue/day-close.php:119
 msgid "Only a manager may close the day at this location."
 msgstr "Só um gestor pode encerrar o dia neste local."
 
-#: src/queue/day-close.php:120
+#: src/queue/day-close.php:122
 msgid "A ticket is being served at this location. Finish it first."
 msgstr "Há uma senha em atendimento neste local. Finalize-a antes."
 
-#: src/queue/day-close.php:123
+#: src/queue/day-close.php:125
 msgid "Other desks are still open. The day is closed from the last open desk."
 msgstr "Outros guichês ainda estão abertos. O dia é encerrado pelo último guichê aberto."
 
-#: src/queue/day-close.php:145
+#: src/queue/day-close.php:147
 msgid "Choose what happens to the tickets still waiting."
 msgstr "Escolha o que acontece com as senhas ainda em espera."
 
-#: src/queue/day-close.php:169 src/queue/day-close.php:178
+#: src/queue/day-close.php:171 src/queue/day-close.php:180
 msgid "There is no close to undo."
 msgstr "Não há encerramento para desfazer."
 
-#: src/queue/day-close.php:172
+#: src/queue/day-close.php:174
 msgid "It is too late to undo: the day is closed."
 msgstr "É tarde para desfazer: o dia foi encerrado."
 
-#: src/queue/day-close.php:175
+#: src/queue/day-close.php:177
 msgid "Only whoever closed the day, or a manager, may undo it."
 msgstr "Só quem encerrou o dia, ou um gestor, pode desfazer."
 
@@ -6840,6 +6888,10 @@ msgid "A device loads a newer version by itself. Every answer from the site name
 msgstr "O aparelho carrega sozinho uma versão mais nova. Cada resposta do site informa a versão da página do aparelho e, quando ela difere da que o aparelho roda, ele recarrega num momento em que ninguém notaria. O painel espera não haver mensagem nem aviso de emergência na tela, nenhuma chamada em destaque e ninguém aguardando nas suas filas, e então a próxima troca no palco ou o local fechado. O emissor espera estar na primeira tela, ou o local fechado. O painel só recarrega onde a última abertura tocou som sem toque, como no aplicativo instalado, para que uma recarga nunca o deixe mudo; nos demais casos mantém o alerta em Aparelhos, e uma recarga manual o atualiza. O aparelho recarrega no máximo uma vez a cada quatro horas para a mesma versão."
 
 #: templates/docs/devices.php:84
+msgid "While a device runs an older version, its warning on Devices names the version it runs and the site's, and says why it has not updated yet: what it waits for (people waiting, a call, a message or emergency notice on screen, the next item on screen or the closing, someone taking a ticket), which clears on its own; or what stops it until someone acts: its sound needed a tap at the last start (reload it and tap Sound, or let it play sound without a tap as above), it already reloaded for this version and still runs the old page (a cache is serving it: clear the site's cache), or the browser keeps no storage for the site. A device running a version older than this check only says when it would update."
+msgstr "Enquanto um aparelho roda uma versão anterior, o aviso em Aparelhos mostra a versão que ele roda e a do site, e diz por que ainda não atualizou: o que ele aguarda (pessoas aguardando, uma chamada, uma mensagem ou alerta de emergência na tela, o próximo item na tela ou o fechamento, alguém tirando uma senha), que se resolve sozinho; ou o que o impede até que alguém aja: o som precisou de um toque na última inicialização (recarregue-o e toque em Som, ou deixe-o tocar som sem toque como acima), ele já recarregou para esta versão e continua com a página antiga (um cache a está servindo: limpe o cache do site), ou o navegador não guarda dados do site. Um aparelho com uma versão anterior a esta verificação diz apenas quando atualizaria."
+
+#: templates/docs/devices.php:85
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 
@@ -7662,6 +7714,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Runs an older version: reload it"
+#~ msgstr "Roda uma versão anterior: recarregue-o"
 
 #~ msgid "There is already a ticket under this name for this service today."
 #~ msgstr "Já existe uma senha com este nome para este serviço hoje."

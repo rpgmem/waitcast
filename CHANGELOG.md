@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Devices says why an outdated device has not updated itself** (#416). Its warning names both versions and what holds it: people waiting, a call or alert on screen, the next item or the closing, or what stops it for good, such as sound that needed a tap or a cache serving the old page.
+
 ## [1.6.1] (2026-12-13) — `7fae98e`
 
 ### Changed
