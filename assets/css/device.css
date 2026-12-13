@@ -80,6 +80,15 @@ body.waitcast-device {
 	padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
 }
 
+/*
+ * The app's screen fills what the padding leaves, whatever the safe-area
+ * insets are, instead of subtracting a fixed 48px from the viewport (#426).
+ */
+.wc-app {
+	display: flex;
+	flex-direction: column;
+}
+
 .wc-boot,
 .wc-paired {
 	display: flex;
@@ -90,12 +99,8 @@ body.waitcast-device {
 	text-align: center;
 }
 
-.wc-boot {
-	min-height: 100vh;
-}
-
 .wc-paired {
-	min-height: calc(100vh - 48px);
+	flex: 1 0 auto;
 }
 
 .wc-paired-icon,

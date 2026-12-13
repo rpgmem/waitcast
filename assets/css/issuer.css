@@ -7,8 +7,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 24px;
-	min-height: calc(100vh - 48px);
-	min-height: calc(100dvh - 48px);
+	flex: 1 0 auto;
 }
 
 .wc-issuer-bar {
