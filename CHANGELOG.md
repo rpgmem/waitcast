@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.6.3] (2026-12-13)
+
 ### Changed
 
 - **A service's card colour now shows on the issued ticket and only on the panel's call** (#428). The next and previous tickets stay neutral, so only the ticket being called stands out; a priority call keeps its service's colour and carries a priority badge, which a panel's new Priority badge setting (on by default) can turn off.
