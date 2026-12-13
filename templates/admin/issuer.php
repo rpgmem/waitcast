@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 use WaitCast\Access\CaptureSettings;
+use WaitCast\Access\Retention;
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Issuer\Display;
 use WaitCast\Issuer\Purpose;
@@ -28,7 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string} $values
+ * @var array{purpose: string, mode: string, camera: string, camera_switch: bool, closed_title: string, switches: array<string, bool>, access_fields: array<string, string>, access_notice: string, access_retention: string} $values
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
@@ -126,6 +127,26 @@ $waitcast_cameras = array(
 						<p class="description"><?php esc_html_e( 'Shown before the person types: why the data is asked for and how long it is kept. Filling in the form declares the person is 18 or over; the screen says so.', 'waitcast' ); ?></p>
 						<?php $waitcast_reason( CaptureSettings::NOTICE_KEY ); ?>
 					</div>
+					<div class="wc-admin-field">
+						<label for="waitcast-issuer-<?php echo esc_attr( Retention::KEY ); ?>"><?php esc_html_e( 'Keep the records for (days)', 'waitcast' ); ?></label>
+						<input type="number" id="waitcast-issuer-<?php echo esc_attr( Retention::KEY ); ?>" name="<?php echo esc_attr( Retention::KEY ); ?>" min="<?php echo esc_attr( (string) Retention::MIN ); ?>" max="<?php echo esc_attr( (string) Retention::MAX ); ?>" step="1" required value="<?php echo esc_attr( $values['access_retention'] ); ?>" <?php echo $waitcast_invalid( Retention::KEY ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<p class="description">
+							<?php
+							/* translators: 1: fewest days, 2: most days, 3: the default. */
+							echo esc_html( sprintf( __( 'Between %1$d and %2$d days, %3$d by default. The entries and the photos go the night after; a record never outlives Free Form Certificate\'s activity log, which audits it.', 'waitcast' ), Retention::MIN, Retention::MAX, Retention::DEFAULT ) );
+							?>
+						</p>
+						<?php if ( (int) $values['access_retention'] > Retention::DEFAULT ) : ?>
+							<p class="wc-admin-state is-warning"><?php esc_html_e( 'Keeping personal data longer than needed is a risk: keep it only as long as the purpose in the notice requires.', 'waitcast' ); ?></p>
+						<?php endif; ?>
+						<?php $waitcast_reason( Retention::KEY ); ?>
+					</div>
+					<?php if ( isset( $errors[ Retention::CONFIRM_KEY ] ) ) : ?>
+						<div class="wc-admin-field">
+							<label><input type="checkbox" id="waitcast-issuer-access_retention_confirm" name="<?php echo esc_attr( Retention::CONFIRM_KEY ); ?>" value="1"> <?php esc_html_e( 'Delete the older records the next night', 'waitcast' ); ?></label>
+							<?php $waitcast_reason( Retention::CONFIRM_KEY ); ?>
+						</div>
+					<?php endif; ?>
 				</section>
 			<?php endif; ?>
 

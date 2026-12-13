@@ -121,6 +121,64 @@ final class Records {
 	}
 
 	/**
+	 * The issuers that have entries (#378).
+	 *
+	 * @return list<int>
+	 */
+	public static function entryIssuers(): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a record is never read from a cache.
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT issuer_id FROM %i', Schema::table( Schema::ENTRIES ) ) );
+		return array_values( array_map( 'intval', is_array( $ids ) ? $ids : array() ) );
+	}
+
+	/**
+	 * Delete up to `$limit` entries of an issuer made before a moment.
+	 *
+	 * @param int $issuer The issuer's id.
+	 * @param int $before Unix UTC seconds; entries before it go.
+	 * @param int $limit  The most rows deleted at once.
+	 * @return int How many were deleted.
+	 */
+	public static function deleteEntriesBefore( int $issuer, int $before, int $limit ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table, written in bulk.
+		return (int) $wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE issuer_id = %d AND entered_at < %d ORDER BY id LIMIT %d', Schema::table( Schema::ENTRIES ), $issuer, $before, $limit ) );
+	}
+
+	/**
+	 * Up to `$limit` visitors with no entry left, last written before a
+	 * moment: a visitor is written just before its entry, so a recent one
+	 * may still be waiting for it.
+	 *
+	 * @param int $before Unix UTC seconds.
+	 * @param int $limit  The most rows read.
+	 * @return list<array{id: int, photo_file: string}>
+	 */
+	public static function orphanVisitors( int $before, int $limit ): array {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own tables; a record is never read from a cache.
+		$rows     = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT v.id, v.photo_file FROM %i v WHERE v.updated_at < %d AND NOT EXISTS (SELECT 1 FROM %i e WHERE e.visitor_id = v.id) ORDER BY v.id LIMIT %d',
+				Schema::table( Schema::VISITORS ),
+				$before,
+				Schema::table( Schema::ENTRIES ),
+				$limit
+			),
+			ARRAY_A
+		);
+		$visitors = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$visitors[] = array(
+				'id'         => (int) $row['id'],
+				'photo_file' => (string) $row['photo_file'],
+			);
+		}
+		return $visitors;
+	}
+
+	/**
 	 * A visitor row with its numbers typed.
 	 *
 	 * @param array<string, mixed> $row The row as read.
