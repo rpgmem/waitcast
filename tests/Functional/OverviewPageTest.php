@@ -182,6 +182,11 @@ final class OverviewPageTest extends WP_UnitTestCase {
 	}
 
 	public function test_now_shows_each_queue_s_longest_wait_and_what_each_desk_does(): void {
+		// The site's clock at about noon, so the tickets ten minutes back never
+		// fall on the day before when the suite runs just after midnight;
+		// render() reads the real clock, so the offset moves instead of $now.
+		update_option( 'timezone_string', '' );
+		update_option( 'gmt_offset', 12 - (int) gmdate( 'G' ) );
 		$now   = time();
 		$other = (int) Desks::insert(
 			array(
