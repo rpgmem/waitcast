@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 1.6.4
+Stable tag: 1.6.5
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -49,5 +49,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.6.4 =
-Book another day on the issuer asks the service first, listing each service with a calendar by its own name, and the receipt names it. The documentation says to link a calendar for a whole sector to a generic service such as Other. Details in CHANGELOG.md.
+= 1.6.5 =
+Panels read a small file the web server answers without WordPress, one for tickets and notices and one for content, and ask the site only when it changes, so each panel costs the site far fewer requests. Calls show as quickly as before. Details in CHANGELOG.md.
