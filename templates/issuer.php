@@ -31,7 +31,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	</header>
 	<p class="wc-issuer-error wc-issuer-flow-error" data-wc-issuer="flow-error" role="alert"></p>
 
-	<div class="wc-issuer-screen" data-wc-screen="type">
+	<?php // The first screen until the location's state is in (#399): the queues and the closed screen are chosen from it, so neither shows before. ?>
+	<div class="wc-issuer-screen wc-issuer-loading" data-wc-screen="loading" role="status">
+		<p class="wc-muted"><?php esc_html_e( 'Loading', 'waitcast' ); ?></p>
+	</div>
+
+	<div class="wc-issuer-screen" data-wc-screen="type" hidden>
 		<h1 data-wc-issuer="type-title"><?php esc_html_e( 'How will you be served?', 'waitcast' ); ?></h1>
 		<h1 data-wc-issuer="book-title" hidden><?php esc_html_e( 'Book a service', 'waitcast' ); ?></h1>
 		<h1 data-wc-issuer="entry-title" hidden><?php esc_html_e( 'Register your entry', 'waitcast' ); ?></h1>
@@ -385,6 +390,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<span class="wc-muted" data-wc-issuer="receipt-countdown"></span>
 			<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="receipt-done"><?php esc_html_e( 'Done', 'waitcast' ); ?></button>
 		</div>
+	</div>
+
+	<?php // The site has not answered for a while since the start (#399): no queue is offered, because none could be issued. ?>
+	<div class="wc-issuer-screen wc-issuer-closed" data-wc-screen="offline" role="status" hidden>
+		<?php echo Icons::svg( 'wifi-off', 'wc-issuer-closed-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<p><?php esc_html_e( 'No connection. The page keeps trying.', 'waitcast' ); ?></p>
 	</div>
 
 	<div class="wc-issuer-screen wc-issuer-closed" data-wc-screen="closed" hidden>
