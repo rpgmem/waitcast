@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: WaitCast 1.6.3\n"
+"Project-Id-Version: WaitCast 1.6.4\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 21:24+0000\n"
+"POT-Creation-Date: 2026-12-13 22:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2111,7 +2111,7 @@ msgstr ""
 
 #: src/database/table-repository.php:157 src/devices/pairing.php:230
 #: src/model/desks.php:293 src/rest/alerts-controller.php:302
-#: src/rest/content-controller.php:423 src/rest/content-controller.php:664
+#: src/rest/content-controller.php:424 src/rest/content-controller.php:671
 #: src/rest/structure-order-controller.php:96
 msgid "The record no longer exists."
 msgstr ""
@@ -2570,9 +2570,9 @@ msgctxt "a ticket's kind on a panel"
 msgid "General"
 msgstr ""
 
-#: src/panel/config.php:173 src/rest/content-controller.php:453
-#: src/rest/content-controller.php:479 src/rest/panel-controller.php:96
-#: src/rest/panel-controller.php:123
+#: src/panel/config.php:173 src/rest/content-controller.php:454
+#: src/rest/content-controller.php:486 src/rest/panel-controller.php:97
+#: src/rest/panel-controller.php:130
 msgid "This device is not a panel."
 msgstr ""
 
@@ -2583,7 +2583,7 @@ msgid "The accent and the background must contrast at least %s:1. Pick a lighter
 msgstr ""
 
 #. translators: %s: a setting's key.
-#: src/panel/config.php:338
+#: src/panel/config.php:342
 #, php-format
 msgid "The panel setting \"%s\" is not valid."
 msgstr ""
@@ -3105,37 +3105,37 @@ msgstr ""
 msgid "Type the person's full name, with at least a first and a last name."
 msgstr ""
 
-#: src/rest/content-controller.php:304
+#: src/rest/content-controller.php:305
 msgid "Only a piece of music has a track name, artist and album."
 msgstr ""
 
-#: src/rest/content-controller.php:307
+#: src/rest/content-controller.php:308
 msgid "You may not edit this file in the Media Library."
 msgstr ""
 
-#: src/rest/content-controller.php:432
+#: src/rest/content-controller.php:433
 msgid "Choose a play order."
 msgstr ""
 
-#: src/rest/content-controller.php:491
+#: src/rest/content-controller.php:498
 msgid "This file is not available to this panel."
 msgstr ""
 
-#: src/rest/content-controller.php:508
+#: src/rest/content-controller.php:515
 msgid "This file is not available."
 msgstr ""
 
-#: src/rest/content-controller.php:530
+#: src/rest/content-controller.php:537
 msgid "You cannot change this file."
 msgstr ""
 
-#: src/rest/content-controller.php:593 templates/admin/content.php:41
+#: src/rest/content-controller.php:600 templates/admin/content.php:41
 #: templates/admin/content.php:178
 msgid "Today's figures"
 msgstr ""
 
 #. translators: 1: how many posts play, 2: how many of the newest are skipped.
-#: src/rest/content-controller.php:618
+#: src/rest/content-controller.php:625
 #, php-format
 msgid "The latest %1$d post, after the %2$d newest"
 msgid_plural "The latest %1$d posts, after the %2$d newest"
@@ -3143,7 +3143,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: how many of the latest posts play.
-#: src/rest/content-controller.php:621
+#: src/rest/content-controller.php:628
 #, php-format
 msgid "The latest %d post"
 msgid_plural "The latest %d posts"
@@ -3151,7 +3151,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: 1: the latest posts the item plays, 2: how many days back they may be published.
-#: src/rest/content-controller.php:627
+#: src/rest/content-controller.php:634
 #, php-format
 msgid "%1$s, of the last %2$d day"
 msgid_plural "%1$s, of the last %2$d days"
@@ -6956,18 +6956,26 @@ msgid "While a panel starts, it shows a loading screen with WaitCast's mark, or 
 msgstr ""
 
 #: templates/docs/devices.php:82
-msgid "A device waits up to 25 seconds for each answer from the site. Past that, it counts the request as having no answer, as with a dropped connection, so a connection that hangs never holds a panel or an issuer still: the panel goes on to its no-connection notice, and the issuer asks again as above."
+msgid "A panel learns that something changed from a small file under uploads, in the waitcast-signal folder: one per location, named by a code made from the site's encryption key, holding only the moment of the last change. The web server hands it out without running WordPress, so the panel reads it every 2 seconds at almost no cost to the site, and asks the site for the board only when it changes, and every 30 seconds whatever it says. A call shows as quickly as before; a message or an emergency notice that runs out, and the opening hours, take up to 30 seconds. Where the folder cannot be written, or the uploads are served from another address, the panel asks the site every 2 seconds, as it always did."
 msgstr ""
 
 #: templates/docs/devices.php:83
-msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
+msgid "The content has a file of its own beside it, in the same folder. A panel reads it every minute and asks the site for the content only when it changes: when an item is added, changed, moved or removed, when a post is published, edited or taken down, or when a file is replaced. It asks every 15 minutes whatever the file says, and at once when the day turns, so an item that starts or ends on a date never waits."
 msgstr ""
 
 #: templates/docs/devices.php:84
-msgid "While a device runs an older version, its warning on Devices names the version it runs and the site's, and says why it has not updated yet: what it waits for (people waiting, a call, a message or emergency notice on screen, the next item on screen or the closing, someone taking a ticket), which clears on its own; or what stops it until someone acts: its sound needed a tap at the last start (reload it and tap Sound, or let it play sound without a tap as above), it already reloaded for this version and still runs the old page (a cache is serving it: clear the site's cache), or the browser keeps no storage for the site. A device running a version older than this check only says when it would update."
+msgid "A device waits up to 25 seconds for each answer from the site. Past that, it counts the request as having no answer, as with a dropped connection, so a connection that hangs never holds a panel or an issuer still: the panel goes on to its no-connection notice, and the issuer asks again as above."
 msgstr ""
 
 #: templates/docs/devices.php:85
+msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
+msgstr ""
+
+#: templates/docs/devices.php:86
+msgid "While a device runs an older version, its warning on Devices names the version it runs and the site's, and says why it has not updated yet: what it waits for (people waiting, a call, a message or emergency notice on screen, the next item on screen or the closing, someone taking a ticket), which clears on its own; or what stops it until someone acts: its sound needed a tap at the last start (reload it and tap Sound, or let it play sound without a tap as above), it already reloaded for this version and still runs the old page (a cache is serving it: clear the site's cache), or the browser keeps no storage for the site. A device running a version older than this check only says when it would update."
+msgstr ""
+
+#: templates/docs/devices.php:87
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 

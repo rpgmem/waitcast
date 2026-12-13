@@ -18,6 +18,7 @@ const {
 	fit,
 	files,
 	MANIFEST_EVERY,
+	SIGNAL_TIMEOUT,
 	IDLE_CHECK,
 	VIDEO_SLACK,
 	VIDEO_WAIT,
@@ -726,6 +727,113 @@ describe( 'the manifest and the cache', () => {
 		await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
 		expect( device.request ).toHaveBeenLastCalledWith( 'panel/content', { headers: {} } );
 		content.stop();
+	} );
+
+	describe( 'content signal (#452)', () => {
+		const SIGNAL = 'https://site.test/wp-content/uploads/waitcast-signal/c0ffee.txt';
+		const signalled = ( status, heartbeat ) => Promise.resolve( {
+			ok: 200 === status,
+			status,
+			data: 200 === status ? manifest() : null,
+			headers: new Headers( { ETag: '"e1"', 'X-WaitCast-Signal': SIGNAL, 'X-WaitCast-Heartbeat': String( heartbeat || 900 ) } ),
+		} );
+		const reader = ( said ) => async ( url ) => ( url.startsWith( SIGNAL ) ? said.next( url ) : served( url ) );
+		const reads = ( fetch ) => fetch.mock.calls.filter( ( [ url ] ) => url.startsWith( SIGNAL ) );
+
+		it( 'reads the signal every check and asks the route only when it moves', async () => {
+			let value = '100';
+			const said = { next: () => ( { ok: true, text: async () => value } ) };
+			const { content, device, fetch } = setup( { request: () => signalled( 200 ), fetch: reader( said ) } );
+			await content.start();
+			expect( content.state().signal ).toBe( SIGNAL );
+			device.request.mockImplementation( () => signalled( 304 ) );
+			const asked = device.request.mock.calls.length;
+			// The first read learns the value and asks once.
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( asked + 1 );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( asked + 1 );
+			expect( reads( fetch ) ).toHaveLength( 3 );
+			expect( reads( fetch )[ 0 ][ 1 ] ).toMatchObject( { cache: 'no-store', credentials: 'omit' } );
+			value = '200';
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( asked + 2 );
+			content.stop();
+		} );
+
+		it( 'asks the route when the heartbeat is due, whatever the signal says', async () => {
+			const said = { next: () => ( { ok: true, text: async () => '100' } ) };
+			const { content, device } = setup( { request: () => signalled( 200, 120 ), fetch: reader( said ) } );
+			await content.start();
+			device.request.mockImplementation( () => signalled( 304, 120 ) );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			const asked = device.request.mock.calls.length;
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( asked );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( asked + 1 );
+			content.stop();
+		} );
+
+		it( 'falls back to the route when the signal cannot be read, is not a number or never answers', async () => {
+			let next = () => ( { ok: false, text: async () => '' } );
+			const said = { next: ( url ) => next( url ) };
+			const { content, device } = setup( { request: () => signalled( 200 ), fetch: reader( said ) } );
+			await content.start();
+			device.request.mockImplementation( () => signalled( 304 ) );
+			let asked = device.request.mock.calls.length;
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( ++asked );
+			// A page in the file's place, the same twice, is never a value.
+			next = () => ( { ok: true, text: async () => '<html>' } );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( ++asked );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( ++asked );
+			next = ( url ) => new Promise( () => url );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY + SIGNAL_TIMEOUT );
+			expect( device.request ).toHaveBeenCalledTimes( ++asked );
+			content.stop();
+		} );
+
+		it( 'asks the route after a failed ask, and every check without a signal', async () => {
+			const said = { next: () => ( { ok: true, text: async () => '100' } ) };
+			const { content, device } = setup( { request: () => signalled( 200 ), fetch: reader( said ) } );
+			await content.start();
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
+			const asked = device.request.mock.calls.length;
+			// The value moved: the route is asked and fails.
+			said.next = () => ( { ok: true, text: async () => '200' } );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( asked + 2 );
+			content.stop();
+
+			const bare = setup();
+			await bare.content.start();
+			expect( bare.content.state().signal ).toBe( null );
+			const before = bare.device.request.mock.calls.length;
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( bare.device.request ).toHaveBeenCalledTimes( before + 2 );
+			bare.content.stop();
+		} );
+
+		it( 'asks the route when the site\'s day turns, whatever the signal says', async () => {
+			const said = { next: () => ( { ok: true, text: async () => '100' } ) };
+			const { content, device } = setup( { request: () => signalled( 200 ), fetch: reader( said ) } );
+			await content.start();
+			device.request.mockImplementation( () => signalled( 304 ) );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			const asked = device.request.mock.calls.length;
+			vi.setSystemTime( new Date( '2026-12-08T03:30:00Z' ) );
+			await vi.advanceTimersByTimeAsync( MANIFEST_EVERY );
+			expect( device.request ).toHaveBeenCalledTimes( asked + 1 );
+			expect( device.request ).toHaveBeenLastCalledWith( 'panel/content', { headers: {} } );
+			content.stop();
+		} );
 	} );
 
 	it( 'deletes what left the manifest and reports what passes the limit apart from what is pending', async () => {

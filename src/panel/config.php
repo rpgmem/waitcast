@@ -247,7 +247,11 @@ final class Config {
 			'queues'         => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );
-		return $saved instanceof WP_Error ? $saved : $clean;
+		if ( $saved instanceof WP_Error ) {
+			return $saved;
+		}
+		Signal::mark( $row['location_id'] );
+		return $clean;
 	}
 
 	/**

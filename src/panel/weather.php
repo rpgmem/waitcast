@@ -346,6 +346,16 @@ final class Weather {
 	}
 
 	/**
+	 * The cache key of a location's forecast, or null without coordinates.
+	 *
+	 * @param array<string, mixed>|null $location A location's row.
+	 */
+	public static function keyOf( ?array $location ): ?string {
+		$coordinates = Locations::coordinates( $location );
+		return null === $coordinates ? null : self::key( $coordinates['latitude'], $coordinates['longitude'] );
+	}
+
+	/**
 	 * The cache key of a pair of coordinates.
 	 *
 	 * @param float $latitude  Decimal degrees.

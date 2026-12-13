@@ -80,6 +80,7 @@ final class Plugin {
 		Rest\AccessAuditController::register();
 		Access\Capture::register();
 		Rest\PanelController::register();
+		Panel\Signal::register();
 		// The contract another plugin sends a panel message through (#88).
 		Panel\Messages::register();
 		Rest\ContentController::register();

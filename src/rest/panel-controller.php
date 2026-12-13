@@ -18,6 +18,7 @@ use WaitCast\Panel\Emergency;
 use WaitCast\Panel\Diagnostics;
 use WaitCast\Panel\SoundTest;
 use WaitCast\Panel\Messages;
+use WaitCast\Panel\Signal;
 use WaitCast\Panel\Weather;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
@@ -107,6 +108,12 @@ final class PanelController {
 			: new WP_REST_Response( Board::view( $device, $day ), 200 );
 		$response->header( 'ETag', $etag );
 		$response->header( 'Cache-Control', 'no-store' );
+		// The file the panel reads between polls of this route (#450).
+		$signal = Signal::url( $device['location_id'] );
+		if ( null !== $signal ) {
+			$response->header( Signal::HEADER, $signal );
+			$response->header( Signal::HEARTBEAT_HEADER, (string) Signal::HEARTBEAT );
+		}
 		return DevicesController::withNext( $response, $auth['next'] );
 	}
 
