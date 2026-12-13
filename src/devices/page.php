@@ -409,6 +409,7 @@ final class Page {
 					'noSlots'          => __( 'No time has a free place on this day. Go back and choose another day.', 'waitcast' ),
 					'emailInvalid'     => __( 'Type a valid e-mail address.', 'waitcast' ),
 					'documentInvalid'  => __( 'Type the CPF (11 digits) or the RF (7 digits).', 'waitcast' ),
+					'lookingUp'        => __( 'Looking for this CPF or RF…', 'waitcast' ),
 					'consentNeeded'    => __( 'Tick the box to agree before booking.', 'waitcast' ),
 					'booking'          => __( 'Booking…', 'waitcast' ),
 					'bookRate'         => __( 'Too many bookings from this issuer. Try again later.', 'waitcast' ),

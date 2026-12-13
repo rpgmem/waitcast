@@ -264,6 +264,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</form>
 	</div>
 
+	<div class="wc-issuer-screen wc-issuer-photo wc-issuer-known" data-wc-screen="known" hidden>
+		<h1><?php esc_html_e( 'Visitor found', 'waitcast' ); ?></h1>
+		<p class="wc-issuer-known-name" data-wc-issuer="known-name"></p>
+		<div class="wc-issuer-photo-frame" data-wc-issuer="known-frame" hidden>
+			<img class="wc-issuer-photo-shot" data-wc-issuer="known-photo" alt="<?php esc_attr_e( 'The photo on record', 'waitcast' ); ?>">
+		</div>
+		<p class="wc-muted" data-wc-issuer="known-compare" hidden><?php esc_html_e( 'Check that the photo is of this person before going on.', 'waitcast' ); ?></p>
+		<p class="wc-muted" data-wc-issuer="known-due" hidden><?php esc_html_e( 'The photo is more than a year old: a new one will be taken.', 'waitcast' ); ?></p>
+		<div class="wc-issuer-photo-actions">
+			<button type="button" class="wc-btn wc-btn-neutral" data-wc-issuer="known-other" hidden>
+				<?php echo Icons::svg( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span><?php esc_html_e( 'Not this person: take a new photo', 'waitcast' ); ?></span>
+			</button>
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-issuer="known-continue">
+				<span><?php esc_html_e( 'Continue', 'waitcast' ); ?></span>
+				<?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			</button>
+		</div>
+		<p class="wc-muted wc-issuer-privacy">
+			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'Only the first name and the photo are shown here, and the lookup is recorded.', 'waitcast' ); ?></span>
+		</p>
+	</div>
+
 	<div class="wc-issuer-screen wc-issuer-photo" data-wc-screen="photo" hidden>
 		<h1><?php esc_html_e( 'Take your photo', 'waitcast' ); ?></h1>
 		<p class="wc-muted"><?php esc_html_e( 'Look at the camera, then touch Take photo.', 'waitcast' ); ?></p>

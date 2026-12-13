@@ -36,7 +36,7 @@
 	 * Fill a row with what the site revealed.
 	 *
 	 * @param {Element} row  The row.
-	 * @param {Object}  data The answer: name, document, email, photo, account.
+	 * @param {Object}  data The answer: name, document, email, photo, account, history.
 	 */
 	function fill( row, data ) {
 		var doc = row.ownerDocument;
@@ -47,16 +47,73 @@
 			}
 		} );
 		var photo = row.querySelector( '[data-wc-field="photo"]' );
-		if ( photo && 'string' === typeof data.photo && 0 === data.photo.indexOf( 'data:image/jpeg;base64,' ) ) {
-			var box = doc.querySelector( '[data-wc-access-error]' );
-			var img = doc.createElement( 'img' );
-			img.src = data.photo;
-			img.alt = box ? box.getAttribute( 'data-wc-photo-alt' ) || '' : '';
-			img.className = 'wc-access-photo';
+		var box = doc.querySelector( '[data-wc-access-error]' );
+		var alt = box ? box.getAttribute( 'data-wc-photo-alt' ) || '' : '';
+		if ( photo && jpeg( data.photo ) ) {
 			photo.textContent = '';
-			photo.appendChild( img );
+			photo.appendChild( image( doc, data.photo, alt ) );
+		}
+		if ( photo && Array.isArray( data.history ) && data.history.length ) {
+			photo.appendChild( history( doc, data.history, alt ) );
 		}
 		row.classList.add( 'is-revealed' );
+	}
+
+	/**
+	 * Whether a value is a JPEG the site sent as a data address.
+	 *
+	 * @param {*} value The value.
+	 * @return {boolean} Whether it is one.
+	 */
+	function jpeg( value ) {
+		return 'string' === typeof value && 0 === value.indexOf( 'data:image/jpeg;base64,' );
+	}
+
+	/**
+	 * A revealed photo.
+	 *
+	 * @param {Document} doc The document.
+	 * @param {string}   src The JPEG as a data address.
+	 * @param {string}   alt Its alternative text.
+	 * @return {HTMLImageElement} The image.
+	 */
+	function image( doc, src, alt ) {
+		var img = doc.createElement( 'img' );
+		img.src = src;
+		img.alt = alt;
+		img.className = 'wc-access-photo';
+		return img;
+	}
+
+	/**
+	 * The record's photo history (#379): when each was taken and by whom,
+	 * why the previous one was replaced, when its file goes, and the file
+	 * itself while it is kept. Every value is text.
+	 *
+	 * @param {Document}      doc     The document.
+	 * @param {Array<Object>} entries The answer's `history`.
+	 * @param {string}        alt     The photos' alternative text.
+	 * @return {HTMLUListElement} The list.
+	 */
+	function history( doc, entries, alt ) {
+		var list = doc.createElement( 'ul' );
+		list.className = 'wc-access-history';
+		entries.forEach( function ( entry ) {
+			var item = doc.createElement( 'li' );
+			[ entry.label, [ entry.when, entry.by ].filter( Boolean ).join( ' · ' ), entry.reason, entry.until ].forEach( function ( line, index ) {
+				if ( 'string' !== typeof line || '' === line ) {
+					return;
+				}
+				var part = doc.createElement( 0 === index ? 'strong' : 'span' );
+				part.textContent = line;
+				item.appendChild( part );
+			} );
+			if ( jpeg( entry.photo ) ) {
+				item.appendChild( image( doc, entry.photo, alt ) );
+			}
+			list.appendChild( item );
+		} );
+		return list;
 	}
 
 	/**

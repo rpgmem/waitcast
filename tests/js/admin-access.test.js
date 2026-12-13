@@ -61,6 +61,28 @@ describe( 'the Reveal button', () => {
 		expect( field( 'photo' ).querySelector( 'img' ) ).toBeNull();
 	} );
 
+	it( 'lists the photo history as text, with the previous photo only while it is kept (#379)', async () => {
+		window.fetch = answer( true, {
+			name: 'Maria Silva', document: '', email: '', photo: 'data:image/jpeg;base64,AAAA', account: '',
+			history: [
+				{ label: 'Current photo', when: 'Dec 1, 10:00', by: 'At an issuer', reason: '', until: '', photo: null },
+				{ label: 'Previous photo', when: 'Jan 2, 09:00', by: '<b>Ana</b>', reason: 'Not this person', until: 'To be deleted on Dec 8', photo: 'data:image/jpeg;base64,BBBB' },
+				{ label: 'Older', when: '', by: '', reason: '', until: 'Deleted', photo: 'javascript:alert(1)' },
+			],
+		} );
+		await reveal( window, button() );
+		const items = field( 'photo' ).querySelectorAll( '.wc-access-history li' );
+		expect( items ).toHaveLength( 3 );
+		expect( items[ 0 ].textContent ).toBe( 'Current photoDec 1, 10:00 · At an issuer' );
+		expect( items[ 0 ].querySelector( 'img' ) ).toBeNull();
+		expect( items[ 1 ].querySelector( 'strong' ).textContent ).toBe( 'Previous photo' );
+		expect( items[ 1 ].querySelector( 'b' ) ).toBeNull();
+		expect( items[ 1 ].textContent ).toContain( '<b>Ana</b>' );
+		expect( items[ 1 ].querySelector( 'img' ).getAttribute( 'src' ) ).toBe( 'data:image/jpeg;base64,BBBB' );
+		expect( items[ 2 ].querySelector( 'img' ) ).toBeNull();
+		expect( field( 'photo' ).querySelectorAll( 'img' ) ).toHaveLength( 2 );
+	} );
+
 	it( 'says the site\'s refusal and lets the button try again', async () => {
 		window.fetch = answer( false, { code: 'waitcast_access_unaudited', message: 'Not logged now.' } );
 		expect( await reveal( window, button() ) ).toBe( false );

@@ -167,8 +167,10 @@
 	}
 
 	/**
-	 * The steps of an access entry (#377): the name where it is typed here,
-	 * each field the issuer asks for, then the confirmation.
+	 * The steps of an access entry (#377): the CPF or RF first where it is
+	 * asked, so a recurring visitor is found before typing anything else
+	 * (#379), then the name where it is typed here, each other field the
+	 * issuer asks for, and the confirmation.
 	 *
 	 * @param {Object|null} access   The `access` of GET issuer.
 	 * @param {boolean}     withName Whether the name is one of the steps.
@@ -176,14 +178,40 @@
 	 */
 	function accessSteps( access, withName ) {
 		var fields = access && access.fields ? access.fields : {};
-		var steps = withName ? [ 'name' ] : [];
+		var asked = function ( field ) {
+			return 'optional' === fields[ field ] || 'required' === fields[ field ];
+		};
+		var steps = asked( 'document' ) ? [ 'document' ] : [];
+		if ( withName ) {
+			steps.push( 'name' );
+		}
 		ACCESS_FIELDS.forEach( function ( field ) {
-			if ( 'optional' === fields[ field ] || 'required' === fields[ field ] ) {
+			if ( 'document' !== field && asked( field ) ) {
 				steps.push( field );
 			}
 		} );
 		steps.push( 'entry' );
 		return steps;
+	}
+
+	/**
+	 * The steps after a recurring visitor was found (#379): a photo when the
+	 * one on record is due or did not match, then the confirmation. Nothing
+	 * else is typed again.
+	 *
+	 * @param {Array<string>} steps    The entry's steps up to the found visitor.
+	 * @param {Object}        known    What the lookup answered.
+	 * @param {boolean}       mismatch Whether the photo did not match.
+	 * @param {boolean}       photos   Whether the issuer takes photos.
+	 * @return {Array<string>} The steps, in order.
+	 */
+	function knownSteps( steps, known, mismatch, photos ) {
+		var next = steps.slice( 0, steps.indexOf( 'known' ) + 1 );
+		if ( photos && ( mismatch || known.photo_due ) ) {
+			next.push( 'photo' );
+		}
+		next.push( 'entry' );
+		return next;
 	}
 
 	/**
@@ -306,6 +334,11 @@
 		var capture = null;
 		var photo = '';
 		var stream = null;
+		// A recurring visitor the CPF or RF found (#379): the first name, the
+		// photo on record and whether a new one is due, held only while the
+		// entry is made; and whether the operator said it is not this person.
+		var known = null;
+		var mismatch = false;
 
 		function part( key ) {
 			return doc.querySelector( '[data-wc-issuer="' + key + '"]' );
@@ -446,6 +479,7 @@
 				}
 				// Everything typed for a booking leaves with it (#306).
 				forgetBook();
+				forgetKnown();
 			}
 			if ( 'issued' !== next && 'receipt' !== next && 'entered' !== next ) {
 				clear( 'countdown' );
@@ -967,6 +1001,11 @@
 
 		function documentNext() {
 			if ( 'access' === flow ) {
+				forgetKnown();
+				capture.steps = capture.base.slice();
+				if ( '' !== documentDigits && isDocument( documentDigits ) ) {
+					return lookUp();
+				}
 				return fieldNext( 'document', isDocument( documentDigits ), strings.documentInvalid );
 			}
 			if ( ! isDocument( documentDigits ) ) {
@@ -1010,9 +1049,112 @@
 			email = '';
 			documentDigits = '';
 			forgetPhoto();
+			forgetKnown();
 			var chip = ticket && kind ? strings[ kind ] + ( service ? ' · ' + service.name : '' ) : strings.entryChip;
-			capture = { steps: accessSteps( data && data.access, withName ), before: before, send: send, ticket: ticket, chip: chip };
+			var steps = accessSteps( data && data.access, withName );
+			capture = { steps: steps, base: steps.slice(), before: before, send: send, ticket: ticket, chip: chip };
 			go( capture.steps[ 0 ] );
+		}
+
+		/**
+		 * Look the CPF or RF up (#379). A visitor found opens their first
+		 * name and photo; anyone else, a refusal of the hourly limit or a
+		 * failure goes on to type the data.
+		 *
+		 * @return {Promise<boolean>} Whether the found visitor's step opened.
+		 */
+		function lookUp() {
+			if ( busy ) {
+				return Promise.resolve( false );
+			}
+			busy = true;
+			var button = part( 'document-next' );
+			if ( button ) {
+				button.disabled = true;
+			}
+			text( 'document-error', strings.lookingUp );
+			function done( found ) {
+				busy = false;
+				if ( button ) {
+					button.disabled = false;
+				}
+				return found;
+			}
+			return env.device.request( 'issuer/access/lookup', {
+				method: 'POST',
+				body: { document: documentDigits },
+			} ).then( function ( answer ) {
+				if ( 'document' !== step || ! capture ) {
+					return done( false );
+				}
+				text( 'document-error', '' );
+				if ( answer.ok && answer.data && answer.data.found ) {
+					known = answer.data;
+					capture.steps.splice( capture.steps.indexOf( 'document' ) + 1, 0, 'known' );
+					go( 'known' );
+					return done( true );
+				}
+				if ( 400 === answer.status ) {
+					text( 'document-error', answer.data && answer.data.message ? answer.data.message : strings.documentInvalid );
+					return done( false );
+				}
+				captureNext();
+				return done( false );
+			}, function () {
+				if ( 'document' === step && capture ) {
+					text( 'document-error', '' );
+					captureNext();
+				}
+				return done( false );
+			} );
+		}
+
+		/**
+		 * The found visitor's step: the first name, the photo on record and
+		 * what happens next.
+		 */
+		function showKnown() {
+			var photos = 'off' !== fieldState( 'photo' );
+			text( 'known-name', known ? known.first_name : '' );
+			var image = part( 'known-photo' );
+			var has = !! ( known && known.photo );
+			if ( image ) {
+				if ( has ) {
+					image.src = known.photo;
+				} else {
+					image.removeAttribute( 'src' );
+				}
+			}
+			show( 'known-frame', has );
+			show( 'known-compare', has );
+			show( 'known-due', !! ( photos && known && known.photo_due && has ) );
+			show( 'known-other', photos && has );
+		}
+
+		/**
+		 * Go on with the found visitor.
+		 *
+		 * @param {boolean} other Whether the photo is not of this person.
+		 */
+		function knownNext( other ) {
+			if ( ! known || ! capture ) {
+				return;
+			}
+			mismatch = other;
+			capture.steps = knownSteps( capture.steps, known, mismatch, 'off' !== fieldState( 'photo' ) );
+			captureNext();
+		}
+
+		/**
+		 * Forget the found visitor, the photo on record leaving the screen.
+		 */
+		function forgetKnown() {
+			known = null;
+			mismatch = false;
+			var image = part( 'known-photo' );
+			if ( image ) {
+				image.removeAttribute( 'src' );
+			}
 		}
 
 		function captureNext() {
@@ -1032,6 +1174,10 @@
 				if ( 'document' === step ) {
 					documentDigits = '';
 				}
+				if ( 'known' === step ) {
+					forgetKnown();
+					capture.steps = capture.base.slice();
+				}
 				go( capture.steps[ at - 1 ] );
 				return;
 			}
@@ -1045,6 +1191,7 @@
 			email = '';
 			documentDigits = '';
 			forgetPhoto();
+			forgetKnown();
 			go( before );
 		}
 
@@ -1073,6 +1220,8 @@
 				showDocument();
 			} else if ( 'photo' === next ) {
 				showPhoto();
+			} else if ( 'known' === next ) {
+				showKnown();
 			} else if ( 'entry' === next ) {
 				renderEntry();
 			}
@@ -1231,7 +1380,10 @@
 		}
 
 		function photoNext() {
-			if ( ! photo && 'required' === fieldState( 'photo' ) ) {
+			// A found visitor's photo is due again when the one on record is a
+			// year old, and always when it is not of this person (#379).
+			var renew = !! ( known && ( mismatch || ( known.photo_due && known.photo ) ) );
+			if ( ! photo && ( renew || 'required' === fieldState( 'photo' ) ) ) {
 				text( 'photo-error', strings.photoNeeded );
 				return false;
 			}
@@ -1263,6 +1415,7 @@
 				body.email = email;
 				body.document = documentDigits;
 				body.photo = photo;
+				body.mismatch = mismatch;
 			}
 			return body;
 		}
@@ -1801,6 +1954,10 @@
 					retakePhoto();
 				} else if ( 'photo-next' === target.getAttribute( 'data-wc-issuer' ) ) {
 					photoNext();
+				} else if ( 'known-continue' === target.getAttribute( 'data-wc-issuer' ) ) {
+					knownNext( false );
+				} else if ( 'known-other' === target.getAttribute( 'data-wc-issuer' ) ) {
+					knownNext( true );
 				} else if ( 'entry-send' === target.getAttribute( 'data-wc-issuer' ) ) {
 					if ( capture ) {
 						capture.send();

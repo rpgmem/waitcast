@@ -9,6 +9,8 @@ use WaitCast\Access\Capture;
 use WaitCast\Access\CaptureSettings;
 use WaitCast\Access\Identity;
 use WaitCast\Access\Records;
+use WaitCast\Access\PhotoStore;
+use WaitCast\Access\PhotoVersions;
 use WaitCast\Access\Roles;
 use WaitCast\Admin\AccessPage;
 use WaitCast\Database\Schema;
@@ -227,6 +229,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 				'email'    => 'maria@example.org',
 				'photo'    => null,
 				'account'  => 'Maria on the site',
+				'history'  => array(),
 			),
 			$response->get_data()
 		);
@@ -238,6 +241,52 @@ final class AccessAuditTest extends WP_UnitTestCase {
 		$this->logged = array();
 		self::assertSame( 503, $this->reveal( $visitor )->get_status(), 'nothing is shown while it cannot be logged' );
 		self::assertSame( array(), $this->logged );
+	}
+
+	public function test_the_photo_history_names_each_photo_and_shows_the_previous_one_only_while_kept(): void {
+		$operator = self::factory()->user->create( array( 'display_name' => 'Rita at the desk' ) );
+		$file     = PhotoStore::write( "\xFF\xD8\xFF\xE0previous" );
+		self::assertIsString( $file );
+		$now     = time();
+		$visitor = array(
+			'id'                    => 1,
+			'document_hash'         => null,
+			'document_kind'         => '',
+			'document_encrypted'    => '',
+			'name_encrypted'        => '',
+			'email_encrypted'       => '',
+			'photo_file'            => 'current.jpg',
+			'photo_at'              => $now - 60,
+			'photo_by'              => 0,
+			'previous_photo_file'   => $file,
+			'previous_photo_at'     => $now - YEAR_IN_SECONDS,
+			'previous_photo_by'     => $operator,
+			'previous_photo_reason' => PhotoVersions::MISMATCH,
+			'previous_photo_until'  => $now + DAY_IN_SECONDS,
+			'user_id'               => null,
+			'created_at'            => $now,
+			'updated_at'            => $now,
+		);
+
+		$history = AccessAuditController::history( $visitor, $now );
+		self::assertCount( 2, $history );
+		self::assertSame( array( 'Current photo', 'At an issuer', '', '', null ), array( $history[0]['label'], $history[0]['by'], $history[0]['reason'], $history[0]['until'], $history[0]['photo'] ) );
+		self::assertSame( 'Previous photo', $history[1]['label'] );
+		self::assertSame( 'Rita at the desk', $history[1]['by'] );
+		self::assertSame( 'Replaced because it was not of this person', $history[1]['reason'] );
+		self::assertStringStartsWith( 'To be deleted on ', $history[1]['until'] );
+		self::assertStringStartsWith( 'data:image/jpeg;base64,', (string) $history[1]['photo'] );
+
+		// Past its seven days the file is never shown, even before the purge ran.
+		$visitor['previous_photo_until']  = $now - 1;
+		$visitor['previous_photo_reason'] = PhotoVersions::RENEWED;
+		$visitor['previous_photo_by']     = $operator + 1000;
+		$history                          = AccessAuditController::history( $visitor, $now );
+		self::assertNull( $history[1]['photo'] );
+		self::assertStringStartsWith( 'Deleted on ', $history[1]['until'] );
+		self::assertSame( 'Replaced because it was more than a year old', $history[1]['reason'] );
+		self::assertSame( 'A deleted account', $history[1]['by'] );
+		PhotoStore::delete( $file );
 	}
 
 	public function test_reveal_refuses_whoever_is_not_an_auditor(): void {

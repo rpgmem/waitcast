@@ -558,6 +558,12 @@
 	font-size: 1.2rem;
 }
 
+.wc-issuer-known-name {
+	margin: 0;
+	font-size: 1.6rem;
+	font-weight: 700;
+}
+
 .wc-issuer-entry-notice {
 	max-width: 48rem;
 	margin: 0;

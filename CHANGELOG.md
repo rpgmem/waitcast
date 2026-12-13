@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An Auditor reads access records, masked** (#378, epic #375). Only the WaitCast - Auditor role sees WaitCast → Access records, not administrators; Reveal shows one record in full after Free Form Certificate logs it. An entry links to an account by CPF or RF, then e-mail.
 - **An Auditor creates an account from a record** (#378, epic #375). Create user makes a subscriber with the record's name and e-mail, and WordPress mails the person to set a password; an e-mail already in use offers Link to that account. Both are logged in Free Form Certificate. The Auditor has no `create_users`.
 - **A recurring visitor is found by the CPF or RF, and keeps at most two photos** (#379, epic #375). An issuer's lookup answers only the first name and the photo, is logged in Free Form Certificate and limited per hour. A new photo keeps the previous one for 7 days, fixed, then deletes it.
+- **The issuer asks the CPF or RF first and shows a recurring visitor** (#379, epic #375). Visitor found shows the first name and the photo, with Continue and "Not this person", which takes a new photo; Reveal lists both photos with date, author, reason and deletion date.
 
 ## [1.5.0] (2026-12-12) — `28ab4e2`
 
