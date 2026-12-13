@@ -49,6 +49,8 @@ use WP_Error;
  *   its Normal queue block's `leftover` ({@see CallOrder::leftover()}, #365),
  *   to its leftovers ({@see self::carryLeftovers()}), or the
  *   mode chosen when the day was closed.
+ *
+ * @phpstan-import-type Ticket from Tickets
  */
 final class DayClose {
 
@@ -354,7 +356,6 @@ final class DayClose {
 	 * @param array<string, mixed> $ticket The ticket.
 	 * @param int                  $now    The moment.
 	 * @phpstan-param Ticket $ticket
-	 * @phpstan-import-type Ticket from Tickets
 	 * @return bool Whether it was carried.
 	 */
 	private static function carry( array $ticket, int $now ): bool {

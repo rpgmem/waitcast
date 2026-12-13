@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY } = require( '../../assets/js/device.js' );
+const { createDevice, normalizeCode, keyboard, rowsOf, TOKEN_KEY, OFFSET_KEY, TIME_HEADER, REVISION_HEADER, RELOAD_KEY, RELOAD_GUARD, SOUND_KEY, HEALTH_EVERY, REQUEST_TIMEOUT } = require( '../../assets/js/device.js' );
 
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -547,5 +547,71 @@ describe( 'the device page', () => {
 		expect( page.token() ).toBe( '' );
 		spy.mockRestore();
 		set.mockRestore();
+	} );
+} );
+
+describe( 'a request that gets no answer', () => {
+	beforeEach( () => {
+		vi.useFakeTimers( { toFake: [ 'setTimeout', 'clearTimeout' ] } );
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
+
+	it( 'gives up after 25 seconds, before the issuer says it has no connection', () => {
+		// 25 s was chosen to outlast a slow connection and still fail before
+		// the issuer's 30 s without an answer (#403).
+		const { OFFLINE_AFTER } = require( '../../assets/js/issuer.js' );
+		expect( REQUEST_TIMEOUT ).toBe( 25 * 1000 );
+		expect( REQUEST_TIMEOUT ).toBeLessThan( OFFLINE_AFTER );
+	} );
+
+	it( 'fails after REQUEST_TIMEOUT and aborts the fetch', async () => {
+		let signal;
+		const fetch = vi.fn( ( url, init ) => {
+			signal = init.signal;
+			return new Promise( () => {} );
+		} );
+		const failed = vi.fn();
+		device( fetch ).request( 'issuer' ).catch( failed );
+
+		await vi.advanceTimersByTimeAsync( REQUEST_TIMEOUT - 1 );
+		expect( failed ).not.toHaveBeenCalled();
+		expect( signal.aborted ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( failed.mock.calls[ 0 ][ 0 ].message ).toBe( 'timeout' );
+		expect( signal.aborted ).toBe( true );
+	} );
+
+	it( 'takes its own limit, and fails without AbortController too', async () => {
+		const abort = window.AbortController;
+		window.AbortController = undefined;
+		try {
+			const fetch = vi.fn( () => new Promise( () => {} ) );
+			const failed = vi.fn();
+			device( fetch ).request( 'issuer', { timeout: 1000 } ).catch( failed );
+			expect( fetch.mock.calls[ 0 ][ 1 ].signal ).toBeUndefined();
+			await vi.advanceTimersByTimeAsync( 1000 );
+			expect( failed ).toHaveBeenCalled();
+		} finally {
+			window.AbortController = abort;
+		}
+	} );
+
+	it( 'expires an answer whose body never ends', async () => {
+		const fetch = vi.fn( () => Promise.resolve( { ok: true, status: 200, headers: { get: () => null }, json: () => new Promise( () => {} ) } ) );
+		const failed = vi.fn();
+		device( fetch ).request( 'issuer' ).catch( failed );
+		await vi.advanceTimersByTimeAsync( REQUEST_TIMEOUT );
+		expect( failed ).toHaveBeenCalled();
+	} );
+
+	it( 'leaves no timer behind an answer or a failure', async () => {
+		const answered = vi.fn( () => Promise.resolve( { ok: true, status: 200, headers: { get: () => null }, json: () => Promise.resolve( {} ) } ) );
+		await expect( device( answered ).request( 'issuer' ) ).resolves.toMatchObject( { ok: true } );
+		const dropped = vi.fn( () => Promise.reject( new TypeError( 'Failed to fetch' ) ) );
+		await expect( device( dropped ).request( 'issuer' ) ).rejects.toThrow( 'Failed to fetch' );
+		expect( vi.getTimerCount() ).toBe( 0 );
 	} );
 } );

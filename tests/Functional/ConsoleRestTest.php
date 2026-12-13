@@ -233,7 +233,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 
 		$named = array( 'service' => $this->service, 'type' => 'general', 'name' => 'Ana Souza' );
 		self::assertSame( 201, $this->call( 'POST', '/tickets', $named )->get_status() );
-		self::assertSame( 'waitcast_duplicate', $this->errorCode( $this->call( 'POST', '/tickets', $named ) ), 'The issuer\'s rule on names holds at the console too.' );
+		self::assertSame( 201, $this->call( 'POST', '/tickets', $named )->get_status(), 'The console does not check the name: the staff see the person (#405).' );
 	}
 
 	public function test_the_rule_says_how_the_call_order_orders_priority(): void {

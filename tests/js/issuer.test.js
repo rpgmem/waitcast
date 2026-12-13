@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
 const issuerApi = require( '../../assets/js/issuer.js' );
-const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
 const { keyboard } = require( '../../assets/js/device.js' );
 
 const STRINGS = {
@@ -45,7 +45,9 @@ const MARKUP = `
 	<span data-wc-issuer="step"></span>
 	<span data-wc-issuer="clock"></span>
 	<p data-wc-issuer="flow-error"></p>
-	<div data-wc-screen="type">
+	<div data-wc-screen="loading">Loading</div>
+	<div data-wc-screen="offline" hidden>No connection</div>
+	<div data-wc-screen="type" hidden>
 		<button type="button" data-wc-type="general"><span>General</span></button>
 		<button type="button" data-wc-type="priority">Priority</button>
 		<div data-wc-issuer="booking-card" hidden><button type="button" data-wc-issuer="booking-start">Read the QR code</button></div>
@@ -211,6 +213,7 @@ describe( 'the words', () => {
 describe( 'the issuer', () => {
 	beforeEach( () => {
 		vi.useFakeTimers();
+		window.localStorage.clear();
 		document.body.innerHTML = MARKUP;
 	} );
 
@@ -470,6 +473,195 @@ describe( 'the issuer', () => {
 		expect( screen() ).toBe( 'type' );
 	} );
 
+	it( 'opens on the loading screen, and shows the closed one without the queues first (#399)', async () => {
+		const closed = { ...OPEN, issuing: false };
+		let answer;
+		const device = fakeDevice( [ () => ( { status: 200, data: closed } ) ] );
+		device.request.mockImplementationOnce( () => new Promise( ( done ) => {
+			answer = done;
+		} ) );
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		const started = issuer.start();
+		expect( screen() ).toBe( 'loading' );
+		click( '[data-wc-type="general"]' );
+		expect( issuer.state().kind ).toBeNull();
+		expect( screen() ).toBe( 'loading' );
+
+		answer( { ok: true, status: 200, data: closed } );
+		await started;
+		expect( screen() ).toBe( 'closed' );
+	} );
+
+	it( 'stays on the loading screen until the site answers, then shows the queues (#399)', async () => {
+		const { issuer } = await started( [ () => new Error( 'offline' ) ] );
+		expect( screen() ).toBe( 'loading' );
+		await issuer.refresh();
+		expect( screen() ).toBe( 'type' );
+	} );
+
+	it( 'keeps a closed state, and shows it at once on the next start (#399)', async () => {
+		const closed = { ...OPEN, issuing: false, next_opening: Math.floor( Date.now() / 1000 ) + 3600 };
+		const first = await started( [ () => ( { status: 200, data: closed } ) ] );
+		first.issuer.stop();
+		expect( JSON.parse( window.localStorage.getItem( CACHE_KEY ) ).state.issuing ).toBe( false );
+
+		let answer;
+		const device = fakeDevice( [] );
+		device.request.mockImplementationOnce( () => new Promise( ( done ) => {
+			answer = done;
+		} ) );
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		const starting = issuer.start();
+		expect( screen() ).toBe( 'closed' );
+
+		// The site decides: it is open now, and the kept state goes.
+		answer( { ok: true, status: 200, data: OPEN } );
+		await starting;
+		expect( screen() ).toBe( 'type' );
+		expect( window.localStorage.getItem( CACHE_KEY ) ).toBeNull();
+	} );
+
+	it( 'ignores a kept state past its opening, too old or unreadable (#399)', () => {
+		const now = Date.now();
+		const kept = [
+			{ at: now, state: { ...OPEN, issuing: false, next_opening: Math.floor( now / 1000 ) - 60 } },
+			{ at: now - CACHE_MAX_AGE - 1000, state: { ...OPEN, issuing: false } },
+			{ at: now + 60000, state: { ...OPEN, issuing: false } },
+			{ at: 'yesterday', state: { ...OPEN, issuing: false } },
+			{ at: now },
+			'not json',
+		];
+		kept.forEach( ( value ) => {
+			window.localStorage.setItem( CACHE_KEY, 'string' === typeof value ? value : JSON.stringify( value ) );
+			const device = fakeDevice( [] );
+			device.request.mockImplementationOnce( () => new Promise( () => {} ) );
+			const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+			issuer.start();
+			expect( screen() ).toBe( 'loading' );
+			issuer.stop();
+		} );
+	} );
+
+	it( 'reads the opening on the site\'s clock (#399)', () => {
+		const now = Date.now();
+		window.localStorage.setItem( CACHE_KEY, JSON.stringify( { at: now, state: { ...OPEN, issuing: false, next_opening: Math.floor( now / 1000 ) + 60 } } ) );
+		const device = fakeDevice( [] );
+		device.request.mockImplementationOnce( () => new Promise( () => {} ) );
+		device.now = () => now + 120000;
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		issuer.start();
+		expect( screen() ).toBe( 'loading' );
+		issuer.stop();
+	} );
+
+	it( 'works without storage (#399)', async () => {
+		const storage = vi.spyOn( window, 'localStorage', 'get' ).mockImplementation( () => {
+			throw new Error( 'denied' );
+		} );
+		try {
+			const { issuer } = await started( [ () => ( { status: 200, data: { ...OPEN, issuing: false } } ) ] );
+			expect( screen() ).toBe( 'closed' );
+			issuer.stop();
+		} finally {
+			storage.mockRestore();
+		}
+	} );
+
+	it( 'says it has no connection after a while, asking again sooner each time up to the poll (#399)', async () => {
+		const answers = Array.from( { length: 8 }, () => () => new Error( 'offline' ) );
+		const { device, issuer } = await started( answers );
+		expect( device.calls ).toHaveLength( 1 );
+		expect( screen() ).toBe( 'loading' );
+
+		// 5 s, then 10 s more, then 15 s more: 30 s after the start.
+		await vi.advanceTimersByTimeAsync( RETRY_STEP );
+		expect( device.calls ).toHaveLength( 2 );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 2 );
+		expect( device.calls ).toHaveLength( 3 );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 3 - 1 );
+		expect( screen() ).toBe( 'loading' );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( screen() ).toBe( 'offline' );
+		expect( device.calls ).toHaveLength( 4 );
+
+		// 20 s, 25 s, then every 30 s.
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 4 );
+		expect( device.calls ).toHaveLength( 5 );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 5 );
+		expect( device.calls ).toHaveLength( 6 );
+		await vi.advanceTimersByTimeAsync( RETRY_MAX - 1 );
+		expect( device.calls ).toHaveLength( 6 );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( device.calls ).toHaveLength( 7 );
+		await vi.advanceTimersByTimeAsync( RETRY_MAX );
+		expect( device.calls ).toHaveLength( 8 );
+
+		// The site answers: the queues, and only the poll asks again.
+		await vi.advanceTimersByTimeAsync( RETRY_MAX );
+		expect( device.calls ).toHaveLength( 9 );
+		expect( screen() ).toBe( 'type' );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( device.calls ).toHaveLength( 10 );
+		issuer.stop();
+	} );
+
+	it( 'counts an error answer as no answer, and starts again from 5 s after an answer (#399)', async () => {
+		const { device, issuer } = await started( [ () => ( { status: 503, data: null } ) ] );
+		expect( screen() ).toBe( 'loading' );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP );
+		expect( device.calls ).toHaveLength( 2 );
+		expect( screen() ).toBe( 'type' );
+
+		// The queues are up; the site stops answering on the next poll.
+		device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY - RETRY_STEP );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP );
+		expect( device.request ).toHaveBeenCalledTimes( 4 );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 2 );
+		expect( device.request ).toHaveBeenCalledTimes( 5 );
+		expect( screen() ).toBe( 'type' );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 3 );
+		// 30 s without an answer: the queues give way.
+		expect( device.request ).toHaveBeenCalledTimes( 6 );
+		expect( screen() ).toBe( 'offline' );
+
+		// It answers, then fails again: the retries start over from 5 s.
+		device.request.mockImplementation( () => Promise.resolve( { ok: true, status: 200, data: OPEN } ) );
+		await vi.advanceTimersByTimeAsync( RETRY_STEP * 4 );
+		expect( device.request ).toHaveBeenCalledTimes( 7 );
+		expect( screen() ).toBe( 'type' );
+		device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
+		const answered = device.request.mock.calls.length;
+		while ( device.request.mock.calls.length === answered ) {
+			await vi.advanceTimersByTimeAsync( 1000 );
+		}
+		await vi.advanceTimersByTimeAsync( RETRY_STEP - 1000 );
+		expect( device.request ).toHaveBeenCalledTimes( answered + 1 );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( device.request ).toHaveBeenCalledTimes( answered + 2 );
+		expect( screen() ).toBe( 'type' );
+		issuer.stop();
+	} );
+
+	it( 'leaves the closed screen alone while the site is away (#399)', async () => {
+		const { device, issuer } = await started( [ () => ( { status: 200, data: { ...OPEN, issuing: false } } ) ] );
+		device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY + RETRY_MAX * 3 );
+		expect( screen() ).toBe( 'closed' );
+		issuer.stop();
+	} );
+
+	it( 'leaves a person halfway alone until the idle return (#399)', async () => {
+		const { device, issuer } = await started( [ () => ( { status: 200, data: OPEN } ) ] );
+		device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		click( '[data-wc-type="general"]' );
+		await vi.advanceTimersByTimeAsync( RETRY_MAX + RETRY_STEP );
+		expect( screen() ).toBe( 'service' );
+		issuer.stop();
+	} );
+
 	it( 'says when it does not know the next opening or has no location', async () => {
 		const { issuer } = await started( [
 			() => ( { status: 200, data: { ...OPEN, issuing: false } } ),
@@ -535,9 +727,11 @@ describe( 'the issuer', () => {
 			() => ( { status: 503, data: null } ),
 		] );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
-		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		// A failure asks again sooner than the poll (#399).
+		await vi.advanceTimersByTimeAsync( RETRY_STEP );
 		expect( device.calls.filter( ( c ) => 'issuer' === c.path ) ).toHaveLength( 3 );
 		expect( el( 'location' ).textContent ).toBe( 'Centro' );
+		expect( screen() ).toBe( 'type' );
 	} );
 
 	it( 'stops polling once the device is no longer paired', async () => {
@@ -586,6 +780,7 @@ describe( 'a booking at the issuer (#60)', () => {
 
 	beforeEach( () => {
 		vi.useFakeTimers();
+		window.localStorage.clear();
 		document.body.innerHTML = MARKUP;
 	} );
 
@@ -834,7 +1029,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		<span data-wc-issuer="receipt-countdown"></span><button type="button" data-wc-issuer="receipt-done">Done</button>
 	</div>`;
 	const BOOK_MARKUP = MARKUP
-		.replace( '<div data-wc-screen="type">', '<div data-wc-screen="type"><h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><div data-wc-issuer="types">' )
+		.replace( '<div data-wc-screen="type" hidden>', '<div data-wc-screen="type" hidden><h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><div data-wc-issuer="types">' )
 		.replace( '<div data-wc-issuer="booking-card"', '</div><div data-wc-issuer="book-card" hidden><button type="button" data-wc-issuer="book-start">Book</button></div><div data-wc-issuer="booking-card"' )
 		.replace( '<button type="submit" data-wc-issuer="issue">Issue</button>', '<button type="submit" data-wc-issuer="issue"><span data-wc-issuer="issue-label">Issue</span><span data-wc-issuer="next-label" hidden>Next</span></button><p data-wc-issuer="name-privacy"></p>' )
 		.replace( '<div data-wc-screen="closed"', SCREENS + '<div data-wc-screen="closed"' );
@@ -884,6 +1079,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 
 	beforeEach( () => {
 		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		window.localStorage.clear();
 		document.body.innerHTML = BOOK_MARKUP;
 	} );
 

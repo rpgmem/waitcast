@@ -5,7 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.6.0] (2026-12-13)
+## [1.6.1] (2026-12-13)
+
+### Changed
+
+- **Two people with the same name can both take a ticket** (#405). The issuer refuses a second active ticket under the same name for the same service only within 5 minutes of the first, which still stops a double tap or a retry, and the console no longer checks the name.
+
+### Fixed
+
+- **A closed issuer no longer shows its queues for a moment on a reload** (#399). It starts on a Loading screen, shows a closed state it kept at once, and says it has no connection after 30 s without an answer, asking again from 5 s up to every 30 s.
+- **A device no longer waits forever on a connection that hangs** (#403). Every request to the site fails after 25 s without an answer, so a panel, which asks again only after an answer, reaches its no-connection notice instead of stopping.
+
+## [1.6.0] (2026-12-13) — `6e7dc24`
 
 ### Added
 

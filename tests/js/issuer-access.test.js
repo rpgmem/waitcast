@@ -38,7 +38,9 @@ const MARKUP = `
 	<span data-wc-issuer="step"></span>
 	<span data-wc-issuer="clock"></span>
 	<p data-wc-issuer="flow-error"></p>
-	<div data-wc-screen="type">
+	<div data-wc-screen="loading">Loading</div>
+	<div data-wc-screen="offline" hidden>No connection</div>
+	<div data-wc-screen="type" hidden>
 		<h1 data-wc-issuer="type-title">Type</h1><h1 data-wc-issuer="book-title" hidden>Book</h1><h1 data-wc-issuer="entry-title" hidden>Entry</h1>
 		<div data-wc-issuer="types">
 			<button type="button" data-wc-type="general">General</button>
@@ -235,6 +237,7 @@ describe( 'the steps of an access entry (#377)', () => {
 describe( 'an entry at an access issuer (#377)', () => {
 	beforeEach( () => {
 		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		window.localStorage.clear();
 		document.body.innerHTML = MARKUP;
 		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
 	} );
@@ -529,6 +532,7 @@ describe( 'an entry with a ticket (#377)', () => {
 
 	beforeEach( () => {
 		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		window.localStorage.clear();
 		document.body.innerHTML = MARKUP;
 	} );
 
@@ -668,6 +672,7 @@ describe( 'a recurring visitor (#379)', () => {
 
 	beforeEach( () => {
 		vi.useFakeTimers( { toFake: [ 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval' ] } );
+		window.localStorage.clear();
 		document.body.innerHTML = MARKUP;
 		vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
 	} );
