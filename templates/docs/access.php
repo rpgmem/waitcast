@@ -31,6 +31,7 @@ use WaitCast\Admin\AccessPage;
 </p>
 <p><?php esc_html_e( 'Reveal shows one record in full: the name, the CPF or RF, the e-mail, the photo and the linked account. Each Reveal is written to Free Form Certificate\'s activity log under your name before anything shows, and is refused while that log cannot be written. Nothing revealed stays on the screen after a reload.', 'waitcast' ); ?></p>
 <p><?php esc_html_e( 'An entry is linked to an account automatically when it is recorded: Free Form Certificate is asked for the account with that CPF or RF, then with that e-mail. Nothing on the account changes, and an entry with no account stays unlinked until the person returns.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'Create user makes an account from a record that has an e-mail and no linked account: a subscriber with the record\'s name and e-mail, and nothing else of it, the CPF or RF and the photo included. WordPress sends the person an e-mail to set a password. When an account already uses that e-mail, nothing is created and the button becomes Link to that account, which links the record to it. Both are written to Free Form Certificate\'s activity log, and both are refused while that log cannot be written.', 'waitcast' ); ?></p>
 <p>
 	<?php
 	echo esc_html(
@@ -42,4 +43,4 @@ use WaitCast\Admin\AccessPage;
 	);
 	?>
 </p>
-<p><?php esc_html_e( 'The screen needs the "view access records" capability, which only the WaitCast - Auditor role holds. No other role receives it, administrators included: give the role to the people who audit entries, on an account of their own.', 'waitcast' ); ?></p>
+<p><?php esc_html_e( 'The screen needs the "view access records" capability and Create user the "create access users" one, which only the WaitCast - Auditor role holds. No other role receives them, administrators included: give the role to the people who audit entries, on an account of their own. The role cannot create accounts anywhere else, the Users screen included.', 'waitcast' ); ?></p>

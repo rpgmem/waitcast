@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An operator registers an entry on the console** (#377, epic #375). Register entry lists the stations that record access at the operator's locations, always asks the CPF or RF, takes the photo with the device's camera and records the entry under the operator's account.
 - **Access records are kept for a set time** (#378, epic #375). Each access issuer keeps its entries 90 to 366 days, 90 by default, never past Free Form Certificate's audit; lowering it asks for a confirmation. The daily job deletes older entries, then visitors left with none, photo first.
 - **An Auditor reads access records, masked** (#378, epic #375). Only the WaitCast - Auditor role sees WaitCast → Access records, not administrators; Reveal shows one record in full after Free Form Certificate logs it. An entry links to an account by CPF or RF, then e-mail.
+- **An Auditor creates an account from a record** (#378, epic #375). Create user makes a subscriber with the record's name and e-mail, and WordPress mails the person to set a password; an e-mail already in use offers Link to that account. Both are logged in Free Form Certificate. The Auditor has no `create_users`.
 
 ## [1.5.0] (2026-12-12) — `28ab4e2`
 

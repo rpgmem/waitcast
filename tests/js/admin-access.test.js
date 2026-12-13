@@ -2,11 +2,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { init, reveal } = require( '../../assets/js/admin-access.js' );
+const { init, reveal, account } = require( '../../assets/js/admin-access.js' );
 
 function screen() {
 	document.body.innerHTML = `
-		<p data-wc-access-error data-wc-failed="Not revealed." data-wc-photo-alt="Photo" hidden></p>
+		<p data-wc-access-error data-wc-failed="Not revealed." data-wc-photo-alt="Photo" data-wc-link-label="Link to that account" hidden></p>
+		<p data-wc-access-done data-wc-created="Created." data-wc-linked="Linked." hidden></p>
 		<table><tbody>
 			<tr data-wc-visitor="7">
 				<td data-wc-field="name">Maria S.</td>
@@ -14,7 +15,7 @@ function screen() {
 				<td data-wc-field="email">***@***</td>
 				<td data-wc-field="photo">Yes</td>
 				<td data-wc-field="account">Linked</td>
-				<td><button type="button" data-wc-reveal="7">Reveal</button></td>
+				<td><button type="button" data-wc-reveal="7">Reveal</button><button type="button" data-wc-account="7"><span>Create user</span></button></td>
 			</tr>
 		</tbody></table>`;
 }
@@ -22,6 +23,8 @@ function screen() {
 const field = ( key ) => document.querySelector( `[data-wc-field="${ key }"]` );
 const button = () => document.querySelector( '[data-wc-reveal]' );
 const box = () => document.querySelector( '[data-wc-access-error]' );
+const create = () => document.querySelector( '[data-wc-account]' );
+const said = () => document.querySelector( '[data-wc-access-done]' );
 const answer = ( ok, body ) => vi.fn( () => Promise.resolve( { ok, json: () => Promise.resolve( body ) } ) );
 
 describe( 'the Reveal button', () => {
@@ -88,5 +91,49 @@ describe( 'the Reveal button', () => {
 		expect( init( window ) ).toBe( 1 );
 		button().click();
 		await vi.waitFor( () => expect( field( 'name' ).textContent ).toBe( 'Maria Silva' ) );
+	} );
+
+	it( 'creates an account and names it in the row', async () => {
+		window.fetch = answer( true, { account: 'Maria Silva', created: true } );
+		expect( await account( window, create() ) ).toBe( true );
+		const [ url, options ] = window.fetch.mock.calls[ 0 ];
+		expect( url ).toBe( '/wp-json/waitcast/v1/access/visitors/7/account' );
+		expect( options.headers[ 'X-WP-Nonce' ] ).toBe( 'n' );
+		expect( JSON.parse( options.body ) ).toEqual( { link: false } );
+		expect( field( 'account' ).textContent ).toBe( 'Maria Silva' );
+		expect( create().hidden ).toBe( true );
+		expect( said().hidden ).toBe( false );
+		expect( said().textContent ).toBe( 'Created.' );
+	} );
+
+	it( 'offers the existing account when the e-mail is taken, then links it', async () => {
+		window.fetch = answer( false, { code: 'waitcast_access_email_taken', message: 'An account already uses this e-mail.' } );
+		expect( await account( window, create() ) ).toBe( false );
+		expect( box().textContent ).toBe( 'An account already uses this e-mail.' );
+		expect( create().textContent ).toBe( 'Link to that account' );
+		expect( create().disabled ).toBe( false );
+
+		window.fetch = answer( true, { account: 'Maria on the site', created: false } );
+		expect( await account( window, create() ) ).toBe( true );
+		expect( JSON.parse( window.fetch.mock.calls[ 0 ][ 1 ].body ) ).toEqual( { link: true } );
+		expect( field( 'account' ).textContent ).toBe( 'Maria on the site' );
+		expect( said().textContent ).toBe( 'Linked.' );
+		expect( box().hidden ).toBe( true );
+	} );
+
+	it( 'keeps the button on any other refusal', async () => {
+		window.fetch = answer( false, { code: 'waitcast_access_no_email', message: 'No e-mail.' } );
+		expect( await account( window, create() ) ).toBe( false );
+		expect( create().textContent ).toBe( 'Create user' );
+		expect( create().hidden ).toBe( false );
+		delete window.waitcastAccess;
+		expect( await account( window, create() ) ).toBe( false );
+	} );
+
+	it( 'creates on a click', async () => {
+		window.fetch = answer( true, { account: 'Maria Silva' } );
+		init( window );
+		create().querySelector( 'span' ).click();
+		await vi.waitFor( () => expect( field( 'account' ).textContent ).toBe( 'Maria Silva' ) );
 	} );
 } );
