@@ -35,6 +35,7 @@ final class AdminToggleTest extends TestCase {
 		'name="attention"'              => 'narrows a list as a filter, sent with the Filter button',
 		'id="waitcast-location-confirm"' => 'acknowledges a deletion, not a setting',
 		'id="waitcast-location-inherit-confirm"' => 'acknowledges deleting a location\'s own call order, not a setting',
+		'id="waitcast-issuer-access_retention_confirm"' => 'acknowledges deleting older access records, not a setting',
 	);
 
 	public function test_every_on_off_setting_is_a_toggle(): void {
