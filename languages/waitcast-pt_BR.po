@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 15:55+0000\n"
+"POT-Creation-Date: 2026-12-13 16:07+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -6828,10 +6828,14 @@ msgid "While a panel starts, it shows a loading screen with WaitCast's mark, or 
 msgstr "Ao iniciar, o painel mostra uma tela de carregamento com a marca do WaitCast, ou o logotipo do site quando as Configurações pedem, e nada do seu layout. A tela fica pelo menos dois segundos e meio para não piscar, mas sai na hora para uma chamada, uma mensagem ou um alerta de emergência, e um local fechado vai direto para o preto. Depois de cinco segundos ela diz Conectando; depois de vinte sem resposta, mostra o último quadro que o painel guardou hoje e segue como sem conexão. Um painel iniciado sem conexão pula a espera: mostra na hora o que guardou e pergunta de novo ao site depois de 10, 20, 40, 80 e 160 segundos, e então a cada 160 segundos, até o site responder e ele voltar ao ritmo normal. O quadro guardado deixa de fora mensagens, alertas de emergência e o cartão de diagnóstico."
 
 #: templates/docs/devices.php:81
+msgid "A device waits up to 25 seconds for each answer from the site. Past that, it counts the request as having no answer, as with a dropped connection, so a connection that hangs never holds a panel or an issuer still: the panel goes on to its no-connection notice, and the issuer asks again as above."
+msgstr "Um aparelho espera até 25 segundos por cada resposta do site. Passado isso, conta a requisição como sem resposta, como numa conexão caída, então uma conexão travada nunca deixa um painel ou um emissor parado: o painel segue para o aviso de sem conexão, e o emissor tenta de novo como descrito acima."
+
+#: templates/docs/devices.php:82
 msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
 msgstr "O aparelho carrega sozinho uma versão mais nova. Cada resposta do site informa a versão da página do aparelho e, quando ela difere da que o aparelho roda, ele recarrega num momento em que ninguém notaria. O painel espera não haver mensagem nem aviso de emergência na tela, nenhuma chamada em destaque e ninguém aguardando nas suas filas, e então a próxima troca no palco ou o local fechado. O emissor espera estar na primeira tela, ou o local fechado. O painel só recarrega onde a última abertura tocou som sem toque, como no aplicativo instalado, para que uma recarga nunca o deixe mudo; nos demais casos mantém o alerta em Aparelhos, e uma recarga manual o atualiza. O aparelho recarrega no máximo uma vez a cada quatro horas para a mesma versão."
 
-#: templates/docs/devices.php:82
+#: templates/docs/devices.php:83
 msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr "Os aparelhos falam com o site somente por HTTPS. Um aparelho não tem conta: a chave dele é toda a sua identidade, e um painel mostra numa tela pública o que o site responder. Por HTTP simples, qualquer pessoa na mesma rede poderia copiar essa chave, ou alterar uma resposta no caminho e pôr um alerta de emergência falso num painel. Num site sem HTTPS, o pareamento e todos os aparelhos são recusados, e Aparelhos e Visão geral avisam; quando o HTTPS é ativado, os aparelhos se conectam de novo sozinhos, sem novo pareamento. Um site atrás de um proxy que encerra o HTTPS conta como seguro quando o endereço do WordPress começa com https."
 
