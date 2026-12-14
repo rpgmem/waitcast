@@ -155,6 +155,12 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_a_text_has_its_part_with_a_title_and_a_hidden_text(): void {
+		self::assertSame( 1, preg_match( '#<template data-waitcast-text>(.*?)</template>#s', Layouts::templates(), $part ) );
+		self::assertStringContainsString( 'data-wc-text="title"', $part[1] );
+		self::assertSame( 1, preg_match( '/<p[^>]*data-wc-text="text"[^>]*hidden/', $part[1] ), 'The text waits hidden until the item has one.' );
+	}
+
 	public function test_the_device_page_carries_the_panel_app(): void {
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		update_option( 'blogname', 'Escola Municipal' );

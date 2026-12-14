@@ -1204,6 +1204,10 @@
 			if ( 'figures' === entry.kind ) {
 				return ! offline && !! figures && figures.served > 0;
 			}
+			if ( 'text' === entry.kind ) {
+				// A text (#475) needs neither a file nor a connection.
+				return true;
+			}
 			if ( 'countdown' === entry.kind ) {
 				// It counts on the panel's clock, offline too, until its moment.
 				return !! entry.countdown && left( entry ) > 0;
@@ -1533,6 +1537,10 @@
 			}
 			if ( 'figures' === entry.kind ) {
 				figuresCard( entry, seconds );
+				return;
+			}
+			if ( 'text' === entry.kind ) {
+				textCard( entry, seconds );
 				return;
 			}
 			if ( 'countdown' === entry.kind ) {
@@ -2077,6 +2085,29 @@
 				title.textContent = entry.title;
 			}
 			fillFigures( root );
+			inset();
+			place( root, '' );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Draw a text-only item (#475) from the page's `<template
+		 * data-waitcast-text>`: its title, and its text when it has one.
+		 *
+		 * @param {Object} entry   The text entry.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function textCard( entry, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-text]' );
+			if ( ! template ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = fromTemplate( template );
+			root.querySelector( '[data-wc-text="title"]' ).textContent = entry.title || '';
+			var body = root.querySelector( '[data-wc-text="text"]' );
+			body.textContent = entry.text || '';
+			body.hidden = ! entry.text;
 			inset();
 			place( root, '' );
 			timers.item = win.setTimeout( advance, seconds );

@@ -755,6 +755,74 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'countdown_at', $refused->get_data()['data']['column'] ?? '' );
 	}
 
+	public function test_a_text_only_item_is_its_title_and_text_with_nothing_to_download(): void {
+		$device = (array) Devices::find( $this->panel );
+		$text   = $this->item(
+			array(
+				'kind'          => ContentItems::KIND_TEXT,
+				'caption_title' => 'Closed on Friday',
+				'caption_text'  => 'The reception reopens on Monday at 8.',
+			)
+		);
+
+		$entry = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertSame( $text, $entry['id'] );
+		self::assertSame( 'text', $entry['kind'] );
+		self::assertSame( '', $entry['url'] );
+		self::assertSame( 0, $entry['bytes'] );
+		self::assertSame( 'Closed on Friday', $entry['title'] );
+		self::assertSame( 'The reception reopens on Monday at 8.', $entry['text'] );
+		self::assertSame( Media::POST_SECONDS, $entry['seconds'] );
+		self::assertArrayNotHasKey( 'sources', $entry, 'Nothing to download.' );
+
+		ContentItems::update( $text, array( 'caption_text' => 'Reopens on Tuesday.' ) );
+		$changed = Schedule::manifest( $device, self::MONDAY )['items'][0];
+		self::assertNotSame( $entry['version'], $changed['version'], 'A new text is drawn anew.' );
+		ContentItems::update( $text, array( 'caption_title' => 'Closed on Thursday' ) );
+		self::assertNotSame( $changed['version'], Schedule::manifest( $device, self::MONDAY )['items'][0]['version'], 'A new title is drawn anew.' );
+
+		$base     = array(
+			'location_id'   => $this->location,
+			'kind'          => ContentItems::KIND_TEXT,
+			'caption_title' => 'Closed',
+		);
+		$refusals = array(
+			'caption_title' => array( array( 'caption_title' => '' ), array( 'caption_title' => '   ' ) ),
+			'attachment_id' => array( array( 'url' => 'https://example.org/' ), array( 'attachment_id' => $this->image ) ),
+			'card_image'    => array( array( 'card_image' => $this->image ) ),
+			'countdown_at'  => array( array( 'countdown_at' => '2099-01-10 08:00' ) ),
+		);
+		foreach ( $refusals as $column => $cases ) {
+			foreach ( $cases as $case ) {
+				$error = ContentItems::insert( array_merge( $base, $case ) );
+				self::assertWPError( $error, (string) wp_json_encode( $case ) );
+				self::assertSame( $column, $error->get_error_data()['column'] ?? '', (string) wp_json_encode( $case ) );
+			}
+		}
+	}
+
+	public function test_a_manager_adds_a_text_through_the_route(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$answer = $this->call(
+			'POST',
+			'/content',
+			array(
+				'location_id'   => $this->location,
+				'kind'          => 'text',
+				'caption_title' => 'Closed on Friday',
+				'caption_text'  => 'Reopens on Monday.',
+			)
+		);
+		self::assertSame( 201, $answer->get_status(), (string) wp_json_encode( $answer->get_data() ) );
+		$data = $answer->get_data();
+		self::assertSame( 'Closed on Friday', $data['title'], 'The list names it by its title.' );
+		self::assertSame( 'Reopens on Monday.', $data['caption_text'] );
+
+		$refused = $this->call( 'POST', '/content/' . $data['id'], array( 'caption_title' => '' ) );
+		self::assertSame( 400, $refused->get_status() );
+		self::assertSame( 'caption_title', $refused->get_data()['data']['column'] ?? '' );
+	}
+
 	public function test_an_item_carries_its_play_rule_to_the_panel(): void {
 		$device = (array) Devices::find( $this->panel );
 		$plain  = $this->item( array( 'kind' => ContentItems::KIND_FIGURES ) );

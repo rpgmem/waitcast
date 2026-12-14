@@ -535,6 +535,51 @@
 	display: none;
 }
 
+/* Text only (#475): a title and a text on the panel's colours. */
+.wc-text {
+	position: absolute;
+	top: calc(var(--wc-p-gap) + var(--wc-post-top, 0px));
+	right: var(--wc-p-gap);
+	bottom: calc(var(--wc-p-gap) + var(--wc-post-bottom, 0px));
+	left: var(--wc-p-gap);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: calc(var(--wc-p-unit) * 2.4);
+	color: var(--wc-p-bg-ink);
+	text-align: center;
+	container: wc-text / size;
+}
+
+.wc-text-title {
+	max-width: 24em;
+	margin: 0;
+	font-family: var(--wc-font-display);
+	font-size: clamp(calc(var(--wc-p-unit) * 2.6), min(7cqw, 14cqh), calc(var(--wc-p-unit) * 7));
+	line-height: 1.1;
+	overflow-wrap: anywhere;
+}
+
+.wc-text-body {
+	max-width: 36em;
+	margin: 0;
+	font-size: clamp(calc(var(--wc-p-unit) * 1.6), min(3.4cqw, 6.5cqh), calc(var(--wc-p-unit) * 3.2));
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.wc-text-body[hidden] {
+	display: none;
+}
+
+/* A wide strip keeps the title alone. */
+@container wc-text (aspect-ratio > 4) {
+	.wc-text-body {
+		display: none;
+	}
+}
+
 .wc-post-image {
 	overflow: hidden;
 	min-height: 0;

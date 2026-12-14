@@ -593,7 +593,7 @@ final class ContentController {
 	 * What the manager's list calls an item: a posts item by its posts, a
 	 * file by its title, with an image's caption title after it so one
 	 * background reused with different text tells its rows apart (#176),
-	 * a link card or a countdown by its title (#180, #196), today's figures by theirs or by
+	 * a link card, a countdown or a text by its title (#180, #196, #475), today's figures by theirs or by
 	 * the kind (#186), and a page by its address.
 	 *
 	 * @param array<string, mixed> $item       The item.
@@ -603,7 +603,7 @@ final class ContentController {
 		if ( ContentItems::KIND_POST === $item['kind'] ) {
 			return self::postsTitle( $item );
 		}
-		if ( in_array( $item['kind'], array( ContentItems::KIND_LINK, ContentItems::KIND_COUNTDOWN ), true ) ) {
+		if ( in_array( $item['kind'], array( ContentItems::KIND_LINK, ContentItems::KIND_COUNTDOWN, ContentItems::KIND_TEXT ), true ) ) {
 			return (string) $item['caption_title'];
 		}
 		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {

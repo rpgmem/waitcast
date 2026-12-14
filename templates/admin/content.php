@@ -40,6 +40,7 @@ $waitcast_kinds            = array(
 	ContentItems::KIND_LINK      => array( 'qr', __( 'Link card', 'waitcast' ) ),
 	ContentItems::KIND_FIGURES   => array( 'gauge', __( 'Today\'s figures', 'waitcast' ) ),
 	ContentItems::KIND_COUNTDOWN => array( 'clock', __( 'Countdown', 'waitcast' ) ),
+	ContentItems::KIND_TEXT      => array( 'text', __( 'Text only', 'waitcast' ) ),
 );
 $waitcast_countdown_shows  = array(
 	ContentItems::COUNTDOWN_DAYS    => __( 'Days', 'waitcast' ),
@@ -69,6 +70,18 @@ $waitcast_countdown_fields = static function ( string $prefix ) use ( $waitcast_
 	<label class="wc-content-wide">
 		<span><?php esc_html_e( 'Text under the count (optional)', 'waitcast' ); ?></span>
 		<input type="text" class="regular-text" name="<?php echo esc_attr( $prefix ); ?>caption_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
+	</label>
+	<?php
+};
+$waitcast_text_fields      = static function ( string $prefix ): void {
+	?>
+	<label class="wc-content-wide">
+		<span><?php esc_html_e( 'Title', 'waitcast' ); ?></span>
+		<input type="text" class="regular-text" name="<?php echo esc_attr( $prefix ); ?>title" required maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+	</label>
+	<label class="wc-content-wide">
+		<span><?php esc_html_e( 'Text (optional)', 'waitcast' ); ?></span>
+		<input type="text" class="large-text" name="<?php echo esc_attr( $prefix ); ?>text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
 	</label>
 	<?php
 };
@@ -181,6 +194,10 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							<?php echo $waitcast_icon( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Countdown', 'waitcast' ); ?></span>
 						</button>
+						<button type="button" class="wc-content-add-option" data-wc-draft="text">
+							<?php echo $waitcast_icon( 'text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Text only', 'waitcast' ); ?></span>
+						</button>
 					</div>
 				</div>
 				<details class="wc-content-formats">
@@ -214,6 +231,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'A link card shows a title, a short text and a QR code of any address, such as a survey or a form, with a picture of your own if you choose one.', 'waitcast' ); ?></p>
 					<p class="description"><?php esc_html_e( 'Today\'s figures show the tickets served today at the location and the average wait, live, never a name. They are skipped until the first ticket is served.', 'waitcast' ); ?></p>
 					<p class="description"><?php esc_html_e( 'A countdown counts to a date and time under its title, with a text under the count if you write one. The panel counts on its own clock, offline too, and the countdown leaves the list once its moment has passed.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Text only shows a title and a short text on the panel\'s colours, with no picture, offline too. On a wide strip only the title shows.', 'waitcast' ); ?></p>
 				</details>
 			</section>
 
@@ -324,6 +342,31 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span><?php esc_html_e( 'Title (empty for "Today at this reception")', 'waitcast' ); ?></span>
 						<input type="text" class="regular-text" name="caption_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
 					</label>
+				</div>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
+	<template data-wc-draft-template="text">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="text">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New text', 'waitcast' ); ?></strong>
+				</p>
+				<div class="wc-content-grid">
+					<?php $waitcast_text_fields( 'caption_' ); ?>
 				</div>
 				<div class="wc-admin-actions">
 					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
@@ -621,7 +664,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'An .srt or .vtt file of the Media Library, kept as WebVTT. Only without sound hides them while the video plays its sound. A lower third moves them to the top.', 'waitcast' ); ?></p>
 				</fieldset>
 				<div class="wc-content-grid">
-					<label data-wc-for="image page post link figures countdown">
+					<label data-wc-for="image page post link figures countdown text">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="duration" min="1" max="<?php echo esc_attr( (string) ContentItems::DURATION_MAX ); ?>" step="1">
 					</label>
@@ -675,7 +718,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</label>
 				</div>
 				<p class="description"><?php esc_html_e( 'Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play.', 'waitcast' ); ?></p>
-				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown">
+				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown text">
 					<legend><?php esc_html_e( 'Frequency', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<label>
@@ -717,6 +760,12 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<?php $waitcast_countdown_fields( 'countdown_' ); ?>
+					</div>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="text">
+					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<?php $waitcast_text_fields( 'text_' ); ?>
 					</div>
 				</fieldset>
 				<fieldset class="wc-content-choices" data-wc-for="figures">
