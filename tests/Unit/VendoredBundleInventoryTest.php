@@ -17,7 +17,7 @@ use WaitCast\Follow\Qr;
  *
  * @covers \WaitCast\Follow\Qr
  */
-final class VendoredLibsTest extends TestCase {
+final class VendoredBundleInventoryTest extends TestCase {
 
 	/**
 	 * Every file in `libs/js/`, with its SHA-256. The encoder is Free

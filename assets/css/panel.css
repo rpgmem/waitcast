@@ -1716,3 +1716,27 @@
 	width: 0.8em;
 	height: 0.8em;
 }
+
+/* ==========================================================================
+   HIGH CONTRAST (forced-colors)
+
+   In forced-colors mode the system forces `color`, `background-color` and
+   `border-color`, and drops `box-shadow`, so a component whose only edge was
+   its background loses it. `ButtonText` for what is clicked, `CanvasText`
+   for what is read, as Free Form Certificate does
+   (`ForcedColorsContourTest`). The border here has no effect outside
+   forced-colors mode.
+   ========================================================================== */
+
+@media (forced-colors: active) {
+	.wc-post-tag {
+		border: 1px solid CanvasText;
+	}
+
+	/* The status glyphs are drawn in `currentcolor` on a ground; keep them
+	   drawn, in the text colour the system chose. */
+	.wc-panel-status-download::before,
+	.wc-panel-status-fill {
+		forced-color-adjust: none;
+	}
+}

@@ -937,3 +937,34 @@
 .site-pwa-kiosk .site-pwa-app .waitcast-console {
 	--wc-c-dock-bottom: 0px;
 }
+
+/* ==========================================================================
+   HIGH CONTRAST (forced-colors)
+
+   In forced-colors mode the system forces `color`, `background-color` and
+   `border-color`, and drops `box-shadow`, so a component whose only edge was
+   its background loses it. `ButtonText` for what is clicked, `CanvasText`
+   for what is read, as Free Form Certificate does
+   (`ForcedColorsContourTest`). The border here has no effect outside
+   forced-colors mode.
+   ========================================================================== */
+
+@media (forced-colors: active) {
+	.waitcast-console .wc-btn,
+	.waitcast-console .wc-btn-primary,
+	.waitcast-console .wc-btn-neutral,
+	.waitcast-console .wc-btn-create,
+	.waitcast-console .wc-btn-caution {
+		border: 1px solid ButtonText;
+	}
+
+	.waitcast-console .wc-btn:disabled {
+		border-color: GrayText;
+		color: GrayText;
+	}
+
+	.wc-console-badge.is-free,
+	.wc-console-badge.is-serving {
+		border: 1px solid CanvasText;
+	}
+}

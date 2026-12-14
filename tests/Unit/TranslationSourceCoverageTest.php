@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
  *
  * @coversNothing
  */
-final class TranslationCoverageTest extends TestCase {
+final class TranslationSourceCoverageTest extends TestCase {
 
 	private const ROOT = __DIR__ . '/../..';
 
