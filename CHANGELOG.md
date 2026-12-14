@@ -9,6 +9,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The stylesheets are held to Free Form Certificate's guards** (#460). Every selector names something of the plugin's, every inline style is listed with its reason, and buttons and badges keep an edge in Windows' high-contrast mode; the colour guard is split into the two tests Free Form Certificate names.
 
+### Fixed
+
+- **The release zip carries only the plugin** (#463). `SECURITY.md` no longer ships, as in Free Form Certificate, and `DistributionRootTest` holds the zip's root to a list, so a file committed at the root fails until it is listed or excluded.
+
 ## [1.6.5] (2026-12-13) — `3d9f236`
 
 ### Changed

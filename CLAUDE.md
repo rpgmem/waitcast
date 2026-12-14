@@ -173,6 +173,7 @@ Guards that read the code rather than test it:
 - `PluginIdentityTest`: the version, the floors and the licence agree everywhere (above).
 - `AutoloaderTest`: every class under `src/` sits where the inline autoloader looks.
 - `SuppressionTest`: every `phpcs:ignore` or `phpcs:disable` names a sniff and gives a reason after `--`; a `@phpstan-ignore` names an identifier with a reason, and the `-line` forms are refused.
+- `DistributionRootTest`: the root entries that survive `.distignore` are exactly the listed ones, and `bin/build-release-zip.sh` stages the zip outside the checkout; a new root file is either listed or excluded.
 - `UninstallTest`: every option the code writes is listed there and deleted in `uninstall.php`.
 - **The stylesheet guards**, Free Form Certificate's under this plugin's prefix and with its test names (#460). They read `assets/css` through one parser, `tests/Support/CssSelectors.php`, a copy of Free Form Certificate's; the sheets, the order they are enqueued in and the admin's dark block are `tests/Support/CssPalette.php`, where a new sheet is listed.
   - `CssNamespaceAnchorTest`: every selector names something of the plugin's (`wc-`, `wc_` or `waitcast` as a class, an id or an attribute value), because the console is a guest in the theme's page and the admin in WordPress's. `:root` declares nothing but `--wc-*` properties; `ALLOWED` names the device and follow pages' `html`, which are documents of their own.
