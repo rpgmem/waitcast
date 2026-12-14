@@ -41,10 +41,16 @@ use WP_Error;
  * - **What happens to the waiting.** `discard` makes them unattended; `carry`
  *   moves each to the location's next open day ({@see self::nextDay()}),
  *   keeping its code, its follow token and its queue: `carried_from` holds
- *   the day it was issued on, and it goes before every new ticket of its
- *   queue ({@see TicketService::next()}). A ticket is carried once, and a
- *   booking's never: those become unattended. The next day's numbering
- *   continues after the highest number carried into it.
+ *   the day it was issued on, and it goes before the day's own tickets of
+ *   its type, never before a priority ticket ({@see Tickets}, #361). A
+ *   ticket is carried once, and a booking's never: those become
+ *   unattended. The next day's numbering continues after the highest
+ *   number carried into it, so no code repeats in a day
+ *   ({@see Sequences::atLeast()}).
+ * - **What it stops.** From the close, {@see LocationDay::closed()} holds
+ *   for that working day only, and {@see OpeningHours::issuing()},
+ *   {@see TicketService} (issue, call, return) and {@see Shift::closedUntil()}
+ *   refuse.
  * - **A day nobody closed.** The daily job applies the location's default,
  *   its Normal queue block's `leftover` ({@see CallOrder::leftover()}, #365),
  *   to its leftovers ({@see self::carryLeftovers()}), or the

@@ -44,6 +44,9 @@ use WaitCast\Settings;
  * out from the seconds the device says passed since, so a device's wrong
  * clock never shows.
  *
+ * A new requirement of a device gets a field in the report, typed by
+ * {@see self::clean()}, and a warning here.
+ *
  * @phpstan-import-type Device from Devices
  * @phpstan-type Health array{version: string, voice: bool|null, fullscreen: bool|null, cache_bytes: int|null, cache_limit: int|null, pending_items: int|null, excluded_items: int|null, short_bytes: int|null, rejected_items: int|null, stalled_items: int|null, stall_step: string|null, failures: int|null, site_errors: int|null, clock_offset: int|null, pending_since: int|null, failed_at: int|null, site_error_at: int|null, update_hold: list<string>|null}
  */

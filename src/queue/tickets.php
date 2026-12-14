@@ -26,7 +26,10 @@ use WaitCast\Panel\Signal;
  * A ticket carried to a later day when its day was closed (#349) takes that
  * day as its `day`, keeps its code and token, and says where it came from in
  * `carried_from`; `carried_at` is the moment its wait counts from again,
- * the opening of the day it was carried to.
+ * the opening of the day it was carried to. It keeps its `issued_at`, so
+ * the call order ranks it ahead of that day's own tickets of its type by
+ * its earlier issue, and never ahead of a priority ticket, which the
+ * priority rule decides before any age (#361).
  *
  * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
  * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null}
