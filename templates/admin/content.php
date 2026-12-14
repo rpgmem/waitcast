@@ -579,6 +579,47 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</div>
 					<p class="description"><?php esc_html_e( 'Empty for none. First seconds shows the text at the bottom for 8 seconds, then it fades; Whole video keeps it there. Opening card shows it for 5 seconds over the video\'s first frame, still, and then the video plays: those seconds add to the video\'s time.', 'waitcast' ); ?></p>
 				</fieldset>
+				<fieldset class="wc-content-choices wc-content-subtitles" data-wc-for="video" data-wc-subtitles>
+					<legend><?php esc_html_e( 'Subtitles', 'waitcast' ); ?></legend>
+					<input type="hidden" name="subtitle_id" value="">
+					<p class="description" data-wc-subtitle-none><?php esc_html_e( 'No subtitles. A subtitle file named as the video (class.srt or class.vtt for class.mp4) is chosen by itself when the video is added.', 'waitcast' ); ?></p>
+					<p data-wc-subtitle-chosen hidden><strong data-wc-subtitle-name></strong></p>
+					<p class="description" data-wc-subtitle-match hidden><?php esc_html_e( 'Found by the video\'s name: nothing to do.', 'waitcast' ); ?></p>
+					<div class="wc-admin-actions">
+						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-subtitle-choose>
+							<?php echo $waitcast_icon( 'file' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Choose a subtitle file', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-caution wc-btn-inline" data-wc-subtitle-remove hidden>
+							<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Remove the subtitles', 'waitcast' ); ?></span>
+						</button>
+					</div>
+					<div class="wc-content-grid">
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Colour', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="subtitle_color" value="white"><span class="wc-segmented-label"><?php esc_html_e( 'White', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="subtitle_color" value="yellow"><span class="wc-segmented-label"><?php esc_html_e( 'Yellow', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Size', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="subtitle_size" value="normal"><span class="wc-segmented-label"><?php esc_html_e( 'Normal', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="subtitle_size" value="large"><span class="wc-segmented-label"><?php esc_html_e( 'Large', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Show them', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="subtitle_when" value="always"><span class="wc-segmented-label"><?php esc_html_e( 'Always', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="subtitle_when" value="muted"><span class="wc-segmented-label"><?php esc_html_e( 'Only without sound', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+					</div>
+					<p class="description"><?php esc_html_e( 'An .srt or .vtt file of the Media Library, kept as WebVTT. Only without sound hides them while the video plays its sound. A lower third moves them to the top.', 'waitcast' ); ?></p>
+				</fieldset>
 				<div class="wc-content-grid">
 					<label data-wc-for="image page post link figures countdown">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>

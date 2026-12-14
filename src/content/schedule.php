@@ -35,7 +35,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, style?: string, countdown?: array{target: int, show: string, text: string}, auth?: bool}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, auth?: bool}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -387,6 +387,17 @@ final class Schedule {
 					'place'  => 'bottom',
 					'ground' => $item['caption_ground'],
 					'show'   => $item['caption_show'],
+				);
+			}
+			// Its subtitles' cues, drawn by the panel (#474); a file gone or
+			// holding none adds nothing.
+			$cues = null === $item['subtitle_id'] ? array() : Subtitles::forAttachment( (int) $item['subtitle_id'] );
+			if ( array() !== $cues ) {
+				$entry['subtitles'] = array(
+					'cues'  => $cues,
+					'color' => $item['subtitle_color'],
+					'size'  => $item['subtitle_size'],
+					'when'  => $item['subtitle_when'],
 				);
 			}
 		}

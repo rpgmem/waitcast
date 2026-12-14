@@ -25,6 +25,12 @@
 	--wc-p-scrim-shadow: rgb(0 0 0 / 50%);
 	--wc-p-scrim-ink: #fff;
 
+	/* A video's subtitles (#474): white or a fixed yellow, never the
+	   accent, on a dark box, whatever the panel's colours. */
+	--wc-p-subtitle-ground: rgb(0 0 0 / 78%);
+	--wc-p-subtitle-white: #fff;
+	--wc-p-subtitle-yellow: #ffd60a;
+
 	position: fixed;
 	z-index: 1;
 	inset: 0;
@@ -227,6 +233,55 @@
 
 .wc-panel-caption.is-opening .wc-panel-caption-text {
 	font-size: min(3.4cqw, 6cqh);
+}
+
+/*
+ * A video's subtitles (#474): sized to the video area between a floor and a
+ * ceiling, centred at the bottom, or at the top while a lower third shows.
+ */
+.wc-panel-subtitle {
+	display: flex;
+	position: absolute;
+	right: var(--wc-p-gap);
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-post-bottom, 0px));
+	left: var(--wc-p-gap);
+	justify-content: center;
+	pointer-events: none;
+}
+
+.wc-panel-subtitle[hidden] {
+	display: none;
+}
+
+.has-dots .wc-panel-subtitle {
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + var(--wc-post-bottom, 0px));
+}
+
+.wc-panel-subtitle.is-top {
+	top: calc(var(--wc-p-gap) * 2 + var(--wc-post-top, 0px));
+	bottom: auto;
+}
+
+.wc-panel-subtitle-text {
+	max-width: 90%;
+	margin: 0;
+	padding: 0.15em 0.5em;
+	border-radius: 0.2em;
+	background: var(--wc-p-subtitle-ground);
+	color: var(--wc-p-subtitle-white);
+	font-size: clamp(16px, min(3.4cqw, 5.6cqh), 54px);
+	line-height: 1.3;
+	text-align: center;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.is-yellow .wc-panel-subtitle-text {
+	color: var(--wc-p-subtitle-yellow);
+}
+
+.is-large .wc-panel-subtitle-text {
+	font-size: clamp(20px, min(4.6cqw, 7.6cqh), 72px);
 }
 
 .wc-panel-page {

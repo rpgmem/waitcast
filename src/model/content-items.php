@@ -11,6 +11,7 @@ namespace WaitCast\Model;
 
 use WaitCast\Content\Capture;
 use WaitCast\Content\Media;
+use WaitCast\Content\Subtitles;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WP_Error;
@@ -90,10 +91,15 @@ use WP_Error;
  * first seconds, `whole` for the whole video, or `card` as an opening card
  * over the still first frame before it plays, which adds to its time. Every
  * other kind keeps `start`.
+ *
+ * A video's `subtitle_id` is a WebVTT file of the Media Library (#474),
+ * drawn in `subtitle_color` (white or yellow) at `subtitle_size`, and
+ * `subtitle_when` it plays `always` or only when its sound is off (`muted`).
+ * Every other kind keeps NULL and the three defaults.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -132,6 +138,13 @@ final class ContentItems extends TableRepository {
 	public const SHOW_START = 'start';
 	public const SHOW_WHOLE = 'whole';
 	public const SHOW_CARD  = 'card';
+
+	public const SUBTITLE_WHITE  = 'white';
+	public const SUBTITLE_YELLOW = 'yellow';
+	public const SUBTITLE_NORMAL = 'normal';
+	public const SUBTITLE_LARGE  = 'large';
+	public const SUBTITLE_ALWAYS = 'always';
+	public const SUBTITLE_MUTED  = 'muted';
 
 	public const STYLE_CARD = 'card';
 	public const STYLE_OVER = 'over';
@@ -308,6 +321,26 @@ final class ContentItems extends TableRepository {
 			'type'    => 'enum',
 			'values'  => array( self::SHOW_START, self::SHOW_WHOLE, self::SHOW_CARD ),
 			'default' => self::SHOW_START,
+		),
+		'subtitle_id'     => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'subtitle_color'  => array(
+			'type'    => 'enum',
+			'values'  => array( self::SUBTITLE_WHITE, self::SUBTITLE_YELLOW ),
+			'default' => self::SUBTITLE_WHITE,
+		),
+		'subtitle_size'   => array(
+			'type'    => 'enum',
+			'values'  => array( self::SUBTITLE_NORMAL, self::SUBTITLE_LARGE ),
+			'default' => self::SUBTITLE_NORMAL,
+		),
+		'subtitle_when'   => array(
+			'type'    => 'enum',
+			'values'  => array( self::SUBTITLE_ALWAYS, self::SUBTITLE_MUTED ),
+			'default' => self::SUBTITLE_ALWAYS,
 		),
 		'card_style'      => array(
 			'type'    => 'enum',
@@ -515,6 +548,12 @@ final class ContentItems extends TableRepository {
 		}
 		if ( ! $video && self::SHOW_START !== $row['caption_show'] ) {
 			return self::invalid( 'caption_show' );
+		}
+		if ( null !== $row['subtitle_id'] && ( ! $video || ! Subtitles::is( (int) $row['subtitle_id'] ) ) ) {
+			return self::invalid( 'subtitle_id' );
+		}
+		if ( ! $video && ( self::SUBTITLE_WHITE !== $row['subtitle_color'] || self::SUBTITLE_NORMAL !== $row['subtitle_size'] || self::SUBTITLE_ALWAYS !== $row['subtitle_when'] ) ) {
+			return self::invalid( 'subtitle_color' );
 		}
 		// Only a card draws over its picture (#472), and the fallback means
 		// something only then.

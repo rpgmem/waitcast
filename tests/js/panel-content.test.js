@@ -1307,6 +1307,67 @@ describe( 'the sequence', () => {
 		pause.mockRestore();
 	} );
 
+	it( 'draws a video\'s subtitles cue by cue, and moves them over a lower third (#474)', async () => {
+		const cues = [ [ 1, 3, 'Welcome to the\nreception' ], [ 4, 6, 'Take a ticket' ] ];
+		const caption = { title: 'Enrolment', text: '', place: 'bottom', ground: 'band', show: 'start' };
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { seconds: 60, caption, subtitles: { cues, color: 'yellow', size: 'large', when: 'always' } } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		const box = media.querySelector( '.wc-panel-subtitle' );
+		expect( box.className ).toBe( 'wc-panel-subtitle is-yellow is-large is-top' );
+		expect( box.hidden ).toBe( true, 'Nothing is said before the first cue.' );
+		const at = ( seconds ) => {
+			video.currentTime = seconds;
+			video.dispatchEvent( new Event( 'timeupdate' ) );
+		};
+		at( 1.5 );
+		expect( box.hidden ).toBe( false );
+		expect( box.textContent ).toBe( 'Welcome to the\nreception' );
+		at( 3.5 );
+		expect( box.hidden ).toBe( true );
+		at( 5 );
+		expect( box.textContent ).toBe( 'Take a ticket' );
+		await vi.advanceTimersByTimeAsync( 8100 );
+		at( 5.2 );
+		expect( box.classList.contains( 'is-top' ) ).toBe( false, 'Back at the bottom once the lower third fades.' );
+		content.stop();
+	} );
+
+	it( 'leaves the subtitles out when they show only without sound and the video plays its sound (#474)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const cues = [ [ 0, 9, 'Hello' ] ];
+		const loud = setup( { request: () => answer( manifest( { items: [ entry( 6, 'video', { sound: true, subtitles: { cues, color: 'white', size: 'normal', when: 'muted' } } ) ], music: [] } ) ) } );
+		await loud.content.start();
+		await flush();
+		expect( loud.media.querySelector( 'video' ) ).not.toBe( null );
+		expect( loud.media.querySelector( '.wc-panel-subtitle' ) ).toBe( null );
+		loud.content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
+	it( 'holds the subtitles back under an opening card (#474)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const cues = [ [ 0, 9, 'Hello' ] ];
+		const card = { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' };
+		const opening = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { caption: card, subtitles: { cues, color: 'white', size: 'normal', when: 'muted' } } ) ], music: [] } ) ) } );
+		await opening.content.start();
+		await flush();
+		const box = opening.media.querySelector( '.wc-panel-subtitle' );
+		expect( box.className ).toBe( 'wc-panel-subtitle' );
+		expect( box.hidden ).toBe( true, 'The opening card says it alone.' );
+		await vi.advanceTimersByTimeAsync( 5100 );
+		opening.media.querySelector( 'video' ).dispatchEvent( new Event( 'timeupdate' ) );
+		expect( box.hidden ).toBe( false );
+		expect( box.textContent ).toBe( 'Hello' );
+		opening.content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
 	it( 'leaves the old item until a new video has its first frame', async () => {
 		const made = [];
 		const create = document.createElement.bind( document );
