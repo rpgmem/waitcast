@@ -1873,6 +1873,8 @@
 				img.alt = '';
 				img.src = url;
 				image.appendChild( img );
+				// The text lies over the picture, on a gradient (#472).
+				root.classList.toggle( 'is-overlay', 'over' === entry.style );
 			} else {
 				if ( image ) {
 					image.remove();
@@ -2071,7 +2073,7 @@
 			}
 			var box = doc.createElement( 'div' );
 			var place = -1 !== [ 'top', 'middle', 'bottom' ].indexOf( data.place ) ? data.place : 'bottom';
-			box.className = 'wc-panel-caption is-' + place;
+			box.className = 'wc-panel-caption is-' + place + ( 'fade' === data.ground ? ' is-fade' : '' );
 			[ [ 'title', 'wc-panel-caption-title' ], [ 'text', 'wc-panel-caption-text' ] ].forEach( function ( part ) {
 				if ( data[ part[ 0 ] ] ) {
 					var line = doc.createElement( 'p' );

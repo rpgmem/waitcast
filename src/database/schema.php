@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 34;
+	public const REVISION = 35;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -335,6 +335,9 @@ image_fit varchar(7) NOT NULL DEFAULT 'contain',
 caption_title varchar(80) NOT NULL DEFAULT '',
 caption_text varchar(240) NOT NULL DEFAULT '',
 caption_place varchar(6) NOT NULL DEFAULT 'bottom',
+caption_ground varchar(4) NOT NULL DEFAULT 'band',
+card_style varchar(4) NOT NULL DEFAULT 'card',
+card_fallback varchar(7) NOT NULL DEFAULT 'plain',
 play_when varchar(6) NOT NULL DEFAULT 'always',
 waiting_min tinyint(3) unsigned NOT NULL DEFAULT 0,
 video_sound tinyint(1) unsigned NOT NULL DEFAULT 0,

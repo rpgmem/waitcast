@@ -6,9 +6,9 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: WaitCast 1.6.4\n"
+"Project-Id-Version: WaitCast 1.6.5\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 22:21+0000\n"
+"POT-Creation-Date: 2026-12-14 22:54+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,27 +18,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/access/account-creator.php:48
+#: src/access/account-creator.php:52
 msgid "An account already uses this e-mail. Link the record to it instead."
 msgstr ""
 
-#: src/access/account-creator.php:69
+#: src/access/account-creator.php:73
 msgid "The account could not be created. Try again."
 msgstr ""
 
-#: src/access/account-creator.php:75 src/access/account-creator.php:98
+#: src/access/account-creator.php:79 src/access/account-creator.php:102
 msgid "This record was linked to an account meanwhile."
 msgstr ""
 
-#: src/access/account-creator.php:95
+#: src/access/account-creator.php:99
 msgid "No account uses this e-mail."
 msgstr ""
 
-#: src/access/account-creator.php:113
+#: src/access/account-creator.php:117
 msgid "This record is already linked to an account."
 msgstr ""
 
-#: src/access/account-creator.php:118
+#: src/access/account-creator.php:122
 msgid "An account needs the record's name and e-mail, and this record has no e-mail."
 msgstr ""
 
@@ -140,7 +140,7 @@ msgid "Type the e-mail address."
 msgstr ""
 
 #: src/access/capture.php:177 src/devices/page.php:410
-#: src/issuer/booking.php:280
+#: src/issuer/booking.php:281
 msgid "Type a valid e-mail address."
 msgstr ""
 
@@ -1268,7 +1268,7 @@ msgstr ""
 msgid "Devices and issuing"
 msgstr ""
 
-#: src/admin/menu.php:207 templates/admin/content.php:733
+#: src/admin/menu.php:207 templates/admin/content.php:762
 #: templates/admin/settings.php:270
 msgid "Panels"
 msgstr ""
@@ -1697,13 +1697,13 @@ msgstr ""
 msgid "You are already on a pause."
 msgstr ""
 
-#: src/console/shift.php:261
+#: src/console/shift.php:263
 msgid "Finish the current ticket first."
 msgstr ""
 
-#: src/console/shift.php:268 src/queue/day-close.php:107
-#: src/queue/day-close.php:112 src/queue/day-close.php:142
-#: src/queue/day-close.php:166
+#: src/console/shift.php:270 src/queue/day-close.php:113
+#: src/queue/day-close.php:118 src/queue/day-close.php:148
+#: src/queue/day-close.php:172
 msgid "Choose your desk first."
 msgstr ""
 
@@ -2217,7 +2217,7 @@ msgstr ""
 msgid "No service is taking tickets now."
 msgstr ""
 
-#: src/devices/page.php:388 src/issuer/booking.php:277
+#: src/devices/page.php:388 src/issuer/booking.php:278
 #: src/issuer/issuer.php:166
 msgid "Type your full name, with at least a first and a last name."
 msgstr ""
@@ -2314,7 +2314,7 @@ msgstr ""
 msgid "Booking…"
 msgstr ""
 
-#: src/devices/page.php:415 src/issuer/booking.php:210
+#: src/devices/page.php:415 src/issuer/booking.php:211
 msgid "Too many bookings from this issuer. Try again later."
 msgstr ""
 
@@ -2416,23 +2416,23 @@ msgstr ""
 msgid "This ticket was already rated. Thank you."
 msgstr ""
 
-#: src/issuer/booking.php:231
+#: src/issuer/booking.php:232
 msgid "This time is no longer free. Choose another."
 msgstr ""
 
-#: src/issuer/booking.php:283
+#: src/issuer/booking.php:284
 msgid "Type your CPF (11 digits) or your RF (7 digits)."
 msgstr ""
 
-#: src/issuer/booking.php:286
+#: src/issuer/booking.php:287
 msgid "Agree to the terms to book."
 msgstr ""
 
-#: src/issuer/booking.php:330
+#: src/issuer/booking.php:331
 msgid "This calendar cannot be booked here."
 msgstr ""
 
-#: src/issuer/booking.php:344
+#: src/issuer/booking.php:345
 msgid "Choose a day from tomorrow on."
 msgstr ""
 
@@ -2953,35 +2953,35 @@ msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/queue/day-close.php:115 src/queue/day-close.php:150
+#: src/queue/day-close.php:121 src/queue/day-close.php:156
 msgid "The day is already closed."
 msgstr ""
 
-#: src/queue/day-close.php:119
+#: src/queue/day-close.php:125
 msgid "Only a manager may close the day at this location."
 msgstr ""
 
-#: src/queue/day-close.php:122
+#: src/queue/day-close.php:128
 msgid "A ticket is being served at this location. Finish it first."
 msgstr ""
 
-#: src/queue/day-close.php:125
+#: src/queue/day-close.php:131
 msgid "Other desks are still open. The day is closed from the last open desk."
 msgstr ""
 
-#: src/queue/day-close.php:147
+#: src/queue/day-close.php:153
 msgid "Choose what happens to the tickets still waiting."
 msgstr ""
 
-#: src/queue/day-close.php:171 src/queue/day-close.php:180
+#: src/queue/day-close.php:177 src/queue/day-close.php:186
 msgid "There is no close to undo."
 msgstr ""
 
-#: src/queue/day-close.php:174
+#: src/queue/day-close.php:180
 msgid "It is too late to undo: the day is closed."
 msgstr ""
 
-#: src/queue/day-close.php:177
+#: src/queue/day-close.php:183
 msgid "Only whoever closed the day, or a manager, may undo it."
 msgstr ""
 
@@ -3402,7 +3402,7 @@ msgid "Title"
 msgstr ""
 
 #: templates/admin/alerts.php:225 templates/admin/content.php:385
-#: templates/admin/content.php:641
+#: templates/admin/content.php:641 templates/admin/content.php:726
 msgid "Text"
 msgstr ""
 
@@ -3893,11 +3893,11 @@ msgstr ""
 msgid "Only the last days (0 for any age)"
 msgstr ""
 
-#: templates/admin/content.php:432 templates/admin/content.php:717
+#: templates/admin/content.php:432 templates/admin/content.php:746
 msgid "Categories"
 msgstr ""
 
-#: templates/admin/content.php:434 templates/admin/content.php:719
+#: templates/admin/content.php:434 templates/admin/content.php:748
 msgid "None ticked: every category."
 msgstr ""
 
@@ -3913,7 +3913,7 @@ msgstr ""
 msgid "Nothing found."
 msgstr ""
 
-#: templates/admin/content.php:449 templates/admin/content.php:723
+#: templates/admin/content.php:449 templates/admin/content.php:752
 msgid "The card shows"
 msgstr ""
 
@@ -4142,75 +4142,123 @@ msgid "Bottom"
 msgstr ""
 
 #: templates/admin/content.php:680
+msgid "Text background"
+msgstr ""
+
+#: templates/admin/content.php:682
+msgid "Band"
+msgstr ""
+
+#: templates/admin/content.php:683
+msgid "Gradient"
+msgstr ""
+
+#: templates/admin/content.php:687
 msgid "Title over the image"
 msgstr ""
 
-#: templates/admin/content.php:684
+#: templates/admin/content.php:691
 msgid "Text over the image"
 msgstr ""
 
-#: templates/admin/content.php:688
-msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
+#: templates/admin/content.php:695
+msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours or on a dark gradient, so the same picture can carry different messages."
 msgstr ""
 
-#: templates/admin/content.php:691
+#: templates/admin/content.php:698
 msgid "Background image"
 msgstr ""
 
-#: templates/admin/content.php:691
+#: templates/admin/content.php:698
 msgid "Card picture"
 msgstr ""
 
-#: templates/admin/content.php:694
+#: templates/admin/content.php:701
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr ""
 
-#: templates/admin/content.php:695
+#: templates/admin/content.php:702
 msgid "No picture: the card shows the text and the QR code alone."
 msgstr ""
 
-#: templates/admin/content.php:696
+#: templates/admin/content.php:703
 msgid "No background: the count lies on the panel's colours."
 msgstr ""
 
-#: templates/admin/content.php:697
+#: templates/admin/content.php:704
 msgid "A picture of your own, from the Media Library."
 msgstr ""
 
-#: templates/admin/content.php:701 templates/admin/settings.php:146
+#: templates/admin/content.php:708 templates/admin/settings.php:146
 #: templates/admin/settings.php:425
 msgid "Choose an image"
 msgstr ""
 
-#: templates/admin/content.php:705
+#: templates/admin/content.php:712
 msgid "Capture the page"
 msgstr ""
 
-#: templates/admin/content.php:709
+#: templates/admin/content.php:716
 msgid "Use the page's picture"
 msgstr ""
 
-#: templates/admin/content.php:710
+#: templates/admin/content.php:717
 msgid "Remove the picture"
 msgstr ""
 
-#: templates/admin/content.php:713
+#: templates/admin/content.php:720
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr ""
 
-#: templates/admin/content.php:727
-msgid "Weekdays"
+#: templates/admin/content.php:723
+msgid "Card style"
+msgstr ""
+
+#: templates/admin/content.php:728
+msgid "Beside the image"
+msgstr ""
+
+#: templates/admin/content.php:729
+msgid "Over the image"
+msgstr ""
+
+#: templates/admin/content.php:733
+msgid "Without an image of its own"
 msgstr ""
 
 #: templates/admin/content.php:735
-msgid "None ticked: every panel of the location."
+msgid "Plain card"
 msgstr ""
 
-#: templates/admin/content.php:737
-msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
+#: templates/admin/content.php:736
+msgid "Default image"
+msgstr ""
+
+#: templates/admin/content.php:740
+msgid "Over the image lays the title, the text and the QR code on the picture, on a dark gradient. Without an image of its own, the card can keep its plain look or lie over the default post image set in Settings."
 msgstr ""
 
 #: templates/admin/content.php:741
+msgid "On a short strip, such as layout C lying down, the card leaves the text out and keeps the title, the QR code and the address."
+msgstr ""
+
+#: templates/admin/content.php:742
+msgid "The page itself plays unchanged; the style is for the card shown when it refuses the panel's frame."
+msgstr ""
+
+#: templates/admin/content.php:756
+msgid "Weekdays"
+msgstr ""
+
+#: templates/admin/content.php:764
+msgid "None ticked: every panel of the location."
+msgstr ""
+
+#: templates/admin/content.php:766
+msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
+msgstr ""
+
+#: templates/admin/content.php:770
 msgid "Save rules"
 msgstr ""
 
@@ -6633,7 +6681,7 @@ msgid "An image can be up to %1$s as uploaded. WordPress makes smaller versions 
 msgstr ""
 
 #: templates/docs/content.php:34
-msgid "An image's rules hold On screen. Fit is Whole image, the default, which keeps all of it with bars where its shape differs from the screen, or Fill the screen, which crops it. Title over the image and Text over the image are plain text, up to 80 and 240 characters, laid on a band in the panel's colours at the Text position chosen (Top, Centre or Bottom), so one background picture can be added several times with a different message each time. The list names such an image with its title after the file's name."
+msgid "An image's rules hold On screen. Fit is Whole image, the default, which keeps all of it with bars where its shape differs from the screen, or Fill the screen, which crops it. Title over the image and Text over the image are plain text, up to 80 and 240 characters, laid at the Text position chosen (Top, Centre or Bottom), so one background picture can be added several times with a different message each time. Text background is Band, a band in the panel's colours, or Gradient, white text on a dark gradient that runs from the edge of the picture. The list names such an image with its title after the file's name."
 msgstr ""
 
 #: templates/docs/content.php:35
@@ -6661,79 +6709,87 @@ msgid "Posts of this site play as a card: the featured image, the title and a QR
 msgstr ""
 
 #: templates/docs/content.php:41
-msgid "A Link card points people to any address, such as a survey, a form or the Wi-Fi page: give it the Address for the QR code, a Title and, if you like, a short Text, and panels draw it like a post's card, with a QR code a person reads with a phone. Its rules add a Card picture from the Media Library; without one the card shows the text and the QR code alone. It plays for 15 seconds unless its rules say otherwise."
+msgid "A post, a Link card and a page's card have a Card style in their rules. Beside the image, the default, puts the picture beside the text, or above it on a screen standing up. Over the image lets the picture fill the card and lays the title, the text and the QR code on a dark gradient at its foot. Without an image of its own (a post with no featured image, a link card or a page with no picture) the card keeps its Plain card look, or lies over the Default image, the default post image chosen in Settings."
 msgstr ""
 
 #: templates/docs/content.php:42
-msgid "Today's figures show the tickets served today at the panel's location and the average wait, from issue to call, as \"about N min\". The numbers come live with the calls, never a name; the average appears once three tickets were called, and the item is skipped until the first ticket is served, or while the panel is offline. Its rules set the Title (empty for \"Today at this reception\") and the seconds on screen, 15 unless they say otherwise."
+msgid "On a short strip, such as layout C lying down, every card leaves its text out and keeps the title, the QR code and the address; over the image, the gradient then runs from the side."
 msgstr ""
 
 #: templates/docs/content.php:43
-msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one, over the Background image when one is chosen, veiled in the panel's colour so the count stays legible. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
+msgid "A Link card points people to any address, such as a survey, a form or the Wi-Fi page: give it the Address for the QR code, a Title and, if you like, a short Text, and panels draw it like a post's card, with a QR code a person reads with a phone. Its rules add a Card picture from the Media Library; without one the card shows the text and the QR code alone. It plays for 15 seconds unless its rules say otherwise."
 msgstr ""
 
 #: templates/docs/content.php:44
-msgid "A video plays muted under the music unless Play the video's sound is turned on in its rules. Then the music pauses where it is while the video plays, and goes on from the same point when the video ends, is skipped or fails. A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call. Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
+msgid "Today's figures show the tickets served today at the panel's location and the average wait, from issue to call, as \"about N min\". The numbers come live with the calls, never a name; the average appears once three tickets were called, and the item is skipped until the first ticket is served, or while the panel is offline. Its rules set the Title (empty for \"Today at this reception\") and the seconds on screen, 15 unless they say otherwise."
 msgstr ""
 
 #: templates/docs/content.php:45
-msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
+msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one, over the Background image when one is chosen, veiled in the panel's colour so the count stays legible. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
 msgstr ""
 
 #: templates/docs/content.php:46
-msgid "The music plays one track after another with no pause between them: the panel reads the next track before the one playing ends, and fades it in over the last seconds of that one, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade. A call, a message or an emergency notice that comes during a fade ends it at once, so only the new track waits and goes on afterwards. iPhones and iPads do not let a page change the volume, so a panel on one changes tracks without the fade, but still without a pause."
+msgid "A video plays muted under the music unless Play the video's sound is turned on in its rules. Then the music pauses where it is while the video plays, and goes on from the same point when the video ends, is skipped or fails. A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call. Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
 msgstr ""
 
 #: templates/docs/content.php:47
-msgid "The music and the videos with sound play at the Content volume set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content; set the device's own volume for the room. On an iPhone or iPad the content plays at the device's volume, since the page cannot lower it."
+msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
 msgstr ""
 
 #: templates/docs/content.php:48
-msgid "Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures its loudness the way broadcasters do (ITU-R BS.1770, leaving the silences out) and keeps one gain with the file that brings it to -18 LUFS, never letting its true peak pass -1 dBTP; a quiet track that would pass that ceiling stays a little lower. A gentle compressor then softens the loudest passages, so a song with a soft verse and a loud chorus stays even over the noise of a reception; the panel measures the compressed sound once and brings it back to -18 LUFS, so the compressor never makes the music louder against the chime. The measurement is made once per file, and again when the file is replaced or the panel's way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed."
+msgid "The music plays one track after another with no pause between them: the panel reads the next track before the one playing ends, and fades it in over the last seconds of that one, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade. A call, a message or an emergency notice that comes during a fade ends it at once, so only the new track waits and goes on afterwards. iPhones and iPads do not let a page change the volume, so a panel on one changes tracks without the fade, but still without a pause."
 msgstr ""
 
 #: templates/docs/content.php:49
-msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
+msgid "The music and the videos with sound play at the Content volume set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content; set the device's own volume for the room. On an iPhone or iPad the content plays at the device's volume, since the page cannot lower it."
 msgstr ""
 
 #: templates/docs/content.php:50
-msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
+msgid "Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures its loudness the way broadcasters do (ITU-R BS.1770, leaving the silences out) and keeps one gain with the file that brings it to -18 LUFS, never letting its true peak pass -1 dBTP; a quiet track that would pass that ceiling stays a little lower. A gentle compressor then softens the loudest passages, so a song with a soft verse and a loud chorus stays even over the noise of a reception; the panel measures the compressed sound once and brings it back to -18 LUFS, so the compressor never makes the music louder against the chime. The measurement is made once per file, and again when the file is replaced or the panel's way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed."
 msgstr ""
 
 #: templates/docs/content.php:51
-msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing from its last ticket until an hour after it closes, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
+msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
 msgstr ""
 
 #: templates/docs/content.php:52
-msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
+msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr ""
 
 #: templates/docs/content.php:53
-msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
+msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing from its last ticket until an hour after it closes, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
 msgstr ""
 
 #: templates/docs/content.php:54
-msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Nor do items whose time windows do not overlap, such as one in the morning and one in the afternoon, because they play to different people; an item without a time window plays all day, so it overlaps every other. Skip the newest counts each item's own posts, before any is skipped."
+msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
 msgstr ""
 
 #: templates/docs/content.php:55
-msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged; the ↑ and ↓ buttons of an item move it one place and save at once, as on a location's Queues and services and Desks tabs. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
+msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
 msgstr ""
 
 #: templates/docs/content.php:56
-msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
+msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Nor do items whose time windows do not overlap, such as one in the morning and one in the afternoon, because they play to different people; an item without a time window plays all day, so it overlaps every other. Skip the newest counts each item's own posts, before any is skipped."
 msgstr ""
 
 #: templates/docs/content.php:57
-msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
+msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged; the ↑ and ↓ buttons of an item move it one place and save at once, as on a location's Queues and services and Desks tabs. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 msgstr ""
 
 #: templates/docs/content.php:58
+msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
+msgstr ""
+
+#: templates/docs/content.php:59
+msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
+msgstr ""
+
+#: templates/docs/content.php:60
 msgid "A panels-only file lives in its own folder of the uploads, waitcast-private, under a name nobody can guess, and is left out of the Media Library for anyone who cannot manage content; it has no attachment page. A panel downloads it from the site with its own key, and only while the file is on today's list of that panel, so its address opens nothing in a browser. The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns that panels-only files can be opened from the internet: add a rule that refuses /wp-content/uploads/waitcast-private/ to the server's configuration (on Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Removing the plugin keeps the files and their rule, so they stay private."
 msgstr ""
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:64
+#: templates/docs/content.php:66
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr ""
