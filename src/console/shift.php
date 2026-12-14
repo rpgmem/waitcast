@@ -221,7 +221,9 @@ final class Shift {
 			Desks::release( (int) $current['id'], $user );
 		}
 		Pauses::end( $user, $now );
-		delete_user_meta( $user, self::META );
+		if ( $user > 0 ) {
+			delete_user_meta( $user, self::META );
+		}
 		return true;
 	}
 
