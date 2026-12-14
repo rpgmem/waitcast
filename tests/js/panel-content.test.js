@@ -3156,3 +3156,94 @@ describe( 'a text-only item (#475)', () => {
 		content.stop();
 	} );
 } );
+
+describe( 'the headlines ticker (#476)', () => {
+	const STAGE = '<div class="wc-panel-c"><div class="wc-panel-stage"><div data-m></div>'
+		+ '<div class="wc-panel-ticker" data-waitcast-ticker hidden><span>Latest</span>'
+		+ '<div><div data-waitcast-ticker-track></div></div></div></div>'
+		+ '<div class="wc-panel-band"></div></div>';
+
+	const ticker = ( id, headlines, extra ) => Object.assign( { id, kind: 'ticker', version: 't' + id, headlines, from: null, to: null, when: 'always', waiting: 0 }, extra || {} );
+	const text = ( id ) => entry( id, 'text', { url: '', bytes: 0, seconds: 15, title: 'Text ' + id, text: '' } );
+
+	function mount( data ) {
+		document.body.innerHTML = TEXT_TEMPLATE + POST_TEMPLATE + STAGE;
+		Object.defineProperty( document.querySelector( '.wc-panel-band' ), 'offsetHeight', { value: 90 } );
+		const media = document.querySelector( '[data-m]' );
+		const made = setup( { request: () => answer( manifest( Object.assign( { music: [] }, data ) ), 200, '"e1"' ) } );
+		made.content.attach( { media, playlist: null } );
+		return Object.assign( made, {
+			media,
+			stage: document.querySelector( '.wc-panel-stage' ),
+			bar: document.querySelector( '[data-waitcast-ticker]' ),
+			track: document.querySelector( '[data-waitcast-ticker-track]' ),
+		} );
+	}
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'runs the first ticker that can play, twice over, above the band', async () => {
+		const headlines = [ 'Flu shots on Monday', 'New hours' ];
+		const { content, stage, bar, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 9, [ 'Not this one' ], { from: '11:00', to: '12:00' } ), ticker( 8, headlines ), ticker( 7, [ 'Nor this' ] ) ] } );
+		await content.start();
+		await flush();
+		expect( bar.hidden ).toBe( false );
+		expect( stage.classList.contains( 'has-ticker' ) ).toBe( true );
+		expect( stage.style.getPropertyValue( '--wc-ticker-bottom' ) ).toBe( '90px' );
+		const passes = track.querySelectorAll( '.wc-panel-ticker-pass' );
+		expect( passes.length ).toBe( 2 );
+		expect( [ ...passes[ 0 ].children ].map( ( el ) => el.textContent ) ).toEqual( headlines );
+		expect( passes[ 0 ].hasAttribute( 'aria-hidden' ) ).toBe( false );
+		expect( passes[ 1 ].getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		expect( track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '20s' );
+		content.stop();
+	} );
+
+	it( 'runs longer with longer headlines', async () => {
+		const { content, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ 'x'.repeat( 200 ) ] ) ] } );
+		await content.start();
+		await flush();
+		expect( track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '44s' );
+		content.stop();
+	} );
+
+	it( 'keeps its strip as the screen moves on', async () => {
+		const { content, track } = mount( { items: [ text( 1 ), text( 2 ) ], tickers: [ ticker( 8, [ 'One' ] ) ] } );
+		await content.start();
+		await flush();
+		const first = track.firstElementChild;
+		await vi.advanceTimersByTimeAsync( 15000 );
+		await flush();
+		expect( document.querySelector( '[data-wc-text="title"]' ).textContent ).toBe( 'Text 2' );
+		expect( track.firstElementChild ).toBe( first );
+		content.stop();
+	} );
+
+	it( 'steps aside while a post plays', async () => {
+		const { content, stage, bar } = mount( { items: [ postEntry( 7, 70 ) ], tickers: [ ticker( 8, [ 'One' ] ) ] } );
+		await content.start();
+		await flush();
+		expect( bar.hidden ).toBe( true );
+		expect( stage.classList.contains( 'has-ticker' ) ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'stays hidden with no ticker, or none in its window', async () => {
+		const { content, bar } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 9, [ 'Later' ], { from: '11:00', to: '12:00' } ) ] } );
+		await content.start();
+		await flush();
+		expect( bar.hidden ).toBe( true );
+		content.stop();
+	} );
+
+	it( 'leaves a stage without the strip alone', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ text( 1 ) ], music: [], tickers: [ ticker( 8, [ 'One' ] ) ] } ), 200, '"e1"' ) } );
+		document.body.innerHTML = TEXT_TEMPLATE;
+		await content.start();
+		await flush();
+		expect( media.querySelector( '.wc-text' ) ).not.toBe( null );
+		content.stop();
+	} );
+} );

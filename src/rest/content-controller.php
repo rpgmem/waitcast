@@ -600,7 +600,7 @@ final class ContentController {
 	 * @param int                  $attachment Its attachment, 0 for none.
 	 */
 	private static function title( array $item, int $attachment ): string {
-		if ( ContentItems::KIND_POST === $item['kind'] ) {
+		if ( in_array( $item['kind'], array( ContentItems::KIND_POST, ContentItems::KIND_TICKER ), true ) ) {
 			return self::postsTitle( $item );
 		}
 		if ( in_array( $item['kind'], array( ContentItems::KIND_LINK, ContentItems::KIND_COUNTDOWN, ContentItems::KIND_TEXT ), true ) ) {

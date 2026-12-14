@@ -8,7 +8,7 @@ const path = require.resolve( '../../assets/js/admin-content.js' );
 const { createScreen, screenKind, ruled, size, rules, postFields, canCapture, grab, EVERY_DAY } = require( path );
 
 // The shape of templates/admin/content.php: what the script reads.
-const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
 const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
 const CATEGORIES = [ 3, 9 ].map( ( id ) => `<label><input type="checkbox" name="post_categories" value="${ id }"> C${ id }</label>` ).join( '' );
 const SHOWS = ( defaults ) => [ 1, 2, 4 ].map( ( bit ) => `<label><input type="checkbox" name="post_show" value="${ bit }"${ defaults && 1 === bit ? ' checked' : '' }> S${ bit }</label>` ).join( '' );
@@ -31,6 +31,8 @@ const MARKUP = `
 				<button type="button" data-wc-draft="text">Text only</button>
 			</div>
 		</div>
+		<ol data-wc-list="ticker"></ol><ol data-wc-ticker-drafts></ol><p data-wc-empty="ticker">No ticker</p>
+		<button type="button" data-wc-draft="ticker">Add a ticker</button>
 		<ol data-wc-list="music"></ol><p data-wc-empty="music">No music</p>
 		<button type="button" data-wc-add="music" data-wc-frame-title="Music" data-wc-frame-button="Add music">Add music</button>
 		<div data-wc-location-field><select data-wc-location><option value="" data-wc-location-none>Choose a location</option></select><p data-wc-location-prompt>Choose first.</p></div>
@@ -61,6 +63,12 @@ const MARKUP = `
 	</form></li></template>
 	<template data-wc-draft-template="text"><li><form data-wc-draft-form>
 		<input type="hidden" name="kind" value="text"><input type="text" name="caption_title"><input type="text" name="caption_text">
+		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
+	</form></li></template>
+	<template data-wc-draft-template="ticker"><li><form data-wc-draft-form>
+		<input type="hidden" name="kind" value="ticker">
+		<input type="number" name="post_count" value="5"><input type="number" name="post_offset" value="0"><input type="number" name="post_days" value="0">
+		<fieldset>${ CATEGORIES }</fieldset>
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
 	<template data-wc-draft-template="countdown"><li><form data-wc-draft-form>
@@ -128,14 +136,14 @@ const MARKUP = `
 				<button type="button" data-wc-picture-capture hidden>Capture the page</button>
 				<button type="button" data-wc-picture-reset hidden>Use the page's picture</button>
 			</fieldset>
-			<label data-wc-for="post" data-wc-latest><input type="number" name="post_count"></label>
-			<label data-wc-for="post" data-wc-latest><input type="number" name="post_offset"></label>
-			<label data-wc-for="post" data-wc-latest><input type="number" name="post_days"></label>
+			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_count"></label>
+			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_offset"></label>
+			<label data-wc-for="post ticker" data-wc-latest><input type="number" name="post_days"></label>
 			<fieldset data-wc-for="post link page">
 				<input type="radio" name="card_style" value="card"><input type="radio" name="card_style" value="over">
 				<div data-wc-card-fallback><input type="radio" name="card_fallback" value="plain"><input type="radio" name="card_fallback" value="default"></div>
 			</fieldset>
-			<fieldset data-wc-for="post" data-wc-latest>${ CATEGORIES }</fieldset>
+			<fieldset data-wc-for="post ticker" data-wc-latest>${ CATEGORIES }</fieldset>
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
 			<input type="time" name="time_from"><input type="time" name="time_to">
@@ -1560,5 +1568,75 @@ describe( 'grab', () => {
 		const third = grab( broken, shared().stream );
 		broken.video.onerror( new Error( 'video' ) );
 		await expect( third ).rejects.toThrow( 'video' );
+	} );
+} );
+
+describe( 'a headlines ticker (#476)', () => {
+	const TICKER = ( id, extra ) => item( id, 'ticker', Object.assign( { attachment_id: null, url: '', post_id: null, post_count: 4, post_offset: 1, post_days: 7, post_categories: '9', post_show: 0, title: 'The latest 4 posts', bytes: 0, seconds: 15, card: false }, extra || {} ) );
+
+	it( 'adds one in its own list, with no card to show', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await startAt( screen );
+		expect( q( '[data-wc-empty="ticker"]' ).hidden ).toBe( false );
+		q( '[data-wc-draft="ticker"]' ).click();
+		const form = q( '[data-wc-ticker-drafts] [data-wc-draft-form]' );
+		expect( form ).not.toBeNull();
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
+		expect( q( '[data-wc-empty="ticker"]' ).hidden ).toBe( true );
+		form.elements.namedItem( 'post_count' ).value = '6';
+		form.querySelector( 'input[name="post_categories"][value="3"]' ).checked = true;
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'ticker', post_count: 6, post_offset: 0, post_days: 0, post_categories: [ 3 ] } );
+		expect( q( '[data-wc-ticker-drafts]' ).children.length ).toBe( 0 );
+	} );
+
+	it( 'keeps one new item open at a time, whichever list it joins', async () => {
+		const { screen } = setup( { list: [] } );
+		await startAt( screen );
+		q( '[data-wc-draft="text"]' ).click();
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 1 );
+		q( '[data-wc-draft="ticker"]' ).click();
+		expect( q( '[data-wc-drafts]' ).children.length ).toBe( 0 );
+		expect( q( '[data-wc-ticker-drafts]' ).children.length ).toBe( 1 );
+		q( '[data-wc-ticker-drafts] [data-wc-draft-cancel]' ).click();
+		expect( q( '[data-wc-ticker-drafts]' ).children.length ).toBe( 0 );
+		expect( q( '[data-wc-empty="ticker"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'lists apart, edits the latest posts\' rules and takes no frequency or seconds', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image' ), TICKER( 7 ), item( 4, 'music' ) ] } );
+		await startAt( screen );
+		expect( rows( 'screen' ).length ).toBe( 1 );
+		expect( rows( 'music' ).length ).toBe( 1 );
+		const row = rows( 'ticker' )[ 0 ];
+		expect( q( '[data-wc-empty="ticker"]' ).hidden ).toBe( true );
+		expect( row.querySelector( '[data-wc-kind="ticker"]' ).hidden ).toBe( false );
+		expect( row.querySelector( '[data-wc-seconds]' ).hidden ).toBe( true );
+		expect( rows( 'screen' )[ 0 ].querySelector( '[data-wc-seconds]' ).hidden ).toBe( false );
+		const form = row.querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'post_count' ).value ).toBe( '4' );
+		expect( form.elements.namedItem( 'post_count' ).disabled ).toBe( false );
+		expect( form.querySelector( 'input[name="post_categories"][value="9"]' ).checked ).toBe( true );
+		expect( form.querySelector( '[data-wc-frequency]' ).closest( 'fieldset' ).hidden ).toBe( true );
+		expect( form.elements.namedItem( 'duration' ).disabled ).toBe( true );
+
+		form.elements.namedItem( 'post_days' ).value = '3';
+		fetch.answers.push( () => ( { status: 200, body: {} } ) );
+		await screen.save( screen.state().items[ 1 ], form );
+		const body = fetch.body( 1 );
+		expect( body ).toMatchObject( { post_count: 4, post_offset: 1, post_days: 3, post_categories: [ 9 ] } );
+		[ 'post_show', 'frequency', 'frequency_every', 'duration' ].forEach( ( key ) => {
+			expect( key in body ).toBe( false, key );
+		} );
+	} );
+
+	it( 'moves within its own list, keeping the others in place', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image' ), TICKER( 7 ), item( 2, 'image' ), TICKER( 8 ), item( 4, 'music' ) ] } );
+		await startAt( screen );
+		fetch.answers.push( () => ( { status: 200, body: [] } ) );
+		rows( 'ticker' )[ 1 ].querySelector( '[data-wc-move="-1"]' ).click();
+		await flush();
+		expect( fetch.body( 1 ) ).toEqual( { location_id: 1, ids: [ 1, 2, 8, 7, 4 ] } );
 	} );
 } );

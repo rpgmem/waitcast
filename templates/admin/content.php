@@ -41,6 +41,7 @@ $waitcast_kinds            = array(
 	ContentItems::KIND_FIGURES   => array( 'gauge', __( 'Today\'s figures', 'waitcast' ) ),
 	ContentItems::KIND_COUNTDOWN => array( 'clock', __( 'Countdown', 'waitcast' ) ),
 	ContentItems::KIND_TEXT      => array( 'text', __( 'Text only', 'waitcast' ) ),
+	ContentItems::KIND_TICKER    => array( 'news', __( 'Headlines ticker', 'waitcast' ) ),
 );
 $waitcast_countdown_shows  = array(
 	ContentItems::COUNTDOWN_DAYS    => __( 'Days', 'waitcast' ),
@@ -235,6 +236,23 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</details>
 			</section>
 
+			<section class="wc-admin-card" aria-labelledby="waitcast-ticker-title" data-wc-needs-location>
+				<h2 id="waitcast-ticker-title">
+					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Headlines ticker', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'A strip along the bottom of the panel with the titles of the latest posts, running while the screen plays, whatever plays and during a call. It steps aside while a post plays, which already shows its own. When several tickers can play, the first in this list shows.', 'waitcast' ); ?></p>
+				<ol class="wc-content-list" data-wc-list="ticker"></ol>
+				<ol class="wc-content-list wc-content-drafts" data-wc-ticker-drafts></ol>
+				<p class="wc-content-empty" data-wc-empty="ticker"><?php esc_html_e( 'No headlines ticker.', 'waitcast' ); ?></p>
+				<div class="wc-admin-actions">
+					<button type="button" class="wc-btn wc-btn-create" data-wc-draft="ticker">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add a ticker', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</section>
+
 			<section class="wc-admin-card" aria-labelledby="waitcast-music-title" data-wc-needs-location>
 				<h2 id="waitcast-music-title">
 					<?php echo $waitcast_icon( 'music' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -368,6 +386,49 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				<div class="wc-content-grid">
 					<?php $waitcast_text_fields( 'caption_' ); ?>
 				</div>
+				<div class="wc-admin-actions">
+					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+					</button>
+					<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+						<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			</form>
+		</li>
+	</template>
+
+	<template data-wc-draft-template="ticker">
+		<li class="wc-content-item is-draft">
+			<form class="wc-content-draft" data-wc-draft-form>
+				<input type="hidden" name="kind" value="ticker">
+				<p class="wc-content-draft-title">
+					<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<strong><?php esc_html_e( 'New headlines ticker', 'waitcast' ); ?></strong>
+				</p>
+				<div class="wc-content-grid">
+					<label>
+						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1" value="5">
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1" value="0">
+					</label>
+					<label>
+						<span><?php esc_html_e( 'Only the last days (0 for any age)', 'waitcast' ); ?></span>
+						<input type="number" class="small-text" name="post_days" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_DAYS_MAX ); ?>" step="1" value="0">
+					</label>
+				</div>
+				<?php if ( array() !== $categories ) : ?>
+					<fieldset class="wc-content-choices">
+						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
+						<?php $waitcast_categories(); ?>
+						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>
+					</fieldset>
+				<?php endif; ?>
 				<div class="wc-admin-actions">
 					<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
 						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -672,15 +733,15 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<span><?php esc_html_e( 'Reload every (seconds, 0 for never)', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="reload" required min="0" max="<?php echo esc_attr( (string) ContentItems::RELOAD_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post" data-wc-latest>
+					<label data-wc-for="post ticker" data-wc-latest>
 						<span><?php esc_html_e( 'How many', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::POST_COUNT_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post" data-wc-latest>
+					<label data-wc-for="post ticker" data-wc-latest>
 						<span><?php esc_html_e( 'Skip the newest', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_offset" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_OFFSET_MAX ); ?>" step="1">
 					</label>
-					<label data-wc-for="post" data-wc-latest>
+					<label data-wc-for="post ticker" data-wc-latest>
 						<span><?php esc_html_e( 'Only the last days (0 for any age)', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="post_days" required min="0" max="<?php echo esc_attr( (string) ContentItems::POST_DAYS_MAX ); ?>" step="1">
 					</label>
@@ -861,7 +922,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'The page itself plays unchanged; the style is for the card shown when it refuses the panel\'s frame.', 'waitcast' ); ?></p>
 				</fieldset>
 				<?php if ( array() !== $categories ) : ?>
-					<fieldset class="wc-content-choices" data-wc-for="post" data-wc-latest>
+					<fieldset class="wc-content-choices" data-wc-for="post ticker" data-wc-latest>
 						<legend><?php esc_html_e( 'Categories', 'waitcast' ); ?></legend>
 						<?php $waitcast_categories(); ?>
 						<p class="description"><?php esc_html_e( 'None ticked: every category.', 'waitcast' ); ?></p>

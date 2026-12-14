@@ -71,6 +71,11 @@ use WP_Error;
  * A text-only item (#475) is its `caption_title` (required) and its
  * `caption_text`, on the panel's colours, with no file and no address.
  *
+ * A headlines ticker (#476) reads the latest posts as a posts item does
+ * (`post_count`, `post_offset`, `post_days`, `post_categories`, never a
+ * `post_id`) and scrolls their titles under the stage, outside the screen
+ * list: it takes no `duration` and plays at the normal frequency.
+ *
  * `frequency` (#198) plays an item of the screen list more often than its
  * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
  * often, in one round out of `frequency_every` (FREQUENCY_LESS_RANGE);
@@ -117,7 +122,8 @@ final class ContentItems extends TableRepository {
 	public const KIND_FIGURES   = 'figures';
 	public const KIND_COUNTDOWN = 'countdown';
 	public const KIND_TEXT      = 'text';
-	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT );
+	public const KIND_TICKER    = 'ticker';
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER );
 
 	public const POST_COUNT_MAX = 10;
 
@@ -512,7 +518,7 @@ final class ContentItems extends TableRepository {
 		if ( self::FREQUENCY_NORMAL === $row['frequency'] ) {
 			return 0 === $every ? null : 'normal';
 		}
-		if ( self::KIND_MUSIC === $row['kind'] ) {
+		if ( in_array( $row['kind'], array( self::KIND_MUSIC, self::KIND_TICKER ), true ) ) {
 			return 'music';
 		}
 		$range = self::FREQUENCY_MORE === $row['frequency'] ? self::FREQUENCY_MORE_RANGE : self::FREQUENCY_LESS_RANGE;
@@ -531,6 +537,11 @@ final class ContentItems extends TableRepository {
 		unset( $id );
 		$posts = self::KIND_POST === $row['kind'];
 		$link  = self::KIND_LINK === $row['kind'];
+		// A headlines ticker (#476): the latest posts, outside the screen list.
+		$ticker = self::KIND_TICKER === $row['kind'];
+		if ( $ticker && ( null !== $row['post_id'] || null !== $row['duration'] ) ) {
+			return self::invalid( null !== $row['post_id'] ? 'post_id' : 'duration' );
+		}
 		// Today's figures (#186): no file, no address, an optional title.
 		$figures = self::KIND_FIGURES === $row['kind'];
 		// A countdown (#196): no file, no address, a title and a moment.
@@ -580,10 +591,10 @@ final class ContentItems extends TableRepository {
 		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
 			return self::invalid( 'waiting_min' );
 		}
-		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
+		if ( ! $posts && ! $ticker && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );
 		}
-		if ( $posts ) {
+		if ( $posts || $ticker ) {
 			$error = self::checkPosts( $row );
 			if ( null !== $error ) {
 				return $error;

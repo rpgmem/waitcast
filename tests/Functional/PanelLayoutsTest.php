@@ -161,6 +161,14 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		self::assertSame( 1, preg_match( '/<p[^>]*data-wc-text="text"[^>]*hidden/', $part[1] ), 'The text waits hidden until the item has one.' );
 	}
 
+	public function test_every_layout_carries_a_hidden_headlines_ticker_on_its_stage(): void {
+		$html = Layouts::templates();
+		foreach ( array( 'a', 'b', 'c', 'd' ) as $layout ) {
+			self::assertSame( 1, preg_match( '#<template data-waitcast-layout="' . $layout . '">(.*?)</template>#s', $html, $part ), $layout );
+			self::assertSame( 1, preg_match( '#<div class="wc-panel-stage">.*<div[^>]*data-waitcast-ticker[^>]*hidden.*data-waitcast-ticker-track#s', $part[1] ), 'The strip waits hidden on the stage of ' . $layout );
+		}
+	}
+
 	public function test_the_device_page_carries_the_panel_app(): void {
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		update_option( 'blogname', 'Escola Municipal' );
