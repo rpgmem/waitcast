@@ -498,6 +498,8 @@ final class IssuerController {
 	 *
 	 * @param mixed $data   The body.
 	 * @param int   $status The status.
+	 *
+	 * @phpstan-param int<100, 599> $status
 	 */
 	private static function private( mixed $data, int $status = 200 ): WP_REST_Response {
 		return new WP_REST_Response( $data, $status, array( 'Cache-Control' => 'no-store' ) );

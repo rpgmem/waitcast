@@ -120,7 +120,7 @@ final class OperatorLocations {
 	/**
 	 * The accounts that may call tickets, by name.
 	 *
-	 * @return array<int, string> Display names by user id.
+	 * @return array<positive-int, string> Display names by user id.
 	 */
 	public static function operators(): array {
 		$names = array();
@@ -131,7 +131,10 @@ final class OperatorLocations {
 				'fields'     => array( 'ID', 'display_name' ),
 			)
 		) as $user ) {
-			$names[ (int) $user->ID ] = (string) $user->display_name;
+			$id = (int) $user->ID;
+			if ( $id > 0 ) {
+				$names[ $id ] = (string) $user->display_name;
+			}
 		}
 		return $names;
 	}
