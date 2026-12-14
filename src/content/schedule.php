@@ -35,7 +35,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}, auth?: bool}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string}, style?: string, countdown?: array{target: int, show: string, text: string}, auth?: bool}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -369,9 +369,10 @@ final class Schedule {
 			$entry['fit']     = $item['image_fit'];
 			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
 				$entry['caption'] = array(
-					'title' => $item['caption_title'],
-					'text'  => $item['caption_text'],
-					'place' => $item['caption_place'],
+					'title'  => $item['caption_title'],
+					'text'   => $item['caption_text'],
+					'place'  => $item['caption_place'],
+					'ground' => $item['caption_ground'],
 				);
 			}
 		}
@@ -406,6 +407,10 @@ final class Schedule {
 		$address = Posts::address( $item['url'] );
 		$host    = (string) wp_parse_url( $item['url'], PHP_URL_HOST );
 		$sources = self::cardSources( $item, $preview );
+		$own     = array() !== $sources;
+		if ( ! $own ) {
+			$sources = Posts::defaultSources();
+		}
 		$largest = end( $sources );
 		$card    = array(
 			'title'    => '' === $preview['title'] ? $address : $preview['title'],
@@ -433,6 +438,9 @@ final class Schedule {
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;
 		}
+		if ( Posts::over( $item, $own ) ) {
+			$entry['style'] = ContentItems::STYLE_OVER;
+		}
 		return $entry;
 	}
 
@@ -452,6 +460,11 @@ final class Schedule {
 		$chosen  = (int) $item['card_image'];
 		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
 			$sources = Media::sources( $chosen );
+		}
+		$own = array() !== $sources;
+		if ( ! $own && Posts::over( $item, $own ) ) {
+			// Over the default image, as the manager chose (#472).
+			$sources = Posts::defaultSources();
 		}
 		$largest = end( $sources );
 		$card    = array(
@@ -479,13 +492,17 @@ final class Schedule {
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;
 		}
+		if ( Posts::over( $item, $own ) ) {
+			$entry['style'] = ContentItems::STYLE_OVER;
+		}
 		return $entry;
 	}
 
 	/**
 	 * The versions of a card's picture: the image the manager chose or
 	 * captured for it (#154) while it still passes as an image, else the
-	 * page's own picture copied to this site, else the default post image.
+	 * page's own picture copied to this site, else none, which the caller
+	 * replaces with the default post image (#472).
 	 *
 	 * @param array<string, mixed> $item    The item.
 	 * @param array<string, mixed> $preview The page's preview.
@@ -502,7 +519,7 @@ final class Schedule {
 			}
 		}
 		if ( null === $preview['image'] ) {
-			return Posts::defaultSources();
+			return array();
 		}
 		return array(
 			array(

@@ -98,6 +98,7 @@ const MARKUP = `
 			<fieldset data-wc-for="image">
 				<input type="radio" name="image_fit" value="contain"><input type="radio" name="image_fit" value="cover">
 				<input type="radio" name="caption_place" value="top"><input type="radio" name="caption_place" value="middle"><input type="radio" name="caption_place" value="bottom">
+				<input type="radio" name="caption_ground" value="band"><input type="radio" name="caption_ground" value="fade">
 				<input type="text" name="caption_title"><input type="text" name="caption_text">
 			</fieldset>
 			<fieldset data-wc-for="page link countdown" data-wc-picture>
@@ -110,6 +111,10 @@ const MARKUP = `
 			<label data-wc-for="post" data-wc-latest><input type="number" name="post_count"></label>
 			<label data-wc-for="post" data-wc-latest><input type="number" name="post_offset"></label>
 			<label data-wc-for="post" data-wc-latest><input type="number" name="post_days"></label>
+			<fieldset data-wc-for="post link page">
+				<input type="radio" name="card_style" value="card"><input type="radio" name="card_style" value="over">
+				<div data-wc-card-fallback><input type="radio" name="card_fallback" value="plain"><input type="radio" name="card_fallback" value="default"></div>
+			</fieldset>
 			<fieldset data-wc-for="post" data-wc-latest>${ CATEGORIES }</fieldset>
 			<fieldset data-wc-for="post">${ SHOWS( false ) }</fieldset>
 			<input type="date" name="starts_on"><input type="date" name="ends_on">
@@ -703,8 +708,47 @@ describe( 'an item', () => {
 		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await flush();
 		expect( fetch.mock.calls[ 1 ][ 0 ] ).toBe( CONFIG.rest + 'content/1' );
-		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Saturday.', caption_place: 'middle' } );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Saturday.', caption_place: 'middle', caption_ground: 'band' } );
+		expect( fetch.body( 1 ) ).not.toHaveProperty( 'card_style' );
 	} );
+
+	it( 'edits an image\'s text background (#472)', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image', { caption_title: 'Open', caption_ground: 'fade' } ) ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		expect( form.elements.namedItem( 'caption_ground' ).value ).toBe( 'fade' );
+		form.querySelector( '[name="caption_ground"][value="band"]' ).checked = true;
+		form.dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await flush();
+		expect( fetch.body( 1 ) ).toMatchObject( { caption_ground: 'band' } );
+	} );
+
+	it( 'asks what a card without its own picture does only when it lies over the picture (#472)', async () => {
+		const POST = item( 1, 'post', { attachment_id: null, post_id: 5, card_style: 'over', card_fallback: 'default' } );
+		const LINK = item( 2, 'link', { attachment_id: null, url: 'https://example.test/', caption_title: 'Survey' } );
+		const { screen, fetch } = setup( { list: [ POST, LINK ] } );
+		await startAt( screen );
+		const [ post, link ] = rows( 'screen' ).map( ( row ) => row.querySelector( '[data-wc-rules]' ) );
+		expect( post.elements.namedItem( 'card_style' ).value ).toBe( 'over' );
+		expect( post.elements.namedItem( 'card_fallback' ).value ).toBe( 'default' );
+		expect( post.querySelector( '[data-wc-card-fallback]' ).hidden ).toBe( false );
+		const fallback = link.querySelector( '[data-wc-card-fallback]' );
+		expect( fallback.hidden ).toBe( true );
+		expect( fallback.querySelector( 'input' ).disabled ).toBe( true );
+
+		const over = link.querySelector( '[name="card_style"][value="over"]' );
+		over.checked = true;
+		over.dispatchEvent( new Event( 'change' ) );
+		expect( fallback.hidden ).toBe( false );
+		link.querySelector( '[name="card_fallback"][value="default"]' ).checked = true;
+		await screen.save( LINK, link );
+		expect( fetch.body( 1 ) ).toMatchObject( { card_style: 'over', card_fallback: 'default' } );
+
+		post.querySelector( '[name="card_style"][value="card"]' ).checked = true;
+		await screen.save( POST, post );
+		expect( fetch.body( 3 ) ).toMatchObject( { card_style: 'card', card_fallback: 'plain' } );
+	} );
+
 
 	it( 'saves its rules, and marks the field a refusal names', async () => {
 		const { screen, fetch } = setup();
@@ -737,6 +781,8 @@ describe( 'an item', () => {
 			duration: 45,
 			reload: 600,
 			card_image: 0,
+			card_style: 'card',
+			card_fallback: 'plain',
 		} );
 		expect( form.elements.namedItem( 'time_to' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
 		expect( fetch ).toHaveBeenCalledTimes( 2 );

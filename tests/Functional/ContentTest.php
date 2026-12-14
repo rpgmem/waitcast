@@ -425,9 +425,10 @@ final class ContentTest extends WP_UnitTestCase {
 		self::assertSame( 'cover', $after['fit'] );
 		self::assertSame(
 			array(
-				'title' => 'Enrolment is open',
-				'text'  => 'Bring an ID & proof of address.',
-				'place' => 'top',
+				'title'  => 'Enrolment is open',
+				'text'   => 'Bring an ID & proof of address.',
+				'place'  => 'top',
+				'ground' => 'band',
 			),
 			$after['caption'],
 			'Plain text: tags are stripped on the way in.'
@@ -437,7 +438,7 @@ final class ContentTest extends WP_UnitTestCase {
 		// The same background, reused with another message, keeps its own text.
 		$again = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image, 'caption_text' => 'Closed on Friday.' ) );
 		$items = Schedule::manifest( $device, self::MONDAY )['items'];
-		self::assertSame( array( 'title' => '', 'text' => 'Closed on Friday.', 'place' => 'bottom' ), $items[1]['caption'] );
+		self::assertSame( array( 'title' => '', 'text' => 'Closed on Friday.', 'place' => 'bottom', 'ground' => 'band' ), $items[1]['caption'] );
 		self::assertSame( $again, $items[1]['id'] );
 
 		$refusals = array(

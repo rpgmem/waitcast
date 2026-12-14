@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-13 22:21+0000\n"
+"POT-Creation-Date: 2026-12-14 22:54+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -16,27 +16,27 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Domain: waitcast\n"
 
-#: src/access/account-creator.php:48
+#: src/access/account-creator.php:52
 msgid "An account already uses this e-mail. Link the record to it instead."
 msgstr "Já existe uma conta com este e-mail. Vincule o registro a ela."
 
-#: src/access/account-creator.php:69
+#: src/access/account-creator.php:73
 msgid "The account could not be created. Try again."
 msgstr "Não foi possível criar a conta. Tente de novo."
 
-#: src/access/account-creator.php:75 src/access/account-creator.php:98
+#: src/access/account-creator.php:79 src/access/account-creator.php:102
 msgid "This record was linked to an account meanwhile."
 msgstr "Este registro foi vinculado a uma conta nesse meio-tempo."
 
-#: src/access/account-creator.php:95
+#: src/access/account-creator.php:99
 msgid "No account uses this e-mail."
 msgstr "Nenhuma conta usa este e-mail."
 
-#: src/access/account-creator.php:113
+#: src/access/account-creator.php:117
 msgid "This record is already linked to an account."
 msgstr "Este registro já está vinculado a uma conta."
 
-#: src/access/account-creator.php:118
+#: src/access/account-creator.php:122
 msgid "An account needs the record's name and e-mail, and this record has no e-mail."
 msgstr "Uma conta precisa do nome e do e-mail do registro, e este registro não tem e-mail."
 
@@ -138,7 +138,7 @@ msgid "Type the e-mail address."
 msgstr "Digite o e-mail."
 
 #: src/access/capture.php:177 src/devices/page.php:410
-#: src/issuer/booking.php:280
+#: src/issuer/booking.php:281
 msgid "Type a valid e-mail address."
 msgstr "Digite um e-mail válido."
 
@@ -1266,7 +1266,7 @@ msgstr "Geral"
 msgid "Devices and issuing"
 msgstr "Aparelhos e emissão"
 
-#: src/admin/menu.php:207 templates/admin/content.php:733
+#: src/admin/menu.php:207 templates/admin/content.php:762
 #: templates/admin/settings.php:270
 msgid "Panels"
 msgstr "Painéis"
@@ -1695,13 +1695,13 @@ msgstr "Escolha o motivo da pausa."
 msgid "You are already on a pause."
 msgstr "Você já está em pausa."
 
-#: src/console/shift.php:261
+#: src/console/shift.php:263
 msgid "Finish the current ticket first."
 msgstr "Finalize a senha atual primeiro."
 
-#: src/console/shift.php:268 src/queue/day-close.php:107
-#: src/queue/day-close.php:112 src/queue/day-close.php:142
-#: src/queue/day-close.php:166
+#: src/console/shift.php:270 src/queue/day-close.php:113
+#: src/queue/day-close.php:118 src/queue/day-close.php:148
+#: src/queue/day-close.php:172
 msgid "Choose your desk first."
 msgstr "Escolha seu guichê primeiro."
 
@@ -2215,7 +2215,7 @@ msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:388 src/issuer/booking.php:277
+#: src/devices/page.php:388 src/issuer/booking.php:278
 #: src/issuer/issuer.php:166
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
@@ -2312,7 +2312,7 @@ msgstr "Marque a caixa para concordar antes de agendar."
 msgid "Booking…"
 msgstr "Agendando…"
 
-#: src/devices/page.php:415 src/issuer/booking.php:210
+#: src/devices/page.php:415 src/issuer/booking.php:211
 msgid "Too many bookings from this issuer. Try again later."
 msgstr "Agendamentos demais neste emissor. Tente novamente mais tarde."
 
@@ -2414,23 +2414,23 @@ msgstr "Escolha uma nota de %1$d a %2$d."
 msgid "This ticket was already rated. Thank you."
 msgstr "Esta senha já foi avaliada. Obrigado."
 
-#: src/issuer/booking.php:231
+#: src/issuer/booking.php:232
 msgid "This time is no longer free. Choose another."
 msgstr "Este horário não está mais livre. Escolha outro."
 
-#: src/issuer/booking.php:283
+#: src/issuer/booking.php:284
 msgid "Type your CPF (11 digits) or your RF (7 digits)."
 msgstr "Digite seu CPF (11 dígitos) ou seu RF (7 dígitos)."
 
-#: src/issuer/booking.php:286
+#: src/issuer/booking.php:287
 msgid "Agree to the terms to book."
 msgstr "Aceite os termos para agendar."
 
-#: src/issuer/booking.php:330
+#: src/issuer/booking.php:331
 msgid "This calendar cannot be booked here."
 msgstr "Esta agenda não pode ser agendada aqui."
 
-#: src/issuer/booking.php:344
+#: src/issuer/booking.php:345
 msgid "Choose a day from tomorrow on."
 msgstr "Escolha um dia a partir de amanhã."
 
@@ -2951,35 +2951,35 @@ msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
 msgstr[0] "%d senha antes da sua. Fique perto do painel."
 msgstr[1] "%d senhas antes da sua. Fique perto do painel."
 
-#: src/queue/day-close.php:115 src/queue/day-close.php:150
+#: src/queue/day-close.php:121 src/queue/day-close.php:156
 msgid "The day is already closed."
 msgstr "O dia já foi encerrado."
 
-#: src/queue/day-close.php:119
+#: src/queue/day-close.php:125
 msgid "Only a manager may close the day at this location."
 msgstr "Só um gestor pode encerrar o dia neste local."
 
-#: src/queue/day-close.php:122
+#: src/queue/day-close.php:128
 msgid "A ticket is being served at this location. Finish it first."
 msgstr "Há uma senha em atendimento neste local. Finalize-a antes."
 
-#: src/queue/day-close.php:125
+#: src/queue/day-close.php:131
 msgid "Other desks are still open. The day is closed from the last open desk."
 msgstr "Outros guichês ainda estão abertos. O dia é encerrado pelo último guichê aberto."
 
-#: src/queue/day-close.php:147
+#: src/queue/day-close.php:153
 msgid "Choose what happens to the tickets still waiting."
 msgstr "Escolha o que acontece com as senhas ainda em espera."
 
-#: src/queue/day-close.php:171 src/queue/day-close.php:180
+#: src/queue/day-close.php:177 src/queue/day-close.php:186
 msgid "There is no close to undo."
 msgstr "Não há encerramento para desfazer."
 
-#: src/queue/day-close.php:174
+#: src/queue/day-close.php:180
 msgid "It is too late to undo: the day is closed."
 msgstr "É tarde para desfazer: o dia foi encerrado."
 
-#: src/queue/day-close.php:177
+#: src/queue/day-close.php:183
 msgid "Only whoever closed the day, or a manager, may undo it."
 msgstr "Só quem encerrou o dia, ou um gestor, pode desfazer."
 
@@ -3400,7 +3400,7 @@ msgid "Title"
 msgstr "Título"
 
 #: templates/admin/alerts.php:225 templates/admin/content.php:385
-#: templates/admin/content.php:641
+#: templates/admin/content.php:641 templates/admin/content.php:726
 msgid "Text"
 msgstr "Texto"
 
@@ -3891,11 +3891,11 @@ msgstr "Pular os mais recentes"
 msgid "Only the last days (0 for any age)"
 msgstr "Só os últimos dias (0 para qualquer data)"
 
-#: templates/admin/content.php:432 templates/admin/content.php:717
+#: templates/admin/content.php:432 templates/admin/content.php:746
 msgid "Categories"
 msgstr "Categorias"
 
-#: templates/admin/content.php:434 templates/admin/content.php:719
+#: templates/admin/content.php:434 templates/admin/content.php:748
 msgid "None ticked: every category."
 msgstr "Nenhuma marcada: todas as categorias."
 
@@ -3911,7 +3911,7 @@ msgstr "Post ou página"
 msgid "Nothing found."
 msgstr "Nada encontrado."
 
-#: templates/admin/content.php:449 templates/admin/content.php:723
+#: templates/admin/content.php:449 templates/admin/content.php:752
 msgid "The card shows"
 msgstr "O cartão mostra"
 
@@ -4140,75 +4140,123 @@ msgid "Bottom"
 msgstr "Embaixo"
 
 #: templates/admin/content.php:680
+msgid "Text background"
+msgstr "Fundo do texto"
+
+#: templates/admin/content.php:682
+msgid "Band"
+msgstr "Faixa"
+
+#: templates/admin/content.php:683
+msgid "Gradient"
+msgstr "Degradê"
+
+#: templates/admin/content.php:687
 msgid "Title over the image"
 msgstr "Título sobre a imagem"
 
-#: templates/admin/content.php:684
+#: templates/admin/content.php:691
 msgid "Text over the image"
 msgstr "Texto sobre a imagem"
 
-#: templates/admin/content.php:688
-msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
-msgstr "Imagem inteira mostra tudo, com faixas onde o formato difere da tela; Preencher a tela corta a imagem. O título e o texto são simples e ficam sobre uma faixa nas cores do painel, assim a mesma imagem pode levar mensagens diferentes."
+#: templates/admin/content.php:695
+msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours or on a dark gradient, so the same picture can carry different messages."
+msgstr "Imagem inteira mostra tudo, com faixas onde o formato difere da tela; Preencher a tela corta a imagem. O título e o texto são simples e ficam sobre uma faixa nas cores do painel ou sobre um degradê escuro, para que a mesma imagem leve mensagens diferentes."
 
-#: templates/admin/content.php:691
+#: templates/admin/content.php:698
 msgid "Background image"
 msgstr "Imagem de fundo"
 
-#: templates/admin/content.php:691
+#: templates/admin/content.php:698
 msgid "Card picture"
 msgstr "Imagem do cartão"
 
-#: templates/admin/content.php:694
+#: templates/admin/content.php:701
 msgid "The picture the page itself offers, or WaitCast's own when it offers none."
 msgstr "A imagem que a própria página oferece, ou a do WaitCast quando ela não oferece nenhuma."
 
-#: templates/admin/content.php:695
+#: templates/admin/content.php:702
 msgid "No picture: the card shows the text and the QR code alone."
 msgstr "Sem imagem: o cartão mostra só o texto e o QR code."
 
-#: templates/admin/content.php:696
+#: templates/admin/content.php:703
 msgid "No background: the count lies on the panel's colours."
 msgstr "Sem fundo: a contagem fica sobre as cores do painel."
 
-#: templates/admin/content.php:697
+#: templates/admin/content.php:704
 msgid "A picture of your own, from the Media Library."
 msgstr "Uma imagem sua, da Biblioteca de Mídia."
 
-#: templates/admin/content.php:701 templates/admin/settings.php:146
+#: templates/admin/content.php:708 templates/admin/settings.php:146
 #: templates/admin/settings.php:425
 msgid "Choose an image"
 msgstr "Escolher imagem"
 
-#: templates/admin/content.php:705
+#: templates/admin/content.php:712
 msgid "Capture the page"
 msgstr "Capturar a página"
 
-#: templates/admin/content.php:709
+#: templates/admin/content.php:716
 msgid "Use the page's picture"
 msgstr "Usar a imagem da página"
 
-#: templates/admin/content.php:710
+#: templates/admin/content.php:717
 msgid "Remove the picture"
 msgstr "Remover a imagem"
 
-#: templates/admin/content.php:713
+#: templates/admin/content.php:720
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr "Os painéis mostram o cartão quando a página recusa ser exibida no quadro deles. Para capturar, abra antes a página em outra aba e escolha essa aba quando o navegador perguntar o que compartilhar. A imagem passa a valer quando as regras forem salvas."
 
-#: templates/admin/content.php:727
+#: templates/admin/content.php:723
+msgid "Card style"
+msgstr "Estilo do cartão"
+
+#: templates/admin/content.php:728
+msgid "Beside the image"
+msgstr "Ao lado da imagem"
+
+#: templates/admin/content.php:729
+msgid "Over the image"
+msgstr "Sobre a imagem"
+
+#: templates/admin/content.php:733
+msgid "Without an image of its own"
+msgstr "Sem imagem própria"
+
+#: templates/admin/content.php:735
+msgid "Plain card"
+msgstr "Cartão sem imagem"
+
+#: templates/admin/content.php:736
+msgid "Default image"
+msgstr "Imagem padrão"
+
+#: templates/admin/content.php:740
+msgid "Over the image lays the title, the text and the QR code on the picture, on a dark gradient. Without an image of its own, the card can keep its plain look or lie over the default post image set in Settings."
+msgstr "Sobre a imagem coloca o título, o texto e o QR code sobre a imagem, num degradê escuro. Sem imagem própria, o cartão pode ficar sem imagem ou ir sobre a imagem padrão dos posts definida em Configurações."
+
+#: templates/admin/content.php:741
+msgid "On a short strip, such as layout C lying down, the card leaves the text out and keeps the title, the QR code and the address."
+msgstr "Numa faixa baixa, como o layout C deitado, o cartão omite o texto e mantém o título, o QR code e o endereço."
+
+#: templates/admin/content.php:742
+msgid "The page itself plays unchanged; the style is for the card shown when it refuses the panel's frame."
+msgstr "A página em si é exibida sem mudança; o estilo vale para o cartão mostrado quando ela recusa o quadro do painel."
+
+#: templates/admin/content.php:756
 msgid "Weekdays"
 msgstr "Dias da semana"
 
-#: templates/admin/content.php:735
+#: templates/admin/content.php:764
 msgid "None ticked: every panel of the location."
 msgstr "Nenhum marcado: todos os painéis do local."
 
-#: templates/admin/content.php:737
+#: templates/admin/content.php:766
 msgid "Empty fields mean no rule. A time window ends before its end time and does not cross midnight."
 msgstr "Campos vazios significam nenhuma regra. Um intervalo de horário termina antes do horário final e não passa da meia-noite."
 
-#: templates/admin/content.php:741
+#: templates/admin/content.php:770
 msgid "Save rules"
 msgstr "Salvar regras"
 
@@ -6631,8 +6679,8 @@ msgid "An image can be up to %1$s as uploaded. WordPress makes smaller versions 
 msgstr "Uma imagem pode ter até %1$s como foi enviada. O WordPress gera versões menores dela na Biblioteca de Mídia, e cada painel baixa só a que cabe na sua tela: a mais estreita que tenha a largura com que a imagem aparece, ou a mais larga que houver. O painel aceita só versões de %2$s ou menos, então uma imagem sem nenhuma é recusada ao ser adicionada; salve-a com qualidade menor. Um painel que muda de layout baixa a versão da nova área. Vídeos e músicas são baixados como são, porque o WordPress não gera versões menores deles."
 
 #: templates/docs/content.php:34
-msgid "An image's rules hold On screen. Fit is Whole image, the default, which keeps all of it with bars where its shape differs from the screen, or Fill the screen, which crops it. Title over the image and Text over the image are plain text, up to 80 and 240 characters, laid on a band in the panel's colours at the Text position chosen (Top, Centre or Bottom), so one background picture can be added several times with a different message each time. The list names such an image with its title after the file's name."
-msgstr "As regras de uma imagem têm Na tela. Encaixe é Imagem inteira, o padrão, que mostra tudo com faixas onde o formato difere da tela, ou Preencher a tela, que corta a imagem. Título sobre a imagem e Texto sobre a imagem são texto simples, até 80 e 240 caracteres, sobre uma faixa nas cores do painel na Posição do texto escolhida (Em cima, No centro ou Embaixo), assim a mesma imagem de fundo pode ser adicionada várias vezes, cada uma com uma mensagem. A lista nomeia essa imagem com o título depois do nome do arquivo."
+msgid "An image's rules hold On screen. Fit is Whole image, the default, which keeps all of it with bars where its shape differs from the screen, or Fill the screen, which crops it. Title over the image and Text over the image are plain text, up to 80 and 240 characters, laid at the Text position chosen (Top, Centre or Bottom), so one background picture can be added several times with a different message each time. Text background is Band, a band in the panel's colours, or Gradient, white text on a dark gradient that runs from the edge of the picture. The list names such an image with its title after the file's name."
+msgstr "As regras de uma imagem têm Na tela. Encaixe é Imagem inteira, o padrão, que mostra tudo com faixas onde o formato difere da tela, ou Preencher a tela, que corta a imagem. Título sobre a imagem e Texto sobre a imagem são texto simples, de até 80 e 240 caracteres, colocados na Posição do texto escolhida (Em cima, No centro ou Embaixo), para que a mesma imagem de fundo seja adicionada várias vezes, cada vez com uma mensagem. Fundo do texto é Faixa, uma faixa nas cores do painel, ou Degradê, texto branco sobre um degradê escuro que parte da borda da imagem. A lista mostra essa imagem com o título depois do nome do arquivo."
 
 #: templates/docs/content.php:35
 msgid "A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin's reach: Save then warns, and panels show the page's card until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
@@ -6659,79 +6707,87 @@ msgid "Posts of this site play as a card: the featured image, the title and a QR
 msgstr "Posts deste site aparecem como um cartão: a imagem destacada, o título e um QR code do link curto do post, que a pessoa lê com o celular para levar o post consigo. Em Os posts mais recentes, defina quantos, até 10, as categorias (nenhuma marcada é todas) e Pular os mais recentes para começar mais abaixo: com 2, o item começa no terceiro post, e assim um segundo item de posts mais recentes, colocado depois na lista, continua de onde o primeiro parou em vez de repeti-lo; e Só os últimos dias para deixar de fora os posts antigos: com 30, só aparecem posts publicados nos últimos 30 dias, e quando nenhum é tão recente o item não mostra nada e o painel segue em frente (0 é qualquer data); em Um post ou página, encontre-o em Buscar posts e páginas; e ligue o que O cartão mostra: o resumo vem ligado, a data e a categoria vêm desligadas. Um post sem imagem destacada mostra a imagem padrão dos posts, escolhida em WaitCast → Painéis, em Configurações. Só aparece um post publicado e sem senha, e um post despublicado ou excluído sai dos painéis na consulta seguinte. Cada post fica 15 segundos na tela, salvo outra duração nas regras; as regras de um item de posts também mudam o que o cartão mostra e, para os posts mais recentes, quantos, quantos pular, quão recentes e quais categorias."
 
 #: templates/docs/content.php:41
+msgid "A post, a Link card and a page's card have a Card style in their rules. Beside the image, the default, puts the picture beside the text, or above it on a screen standing up. Over the image lets the picture fill the card and lays the title, the text and the QR code on a dark gradient at its foot. Without an image of its own (a post with no featured image, a link card or a page with no picture) the card keeps its Plain card look, or lies over the Default image, the default post image chosen in Settings."
+msgstr "Um post, um Cartão de link e o cartão de uma página têm Estilo do cartão nas regras. Ao lado da imagem, o padrão, põe a imagem ao lado do texto, ou acima dele numa tela em pé. Sobre a imagem faz a imagem preencher o cartão e coloca o título, o texto e o QR code num degradê escuro na parte de baixo. Sem imagem própria (um post sem imagem destacada, um cartão de link ou uma página sem imagem), o cartão fica como Cartão sem imagem, ou vai sobre a Imagem padrão, a imagem padrão dos posts escolhida em Configurações."
+
+#: templates/docs/content.php:42
+msgid "On a short strip, such as layout C lying down, every card leaves its text out and keeps the title, the QR code and the address; over the image, the gradient then runs from the side."
+msgstr "Numa faixa baixa, como o layout C deitado, todo cartão omite o texto e mantém o título, o QR code e o endereço; sobre a imagem, o degradê passa a vir da lateral."
+
+#: templates/docs/content.php:43
 msgid "A Link card points people to any address, such as a survey, a form or the Wi-Fi page: give it the Address for the QR code, a Title and, if you like, a short Text, and panels draw it like a post's card, with a QR code a person reads with a phone. Its rules add a Card picture from the Media Library; without one the card shows the text and the QR code alone. It plays for 15 seconds unless its rules say otherwise."
 msgstr "Um Cartão de link leva as pessoas a qualquer endereço, como uma pesquisa, um formulário ou a página do Wi-Fi: informe o Endereço do QR code, um Título e, se quiser, um Texto curto, e os painéis o desenham como o cartão de um post, com um QR code que a pessoa lê com o celular. As regras dele acrescentam uma Imagem do cartão da Biblioteca de Mídia; sem ela, o cartão mostra só o texto e o QR code. Ele fica 15 segundos na tela, salvo outra duração nas regras."
 
-#: templates/docs/content.php:42
+#: templates/docs/content.php:44
 msgid "Today's figures show the tickets served today at the panel's location and the average wait, from issue to call, as \"about N min\". The numbers come live with the calls, never a name; the average appears once three tickets were called, and the item is skipped until the first ticket is served, or while the panel is offline. Its rules set the Title (empty for \"Today at this reception\") and the seconds on screen, 15 unless they say otherwise."
 msgstr "Os Números do dia mostram as senhas atendidas hoje no local do painel e a espera média, da emissão à chamada, como \"cerca de N min\". Os números chegam ao vivo com as chamadas, nunca um nome; a média aparece depois de três senhas chamadas, e o item é pulado até a primeira senha ser atendida, ou enquanto o painel está sem conexão. Suas regras definem o Título (vazio para \"Hoje neste local\") e os segundos na tela, 15 se não disserem outro valor."
 
-#: templates/docs/content.php:43
+#: templates/docs/content.php:45
 msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one, over the Background image when one is chosen, veiled in the panel's colour so the count stays legible. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
 msgstr "Uma contagem regressiva mostra o Título, o tempo que falta até a data e hora de Contar até, pelo relógio do site, e o Texto abaixo da contagem quando houver, sobre a Imagem de fundo quando uma for escolhida, velada na cor do painel para a contagem continuar legível. Mostrar escolhe as unidades: Dias, Dias e horas, Dias, horas e minutos, ou Dias, horas, minutos e segundos, cada uma passando a horas, minutos e segundos quando falta menos de um dia; Horas, minutos e segundos converte os dias em horas. O painel conta sozinho, também sem conexão, segue para o próximo item quando a contagem chega a zero e deixa o item de fora depois que o momento passa."
 
-#: templates/docs/content.php:44
+#: templates/docs/content.php:46
 msgid "A video plays muted under the music unless Play the video's sound is turned on in its rules. Then the music pauses where it is while the video plays, and goes on from the same point when the video ends, is skipped or fails. A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call. Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
 msgstr "Um vídeo toca mudo sob a música, a menos que Tocar o áudio do vídeo esteja ligado nas suas regras. Nesse caso a música pausa onde está enquanto o vídeo toca e continua do mesmo ponto quando o vídeo termina, é pulado ou falha. Uma chamada pausa esse vídeo e a música para a voz, e os dois continuam depois dela; um vídeo mudo segue tocando durante a chamada. Onde o navegador ainda não foi liberado para tocar som, o vídeo toca mudo e a música continua."
 
-#: templates/docs/content.php:45
+#: templates/docs/content.php:47
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
 msgstr "O navegador só toca som depois que alguém toca na tela. Quando ele bloqueia a música, o painel mostra \"Toque para ligar o som\"; um toque inicia a música e a voz. Uma faixa que o aparelho não consegue tocar é pulada, e o nome dela não aparece."
 
-#: templates/docs/content.php:46
+#: templates/docs/content.php:48
 msgid "The music plays one track after another with no pause between them: the panel reads the next track before the one playing ends, and fades it in over the last seconds of that one, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade. A call, a message or an emergency notice that comes during a fade ends it at once, so only the new track waits and goes on afterwards. iPhones and iPads do not let a page change the volume, so a panel on one changes tracks without the fade, but still without a pause."
 msgstr "A música toca uma faixa após a outra, sem pausa entre elas: o painel lê a próxima faixa antes de a atual terminar e a traz aos poucos sobre os últimos segundos da atual, por cerca de um vigésimo da faixa, entre 1 e 4 segundos. Uma faixa com menos de 20 segundos troca sem essa transição. Uma chamada, uma mensagem ou um aviso de emergência que chegue durante a transição a encerra na hora, e só a nova faixa espera e continua depois. iPhones e iPads não deixam a página mudar o volume, então um painel num deles troca de faixa sem a transição, mas ainda sem pausa."
 
-#: templates/docs/content.php:47
+#: templates/docs/content.php:49
 msgid "The music and the videos with sound play at the Content volume set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content; set the device's own volume for the room. On an iPhone or iPad the content plays at the device's volume, since the page cannot lower it."
 msgstr "A música e os vídeos com som tocam no Volume do conteúdo definido em Configurações → Painéis → Som, sempre pelo menos 20 pontos abaixo da chamada, e os alertas de emergência no volume máximo, para que a chamada se ouça por cima do conteúdo; ajuste o volume do próprio aparelho ao ambiente. Num iPhone ou iPad o conteúdo toca no volume do aparelho, porque a página não consegue baixá-lo."
 
-#: templates/docs/content.php:48
+#: templates/docs/content.php:50
 msgid "Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures its loudness the way broadcasters do (ITU-R BS.1770, leaving the silences out) and keeps one gain with the file that brings it to -18 LUFS, never letting its true peak pass -1 dBTP; a quiet track that would pass that ceiling stays a little lower. A gentle compressor then softens the loudest passages, so a song with a soft verse and a loud chorus stays even over the noise of a reception; the panel measures the compressed sound once and brings it back to -18 LUFS, so the compressor never makes the music louder against the chime. The measurement is made once per file, and again when the file is replaced or the panel's way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed."
 msgstr "Músicas e vídeos vêm gravados com volumes diferentes, então o Painel os iguala: quando um arquivo de música ou um vídeo com som entra no cache, o Painel mede o volume do jeito que as emissoras medem (ITU-R BS.1770, deixando os silêncios de fora) e guarda com o arquivo um ganho que o leva a -18 LUFS, sem deixar o pico real passar de -1 dBTP; uma faixa baixa que passaria desse teto fica um pouco abaixo. Depois, um compressor suave amacia os trechos mais fortes, para que uma música com estrofe baixa e refrão alto fique por igual sobre o barulho de uma recepção; o Painel mede o som comprimido uma vez e o traz de volta a -18 LUFS, para que o compressor nunca deixe a música mais alta em relação ao sinal sonoro. A medição é feita uma vez por arquivo, e de novo quando o arquivo é substituído ou o jeito de medir do Painel muda; um vídeo cujo som é ligado depois é medido a partir da cópia que o Painel já guarda. Um arquivo que o Painel não consegue ler, um navegador sem as ferramentas de áudio ou um Painel cujo som ainda não começou tocam o arquivo sem mudança e sem compressão."
 
-#: templates/docs/content.php:49
+#: templates/docs/content.php:51
 msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
 msgstr "Dados e regras, numa música, corrige o nome, o artista e o álbum. Eles são salvos na Biblioteca de Mídia, então o arquivo os mostra onde quer que seja usado, e salvá-los exige permissão para editar aquele arquivo lá. Cada painel escolhe quais dos três mostra, em Aparelhos → Configurar."
 
-#: templates/docs/content.php:50
+#: templates/docs/content.php:52
 msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
 msgstr "Sem regra, um item toca todos os dias em todos os painéis do seu local. As regras avançadas o limitam a um intervalo de datas, um horário, alguns dias da semana ou alguns painéis. Um item limitado a alguns painéis é marcado na lista com uma barra ao lado e Só em, seguido dos nomes deles; um item sem painel marcado não leva marca, porque toca em todos."
 
-#: templates/docs/content.php:51
+#: templates/docs/content.php:53
 msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing from its last ticket until an hour after it closes, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
 msgstr "Tocar quando liga um item, músicas inclusive, ao horário de funcionamento do local. Sempre é o padrão. Dentro do horário toca enquanto o local emite senhas, e duas opções o restringem pela fila: ninguém aguardando, ou pelo menos N aguardando (N de 1 a 99). Antes de abrir toca na hora anterior à abertura do local, Depois de fechar da emissão da última senha até uma hora depois do fechamento, e Fora do horário sempre que nenhuma senha é emitida. Um local sem horário de funcionamento está sempre aberto, então as três opções de fora do horário nunca tocam nele."
 
-#: templates/docs/content.php:52
+#: templates/docs/content.php:54
 msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
 msgstr "Frequência muda quantas vezes um item da lista de tela aparece; as músicas sempre tocam na própria ordem. Uma vez por volta é o padrão. Mais vezes, a cada N itens, traz o item de volta depois de cada N outros itens (N de 2 a 20), fora da ordem da volta e nunca duas vezes seguidas; Menos vezes, uma volta a cada N, o toca em uma volta a cada N (N de 2 a 10), cada item começando pela própria volta para não caírem todos juntos. Funciona em sequência e em ordem aleatória. Com menos de quatro itens na lista, todos já aparecem com frequência parecida, por isso a regra é recomendada só a partir de quatro itens; quando nada mais pode tocar, os itens tocam como normais."
 
-#: templates/docs/content.php:53
+#: templates/docs/content.php:55
 msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
 msgstr "Dentro do horário as opções se somam: Sempre, Dentro do horário e as opções de fila que valem no momento tocam juntas. Fora dele a opção mais específica substitui a geral: na hora antes de abrir, os itens marcados Antes de abrir tocam sozinhos; sem nenhum, os marcados Fora do horário; sem estes, os marcados Sempre. A hora depois de fechar funciona do mesmo jeito com Depois de fechar, e o resto do tempo fechado com Fora do horário e depois Sempre. Sem nada para tocar, o painel mostra o nome do local. A opção é lida quando o próximo item ou faixa começa, nunca no meio de um; enquanto o painel está sem conexão ele mantém o último estado que conhecia e pula as opções de fila."
 
-#: templates/docs/content.php:54
+#: templates/docs/content.php:56
 msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Nor do items whose time windows do not overlap, such as one in the morning and one in the afternoon, because they play to different people; an item without a time window plays all day, so it overlaps every other. Skip the newest counts each item's own posts, before any is skipped."
 msgstr "Um post é exibido uma vez num painel, mesmo quando pertence às categorias de dois itens de últimos posts, como um post arquivado em duas categorias: ele é exibido pelo primeiro desses itens na lista, e o seguinte o pula e pega o próximo post, então continua mostrando a sua quantidade enquanto houver posts suficientes. Um post escolhido com Um post ou página sempre é exibido pelo seu próprio item, e os itens de últimos posts o pulam onde quer que ele esteja na lista. Itens limitados a painéis diferentes nunca pulam os posts um do outro, porque nenhum painel exibe os dois. Nem itens cujas faixas de horário não se sobrepõem, como um de manhã e outro à tarde, porque são exibidos para pessoas diferentes; um item sem faixa de horário é exibido o dia todo, então se sobrepõe a todos os outros. Pular os mais recentes conta os posts do próprio item, antes de qualquer um ser pulado."
 
-#: templates/docs/content.php:55
+#: templates/docs/content.php:57
 msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged; the ↑ and ↓ buttons of an item move it one place and save at once, as on a location's Queues and services and Desks tabs. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
 msgstr "Ordem de reprodução, acima da lista da tela, diz como os painéis do local a percorrem. Em ordem toca a lista como ela está organizada; os botões ↑ e ↓ de um item o movem uma posição e salvam na hora, como nas abas Filas e serviços e Guichês de um local. Aleatória sorteia a lista de novo a cada rodada: nada se repete antes de todos os itens que podem tocar naquele momento terem tocado uma vez, e uma nova rodada nunca começa pelo item que encerrou a anterior. Cada post de um item de posts conta como um item próprio, e os pontos contam os itens tocados na rodada. A lista de músicas tem a própria Ordem de reprodução, que embaralha as faixas da mesma forma."
 
-#: templates/docs/content.php:56
+#: templates/docs/content.php:58
 msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
 msgstr "Um arquivo pode ser público, como qualquer arquivo da Biblioteca de Mídia, ou só para painéis, mantido fora da internet. A janela da Biblioteca de Mídia ganha um terceiro filtro ao lado do tipo e da data: Todos os arquivos, Público e Só painéis. Um envio vai para onde esse filtro aponta, e a linha acima da área de envio diz isso: Enviando para: biblioteca pública, ou Enviando para: só painéis, fora da internet. Um arquivo só para painéis leva um cadeado na grade e diz isso nos detalhes. Enquanto a Visão geral informar que a pasta pode ser acessada pela internet, Só painéis não pode ser escolhido."
 
-#: templates/docs/content.php:57
+#: templates/docs/content.php:59
 msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
 msgstr "Na lista de conteúdo, cada arquivo diz Só painéis, com um cadeado, ou Público. Um arquivo público tem Tornar só para painéis, o botão de cadeado ao lado de Remover: depois de um aviso, ele move o arquivo e as versões que o WordPress fez dele para a pasta protegida. O endereço antigo deixa de funcionar onde quer que fosse usado, inclusive em posts e páginas, então mova só um arquivo usado para os painéis. Mover exige o direito de editar esse arquivo na Biblioteca de Mídia. Um arquivo inserido num post enquanto é só para painéis não aparece para ninguém."
 
-#: templates/docs/content.php:58
+#: templates/docs/content.php:60
 msgid "A panels-only file lives in its own folder of the uploads, waitcast-private, under a name nobody can guess, and is left out of the Media Library for anyone who cannot manage content; it has no attachment page. A panel downloads it from the site with its own key, and only while the file is on today's list of that panel, so its address opens nothing in a browser. The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns that panels-only files can be opened from the internet: add a rule that refuses /wp-content/uploads/waitcast-private/ to the server's configuration (on Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Removing the plugin keeps the files and their rule, so they stay private."
 msgstr "Um arquivo só para painéis fica numa pasta própria dos envios, waitcast-private, com um nome que ninguém adivinha, e não aparece na Biblioteca de Mídia para quem não pode gerenciar conteúdo; ele não tem página de anexo. O painel o baixa do site com a própria chave, e só enquanto o arquivo está na lista do dia daquele painel, então o endereço dele não abre nada num navegador. A pasta tem uma regra de bloqueio que o Apache lê. O Nginx e outros servidores a ignoram, e a Visão geral então avisa que arquivos só para painéis podem ser abertos pela internet: acrescente à configuração do servidor uma regra que recuse /wp-content/uploads/waitcast-private/ (no Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Remover o plugin mantém os arquivos e a regra deles, para que continuem privados."
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:64
+#: templates/docs/content.php:66
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
 msgstr "Um painel baixa os arquivos e os guarda, assim continua passando sem conexão. A tela mostra quanto um painel guardaria diante do limite de %s."
@@ -7824,6 +7880,12 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel's colours, so the same picture can carry different messages."
+#~ msgstr "Imagem inteira mostra tudo, com faixas onde o formato difere da tela; Preencher a tela corta a imagem. O título e o texto são simples e ficam sobre uma faixa nas cores do painel, assim a mesma imagem pode levar mensagens diferentes."
+
+#~ msgid "An image's rules hold On screen. Fit is Whole image, the default, which keeps all of it with bars where its shape differs from the screen, or Fill the screen, which crops it. Title over the image and Text over the image are plain text, up to 80 and 240 characters, laid on a band in the panel's colours at the Text position chosen (Top, Centre or Bottom), so one background picture can be added several times with a different message each time. The list names such an image with its title after the file's name."
+#~ msgstr "As regras de uma imagem têm Na tela. Encaixe é Imagem inteira, o padrão, que mostra tudo com faixas onde o formato difere da tela, ou Preencher a tela, que corta a imagem. Título sobre a imagem e Texto sobre a imagem são texto simples, até 80 e 240 caracteres, sobre uma faixa nas cores do painel na Posição do texto escolhida (Em cima, No centro ou Embaixo), assim a mesma imagem de fundo pode ser adicionada várias vezes, cada uma com uma mensagem. A lista nomeia essa imagem com o título depois do nome do arquivo."
 
 #~ msgid "On the issuer's first screen, the Booking card opens a choice between \"I have a booking\" and \"Book another day\" when the issuer offers both, and Back from either returns to that choice; when it offers one, the card carries that one's name and opens it at once. Book another day opens the steps: the calendar (when there are several), the day on a month that marks with a dot only the days with a free place, from tomorrow on, because today belongs to tickets, its arrows reaching only months with a free place, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
 #~ msgstr "Na primeira tela do emissor, o cartão Agendamento abre uma escolha entre \"Tenho agendamento\" e \"Agendar outro dia\" quando o emissor oferece os dois, e Voltar em qualquer um deles retorna a essa escolha; quando oferece só um, o cartão leva o nome dele e o abre direto. Agendar outro dia abre as etapas: a agenda (quando há mais de uma), o dia, num mês que marca com um ponto só os dias com vaga, a partir de amanhã, porque o dia de hoje é das senhas, e cujas setas só levam a meses com vaga, o horário, o nome, o e-mail, o CPF ou RF num teclado numérico, mostrado só como pontos, e os termos. O comprovante mostra o dia, o horário e um QR para fotografar, e a tela volta ao início após 45 segundos. Tudo o que foi digitado sai da tela com o comprovante, com Voltar ou quando a pessoa se afasta."

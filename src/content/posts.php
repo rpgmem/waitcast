@@ -162,7 +162,8 @@ final class Posts {
 		$show    = $item['post_show'];
 		$image   = (int) get_post_thumbnail_id( $post );
 		$sources = $image > 0 ? Media::sources( $image ) : array();
-		if ( array() === $sources ) {
+		$own     = array() !== $sources;
+		if ( ! $own ) {
 			$sources = self::defaultSources();
 		}
 		$largest = end( $sources );
@@ -198,7 +199,24 @@ final class Posts {
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;
 		}
+		if ( self::over( $item, $own ) ) {
+			$entry['style'] = ContentItems::STYLE_OVER;
+		}
 		return $entry;
+	}
+
+	/**
+	 * Whether a card lays its text over its picture (#472): the item asks
+	 * for it and has a picture of its own, or, without one, asks for the
+	 * default image rather than the plain card.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @param bool                 $own  Whether the item has a picture of its own.
+	 * @phpstan-param Item $item
+	 */
+	public static function over( array $item, bool $own ): bool {
+		return ContentItems::STYLE_OVER === $item['card_style']
+			&& ( $own || ContentItems::FALLBACK_DEFAULT === $item['card_fallback'] );
 	}
 
 	/**

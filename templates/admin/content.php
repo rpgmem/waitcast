@@ -676,6 +676,13 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 								<label class="wc-segmented-option"><input type="radio" name="caption_place" value="bottom"><span class="wc-segmented-label"><?php esc_html_e( 'Bottom', 'waitcast' ); ?></span></label>
 							</div>
 						</div>
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Text background', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="caption_ground" value="band"><span class="wc-segmented-label"><?php esc_html_e( 'Band', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="caption_ground" value="fade"><span class="wc-segmented-label"><?php esc_html_e( 'Gradient', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
 						<label>
 							<span><?php esc_html_e( 'Title over the image', 'waitcast' ); ?></span>
 							<input type="text" class="regular-text" name="caption_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
@@ -685,7 +692,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							<input type="text" class="regular-text" name="caption_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
 						</label>
 					</div>
-					<p class="description"><?php esc_html_e( 'Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel\'s colours, so the same picture can carry different messages.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Whole image keeps all of it, with bars where its shape differs from the screen; Fill the screen crops it. The title and the text are plain and lie on a band in the panel\'s colours or on a dark gradient, so the same picture can carry different messages.', 'waitcast' ); ?></p>
 				</fieldset>
 				<fieldset class="wc-content-choices wc-content-picture" data-wc-for="page link countdown" data-wc-picture>
 					<legend><span data-wc-for="page link"><?php esc_html_e( 'Card picture', 'waitcast' ); ?></span><span data-wc-for="countdown"><?php esc_html_e( 'Background image', 'waitcast' ); ?></span></legend>
@@ -711,6 +718,28 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</button>
 					</div>
 					<p class="description" data-wc-for="page"><?php esc_html_e( 'Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved.', 'waitcast' ); ?></p>
+				</fieldset>
+				<fieldset class="wc-content-choices" data-wc-for="post link page">
+					<legend><?php esc_html_e( 'Card style', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Text', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="card_style" value="card"><span class="wc-segmented-label"><?php esc_html_e( 'Beside the image', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="card_style" value="over"><span class="wc-segmented-label"><?php esc_html_e( 'Over the image', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting" data-wc-card-fallback>
+							<span class="wc-content-label"><?php esc_html_e( 'Without an image of its own', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="card_fallback" value="plain"><span class="wc-segmented-label"><?php esc_html_e( 'Plain card', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="card_fallback" value="default"><span class="wc-segmented-label"><?php esc_html_e( 'Default image', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+					</div>
+					<p class="description"><?php esc_html_e( 'Over the image lays the title, the text and the QR code on the picture, on a dark gradient. Without an image of its own, the card can keep its plain look or lie over the default post image set in Settings.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'On a short strip, such as layout C lying down, the card leaves the text out and keeps the title, the QR code and the address.', 'waitcast' ); ?></p>
+					<p class="description" data-wc-for="page"><?php esc_html_e( 'The page itself plays unchanged; the style is for the card shown when it refuses the panel\'s frame.', 'waitcast' ); ?></p>
 				</fieldset>
 				<?php if ( array() !== $categories ) : ?>
 					<fieldset class="wc-content-choices" data-wc-for="post" data-wc-latest>

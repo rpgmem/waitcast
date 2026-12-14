@@ -16,6 +16,15 @@
 	--wc-p-unit: min(1vw, 1.6vh);
 	--wc-p-gap: calc(var(--wc-p-unit) * 2);
 
+	/* Text laid over a picture (#472): white on a dark gradient, the same
+	   whatever the panel's colours, because the picture sets the ground. */
+	--wc-p-scrim: rgb(0 0 0 / 88%);
+	--wc-p-scrim-mid: rgb(0 0 0 / 76%);
+	--wc-p-scrim-soft: rgb(0 0 0 / 22%);
+	--wc-p-scrim-none: rgb(0 0 0 / 0%);
+	--wc-p-scrim-shadow: rgb(0 0 0 / 50%);
+	--wc-p-scrim-ink: #fff;
+
 	position: fixed;
 	z-index: 1;
 	inset: 0;
@@ -151,6 +160,42 @@
 
 .wc-panel-caption-title + .wc-panel-caption-text {
 	margin-top: calc(var(--wc-p-unit) * 0.6);
+}
+
+/*
+ * A caption on a gradient instead of the band (#472): it runs edge to edge
+ * from its side of the picture and fades towards the middle, white text
+ * aligned to the start, as a video's lower third reads.
+ */
+.wc-panel-caption.is-fade {
+	right: 0;
+	left: 0;
+	padding: calc(var(--wc-p-unit) * 6) calc(var(--wc-p-unit) * 3) calc(var(--wc-p-unit) * 2.5);
+	border-radius: 0;
+	background: linear-gradient(to top, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 40%, var(--wc-p-scrim-none) 100%);
+	color: var(--wc-p-scrim-ink);
+	text-align: start;
+	text-shadow: 0 2px 12px var(--wc-p-scrim-shadow);
+}
+
+.wc-panel-caption.is-fade.is-top {
+	top: var(--wc-post-top, 0px);
+	padding: calc(var(--wc-p-unit) * 2.5) calc(var(--wc-p-unit) * 3) calc(var(--wc-p-unit) * 6);
+	background: linear-gradient(to bottom, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 40%, var(--wc-p-scrim-none) 100%);
+}
+
+.wc-panel-caption.is-fade.is-middle {
+	padding: calc(var(--wc-p-unit) * 3) 15%;
+	background: linear-gradient(to right, var(--wc-p-scrim-none) 0%, var(--wc-p-scrim-mid) 20%, var(--wc-p-scrim-mid) 80%, var(--wc-p-scrim-none) 100%);
+	text-align: center;
+}
+
+.wc-panel-caption.is-fade.is-bottom {
+	bottom: var(--wc-post-bottom, 0px);
+}
+
+.has-dots .wc-panel-caption.is-fade.is-bottom {
+	padding-bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4);
 }
 
 .wc-panel-page {
@@ -596,6 +641,123 @@
 
 	.wc-post-qr {
 		width: clamp(calc(var(--wc-p-unit) * 6), 34cqh, calc(var(--wc-p-unit) * 11));
+	}
+}
+
+/*
+ * A card over its picture (#472): the picture fills the card and the text
+ * lies at its foot on a dark gradient; on a wide strip the gradient runs
+ * from the start and the text keeps the title, the code and the address.
+ */
+.wc-post.is-overlay {
+	display: block;
+	overflow: hidden;
+	border-radius: calc(var(--wc-p-unit) * 1.5);
+	color: var(--wc-p-scrim-ink);
+}
+
+.wc-post.is-overlay .wc-post-image {
+	position: absolute;
+	inset: 0;
+	border-radius: 0;
+}
+
+.wc-post.is-overlay .wc-post-image::after {
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(to top, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 38%, var(--wc-p-scrim-soft) 68%, var(--wc-p-scrim-none) 85%);
+	content: "";
+}
+
+.wc-post.is-overlay .wc-post-body {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	box-sizing: border-box;
+	justify-content: flex-end;
+	max-height: 100%;
+	padding: calc(var(--wc-p-unit) * 3);
+}
+
+.wc-post.is-overlay .wc-post-title {
+	max-width: 80%;
+	font-size: clamp(calc(var(--wc-p-unit) * 2.6), 8cqh, calc(var(--wc-p-unit) * 4.6));
+	text-shadow: 0 2px 12px var(--wc-p-scrim-shadow);
+}
+
+.wc-post.is-overlay .wc-post-excerpt {
+	max-width: 70%;
+	opacity: 0.92;
+	-webkit-line-clamp: 2;
+}
+
+.wc-post.is-overlay .wc-post-meta {
+	opacity: 1;
+}
+
+.wc-post.is-overlay .wc-post-foot {
+	margin-top: var(--wc-p-unit);
+}
+
+.wc-post.is-overlay .wc-post-url {
+	color: var(--wc-p-scrim-ink);
+}
+
+.wc-post.is-overlay .wc-post-dots li.is-current {
+	background: var(--wc-p-scrim-ink);
+}
+
+@container wc-stage (aspect-ratio < 1.25) {
+
+	.wc-post.is-overlay .wc-post-title {
+		max-width: 100%;
+		font-size: clamp(calc(var(--wc-p-unit) * 2.4), 5.4cqw, calc(var(--wc-p-unit) * 4.2));
+	}
+
+	.wc-post.is-overlay .wc-post-excerpt {
+		max-width: 100%;
+		-webkit-line-clamp: 3;
+	}
+
+	.wc-post.is-overlay .wc-post-image::after {
+		background: linear-gradient(to top, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 45%, var(--wc-p-scrim-soft) 72%, var(--wc-p-scrim-none) 85%);
+	}
+}
+
+@container wc-post (aspect-ratio > 2.4) {
+
+	.wc-post.is-overlay .wc-post-excerpt,
+	.wc-post.is-overlay .wc-post-hint {
+		display: none;
+	}
+
+	.wc-post.is-overlay .wc-post-image::after {
+		background: linear-gradient(to right, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 45%, var(--wc-p-scrim-soft) 75%, var(--wc-p-scrim-none) 90%);
+	}
+
+	.wc-post.is-overlay .wc-post-body {
+		top: 0;
+		right: auto;
+		width: 62%;
+		justify-content: center;
+		padding: calc(var(--wc-p-unit) * 2) calc(var(--wc-p-unit) * 3);
+	}
+
+	.wc-post.is-overlay .wc-post-title {
+		max-width: 100%;
+		font-size: clamp(calc(var(--wc-p-unit) * 2), 12cqh, calc(var(--wc-p-unit) * 3.4));
+		-webkit-line-clamp: 2;
+	}
+
+	.wc-post.is-overlay .wc-post-qr {
+		width: clamp(calc(var(--wc-p-unit) * 5), 26cqh, calc(var(--wc-p-unit) * 9));
+	}
+
+	.wc-post.is-overlay .wc-post-dots {
+		position: absolute;
+		right: calc(var(--wc-p-unit) * 2);
+		bottom: calc(var(--wc-p-unit) * 2);
 	}
 }
 

@@ -582,6 +582,26 @@ describe( 'a post\'s card', () => {
 		content.stop();
 	} );
 
+	it( 'lays a card over its picture only when the item asks and the card has one (#472)', async () => {
+		const over = postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES, style: 'over' } );
+		const { content, media } = setup( { qr, request: () => answer( manifest( { items: [ over ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const card = media.querySelector( '.wc-post' );
+		expect( card.classList.contains( 'is-overlay' ) ).toBe( true );
+		expect( card.querySelector( '[data-wc-post="image"] img' ) ).not.toBe( null );
+		content.stop();
+
+		window.localStorage.clear();
+		const bare = setup( { qr, request: () => answer( manifest( { items: [ postEntry( 7, 71, {}, { style: 'over' } ) ], music: [] } ), 200, '"e2"' ) } );
+		await bare.content.start();
+		await flush();
+		const plain = bare.media.querySelector( '.wc-post' );
+		expect( plain.classList.contains( 'is-overlay' ) ).toBe( false, 'No picture, nothing to lie over.' );
+		expect( plain.classList.contains( 'is-text' ) ).toBe( true );
+		bare.content.stop();
+	} );
+
 	it( 'draws a card whose image belongs to the page, so it decodes (#256)', async () => {
 		browserDecode();
 		const items = [ postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } ) ];
@@ -623,6 +643,13 @@ describe( 'a post\'s card', () => {
 		await vi.advanceTimersByTimeAsync( 10 * 1000 );
 		expect( media.querySelector( '.wc-panel-caption' ) ).toBe( null );
 		content.stop();
+
+		window.localStorage.clear();
+		const faded = setup( { caches: false, request: () => answer( manifest( { items: [ entry( 4, 'image', { caption: { title: 'Open', text: '', place: 'bottom', ground: 'fade' } } ) ], music: [] } ), 200, '"e2"' ) } );
+		await faded.content.start();
+		await flush();
+		expect( faded.media.querySelector( '.wc-panel-caption' ).className ).toBe( 'wc-panel-caption is-bottom is-fade', 'A gradient in place of the band (#472).' );
+		faded.content.stop();
 
 		// Another panel, so the first one's kept list does not play first.
 		window.localStorage.clear();

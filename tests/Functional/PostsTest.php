@@ -333,6 +333,8 @@ final class PostsTest extends WP_UnitTestCase {
 			'time_from'     => null,
 			'time_to'       => null,
 			'panels'        => '',
+			'card_style'    => 'card',
+			'card_fallback' => 'plain',
 		);
 	}
 

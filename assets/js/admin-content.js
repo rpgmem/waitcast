@@ -261,6 +261,12 @@
 			data.caption_title = value( 'caption_title' );
 			data.caption_text = value( 'caption_text' );
 			data.caption_place = value( 'caption_place' ) || 'bottom';
+			data.caption_ground = value( 'caption_ground' ) || 'band';
+		}
+		if ( -1 !== [ 'post', 'link', 'page' ].indexOf( kind ) ) {
+			// Beside or over its picture, and what over does without one (#472).
+			data.card_style = value( 'card_style' ) || 'card';
+			data.card_fallback = 'over' === data.card_style ? value( 'card_fallback' ) || 'plain' : 'plain';
 		}
 		if ( 'page' === kind ) {
 			data.reload = Number( value( 'reload' ) ) || 0;
@@ -505,6 +511,11 @@
 			form.querySelector( '[data-wc-play-when]' ).addEventListener( 'change', function () {
 				waitingField( form );
 			} );
+			form.querySelectorAll( 'input[name="card_style"]' ).forEach( function ( radio ) {
+				radio.addEventListener( 'change', function () {
+					cardField( form );
+				} );
+			} );
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
 			} );
@@ -619,6 +630,24 @@
 		}
 
 		/**
+		 * Ask what a card without an image of its own does only when it lies
+		 * over the image (#472).
+		 *
+		 * @param {HTMLFormElement} form The item's rules form.
+		 */
+		function cardField( form ) {
+			var field = form.querySelector( '[data-wc-card-fallback]' );
+			var style = form.elements.namedItem( 'card_style' );
+			if ( ! field || ! style ) {
+				return;
+			}
+			field.hidden = 'over' !== style.value;
+			field.querySelectorAll( 'input' ).forEach( function ( input ) {
+				input.disabled = field.hidden;
+			} );
+		}
+
+		/**
 		 * Show N only off normal, named and bounded by the mode (#198).
 		 *
 		 * @param {HTMLFormElement} form The item's rules form.
@@ -663,6 +692,9 @@
 			set( 'caption_title', item.caption_title );
 			set( 'caption_text', item.caption_text );
 			set( 'caption_place', item.caption_place || 'bottom' );
+			set( 'caption_ground', item.caption_ground || 'band' );
+			set( 'card_style', item.card_style || 'card' );
+			set( 'card_fallback', item.card_fallback || 'plain' );
 			set( 'starts_on', item.starts_on );
 			set( 'ends_on', item.ends_on );
 			set( 'time_from', item.time_from ? String( item.time_from ).slice( 0, 5 ) : '' );
@@ -677,6 +709,7 @@
 			set( 'frequency', item.frequency || 'normal' );
 			set( 'frequency_every', item.frequency_every || '' );
 			frequencyField( form );
+			cardField( form );
 			if ( 'figures' === item.kind ) {
 				set( 'figures_title', item.caption_title );
 			}
