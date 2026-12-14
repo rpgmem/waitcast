@@ -93,6 +93,11 @@ const MARKUP = `
 			<fieldset data-wc-for="countdown"><input type="text" name="countdown_caption_title"><input type="datetime-local" name="countdown_at">
 				<select name="countdown_show"><option value="d">Days</option><option value="dhm">Days, hours and minutes</option></select><input type="text" name="countdown_caption_text"></fieldset>
 			<fieldset data-wc-for="video"><input type="checkbox" name="video_sound" value="1"></fieldset>
+			<fieldset data-wc-for="video">
+				<input type="radio" name="video_show" value="start"><input type="radio" name="video_show" value="whole"><input type="radio" name="video_show" value="card">
+				<div data-wc-video-ground><input type="radio" name="video_ground" value="band"><input type="radio" name="video_ground" value="fade"></div>
+				<input name="video_title"><input name="video_text">
+			</fieldset>
 			<fieldset data-wc-for="link"><input type="url" name="link_url"><input type="text" name="link_title"><input type="text" name="link_text"></fieldset>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
 			<fieldset data-wc-for="image">
@@ -723,6 +728,30 @@ describe( 'an item', () => {
 		expect( fetch.body( 1 ) ).toMatchObject( { caption_ground: 'band' } );
 	} );
 
+	it( 'edits a video\'s text and when it shows, asking for its ground only over the playing video (#473)', async () => {
+		const VIDEO = item( 1, 'video', { caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_ground: 'fade', caption_show: 'whole' } );
+		const { screen, fetch } = setup( { list: [ VIDEO, item( 2, 'image' ) ] } );
+		await startAt( screen );
+		const [ video, image ] = rows( 'screen' ).map( ( row ) => row.querySelector( '[data-wc-rules]' ) );
+		expect( video.elements.namedItem( 'video_title' ).value ).toBe( 'Enrolment' );
+		expect( video.elements.namedItem( 'video_text' ).value ).toBe( 'Until Friday.' );
+		expect( video.elements.namedItem( 'video_show' ).value ).toBe( 'whole' );
+		expect( video.elements.namedItem( 'video_ground' ).value ).toBe( 'fade' );
+		const ground = video.querySelector( '[data-wc-video-ground]' );
+		expect( ground.hidden ).toBe( false );
+		expect( image.querySelector( '[data-wc-video-ground]' ).hidden ).toBe( true );
+		expect( image.elements.namedItem( 'video_title' ).disabled ).toBe( true );
+
+		const card = video.querySelector( '[name="video_show"][value="card"]' );
+		card.checked = true;
+		card.dispatchEvent( new Event( 'change' ) );
+		expect( ground.hidden ).toBe( true );
+		expect( ground.querySelector( 'input' ).disabled ).toBe( true );
+		await screen.save( VIDEO, video );
+		expect( fetch.body( 1 ) ).toMatchObject( { caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_show: 'card', caption_ground: 'band' } );
+		expect( rules( image, 'image' ) ).not.toHaveProperty( 'caption_show' );
+	} );
+
 	it( 'asks what a card without its own picture does only when it lies over the picture (#472)', async () => {
 		const POST = item( 1, 'post', { attachment_id: null, post_id: 5, card_style: 'over', card_fallback: 'default' } );
 		const LINK = item( 2, 'link', { attachment_id: null, url: 'https://example.test/', caption_title: 'Survey' } );
@@ -801,7 +830,7 @@ describe( 'an item', () => {
 		document.body.innerHTML = MARKUP;
 		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
 		form.elements.namedItem( 'duration' ).value = '';
-		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0 } );
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0, caption_title: '', caption_text: '', caption_show: 'start', caption_ground: 'band' } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
 		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );

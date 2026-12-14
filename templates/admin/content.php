@@ -550,6 +550,35 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<label class="wc-toggle"><input type="checkbox" name="video_sound" value="1"><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Play the video\'s sound', 'waitcast' ); ?></span></label>
 					<p class="description"><?php esc_html_e( 'The music pauses while the video plays and goes on after it. A call pauses both. Without this, the video plays muted under the music.', 'waitcast' ); ?></p>
 				</fieldset>
+				<fieldset class="wc-content-choices wc-content-caption" data-wc-for="video">
+					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
+					<div class="wc-content-grid">
+						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Show the text', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="video_show" value="start"><span class="wc-segmented-label"><?php esc_html_e( 'First seconds', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_show" value="whole"><span class="wc-segmented-label"><?php esc_html_e( 'Whole video', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_show" value="card"><span class="wc-segmented-label"><?php esc_html_e( 'Opening card', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting" data-wc-video-ground>
+							<span class="wc-content-label"><?php esc_html_e( 'Text background', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="video_ground" value="band"><span class="wc-segmented-label"><?php esc_html_e( 'Band', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_ground" value="fade"><span class="wc-segmented-label"><?php esc_html_e( 'Gradient', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<label>
+							<span><?php esc_html_e( 'Title over the video', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="video_title" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+						</label>
+						<label class="wc-content-wide">
+							<span><?php esc_html_e( 'Text over the video', 'waitcast' ); ?></span>
+							<input type="text" class="regular-text" name="video_text" maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TEXT_MAX ); ?>">
+						</label>
+					</div>
+					<p class="description"><?php esc_html_e( 'Empty for none. First seconds shows the text at the bottom for 8 seconds, then it fades; Whole video keeps it there. Opening card shows it for 5 seconds over the video\'s first frame, still, and then the video plays: those seconds add to the video\'s time.', 'waitcast' ); ?></p>
+				</fieldset>
 				<div class="wc-content-grid">
 					<label data-wc-for="image page post link figures countdown">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>

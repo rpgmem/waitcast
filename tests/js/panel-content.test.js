@@ -1236,6 +1236,77 @@ describe( 'the sequence', () => {
 		play.mockRestore();
 	} );
 
+	it( 'lays a video\'s text at the bottom for its first seconds, or for the whole video (#473)', async () => {
+		const caption = ( show ) => ( { title: 'Enrolment', text: 'Until Friday.', place: 'bottom', ground: 'fade', show } );
+		const first = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { seconds: 60, caption: caption( 'start' ) } ) ], music: [] } ) ) } );
+		await first.content.start();
+		await flush();
+		const box = first.media.querySelector( '.wc-panel-caption' );
+		expect( box.className ).toBe( 'wc-panel-caption is-bottom is-fade' );
+		expect( box.previousElementSibling.tagName ).toBe( 'VIDEO' );
+		await vi.advanceTimersByTimeAsync( 7900 );
+		expect( box.classList.contains( 'is-gone' ) ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 200 );
+		expect( box.classList.contains( 'is-gone' ) ).toBe( true, 'It fades after 8 seconds.' );
+		first.content.stop();
+	} );
+
+	it( 'keeps a video\'s text for the whole video when asked (#473)', async () => {
+		const caption = ( show ) => ( { title: 'Enrolment', text: 'Until Friday.', place: 'bottom', ground: 'fade', show } );
+		const whole = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { seconds: 60, caption: caption( 'whole' ) } ) ], music: [] } ) ) } );
+		await whole.content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 50 * 1000 );
+		expect( whole.media.querySelector( '.wc-panel-caption' ).classList.contains( 'is-gone' ) ).toBe( false );
+		whole.content.stop();
+	} );
+
+	it( 'holds a video\'s first frame under its opening card, then plays it for its own time (#473)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const items = [ entry( 2, 'video', { caption: { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' } } ), entry( 1, 'image' ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( video.autoplay ).toBe( false, 'The card holds the first frame.' );
+		expect( pause ).toHaveBeenCalled();
+		expect( media.querySelector( '.wc-panel-caption' ).className ).toBe( 'wc-panel-caption is-opening' );
+		await vi.advanceTimersByTimeAsync( 4900 );
+		expect( play ).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( 200 );
+		expect( media.querySelector( '.wc-panel-caption' ) ).toBe( null );
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		// The card adds to the video's time: 5 s, then its 20 s and the slack.
+		await vi.advanceTimersByTimeAsync( 20 * 1000 + VIDEO_SLACK - 300 );
+		expect( media.querySelector( 'video.wc-panel-video' ) ).toBe( video );
+		await vi.advanceTimersByTimeAsync( 400 );
+		await flush();
+		expect( media.querySelector( 'video' ) ).toBe( null );
+		content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
+	it( 'starts a voiced video only when its opening card ends, even when a call ends first (#473)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const items = [ entry( 6, 'video', { sound: true, caption: { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' } } ) ];
+		const { content } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		play.mockClear();
+		await vi.advanceTimersByTimeAsync( 1000 );
+		content.hold();
+		content.release();
+		expect( play ).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( 4100 );
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
 	it( 'leaves the old item until a new video has its first frame', async () => {
 		const made = [];
 		const create = document.createElement.bind( document );

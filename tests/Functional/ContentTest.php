@@ -451,13 +451,13 @@ final class ContentTest extends WP_UnitTestCase {
 			self::assertWPError( ContentItems::update( $plain, $case ), (string) wp_json_encode( $case ) );
 		}
 		$others = array(
-			array( 'kind' => 'video', 'attachment_id' => $this->video, 'caption_title' => 'Hello' ),
+			array( 'kind' => 'video', 'attachment_id' => $this->video, 'caption_place' => 'top' ),
 			array( 'kind' => 'video', 'attachment_id' => $this->video, 'image_fit' => 'cover' ),
 			array( 'kind' => 'page', 'url' => 'https://example.org/', 'caption_place' => 'top' ),
 		);
 		foreach ( $others as $case ) {
 			$error = ContentItems::insert( array( 'location_id' => $this->location ) + $case );
-			self::assertWPError( $error, 'Only an image carries them: ' . wp_json_encode( $case ) );
+			self::assertWPError( $error, 'Only an image fits and places them: ' . wp_json_encode( $case ) );
 			self::assertSame( 'image_fit', $error->get_error_data()['column'] ?? '' );
 		}
 	}
@@ -846,6 +846,34 @@ final class ContentTest extends WP_UnitTestCase {
 		$refused = $this->call( 'POST', '/content/' . $plain, array( 'frequency_every' => 15 ) );
 		self::assertSame( 400, $refused->get_status(), 'Less often stops at ten rounds.' );
 		self::assertSame( 'frequency_every', $refused->get_data()['data']['column'] ?? '' );
+	}
+
+	public function test_a_video_carries_a_lower_third_and_says_when_it_shows(): void {
+		$device = (array) Devices::find( $this->panel );
+		$plain  = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video ) );
+		$start  = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video, 'caption_title' => 'Enrolment', 'caption_text' => 'Until Friday.', 'caption_ground' => ContentItems::GROUND_FADE ) );
+		$card   = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video, 'caption_title' => 'Welcome', 'caption_show' => ContentItems::SHOW_CARD ) );
+		$quiet  = $this->item( array( 'kind' => ContentItems::KIND_VIDEO, 'attachment_id' => $this->video, 'caption_show' => ContentItems::SHOW_WHOLE ) );
+		$items  = array_column( Schedule::manifest( $device, self::MONDAY )['items'], null, 'id' );
+		self::assertArrayNotHasKey( 'caption', $items[ $plain ], 'A video without text carries none.' );
+		self::assertArrayNotHasKey( 'caption', $items[ $quiet ], 'When it shows means nothing without a text.' );
+		self::assertSame(
+			array( 'title' => 'Enrolment', 'text' => 'Until Friday.', 'place' => 'bottom', 'ground' => 'fade', 'show' => 'start' ),
+			$items[ $start ]['caption'],
+			'Its first seconds by default, at the bottom.'
+		);
+		self::assertSame( 'card', $items[ $card ]['caption']['show'] );
+		self::assertSame( $items[ $plain ]['seconds'], $items[ $card ]['seconds'], 'The manifest keeps the file\'s time; the panel adds the card.' );
+
+		$error = ContentItems::insert( array( 'location_id' => $this->location, 'kind' => ContentItems::KIND_IMAGE, 'attachment_id' => $this->image, 'caption_show' => ContentItems::SHOW_CARD ) );
+		self::assertWPError( $error, 'Only a video says when its text shows.' );
+		self::assertSame( 'caption_show', $error->get_error_data()['column'] ?? '' );
+		self::assertWPError( ContentItems::update( $start, array( 'caption_show' => 'later' ) ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$changed = $this->call( 'POST', '/content/' . $plain, array( 'caption_title' => 'News', 'caption_show' => ContentItems::SHOW_WHOLE ) );
+		self::assertSame( 200, $changed->get_status(), (string) wp_json_encode( $changed->get_data() ) );
+		self::assertSame( 'whole', $changed->get_data()['caption_show'] );
 	}
 
 	public function test_a_video_may_play_its_sound_and_nothing_else_may(): void {

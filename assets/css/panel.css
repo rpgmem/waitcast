@@ -198,6 +198,37 @@
 	padding-bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4);
 }
 
+/*
+ * A video's text (#473): the lower third fades out after its first seconds,
+ * and the opening card lies over the still first frame, on a gradient that
+ * darkens the whole picture, before the video plays.
+ */
+.wc-panel-caption.is-gone {
+	opacity: 0;
+	transition: opacity 0.8s ease;
+}
+
+.wc-panel-caption.is-opening {
+	display: flex;
+	inset: var(--wc-post-top, 0px) 0 var(--wc-post-bottom, 0px);
+	flex-direction: column;
+	justify-content: flex-end;
+	padding: calc(var(--wc-p-unit) * 4) calc(var(--wc-p-unit) * 5);
+	border-radius: 0;
+	background: linear-gradient(to top, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 45%, var(--wc-p-scrim-soft) 100%);
+	color: var(--wc-p-scrim-ink);
+	text-align: start;
+	text-shadow: 0 2px 12px var(--wc-p-scrim-shadow);
+}
+
+.wc-panel-caption.is-opening .wc-panel-caption-title {
+	font-size: min(7cqw, 12cqh);
+}
+
+.wc-panel-caption.is-opening .wc-panel-caption-text {
+	font-size: min(3.4cqw, 6cqh);
+}
+
 .wc-panel-page {
 	--wc-p-page: #fff;
 

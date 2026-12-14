@@ -58,7 +58,7 @@
 	};
 	// A link card's (#180) and today's figures' (#186) rules form name their
 	// columns apart from an image's.
-	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title' ], caption_text: [ 'link_text', 'countdown_caption_text' ] };
+	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title', 'video_title' ], caption_text: [ 'link_text', 'countdown_caption_text', 'video_text' ], caption_ground: [ 'video_ground' ], caption_show: [ 'video_show' ] };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -294,6 +294,12 @@
 			// The music waits while it plays (#188).
 			var sound = form.elements.namedItem( 'video_sound' );
 			data.video_sound = sound && sound.checked ? 1 : 0;
+			// Its lower third, and when it shows (#473); the opening card
+			// lies on its own gradient.
+			data.caption_title = value( 'video_title' );
+			data.caption_text = value( 'video_text' );
+			data.caption_show = value( 'video_show' ) || 'start';
+			data.caption_ground = 'card' === data.caption_show ? 'band' : value( 'video_ground' ) || 'band';
 		}
 		if ( 'post' === kind ) {
 			Object.assign( data, postFields( form ) );
@@ -516,6 +522,11 @@
 					cardField( form );
 				} );
 			} );
+			form.querySelectorAll( 'input[name="video_show"]' ).forEach( function ( radio ) {
+				radio.addEventListener( 'change', function () {
+					videoField( form );
+				} );
+			} );
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
 			} );
@@ -648,6 +659,24 @@
 		}
 
 		/**
+		 * Ask for a video's text background only while the text lies over
+		 * the playing video; the opening card has its own gradient (#473).
+		 *
+		 * @param {HTMLFormElement} form The item's rules form.
+		 */
+		function videoField( form ) {
+			var field = form.querySelector( '[data-wc-video-ground]' );
+			var show = form.elements.namedItem( 'video_show' );
+			if ( ! field || ! show ) {
+				return;
+			}
+			field.hidden = 'video' !== form.getAttribute( 'data-wc-item-kind' ) || 'card' === show.value;
+			field.querySelectorAll( 'input' ).forEach( function ( input ) {
+				input.disabled = field.hidden;
+			} );
+		}
+
+		/**
 		 * Show N only off normal, named and bounded by the mode (#198).
 		 *
 		 * @param {HTMLFormElement} form The item's rules form.
@@ -720,6 +749,13 @@
 				set( 'countdown_at', item.countdown_at ? String( item.countdown_at ).replace( ' ', 'T' ).slice( 0, 16 ) : '' );
 				set( 'countdown_show', item.countdown_show || 'd' );
 			}
+			if ( 'video' === item.kind ) {
+				set( 'video_title', item.caption_title );
+				set( 'video_text', item.caption_text );
+				set( 'video_ground', item.caption_ground || 'band' );
+				set( 'video_show', item.caption_show || 'start' );
+			}
+			videoField( form );
 			if ( 'link' === item.kind ) {
 				set( 'link_url', item.url );
 				set( 'link_title', item.caption_title );

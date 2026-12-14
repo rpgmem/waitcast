@@ -101,6 +101,11 @@
 	// How long a new video may take to have its first frame before it
 	// replaces what is on screen all the same.
 	var VIDEO_WAIT = 3 * 1000;
+	// How long a video's text stays in its first seconds, and how long its
+	// opening card holds the still first frame before it plays (#473):
+	// fixed, by decision; the card adds to the video's time.
+	var VIDEO_TEXT_FOR = 8 * 1000;
+	var VIDEO_CARD_FOR = 5 * 1000;
 	// How long an item may take from being picked to being on screen (#256):
 	// reading its file, decoding its image, a video's first frame. Past it,
 	// the item is skipped and counted, so one stuck item never empties the
@@ -571,7 +576,7 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null };
+		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null, caption: null, card: null };
 		var audio = null;
 		// The two players the music alternates between, the next track made
 		// ready in the one not playing, and the crossfade under way.
@@ -1344,6 +1349,8 @@
 			clear( 'item' );
 			clear( 'watch' );
 			clear( 'reload' );
+			clear( 'caption' );
+			clear( 'card' );
 			shown = null;
 			if ( media ) {
 				media.textContent = '';
@@ -1364,6 +1371,8 @@
 			clear( 'watch' );
 			clear( 'reload' );
 			clear( 'tick' );
+			clear( 'caption' );
+			clear( 'card' );
 			if ( ! running || ! media || ! manifest || quiet ) {
 				reach( ! running ? 'stopped' : ! media ? 'no-stage' : ! manifest ? 'no-manifest' : 'quiet', null );
 				return;
@@ -1552,13 +1561,14 @@
 				if ( playing ) {
 					remark();
 					playing.currentTime = 0;
-					if ( true !== entry.sound ) {
+					var opening = videoText( playing, entry );
+					if ( true !== entry.sound && ! opening ) {
 						var again = playing.play();
 						if ( again && 'function' === typeof again.catch ) {
 							again.catch( function () {} );
 						}
 					}
-					startVideo( playing, entry, seconds, token );
+					startVideo( playing, entry, seconds, token, opening );
 					return;
 				}
 			}
@@ -1582,10 +1592,12 @@
 				if ( 'video' === entry.kind ) {
 					var video = doc.createElement( 'video' );
 					var sound = true === entry.sound;
+					// An opening card holds the first frame still (#473).
+					var card = !! ( entry.caption && 'card' === entry.caption.show && ( entry.caption.title || entry.caption.text ) );
 					video.className = 'wc-panel-video';
 					video.muted = ! sound;
 					video.volume = MUSIC_VOLUME;
-					video.autoplay = ! sound;
+					video.autoplay = ! sound && ! card;
 					video.playsInline = true;
 					if ( ! sound ) {
 						video.setAttribute( 'muted', '' );
@@ -1608,7 +1620,7 @@
 						}
 						place( video, url );
 						onScreen = screenKey( entry );
-						startVideo( video, entry, seconds, token );
+						startVideo( video, entry, seconds, token, videoText( video, entry ) );
 					} );
 					return;
 				}
@@ -1650,7 +1662,7 @@
 			}
 			var key = entry.kind + '|' + keyOf( entry );
 			if ( 'video' === entry.kind ) {
-				return key + '|' + ( true === entry.sound );
+				return key + '|' + ( true === entry.sound ) + '|' + JSON.stringify( entry.caption || null );
 			}
 			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
 		}
@@ -1778,13 +1790,79 @@
 		 * @param {Object}           entry   The video's entry.
 		 * @param {number}           seconds Its time, in milliseconds.
 		 * @param {Object}           token   The show it belongs to.
+		 * @param {number}           [lead]  How long its opening card holds first, in milliseconds.
 		 */
-		function startVideo( video, entry, seconds, token ) {
-			videoEnds = Date.now() + seconds + VIDEO_SLACK;
-			timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
-			if ( true === entry.sound ) {
-				speakVideo( video, token );
+		function startVideo( video, entry, seconds, token, lead ) {
+			lead = lead || 0;
+			videoEnds = Date.now() + lead + seconds + VIDEO_SLACK;
+			timers.item = win.setTimeout( advance, lead + seconds + VIDEO_SLACK );
+			if ( ! lead ) {
+				if ( true === entry.sound ) {
+					speakVideo( video, token );
+				}
+				return;
 			}
+			// The opening card goes, and the video starts where it stands;
+			// a call holding a voiced one starts it on release (#473).
+			timers.card = win.setTimeout( function () {
+				timers.card = null;
+				if ( ! shown || shown.token !== token || quiet ) {
+					return;
+				}
+				var opening = media.querySelector( '.wc-panel-caption.is-opening' );
+				if ( opening ) {
+					opening.remove();
+				}
+				if ( true === entry.sound ) {
+					if ( ! held ) {
+						speakVideo( video, token );
+					}
+					return;
+				}
+				var started = video.play();
+				if ( started && 'function' === typeof started.catch ) {
+					started.catch( function () {} );
+				}
+			}, lead );
+		}
+
+		/**
+		 * Lay a video's text over it (#473): at the bottom for its first
+		 * seconds, for the whole video, or as an opening card over the still
+		 * first frame, whose time comes before the video's own.
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @param {Object}           entry The video's entry.
+		 * @return {number} How long the opening card holds, 0 for none.
+		 */
+		function videoText( video, entry ) {
+			clear( 'caption' );
+			clear( 'card' );
+			var old = media.querySelector( '.wc-panel-caption' );
+			if ( old ) {
+				old.remove();
+			}
+			var box = caption( entry.caption );
+			if ( ! box ) {
+				return 0;
+			}
+			var show = entry.caption.show;
+			if ( 'card' === show ) {
+				box.className = 'wc-panel-caption is-opening';
+				video.pause();
+			}
+			media.insertBefore( box, video.nextSibling );
+			inset();
+			if ( 'card' === show ) {
+				return VIDEO_CARD_FOR;
+			}
+			if ( 'whole' !== show ) {
+				timers.caption = win.setTimeout( function () {
+					timers.caption = null;
+					box.classList.add( 'is-gone' );
+				}, VIDEO_TEXT_FOR );
+			}
+			return 0;
 		}
 
 		/**
@@ -2599,7 +2677,8 @@
 			if ( video && ! quiet ) {
 				videoEnds = Date.now() + videoLeft;
 				timers.item = win.setTimeout( advance, videoLeft );
-				var resumed = video.play();
+				// Under its opening card it waits for the card (#473).
+				var resumed = timers.card ? null : video.play();
 				if ( resumed && 'function' === typeof resumed.catch ) {
 					resumed.catch( function () {} );
 				}

@@ -84,10 +84,16 @@ use WP_Error;
  * or over it (`over`); `card_fallback` says what `over` does when the item
  * has no picture of its own: the plain card (`plain`) or the default post
  * image (`default`). Every other kind keeps the three defaults.
+ *
+ * A video takes `caption_title`, `caption_text` and `caption_ground` too
+ * (#473), as a lower third, and `caption_show` says when: `start` for the
+ * first seconds, `whole` for the whole video, or `card` as an opening card
+ * over the still first frame before it plays, which adds to its time. Every
+ * other kind keeps `start`.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -122,6 +128,10 @@ final class ContentItems extends TableRepository {
 
 	public const GROUND_BAND = 'band';
 	public const GROUND_FADE = 'fade';
+
+	public const SHOW_START = 'start';
+	public const SHOW_WHOLE = 'whole';
+	public const SHOW_CARD  = 'card';
 
 	public const STYLE_CARD = 'card';
 	public const STYLE_OVER = 'over';
@@ -293,6 +303,11 @@ final class ContentItems extends TableRepository {
 			'type'    => 'enum',
 			'values'  => array( self::GROUND_BAND, self::GROUND_FADE ),
 			'default' => self::GROUND_BAND,
+		),
+		'caption_show'    => array(
+			'type'    => 'enum',
+			'values'  => array( self::SHOW_START, self::SHOW_WHOLE, self::SHOW_CARD ),
+			'default' => self::SHOW_START,
 		),
 		'card_style'      => array(
 			'type'    => 'enum',
@@ -489,11 +504,17 @@ final class ContentItems extends TableRepository {
 		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK, self::KIND_COUNTDOWN ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] || self::GROUND_BAND !== $row['caption_ground'] ) ) {
+		// A video carries a lower third (#473): its text and the ground under
+		// it, always at the bottom, and when it shows.
+		$video = self::KIND_VIDEO === $row['kind'];
+		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] || ( ! $video && self::GROUND_BAND !== $row['caption_ground'] ) ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ! $countdown && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
+		if ( self::KIND_IMAGE !== $row['kind'] && ! $video && ! $link && ! $countdown && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
+		}
+		if ( ! $video && self::SHOW_START !== $row['caption_show'] ) {
+			return self::invalid( 'caption_show' );
 		}
 		// Only a card draws over its picture (#472), and the fallback means
 		// something only then.

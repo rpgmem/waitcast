@@ -35,7 +35,7 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string}, style?: string, countdown?: array{target: int, show: string, text: string}, auth?: bool}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, style?: string, countdown?: array{target: int, show: string, text: string}, auth?: bool}
  * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
@@ -379,6 +379,16 @@ final class Schedule {
 		if ( ContentItems::KIND_VIDEO === $item['kind'] ) {
 			// Its sound plays, and the music waits for it (#188).
 			$entry['sound'] = 1 === (int) $item['video_sound'];
+			// Its lower third, and when it shows (#473).
+			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
+				$entry['caption'] = array(
+					'title'  => $item['caption_title'],
+					'text'   => $item['caption_text'],
+					'place'  => 'bottom',
+					'ground' => $item['caption_ground'],
+					'show'   => $item['caption_show'],
+				);
+			}
 		}
 		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
 			// What the playlist may add to the name, as the panel chooses (#121).
