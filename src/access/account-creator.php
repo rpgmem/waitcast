@@ -30,7 +30,11 @@ final class AccountCreator {
 	public const ROLE = 'subscriber';
 
 	/**
-	 * Create the account and link the record to it.
+	 * Create the account and link the record to it. An e-mail already in use
+	 * answers 409 `waitcast_access_email_taken`. The link is
+	 * {@see Records::linkAccount()}'s conditional update, so when another
+	 * auditor linked the record meanwhile the account just made is deleted
+	 * and 409 `waitcast_access_linked` answers.
 	 *
 	 * @param array<string, mixed> $visitor The record.
 	 * @phpstan-param Visitor $visitor

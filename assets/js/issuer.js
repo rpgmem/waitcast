@@ -1232,7 +1232,10 @@
 		}
 
 		/**
-		 * Begin an entry's steps.
+		 * Begin an entry's steps. An access-only issuer begins them from the
+		 * start and sends with `issuer/access` (`startEntry()`); a queue-and-access
+		 * one after the name or a booking's kind, sending with `issuer/tickets` or
+		 * `issuer/booking/ticket`.
 		 *
 		 * @param {boolean}  withName Whether the name is typed among them.
 		 * @param {string}   before   The step Back returns to from the first.
@@ -1361,7 +1364,8 @@
 
 		/**
 		 * Back from an entry's step: the step before, or where the entry
-		 * began from the first, forgetting what the entry typed.
+		 * began from the first, forgetting what the entry typed. Back from
+		 * `known` forgets the found visitor and restores the entry's own steps.
 		 */
 		function backCapture() {
 			var at = capture.steps.indexOf( step );
@@ -1481,7 +1485,8 @@
 		}
 
 		/**
-		 * The photo step: the photo taken, or the camera.
+		 * The photo step: the photo taken, or the front camera, which stays
+		 * open only while this step shows.
 		 *
 		 * @return {Promise<boolean>} Whether the camera is on.
 		 */

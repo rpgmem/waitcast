@@ -14,7 +14,8 @@ namespace WaitCast\Access;
  * Certificate's `ffc_resolve_identity_user`, which resolves a CPF, an RF or
  * an e-mail by its own hash and never creates an account. The document is
  * asked first, then the e-mail. Only the user id is kept on the record;
- * nothing on the account changes.
+ * nothing on the account changes. It is asked when an entry is stored and
+ * the visitor has no account yet.
  */
 final class AccountLink {
 

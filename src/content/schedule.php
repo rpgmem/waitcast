@@ -48,6 +48,12 @@ final class Schedule {
 	/**
 	 * A panel's manifest for a day.
 	 *
+	 * A post plays once per panel (#261): the one-post items claim their
+	 * posts first, then each latest-posts item, in list order, skips what
+	 * is claimed ({@see Posts::posts()}'s `$skip`). The manifest is per
+	 * panel, so items kept to disjoint panels never compete, nor do items
+	 * whose time windows do not overlap ({@see self::taken()}, #303).
+	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param string               $day    The day, `Y-m-d`, in the site's timezone.
 	 * @return Manifest
