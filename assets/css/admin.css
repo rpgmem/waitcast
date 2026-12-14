@@ -2526,3 +2526,31 @@
 	border-style: dashed;
 	border-color: var(--wc-admin-accent);
 }
+
+/* ==========================================================================
+   HIGH CONTRAST (forced-colors)
+
+   In forced-colors mode the system forces `color`, `background-color` and
+   `border-color`, and drops `box-shadow`, so a component whose only edge was
+   its background loses it. `ButtonText` for what is clicked, `CanvasText`
+   for what is read, as Free Form Certificate does
+   (`ForcedColorsContourTest`). The border here has no effect outside
+   forced-colors mode.
+   ========================================================================== */
+
+@media (forced-colors: active) {
+	.waitcast-admin .wc-btn,
+	.waitcast-admin .wc-btn-primary,
+	.waitcast-admin .wc-btn-neutral,
+	.waitcast-admin .wc-btn-create,
+	.waitcast-admin .wc-btn-caution,
+	.waitcast-admin .wc-btn-danger {
+		border: 1px solid ButtonText;
+	}
+
+	.wc-admin-badge.is-success,
+	.wc-admin-badge.is-warning,
+	.wc-admin-menu-badge {
+		border: 1px solid CanvasText;
+	}
+}

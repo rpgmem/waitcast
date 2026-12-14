@@ -271,3 +271,27 @@ body.waitcast-device {
 		flex: 1 1 auto;
 	}
 }
+
+/* ==========================================================================
+   HIGH CONTRAST (forced-colors)
+
+   In forced-colors mode the system forces `color`, `background-color` and
+   `border-color`, and drops `box-shadow`, so a component whose only edge was
+   its background loses it. `ButtonText` for what is clicked, `CanvasText`
+   for what is read, as Free Form Certificate does
+   (`ForcedColorsContourTest`). The border here has no effect outside
+   forced-colors mode.
+   ========================================================================== */
+
+@media (forced-colors: active) {
+	.wc-btn,
+	.wc-btn-primary,
+	.wc-btn-neutral {
+		border-color: ButtonText;
+	}
+
+	.wc-btn:disabled {
+		border-color: GrayText;
+		color: GrayText;
+	}
+}
