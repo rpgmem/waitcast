@@ -190,7 +190,8 @@ final class Booking {
 	}
 
 	/**
-	 * Book a slot for the person typed at the issuer.
+	 * Book a slot for the person typed at the issuer. The day's slots are
+	 * asked of the source again first, and a slot no longer free is a 409.
 	 *
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device

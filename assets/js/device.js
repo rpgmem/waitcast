@@ -220,7 +220,9 @@
 
 		/**
 		 * The time on the site's clock, in milliseconds since the epoch: this
-		 * computer's clock until an answer told the offset.
+		 * computer's clock until an answer told the offset. A time of day, a
+		 * date or a countdown on a device reads this, never `Date.now()`,
+		 * which stays only for elapsed times.
 		 *
 		 * @return {number} Milliseconds.
 		 */
