@@ -16,6 +16,7 @@ use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
 use WaitCast\Content\PrivateMedia;
 use WaitCast\Content\Schedule;
+use WaitCast\Content\Subtitles;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
@@ -41,7 +42,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -242,14 +243,19 @@ final class ContentController {
 		$location = (int) $request['location_id'];
 		$data     = self::fields( $request );
 		$last     = ContentItems::forLocation( $location );
-		$data     = array_merge(
+		// A new video takes the subtitle file named as it is (#474), unless
+		// the request names one, or none, itself.
+		if ( ContentItems::KIND_VIDEO === ( $data['kind'] ?? '' ) && ! array_key_exists( 'subtitle_id', $data ) && is_numeric( $data['attachment_id'] ?? null ) ) {
+			$data['subtitle_id'] = Subtitles::match( (int) $data['attachment_id'] );
+		}
+		$data = array_merge(
 			$data,
 			array(
 				'location_id' => $location,
 				'position'    => array() === $last ? 0 : min( 65535, $last[ count( $last ) - 1 ]['position'] + 1 ),
 			)
 		);
-		$id       = ContentItems::insert( $data );
+		$id   = ContentItems::insert( $data );
 		if ( $id instanceof WP_Error ) {
 			return DevicesController::badRequest( $id );
 		}
@@ -573,6 +579,10 @@ final class ContentController {
 			'embed'          => 'embed' === $shown,
 			// The card's own picture, previewed on the rules form (#154).
 			'card_image_url' => null === $item['card_image'] ? '' : PrivateMedia::image( (int) $item['card_image'], 'medium' ),
+			// A video's subtitle file by its name, and whether it is named as
+			// the video is, which is how it was found (#474).
+			'subtitle_name'  => null === $item['subtitle_id'] ? '' : basename( (string) get_post_meta( (int) $item['subtitle_id'], '_wp_attached_file', true ) ),
+			'subtitle_match' => null !== $item['subtitle_id'] && $attachment > 0 && Subtitles::matches( $attachment, (int) $item['subtitle_id'] ),
 			// Whether the item's file is panels only (#255); null for an item
 			// without a file of its own.
 			'panels_only'    => $attachment > 0 ? PrivateMedia::is( $attachment ) : null,
@@ -650,7 +660,7 @@ final class ContentController {
 				continue;
 			}
 			$value = $params[ $field ];
-			if ( ( '' === $value || 0 === $value || '0' === $value ) && 'card_image' === $field ) {
+			if ( ( '' === $value || 0 === $value || '0' === $value ) && in_array( $field, array( 'card_image', 'subtitle_id' ), true ) ) {
 				$value = null;
 			}
 			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to', 'post_id' ), true ) ) {

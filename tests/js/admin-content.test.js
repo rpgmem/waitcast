@@ -98,6 +98,15 @@ const MARKUP = `
 				<div data-wc-video-ground><input type="radio" name="video_ground" value="band"><input type="radio" name="video_ground" value="fade"></div>
 				<input name="video_title"><input name="video_text">
 			</fieldset>
+			<fieldset data-wc-for="video" data-wc-subtitles>
+				<input type="hidden" name="subtitle_id" value="">
+				<p data-wc-subtitle-none>None</p><p data-wc-subtitle-chosen hidden><strong data-wc-subtitle-name></strong></p>
+				<p data-wc-subtitle-match hidden>Found by name</p>
+				<button type="button" data-wc-subtitle-choose>Choose a subtitle file</button><button type="button" data-wc-subtitle-remove hidden>Remove</button>
+				<input type="radio" name="subtitle_color" value="white"><input type="radio" name="subtitle_color" value="yellow">
+				<input type="radio" name="subtitle_size" value="normal"><input type="radio" name="subtitle_size" value="large">
+				<input type="radio" name="subtitle_when" value="always"><input type="radio" name="subtitle_when" value="muted">
+			</fieldset>
 			<fieldset data-wc-for="link"><input type="url" name="link_url"><input type="text" name="link_title"><input type="text" name="link_text"></fieldset>
 			<label data-wc-for="page"><input type="number" name="reload"></label>
 			<fieldset data-wc-for="image">
@@ -752,6 +761,49 @@ describe( 'an item', () => {
 		expect( rules( image, 'image' ) ).not.toHaveProperty( 'caption_show' );
 	} );
 
+	it( 'shows a video\'s subtitle file, says when it was found by the name, and changes it by hand (#474)', async () => {
+		const VIDEO = item( 1, 'video', { subtitle_id: 9, subtitle_name: 'class.vtt', subtitle_match: true, subtitle_color: 'yellow', subtitle_size: 'large', subtitle_when: 'muted' } );
+		const selected = { id: 12, filename: 'other.vtt' };
+		const frames = [];
+		const media = vi.fn( ( options ) => {
+			const handlers = {};
+			const frame = {
+				options,
+				on: ( name, fn ) => {
+					handlers[ name ] = fn;
+				},
+				open: () => handlers.select(),
+				state: () => ( { get: () => ( { first: () => ( { toJSON: () => selected } ) } ) } ),
+			};
+			frames.push( frame );
+			return frame;
+		} );
+		const { screen, fetch } = setup( { list: [ VIDEO, item( 2, 'video' ) ], media } );
+		await startAt( screen );
+		const [ video, bare ] = rows( 'screen' ).map( ( row ) => row.querySelector( '[data-wc-rules]' ) );
+		const field = video.querySelector( '[data-wc-subtitles]' );
+		expect( field.querySelector( '[data-wc-subtitle-name]' ).textContent ).toBe( 'class.vtt' );
+		expect( field.querySelector( '[data-wc-subtitle-match]' ).hidden ).toBe( false );
+		expect( field.querySelector( '[data-wc-subtitle-none]' ).hidden ).toBe( true );
+		expect( video.elements.namedItem( 'subtitle_color' ).value ).toBe( 'yellow' );
+		expect( video.elements.namedItem( 'subtitle_size' ).value ).toBe( 'large' );
+		expect( video.elements.namedItem( 'subtitle_when' ).value ).toBe( 'muted' );
+		expect( bare.querySelector( '[data-wc-subtitle-none]' ).hidden ).toBe( false );
+		expect( bare.querySelector( '[data-wc-subtitle-remove]' ).hidden ).toBe( true );
+
+		field.querySelector( '[data-wc-subtitle-choose]' ).click();
+		expect( frames[ 0 ].options.library ).toEqual( { type: [ 'text/vtt' ] } );
+		expect( field.querySelector( '[data-wc-subtitle-name]' ).textContent ).toBe( 'other.vtt' );
+		expect( field.querySelector( '[data-wc-subtitle-match]' ).hidden ).toBe( true, 'A file chosen by hand was not found by the name.' );
+		await screen.save( VIDEO, video );
+		expect( fetch.body( 1 ) ).toMatchObject( { subtitle_id: 12, subtitle_color: 'yellow', subtitle_size: 'large', subtitle_when: 'muted' } );
+
+		field.querySelector( '[data-wc-subtitle-remove]' ).click();
+		expect( field.querySelector( '[data-wc-subtitle-none]' ).hidden ).toBe( false );
+		await screen.save( VIDEO, video );
+		expect( fetch.body( 3 ) ).toMatchObject( { subtitle_id: 0 } );
+	} );
+
 	it( 'asks what a card without its own picture does only when it lies over the picture (#472)', async () => {
 		const POST = item( 1, 'post', { attachment_id: null, post_id: 5, card_style: 'over', card_fallback: 'default' } );
 		const LINK = item( 2, 'link', { attachment_id: null, url: 'https://example.test/', caption_title: 'Survey' } );
@@ -830,7 +882,7 @@ describe( 'an item', () => {
 		document.body.innerHTML = MARKUP;
 		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
 		form.elements.namedItem( 'duration' ).value = '';
-		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0, caption_title: '', caption_text: '', caption_show: 'start', caption_ground: 'band' } );
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0, caption_title: '', caption_text: '', caption_show: 'start', caption_ground: 'band', subtitle_id: 0, subtitle_color: 'white', subtitle_size: 'normal', subtitle_when: 'always' } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
 		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );

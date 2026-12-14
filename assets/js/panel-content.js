@@ -1562,6 +1562,7 @@
 					remark();
 					playing.currentTime = 0;
 					var opening = videoText( playing, entry );
+					subtitles( playing, entry );
 					if ( true !== entry.sound && ! opening ) {
 						var again = playing.play();
 						if ( again && 'function' === typeof again.catch ) {
@@ -1620,7 +1621,9 @@
 						}
 						place( video, url );
 						onScreen = screenKey( entry );
-						startVideo( video, entry, seconds, token, videoText( video, entry ) );
+						var lead = videoText( video, entry );
+						subtitles( video, entry );
+						startVideo( video, entry, seconds, token, lead );
 					} );
 					return;
 				}
@@ -1662,7 +1665,7 @@
 			}
 			var key = entry.kind + '|' + keyOf( entry );
 			if ( 'video' === entry.kind ) {
-				return key + '|' + ( true === entry.sound ) + '|' + JSON.stringify( entry.caption || null );
+				return key + '|' + ( true === entry.sound ) + '|' + JSON.stringify( entry.caption || null ) + '|' + JSON.stringify( entry.subtitles || null );
 			}
 			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
 		}
@@ -1693,6 +1696,10 @@
 			mark();
 			settled();
 		}
+
+		// The subtitle drawing on the video on screen (#474), let go when the
+		// next video takes the screen.
+		var subtitleDraw = null;
 
 		// The entry last placed, so the same one placed again is no change.
 		var lastPlaced = null;
@@ -1835,6 +1842,65 @@
 		 * @param {Object}           entry The video's entry.
 		 * @return {number} How long the opening card holds, 0 for none.
 		 */
+		/**
+		 * Draw a video's subtitles (#474) from the cues its entry carries,
+		 * one at a time, at the bottom, or at the top while a lower third is
+		 * on screen; none under an opening card, and none with "only without
+		 * sound" when the video plays its sound.
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @param {Object}           entry The video's entry.
+		 */
+		function subtitles( video, entry ) {
+			var old = media.querySelector( '.wc-panel-subtitle' );
+			if ( old ) {
+				old.remove();
+			}
+			if ( subtitleDraw ) {
+				subtitleDraw.video.removeEventListener( 'timeupdate', subtitleDraw.draw );
+				subtitleDraw.video.removeEventListener( 'seeked', subtitleDraw.draw );
+				subtitleDraw = null;
+			}
+			var data = entry.subtitles;
+			var cues = data && Array.isArray( data.cues ) ? data.cues : [];
+			// "Only without sound" follows the item's setting (#474).
+			if ( ! cues.length || ( 'muted' === data.when && true === entry.sound ) ) {
+				return;
+			}
+			var box = doc.createElement( 'div' );
+			box.className = 'wc-panel-subtitle' + ( 'yellow' === data.color ? ' is-yellow' : '' ) + ( 'large' === data.size ? ' is-large' : '' );
+			box.hidden = true;
+			var line = doc.createElement( 'p' );
+			line.className = 'wc-panel-subtitle-text';
+			box.appendChild( line );
+			media.appendChild( box );
+			var current = -1;
+			var draw = function () {
+				var at = Number( video.currentTime ) || 0;
+				var third = media.querySelector( '.wc-panel-caption' );
+				var opening = !! third && third.classList.contains( 'is-opening' );
+				// A lower third on screen pushes the subtitle to the top.
+				box.classList.toggle( 'is-top', !! third && ! opening && ! third.classList.contains( 'is-gone' ) );
+				var found = -1;
+				for ( var i = 0; ! opening && i < cues.length; i++ ) {
+					if ( at >= cues[ i ][ 0 ] && at < cues[ i ][ 1 ] ) {
+						found = i;
+						break;
+					}
+				}
+				if ( found === current ) {
+					return;
+				}
+				current = found;
+				box.hidden = found < 0;
+				line.textContent = found < 0 ? '' : String( cues[ found ][ 2 ] );
+			};
+			video.addEventListener( 'timeupdate', draw );
+			video.addEventListener( 'seeked', draw );
+			subtitleDraw = { video: video, draw: draw };
+			draw();
+		}
+
 		function videoText( video, entry ) {
 			clear( 'caption' );
 			clear( 'card' );

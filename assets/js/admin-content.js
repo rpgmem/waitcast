@@ -47,6 +47,9 @@
 	var CAPTURE_WIDTH = 1280;
 	var CAPTURE_QUALITY = 0.85;
 	var PICTURE_TYPES = [ 'image/jpeg', 'image/png', 'image/webp' ];
+	// What a subtitle file is once uploaded (#474): WordPress keeps an .srt
+	// as WebVTT for a content manager.
+	var SUBTITLE_TYPES = [ 'text/vtt' ];
 
 	/**
 	 * Each list's play order: the field the route takes and the key of the
@@ -300,6 +303,11 @@
 			data.caption_text = value( 'video_text' );
 			data.caption_show = value( 'video_show' ) || 'start';
 			data.caption_ground = 'card' === data.caption_show ? 'band' : value( 'video_ground' ) || 'band';
+			// Its subtitles (#474); 0 is none.
+			data.subtitle_id = Number( value( 'subtitle_id' ) ) || 0;
+			data.subtitle_color = value( 'subtitle_color' ) || 'white';
+			data.subtitle_size = value( 'subtitle_size' ) || 'normal';
+			data.subtitle_when = value( 'subtitle_when' ) || 'always';
 		}
 		if ( 'post' === kind ) {
 			Object.assign( data, postFields( form ) );
@@ -548,6 +556,7 @@
 				save( item, form );
 			} );
 			wirePicture( item, form );
+			wireSubtitle( form );
 			return li;
 		}
 
@@ -754,6 +763,10 @@
 				set( 'video_text', item.caption_text );
 				set( 'video_ground', item.caption_ground || 'band' );
 				set( 'video_show', item.caption_show || 'start' );
+				set( 'subtitle_color', item.subtitle_color || 'white' );
+				set( 'subtitle_size', item.subtitle_size || 'normal' );
+				set( 'subtitle_when', item.subtitle_when || 'always' );
+				subtitle( form, item.subtitle_id || 0, item.subtitle_name || '', !! item.subtitle_match );
 			}
 			videoField( form );
 			if ( 'link' === item.kind ) {
@@ -826,6 +839,63 @@
 				el.hidden = 'chosen' === label ? ! chosen : chosen || label !== kind;
 			} );
 			form.querySelector( '[data-wc-picture-reset]' ).hidden = ! chosen;
+		}
+
+		/**
+		 * Show a video's subtitle file (#474): its name, and the note that it
+		 * was found by the video's name, which asks for nothing.
+		 *
+		 * @param {Element} form  The rules form.
+		 * @param {number}  id    The file, 0 for none.
+		 * @param {string}  name  Its file name.
+		 * @param {boolean} match Whether it is named as the video is.
+		 */
+		function subtitle( form, id, name, match ) {
+			var field = form.querySelector( '[data-wc-subtitles]' );
+			if ( ! field ) {
+				return;
+			}
+			var chosen = Number( id ) > 0;
+			form.elements.namedItem( 'subtitle_id' ).value = chosen ? String( id ) : '';
+			field.querySelector( '[data-wc-subtitle-name]' ).textContent = chosen ? name : '';
+			field.querySelector( '[data-wc-subtitle-chosen]' ).hidden = ! chosen;
+			field.querySelector( '[data-wc-subtitle-none]' ).hidden = chosen;
+			field.querySelector( '[data-wc-subtitle-match]' ).hidden = ! ( chosen && match );
+			field.querySelector( '[data-wc-subtitle-remove]' ).hidden = ! chosen;
+		}
+
+		/**
+		 * Wire a rules form's subtitle buttons: choose a file from the Media
+		 * Library, a choice by hand, or remove it.
+		 *
+		 * @param {Element} form The rules form.
+		 */
+		function wireSubtitle( form ) {
+			var field = form.querySelector( '[data-wc-subtitles]' );
+			if ( ! field ) {
+				return;
+			}
+			var choose = field.querySelector( '[data-wc-subtitle-choose]' );
+			choose.hidden = ! env.media;
+			choose.addEventListener( 'click', function () {
+				if ( ! env.media ) {
+					return;
+				}
+				var frame = env.media( {
+					title: choose.textContent.trim(),
+					button: { text: choose.textContent.trim() },
+					multiple: false,
+					library: { type: SUBTITLE_TYPES },
+				} );
+				frame.on( 'select', function () {
+					var picked = frame.state().get( 'selection' ).first().toJSON();
+					subtitle( form, picked.id, picked.filename || picked.title || '', false );
+				} );
+				frame.open();
+			} );
+			field.querySelector( '[data-wc-subtitle-remove]' ).addEventListener( 'click', function () {
+				subtitle( form, 0, '', false );
+			} );
 		}
 
 		/**
