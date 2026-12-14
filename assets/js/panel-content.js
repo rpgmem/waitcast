@@ -106,6 +106,10 @@
 	// fixed, by decision; the card adds to the video's time.
 	var VIDEO_TEXT_FOR = 8 * 1000;
 	var VIDEO_CARD_FOR = 5 * 1000;
+	// How fast the headlines ticker scrolls (#476): seconds per character
+	// of one pass, never under the floor, so a short list does not race.
+	var TICKER_PER_CHAR = 0.22;
+	var TICKER_MIN = 20;
 	// How long an item may take from being picked to being on screen (#256):
 	// reading its file, decoding its image, a video's first frame. Past it,
 	// the item is skipped and counted, so one stuck item never empties the
@@ -552,6 +556,8 @@
 		var syncing = null;
 		var again = false;
 		var offline = false;
+		// The headlines ticker on screen (#476), by id and version.
+		var tickerKey = '';
 		var figures = null;
 		var status = null;
 		var running = false;
@@ -1364,6 +1370,7 @@
 			shownUrl = '';
 			onScreen = '';
 			sayPlaying( false );
+			headlines();
 			timers.item = win.setTimeout( advance, IDLE_CHECK );
 		}
 
@@ -1721,6 +1728,7 @@
 			if ( shown ) {
 				delete stuck[ entryKey( shown ) ];
 			}
+			headlines();
 			reach( 'placed', shown );
 			// The panel steps its burn-in orbit on a change the eye expects
 			// (#276): another item, never the same one placed again.
@@ -2270,6 +2278,61 @@
 			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
 			media.style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0 ) + 'px' );
 			media.style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
+		}
+
+		/**
+		 * The headlines ticker under the stage (#476): the first ticker of
+		 * the manifest whose time window and play rule hold now, while
+		 * something other than a post's card is on the stage. It runs on
+		 * through a call, and is rebuilt only when another ticker or new
+		 * headlines take its place, so the scroll does not restart with
+		 * each item. Layout C lifts it above its band.
+		 */
+		function headlines() {
+			var stage = media ? media.parentNode : null;
+			var bar = stage && stage.querySelector ? stage.querySelector( '[data-waitcast-ticker]' ) : null;
+			if ( ! bar ) {
+				return;
+			}
+			var chosen = null;
+			if ( running && manifest && Array.isArray( manifest.tickers ) && ! media.hidden && shown && 'post' !== shown.kind ) {
+				var time = now().time;
+				chosen = byRule( manifest.tickers.filter( function ( entry ) {
+					return inWindow( entry, time ) && Array.isArray( entry.headlines ) && entry.headlines.length > 0;
+				} ), status, offline )[ 0 ] || null;
+			}
+			stage.classList.toggle( 'has-ticker', !! chosen );
+			bar.hidden = ! chosen;
+			if ( ! chosen ) {
+				tickerKey = '';
+				return;
+			}
+			var layout = stage.closest ? stage.closest( '.wc-panel-c' ) : null;
+			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
+			stage.style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
+			var key = chosen.id + '|' + chosen.version;
+			if ( key === tickerKey ) {
+				return;
+			}
+			tickerKey = key;
+			var track = bar.querySelector( '[data-waitcast-ticker-track]' );
+			var pass = function () {
+				var part = doc.createElement( 'span' );
+				part.className = 'wc-panel-ticker-pass';
+				chosen.headlines.forEach( function ( headline ) {
+					var item = doc.createElement( 'span' );
+					item.className = 'wc-panel-ticker-item';
+					item.textContent = String( headline );
+					part.appendChild( item );
+				} );
+				return part;
+			};
+			// Two passes side by side, so the loop joins without a gap.
+			var second = pass();
+			second.setAttribute( 'aria-hidden', 'true' );
+			track.replaceChildren( pass(), second );
+			var chars = chosen.headlines.join( '' ).length;
+			track.style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math.round( chars * TICKER_PER_CHAR ) ) + 's' );
 		}
 
 		function place( el, url ) {

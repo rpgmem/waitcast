@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A video can carry a title and a text** (#473). They show at the bottom for its first 8 seconds or the whole video, on the band or a gradient, or as a 5-second opening card over its still first frame before it plays.
 - **A video can show subtitles** (#474). An .srt or .vtt of the Media Library, kept as UTF-8 WebVTT, chosen by itself when named as the video; white or yellow, normal or large, always or only without sound, drawn by the panel and kept offline.
 - **A text-only item** (#475). Content → Add → Text only shows a title and an optional short text on the panel's colours, with no picture to make outside WordPress; it plays offline, and a wide strip keeps the title alone.
+- **A headlines ticker** (#476). Content → Headlines ticker runs the latest posts' titles along the bottom of the panel, by count, age and category, through a call and whatever plays, stepping aside while a post plays; the first ticker that can play shows.
 
 ### Changed
 

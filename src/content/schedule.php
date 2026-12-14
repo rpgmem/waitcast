@@ -36,7 +36,8 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
  * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, auth?: bool}
- * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
+ * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<string>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
 
@@ -61,10 +62,19 @@ final class Schedule {
 	public static function manifest( array $device, string $day ): array {
 		$visual  = array();
 		$music   = array();
+		$tickers = array();
 		$bytes   = 0;
 		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
 		$claimed = self::fixedPosts( $items );
 		foreach ( $items as $item ) {
+			if ( ContentItems::KIND_TICKER === $item['kind'] ) {
+				// A headlines ticker (#476) runs beside the screen list, never in it.
+				$ticker = self::ticker( $item );
+				if ( null !== $ticker ) {
+					$tickers[] = $ticker;
+				}
+				continue;
+			}
 			if ( ContentItems::KIND_POST === $item['kind'] ) {
 				// A posts item plays as one card per post (#100), and a post
 				// another item of this panel plays in an overlapping time
@@ -96,6 +106,7 @@ final class Schedule {
 			'music_order' => self::order( $location['music_order'] ?? null ),
 			'items'       => $visual,
 			'music'       => $music,
+			'tickers'     => $tickers,
 			'bytes'       => $bytes,
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
@@ -162,6 +173,34 @@ final class Schedule {
 			}
 		}
 		return array_values( array_unique( $taken ) );
+	}
+
+	/**
+	 * A headlines ticker as the panel draws it (#476): the titles of the
+	 * latest posts it reads, plain, newest first; null while it reads none.
+	 * It claims nothing: a post card on the stage hides the ticker instead.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @phpstan-param Item $item
+	 * @return Ticker|null
+	 */
+	private static function ticker( array $item ): ?array {
+		$headlines = array();
+		foreach ( Posts::posts( $item ) as $post ) {
+			$title = Posts::plain( get_the_title( $post ) );
+			if ( '' !== $title ) {
+				$headlines[] = $title;
+			}
+		}
+		if ( array() === $headlines ) {
+			return null;
+		}
+		return array(
+			'id'        => $item['id'],
+			'kind'      => $item['kind'],
+			'version'   => substr( md5( 'ticker|' . implode( "\n", $headlines ) ), 0, 12 ),
+			'headlines' => $headlines,
+		) + self::window( $item );
 	}
 
 	/**

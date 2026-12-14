@@ -53,8 +53,10 @@ final class InlineStyleTest extends TestCase {
 			),
 		),
 		'assets/js/panel-content.js'    => array(
-			'reason' => 'a post card clears the header and the band, whose heights are measured at run time',
+			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, and the ticker\'s speed follows the length of its headlines',
 			'found'  => array(
+				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
+				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math." => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0" => 1,
 			),

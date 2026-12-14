@@ -936,6 +936,96 @@
 	text-overflow: ellipsis;
 }
 
+/*
+ * The headlines ticker (#476): a strip along the bottom of the stage, above
+ * layout C's band, that the media and the playlist rise above while it runs.
+ */
+.wc-panel-stage {
+	--wc-p-ticker-h: calc(var(--wc-p-unit) * 4.2);
+}
+
+.wc-panel-stage.has-ticker > .wc-panel-media {
+	bottom: calc(var(--wc-p-ticker-h) + var(--wc-ticker-bottom, 0px));
+}
+
+.wc-panel-stage.has-ticker > .wc-panel-playlist {
+	bottom: calc(var(--wc-p-gap) + var(--wc-p-ticker-h) + var(--wc-ticker-bottom, 0px));
+}
+
+.wc-panel-ticker {
+	position: absolute;
+	right: 0;
+	bottom: var(--wc-ticker-bottom, 0px);
+	left: 0;
+	z-index: 1;
+	display: flex;
+	align-items: stretch;
+	height: var(--wc-p-ticker-h);
+	overflow: hidden;
+	background: var(--wc-p-bg);
+	color: var(--wc-p-bg-ink);
+	font-size: calc(var(--wc-p-unit) * 1.9);
+}
+
+.wc-panel-ticker[hidden] {
+	display: none;
+}
+
+.wc-panel-ticker-label {
+	display: flex;
+	flex: none;
+	align-items: center;
+	padding: 0 calc(var(--wc-p-unit) * 1.6);
+	background: var(--wc-p-accent);
+	color: var(--wc-p-accent-ink);
+	font-weight: 700;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.wc-panel-ticker-window {
+	display: flex;
+	overflow: hidden;
+	flex: 1;
+	align-items: center;
+	min-width: 0;
+}
+
+.wc-panel-ticker-track {
+	display: flex;
+	flex: none;
+	white-space: nowrap;
+	animation: wc-panel-ticker var(--wc-ticker-seconds, 30s) linear infinite;
+}
+
+.wc-panel-ticker-pass {
+	display: flex;
+	flex: none;
+}
+
+.wc-panel-ticker-item {
+	padding: 0 calc(var(--wc-p-unit) * 2.4);
+	border-right: calc(var(--wc-p-unit) * 0.3) solid var(--wc-p-accent);
+}
+
+@keyframes wc-panel-ticker {
+
+	from {
+		transform: translateX(0);
+	}
+
+	to {
+		transform: translateX(-50%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+	.wc-panel-ticker-track {
+		animation: none;
+	}
+}
+
 /* A panel message (#88): over the media and the playlist while it lasts. */
 
 .wc-panel-message {
