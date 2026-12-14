@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **The stylesheets are held to Free Form Certificate's guards** (#460). Every selector names something of the plugin's, every inline style is listed with its reason, and buttons and badges keep an edge in Windows' high-contrast mode; the colour guard is split into the two tests Free Form Certificate names.
+- **A template nothing loads fails the build** (#465). `TemplateLoaderTest`, Free Form Certificate's guard, holds every file under `templates/` to a loader, so a template whose last caller left no longer ships unnoticed.
 
 ### Fixed
 
