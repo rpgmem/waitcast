@@ -68,6 +68,9 @@ use WP_Error;
  * (COUNTDOWN_SHOW), over its `card_image` when it has one. No other kind
  * takes the two columns.
  *
+ * A text-only item (#475) is its `caption_title` (required) and its
+ * `caption_text`, on the panel's colours, with no file and no address.
+ *
  * `frequency` (#198) plays an item of the screen list more often than its
  * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
  * often, in one round out of `frequency_every` (FREQUENCY_LESS_RANGE);
@@ -113,7 +116,8 @@ final class ContentItems extends TableRepository {
 	public const KIND_LINK      = 'link';
 	public const KIND_FIGURES   = 'figures';
 	public const KIND_COUNTDOWN = 'countdown';
-	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN );
+	public const KIND_TEXT      = 'text';
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT );
 
 	public const POST_COUNT_MAX = 10;
 
@@ -531,6 +535,8 @@ final class ContentItems extends TableRepository {
 		$figures = self::KIND_FIGURES === $row['kind'];
 		// A countdown (#196): no file, no address, a title and a moment.
 		$countdown = self::KIND_COUNTDOWN === $row['kind'];
+		// Text only (#475): no file, no address, a title and a text.
+		$text = self::KIND_TEXT === $row['kind'];
 		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
 			return self::invalid( 'countdown_at' );
 		}
@@ -543,7 +549,7 @@ final class ContentItems extends TableRepository {
 		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] || ( ! $video && self::GROUND_BAND !== $row['caption_ground'] ) ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ! $video && ! $link && ! $countdown && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
+		if ( self::KIND_IMAGE !== $row['kind'] && ! $video && ! $link && ! $countdown && ! $text && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
 		}
 		if ( ! $video && self::SHOW_START !== $row['caption_show'] ) {
@@ -582,11 +588,11 @@ final class ContentItems extends TableRepository {
 			if ( null !== $error ) {
 				return $error;
 			}
-		} elseif ( $figures || $countdown ) {
+		} elseif ( $figures || $countdown || $text ) {
 			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
 				return self::invalid( 'attachment_id' );
 			}
-			if ( $countdown && '' === trim( (string) $row['caption_title'] ) ) {
+			if ( ( $countdown || $text ) && '' === trim( (string) $row['caption_title'] ) ) {
 				return self::invalid( 'caption_title' );
 			}
 			if ( $countdown && null === $row['countdown_at'] ) {

@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A card can lay its text over its picture** (#472). A post, a link card and a page's card choose, per item, to draw the title, the text and the QR code on a dark gradient over the picture, and what to do without a picture of their own; an image's text can lie on a gradient instead of the band.
 - **A video can carry a title and a text** (#473). They show at the bottom for its first 8 seconds or the whole video, on the band or a gradient, or as a 5-second opening card over its still first frame before it plays.
 - **A video can show subtitles** (#474). An .srt or .vtt of the Media Library, kept as UTF-8 WebVTT, chosen by itself when named as the video; white or yellow, normal or large, always or only without sound, drawn by the panel and kept offline.
+- **A text-only item** (#475). Content → Add → Text only shows a title and an optional short text on the panel's colours, with no picture to make outside WordPress; it plays offline, and a wide strip keeps the title alone.
 
 ### Changed
 

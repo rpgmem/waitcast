@@ -3116,3 +3116,43 @@ describe( 'loudness normalisation (#284, #324)', () => {
 		content.stop();
 	} );
 } );
+
+const TEXT_TEMPLATE = '<template data-waitcast-text><article class="wc-text">'
+	+ '<h2 data-wc-text="title"></h2><p data-wc-text="text" hidden></p>'
+	+ '</article></template>';
+
+describe( 'a text-only item (#475)', () => {
+	beforeEach( () => {
+		document.body.innerHTML = TEXT_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	const text = ( id, title, body ) => entry( id, 'text', { url: '', bytes: 0, seconds: 15, title, text: body } );
+
+	it( 'draws its title and text with nothing to download, offline too', async () => {
+		const { content, media, fetch } = setup( { request: () => answer( manifest( { items: [ text( 7, 'Closed on Friday', 'Reopens on Monday.' ) ], music: [] } ), 200, '"e1"' ) } );
+		content.offline( true );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		const card = media.querySelector( '.wc-text' );
+		expect( card ).not.toBe( null );
+		expect( card.querySelector( '[data-wc-text="title"]' ).textContent ).toBe( 'Closed on Friday' );
+		const body = card.querySelector( '[data-wc-text="text"]' );
+		expect( [ body.hidden, body.textContent ] ).toEqual( [ false, 'Reopens on Monday.' ] );
+		content.offline( false );
+		content.stop();
+	} );
+
+	it( 'keeps the text hidden when the item has none', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ text( 8, 'Closed', '' ) ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const body = media.querySelector( '.wc-text [data-wc-text="text"]' );
+		expect( [ body.hidden, body.textContent ] ).toEqual( [ true, '' ] );
+		content.stop();
+	} );
+} );

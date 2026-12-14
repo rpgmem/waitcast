@@ -61,7 +61,7 @@
 	};
 	// A link card's (#180) and today's figures' (#186) rules form name their
 	// columns apart from an image's.
-	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title', 'video_title' ], caption_text: [ 'link_text', 'countdown_caption_text', 'video_text' ], caption_ground: [ 'video_ground' ], caption_show: [ 'video_show' ] };
+	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title', 'video_title', 'text_title' ], caption_text: [ 'link_text', 'countdown_caption_text', 'video_text', 'text_text' ], caption_ground: [ 'video_ground' ], caption_show: [ 'video_show' ] };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -255,7 +255,7 @@
 			data.frequency = value( 'frequency' ) || 'normal';
 			data.frequency_every = 'normal' === data.frequency ? 0 : Number( value( 'frequency_every' ) ) || 0;
 		}
-		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown' ].indexOf( kind ) ) {
+		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown', 'text' ].indexOf( kind ) ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
 		if ( 'image' === kind ) {
@@ -286,6 +286,11 @@
 		}
 		if ( 'figures' === kind ) {
 			data.caption_title = value( 'figures_title' );
+		}
+		if ( 'text' === kind ) {
+			// Text only (#475), named apart in the rules form.
+			data.caption_title = value( 'text_title' );
+			data.caption_text = value( 'text_text' );
 		}
 		if ( 'countdown' === kind ) {
 			// A countdown's fields carry their own names in the rules form (#196).
@@ -751,6 +756,10 @@
 			if ( 'figures' === item.kind ) {
 				set( 'figures_title', item.caption_title );
 			}
+			if ( 'text' === item.kind ) {
+				set( 'text_title', item.caption_title );
+				set( 'text_text', item.caption_text );
+			}
 			if ( 'countdown' === item.kind ) {
 				set( 'countdown_caption_title', item.caption_title );
 				set( 'countdown_caption_text', item.caption_text );
@@ -1204,7 +1213,7 @@
 		/**
 		 * Put a new item at the end of the screen list, open with its fields.
 		 *
-		 * @param {string} type `page`, `link`, `figures`, `latest` or `one`.
+		 * @param {string} type `page`, `link`, `figures`, `countdown`, `text`, `latest` or `one`.
 		 * @return {?Element} The new item's form.
 		 */
 		function draft( type ) {
@@ -1286,6 +1295,8 @@
 				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ) } ], form );
 			} else if ( 'countdown' === kind ) {
 				sent = add( [ Object.assign( { kind: kind }, countdownFields( form, '' ) ) ], form );
+			} else if ( 'text' === kind ) {
+				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ), caption_text: field( 'caption_text' ) } ], form );
 			} else {
 				sent = addPosts( form );
 			}
