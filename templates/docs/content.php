@@ -207,20 +207,21 @@ DocMarkup::items(
 	)
 );
 DocMarkup::subheading( __( 'Fit', 'waitcast' ) );
-DocMarkup::para( __( 'A video shaped unlike the screen, such as one recorded upright on a phone, plays as **Fit** says, under **On screen**:', 'waitcast' ) );
+DocMarkup::para( __( 'A video shaped unlike the screen, such as one recorded upright on a phone, plays as **Fit** says, under **On screen**: **Show it whole** keeps all of it, and **Fill the screen** fills the screen and crops its edges.', 'waitcast' ) );
+DocMarkup::para( __( 'Shown whole, the room the video leaves takes the **Blurred background** chosen for that video:', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Blurred background', 'waitcast' ) => __( 'The default. The video shows whole, over a blurred and darkened copy of itself that fills the screen and plays in step with it, never heard.', 'waitcast' ),
-		__( 'With bars', 'waitcast' )          => __( 'The video shows whole, between bars in the panel\'s background colour.', 'waitcast' ),
-		__( 'Fill the screen', 'waitcast' )    => __( 'The video fills the screen and its edges are cropped.', 'waitcast' ),
+		__( 'In motion', 'waitcast' ) => __( 'The default. A blurred and darkened copy of the video fills the screen and plays in step with it, never heard. The panel decodes the video twice.', 'waitcast' ),
+		__( 'Light', 'waitcast' )     => __( 'A blurred still of the video fills the screen and is renewed about once a second. The panel decodes the video once: choose it for a weak panel, or where In motion stutters.', 'waitcast' ),
+		__( 'Off', 'waitcast' )       => __( 'Bars in the panel\'s background colour.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
 	array(
-		__( 'A video shaped like the screen fills it with any of them, and the panel then leaves the blurred copy out.', 'waitcast' ),
+		__( 'A video shaped like the screen fills it either way, and the panel then leaves the blurred background out.', 'waitcast' ),
 		__( 'Shown whole, the video keeps its title, text and subtitles on its own picture; filling the screen, on the screen\'s edges.', 'waitcast' ),
-		__( 'Where the device asks for less motion, or shows forced colours, a blurred background plays with bars instead.', 'waitcast' ),
-		__( 'The videos saved before this choice existed move to **Blurred background** on the update; set **With bars** again where the bars were wanted.', 'waitcast' ),
+		__( 'Where the device asks for less motion, or shows forced colours, a blurred background is left out and the bars show instead.', 'waitcast' ),
+		__( 'The videos saved before the blurred background existed moved to **In motion** on the update; set it **Off** where the bars were wanted.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'Title and text', 'waitcast' ) );

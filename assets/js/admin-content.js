@@ -414,8 +414,9 @@
 			// The music waits while it plays (#188).
 			var sound = form.elements.namedItem( 'video_sound' );
 			data.video_sound = sound && sound.checked ? 1 : 0;
-			// Over its blurred copy, whole or cropped (#494).
-			data.image_fit = value( 'video_fit' ) || 'blur';
+			// Cropped, or whole over a background: in motion, light or off
+			// (#494, #496).
+			data.image_fit = 'cover' === value( 'video_fit' ) ? 'cover' : value( 'video_blur' ) || 'blur';
 			// Its lower third, and when it shows (#473); the opening card
 			// lies on its own gradient.
 			data.caption_title = value( 'video_title' );
@@ -667,7 +668,7 @@
 					cardField( form );
 				} );
 			} );
-			form.querySelectorAll( 'input[name="video_show"]' ).forEach( function ( radio ) {
+			form.querySelectorAll( 'input[name="video_show"], input[name="video_fit"]' ).forEach( function ( radio ) {
 				radio.addEventListener( 'change', function () {
 					videoField( form );
 				} );
@@ -823,6 +824,13 @@
 			field.querySelectorAll( 'input' ).forEach( function ( input ) {
 				input.disabled = field.hidden;
 			} );
+			// The blurred background only fills the room a whole video
+			// leaves (#496).
+			var blur = form.querySelector( '[data-wc-video-blur]' );
+			var fit = form.elements.namedItem( 'video_fit' );
+			if ( blur && fit ) {
+				blur.hidden = 'video' !== form.getAttribute( 'data-wc-item-kind' ) || 'cover' === fit.value;
+			}
 		}
 
 		/**
@@ -906,7 +914,8 @@
 				set( 'countdown_show', item.countdown_show || 'd' );
 			}
 			if ( 'video' === item.kind ) {
-				set( 'video_fit', item.image_fit || 'blur' );
+				set( 'video_fit', 'cover' === item.image_fit ? 'cover' : 'whole' );
+				set( 'video_blur', 'cover' === item.image_fit ? 'blur' : item.image_fit || 'blur' );
 				set( 'video_title', item.caption_title );
 				set( 'video_text', item.caption_text );
 				set( 'video_ground', item.caption_ground || 'band' );

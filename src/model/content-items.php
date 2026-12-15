@@ -47,7 +47,9 @@ use WP_Error;
  * lie over it at `caption_place`, so one background carries different
  * messages (#176); every other kind keeps their defaults. A video's is
  * `blur` (whole, over a blurred copy of itself that fills the screen, the
- * default for a new video), `contain` or `cover` (#494).
+ * default for a new video), `frame` (the same, drawn from the video's frame
+ * about once a second instead of a second copy playing, for a weak panel,
+ * #496), `contain` or `cover` (#494).
  *
  * A link card (#180) is an address of any site (`url`), shown as a card with
  * a title (`caption_title`, required) and a text (`caption_text`) and the
@@ -158,6 +160,7 @@ final class ContentItems extends TableRepository {
 	public const FIT_CONTAIN = 'contain';
 	public const FIT_COVER   = 'cover';
 	public const FIT_BLUR    = 'blur';
+	public const FIT_FRAME   = 'frame';
 
 	public const PLACES = array( 'top', 'middle', 'bottom' );
 
@@ -323,7 +326,7 @@ final class ContentItems extends TableRepository {
 		),
 		'image_fit'        => array(
 			'type'    => 'enum',
-			'values'  => array( self::FIT_CONTAIN, self::FIT_COVER, self::FIT_BLUR ),
+			'values'  => array( self::FIT_CONTAIN, self::FIT_COVER, self::FIT_BLUR, self::FIT_FRAME ),
 			'default' => self::FIT_CONTAIN,
 		),
 		'caption_title'    => array(
@@ -452,14 +455,15 @@ final class ContentItems extends TableRepository {
 
 	/**
 	 * The fits a kind may take: an image whole or cropped (#176), a video
-	 * also over its own blurred copy (#494), any other kind whole.
+	 * also over its own blurred copy (#494) or its blurred frame (#496),
+	 * any other kind whole.
 	 *
 	 * @param string $kind A KIND_* value.
 	 * @return list<string>
 	 */
 	public static function fits( string $kind ): array {
 		if ( self::KIND_VIDEO === $kind ) {
-			return array( self::FIT_BLUR, self::FIT_CONTAIN, self::FIT_COVER );
+			return array( self::FIT_BLUR, self::FIT_FRAME, self::FIT_CONTAIN, self::FIT_COVER );
 		}
 		return self::KIND_IMAGE === $kind ? array( self::FIT_CONTAIN, self::FIT_COVER ) : array( self::FIT_CONTAIN );
 	}
