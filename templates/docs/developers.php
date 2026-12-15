@@ -35,6 +35,7 @@ DocMarkup::heading( 'developers', 'actions', 'zap', __( 'Actions', 'waitcast' ) 
 DocMarkup::table(
 	array( __( 'Action', 'waitcast' ), __( 'What it does', 'waitcast' ) ),
 	array(
+		array( '`waitcast_ticket_changed`', __( 'Runs after a ticket moves: issued, called, called again, absent, returned, forwarded, finished, carried or left unattended. It receives the ticket without the name or the follow token, what happened and the status it left. The contract is in `docs/hooks.md`, in the plugin\'s repository.', 'waitcast' ) ),
 		array( '`waitcast_register_booking_sources`', __( 'Registers a plugin\'s bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person\'s account gives the ticket its notices on the app. The contract is in `docs/bookings.md`, in the plugin\'s repository.', 'waitcast' ) ),
 	)
 );

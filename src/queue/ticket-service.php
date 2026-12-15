@@ -144,6 +144,7 @@ final class TicketService {
 		if ( null === $ticket ) {
 			return new WP_Error( 'waitcast_db', __( 'The record could not be saved.', 'waitcast' ) );
 		}
+		TicketEvents::fire( $ticket, TicketEvents::ISSUE, '' );
 		return array(
 			'ticket' => $ticket,
 			'token'  => $token,
@@ -199,6 +200,7 @@ final class TicketService {
 			if ( $called ) {
 				$ticket = Tickets::find( $best['ticket']['id'] );
 				if ( null !== $ticket ) {
+					TicketEvents::fire( $ticket, TicketEvents::CALL, self::STATUS_ISSUED );
 					// The app's notices: this ticket was called, and who is now near (#68).
 					Reinforcement::afterCall( $ticket );
 				}
@@ -258,7 +260,10 @@ final class TicketService {
 		if ( $now - (int) ( $row['recalled_at'] ?? $row['called_at'] ) < self::RECALL_GAP ) {
 			return new WP_Error( 'waitcast_recall_soon', __( 'The ticket was just called. Wait a few seconds before calling it again.', 'waitcast' ) );
 		}
-		return Tickets::claim( $ticket, self::STATUS_CALLED, array( 'recalled_at' => $now ) ) ? self::reread( $ticket ) : self::notServed();
+		if ( ! Tickets::claim( $ticket, self::STATUS_CALLED, array( 'recalled_at' => $now ) ) ) {
+			return self::notServed();
+		}
+		return self::moved( $ticket, TicketEvents::RECALL, self::STATUS_CALLED );
 	}
 
 	/**
@@ -293,7 +298,7 @@ final class TicketService {
 				'absent_desk' => $desk,
 			)
 		);
-		return $marked ? self::reread( $ticket ) : self::notServed();
+		return $marked ? self::moved( $ticket, TicketEvents::ABSENT, self::STATUS_CALLED ) : self::notServed();
 	}
 
 	/**
@@ -340,7 +345,7 @@ final class TicketService {
 		if ( ! $back ) {
 			return self::notAbsent();
 		}
-		$returned = self::reread( $ticket );
+		$returned = self::moved( $ticket, TicketEvents::RETURN, self::STATUS_ABSENT );
 		if ( ! $returned instanceof WP_Error ) {
 			Reinforcement::returned( $returned );
 		}
@@ -421,7 +426,7 @@ final class TicketService {
 				'called_at'      => null,
 			)
 		);
-		return $moved ? self::reread( $ticket ) : self::notServed();
+		return $moved ? self::moved( $ticket, TicketEvents::FORWARD, self::STATUS_CALLED ) : self::notServed();
 	}
 
 	/**
@@ -495,7 +500,7 @@ final class TicketService {
 		if ( self::STATUS_FINISHED === $status ) {
 			$set['finished_at'] = $now;
 		}
-		return Tickets::claim( $ticket, self::STATUS_CALLED, $set ) ? self::reread( $ticket ) : self::notServed();
+		return Tickets::claim( $ticket, self::STATUS_CALLED, $set ) ? self::moved( $ticket, TicketEvents::FINISH, self::STATUS_CALLED ) : self::notServed();
 	}
 
 	/**
@@ -521,6 +526,23 @@ final class TicketService {
 	 */
 	private static function reread( int $ticket ): array|WP_Error {
 		return Tickets::find( $ticket ) ?? self::notServed();
+	}
+
+	/**
+	 * A ticket read again after a write that succeeded, told to whoever
+	 * listens ({@see TicketEvents}, #487).
+	 *
+	 * @param int    $ticket Ticket id.
+	 * @param string $action What happened.
+	 * @param string $from   The status it left.
+	 * @return Ticket|WP_Error
+	 */
+	private static function moved( int $ticket, string $action, string $from ): array|WP_Error {
+		$row = self::reread( $ticket );
+		if ( ! $row instanceof WP_Error ) {
+			TicketEvents::fire( $row, $action, $from );
+		}
+		return $row;
 	}
 
 	/**

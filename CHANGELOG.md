@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A text-only item** (#475). Content → Add → Text only shows a title and an optional short text on the panel's colours, with no picture to make outside WordPress; it plays offline, and a wide strip keeps the title alone.
 - **A headlines ticker** (#476). Content → Headlines ticker runs the latest posts' titles along the bottom of the panel, by count, age and category, through a call and whatever plays, stepping aside while a post plays; the first ticker that can play shows.
 - **An agenda of Free Form Certificate's events** (#477). Content → Add → Agenda lists the coming events of chosen public calendars, spaces and audiences by day, with a Now badge, hiding each once over; a wide strip shows three side by side. Read at most hourly, and at once when a booking changes.
+- **Another plugin hears when a ticket moves** (#487). `waitcast_ticket_changed` fires after each issue, call, recall, absence, return, forward, finish, carry and end-of-day unattended, with the ticket minus its name and follow token, what happened and the status it left; `docs/hooks.md` is the contract.
 
 ### Changed
 

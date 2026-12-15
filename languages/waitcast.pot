@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.6.5\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-15 01:29+0000\n"
+"POT-Creation-Date: 2026-12-15 02:28+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1919,7 +1919,7 @@ msgstr ""
 msgid "%d today"
 msgstr ""
 
-#: src/console/shortcode.php:198 src/queue/ticket-service.php:374
+#: src/console/shortcode.php:198 src/queue/ticket-service.php:379
 msgid "The time to return this ticket is over."
 msgstr ""
 
@@ -2525,7 +2525,7 @@ msgid "Choose a day from tomorrow on."
 msgstr ""
 
 #: src/issuer/issuer.php:163 src/issuer/issuer.php:317
-#: src/queue/ticket-service.php:551 src/rest/console-controller.php:311
+#: src/queue/ticket-service.php:573 src/rest/console-controller.php:311
 msgid "This service is not available."
 msgstr ""
 
@@ -3089,55 +3089,55 @@ msgstr ""
 msgid "A ticket under this name was just issued. If it is yours, ask the staff."
 msgstr ""
 
-#: src/queue/ticket-service.php:170 src/queue/ticket-service.php:380
+#: src/queue/ticket-service.php:171 src/queue/ticket-service.php:385
 msgid "Open the desk before calling a ticket."
 msgstr ""
 
-#: src/queue/ticket-service.php:173
+#: src/queue/ticket-service.php:174
 msgid "Finish the current ticket before calling the next one."
 msgstr ""
 
-#: src/queue/ticket-service.php:208
+#: src/queue/ticket-service.php:210
 msgid "Other desks took the waiting tickets first. Try again."
 msgstr ""
 
-#: src/queue/ticket-service.php:259
+#: src/queue/ticket-service.php:261
 msgid "The ticket was just called. Wait a few seconds before calling it again."
 msgstr ""
 
-#: src/queue/ticket-service.php:284
+#: src/queue/ticket-service.php:289
 msgid "This location does not let operators mark a ticket absent. Finish the ticket instead."
 msgstr ""
 
-#: src/queue/ticket-service.php:319
+#: src/queue/ticket-service.php:324
 msgid "This ticket no longer exists."
 msgstr ""
 
-#: src/queue/ticket-service.php:367
+#: src/queue/ticket-service.php:372
 msgid "This location does not return absent tickets to the queue."
 msgstr ""
 
-#: src/queue/ticket-service.php:370
+#: src/queue/ticket-service.php:375
 msgid "This ticket has no return left."
 msgstr ""
 
-#: src/queue/ticket-service.php:377
+#: src/queue/ticket-service.php:382
 msgid "The location is closed for the day: no ticket returns to the queue."
 msgstr ""
 
-#: src/queue/ticket-service.php:386
+#: src/queue/ticket-service.php:391
 msgid "This desk does not serve this ticket."
 msgstr ""
 
-#: src/queue/ticket-service.php:530
+#: src/queue/ticket-service.php:552
 msgid "This ticket is not being served at this desk."
 msgstr ""
 
-#: src/queue/ticket-service.php:537
+#: src/queue/ticket-service.php:559
 msgid "This ticket is not marked absent today."
 msgstr ""
 
-#: src/queue/ticket-service.php:544
+#: src/queue/ticket-service.php:566
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr ""
 
@@ -8285,38 +8285,42 @@ msgid "Action"
 msgstr ""
 
 #: templates/docs/developers.php:38
+msgid "Runs after a ticket moves: issued, called, called again, absent, returned, forwarded, finished, carried or left unattended. It receives the ticket without the name or the follow token, what happened and the status it left. The contract is in `docs/hooks.md`, in the plugin's repository."
+msgstr ""
+
+#: templates/docs/developers.php:39
 msgid "Registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is in `docs/bookings.md`, in the plugin's repository."
 msgstr ""
 
-#: templates/docs/developers.php:42
+#: templates/docs/developers.php:43
 msgid "REST routes"
 msgstr ""
 
-#: templates/docs/developers.php:43
+#: templates/docs/developers.php:44
 msgid "The routes are under `waitcast/v1`. Each kind of client signs in its own way:"
 msgstr ""
 
-#: templates/docs/developers.php:46
+#: templates/docs/developers.php:47
 msgid "A device"
 msgstr ""
 
-#: templates/docs/developers.php:46
+#: templates/docs/developers.php:47
 msgid "Its token."
 msgstr ""
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "The WordPress sign-in and the REST nonce."
 msgstr ""
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "The console and the content screen"
 msgstr ""
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "An Application Password, as Integrations explains."
 msgstr ""
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "An external service"
 msgstr ""
 

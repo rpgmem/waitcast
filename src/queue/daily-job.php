@@ -144,9 +144,20 @@ final class DailyJob {
 		DayClose::settleDue( $now );
 		$carried = DayClose::carryLeftovers( $now );
 
+		// What the bulk write is about to move is read first only while
+		// someone listens for ticket moves (#487).
+		$leaving = array();
+		if ( TicketEvents::heard() ) {
+			$sql = 'SELECT id, status FROM %i WHERE ' . $closed . " AND status IN ('issued', 'called') ORDER BY id";
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, read right before the bulk write below; $sql holds placeholders only, every value goes through prepare().
+			$leaving = (array) $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $tickets ), $args ) ), ARRAY_A );
+		}
 		$sql = 'UPDATE %i SET status = %s WHERE ' . $closed . " AND status IN ('issued', 'called')";
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
 		$unattended = (int) $wpdb->query( $wpdb->prepare( $sql, array_merge( array( $tickets, TicketService::STATUS_UNATTENDED ), $args ) ) );
+		foreach ( $leaving as $row ) {
+			TicketEvents::fire( (int) $row['id'], TicketEvents::UNATTENDED, (string) $row['status'] );
+		}
 
 		// A pause nobody resumed ends with its day (#202), before the day is counted.
 		$midnight     = $local->setTime( 0, 0 );
