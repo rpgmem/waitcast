@@ -9,79 +9,335 @@
 
 declare(strict_types=1);
 
+use WaitCast\Access\Lookup;
+use WaitCast\Admin\DocMarkup;
+use WaitCast\Devices\Pairing;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-?>
-<?php
-use WaitCast\Devices\Pairing;
-?>
-<p>
-	<?php
-	echo esc_html(
-		sprintf(
-			/* translators: %d: how many minutes a pairing code lasts. */
-			__( 'To pair a device, choose its kind (an issuer, which is a tablet or totem, or a panel, which is a screen), its location and a label, and make a pairing code. On the device, open the address the screen shows, or scan its QR, and type the code. A code lasts %d minutes and works once.', 'waitcast' ),
-			intdiv( Pairing::CODE_TTL, 60 )
-		)
-	);
-	?>
-</p>
-<p><?php esc_html_e( 'The list shows each device\'s state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, an unstable connection, or errors of the site. A device is offline when it has not been seen for twice the health interval set in Devices and issuing.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel got no answer from the site in the last hour and the time of the last one; it leaves an hour after the last failure. Errors of the site count apart the times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. A panel sends all of this with its health report, every few minutes, as counts and sizes only.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Right after a panel starts or reloads, its storage shows nothing until it has checked what it already keeps; it then sends a report, so the list shows the files it holds instead of counting them again as downloading.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Before storing a file, a panel checks it against what the site lists: its type, and the size of a video or a piece of music (an image may be served smaller by an optimizer). A file cut short or an error page sent in its place is never stored, and the panel tries again at the next update. After three failed tries in a row the file is set aside until it changes on the site, and Devices warns that files do not match the site: check that media on the Content screen, for example by uploading it again. A file already stored is checked by its saved size and type each time the list changes, without reading it again.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A screen item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped, and the panel goes on with the next one, so one item never leaves the screen empty. Devices then warns that screen items do not show, with the step where the last one stopped; the item is named once however often it fails again, and the warning leaves when every item shows again. If the panel stops changing items altogether, it starts again on its own within a few minutes.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A panel follows the site\'s clock, not the computer\'s: whether the location is open, which items play today and at what time, the clock on screen and every countdown read the time the site sends with each answer, and the panel keeps it for a restart without a connection. A wrong date or time on the computer therefore changes nothing on the screen, but when it is more than two minutes off, Devices warns which way and by how much, so it can be corrected before something else on that computer depends on it.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app\'s Preferences, under "A panel or issuer stopped answering".', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Show diagnostics, on an active panel\'s row or on its Configure screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on Configure), and Hide diagnostics takes it off sooner. The card says what the panel knows about itself: its location and name, its version and page revision, whether Site PWA is there, the site\'s time and how far the computer\'s clock is off, its last answer from the site, the unanswered polls and the site errors of the last hour, the network, its storage, the files downloading, not fitting, set aside or stuck, what plays now, and whether it has a voice, sound without a tap, fullscreen and the screen kept on, with its resolution. Opening it sends a health report, so this list shows the same figures. The card steps aside during a call, a message and an emergency notice, never shows a name, a key or an address, and reaches the panel at its next request. Only whoever manages devices can show it.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'An active issuer\'s Configure opens its own screen. Offers chooses what it offers: Tickets (the default), Bookings, or Tickets and bookings. Bookings lets a person book a future day of a calendar linked to one of the location\'s services, when the plugin that owns the calendar allows it from an issuer; the person types a name, an e-mail and the CPF or RF, which go to that plugin and are never kept by WaitCast. An issuer set to Bookings issues no ticket. The issuer takes the new mode at its next request.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Bookings and Tickets and bookings are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars; without one, Offers has no mode to choose. Nothing new is created for a booking: the issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt, and the booking is listed there like any other.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'What this issuer is for, at the top of Offers, chooses between Queue (the default), Access and Queue and access. Access records who enters the building and gives no ticket: nothing reaches a queue and the panels are left alone. Queue and access gives the ticket and records the entry. The mode above applies only while the issuer serves the queue. Access control needs Free Form Certificate, active and in a version that offers access records, because the audit of every record and the link to an existing account are kept there; without it, Offers says so and the issuer gives queue tickets only, even one set to Access before.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'An issuer that records access shows an Access record card. Each of CPF or RF, E-mail and Photo is Not asked, Optional or Required; the full name is always asked. The Purpose notice is shown on the last step, before the person confirms, and each entry keeps the notice the person read; nothing is sent before Confirm entry. Confirming declares the person is 18 or over, and the screen says so. One record is kept per CPF or RF: a later entry with the same document updates the name and the e-mail, and keeps at most two photos (see Access records). A photo more than a year old is asked again, even where Photo is Optional. The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. An operator can register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF. Every entry is written to Free Form Certificate\'s activity log, with record numbers only.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'On an Access issuer the start screen offers Register your entry: the CPF or RF first where it is asked, then the full name, the e-mail, the photo and the confirmation. An optional field may be left empty. The photo uses the front camera, which is on only while that step shows; Take again replaces it. On a Queue and access issuer the same steps follow the name, or the kind after a booking is read, and Confirm and issue ticket sends the entry with the ticket, so a refused field issues nothing and opens the step to fix. Back forgets the CPF or RF, and everything typed leaves the screen with the entry or after 45 seconds away.', 'waitcast' ); ?></p>
-<p>
-	<?php
-	echo esc_html(
+
+$waitcast_sections = array(
+	'pair'       => __( 'Pairing a device', 'waitcast' ),
+	'list'       => __( 'The device list', 'waitcast' ),
+	'health'     => __( 'Storage, files and the clock', 'waitcast' ),
+	'notices'    => __( 'Notices and diagnostics', 'waitcast' ),
+	'issuer'     => __( 'Configuring an issuer', 'waitcast' ),
+	'access'     => __( 'Access records on the issuer', 'waitcast' ),
+	'consoles'   => __( 'Consoles in use today', 'waitcast' ),
+	'manage'     => __( 'Revoke, pair again and clean-up', 'waitcast' ),
+	'panel'      => __( 'Configuring a panel', 'waitcast' ),
+	'protection' => __( 'Screen protection', 'waitcast' ),
+	'sound'      => __( 'Sound after a restart', 'waitcast' ),
+	'updates'    => __( 'Starting, connection and updates', 'waitcast' ),
+	'https'      => __( 'HTTPS only', 'waitcast' ),
+);
+
+DocMarkup::lead( __( 'Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows.', 'waitcast' ) );
+DocMarkup::toc( 'devices', $waitcast_sections );
+
+DocMarkup::heading( 'devices', 'pair', 'link', $waitcast_sections['pair'] );
+DocMarkup::steps(
+	array(
+		__( 'Choose the **Kind**: an issuer (a tablet or totem) or a panel (a screen).', 'waitcast' ),
+		__( 'Choose its **Location** and give it a label.', 'waitcast' ),
+		__( 'Press **Make a pairing code**.', 'waitcast' ),
+		__( 'On the device, open the address the screen shows, or scan its QR, and type the code.', 'waitcast' ),
+	)
+);
+DocMarkup::note(
+	sprintf(
+		/* translators: %d: how many minutes a pairing code lasts. */
+		__( 'A code lasts %d minutes and works once.', 'waitcast' ),
+		intdiv( Pairing::CODE_TTL, 60 )
+	),
+	'tip'
+);
+
+DocMarkup::heading( 'devices', 'list', 'monitor', $waitcast_sections['list'] );
+DocMarkup::para( __( 'Each device shows its state and what needs a look:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'offline: not seen for twice the health interval set in **Devices and issuing**;', 'waitcast' ),
+		__( 'an older version, which a reload updates;', 'waitcast' ),
+		__( 'not in fullscreen, or no voice to call tickets;', 'waitcast' ),
+		__( 'media still downloading, with how many files and since when;', 'waitcast' ),
+		__( 'files that do not fit the storage limit;', 'waitcast' ),
+		__( 'an unstable connection, or errors of the site.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'Filter the list by location, and tick **Only those that need a look** to keep the active devices that report a warning. WaitCast → Overview links there.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'health', 'database', $waitcast_sections['health'] );
+DocMarkup::options(
+	array(
+		__( 'Storage', 'waitcast' )                  => __( 'What a panel keeps of its media, against the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen.', 'waitcast' ),
+		__( 'Downloading', 'waitcast' )              => __( 'Information only; it leaves the list on its own once everything is stored.', 'waitcast' ),
+		__( 'Unstable connection', 'waitcast' )      => __( 'The times the panel got no answer from the site in the last hour, and the time of the last one. It leaves an hour after the last failure.', 'waitcast' ),
+		__( 'Errors of the site', 'waitcast' )       => __( 'The times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. Counted apart from the connection.', 'waitcast' ),
+		__( 'Files that do not match', 'waitcast' )  => __( 'A file that failed its check three times in a row is set aside until it changes on the site. Check that media on the Content screen, for example by uploading it again.', 'waitcast' ),
+		__( 'Screen items do not show', 'waitcast' ) => __( 'An item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped and the panel goes on with the next one. The warning names the step where the last one stopped, names the item once however often it fails, and leaves when every item shows again.', 'waitcast' ),
+		__( 'Clock off', 'waitcast' )                => __( 'Shown when the computer\'s clock is more than two minutes off the site\'s, saying which way and by how much.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'Right after a panel starts or reloads, its storage shows nothing until it has checked what it already keeps; its report then lists the files it holds instead of counting them again as downloading.', 'waitcast' ),
+		__( 'Before storing a file, a panel checks its type, and the size of a video or a piece of music, against what the site lists (an image may be served smaller by an optimizer). A file cut short, or an error page sent in its place, is never stored, and the panel tries again at the next update. A file already stored is checked by its saved size and type each time the list changes, without reading it again.', 'waitcast' ),
+		__( 'If the panel stops changing items altogether, it starts again on its own within a few minutes.', 'waitcast' ),
+		__( 'A panel follows the site\'s clock, not the computer\'s: whether the location is open, which items play today and when, the clock on screen and every countdown read the time the site sends with each answer, kept for a restart without a connection. A wrong date or time on the computer changes nothing on the screen; correct it before something else on that computer depends on it.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'A panel sends all of this with its health report, every few minutes, as counts and sizes only.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'notices', 'bell', $waitcast_sections['notices'] );
+DocMarkup::para( __( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing.', 'waitcast' ) );
+DocMarkup::note( __( 'Each manager can turn the notice off in the app\'s Preferences, under **A panel or issuer stopped answering**.', 'waitcast' ), 'tip' );
+DocMarkup::para( __( '**Show diagnostics**, on an active panel\'s row or on its **Configure** screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on **Configure**); **Hide diagnostics** takes it off sooner. Only whoever manages devices can show it. The card says what the panel knows about itself:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'its location and name, its version and page revision, and whether Site PWA is there;', 'waitcast' ),
+		__( 'the site\'s time and how far the computer\'s clock is off;', 'waitcast' ),
+		__( 'its last answer from the site, the unanswered polls and the site errors of the last hour, and the network;', 'waitcast' ),
+		__( 'its storage, and the files downloading, not fitting, set aside or stuck;', 'waitcast' ),
+		__( 'what plays now;', 'waitcast' ),
+		__( 'whether it has a voice, sound without a tap, fullscreen and the screen kept on, with its resolution.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'Opening it sends a health report, so this list shows the same figures. The card reaches the panel at its next request, steps aside during a call, a message and an emergency notice, and never shows a name, a key or an address.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'issuer', 'ticket', $waitcast_sections['issuer'] );
+DocMarkup::para( __( 'An active issuer\'s **Configure** opens its own screen. The issuer takes a change at its next request.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Offers**', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Tickets', 'waitcast' )              => __( 'The default: the issuer gives queue tickets.', 'waitcast' ),
+		__( 'Bookings', 'waitcast' )             => __( 'A person books a future day of a calendar linked to one of the location\'s services, when the plugin that owns the calendar allows it from an issuer. The person types a name, an e-mail and the CPF or RF, which go to that plugin and are never kept by WaitCast. No ticket is issued.', 'waitcast' ),
+		__( 'Tickets and bookings', 'waitcast' ) => __( 'Both.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'The two booking modes are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars. The issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt; the booking is listed there like any other.', 'waitcast' ) );
+DocMarkup::subheading( __( 'What the issuer shows', 'waitcast' ) );
+DocMarkup::para( __( 'Each switch is on until it is turned off. What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'On the issuer: how many people are ahead, on the issued ticket; the estimated wait, on the services and the issued ticket; and reading a booking\'s QR code, the **I have a booking** option of the **Booking** card. With reading off, the issuer also refuses a booking\'s code, so a handheld reader cannot reach what the screen no longer offers.', 'waitcast' ),
+		__( 'On the follow page, which the ticket\'s QR code opens on a phone, for the tickets this issuer gives: how many people are ahead, and the estimated wait. A ticket issued from the console follows the page\'s defaults, everything shown.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Other options', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Closed screen title', 'waitcast' ) => __( 'The heading the issuer shows while it cannot issue, up to 80 characters of plain text. Empty, it reads **Ticket issuing is closed**; the line under it, saying when issuing opens again, stays.', 'waitcast' ),
+		__( 'Camera', 'waitcast' )              => __( 'Which camera reads a booking\'s QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. It needs a Site PWA that honours it; an older one keeps the back camera.', 'waitcast' ),
+		__( 'Other camera button', 'waitcast' ) => __( 'A switch below **Camera** shows a button over the camera that turns to the other one for that reading, for a code the chosen camera cannot see. Off by default, shown only on a device with two cameras; the next reading opens the chosen camera again.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'How the issuer behaves', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'It starts on a **Loading** screen and offers its queues only once the site says the location is open, so a reload outside the hours never shows them for a moment. It keeps the last closed state it heard, never a name, and shows the closed screen at once on a restart until the next opening.', 'waitcast' ),
+		__( 'It asks for a full name, and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served. That stops a double tap or a retry after a slow answer, and lets a namesake who arrives later through. The person sees **A ticket under this name was just issued. If it is yours, ask the staff.**, never the other ticket\'s code. The console never refuses a name.', 'waitcast' ),
+		__( 'When the site does not answer, it asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer comes. After 30 seconds without an answer, the start or the queues give way to **No connection. The page keeps trying.**; the closed screen and a person halfway through stay as they are.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'The **Booking** card', 'waitcast' ) );
+DocMarkup::para( __( 'When the issuer offers both, the card opens a choice between **I have a booking** and **Book another day**, and **Back** from either returns to it; when it offers one, the card carries that one\'s name and opens it at once. **Book another day** goes through:', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'the service, when several have a calendar to book, each by its own name (**Back** returns to the list);', 'waitcast' ),
+		__( 'the day, on a month that marks with a dot only the days with a free place, from tomorrow on, because today belongs to tickets; its arrows reach only months with a free place;', 'waitcast' ),
+		__( 'the time, the name and the e-mail;', 'waitcast' ),
+		__( 'the CPF or RF on a keypad, shown only as dots;', 'waitcast' ),
+		__( 'the terms, then a receipt with the day, the time and a QR to photograph.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'The screen returns to the start 45 seconds after the receipt. Everything typed leaves the screen with the receipt, with **Back**, or when the person walks away.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'access', 'id-card', $waitcast_sections['access'] );
+DocMarkup::para( __( '**What this issuer is for**, at the top of **Offers**:', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Queue', 'waitcast' )            => __( 'The default: tickets only. The mode under **Offers** applies only while the issuer serves the queue.', 'waitcast' ),
+		__( 'Access', 'waitcast' )           => __( 'Records who enters the building and gives no ticket: nothing reaches a queue and the panels are left alone.', 'waitcast' ),
+		__( 'Queue and access', 'waitcast' ) => __( 'Gives the ticket and records the entry.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'Access control needs Free Form Certificate, active and in a version that offers access records, because the audit of every record and the link to an existing account are kept there. Without it, **Offers** says so and the issuer gives queue tickets only, even one set to **Access** before.', 'waitcast' ) );
+DocMarkup::subheading( __( 'The **Access record** card', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**CPF or RF**, **E-mail** and **Photo** are each **Not asked**, **Optional** or **Required**; the full name is always asked.', 'waitcast' ),
+		__( 'The **Purpose notice** shows on the last step, before the person confirms, and each entry keeps the notice the person read. Confirming declares the person is 18 or over, and the screen says so. Nothing is sent before **Confirm entry**.', 'waitcast' ),
+		__( 'One record is kept per CPF or RF: a later entry with the same document updates the name and the e-mail and keeps at most two photos (see Access records). A photo more than a year old is asked again, even where **Photo** is **Optional**.', 'waitcast' ),
+		__( '**Keep the records for (days)**: from 90 to 366, 90 by default. Each night the entries older than that are deleted, and then each person left with no entry, with their photo.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A record never outlives Free Form Certificate\'s audit of it: the card refuses a number above **Log Retention (days)**, in Free Form Certificate → Settings → Advanced, and refuses to save while that log or its **Entries from other plugins** item is off; if that retention is lowered later, the shorter one applies. Lowering the number asks for a confirmation, because the next night deletes what it no longer covers. Above 90 days the card reminds you that personal data is kept only as long as its purpose needs.', 'waitcast' ) );
+DocMarkup::subheading( __( 'On the issuer', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'An **Access** issuer\'s start screen offers **Register your entry**; on a **Queue and access** issuer the steps follow the name, or the kind after a booking is read.', 'waitcast' ),
+		__( 'The CPF or RF first, where it is asked; then the full name, the e-mail and the photo. An optional field may be left empty.', 'waitcast' ),
+		__( 'The photo uses the front camera, which is on only while that step shows; **Take again** replaces it.', 'waitcast' ),
+		__( 'The confirmation: **Confirm entry**, or **Confirm and issue ticket**, which sends the entry with the ticket, so a refused field issues nothing and opens the step to fix.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( '**Back** forgets the CPF or RF, and everything typed leaves the screen with the entry or after 45 seconds away.', 'waitcast' ) );
+DocMarkup::subheading( __( 'A visitor already recorded', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The issuer shows **Visitor found** with the first name and the photo on record, and nothing else of the record.', 'waitcast' ),
+		__( '**Continue** goes straight to the confirmation, or to a new photo when the one on record is more than a year old.', 'waitcast' ),
+		__( '**Not this person: take a new photo** keeps the one on record as the previous one, marked as not matching.', 'waitcast' ),
 		sprintf(
 			/* translators: %d: how many lookups an issuer may make in an hour. */
-			__( 'When the CPF or RF belongs to someone already recorded, the issuer shows Visitor found with the first name and the photo on record, and nothing else of the record. Continue goes straight to the confirmation, or to a new photo when the one on record is more than a year old. Not this person takes a new photo, and the one on record is kept as the previous one, marked as not matching. Every lookup is written to Free Form Certificate\'s activity log, and an issuer may look up %d people an hour; past that, or when the lookup fails, the issuer asks the data as for someone new.', 'waitcast' ),
-			\WaitCast\Access\Lookup::PER_HOUR
-		)
-	);
-	?>
-</p>
-<p><?php esc_html_e( 'Keep the records for (days), on the Access record card, decides how long this issuer\'s entries are kept: from 90 to 366 days, 90 by default. Each night the entries older than that are deleted, and then each person left with no entry, with their photo. A record never outlives Free Form Certificate\'s audit of it, so the card refuses a number above Log Retention (days), in Free Form Certificate → Settings → Advanced, and refuses to save while that log or its "Entries from other plugins" item is off; if that retention is lowered later, the shorter one applies. Lowering the number asks for a confirmation, because the next night deletes what it no longer covers. Above 90 days the card reminds you that personal data is kept only as long as its purpose needs.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The same screen chooses what the issuer shows, each switch on until it is turned off. On the issuer: how many people are ahead, on the issued ticket; the estimated wait, on the services and the issued ticket; and reading a booking\'s QR code, the "I have a booking" option of the Booking card. On the follow page, the page the ticket\'s QR code opens on a phone, for the tickets this issuer gives: how many people are ahead, and the estimated wait. What is turned off is left out of what the site sends, not only hidden on the screen. With it off, the issuer also refuses a booking\'s code, so a handheld reader cannot reach what the screen no longer offers; a ticket issued from the console follows the page\'s defaults, everything shown.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Closed screen title, in the same card, is the heading the issuer shows while it cannot issue, in up to 80 characters of plain text. Left empty, it reads "Ticket issuing is closed"; the line under it, which says when issuing opens again, stays as it is.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'An issuer starts on a Loading screen and offers its queues only once the site says the location is open, so a reload outside the hours never shows the queues for a moment. The issuer keeps the last closed state it heard, never a name, and shows the closed screen at once on a restart until the next opening; the site\'s answer then decides. When the site does not answer, the issuer asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer came in between. After 30 seconds without an answer, the start or the queues give way to "No connection. The page keeps trying."; the closed screen and a person halfway through stay as they are.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The issuer asks for a full name and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served: it stops a double tap or a retry after a slow answer, and lets a person with the same name who arrives later through. The person sees "A ticket under this name was just issued. If it is yours, ask the staff.", never the other ticket\'s code. The console never refuses a name.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Camera chooses which camera reads a booking\'s QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. The choice needs a Site PWA that honours it; an older one keeps the back camera.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Below it, a switch shows a button over the camera that turns to the device\'s other camera for that reading, for a person whose code the chosen camera cannot see. It is off by default, shows only on a device with two cameras, and the next reading opens the camera chosen above again.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'On the issuer\'s first screen, the Booking card opens a choice between "I have a booking" and "Book another day" when the issuer offers both, and Back from either returns to that choice; when it offers one, the card carries that one\'s name and opens it at once. Book another day opens the steps: the service (when several have a calendar to book, each listed by its own name, and Back returns to the list to choose another), the day on a month that marks with a dot only the days with a free place, from tomorrow on, because today belongs to tickets, its arrows reaching only months with a free place, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Consoles in use today, below the devices, lists every desk an operator holds or left for a pause today, under the same location filter: the operator and since when, what the desk is doing (serving a ticket, shown by its code, free, or on a pause with its reason) and whether its console is online. A console counts as online while it was heard from in the last three minutes; a console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Release frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first. The operator then chooses a desk again on the console.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows "Revoked automatically". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content\'s place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track\'s name, artist and album it shows (name and artist by default), whether "Now playing" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar. A service with a Card colour, set on its location\'s Queues and services tab, shows its calls in that colour instead of the accent.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Apply to other panels, at the end of Configure, copies the panel\'s saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today\'s highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location\'s coordinates (Locations → General → Weather); "The weather" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the "No connection" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart. Priority badge, on by default, puts a badge with the priority icon and the word Priority on a priority call, dark on white so it reads on any service colour, and the icon beside a priority ticket in the next and previous lists.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'When no desk is serving a ticket of the panel\'s queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call\'s place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The panel follows the location\'s opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says "Service closed" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen\'s short side on each side, and moves within that margin by one step of a pixel or two. It steps when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted. Hiding the step in the change of content keeps the move unnoticed, while stepping more often protects better. Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on from where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( '"Turn off outside opening hours", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked "Outside opening hours" play, never those marked "Always"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV\'s own timer or a smart plug. Turned off, the panel plays "Always" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The call\'s solid block lights only around a call. It shows the ticket while the voice calls it and for "Seconds a call stays highlighted" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading "Wait for your call", and the ticket, with its desk, stays readable under "Last call" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'On an OLED TV, also turn on the TV\'s own protections, often called pixel shift and logo luminance; they work with the panel\'s, not against it.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome, install the device page as an app: on the panel, click Install in the address bar, and the panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site\'s storage. An installed app may play sound without a tap. Then open chrome://apps, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts. The app covers the device page only, nothing else of the site. Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site\'s address, which allows the sound without installing anything.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'While a panel starts, it shows a loading screen with WaitCast\'s mark, or the site\'s logo where Settings asks for it, and nothing of its layout. The screen stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice, and a closed location goes straight to black. After five seconds it says Connecting; after twenty without an answer it shows the last board the panel kept today and goes on as offline. A panel started without a connection skips the wait: it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until the site answers and it returns to its usual pace. The board it keeps leaves out messages, emergency notices and the diagnostic card.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A panel learns that something changed from a small file under uploads, in the waitcast-signal folder: one per location, named by a code made from the site\'s encryption key, holding only the moment of the last change. The web server hands it out without running WordPress, so the panel reads it every 2 seconds at almost no cost to the site, and asks the site for the board only when it changes, and every 30 seconds whatever it says. A call shows as quickly as before; a message or an emergency notice that runs out, and the opening hours, take up to 30 seconds. Where the folder cannot be written, or the uploads are served from another address, the panel asks the site every 2 seconds, as it always did.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The content has a file of its own beside it, in the same folder. A panel reads it every minute and asks the site for the content only when it changes: when an item is added, changed, moved or removed, when a post is published, edited or taken down, or when a file is replaced. It asks every 15 minutes whatever the file says, and at once when the day turns, so an item that starts or ends on a date never waits.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A device waits up to 25 seconds for each answer from the site. Past that, it counts the request as having no answer, as with a dropped connection, so a connection that hangs never holds a panel or an issuer still: the panel goes on to its no-connection notice, and the issuer asks again as above.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'While a device runs an older version, its warning on Devices names the version it runs and the site\'s, and says why it has not updated yet: what it waits for (people waiting, a call, a message or emergency notice on screen, the next item on screen or the closing, someone taking a ticket), which clears on its own; or what stops it until someone acts: its sound needed a tap at the last start (reload it and tap Sound, or let it play sound without a tap as above), it already reloaded for this version and still runs the old page (a cache is serving it: clear the site\'s cache), or the browser keeps no storage for the site. A device running a version older than this check only says when it would update.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https.', 'waitcast' ); ?></p>
+			__( 'An issuer may look up %d people an hour; past that, or when the lookup fails, it asks the data as for someone new.', 'waitcast' ),
+			Lookup::PER_HOUR
+		),
+	)
+);
+DocMarkup::para( __( 'The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. Every entry and every lookup is written to Free Form Certificate\'s activity log, with record numbers only. An operator can also register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'consoles', 'users', $waitcast_sections['consoles'] );
+DocMarkup::para( __( '**Consoles in use today**, below the devices and under the same location filter, lists every desk an operator holds or left for a pause today:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'the operator and since when;', 'waitcast' ),
+		__( 'what the desk is doing: serving a ticket (shown by its code), free, or on a pause with its reason;', 'waitcast' ),
+		__( 'whether its console is online, that is, heard from in the last three minutes. A console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( '**Release** frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first, then chooses a desk again on the console.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'manage', 'key', $waitcast_sections['manage'] );
+DocMarkup::options(
+	array(
+		__( 'Revoke', 'waitcast' )                => __( 'For a device lost or replaced: its token stops working at once, and pairing it again takes a new code.', 'waitcast' ),
+		__( 'Pair again', 'waitcast' )            => __( 'Makes a code for that same device, when its browser lost its key, the device was replaced or it was revoked. It keeps its name, location and panel settings and comes back active; once the code is used, its old key stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing.', 'waitcast' ),
+		__( 'Revoked automatically', 'waitcast' ) => __( 'A device that has not reached the site for the days set in **Devices and issuing** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'Before a long closure, such as a school break, raise that number of days, or pair the devices again afterwards.', 'waitcast' ) );
+DocMarkup::para( __( 'A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'panel', 'layout', $waitcast_sections['panel'] );
+DocMarkup::para( __( '**Configure**, on an active panel, sets:', 'waitcast' ) );
+DocMarkup::table(
+	array( __( 'Layout', 'waitcast' ), __( 'What it shows', 'waitcast' ) ),
+	array(
+		array( __( 'A', 'waitcast' ), __( 'The tickets in a strip beside the content.', 'waitcast' ) ),
+		array( __( 'B', 'waitcast' ), __( 'A call takes the content\'s place for a moment; the previous and next tickets stay in view.', 'waitcast' ) ),
+		array( __( 'C', 'waitcast' ), __( 'A call shows over the content.', 'waitcast' ) ),
+		array( __( 'D', 'waitcast' ), __( 'Content only.', 'waitcast' ) ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'the orientation and the colours; the accent must contrast with the background, so a ticket reads from afar. A service with a **Card colour**, set on its location\'s **Queues and services** tab, shows its calls in that colour instead;', 'waitcast' ),
+		__( 'how many next tickets show, how often a call is repeated, and whether names show;', 'waitcast' ),
+		__( 'which queues it calls; none ticked means every queue;', 'waitcast' ),
+		__( 'which of the playing track\'s name, artist and album show (name and artist by default), and **"Now playing" before the track**, beside its note (off by default);', 'waitcast' ),
+		__( 'the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;', 'waitcast' ),
+		__( '**Priority badge**, on by default: a badge with the priority icon and the word **Priority** on a priority call, dark on white so it reads on any service colour, and the icon beside a priority ticket in the next and previous lists.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( '**Apply to other panels**, at the end of **Configure**, copies the saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied, and the queues shown reach only panels of the same location. The screen then names the panels updated and any left as they were.', 'waitcast' ) );
+DocMarkup::note( __( 'Save first: **Apply to other panels** copies what is saved, not what is being edited.', 'waitcast' ) );
+DocMarkup::subheading( __( 'What a panel shows on its own', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The weather of its location beside the clock: an icon, the temperature and today\'s highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. It needs the location\'s coordinates (Locations → General → **Weather**); **The weather, where the location has its coordinates**, in **Configure**, turns it off on one panel, and **Keep the weather for (minutes)**, in WaitCast → Panels, says how often the site asks for a forecast.', 'waitcast' ),
+		__( 'The kind of each call (priority or general) beside its service, and under the next tickets how many wait, general and priority apart.', 'waitcast' ),
+		__( 'When no desk is serving a ticket of its queues, the ticket moves to **Previous** and the call\'s place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings it back.', 'waitcast' ),
+		__( 'It follows the opening hours by the issuer\'s rule. Outside them, a panel with nobody waiting says **Service closed** and when it reopens; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'Right of the clock, small dim signs show the panel\'s own state, for whoever looks after it, and nothing while all is well. They step aside during a call, a message and an emergency, and carry no number or name:', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Weak wifi', 'waitcast' )     => __( 'Alternating with a crossed-out one, from the first time the panel gets no answer from the site until the next answer; never for an error of the site. After a few failures in a row the **No connection** notice covers the screen.', 'waitcast' ),
+		__( 'Download ring', 'waitcast' ) => __( 'An arrow in a ring that fills while media downloads, gone once everything is stored.', 'waitcast' ),
+		__( 'Storage', 'waitcast' )       => __( 'A cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'devices', 'protection', 'shield', $waitcast_sections['protection'] );
+DocMarkup::para( __( 'A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still, on every layout, and this cannot be turned off.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The layout stands inside a margin of 2% of the screen\'s short side on each side, which also helps a TV that crops its edges. The background fills the screen and does not move.', 'waitcast' ),
+		__( 'It moves within that margin by a pixel or two when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted.', 'waitcast' ),
+		__( 'Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels.', 'waitcast' ),
+		__( 'The call\'s solid block shows the ticket while the voice calls it and for **Seconds a call stays highlighted** after (20 by default, from 10 to 120, in **Configure** → **Tickets**). It then turns into a dark outline reading **Wait for your call**, and the ticket stays readable under **Last call**. The logo, the labels and the frames are slightly dimmed all the time.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( '**Turn off outside opening hours**, in **Configure** → **Screen protection**, is on for every panel:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'while the location is closed (after the hour after closing, and on closed days), only items marked **Outside opening hours** play, never those marked **Always**;', 'waitcast' ),
+		__( 'with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening;', 'waitcast' ),
+		__( 'a message, an emergency notice and a call light it while they last;', 'waitcast' ),
+		__( 'turned off, the panel plays **Always** at night: fine for a content-only panel, but a panel with tickets then keeps its layout on all night.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'The page keeps the screen awake so the panel is ready at opening; a browser cannot switch a TV off. For a real power-off, use the TV\'s own timer or a smart plug. On an OLED TV, also turn on its own protections, often called pixel shift and logo luminance.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'devices', 'sound', 'music', $waitcast_sections['sound'] );
+DocMarkup::para( __( 'A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome:', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'On the panel, click Install in the address bar. The panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site\'s storage. An installed app may play sound without a tap.', 'waitcast' ),
+		__( 'Open `chrome://apps`, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'The app covers the device page only, nothing else of the site.', 'waitcast' ) );
+DocMarkup::note( __( 'Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site\'s address, which allows the sound without installing anything.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'devices', 'updates', 'sync', $waitcast_sections['updates'] );
+DocMarkup::subheading( __( 'Starting', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A panel starts on a loading screen with WaitCast\'s mark, or the site\'s logo where Settings asks for it, and nothing of its layout. It stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice; a closed location goes straight to black.', 'waitcast' ),
+		__( 'After five seconds it says **Connecting**; after twenty without an answer it shows the last board it kept today and goes on as offline.', 'waitcast' ),
+		__( 'Started without a connection, it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until an answer. The board it keeps leaves out messages, emergency notices and the diagnostic card.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'How a panel learns of a change', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A small file under uploads, in the `waitcast-signal` folder, one per location, named by a code made from the site\'s encryption key and holding only the moment of the last change. The web server hands it out without running WordPress, so the panel reads it every 2 seconds at almost no cost, and asks for the board when it changes and every 30 seconds whatever it says. A call shows as quickly as before; a message or emergency notice that runs out, and the opening hours, take up to 30 seconds.', 'waitcast' ),
+		__( 'The content has a file of its own in the same folder, read every minute. The panel asks for the content when an item is added, changed, moved or removed, when a post is published, edited or taken down, or when a file is replaced; and every 15 minutes whatever the file says, and at once when the day turns, so an item that starts or ends on a date never waits.', 'waitcast' ),
+		__( 'Where the folder cannot be written, or the uploads are served from another address, the panel asks the site every 2 seconds, as it always did.', 'waitcast' ),
+		__( 'A device waits up to 25 seconds for each answer. Past that it counts the request as unanswered, so a connection that hangs never holds a panel or an issuer still.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Updates', 'waitcast' ) );
+DocMarkup::para( __( 'Every answer names the version of the device page; once it differs from the one the device runs, the device reloads at a moment nobody would notice, at most once in four hours for the same version:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'a panel waits for no message and no emergency notice on screen, no call lit and nobody waiting in its queues, and then either the next change on the stage or the location closed;', 'waitcast' ),
+		__( 'an issuer waits for its first screen, or for the location closed;', 'waitcast' ),
+		__( 'a panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning, and a reload by hand updates it.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'While a device runs an older version, its warning names both versions and why it has not updated:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'what it waits for (people waiting, a call, a message or emergency notice on screen, the next item or the closing, someone taking a ticket), which clears on its own;', 'waitcast' ),
+		__( 'its sound needed a tap at the last start: reload it and tap **Sound**, or let it play sound without a tap as above;', 'waitcast' ),
+		__( 'it already reloaded for this version and still runs the old page: a cache is serving it, so clear the site\'s cache;', 'waitcast' ),
+		__( 'the browser keeps no storage for the site.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'A device running a version older than this check only says when it would update.', 'waitcast' ) );
+
+DocMarkup::heading( 'devices', 'https', 'lock', $waitcast_sections['https'] );
+DocMarkup::para( __( 'Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so.', 'waitcast' ),
+		__( 'Once HTTPS is on, the devices connect again by themselves, without being paired again.', 'waitcast' ),
+		__( 'A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https.', 'waitcast' ),
+	)
+);
