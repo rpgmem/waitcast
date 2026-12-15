@@ -770,9 +770,16 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						<div class="wc-content-setting">
 							<span class="wc-content-label"><?php esc_html_e( 'Fit', 'waitcast' ); ?></span>
 							<div class="wc-segmented">
-								<label class="wc-segmented-option"><input type="radio" name="video_fit" value="blur"><span class="wc-segmented-label"><?php esc_html_e( 'Blurred background', 'waitcast' ); ?></span></label>
-								<label class="wc-segmented-option"><input type="radio" name="video_fit" value="contain"><span class="wc-segmented-label"><?php esc_html_e( 'With bars', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_fit" value="whole"><span class="wc-segmented-label"><?php esc_html_e( 'Show it whole', 'waitcast' ); ?></span></label>
 								<label class="wc-segmented-option"><input type="radio" name="video_fit" value="cover"><span class="wc-segmented-label"><?php esc_html_e( 'Fill the screen', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting" data-wc-video-blur>
+							<span class="wc-content-label"><?php esc_html_e( 'Blurred background', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="video_blur" value="contain"><span class="wc-segmented-label"><?php esc_html_e( 'Off', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_blur" value="frame"><span class="wc-segmented-label"><?php esc_html_e( 'Light', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_blur" value="blur"><span class="wc-segmented-label"><?php esc_html_e( 'In motion', 'waitcast' ); ?></span></label>
 							</div>
 						</div>
 						<div class="wc-content-setting">
@@ -800,7 +807,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</label>
 					</div>
 					<p class="description"><?php esc_html_e( 'Empty for none. First seconds shows the text at the bottom for 8 seconds, then it fades; Whole video keeps it there. Opening card shows it for 5 seconds over the video\'s first frame, still, and then the video plays: those seconds add to the video\'s time.', 'waitcast' ); ?></p>
-					<p class="description"><?php esc_html_e( 'For a video shaped unlike the screen, such as one recorded upright on a phone: Blurred background shows it whole over a blurred copy of itself that fills the screen, With bars shows it whole between bars in the panel\'s background colour, and Fill the screen crops it. A video shaped like the screen fills it either way.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'For a video shaped unlike the screen, such as one recorded upright on a phone: Show it whole keeps all of it and Fill the screen crops it. Shown whole, the room left around it takes a blurred background: In motion plays a blurred copy of the video, Light shows a blurred still of it renewed every second, lighter for a weak panel, and Off leaves bars in the panel\'s background colour. A video shaped like the screen fills it either way.', 'waitcast' ); ?></p>
 				</fieldset>
 				<fieldset class="wc-content-choices wc-content-subtitles" data-wc-for="video" data-wc-subtitles>
 					<legend><?php esc_html_e( 'Subtitles', 'waitcast' ); ?></legend>

@@ -124,7 +124,8 @@ const MARKUP = `
 				<select name="countdown_show"><option value="d">Days</option><option value="dhm">Days, hours and minutes</option></select><input type="text" name="countdown_caption_text"></fieldset>
 			<fieldset data-wc-for="video"><input type="checkbox" name="video_sound" value="1"></fieldset>
 			<fieldset data-wc-for="video">
-				<input type="radio" name="video_fit" value="blur"><input type="radio" name="video_fit" value="contain"><input type="radio" name="video_fit" value="cover">
+				<input type="radio" name="video_fit" value="whole"><input type="radio" name="video_fit" value="cover">
+				<div data-wc-video-blur><input type="radio" name="video_blur" value="contain"><input type="radio" name="video_blur" value="frame"><input type="radio" name="video_blur" value="blur"></div>
 				<input type="radio" name="video_show" value="start"><input type="radio" name="video_show" value="whole"><input type="radio" name="video_show" value="card">
 				<div data-wc-video-ground><input type="radio" name="video_ground" value="band"><input type="radio" name="video_ground" value="fade"></div>
 				<input name="video_title"><input name="video_text">
@@ -793,6 +794,33 @@ describe( 'an item', () => {
 		await screen.save( VIDEO, video );
 		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_show: 'card', caption_ground: 'band' } );
 		expect( rules( image, 'image' ) ).not.toHaveProperty( 'caption_show' );
+	} );
+
+	it( 'splits a video\'s fit from its blurred background, off, light or in motion, asked only for a whole video (#496)', async () => {
+		const LIGHT = item( 1, 'video', { image_fit: 'frame' } );
+		const { screen, fetch } = setup( { list: [ LIGHT, item( 2, 'video', { image_fit: 'cover' } ), item( 3, 'video', { image_fit: 'contain' } ), item( 4, 'video' ) ] } );
+		await startAt( screen );
+		const [ light, cover, off, plain ] = rows( 'screen' ).map( ( row ) => row.querySelector( '[data-wc-rules]' ) );
+		expect( [ light, cover, off, plain ].map( ( form ) => form.elements.namedItem( 'video_fit' ).value ) ).toEqual( [ 'whole', 'cover', 'whole', 'whole' ] );
+		expect( [ light, off, plain ].map( ( form ) => form.elements.namedItem( 'video_blur' ).value ) ).toEqual( [ 'frame', 'contain', 'blur' ] );
+		const blur = light.querySelector( '[data-wc-video-blur]' );
+		expect( blur.hidden ).toBe( false );
+		expect( cover.querySelector( '[data-wc-video-blur]' ).hidden ).toBe( true );
+		expect( rules( light, 'video' ).image_fit ).toBe( 'frame' );
+		expect( rules( cover, 'video' ).image_fit ).toBe( 'cover' );
+		expect( rules( off, 'video' ).image_fit ).toBe( 'contain' );
+
+		const fill = light.querySelector( '[name="video_fit"][value="cover"]' );
+		fill.checked = true;
+		fill.dispatchEvent( new Event( 'change' ) );
+		expect( blur.hidden ).toBe( true );
+		await screen.save( LIGHT, light );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover' } );
+		const whole = light.querySelector( '[name="video_fit"][value="whole"]' );
+		whole.checked = true;
+		whole.dispatchEvent( new Event( 'change' ) );
+		expect( blur.hidden ).toBe( false );
+		expect( rules( light, 'video' ).image_fit ).toBe( 'frame' );
 	} );
 
 	it( 'shows a video\'s subtitle file, says when it was found by the name, and changes it by hand (#474)', async () => {

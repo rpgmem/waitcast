@@ -7,7 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
-- **A video shaped unlike the screen plays over a blurred copy of itself** (#494). A video's rules choose Blurred background (the default), With bars or Fill the screen; its text and subtitles stay on the picture. Saved videos move to the blur on update.
+- **A video shaped unlike the screen plays over a blurred copy of itself** (#494). A video's rules choose Show it whole or Fill the screen; its text and subtitles stay on the picture. Saved videos move to the blur on update.
+- **A lighter blurred background for a weak panel** (#496). Shown whole, a video's Blurred background is Off, Light or In motion (the default); Light draws a small blurred still of the video about once a second, so the panel decodes it once.
 
 ## [1.7.0] (2026-12-15) — `9e01bab`
 

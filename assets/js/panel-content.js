@@ -111,6 +111,10 @@
 	// time when it drifts further than this, in seconds.
 	var BLUR_MATCH = 0.04;
 	var BLUR_DRIFT = 0.3;
+	// The light blurred background (#496) draws the video's frame this
+	// often, at this width: the blur hides the low resolution.
+	var FRAME_EVERY = 1000;
+	var FRAME_WIDTH = 160;
 	// How fast the headlines ticker scrolls (#476): seconds per character
 	// of one pass, never under the floor, so a short list does not race.
 	var TICKER_PER_CHAR = 0.22;
@@ -617,7 +621,7 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null, caption: null, card: null };
+		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null, caption: null, card: null, frame: null };
 		var audio = null;
 		// The two players the music alternates between, the next track made
 		// ready in the one not playing, and the crossfade under way.
@@ -1892,11 +1896,12 @@
 		 * blurred copy of it behind, filling the stage, when it plays with
 		 * a blurred background (#494). The copy follows the video's start,
 		 * pause and time, and is left out when the video already has the
-		 * stage's shape, on a still screen and in forced colours.
+		 * stage's shape, on a still screen and in forced colours. The light
+		 * blurred background draws the video's frame instead (#496).
 		 *
 		 * @param {HTMLVideoElement} video The video on screen.
 		 * @param {Object}           entry The video's entry.
-		 * @return {?HTMLVideoElement} The copy, or null for none.
+		 * @return {?Element} The copy, or null for none.
 		 */
 		function backdrop( video, entry ) {
 			var shape = function () {
@@ -1920,8 +1925,12 @@
 					}
 				}, { once: true } );
 			}
-			if ( 'blur' !== entry.fit || calm() || fits( area ) ) {
+			if ( ( 'blur' !== entry.fit && 'frame' !== entry.fit ) || calm() || fits( area ) ) {
 				return null;
+			}
+			if ( 'frame' === entry.fit ) {
+				copy = frameBackdrop( video );
+				return copy;
 			}
 			copy = doc.createElement( 'video' );
 			copy.className = 'wc-panel-backdrop';
@@ -1963,6 +1972,58 @@
 				play();
 			}
 			return copy;
+		}
+
+		/**
+		 * Lay a video's frame behind it, blurred, in a small canvas that
+		 * fills the stage (#496): drawn about once a second while it plays,
+		 * and again when it seeks or pauses, so the panel decodes the video
+		 * once. The drawing stops when the item leaves the stage.
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @return {?HTMLCanvasElement} The canvas, or null where the browser draws none.
+		 */
+		function frameBackdrop( video ) {
+			var canvas = doc.createElement( 'canvas' );
+			var context = 'function' === typeof canvas.getContext ? canvas.getContext( '2d' ) : null;
+			if ( ! context ) {
+				return null;
+			}
+			canvas.className = 'wc-panel-backdrop';
+			canvas.setAttribute( 'aria-hidden', 'true' );
+			var draw = function () {
+				var width = Number( video.videoWidth ) || 0;
+				var height = Number( video.videoHeight ) || 0;
+				if ( video.readyState < 2 || ! width || ! height ) {
+					return;
+				}
+				var tall = Math.max( 1, Math.round( FRAME_WIDTH * height / width ) );
+				if ( canvas.width !== FRAME_WIDTH || canvas.height !== tall ) {
+					canvas.width = FRAME_WIDTH;
+					canvas.height = tall;
+				}
+				try {
+					context.drawImage( video, 0, 0, canvas.width, canvas.height );
+				} catch {
+					// A frame the browser will not hand over leaves the last one.
+				}
+			};
+			video.addEventListener( 'loadeddata', draw );
+			video.addEventListener( 'seeked', draw );
+			video.addEventListener( 'pause', draw );
+			media.insertBefore( canvas, video );
+			clear( 'frame' );
+			// A paused video keeps the frame its pause drew.
+			timers.frame = win.setInterval( function () {
+				// Gone from the stage: the item has left it.
+				if ( canvas.parentNode !== media ) {
+					clear( 'frame' );
+				} else if ( ! video.paused ) {
+					draw();
+				}
+			}, FRAME_EVERY );
+			draw();
+			return canvas;
 		}
 
 		/**
@@ -2617,7 +2678,8 @@
 			onScreen = '';
 			unroute( el );
 			media.replaceChildren( el );
-			// A video's shape is laid again by its own backdrop() (#494).
+			// A video's shape is laid again by its own backdrop() (#494);
+			// its drawn frame stops on the next tick (#496).
 			media.style.removeProperty( '--wc-video-x' );
 			media.style.removeProperty( '--wc-video-y' );
 			mark();
