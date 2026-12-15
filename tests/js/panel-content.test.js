@@ -41,6 +41,7 @@ const {
 	GAIN_HEADER,
 	METHOD_HEADER,
 	MAKEUP_HEADER,
+	agendaEvents,
 } = require( path );
 // The shared measurement (#318), which the player reads from WaitCast.loudness.
 const normal = require( '../../assets/js/loudness.js' );
@@ -3153,6 +3154,166 @@ describe( 'a text-only item (#475)', () => {
 		await flush();
 		const body = media.querySelector( '.wc-text [data-wc-text="text"]' );
 		expect( [ body.hidden, body.textContent ] ).toEqual( [ true, '' ] );
+		content.stop();
+	} );
+} );
+
+const AGENDA_TEMPLATE = '<template data-waitcast-agenda><article class="wc-agenda" data-wc-agenda-now="Now">'
+	+ '<header><h2 data-wc-agenda="title"></h2><span data-wc-agenda="subtitle"></span></header>'
+	+ '<div class="wc-agenda-body" data-wc-agenda="body"></div>'
+	+ '</article></template>';
+
+describe( 'an agenda (#477)', () => {
+	// The site's clock reads 10:00 on 2026-12-07 in São Paulo.
+	const DAY = '2026-12-07';
+	const event = ( id, day, extra ) => Object.assign( {
+		id,
+		title: 'Event ' + id,
+		day,
+		all_day: false,
+		spans: { [ day ]: [ '14:00', '16:00' ] },
+		last: day,
+		time: '14:00',
+		until: 'until 16:00',
+		strip: 'Today · 14:00 to 16:00',
+		strip_now: 'Now · until 16:00',
+		several: false,
+		space: '',
+		audiences: [],
+		more: '',
+	}, extra || {} );
+	const agenda = ( id, events, extra ) => entry( id, 'agenda', Object.assign( {
+		url: '',
+		bytes: 0,
+		seconds: 15,
+		title: 'This week',
+		agenda: { subtitle: 'All spaces', count: 5, days: { [ DAY ]: 'Today · Mon, 7 Dec', '2026-12-08': 'Tomorrow · Tue, 8 Dec' }, events },
+	}, extra || {} ) );
+
+	beforeEach( () => {
+		document.body.innerHTML = AGENDA_TEMPLATE + TEXT_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'keeps the events not over yet, marks those on now and stops at the count', () => {
+		const shown = agendaEvents( {
+			count: 3,
+			events: [
+				event( 1, DAY, { spans: { [ DAY ]: [ '08:00', '09:30' ] } } ),
+				event( 2, DAY, { spans: { [ DAY ]: [ '09:00', '10:00' ] } } ),
+				event( 3, DAY, { spans: { [ DAY ]: [ '09:30', '11:00' ] } } ),
+				event( 4, '2026-12-06', { all_day: true, spans: { [ DAY ]: [ '', '' ], '2026-12-09': [ '', '' ] }, last: '2026-12-09' } ),
+				event( 5, '2026-12-05', { all_day: true, spans: { '2026-12-05': [ '', '' ] }, last: '2026-12-05' } ),
+				event( 6, DAY, { all_day: true, spans: { [ DAY ]: [ '', '' ] } } ),
+				event( 7, DAY, { spans: { [ DAY ]: [ '10:00', '12:00' ] } } ),
+				event( 8, '2026-12-08' ),
+			],
+		}, DAY, '10:00' );
+		expect( shown.map( ( e ) => [ e.id, e.now ] ) ).toEqual( [ [ 3, true ], [ 4, true ], [ 6, true ] ] );
+		expect( agendaEvents( { count: 0, events: [ event( 8, '2026-12-08' ), event( 9, '2026-12-08' ) ] }, DAY, '10:00' ).map( ( e ) => [ e.id, e.now ] ) ).toEqual( [ [ 8, false ], [ 9, false ] ] );
+		expect( agendaEvents( { count: 2, events: [ event( 7, DAY, { spans: { [ DAY ]: [ '10:00', '12:00' ] } } ) ] }, DAY, '09:59' )[ 0 ].now ).toBe( false );
+		// Today's hours are over while its last day is still ahead: shown, not on now.
+		const later = event( 10, DAY, { spans: { [ DAY ]: [ '09:00', '10:00' ], '2026-12-08': [ '09:00', '10:00' ] }, last: '2026-12-08' } );
+		expect( agendaEvents( { count: 2, events: [ later ] }, DAY, '10:00' ).map( ( e ) => [ e.id, e.now ] ) ).toEqual( [ [ 10, false ] ] );
+		expect( agendaEvents( null, DAY, '10:00' ) ).toEqual( [] );
+	} );
+
+	it( 'draws the events by day with the badge, the place, the audience and the count', async () => {
+		const items = [ agenda( 7, [
+			event( 1, DAY, { spans: { [ DAY ]: [ '09:00', '11:30' ] }, time: '09:00', until: 'until 11:30', space: 'Main hall', audiences: [ { name: 'Teachers', color: '#d63638' } ] } ),
+			event( 2, DAY, { all_day: true, several: true, spans: { [ DAY ]: [ '', '' ], '2026-12-10': [ '', '' ] }, last: '2026-12-10', time: 'All day', until: 'until Thu, 10 Dec', more: '2 audiences', audiences: [ { name: 'Named', color: 'red' } ] } ),
+			event( 3, '2026-12-08', { title: '<b>Parents</b>' } ),
+		] ) ];
+		const { content, media, fetch } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		content.offline( true );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		const card = media.querySelector( '.wc-agenda' );
+		expect( card ).not.toBe( null );
+		expect( card.querySelector( '[data-wc-agenda="title"]' ).textContent ).toBe( 'This week' );
+		expect( card.querySelector( '[data-wc-agenda="subtitle"]' ).hidden ).toBe( false );
+		expect( [ ...card.querySelectorAll( '.wc-agenda-day' ) ].map( ( h ) => h.textContent ) ).toEqual( [ 'Today · Mon, 7 Dec', 'Tomorrow · Tue, 8 Dec' ] );
+		const rows = card.querySelectorAll( '.wc-agenda-item' );
+		expect( rows.length ).toBe( 3 );
+		expect( rows[ 0 ].classList.contains( 'is-now' ) ).toBe( true );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-now' ).textContent ).toBe( 'Now' );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-when' ).textContent ).toBe( 'Now · until 16:00' );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-time' ).textContent ).toBe( '09:00until 11:30' );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-place' ).textContent ).toBe( 'Main hall' );
+		const chip = rows[ 0 ].querySelector( '.wc-agenda-chip' );
+		expect( [ chip.textContent, chip.style.getPropertyValue( '--wc-agenda-dot' ) ] ).toEqual( [ 'Teachers', '#d63638' ] );
+		expect( rows[ 1 ].querySelector( '.wc-agenda-time small' ).classList.contains( 'is-range' ) ).toBe( true );
+		expect( rows[ 1 ].querySelector( '.wc-agenda-chip' ).style.getPropertyValue( '--wc-agenda-dot' ) ).toBe( '' );
+		expect( rows[ 1 ].querySelector( '.wc-agenda-chip.is-count' ).textContent ).toBe( '2 audiences' );
+		expect( rows[ 2 ].classList.contains( 'is-now' ) ).toBe( false );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-now' ) ).toBe( null );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-when' ).textContent ).toBe( 'Today · 14:00 to 16:00' );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-name' ).textContent ).toBe( '<b>Parents</b>' );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-name b' ) ).toBe( null );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-meta' ) ).toBe( null );
+		content.offline( false );
+		content.stop();
+	} );
+
+	it( 'marks the events past the third for a wide strip and hides an empty subtitle', async () => {
+		const items = [ agenda( 7, [ 1, 2, 3, 4 ].map( ( id ) => event( id, '2026-12-08' ) ) ) ];
+		items[ 0 ].agenda.subtitle = '';
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const rows = [ ...media.querySelectorAll( '.wc-agenda-item' ) ];
+		expect( rows.map( ( row ) => row.classList.contains( 'is-beyond' ) ) ).toEqual( [ false, false, false, true ] );
+		expect( media.querySelector( '[data-wc-agenda="subtitle"]' ).hidden ).toBe( true );
+		content.stop();
+	} );
+
+	it( 'drops the events that do not fit from the end, a whole day with its last', async () => {
+		const items = [ agenda( 7, [ event( 1, DAY ), event( 2, DAY ), event( 3, '2026-12-08' ) ] ) ];
+		// jsdom has no layout: the body's height counts its events, and two do not fit.
+		const proto = HTMLElement.prototype;
+		Object.defineProperty( proto, 'scrollHeight', { configurable: true, get() {
+			return this.classList.contains( 'wc-agenda-body' ) ? this.querySelectorAll( '.wc-agenda-item' ).length * 100 : 0;
+		} } );
+		Object.defineProperty( proto, 'clientHeight', { configurable: true, get() {
+			return this.classList.contains( 'wc-agenda-body' ) ? 150 : 0;
+		} } );
+		try {
+			const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			expect( [ ...media.querySelectorAll( '.wc-agenda-item' ) ].map( ( row ) => row.querySelector( '.wc-agenda-name' ).textContent ) ).toEqual( [ 'Event 1' ] );
+			expect( media.querySelectorAll( '.wc-agenda-group' ).length ).toBe( 1 );
+			content.stop();
+		} finally {
+			delete proto.scrollHeight;
+			delete proto.clientHeight;
+		}
+	} );
+
+	it( 'leaves the screen to the board when its one agenda is all over', async () => {
+		const items = [ agenda( 7, [ event( 1, DAY, { spans: { [ DAY ]: [ '08:00', '09:00' ] } } ) ] ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( content.state().picked ).toMatchObject( { items: 1, playable: 0 } );
+		expect( media.querySelector( '.wc-agenda' ) ).toBe( null );
+		content.stop();
+	} );
+
+	it( 'skips an agenda whose events are all over', async () => {
+		const items = [
+			agenda( 7, [ event( 1, DAY, { spans: { [ DAY ]: [ '08:00', '09:00' ] } } ) ] ),
+			entry( 8, 'text', { url: '', bytes: 0, seconds: 15, title: 'Closed on Friday', text: '' } ),
+		];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '.wc-agenda' ) ).toBe( null );
+		expect( media.querySelector( '.wc-text' ) ).not.toBe( null );
 		content.stop();
 	} );
 } );

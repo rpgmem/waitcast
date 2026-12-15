@@ -24,6 +24,7 @@ $waitcast_sections = array(
 	'posts'  => __( 'Posts', 'waitcast' ),
 	'cards'  => __( 'Cards of your own', 'waitcast' ),
 	'ticker' => __( 'Headlines ticker', 'waitcast' ),
+	'agenda' => __( 'Agenda', 'waitcast' ),
 	'videos' => __( 'Videos and subtitles', 'waitcast' ),
 	'music'  => __( 'Music and sound', 'waitcast' ),
 	'when'   => __( 'When an item plays', 'waitcast' ),
@@ -170,6 +171,30 @@ DocMarkup::items(
 		__( 'On layout C it runs above the band, and the content above it leaves it room.', 'waitcast' ),
 	)
 );
+
+DocMarkup::heading( 'content', 'agenda', 'calendar-check', $waitcast_sections['agenda'] );
+DocMarkup::para( __( 'Shows the coming events of Free Form Certificate\'s public audience calendars, by day. **Agenda** appears in **Add** only while Free Form Certificate is active and answers its audience contract.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Title', 'waitcast' )                      => __( 'The heading on the panel, such as "This week\'s agenda".', 'waitcast' ),
+		__( 'Days ahead, today included', 'waitcast' ) => __( 'From 1 to 14 days, starting today.', 'waitcast' ),
+		__( 'Events at most', 'waitcast' )             => __( 'Up to 10 events on screen; the ones that do not fit are left out whole, never cut.', 'waitcast' ),
+		__( 'Calendars', 'waitcast' )                  => __( 'At least one public calendar.', 'waitcast' ),
+		__( 'Spaces', 'waitcast' )                     => __( 'Only the spaces of the ticked calendars are offered. None ticked: every space.', 'waitcast' ),
+		__( 'Audiences', 'waitcast' )                  => __( 'An audience includes the ones under it. None ticked: every audience.', 'waitcast' ),
+		__( 'Each event shows', 'waitcast' )           => __( 'Its **Space** and its **Audiences**. An event for several audiences shows how many, such as "3 audiences".', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'An event on now carries the **Now** badge; one that is over leaves the screen by the panel\'s own clock, offline too.', 'waitcast' ),
+		__( 'An event over several days shows once, on its first day in the range, with the day it ends.', 'waitcast' ),
+		__( 'On a wide strip, such as layout C lying down, up to three events show side by side, each under the line that says when it is.', 'waitcast' ),
+		__( 'The events are read again at most once an hour, and at once when a booking is made, changed or cancelled in Free Form Certificate.', 'waitcast' ),
+		__( 'With no event left to show, the agenda steps aside and the list goes on.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'Without Free Form Certificate an agenda already in the list stays, keeps its filters and plays nothing until the plugin is back.', 'waitcast' ) );
 
 DocMarkup::heading( 'content', 'videos', 'frame', $waitcast_sections['videos'] );
 DocMarkup::subheading( __( 'Sound', 'waitcast' ) );

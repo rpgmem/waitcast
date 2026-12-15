@@ -61,7 +61,7 @@
 	};
 	// A link card's (#180) and today's figures' (#186) rules form name their
 	// columns apart from an image's.
-	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title', 'video_title', 'text_title' ], caption_text: [ 'link_text', 'countdown_caption_text', 'video_text', 'text_text' ], caption_ground: [ 'video_ground' ], caption_show: [ 'video_show' ] };
+	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title', 'video_title', 'text_title', 'agenda_title' ], caption_text: [ 'link_text', 'countdown_caption_text', 'video_text', 'text_text' ], caption_ground: [ 'video_ground' ], caption_show: [ 'video_show' ] };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -238,7 +238,6 @@
 		form.querySelectorAll( 'input[name="agenda_show"]' ).forEach( function ( box ) {
 			box.checked = 0 !== ( show & Number( box.value ) );
 		} );
-		agendaSpaces( form );
 	}
 
 	/**
