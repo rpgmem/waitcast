@@ -73,7 +73,8 @@ DocMarkup::options(
 DocMarkup::items(
 	array(
 		__( 'Under the queue, the console says the priority rule of the location\'s call order (priority first, or one priority after every so many general tickets) and how many desks are open.', 'waitcast' ),
-		__( 'The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person\'s full name, a first and a last name at least, as the issuer does.', 'waitcast' ),
+		__( 'It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries its level\'s name on the level\'s colour.', 'waitcast' ),
+		__( 'The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person\'s full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level.', 'waitcast' ),
 		__( 'The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated.', 'waitcast' ),
 	)
 );

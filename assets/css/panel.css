@@ -2371,6 +2371,23 @@
 	height: 0.8em;
 }
 
+/*
+ * A priority level's colour (#504) on the badge and the mark, white on each,
+ * so the level reads apart from the service colour around it.
+ */
+.wc-panel [data-waitcast-tier][class*="is-tier-"] {
+	--wc-p-badge-ink: #fff;
+}
+
+.wc-panel .is-tier-gold { --wc-p-badge: #8a5a12; }
+.wc-panel .is-tier-red { --wc-p-badge: #b42318; }
+.wc-panel .is-tier-orange { --wc-p-badge: #b2390b; }
+.wc-panel .is-tier-purple { --wc-p-badge: #7e22ce; }
+.wc-panel .is-tier-blue { --wc-p-badge: #1d4ed8; }
+.wc-panel .is-tier-teal { --wc-p-badge: #0f766e; }
+.wc-panel .is-tier-green { --wc-p-badge: #15803d; }
+.wc-panel .is-tier-pink { --wc-p-badge: #be185d; }
+
 /* ==========================================================================
    HIGH CONTRAST (forced-colors)
 

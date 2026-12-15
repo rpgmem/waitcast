@@ -119,6 +119,7 @@ DocMarkup::para(
 );
 DocMarkup::items(
 	array(
+		__( 'The ticket is spoken one character at a time (S A 0 0 1), so a priority level\'s letter and the service\'s are never read as a word.', 'waitcast' ),
 		__( 'The chime is an audio file on this site; empty plays the built-in chime. A panel reads the phrases and the chime when it loads, so reload it after a change.', 'waitcast' ),
 		__( 'A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad.', 'waitcast' ),
 		__( 'The voice is the device\'s own and cannot be measured: it follows the call volume over the volume of the device\'s voice.', 'waitcast' ),

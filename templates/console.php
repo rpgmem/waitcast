@@ -15,6 +15,7 @@ use WaitCast\Console\Shortcode;
 use WaitCast\Icons;
 use WaitCast\Model\Locations;
 use WaitCast\Queue\DayClose;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -205,7 +206,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<fieldset>
 						<legend><?php esc_html_e( 'Service type', 'waitcast' ); ?></legend>
 						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_GENERAL ); ?>" checked> <?php esc_html_e( 'General', 'waitcast' ); ?></label>
-						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_PRIORITY ); ?>"> <?php esc_html_e( 'Priority', 'waitcast' ); ?></label>
+						<?php foreach ( PriorityTiers::all() as $waitcast_tier ) : ?>
+							<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_PRIORITY ); ?>" data-wc-tier="<?php echo esc_attr( $waitcast_tier['id'] ); ?>"> <?php echo esc_html( $waitcast_tier['name'] ); ?></label>
+						<?php endforeach; ?>
 					</fieldset>
 					<label for="wc-console-issue-name"><?php esc_html_e( 'Full name', 'waitcast' ); ?></label>
 					<input id="wc-console-issue-name" type="text" name="name" required maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off">

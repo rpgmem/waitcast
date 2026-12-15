@@ -150,8 +150,10 @@ final class Shortcode {
 			'lastFinished'      => __( 'Last: %1$s finished at %2$s', 'waitcast' ),
 			/* translators: 1: a ticket's code, 2: a time of day. */
 			'lastAbsent'        => __( 'Last: %1$s absent at %2$s', 'waitcast' ),
-			/* translators: 1: general tickets waiting, 2: priority tickets waiting. */
-			'counts'            => __( '%1$d general · %2$d priority', 'waitcast' ),
+			/* translators: %d: general tickets waiting. */
+			'countsGeneral'     => __( '%d general', 'waitcast' ),
+			/* translators: 1: tickets waiting at a priority level, 2: the level's name. */
+			'countsLevel'       => __( '%1$d %2$s', 'waitcast' ),
 			/* translators: %d: how many desks are open. */
 			'openDesks'         => __( 'Open desks: %d', 'waitcast' ),
 			'ruleAlways'        => __( 'Rule: priority first', 'waitcast' ),

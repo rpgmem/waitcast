@@ -13,6 +13,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\TicketService;
@@ -97,6 +98,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( 200, $state->get_status() );
 		self::assertSame( 'no-store', $state->get_headers()['Cache-Control'] ?? '' );
 		self::assertNull( $state->get_data()['desk'] );
+		self::assertSame( PriorityTiers::shown(), $state->get_data()['tiers'], 'The levels come with the state before a desk too (#504).' );
 
 		self::assertSame( 'waitcast_no_desk', $this->errorCode( $this->call( 'POST', '/call' ) ) );
 		self::assertSame( 409, $this->call( 'POST', '/call' )->get_status() );
@@ -104,7 +106,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		$chosen = $this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
 		self::assertSame( 200, $chosen->get_status() );
 		self::assertSame( $this->desk, $chosen->get_data()['desk']['id'] );
-		self::assertSame( array( 'total' => 1, 'priority' => 0 ), $chosen->get_data()['waiting'] );
+		self::assertSame( array( 'total' => 1, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), $chosen->get_data()['waiting'] );
 
 		$called = $this->call( 'POST', '/call' )->get_data();
 		$ticket = (int) $called['serving']['id'];
@@ -254,6 +256,20 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( array( 'order' => CallOrder::PRIORITY_RATIO, 'ratio' => 3 ), State::rule( 999999 ), 'A location gone reads as the general order.' );
 	}
 
+	public function test_each_priority_ticket_names_its_own_level(): void {
+		wp_set_current_user( $this->operator );
+		$top = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Maria Silva Oliveira', TicketService::SOURCE_CONSOLE, array( 'tier' => 't1' ) );
+		self::assertIsArray( $top );
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Souza', TicketService::SOURCE_CONSOLE ) );
+		$chosen = $this->call( 'POST', '/desk', array( 'desk' => $this->desk ) )->get_data();
+		self::assertSame( $top['ticket']['code'], $chosen['next']['code'] );
+		$general = array_values( array_filter( $chosen['queue'], static fn( array $ticket ): bool => ! $ticket['priority'] ) );
+		self::assertCount( 1, $general );
+		self::assertSame( array( '', '' ), array( $general[0]['level'], $general[0]['level_color'] ), 'A general ticket names no level.' );
+		self::assertSame( array( 'Priority 80+', 'red' ), array( $chosen['next']['level'], $chosen['next']['level_color'] ) );
+		self::assertSame( array( 't1' => 1, 't2' => 0 ), $chosen['waiting']['tiers'] );
+	}
+
 	public function test_the_state_shows_the_next_ticket_the_queue_the_last_one_and_the_day(): void {
 		global $wpdb;
 		wp_set_current_user( $this->operator );
@@ -268,7 +284,10 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( $priority['ticket']['code'], $chosen['next']['code'], 'The desk serves priority first by default.' );
 		self::assertTrue( $chosen['next']['priority'] );
 		self::assertCount( 3, $chosen['queue'] );
-		self::assertSame( array( 'total' => 3, 'priority' => 1 ), $chosen['waiting'] );
+		self::assertSame( array( 'total' => 3, 'priority' => 1, 'tiers' => array( 't1' => 0, 't2' => 1 ) ), $chosen['waiting'], 'A priority ticket that names no level waits with the last one (#504).' );
+		self::assertSame( PriorityTiers::shown(), $chosen['tiers'] );
+		self::assertSame( 'Priority service', $chosen['next']['level'] );
+		self::assertSame( 'gold', $chosen['next']['level_color'] );
 		self::assertNull( $chosen['last'] );
 		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
 		self::assertSame( 1, $chosen['open_desks'] );

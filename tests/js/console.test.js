@@ -11,7 +11,8 @@ const STRINGS = {
 	waitingFor: 'waiting %s',
 	lastFinished: 'Last: %1$s finished at %2$s',
 	lastAbsent: 'Last: %1$s absent at %2$s',
-	counts: '%1$d general · %2$d priority',
+	countsGeneral: '%d general',
+	countsLevel: '%1$d %2$s',
 	openDesks: 'Open desks: %d',
 	ruleAlways: 'Rule: priority first',
 	ruleRatio: 'Rule: one priority after every %d general',
@@ -101,7 +102,7 @@ const MARKUP = `
 		<button type="button" data-wc-action="issue-open" aria-expanded="false">Issue ticket</button>
 		<form data-wc-console="issue" hidden>
 			<select name="service" data-wc-console="issue-service"></select>
-			<input type="radio" name="type" value="general" checked><input type="radio" name="type" value="priority">
+			<input type="radio" name="type" value="general" checked><input type="radio" name="type" value="priority" data-wc-tier="t1"><input type="radio" name="type" value="priority" data-wc-tier="t2">
 			<input type="text" name="name">
 			<button type="submit">Issue</button>
 			<button type="button" data-wc-action="issue-close">Cancel</button>
@@ -138,9 +139,10 @@ function state( extra = {} ) {
 		desks: [],
 		serving: null,
 		next: ticket(),
-		queue: [ ticket(), ticket( { id: 8, code: 'P002', priority: true, name: '', issued_at: NOW - 120 } ) ],
+		queue: [ ticket(), ticket( { id: 8, code: 'P002', priority: true, level: 'Priority service', level_color: 'gold', name: '', issued_at: NOW - 120 } ) ],
 		last: { code: 'G003', absent: false, called_at: NOW - 600, finished_at: NOW - 300 },
-		waiting: { total: 7, priority: 2 },
+		waiting: { total: 7, priority: 2, tiers: { t1: 0, t2: 2 } },
+		tiers: [ { id: 't1', name: 'Priority 80+' }, { id: 't2', name: 'Priority service' } ],
 		figures: { finished: 12, absent: 1, wait_mean: 420, service_mean: null },
 		open_desks: 2,
 		rule: { order: 'always', ratio: 0 },
@@ -228,13 +230,15 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="finished"]' ).textContent ).toBe( '12' );
 		expect( el( '[data-wc-field="wait-mean"]' ).textContent ).toBe( '7 min' );
 		expect( el( '[data-wc-field="service-mean"]' ).textContent ).toBe( '—' );
-		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '5 general · 2 priority' );
+		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '5 general · 0 Priority 80+ · 2 Priority service' );
 		expect( el( '[data-wc-field="open-desks"]' ).textContent ).toBe( 'Rule: priority first · Open desks: 2' );
 
 		const items = root.querySelectorAll( '[data-wc-console="queue"] li' );
 		expect( items ).toHaveLength( 2 );
 		expect( items[ 1 ].querySelector( '.wc-console-priority' ) ).not.toBeNull();
-		expect( items[ 1 ].querySelector( '.screen-reader-text' ).textContent ).toBe( 'Priority' );
+		expect( items[ 1 ].querySelector( '.wc-console-level' ).textContent ).toBe( 'Priority service' );
+		expect( items[ 1 ].querySelector( '.wc-console-level' ).classList.contains( 'is-tier-gold' ) ).toBe( true );
+		expect( items[ 0 ].querySelector( '.wc-console-level' ) ).toBeNull();
 		expect( items[ 1 ].querySelector( '[data-wc-field="wait"]' ).textContent ).toBe( '2 min' );
 		expect( root.querySelectorAll( '[data-wc-console="issue-service"] option' ) ).toHaveLength( 2 );
 	} );
@@ -483,12 +487,12 @@ describe( 'the console', () => {
 		el( '[data-wc-action="issue-open"]' ).click();
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( false );
 		el( '[data-wc-console="issue-service"]' ).value = '2';
-		root.querySelector( 'input[value="priority"]' ).checked = true;
+		root.querySelector( 'input[data-wc-tier="t2"]' ).checked = true;
 		root.querySelector( 'input[name="name"]' ).value = 'Ana Souza';
 		el( '[data-wc-console="issue"]' ).dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await vi.waitFor( () => expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( false ) );
 		expect( lastCall().url ).toBe( CONFIG.root + '/tickets' );
-		expect( lastCall().body ).toEqual( { service: 2, type: 'priority', name: 'Ana Souza' } );
+		expect( lastCall().body ).toEqual( { service: 2, type: 'priority', name: 'Ana Souza', tier: 't2' } );
 		expect( el( '[data-wc-console="issued"]' ).textContent ).toBe( 'Ticket P009 issued.' );
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( true );
 		expect( root.querySelector( 'input[name="name"]' ).value ).toBe( '' );
@@ -497,6 +501,23 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( true );
 		el( '[data-wc-action="issue-close"]' ).click();
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'sends no level for a general ticket, and names a level the board lacks as Priority (#504)', async () => {
+		const odd = ticket( { id: 9, code: 'P003', priority: true, level: '', level_color: 'Not a slug', name: '' } );
+		start( [ reply( 200, state( { queue: [ odd ], waiting: { total: 1, priority: 1 } } ) ), reply( 201, { ...state(), issued: { code: 'G010' } } ) ] );
+		await app.refresh();
+		const label = root.querySelector( '[data-wc-console="queue"] li .wc-console-level' );
+		expect( label.textContent ).toBe( 'Priority' );
+		expect( label.className ).toBe( 'wc-console-level' );
+		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '0 general · 0 Priority 80+ · 0 Priority service' );
+
+		el( '[data-wc-action="issue-open"]' ).click();
+		el( '[data-wc-console="issue-service"]' ).value = '1';
+		root.querySelector( 'input[name="name"]' ).value = 'Ana Souza';
+		el( '[data-wc-console="issue"]' ).dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( false ) );
+		expect( lastCall().body ).toEqual( { service: 1, type: 'general', name: 'Ana Souza' } );
 	} );
 
 	it( 'keeps the form open and shows the reason when issuing is refused', async () => {
