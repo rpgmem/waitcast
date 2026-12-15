@@ -20,6 +20,7 @@ add_action(
 				'calendars' => array( My\Bookings::class, 'calendars' ),
 				'resolve'   => array( My\Bookings::class, 'resolve' ),
 				'attended'  => array( My\Bookings::class, 'attended' ),
+				'absent'    => array( My\Bookings::class, 'absent' ), // Optional.
 			)
 		);
 	},
@@ -32,13 +33,14 @@ add_action(
 - **`$api`** is `Sources::API_VERSION`. It is raised only for a change that breaks a source written for the previous one; check it and stay silent on a version you do not know.
 - The action runs once per request, the first time WaitCast asks.
 
-## The three callables
+## The callables
 
 | Callable | Receives | Returns |
 | --- | --- | --- |
 | `calendars()` | nothing | calendar id => name, offered as a service's **Booking calendar** |
 | `resolve( $scanned, $now )` | the text read from the code, the moment (Unix UTC seconds) | `null` when the text is not yours; a `WP_Error` whose message the issuer shows when it is yours but cannot be used; or the booking |
 | `attended( $ref )` | the booking's reference | nothing; called when the ticket born from the booking is finished |
+| `absent( $ref )`, optional | the booking's reference | nothing; called once, when the booking's day is closed, if none of its tickets that day was finished (#488) |
 
 A booking is `array{ ref: string, name: string, calendar: string, day: string, user?: int }`:
 
@@ -82,4 +84,5 @@ The routes, all with the device's token, answer only an issuer whose mode includ
 
 - **At the issuer** (`POST waitcast/v1/issuer/booking`), the code counts against the device's rate like a typed name. A booking for another day, or one that already has a ticket today (issued, called or finished), is refused. The answer is the name abbreviated, the location's active services, and the service linked to `<source>:<calendar>` when exactly one is; with none or several, the person chooses.
 - **Issuing** (`POST waitcast/v1/issuer/booking/ticket`) reads the code again, so the name and the reference are always the source's. The ticket's `source` is `booking`, its `source_ref` is `<source>:<ref>`, and its account is `user`. With Site PWA, a ticket with an account gets the near and called notices on that person's app; a walk-in ticket has no account.
-- **At the desk**, finishing the ticket calls `attended( $ref )` once. Absent calls nothing, and the booking can take a ticket again the same day.
+- **At the desk**, finishing the ticket calls `attended( $ref )` once. Absent calls nothing at the desk, and the booking can take a ticket again the same day.
+- **When the day is closed** (the daily job, for each location past its turnover), a booking whose tickets that day all ended absent or unattended, none finished, calls `absent( $ref )` once (#488). The ticket is marked as told before the call, so a source that throws, has no `absent` or is gone is never asked again. A source without `absent` keeps whatever it decides on its own for an unreported booking.

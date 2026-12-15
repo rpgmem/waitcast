@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-15 02:28+0000\n"
+"POT-Creation-Date: 2026-12-15 02:32+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1657,16 +1657,16 @@ msgid "The booking could not be made now. Try again later."
 msgstr "Não foi possível fazer o agendamento agora. Tente novamente mais tarde."
 
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
-#: src/bookings/sources.php:211
+#: src/bookings/sources.php:214
 #, php-format
 msgid "%1$s: %2$s"
 msgstr "%1$s: %2$s"
 
-#: src/bookings/sources.php:256 src/bookings/sources.php:266
+#: src/bookings/sources.php:259 src/bookings/sources.php:269
 msgid "This booking could not be read now. Take a ticket without it."
 msgstr "Não foi possível ler este agendamento agora. Retire uma senha sem ele."
 
-#: src/bookings/sources.php:271
+#: src/bookings/sources.php:274
 msgid "This code is not a booking. Take a ticket without it."
 msgstr "Este código não é um agendamento. Retire uma senha sem ele."
 
@@ -9552,8 +9552,8 @@ msgid "After choosing general or priority service, the person gets a ticket unde
 msgstr "Depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar nome. Sem serviço vinculado, ou com vários, a pessoa escolhe um."
 
 #: templates/docs/locations.php:210
-msgid "Finishing that ticket at a desk marks the booking attended; **Absent** records nothing."
-msgstr "Finalizar essa senha em um guichê marca o agendamento como comparecido; **Ausente** não registra nada."
+msgid "Finishing that ticket at a desk marks the booking attended. **Absent** records nothing at once, so the person may take a ticket again the same day; when the day is closed, a booking none of whose tickets was finished is reported to the plugin as a no-show."
+msgstr "Finalizar essa senha em um guichê marca o agendamento como comparecido. **Ausente** não registra nada na hora, então a pessoa pode tirar outra senha no mesmo dia; quando o dia é encerrado, um agendamento sem nenhuma senha finalizada é informado ao plugin como falta."
 
 #: templates/docs/locations.php:213
 msgid "**Book another day**"

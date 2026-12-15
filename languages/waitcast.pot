@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.6.5\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-15 02:28+0000\n"
+"POT-Creation-Date: 2026-12-15 02:32+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1659,16 +1659,16 @@ msgid "The booking could not be made now. Try again later."
 msgstr ""
 
 #. translators: 1: a booking source, such as a plugin's name, 2: one of its calendars.
-#: src/bookings/sources.php:211
+#: src/bookings/sources.php:214
 #, php-format
 msgid "%1$s: %2$s"
 msgstr ""
 
-#: src/bookings/sources.php:256 src/bookings/sources.php:266
+#: src/bookings/sources.php:259 src/bookings/sources.php:269
 msgid "This booking could not be read now. Take a ticket without it."
 msgstr ""
 
-#: src/bookings/sources.php:271
+#: src/bookings/sources.php:274
 msgid "This code is not a booking. Take a ticket without it."
 msgstr ""
 
@@ -9554,7 +9554,7 @@ msgid "After choosing general or priority service, the person gets a ticket unde
 msgstr ""
 
 #: templates/docs/locations.php:210
-msgid "Finishing that ticket at a desk marks the booking attended; **Absent** records nothing."
+msgid "Finishing that ticket at a desk marks the booking attended. **Absent** records nothing at once, so the person may take a ticket again the same day; when the day is closed, a booking none of whose tickets was finished is reported to the plugin as a no-show."
 msgstr ""
 
 #: templates/docs/locations.php:213
