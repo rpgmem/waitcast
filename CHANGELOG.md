@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **A video shaped unlike the screen plays over a blurred copy of itself** (#494). A video's rules choose Blurred background (the default), With bars or Fill the screen; its text and subtitles stay on the picture. Saved videos move to the blur on update.
+
 ## [1.7.0] (2026-12-15) — `9e01bab`
 
 ### Added

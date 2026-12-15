@@ -112,8 +112,37 @@
 }
 
 /* An image that fills the screen, cropped, instead of showing whole (#176). */
-.wc-panel-image.is-cover {
+.wc-panel-image.is-cover,
+.wc-panel-video.is-cover {
 	object-fit: cover;
+}
+
+/*
+ * A video over a blurred copy of itself (#494): the copy fills the stage,
+ * cropped, blurred and darkened, behind the video shown whole, and is never
+ * heard. Its edges are pushed out of sight, where the blur would fade them.
+ * The player leaves it out on a still screen and in forced colours; these
+ * rules do too, should the preference change while it plays.
+ */
+.wc-panel-video {
+	position: relative;
+}
+
+.wc-panel-backdrop {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transform: scale(1.12);
+	filter: blur(max(24px, 3cqmin)) brightness(0.55) saturate(1.2);
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+	.wc-panel-backdrop {
+		display: none;
+	}
 }
 
 /*
@@ -123,8 +152,8 @@
  */
 .wc-panel-caption {
 	position: absolute;
-	right: var(--wc-p-gap);
-	left: var(--wc-p-gap);
+	right: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
+	left: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
 	padding: calc(var(--wc-p-unit) * 1.2) calc(var(--wc-p-unit) * 2);
 	border-radius: calc(var(--wc-p-unit) * 0.8);
 	background: var(--wc-p-bg);
@@ -138,17 +167,24 @@
 	top: calc(var(--wc-p-gap) + var(--wc-post-top, 0px));
 }
 
+/*
+ * A video's text and subtitles keep to its picture (#494): while it plays
+ * whole, the player sets the room it leaves at the sides and at the top and
+ * bottom as --wc-video-x and --wc-video-y, and a layout's own bars count
+ * only where they reach past it.
+ */
+
 .wc-panel-caption.is-middle {
 	top: 50%;
 	transform: translateY(-50%);
 }
 
 .wc-panel-caption.is-bottom {
-	bottom: calc(var(--wc-p-gap) + var(--wc-post-bottom, 0px));
+	bottom: calc(var(--wc-p-gap) + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
 }
 
 .has-dots .wc-panel-caption.is-bottom {
-	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + var(--wc-post-bottom, 0px));
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
 }
 
 .wc-panel-caption-title {
@@ -174,8 +210,8 @@
  * aligned to the start, as a video's lower third reads.
  */
 .wc-panel-caption.is-fade {
-	right: 0;
-	left: 0;
+	right: var(--wc-video-x, 0px);
+	left: var(--wc-video-x, 0px);
 	padding: calc(var(--wc-p-unit) * 6) calc(var(--wc-p-unit) * 3) calc(var(--wc-p-unit) * 2.5);
 	border-radius: 0;
 	background: linear-gradient(to top, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 40%, var(--wc-p-scrim-none) 100%);
@@ -197,7 +233,7 @@
 }
 
 .wc-panel-caption.is-fade.is-bottom {
-	bottom: var(--wc-post-bottom, 0px);
+	bottom: max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px));
 }
 
 .has-dots .wc-panel-caption.is-fade.is-bottom {
@@ -216,7 +252,7 @@
 
 .wc-panel-caption.is-opening {
 	display: flex;
-	inset: var(--wc-post-top, 0px) 0 var(--wc-post-bottom, 0px);
+	inset: max(var(--wc-post-top, 0px), var(--wc-video-y, 0px)) var(--wc-video-x, 0px) max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px));
 	flex-direction: column;
 	justify-content: flex-end;
 	padding: calc(var(--wc-p-unit) * 4) calc(var(--wc-p-unit) * 5);
@@ -242,9 +278,9 @@
 .wc-panel-subtitle {
 	display: flex;
 	position: absolute;
-	right: var(--wc-p-gap);
-	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-post-bottom, 0px));
-	left: var(--wc-p-gap);
+	right: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
+	bottom: calc(var(--wc-p-gap) * 2 + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
+	left: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
 	justify-content: center;
 	pointer-events: none;
 }
@@ -254,11 +290,11 @@
 }
 
 .has-dots .wc-panel-subtitle {
-	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + var(--wc-post-bottom, 0px));
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
 }
 
 .wc-panel-subtitle.is-top {
-	top: calc(var(--wc-p-gap) * 2 + var(--wc-post-top, 0px));
+	top: calc(var(--wc-p-gap) * 2 + max(var(--wc-post-top, 0px), var(--wc-video-y, 0px)));
 	bottom: auto;
 }
 

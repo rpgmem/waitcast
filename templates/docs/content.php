@@ -206,6 +206,23 @@ DocMarkup::items(
 		__( 'Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on.', 'waitcast' ),
 	)
 );
+DocMarkup::subheading( __( 'Fit', 'waitcast' ) );
+DocMarkup::para( __( 'A video shaped unlike the screen, such as one recorded upright on a phone, plays as **Fit** says, under **On screen**:', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Blurred background', 'waitcast' ) => __( 'The default. The video shows whole, over a blurred and darkened copy of itself that fills the screen and plays in step with it, never heard.', 'waitcast' ),
+		__( 'With bars', 'waitcast' )          => __( 'The video shows whole, between bars in the panel\'s background colour.', 'waitcast' ),
+		__( 'Fill the screen', 'waitcast' )    => __( 'The video fills the screen and its edges are cropped.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A video shaped like the screen fills it with any of them, and the panel then leaves the blurred copy out.', 'waitcast' ),
+		__( 'Shown whole, the video keeps its title, text and subtitles on its own picture; filling the screen, on the screen\'s edges.', 'waitcast' ),
+		__( 'Where the device asks for less motion, or shows forced colours, a blurred background plays with bars instead.', 'waitcast' ),
+		__( 'The videos saved before this choice existed move to **Blurred background** on the update; set **With bars** again where the bars were wanted.', 'waitcast' ),
+	)
+);
 DocMarkup::subheading( __( 'Title and text', 'waitcast' ) );
 DocMarkup::para( __( 'A video can carry a title and a text under **On screen**, both empty for none. **Show the text** says when:', 'waitcast' ) );
 DocMarkup::options(
