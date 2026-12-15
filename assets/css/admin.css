@@ -1483,8 +1483,7 @@
 	color: var(--wc-admin-warning);
 }
 
-.wc-docs-topic p:last-child,
-.wc-docs-hooks {
+.wc-docs-topic p:last-child {
 	margin-bottom: 0;
 }
 
