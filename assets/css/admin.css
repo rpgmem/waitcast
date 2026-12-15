@@ -344,6 +344,27 @@
 	margin-top: 16px;
 }
 
+/* An agenda's audiences (#477) keep their tree: a child sits under its parent. */
+.wc-content-depth-1 {
+	margin-inline-start: 20px;
+}
+
+.wc-content-depth-2 {
+	margin-inline-start: 40px;
+}
+
+.wc-content-depth-3 {
+	margin-inline-start: 60px;
+}
+
+.wc-content-depth-4 {
+	margin-inline-start: 80px;
+}
+
+.wc-content-depth-5 {
+	margin-inline-start: 100px;
+}
+
 .wc-content-none {
 	margin-top: 16px;
 }

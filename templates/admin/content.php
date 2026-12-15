@@ -29,6 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, label: string, location: string, message: array{title: string, until: int}|null}> $panel_messages
  * @var array{notice: string, error: string} $panel_feedback
  * @var list<array{id: int, name: string}> $categories
+ * @var array{schedules: list<array{id: int, name: string, spaces: list<array{id: int, name: string}>}>, audiences: list<array{id: int, name: string, parent_id: int}>}|null $agenda
  */
 $waitcast_icon             = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_kinds            = array(
@@ -42,6 +43,7 @@ $waitcast_kinds            = array(
 	ContentItems::KIND_COUNTDOWN => array( 'clock', __( 'Countdown', 'waitcast' ) ),
 	ContentItems::KIND_TEXT      => array( 'text', __( 'Text only', 'waitcast' ) ),
 	ContentItems::KIND_TICKER    => array( 'news', __( 'Headlines ticker', 'waitcast' ) ),
+	ContentItems::KIND_AGENDA    => array( 'calendar-check', __( 'Agenda', 'waitcast' ) ),
 );
 $waitcast_countdown_shows  = array(
 	ContentItems::COUNTDOWN_DAYS    => __( 'Days', 'waitcast' ),
@@ -86,7 +88,81 @@ $waitcast_text_fields      = static function ( string $prefix ): void {
 	</label>
 	<?php
 };
-$waitcast_shows            = array(
+/**
+ * An agenda's fields (#477), for the add form and an item's rules: the
+ * title, the calendars, their spaces (each shown only while its calendar is
+ * ticked), the audiences indented under their parents, the days, the count
+ * and what an event shows.
+ */
+$waitcast_agenda_fields = static function ( string $title ) use ( $agenda ): void {
+	if ( null === $agenda ) {
+		return;
+	}
+	$waitcast_children = array();
+	foreach ( $agenda['audiences'] as $waitcast_audience ) {
+		$waitcast_children[ $waitcast_audience['parent_id'] ][] = $waitcast_audience;
+	}
+	$waitcast_tree = array();
+	$waitcast_walk = static function ( int $waitcast_parent, int $depth ) use ( &$waitcast_walk, &$waitcast_tree, $waitcast_children ): void {
+		foreach ( $waitcast_children[ $waitcast_parent ] ?? array() as $waitcast_audience ) {
+			$waitcast_tree[] = array( $waitcast_audience, $depth );
+			if ( $depth < 5 ) {
+				$waitcast_walk( $waitcast_audience['id'], $depth + 1 );
+			}
+		}
+	};
+	$waitcast_walk( 0, 0 );
+	?>
+	<div class="wc-content-grid">
+		<label class="wc-content-wide">
+			<span><?php esc_html_e( 'Title', 'waitcast' ); ?></span>
+			<input type="text" class="regular-text" name="<?php echo esc_attr( $title ); ?>" required maxlength="<?php echo esc_attr( (string) ContentItems::CAPTION_TITLE_MAX ); ?>">
+		</label>
+		<label>
+			<span><?php esc_html_e( 'Days ahead, today included', 'waitcast' ); ?></span>
+			<input type="number" class="small-text" name="agenda_days" required min="1" max="<?php echo esc_attr( (string) ContentItems::AGENDA_DAYS_MAX ); ?>" step="1" value="7">
+		</label>
+		<label>
+			<span><?php esc_html_e( 'Events at most', 'waitcast' ); ?></span>
+			<input type="number" class="small-text" name="agenda_count" required min="1" max="<?php echo esc_attr( (string) ContentItems::AGENDA_COUNT_MAX ); ?>" step="1" value="5">
+		</label>
+	</div>
+	<fieldset class="wc-content-choices">
+		<legend><?php esc_html_e( 'Calendars', 'waitcast' ); ?></legend>
+		<?php foreach ( $agenda['schedules'] as $waitcast_schedule ) : ?>
+			<label><input type="checkbox" name="agenda_schedules" value="<?php echo esc_attr( (string) $waitcast_schedule['id'] ); ?>" data-wc-agenda-schedule> <?php echo esc_html( $waitcast_schedule['name'] ); ?></label>
+		<?php endforeach; ?>
+		<?php if ( array() === $agenda['schedules'] ) : ?>
+			<p class="description"><?php esc_html_e( 'Free Form Certificate has no public calendar yet.', 'waitcast' ); ?></p>
+		<?php endif; ?>
+		<p class="description"><?php esc_html_e( 'Tick at least one. Only public calendars are offered.', 'waitcast' ); ?></p>
+	</fieldset>
+	<fieldset class="wc-content-choices" data-wc-agenda-spaces>
+		<legend><?php esc_html_e( 'Spaces', 'waitcast' ); ?></legend>
+		<?php foreach ( $agenda['schedules'] as $waitcast_schedule ) : ?>
+			<?php foreach ( $waitcast_schedule['spaces'] as $waitcast_space ) : ?>
+				<label data-wc-agenda-of="<?php echo esc_attr( (string) $waitcast_schedule['id'] ); ?>"><input type="checkbox" name="agenda_spaces" value="<?php echo esc_attr( (string) $waitcast_space['id'] ); ?>"> <?php echo esc_html( $waitcast_space['name'] ); ?></label>
+			<?php endforeach; ?>
+		<?php endforeach; ?>
+		<p class="description"><?php esc_html_e( 'The spaces of the ticked calendars. None ticked: every space.', 'waitcast' ); ?></p>
+	</fieldset>
+	<?php if ( array() !== $waitcast_tree ) : ?>
+		<fieldset class="wc-content-choices">
+			<legend><?php esc_html_e( 'Audiences', 'waitcast' ); ?></legend>
+			<?php foreach ( $waitcast_tree as list( $waitcast_audience, $waitcast_depth ) ) : ?>
+				<label class="wc-content-depth-<?php echo esc_attr( (string) $waitcast_depth ); ?>"><input type="checkbox" name="agenda_audiences" value="<?php echo esc_attr( (string) $waitcast_audience['id'] ); ?>"> <?php echo esc_html( $waitcast_audience['name'] ); ?></label>
+			<?php endforeach; ?>
+			<p class="description"><?php esc_html_e( 'An audience includes the ones under it. None ticked: every audience.', 'waitcast' ); ?></p>
+		</fieldset>
+	<?php endif; ?>
+	<fieldset class="wc-content-choices">
+		<legend><?php esc_html_e( 'Each event shows', 'waitcast' ); ?></legend>
+		<label class="wc-toggle"><input type="checkbox" name="agenda_show" value="<?php echo esc_attr( (string) ContentItems::AGENDA_SPACE ); ?>" checked><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Space', 'waitcast' ); ?></span></label>
+		<label class="wc-toggle"><input type="checkbox" name="agenda_show" value="<?php echo esc_attr( (string) ContentItems::AGENDA_AUDIENCE ); ?>" checked><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Audiences', 'waitcast' ); ?></span></label>
+	</fieldset>
+	<?php
+};
+$waitcast_shows = array(
 	ContentItems::SHOW_EXCERPT  => __( 'Excerpt', 'waitcast' ),
 	ContentItems::SHOW_DATE     => __( 'Date', 'waitcast' ),
 	ContentItems::SHOW_CATEGORY => __( 'Category', 'waitcast' ),
@@ -199,6 +275,12 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 							<?php echo $waitcast_icon( 'text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Text only', 'waitcast' ); ?></span>
 						</button>
+						<?php if ( null !== $agenda ) : ?>
+							<button type="button" class="wc-content-add-option" data-wc-draft="agenda">
+								<?php echo $waitcast_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Agenda', 'waitcast' ); ?></span>
+							</button>
+						<?php endif; ?>
 					</div>
 				</div>
 				<details class="wc-content-formats">
@@ -233,6 +315,9 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'Today\'s figures show the tickets served today at the location and the average wait, live, never a name. They are skipped until the first ticket is served.', 'waitcast' ); ?></p>
 					<p class="description"><?php esc_html_e( 'A countdown counts to a date and time under its title, with a text under the count if you write one. The panel counts on its own clock, offline too, and the countdown leaves the list once its moment has passed.', 'waitcast' ); ?></p>
 					<p class="description"><?php esc_html_e( 'Text only shows a title and a short text on the panel\'s colours, with no picture, offline too. On a wide strip only the title shows.', 'waitcast' ); ?></p>
+					<?php if ( null !== $agenda ) : ?>
+						<p class="description"><?php esc_html_e( 'An agenda lists the coming events of Free Form Certificate\'s public calendars, by day, and hides each one once it is over. On a wide strip up to three show side by side.', 'waitcast' ); ?></p>
+					<?php endif; ?>
 				</details>
 			</section>
 
@@ -442,6 +527,31 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 			</form>
 		</li>
 	</template>
+
+	<?php if ( null !== $agenda ) : ?>
+		<template data-wc-draft-template="agenda">
+			<li class="wc-content-item is-draft">
+				<form class="wc-content-draft" data-wc-draft-form>
+					<input type="hidden" name="kind" value="agenda">
+					<p class="wc-content-draft-title">
+						<?php echo $waitcast_icon( 'calendar-check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<strong><?php esc_html_e( 'New agenda', 'waitcast' ); ?></strong>
+					</p>
+					<?php $waitcast_agenda_fields( 'caption_title' ); ?>
+					<div class="wc-admin-actions">
+						<button type="submit" class="wc-btn wc-btn-create wc-btn-inline">
+							<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Add', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-draft-cancel>
+							<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span>
+						</button>
+					</div>
+				</form>
+			</li>
+		</template>
+	<?php endif; ?>
 
 	<template data-wc-draft-template="countdown">
 		<li class="wc-content-item is-draft">
@@ -725,7 +835,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p class="description"><?php esc_html_e( 'An .srt or .vtt file of the Media Library, kept as WebVTT. Only without sound hides them while the video plays its sound. A lower third moves them to the top.', 'waitcast' ); ?></p>
 				</fieldset>
 				<div class="wc-content-grid">
-					<label data-wc-for="image page post link figures countdown text">
+					<label data-wc-for="image page post link figures countdown text agenda">
 						<span><?php esc_html_e( 'Seconds on screen', 'waitcast' ); ?></span>
 						<input type="number" class="small-text" name="duration" min="1" max="<?php echo esc_attr( (string) ContentItems::DURATION_MAX ); ?>" step="1">
 					</label>
@@ -779,7 +889,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</label>
 				</div>
 				<p class="description"><?php esc_html_e( 'Outside opening hours, items marked before opening or after closing replace those marked outside opening hours in their hour, and those replace the ones that always play.', 'waitcast' ); ?></p>
-				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown text">
+				<fieldset class="wc-content-choices" data-wc-for="image video page post link figures countdown text agenda">
 					<legend><?php esc_html_e( 'Frequency', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<label>
@@ -838,6 +948,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</label>
 					</div>
 				</fieldset>
+				<?php if ( null !== $agenda ) : ?>
+					<div class="wc-content-agenda" data-wc-for="agenda" data-wc-agenda-rules>
+						<?php $waitcast_agenda_fields( 'agenda_title' ); ?>
+					</div>
+				<?php endif; ?>
 				<fieldset class="wc-content-choices wc-content-caption" data-wc-for="image">
 					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">

@@ -105,6 +105,11 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	// Each issuer's count of visitor lookups in the current hour (#379).
 	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by a device id cannot be listed any other way; they expire within an hour where an object cache holds them.
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_lookup_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_lookup_' ) . '%' ) );
+	// An agenda's events (#477), one transient per item and day, and the
+	// version of each item's last answer.
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- transients named by an item and a hash cannot be listed any other way; they expire within a day where an object cache holds them.
+	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_agenda_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_agenda_' ) . '%' ) );
+	delete_option( 'waitcast_agenda_changed' );
 	wp_clear_scheduled_hook( 'waitcast_daily' );
 	wp_clear_scheduled_hook( 'waitcast_device_alert' );
 	delete_option( 'waitcast_device_alerts' );

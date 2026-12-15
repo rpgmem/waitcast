@@ -88,6 +88,7 @@ final class Plugin {
 		Content\PrivateMedia::register();
 		// A subtitle upload becomes UTF-8 WebVTT (#474).
 		Content\Subtitles::register();
+		Content\Agenda::register();
 		Rest\FileResponse::register();
 		// A page that refuses a panel's frame is asked again each day (#52).
 		Content\PagePreview::register();

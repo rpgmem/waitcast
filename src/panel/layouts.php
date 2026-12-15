@@ -70,8 +70,8 @@ final class Layouts {
 			include $file;
 			$out .= '<template data-waitcast-layout="' . esc_attr( $id ) . '">' . (string) ob_get_clean() . '</template>';
 		}
-		// A post's card (#100), today's figures (#186), a countdown (#196) and
-		// a text (#475), the same on every layout.
+		// A post's card (#100), today's figures (#186), a countdown (#196), a
+		// text (#475) and an agenda (#477), the same on every layout.
 		ob_start();
 		include Plugin::dir() . 'templates/panel/part-post.php';
 		$out .= '<template data-waitcast-post>' . (string) ob_get_clean() . '</template>';
@@ -83,6 +83,9 @@ final class Layouts {
 		$out .= '<template data-waitcast-countdown>' . (string) ob_get_clean() . '</template>';
 		ob_start();
 		include Plugin::dir() . 'templates/panel/part-text.php';
-		return $out . '<template data-waitcast-text>' . (string) ob_get_clean() . '</template>';
+		$out .= '<template data-waitcast-text>' . (string) ob_get_clean() . '</template>';
+		ob_start();
+		include Plugin::dir() . 'templates/panel/part-agenda.php';
+		return $out . '<template data-waitcast-agenda>' . (string) ob_get_clean() . '</template>';
 	}
 }

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
+use WaitCast\Content\Agenda;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
 use WaitCast\Model\ContentItems;
@@ -103,6 +104,8 @@ final class ContentPage {
 		}
 		$weekdays   = self::weekdays();
 		$categories = self::categories();
+		// An agenda (#477) is offered only while Free Form Certificate answers.
+		$agenda = Agenda::available() ? Agenda::catalogue() : null;
 		require Plugin::dir() . 'templates/admin/content.php';
 	}
 

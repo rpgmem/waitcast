@@ -53,12 +53,13 @@ final class InlineStyleTest extends TestCase {
 			),
 		),
 		'assets/js/panel-content.js'    => array(
-			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, and the ticker\'s speed follows the length of its headlines',
+			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, the ticker\'s speed follows the length of its headlines, and an agenda\'s audience dot takes the colour Free Form Certificate gives the audience',
 			'found'  => array(
 				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
 				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math." => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0" => 1,
+				".style.setProperty: .style.setProperty( '--wc-agenda-dot', audience.color" => 1,
 			),
 		),
 		'assets/js/panel.js'            => array(
