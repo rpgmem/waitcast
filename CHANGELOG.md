@@ -5,7 +5,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.6.5] (2026-12-13)
+## [1.7.0] (2026-12-15)
+
+### Added
+
+- **A card can lay its text over its picture** (#472). A post, a link card and a page's card choose, per item, to draw the title, the text and the QR code on a dark gradient over the picture, and what to do without a picture of their own; an image's text can lie on a gradient instead of the band.
+- **A video can carry a title and a text** (#473). They show at the bottom for its first 8 seconds or the whole video, on the band or a gradient, or as a 5-second opening card over its still first frame before it plays.
+- **A video can show subtitles** (#474). An .srt or .vtt of the Media Library, kept as UTF-8 WebVTT, chosen by itself when named as the video; white or yellow, normal or large, always or only without sound, drawn by the panel and kept offline.
+- **A text-only item** (#475). Content → Add → Text only shows a title and an optional short text on the panel's colours, with no picture to make outside WordPress; it plays offline, and a wide strip keeps the title alone.
+- **A headlines ticker** (#476). Content → Headlines ticker runs the latest posts' titles along the bottom of the panel, by count, age and category, through a call and whatever plays, stepping aside while a post plays; the first ticker that can play shows.
+- **An agenda of Free Form Certificate's events** (#477). Content → Add → Agenda lists the coming events of chosen public calendars, spaces and audiences by day, with a Now badge, hiding each once over; a wide strip shows three side by side. Read at most hourly, and at once when a booking changes.
+- **Another plugin hears when a ticket moves** (#487). `waitcast_ticket_changed` fires after each issue, call, recall, absence, return, forward, finish, carry and end-of-day unattended, with the ticket minus its name and follow token, what happened and the status it left; `docs/hooks.md` is the contract.
+
+### Changed
+
+- **The stylesheets are held to Free Form Certificate's guards** (#460). Every selector names something of the plugin's, every inline style is listed with its reason, and buttons and badges keep an edge in Windows' high-contrast mode; the colour guard is split into the two tests Free Form Certificate names.
+- **A template nothing loads fails the build** (#465). `TemplateLoaderTest`, Free Form Certificate's guard, holds every file under `templates/` to a loader, so a template whose last caller left no longer ships unnoticed.
+- **Each module's agent rules load only where they are needed** (#467). The module and release sections of `CLAUDE.md` moved verbatim into six path-scoped files under `.claude/rules/`, and `ClaudeRulesReferenceTest`, Free Form Certificate's guard, holds their globs, pointers and references.
+- **The agent rules state what must hold, not how the code does it** (#469). `panel.md` and `access.md` keep the invariants, the decisions and the class to read; what the docblocks already say left, and the few facts they lacked moved into them.
+- **The documentation reads as steps, options, tables and notes instead of run-on prose** (#483). Every topic opens with a lead and links to its sections, and the screen's labels are marked as the screen prints them.
+
+### Fixed
+
+- **The release zip carries only the plugin** (#463). `SECURITY.md` no longer ships, as in Free Form Certificate, and `DistributionRootTest` holds the zip's root to a list, so a file committed at the root fails until it is listed or excluded.
+- **A booking nobody came for is reported to its source** (#488). When a day closes, a booking whose tickets ended absent or unattended, none finished, calls the source's optional `absent( $ref )` once, so Free Form Certificate no longer presumes the person attended.
+
+## [1.6.5] (2026-12-13) — `3d9f236`
 
 ### Changed
 

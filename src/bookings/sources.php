@@ -40,6 +40,8 @@ use WP_Error;
  *   booked person's account, which gives the ticket its push notices.
  * - `attended( string $ref )` is told when the ticket born from the
  *   booking is finished.
+ * - `absent( string $ref )`, optional, is told once the booking's day is
+ *   closed with its tickets absent or unattended and none finished (#488).
  *
  * A source may also let the issuer book (#305): `terms`, `days`, `slots` and
  * `book`, all four or none, read by {@see Booker}. A source with some of
@@ -48,7 +50,7 @@ use WP_Error;
  * The contract is documented in docs/bookings.md.
  *
  * @phpstan-type Booking_Calls array{terms: callable, days: callable, slots: callable, book: callable}
- * @phpstan-type Source array{id: string, label: string, calendars: callable, resolve: callable, attended: callable, booking: Booking_Calls|null}
+ * @phpstan-type Source array{id: string, label: string, calendars: callable, resolve: callable, attended: callable, absent: callable|null, booking: Booking_Calls|null}
  * @phpstan-type Booking array{source: string, ref: string, name: string, calendar: string, day: string, user: int|null}
  */
 final class Sources {
@@ -126,6 +128,7 @@ final class Sources {
 			'calendars' => $source['calendars'],
 			'resolve'   => $source['resolve'],
 			'attended'  => $source['attended'],
+			'absent'    => is_callable( $source['absent'] ?? null ) ? $source['absent'] : null,
 			'booking'   => self::bookingCalls( $source ),
 		);
 		return true;
@@ -323,6 +326,28 @@ final class Sources {
 	 * @param string $source_ref The ticket's `source_ref`, `<source>:<ref>`.
 	 */
 	public static function attended( string $source_ref ): void {
+		self::tell( $source_ref, 'attended' );
+	}
+
+	/**
+	 * Tell a ticket's source that the booked person never came (#488): the
+	 * day closed with the booking's tickets absent or unattended and none
+	 * finished. A source that registered no `absent` is not asked, and an
+	 * unknown or failing one is left alone.
+	 *
+	 * @param string $source_ref The ticket's `source_ref`, `<source>:<ref>`.
+	 */
+	public static function absent( string $source_ref ): void {
+		self::tell( $source_ref, 'absent' );
+	}
+
+	/**
+	 * Hand a booking's reference to one of its source's callables.
+	 *
+	 * @param string $source_ref The ticket's `source_ref`, `<source>:<ref>`.
+	 * @param string $call       `attended` or `absent`.
+	 */
+	private static function tell( string $source_ref, string $call ): void {
 		$parts = explode( ':', $source_ref, 2 );
 		if ( 2 !== count( $parts ) || 1 !== preg_match( self::REF_PATTERN, $parts[1] ) ) {
 			return;
@@ -331,8 +356,12 @@ final class Sources {
 		if ( null === $source ) {
 			return;
 		}
+		$callable = 'absent' === $call ? $source['absent'] : $source['attended'];
+		if ( null === $callable ) {
+			return;
+		}
 		try {
-			call_user_func( $source['attended'], $parts[1] );
+			call_user_func( $callable, $parts[1] );
 		} catch ( Throwable $e ) {
 			return;
 		}

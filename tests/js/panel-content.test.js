@@ -41,6 +41,7 @@ const {
 	GAIN_HEADER,
 	METHOD_HEADER,
 	MAKEUP_HEADER,
+	agendaEvents,
 } = require( path );
 // The shared measurement (#318), which the player reads from WaitCast.loudness.
 const normal = require( '../../assets/js/loudness.js' );
@@ -582,6 +583,26 @@ describe( 'a post\'s card', () => {
 		content.stop();
 	} );
 
+	it( 'lays a card over its picture only when the item asks and the card has one (#472)', async () => {
+		const over = postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES, style: 'over' } );
+		const { content, media } = setup( { qr, request: () => answer( manifest( { items: [ over ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const card = media.querySelector( '.wc-post' );
+		expect( card.classList.contains( 'is-overlay' ) ).toBe( true );
+		expect( card.querySelector( '[data-wc-post="image"] img' ) ).not.toBe( null );
+		content.stop();
+
+		window.localStorage.clear();
+		const bare = setup( { qr, request: () => answer( manifest( { items: [ postEntry( 7, 71, {}, { style: 'over' } ) ], music: [] } ), 200, '"e2"' ) } );
+		await bare.content.start();
+		await flush();
+		const plain = bare.media.querySelector( '.wc-post' );
+		expect( plain.classList.contains( 'is-overlay' ) ).toBe( false, 'No picture, nothing to lie over.' );
+		expect( plain.classList.contains( 'is-text' ) ).toBe( true );
+		bare.content.stop();
+	} );
+
 	it( 'draws a card whose image belongs to the page, so it decodes (#256)', async () => {
 		browserDecode();
 		const items = [ postEntry( 7, 70, {}, { url: SOURCES[ 2 ].url, bytes: 500, sources: SOURCES } ) ];
@@ -623,6 +644,13 @@ describe( 'a post\'s card', () => {
 		await vi.advanceTimersByTimeAsync( 10 * 1000 );
 		expect( media.querySelector( '.wc-panel-caption' ) ).toBe( null );
 		content.stop();
+
+		window.localStorage.clear();
+		const faded = setup( { caches: false, request: () => answer( manifest( { items: [ entry( 4, 'image', { caption: { title: 'Open', text: '', place: 'bottom', ground: 'fade' } } ) ], music: [] } ), 200, '"e2"' ) } );
+		await faded.content.start();
+		await flush();
+		expect( faded.media.querySelector( '.wc-panel-caption' ).className ).toBe( 'wc-panel-caption is-bottom is-fade', 'A gradient in place of the band (#472).' );
+		faded.content.stop();
 
 		// Another panel, so the first one's kept list does not play first.
 		window.localStorage.clear();
@@ -1207,6 +1235,138 @@ describe( 'the sequence', () => {
 		expect( env.URL.revokeObjectURL ).not.toHaveBeenCalled();
 		content.stop();
 		play.mockRestore();
+	} );
+
+	it( 'lays a video\'s text at the bottom for its first seconds, or for the whole video (#473)', async () => {
+		const caption = ( show ) => ( { title: 'Enrolment', text: 'Until Friday.', place: 'bottom', ground: 'fade', show } );
+		const first = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { seconds: 60, caption: caption( 'start' ) } ) ], music: [] } ) ) } );
+		await first.content.start();
+		await flush();
+		const box = first.media.querySelector( '.wc-panel-caption' );
+		expect( box.className ).toBe( 'wc-panel-caption is-bottom is-fade' );
+		expect( box.previousElementSibling.tagName ).toBe( 'VIDEO' );
+		await vi.advanceTimersByTimeAsync( 7900 );
+		expect( box.classList.contains( 'is-gone' ) ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 200 );
+		expect( box.classList.contains( 'is-gone' ) ).toBe( true, 'It fades after 8 seconds.' );
+		first.content.stop();
+	} );
+
+	it( 'keeps a video\'s text for the whole video when asked (#473)', async () => {
+		const caption = ( show ) => ( { title: 'Enrolment', text: 'Until Friday.', place: 'bottom', ground: 'fade', show } );
+		const whole = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { seconds: 60, caption: caption( 'whole' ) } ) ], music: [] } ) ) } );
+		await whole.content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 50 * 1000 );
+		expect( whole.media.querySelector( '.wc-panel-caption' ).classList.contains( 'is-gone' ) ).toBe( false );
+		whole.content.stop();
+	} );
+
+	it( 'holds a video\'s first frame under its opening card, then plays it for its own time (#473)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const items = [ entry( 2, 'video', { caption: { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' } } ), entry( 1, 'image' ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( video.autoplay ).toBe( false, 'The card holds the first frame.' );
+		expect( pause ).toHaveBeenCalled();
+		expect( media.querySelector( '.wc-panel-caption' ).className ).toBe( 'wc-panel-caption is-opening' );
+		await vi.advanceTimersByTimeAsync( 4900 );
+		expect( play ).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( 200 );
+		expect( media.querySelector( '.wc-panel-caption' ) ).toBe( null );
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		// The card adds to the video's time: 5 s, then its 20 s and the slack.
+		await vi.advanceTimersByTimeAsync( 20 * 1000 + VIDEO_SLACK - 300 );
+		expect( media.querySelector( 'video.wc-panel-video' ) ).toBe( video );
+		await vi.advanceTimersByTimeAsync( 400 );
+		await flush();
+		expect( media.querySelector( 'video' ) ).toBe( null );
+		content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
+	it( 'starts a voiced video only when its opening card ends, even when a call ends first (#473)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const items = [ entry( 6, 'video', { sound: true, caption: { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' } } ) ];
+		const { content } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		play.mockClear();
+		await vi.advanceTimersByTimeAsync( 1000 );
+		content.hold();
+		content.release();
+		expect( play ).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync( 4100 );
+		expect( play ).toHaveBeenCalledTimes( 1 );
+		content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
+	it( 'draws a video\'s subtitles cue by cue, and moves them over a lower third (#474)', async () => {
+		const cues = [ [ 1, 3, 'Welcome to the\nreception' ], [ 4, 6, 'Take a ticket' ] ];
+		const caption = { title: 'Enrolment', text: '', place: 'bottom', ground: 'band', show: 'start' };
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { seconds: 60, caption, subtitles: { cues, color: 'yellow', size: 'large', when: 'always' } } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		const box = media.querySelector( '.wc-panel-subtitle' );
+		expect( box.className ).toBe( 'wc-panel-subtitle is-yellow is-large is-top' );
+		expect( box.hidden ).toBe( true, 'Nothing is said before the first cue.' );
+		const at = ( seconds ) => {
+			video.currentTime = seconds;
+			video.dispatchEvent( new Event( 'timeupdate' ) );
+		};
+		at( 1.5 );
+		expect( box.hidden ).toBe( false );
+		expect( box.textContent ).toBe( 'Welcome to the\nreception' );
+		at( 3.5 );
+		expect( box.hidden ).toBe( true );
+		at( 5 );
+		expect( box.textContent ).toBe( 'Take a ticket' );
+		await vi.advanceTimersByTimeAsync( 8100 );
+		at( 5.2 );
+		expect( box.classList.contains( 'is-top' ) ).toBe( false, 'Back at the bottom once the lower third fades.' );
+		content.stop();
+	} );
+
+	it( 'leaves the subtitles out when they show only without sound and the video plays its sound (#474)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const cues = [ [ 0, 9, 'Hello' ] ];
+		const loud = setup( { request: () => answer( manifest( { items: [ entry( 6, 'video', { sound: true, subtitles: { cues, color: 'white', size: 'normal', when: 'muted' } } ) ], music: [] } ) ) } );
+		await loud.content.start();
+		await flush();
+		expect( loud.media.querySelector( 'video' ) ).not.toBe( null );
+		expect( loud.media.querySelector( '.wc-panel-subtitle' ) ).toBe( null );
+		loud.content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
+	it( 'holds the subtitles back under an opening card (#474)', async () => {
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );
+		const cues = [ [ 0, 9, 'Hello' ] ];
+		const card = { title: 'Welcome', text: '', place: 'bottom', ground: 'band', show: 'card' };
+		const opening = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { caption: card, subtitles: { cues, color: 'white', size: 'normal', when: 'muted' } } ) ], music: [] } ) ) } );
+		await opening.content.start();
+		await flush();
+		const box = opening.media.querySelector( '.wc-panel-subtitle' );
+		expect( box.className ).toBe( 'wc-panel-subtitle' );
+		expect( box.hidden ).toBe( true, 'The opening card says it alone.' );
+		await vi.advanceTimersByTimeAsync( 5100 );
+		opening.media.querySelector( 'video' ).dispatchEvent( new Event( 'timeupdate' ) );
+		expect( box.hidden ).toBe( false );
+		expect( box.textContent ).toBe( 'Hello' );
+		opening.content.stop();
+		play.mockRestore();
+		pause.mockRestore();
 	} );
 
 	it( 'leaves the old item until a new video has its first frame', async () => {
@@ -2954,6 +3114,297 @@ describe( 'loudness normalisation (#284, #324)', () => {
 		video.dispatchEvent( new Event( 'ended' ) );
 		await vi.advanceTimersByTimeAsync( VIDEO_WAIT + 100 );
 		expect( route.disconnect ).toHaveBeenCalled();
+		content.stop();
+	} );
+} );
+
+const TEXT_TEMPLATE = '<template data-waitcast-text><article class="wc-text">'
+	+ '<h2 data-wc-text="title"></h2><p data-wc-text="text" hidden></p>'
+	+ '</article></template>';
+
+describe( 'a text-only item (#475)', () => {
+	beforeEach( () => {
+		document.body.innerHTML = TEXT_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	const text = ( id, title, body ) => entry( id, 'text', { url: '', bytes: 0, seconds: 15, title, text: body } );
+
+	it( 'draws its title and text with nothing to download, offline too', async () => {
+		const { content, media, fetch } = setup( { request: () => answer( manifest( { items: [ text( 7, 'Closed on Friday', 'Reopens on Monday.' ) ], music: [] } ), 200, '"e1"' ) } );
+		content.offline( true );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		const card = media.querySelector( '.wc-text' );
+		expect( card ).not.toBe( null );
+		expect( card.querySelector( '[data-wc-text="title"]' ).textContent ).toBe( 'Closed on Friday' );
+		const body = card.querySelector( '[data-wc-text="text"]' );
+		expect( [ body.hidden, body.textContent ] ).toEqual( [ false, 'Reopens on Monday.' ] );
+		content.offline( false );
+		content.stop();
+	} );
+
+	it( 'keeps the text hidden when the item has none', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ text( 8, 'Closed', '' ) ], music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const body = media.querySelector( '.wc-text [data-wc-text="text"]' );
+		expect( [ body.hidden, body.textContent ] ).toEqual( [ true, '' ] );
+		content.stop();
+	} );
+} );
+
+const AGENDA_TEMPLATE = '<template data-waitcast-agenda><article class="wc-agenda" data-wc-agenda-now="Now">'
+	+ '<header><h2 data-wc-agenda="title"></h2><span data-wc-agenda="subtitle"></span></header>'
+	+ '<div class="wc-agenda-body" data-wc-agenda="body"></div>'
+	+ '</article></template>';
+
+describe( 'an agenda (#477)', () => {
+	// The site's clock reads 10:00 on 2026-12-07 in São Paulo.
+	const DAY = '2026-12-07';
+	const event = ( id, day, extra ) => Object.assign( {
+		id,
+		title: 'Event ' + id,
+		day,
+		all_day: false,
+		spans: { [ day ]: [ '14:00', '16:00' ] },
+		last: day,
+		time: '14:00',
+		until: 'until 16:00',
+		strip: 'Today · 14:00 to 16:00',
+		strip_now: 'Now · until 16:00',
+		several: false,
+		space: '',
+		audiences: [],
+		more: '',
+	}, extra || {} );
+	const agenda = ( id, events, extra ) => entry( id, 'agenda', Object.assign( {
+		url: '',
+		bytes: 0,
+		seconds: 15,
+		title: 'This week',
+		agenda: { subtitle: 'All spaces', count: 5, days: { [ DAY ]: 'Today · Mon, 7 Dec', '2026-12-08': 'Tomorrow · Tue, 8 Dec' }, events },
+	}, extra || {} ) );
+
+	beforeEach( () => {
+		document.body.innerHTML = AGENDA_TEMPLATE + TEXT_TEMPLATE;
+	} );
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'keeps the events not over yet, marks those on now and stops at the count', () => {
+		const shown = agendaEvents( {
+			count: 3,
+			events: [
+				event( 1, DAY, { spans: { [ DAY ]: [ '08:00', '09:30' ] } } ),
+				event( 2, DAY, { spans: { [ DAY ]: [ '09:00', '10:00' ] } } ),
+				event( 3, DAY, { spans: { [ DAY ]: [ '09:30', '11:00' ] } } ),
+				event( 4, '2026-12-06', { all_day: true, spans: { [ DAY ]: [ '', '' ], '2026-12-09': [ '', '' ] }, last: '2026-12-09' } ),
+				event( 5, '2026-12-05', { all_day: true, spans: { '2026-12-05': [ '', '' ] }, last: '2026-12-05' } ),
+				event( 6, DAY, { all_day: true, spans: { [ DAY ]: [ '', '' ] } } ),
+				event( 7, DAY, { spans: { [ DAY ]: [ '10:00', '12:00' ] } } ),
+				event( 8, '2026-12-08' ),
+			],
+		}, DAY, '10:00' );
+		expect( shown.map( ( e ) => [ e.id, e.now ] ) ).toEqual( [ [ 3, true ], [ 4, true ], [ 6, true ] ] );
+		expect( agendaEvents( { count: 0, events: [ event( 8, '2026-12-08' ), event( 9, '2026-12-08' ) ] }, DAY, '10:00' ).map( ( e ) => [ e.id, e.now ] ) ).toEqual( [ [ 8, false ], [ 9, false ] ] );
+		expect( agendaEvents( { count: 2, events: [ event( 7, DAY, { spans: { [ DAY ]: [ '10:00', '12:00' ] } } ) ] }, DAY, '09:59' )[ 0 ].now ).toBe( false );
+		// Today's hours are over while its last day is still ahead: shown, not on now.
+		const later = event( 10, DAY, { spans: { [ DAY ]: [ '09:00', '10:00' ], '2026-12-08': [ '09:00', '10:00' ] }, last: '2026-12-08' } );
+		expect( agendaEvents( { count: 2, events: [ later ] }, DAY, '10:00' ).map( ( e ) => [ e.id, e.now ] ) ).toEqual( [ [ 10, false ] ] );
+		expect( agendaEvents( null, DAY, '10:00' ) ).toEqual( [] );
+	} );
+
+	it( 'draws the events by day with the badge, the place, the audience and the count', async () => {
+		const items = [ agenda( 7, [
+			event( 1, DAY, { spans: { [ DAY ]: [ '09:00', '11:30' ] }, time: '09:00', until: 'until 11:30', space: 'Main hall', audiences: [ { name: 'Teachers', color: '#d63638' } ] } ),
+			event( 2, DAY, { all_day: true, several: true, spans: { [ DAY ]: [ '', '' ], '2026-12-10': [ '', '' ] }, last: '2026-12-10', time: 'All day', until: 'until Thu, 10 Dec', more: '2 audiences', audiences: [ { name: 'Named', color: 'red' } ] } ),
+			event( 3, '2026-12-08', { title: '<b>Parents</b>' } ),
+		] ) ];
+		const { content, media, fetch } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		content.offline( true );
+		await content.start();
+		await flush();
+		expect( fetch ).not.toHaveBeenCalled();
+		const card = media.querySelector( '.wc-agenda' );
+		expect( card ).not.toBe( null );
+		expect( card.querySelector( '[data-wc-agenda="title"]' ).textContent ).toBe( 'This week' );
+		expect( card.querySelector( '[data-wc-agenda="subtitle"]' ).hidden ).toBe( false );
+		expect( [ ...card.querySelectorAll( '.wc-agenda-day' ) ].map( ( h ) => h.textContent ) ).toEqual( [ 'Today · Mon, 7 Dec', 'Tomorrow · Tue, 8 Dec' ] );
+		const rows = card.querySelectorAll( '.wc-agenda-item' );
+		expect( rows.length ).toBe( 3 );
+		expect( rows[ 0 ].classList.contains( 'is-now' ) ).toBe( true );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-now' ).textContent ).toBe( 'Now' );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-when' ).textContent ).toBe( 'Now · until 16:00' );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-time' ).textContent ).toBe( '09:00until 11:30' );
+		expect( rows[ 0 ].querySelector( '.wc-agenda-place' ).textContent ).toBe( 'Main hall' );
+		const chip = rows[ 0 ].querySelector( '.wc-agenda-chip' );
+		expect( [ chip.textContent, chip.style.getPropertyValue( '--wc-agenda-dot' ) ] ).toEqual( [ 'Teachers', '#d63638' ] );
+		expect( rows[ 1 ].querySelector( '.wc-agenda-time small' ).classList.contains( 'is-range' ) ).toBe( true );
+		expect( rows[ 1 ].querySelector( '.wc-agenda-chip' ).style.getPropertyValue( '--wc-agenda-dot' ) ).toBe( '' );
+		expect( rows[ 1 ].querySelector( '.wc-agenda-chip.is-count' ).textContent ).toBe( '2 audiences' );
+		expect( rows[ 2 ].classList.contains( 'is-now' ) ).toBe( false );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-now' ) ).toBe( null );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-when' ).textContent ).toBe( 'Today · 14:00 to 16:00' );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-name' ).textContent ).toBe( '<b>Parents</b>' );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-name b' ) ).toBe( null );
+		expect( rows[ 2 ].querySelector( '.wc-agenda-meta' ) ).toBe( null );
+		content.offline( false );
+		content.stop();
+	} );
+
+	it( 'marks the events past the third for a wide strip and hides an empty subtitle', async () => {
+		const items = [ agenda( 7, [ 1, 2, 3, 4 ].map( ( id ) => event( id, '2026-12-08' ) ) ) ];
+		items[ 0 ].agenda.subtitle = '';
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		const rows = [ ...media.querySelectorAll( '.wc-agenda-item' ) ];
+		expect( rows.map( ( row ) => row.classList.contains( 'is-beyond' ) ) ).toEqual( [ false, false, false, true ] );
+		expect( media.querySelector( '[data-wc-agenda="subtitle"]' ).hidden ).toBe( true );
+		content.stop();
+	} );
+
+	it( 'drops the events that do not fit from the end, a whole day with its last', async () => {
+		const items = [ agenda( 7, [ event( 1, DAY ), event( 2, DAY ), event( 3, '2026-12-08' ) ] ) ];
+		// jsdom has no layout: the body's height counts its events, and two do not fit.
+		const proto = HTMLElement.prototype;
+		Object.defineProperty( proto, 'scrollHeight', { configurable: true, get() {
+			return this.classList.contains( 'wc-agenda-body' ) ? this.querySelectorAll( '.wc-agenda-item' ).length * 100 : 0;
+		} } );
+		Object.defineProperty( proto, 'clientHeight', { configurable: true, get() {
+			return this.classList.contains( 'wc-agenda-body' ) ? 150 : 0;
+		} } );
+		try {
+			const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+			await content.start();
+			await flush();
+			expect( [ ...media.querySelectorAll( '.wc-agenda-item' ) ].map( ( row ) => row.querySelector( '.wc-agenda-name' ).textContent ) ).toEqual( [ 'Event 1' ] );
+			expect( media.querySelectorAll( '.wc-agenda-group' ).length ).toBe( 1 );
+			content.stop();
+		} finally {
+			delete proto.scrollHeight;
+			delete proto.clientHeight;
+		}
+	} );
+
+	it( 'leaves the screen to the board when its one agenda is all over', async () => {
+		const items = [ agenda( 7, [ event( 1, DAY, { spans: { [ DAY ]: [ '08:00', '09:00' ] } } ) ] ) ];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( content.state().picked ).toMatchObject( { items: 1, playable: 0 } );
+		expect( media.querySelector( '.wc-agenda' ) ).toBe( null );
+		content.stop();
+	} );
+
+	it( 'skips an agenda whose events are all over', async () => {
+		const items = [
+			agenda( 7, [ event( 1, DAY, { spans: { [ DAY ]: [ '08:00', '09:00' ] } } ) ] ),
+			entry( 8, 'text', { url: '', bytes: 0, seconds: 15, title: 'Closed on Friday', text: '' } ),
+		];
+		const { content, media } = setup( { request: () => answer( manifest( { items, music: [] } ), 200, '"e1"' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( '.wc-agenda' ) ).toBe( null );
+		expect( media.querySelector( '.wc-text' ) ).not.toBe( null );
+		content.stop();
+	} );
+} );
+
+describe( 'the headlines ticker (#476)', () => {
+	const STAGE = '<div class="wc-panel-c"><div class="wc-panel-stage"><div data-m></div>'
+		+ '<div class="wc-panel-ticker" data-waitcast-ticker hidden><span>Latest</span>'
+		+ '<div><div data-waitcast-ticker-track></div></div></div></div>'
+		+ '<div class="wc-panel-band"></div></div>';
+
+	const ticker = ( id, headlines, extra ) => Object.assign( { id, kind: 'ticker', version: 't' + id, headlines, from: null, to: null, when: 'always', waiting: 0 }, extra || {} );
+	const text = ( id ) => entry( id, 'text', { url: '', bytes: 0, seconds: 15, title: 'Text ' + id, text: '' } );
+
+	function mount( data ) {
+		document.body.innerHTML = TEXT_TEMPLATE + POST_TEMPLATE + STAGE;
+		Object.defineProperty( document.querySelector( '.wc-panel-band' ), 'offsetHeight', { value: 90 } );
+		const media = document.querySelector( '[data-m]' );
+		const made = setup( { request: () => answer( manifest( Object.assign( { music: [] }, data ) ), 200, '"e1"' ) } );
+		made.content.attach( { media, playlist: null } );
+		return Object.assign( made, {
+			media,
+			stage: document.querySelector( '.wc-panel-stage' ),
+			bar: document.querySelector( '[data-waitcast-ticker]' ),
+			track: document.querySelector( '[data-waitcast-ticker-track]' ),
+		} );
+	}
+
+	afterEach( () => {
+		document.body.innerHTML = '';
+	} );
+
+	it( 'runs the first ticker that can play, twice over, above the band', async () => {
+		const headlines = [ 'Flu shots on Monday', 'New hours' ];
+		const { content, stage, bar, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 9, [ 'Not this one' ], { from: '11:00', to: '12:00' } ), ticker( 8, headlines ), ticker( 7, [ 'Nor this' ] ) ] } );
+		await content.start();
+		await flush();
+		expect( bar.hidden ).toBe( false );
+		expect( stage.classList.contains( 'has-ticker' ) ).toBe( true );
+		expect( stage.style.getPropertyValue( '--wc-ticker-bottom' ) ).toBe( '90px' );
+		const passes = track.querySelectorAll( '.wc-panel-ticker-pass' );
+		expect( passes.length ).toBe( 2 );
+		expect( [ ...passes[ 0 ].children ].map( ( el ) => el.textContent ) ).toEqual( headlines );
+		expect( passes[ 0 ].hasAttribute( 'aria-hidden' ) ).toBe( false );
+		expect( passes[ 1 ].getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		expect( track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '20s' );
+		content.stop();
+	} );
+
+	it( 'runs longer with longer headlines', async () => {
+		const { content, track } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 8, [ 'x'.repeat( 200 ) ] ) ] } );
+		await content.start();
+		await flush();
+		expect( track.style.getPropertyValue( '--wc-ticker-seconds' ) ).toBe( '44s' );
+		content.stop();
+	} );
+
+	it( 'keeps its strip as the screen moves on', async () => {
+		const { content, track } = mount( { items: [ text( 1 ), text( 2 ) ], tickers: [ ticker( 8, [ 'One' ] ) ] } );
+		await content.start();
+		await flush();
+		const first = track.firstElementChild;
+		await vi.advanceTimersByTimeAsync( 15000 );
+		await flush();
+		expect( document.querySelector( '[data-wc-text="title"]' ).textContent ).toBe( 'Text 2' );
+		expect( track.firstElementChild ).toBe( first );
+		content.stop();
+	} );
+
+	it( 'steps aside while a post plays', async () => {
+		const { content, stage, bar } = mount( { items: [ postEntry( 7, 70 ) ], tickers: [ ticker( 8, [ 'One' ] ) ] } );
+		await content.start();
+		await flush();
+		expect( bar.hidden ).toBe( true );
+		expect( stage.classList.contains( 'has-ticker' ) ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'stays hidden with no ticker, or none in its window', async () => {
+		const { content, bar } = mount( { items: [ text( 1 ) ], tickers: [ ticker( 9, [ 'Later' ], { from: '11:00', to: '12:00' } ) ] } );
+		await content.start();
+		await flush();
+		expect( bar.hidden ).toBe( true );
+		content.stop();
+	} );
+
+	it( 'leaves a stage without the strip alone', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ text( 1 ) ], music: [], tickers: [ ticker( 8, [ 'One' ] ) ] } ), 200, '"e1"' ) } );
+		document.body.innerHTML = TEXT_TEMPLATE;
+		await content.start();
+		await flush();
+		expect( media.querySelector( '.wc-text' ) ).not.toBe( null );
 		content.stop();
 	} );
 } );

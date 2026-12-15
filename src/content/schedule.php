@@ -35,8 +35,9 @@ use WaitCast\Model\Locations;
  * @phpstan-import-type Card from Posts
  * @phpstan-import-type Preview from PagePreview
  * @phpstan-type Window array{from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
- * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string}, countdown?: array{target: int, show: string, text: string}, auth?: bool}
- * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, bytes: int, limit: int, over_limit: bool}
+ * @phpstan-type Entry array{id: int, kind: string, url: string, title: string, bytes: int, version: string, seconds: int, reload: int, same: bool, embed?: bool, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}, sources?: list<Source>, post?: int, card?: Card, artist?: string, album?: string, fit?: string, sound?: bool, caption?: array{title: string, text: string, place: string, ground: string, show?: string}, subtitles?: array{cues: list<array{0: float, 1: float, 2: string}>, color: string, size: string, when: string}, style?: string, countdown?: array{target: int, show: string, text: string}, text?: string, agenda?: array<string, mixed>, auth?: bool}
+ * @phpstan-type Ticker array{id: int, kind: string, version: string, headlines: list<string>, from: string|null, to: string|null, when: string, waiting: int, frequency: array{mode: string, every: int}}
+ * @phpstan-type Manifest array{day: string, order: string, music_order: string, items: list<Entry>, music: list<Entry>, tickers: list<Ticker>, bytes: int, limit: int, over_limit: bool}
  */
 final class Schedule {
 
@@ -48,6 +49,12 @@ final class Schedule {
 	/**
 	 * A panel's manifest for a day.
 	 *
+	 * A post plays once per panel (#261): the one-post items claim their
+	 * posts first, then each latest-posts item, in list order, skips what
+	 * is claimed ({@see Posts::posts()}'s `$skip`). The manifest is per
+	 * panel, so items kept to disjoint panels never compete, nor do items
+	 * whose time windows do not overlap ({@see self::taken()}, #303).
+	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param string               $day    The day, `Y-m-d`, in the site's timezone.
 	 * @return Manifest
@@ -55,10 +62,19 @@ final class Schedule {
 	public static function manifest( array $device, string $day ): array {
 		$visual  = array();
 		$music   = array();
+		$tickers = array();
 		$bytes   = 0;
 		$items   = self::items( (int) $device['location_id'], (int) $device['id'], $day );
 		$claimed = self::fixedPosts( $items );
 		foreach ( $items as $item ) {
+			if ( ContentItems::KIND_TICKER === $item['kind'] ) {
+				// A headlines ticker (#476) runs beside the screen list, never in it.
+				$ticker = self::ticker( $item );
+				if ( null !== $ticker ) {
+					$tickers[] = $ticker;
+				}
+				continue;
+			}
 			if ( ContentItems::KIND_POST === $item['kind'] ) {
 				// A posts item plays as one card per post (#100), and a post
 				// another item of this panel plays in an overlapping time
@@ -90,6 +106,7 @@ final class Schedule {
 			'music_order' => self::order( $location['music_order'] ?? null ),
 			'items'       => $visual,
 			'music'       => $music,
+			'tickers'     => $tickers,
 			'bytes'       => $bytes,
 			'limit'       => self::LIMIT_BYTES,
 			'over_limit'  => $bytes > self::LIMIT_BYTES,
@@ -156,6 +173,34 @@ final class Schedule {
 			}
 		}
 		return array_values( array_unique( $taken ) );
+	}
+
+	/**
+	 * A headlines ticker as the panel draws it (#476): the titles of the
+	 * latest posts it reads, plain, newest first; null while it reads none.
+	 * It claims nothing: a post card on the stage hides the ticker instead.
+	 *
+	 * @param array<string, mixed> $item The item.
+	 * @phpstan-param Item $item
+	 * @return Ticker|null
+	 */
+	private static function ticker( array $item ): ?array {
+		$headlines = array();
+		foreach ( Posts::posts( $item ) as $post ) {
+			$title = Posts::plain( get_the_title( $post ) );
+			if ( '' !== $title ) {
+				$headlines[] = $title;
+			}
+		}
+		if ( array() === $headlines ) {
+			return null;
+		}
+		return array(
+			'id'        => $item['id'],
+			'kind'      => $item['kind'],
+			'version'   => substr( md5( 'ticker|' . implode( "\n", $headlines ) ), 0, 12 ),
+			'headlines' => $headlines,
+		) + self::window( $item );
 	}
 
 	/**
@@ -274,6 +319,25 @@ final class Schedule {
 		if ( ContentItems::KIND_COUNTDOWN === $item['kind'] ) {
 			return self::countdown( $item, $window );
 		}
+		if ( ContentItems::KIND_AGENDA === $item['kind'] ) {
+			// An agenda (#477): Free Form Certificate's coming events.
+			return Agenda::entry( $item, $day, $window );
+		}
+		if ( ContentItems::KIND_TEXT === $item['kind'] ) {
+			// Text only (#475): the title and the text are the whole item.
+			return array(
+				'id'      => $item['id'],
+				'kind'    => $item['kind'],
+				'url'     => '',
+				'title'   => $item['caption_title'],
+				'bytes'   => 0,
+				'version' => substr( md5( 'text|' . $item['caption_title'] . '|' . $item['caption_text'] ), 0, 12 ),
+				'seconds' => Media::seconds( $item ),
+				'reload'  => 0,
+				'same'    => false,
+				'text'    => $item['caption_text'],
+			) + $window;
+		}
 		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
 			// The numbers are the board's, live (#186): the entry holds only
 			// what the card says above them.
@@ -363,15 +427,37 @@ final class Schedule {
 			$entry['fit']     = $item['image_fit'];
 			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
 				$entry['caption'] = array(
-					'title' => $item['caption_title'],
-					'text'  => $item['caption_text'],
-					'place' => $item['caption_place'],
+					'title'  => $item['caption_title'],
+					'text'   => $item['caption_text'],
+					'place'  => $item['caption_place'],
+					'ground' => $item['caption_ground'],
 				);
 			}
 		}
 		if ( ContentItems::KIND_VIDEO === $item['kind'] ) {
 			// Its sound plays, and the music waits for it (#188).
 			$entry['sound'] = 1 === (int) $item['video_sound'];
+			// Its lower third, and when it shows (#473).
+			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
+				$entry['caption'] = array(
+					'title'  => $item['caption_title'],
+					'text'   => $item['caption_text'],
+					'place'  => 'bottom',
+					'ground' => $item['caption_ground'],
+					'show'   => $item['caption_show'],
+				);
+			}
+			// Its subtitles' cues, drawn by the panel (#474); a file gone or
+			// holding none adds nothing.
+			$cues = null === $item['subtitle_id'] ? array() : Subtitles::forAttachment( (int) $item['subtitle_id'] );
+			if ( array() !== $cues ) {
+				$entry['subtitles'] = array(
+					'cues'  => $cues,
+					'color' => $item['subtitle_color'],
+					'size'  => $item['subtitle_size'],
+					'when'  => $item['subtitle_when'],
+				);
+			}
 		}
 		if ( ContentItems::KIND_MUSIC === $item['kind'] ) {
 			// What the playlist may add to the name, as the panel chooses (#121).
@@ -400,6 +486,10 @@ final class Schedule {
 		$address = Posts::address( $item['url'] );
 		$host    = (string) wp_parse_url( $item['url'], PHP_URL_HOST );
 		$sources = self::cardSources( $item, $preview );
+		$own     = array() !== $sources;
+		if ( ! $own ) {
+			$sources = Posts::defaultSources();
+		}
 		$largest = end( $sources );
 		$card    = array(
 			'title'    => '' === $preview['title'] ? $address : $preview['title'],
@@ -427,6 +517,9 @@ final class Schedule {
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;
 		}
+		if ( Posts::over( $item, $own ) ) {
+			$entry['style'] = ContentItems::STYLE_OVER;
+		}
 		return $entry;
 	}
 
@@ -446,6 +539,11 @@ final class Schedule {
 		$chosen  = (int) $item['card_image'];
 		if ( $chosen > 0 && true === Media::check( $chosen, ContentItems::KIND_IMAGE ) ) {
 			$sources = Media::sources( $chosen );
+		}
+		$own = array() !== $sources;
+		if ( ! $own && Posts::over( $item, $own ) ) {
+			// Over the default image, as the manager chose (#472).
+			$sources = Posts::defaultSources();
 		}
 		$largest = end( $sources );
 		$card    = array(
@@ -473,13 +571,17 @@ final class Schedule {
 		if ( array() !== $sources ) {
 			$entry['sources'] = $sources;
 		}
+		if ( Posts::over( $item, $own ) ) {
+			$entry['style'] = ContentItems::STYLE_OVER;
+		}
 		return $entry;
 	}
 
 	/**
 	 * The versions of a card's picture: the image the manager chose or
 	 * captured for it (#154) while it still passes as an image, else the
-	 * page's own picture copied to this site, else the default post image.
+	 * page's own picture copied to this site, else none, which the caller
+	 * replaces with the default post image (#472).
 	 *
 	 * @param array<string, mixed> $item    The item.
 	 * @param array<string, mixed> $preview The page's preview.
@@ -496,7 +598,7 @@ final class Schedule {
 			}
 		}
 		if ( null === $preview['image'] ) {
-			return Posts::defaultSources();
+			return array();
 		}
 		return array(
 			array(

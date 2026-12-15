@@ -11,6 +11,7 @@ namespace WaitCast\Model;
 
 use WaitCast\Content\Capture;
 use WaitCast\Content\Media;
+use WaitCast\Content\Subtitles;
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WP_Error;
@@ -67,6 +68,14 @@ use WP_Error;
  * (COUNTDOWN_SHOW), over its `card_image` when it has one. No other kind
  * takes the two columns.
  *
+ * A text-only item (#475) is its `caption_title` (required) and its
+ * `caption_text`, on the panel's colours, with no file and no address.
+ *
+ * A headlines ticker (#476) reads the latest posts as a posts item does
+ * (`post_count`, `post_offset`, `post_days`, `post_categories`, never a
+ * `post_id`) and scrolls their titles under the stage, outside the screen
+ * list: it takes no `duration` and plays at the normal frequency.
+ *
  * `frequency` (#198) plays an item of the screen list more often than its
  * turn, every `frequency_every` other items (FREQUENCY_MORE_RANGE), or less
  * often, in one round out of `frequency_every` (FREQUENCY_LESS_RANGE);
@@ -77,10 +86,38 @@ use WP_Error;
  * the page's own picture (#154), NULL for the page's; a link card's is its
  * only picture, NULL for none; a countdown's is its background, NULL for
  * none. No other kind takes one.
+ *
+ * `caption_ground` is what an image's text lies on (#472): `band`, a band in
+ * the panel's colours, or `fade`, a dark gradient under white text.
+ * `card_style` draws a post, link or page card beside its picture (`card`)
+ * or over it (`over`); `card_fallback` says what `over` does when the item
+ * has no picture of its own: the plain card (`plain`) or the default post
+ * image (`default`). Every other kind keeps the three defaults.
+ *
+ * A video takes `caption_title`, `caption_text` and `caption_ground` too
+ * (#473), as a lower third, and `caption_show` says when: `start` for the
+ * first seconds, `whole` for the whole video, or `card` as an opening card
+ * over the still first frame before it plays, which adds to its time. Every
+ * other kind keeps `start`.
+ *
+ * An agenda (#477) lists the coming events of Free Form Certificate's
+ * public audience calendars, read through its `ffc_audience_api` contract
+ * ({@see Agenda}): the calendars in `agenda_schedules` (at least one), the
+ * spaces in `agenda_spaces` and the audiences in `agenda_audiences` (empty
+ * for every one), over the next `agenda_days`, 1 to AGENDA_DAYS_MAX, today
+ * included, at most `agenda_count` events, 1 to AGENDA_COUNT_MAX, under its
+ * `caption_title` (required); `agenda_show` is a bitmask of what an event
+ * shows besides its time and title: AGENDA_SPACE and AGENDA_AUDIENCE. Every
+ * other kind keeps the defaults.
+ *
+ * A video's `subtitle_id` is a WebVTT file of the Media Library (#474),
+ * drawn in `subtitle_color` (white or yellow) at `subtitle_size`, and
+ * `subtitle_when` it plays `always` or only when its sound is off (`muted`).
+ * Every other kind keeps NULL and the three defaults.
  * A capture it stops showing, replaced or with its item removed, is let go
  * ({@see Capture::release()}).
  *
- * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int}
+ * @phpstan-type Item array{id: int, location_id: int, kind: string, attachment_id: int|null, url: string, position: int, duration: int|null, reload: int, starts_on: string|null, ends_on: string|null, weekdays: int, time_from: string|null, time_to: string|null, panels: string, post_id: int|null, post_count: int, post_offset: int, post_days: int, post_categories: string, post_show: int, card_image: int|null, image_fit: string, caption_title: string, caption_text: string, caption_place: string, caption_ground: string, caption_show: string, subtitle_id: int|null, subtitle_color: string, subtitle_size: string, subtitle_when: string, card_style: string, card_fallback: string, play_when: string, waiting_min: int, video_sound: int, countdown_at: string|null, countdown_show: string, frequency: string, frequency_every: int, agenda_schedules: string, agenda_spaces: string, agenda_audiences: string, agenda_days: int, agenda_count: int, agenda_show: int}
  */
 final class ContentItems extends TableRepository {
 
@@ -94,7 +131,15 @@ final class ContentItems extends TableRepository {
 	public const KIND_LINK      = 'link';
 	public const KIND_FIGURES   = 'figures';
 	public const KIND_COUNTDOWN = 'countdown';
-	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN );
+	public const KIND_TEXT      = 'text';
+	public const KIND_TICKER    = 'ticker';
+	public const KIND_AGENDA    = 'agenda';
+	public const KINDS          = array( self::KIND_IMAGE, self::KIND_VIDEO, self::KIND_PAGE, self::KIND_MUSIC, self::KIND_POST, self::KIND_LINK, self::KIND_FIGURES, self::KIND_COUNTDOWN, self::KIND_TEXT, self::KIND_TICKER, self::KIND_AGENDA );
+
+	public const AGENDA_DAYS_MAX  = 14;
+	public const AGENDA_COUNT_MAX = 10;
+	public const AGENDA_SPACE     = 1;
+	public const AGENDA_AUDIENCE  = 2;
 
 	public const POST_COUNT_MAX = 10;
 
@@ -112,6 +157,26 @@ final class ContentItems extends TableRepository {
 	public const FIT_COVER   = 'cover';
 
 	public const PLACES = array( 'top', 'middle', 'bottom' );
+
+	public const GROUND_BAND = 'band';
+	public const GROUND_FADE = 'fade';
+
+	public const SHOW_START = 'start';
+	public const SHOW_WHOLE = 'whole';
+	public const SHOW_CARD  = 'card';
+
+	public const SUBTITLE_WHITE  = 'white';
+	public const SUBTITLE_YELLOW = 'yellow';
+	public const SUBTITLE_NORMAL = 'normal';
+	public const SUBTITLE_LARGE  = 'large';
+	public const SUBTITLE_ALWAYS = 'always';
+	public const SUBTITLE_MUTED  = 'muted';
+
+	public const STYLE_CARD = 'card';
+	public const STYLE_OVER = 'over';
+
+	public const FALLBACK_PLAIN   = 'plain';
+	public const FALLBACK_DEFAULT = 'default';
 
 	public const CAPTION_TITLE_MAX = 80;
 	public const CAPTION_TEXT_MAX  = 240;
@@ -152,160 +217,233 @@ final class ContentItems extends TableRepository {
 	public const RELOAD_MAX = 86400;
 
 	protected const COLUMNS = array(
-		'location_id'     => array(
+		'location_id'      => array(
 			'type' => 'int',
 			'ref'  => Locations::class,
 		),
-		'kind'            => array(
+		'kind'             => array(
 			'type'   => 'enum',
 			'values' => self::KINDS,
 		),
-		'attachment_id'   => array(
+		'attachment_id'    => array(
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
 		),
-		'url'             => array(
+		'url'              => array(
 			'type'    => 'string',
 			'max'     => 500,
 			'default' => '',
 		),
-		'position'        => array(
+		'position'         => array(
 			'type'    => 'int',
 			'range'   => array( 0, 65535 ),
 			'default' => 0,
 		),
-		'duration'        => array(
+		'duration'         => array(
 			'type'    => 'int',
 			'range'   => array( 1, self::DURATION_MAX ),
 			'null'    => true,
 			'default' => null,
 		),
-		'reload'          => array(
+		'reload'           => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::RELOAD_MAX ),
 			'default' => 0,
 		),
-		'starts_on'       => array(
+		'starts_on'        => array(
 			'type'    => 'date',
 			'null'    => true,
 			'default' => null,
 		),
-		'ends_on'         => array(
+		'ends_on'          => array(
 			'type'    => 'date',
 			'null'    => true,
 			'default' => null,
 		),
-		'weekdays'        => array(
+		'weekdays'         => array(
 			'type'    => 'int',
 			'range'   => array( 1, self::EVERY_DAY ),
 			'default' => self::EVERY_DAY,
 		),
-		'time_from'       => array(
+		'time_from'        => array(
 			'type'    => 'time',
 			'null'    => true,
 			'default' => null,
 		),
-		'time_to'         => array(
+		'time_to'          => array(
 			'type'    => 'time',
 			'null'    => true,
 			'default' => null,
 		),
-		'panels'          => array(
+		'panels'           => array(
 			'type'    => 'string',
 			'max'     => 255,
 			'pattern' => '/^(\d+(,\d+)*)?$/',
 			'default' => '',
 		),
-		'post_id'         => array(
+		'post_id'          => array(
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
 		),
-		'post_count'      => array(
+		'post_count'       => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::POST_COUNT_MAX ),
 			'default' => 0,
 		),
-		'post_offset'     => array(
+		'post_offset'      => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::POST_OFFSET_MAX ),
 			'default' => 0,
 		),
-		'post_days'       => array(
+		'post_days'        => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::POST_DAYS_MAX ),
 			'default' => 0,
 		),
-		'post_categories' => array(
+		'post_categories'  => array(
 			'type'    => 'string',
 			'max'     => 255,
 			'pattern' => '/^(\d+(,\d+)*)?$/',
 			'default' => '',
 		),
-		'post_show'       => array(
+		'post_show'        => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::SHOW_EXCERPT | self::SHOW_DATE | self::SHOW_CATEGORY ),
 			'default' => self::SHOW_EXCERPT,
 		),
-		'card_image'      => array(
+		'card_image'       => array(
 			'type'    => 'int',
 			'null'    => true,
 			'default' => null,
 		),
-		'image_fit'       => array(
+		'image_fit'        => array(
 			'type'    => 'enum',
 			'values'  => array( self::FIT_CONTAIN, self::FIT_COVER ),
 			'default' => self::FIT_CONTAIN,
 		),
-		'caption_title'   => array(
+		'caption_title'    => array(
 			'type'    => 'string',
 			'max'     => self::CAPTION_TITLE_MAX,
 			'default' => '',
 		),
-		'caption_text'    => array(
+		'caption_text'     => array(
 			'type'    => 'string',
 			'max'     => self::CAPTION_TEXT_MAX,
 			'default' => '',
 		),
-		'caption_place'   => array(
+		'caption_place'    => array(
 			'type'    => 'enum',
 			'values'  => self::PLACES,
 			'default' => 'bottom',
 		),
-		'play_when'       => array(
+		'caption_ground'   => array(
+			'type'    => 'enum',
+			'values'  => array( self::GROUND_BAND, self::GROUND_FADE ),
+			'default' => self::GROUND_BAND,
+		),
+		'caption_show'     => array(
+			'type'    => 'enum',
+			'values'  => array( self::SHOW_START, self::SHOW_WHOLE, self::SHOW_CARD ),
+			'default' => self::SHOW_START,
+		),
+		'subtitle_id'      => array(
+			'type'    => 'int',
+			'null'    => true,
+			'default' => null,
+		),
+		'subtitle_color'   => array(
+			'type'    => 'enum',
+			'values'  => array( self::SUBTITLE_WHITE, self::SUBTITLE_YELLOW ),
+			'default' => self::SUBTITLE_WHITE,
+		),
+		'subtitle_size'    => array(
+			'type'    => 'enum',
+			'values'  => array( self::SUBTITLE_NORMAL, self::SUBTITLE_LARGE ),
+			'default' => self::SUBTITLE_NORMAL,
+		),
+		'subtitle_when'    => array(
+			'type'    => 'enum',
+			'values'  => array( self::SUBTITLE_ALWAYS, self::SUBTITLE_MUTED ),
+			'default' => self::SUBTITLE_ALWAYS,
+		),
+		'card_style'       => array(
+			'type'    => 'enum',
+			'values'  => array( self::STYLE_CARD, self::STYLE_OVER ),
+			'default' => self::STYLE_CARD,
+		),
+		'card_fallback'    => array(
+			'type'    => 'enum',
+			'values'  => array( self::FALLBACK_PLAIN, self::FALLBACK_DEFAULT ),
+			'default' => self::FALLBACK_PLAIN,
+		),
+		'play_when'        => array(
 			'type'    => 'enum',
 			'values'  => self::PLAY_WHEN,
 			'default' => self::PLAY_ALWAYS,
 		),
-		'waiting_min'     => array(
+		'waiting_min'      => array(
 			'type'    => 'int',
 			'range'   => array( 0, self::WAITING_MAX ),
 			'default' => 0,
 		),
-		'video_sound'     => array(
+		'video_sound'      => array(
 			'type'    => 'bool',
 			'default' => 0,
 		),
-		'countdown_at'    => array(
+		'countdown_at'     => array(
 			'type'    => 'datetime',
 			'null'    => true,
 			'default' => null,
 		),
-		'countdown_show'  => array(
+		'countdown_show'   => array(
 			'type'    => 'enum',
 			'values'  => self::COUNTDOWN_SHOW,
 			'default' => self::COUNTDOWN_DAYS,
 		),
-		'frequency'       => array(
+		'frequency'        => array(
 			'type'    => 'enum',
 			'values'  => self::FREQUENCIES,
 			'default' => self::FREQUENCY_NORMAL,
 		),
-		'frequency_every' => array(
+		'frequency_every'  => array(
 			'type'    => 'int',
 			'range'   => array( 0, 20 ),
 			'default' => 0,
+		),
+		'agenda_schedules' => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^(\d+(,\d+)*)?$/',
+			'default' => '',
+		),
+		'agenda_spaces'    => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^(\d+(,\d+)*)?$/',
+			'default' => '',
+		),
+		'agenda_audiences' => array(
+			'type'    => 'string',
+			'max'     => 255,
+			'pattern' => '/^(\d+(,\d+)*)?$/',
+			'default' => '',
+		),
+		'agenda_days'      => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::AGENDA_DAYS_MAX ),
+			'default' => 0,
+		),
+		'agenda_count'     => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::AGENDA_COUNT_MAX ),
+			'default' => 0,
+		),
+		'agenda_show'      => array(
+			'type'    => 'int',
+			'range'   => array( 0, self::AGENDA_SPACE | self::AGENDA_AUDIENCE ),
+			'default' => self::AGENDA_SPACE | self::AGENDA_AUDIENCE,
 		),
 	);
 
@@ -394,6 +532,19 @@ final class ContentItems extends TableRepository {
 	}
 
 	/**
+	 * The ids of one of an agenda's lists (#477): `agenda_schedules`,
+	 * `agenda_spaces` or `agenda_audiences`; empty for every one.
+	 *
+	 * @param array<string, mixed> $item   The item.
+	 * @param string               $column The column.
+	 * @return list<int>
+	 */
+	public static function agendaIds( array $item, string $column ): array {
+		$ids = (string) ( $item[ $column ] ?? '' );
+		return '' === $ids ? array() : array_map( 'intval', explode( ',', $ids ) );
+	}
+
+	/**
 	 * Whether a post can show on a panel: published, public and without a
 	 * password, since a panel is a public screen.
 	 *
@@ -429,7 +580,7 @@ final class ContentItems extends TableRepository {
 		if ( self::FREQUENCY_NORMAL === $row['frequency'] ) {
 			return 0 === $every ? null : 'normal';
 		}
-		if ( self::KIND_MUSIC === $row['kind'] ) {
+		if ( in_array( $row['kind'], array( self::KIND_MUSIC, self::KIND_TICKER ), true ) ) {
 			return 'music';
 		}
 		$range = self::FREQUENCY_MORE === $row['frequency'] ? self::FREQUENCY_MORE_RANGE : self::FREQUENCY_LESS_RANGE;
@@ -448,21 +599,55 @@ final class ContentItems extends TableRepository {
 		unset( $id );
 		$posts = self::KIND_POST === $row['kind'];
 		$link  = self::KIND_LINK === $row['kind'];
+		// A headlines ticker (#476): the latest posts, outside the screen list.
+		$ticker = self::KIND_TICKER === $row['kind'];
+		if ( $ticker && ( null !== $row['post_id'] || null !== $row['duration'] ) ) {
+			return self::invalid( null !== $row['post_id'] ? 'post_id' : 'duration' );
+		}
 		// Today's figures (#186): no file, no address, an optional title.
 		$figures = self::KIND_FIGURES === $row['kind'];
 		// A countdown (#196): no file, no address, a title and a moment.
 		$countdown = self::KIND_COUNTDOWN === $row['kind'];
+		// Text only (#475): no file, no address, a title and a text.
+		$text = self::KIND_TEXT === $row['kind'];
+		// An agenda (#477): no file, no address, a title and its filters.
+		$agenda = self::KIND_AGENDA === $row['kind'];
+		$error  = self::checkAgenda( $row, $agenda );
+		if ( null !== $error ) {
+			return $error;
+		}
 		if ( ! $countdown && ( null !== $row['countdown_at'] || self::COUNTDOWN_DAYS !== $row['countdown_show'] ) ) {
 			return self::invalid( 'countdown_at' );
 		}
 		if ( null !== $row['card_image'] && ( ! in_array( $row['kind'], array( self::KIND_PAGE, self::KIND_LINK, self::KIND_COUNTDOWN ), true ) || true !== Media::check( (int) $row['card_image'], self::KIND_IMAGE ) ) ) {
 			return self::invalid( 'card_image' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] ) ) {
+		// A video carries a lower third (#473): its text and the ground under
+		// it, always at the bottom, and when it shows.
+		$video = self::KIND_VIDEO === $row['kind'];
+		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] || ( ! $video && self::GROUND_BAND !== $row['caption_ground'] ) ) ) {
 			return self::invalid( 'image_fit' );
 		}
-		if ( self::KIND_IMAGE !== $row['kind'] && ! $link && ! $countdown && ( ( ! $figures && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
+		if ( self::KIND_IMAGE !== $row['kind'] && ! $video && ! $link && ! $countdown && ! $text && ( ( ! $figures && ! $agenda && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
 			return self::invalid( 'image_fit' );
+		}
+		if ( ! $video && self::SHOW_START !== $row['caption_show'] ) {
+			return self::invalid( 'caption_show' );
+		}
+		if ( null !== $row['subtitle_id'] && ( ! $video || ! Subtitles::is( (int) $row['subtitle_id'] ) ) ) {
+			return self::invalid( 'subtitle_id' );
+		}
+		if ( ! $video && ( self::SUBTITLE_WHITE !== $row['subtitle_color'] || self::SUBTITLE_NORMAL !== $row['subtitle_size'] || self::SUBTITLE_ALWAYS !== $row['subtitle_when'] ) ) {
+			return self::invalid( 'subtitle_color' );
+		}
+		// Only a card draws over its picture (#472), and the fallback means
+		// something only then.
+		$carded = in_array( $row['kind'], array( self::KIND_POST, self::KIND_LINK, self::KIND_PAGE ), true );
+		if ( ! $carded && self::STYLE_CARD !== $row['card_style'] ) {
+			return self::invalid( 'card_style' );
+		}
+		if ( self::STYLE_OVER !== $row['card_style'] && self::FALLBACK_PLAIN !== $row['card_fallback'] ) {
+			return self::invalid( 'card_fallback' );
 		}
 		if ( 0 !== (int) $row['video_sound'] && self::KIND_VIDEO !== $row['kind'] ) {
 			return self::invalid( 'video_sound' );
@@ -474,19 +659,19 @@ final class ContentItems extends TableRepository {
 		if ( ( self::PLAY_BUSY === $row['play_when'] ) !== ( $row['waiting_min'] > 0 ) ) {
 			return self::invalid( 'waiting_min' );
 		}
-		if ( ! $posts && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
+		if ( ! $posts && ! $ticker && ( null !== $row['post_id'] || 0 !== $row['post_count'] || 0 !== $row['post_offset'] || 0 !== $row['post_days'] || '' !== $row['post_categories'] ) ) {
 			return self::invalid( 'post_id' );
 		}
-		if ( $posts ) {
+		if ( $posts || $ticker ) {
 			$error = self::checkPosts( $row );
 			if ( null !== $error ) {
 				return $error;
 			}
-		} elseif ( $figures || $countdown ) {
+		} elseif ( $figures || $countdown || $text || $agenda ) {
 			if ( '' !== $row['url'] || null !== $row['attachment_id'] ) {
 				return self::invalid( 'attachment_id' );
 			}
-			if ( $countdown && '' === trim( (string) $row['caption_title'] ) ) {
+			if ( ( $countdown || $text || $agenda ) && '' === trim( (string) $row['caption_title'] ) ) {
 				return self::invalid( 'caption_title' );
 			}
 			if ( $countdown && null === $row['countdown_at'] ) {
@@ -520,6 +705,37 @@ final class ContentItems extends TableRepository {
 			if ( null === $device || Devices::KIND_PANEL !== $device['kind'] || $device['location_id'] !== (int) $row['location_id'] ) {
 				return self::invalid( 'panels' );
 			}
+		}
+		return null;
+	}
+
+	/**
+	 * The rules of an agenda's columns (#477): an agenda names a calendar,
+	 * its days and its count, and every other kind keeps the defaults. The
+	 * ids are not checked against Free Form Certificate: a calendar it no
+	 * longer answers is left out when the events are read, so an item stays
+	 * editable while the other plugin is off.
+	 *
+	 * @param array<string, mixed> $row    The row as it would be stored.
+	 * @param bool                 $agenda Whether the row is an agenda.
+	 */
+	private static function checkAgenda( array $row, bool $agenda ): ?WP_Error {
+		if ( ! $agenda ) {
+			foreach ( array( 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show' ) as $column ) {
+				if ( self::COLUMNS[ $column ]['default'] !== $row[ $column ] ) {
+					return self::invalid( $column );
+				}
+			}
+			return null;
+		}
+		if ( '' === $row['agenda_schedules'] ) {
+			return self::invalid( 'agenda_schedules' );
+		}
+		if ( $row['agenda_days'] < 1 ) {
+			return self::invalid( 'agenda_days' );
+		}
+		if ( $row['agenda_count'] < 1 ) {
+			return self::invalid( 'agenda_count' );
 		}
 		return null;
 	}

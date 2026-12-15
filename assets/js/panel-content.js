@@ -101,6 +101,15 @@
 	// How long a new video may take to have its first frame before it
 	// replaces what is on screen all the same.
 	var VIDEO_WAIT = 3 * 1000;
+	// How long a video's text stays in its first seconds, and how long its
+	// opening card holds the still first frame before it plays (#473):
+	// fixed, by decision; the card adds to the video's time.
+	var VIDEO_TEXT_FOR = 8 * 1000;
+	var VIDEO_CARD_FOR = 5 * 1000;
+	// How fast the headlines ticker scrolls (#476): seconds per character
+	// of one pass, never under the floor, so a short list does not race.
+	var TICKER_PER_CHAR = 0.22;
+	var TICKER_MIN = 20;
 	// How long an item may take from being picked to being on screen (#256):
 	// reading its file, decoding its image, a video's first frame. Past it,
 	// the item is skipped and counted, so one stuck item never empties the
@@ -169,6 +178,36 @@
 			return true;
 		}
 		return time >= entry.from && time < entry.to;
+	}
+
+	/**
+	 * An agenda's events as the panel shows them now (#477): those not over
+	 * yet, each marked when it is on, at most the agenda's count. An event
+	 * is over once its last day has passed or, on that day, its end time; an
+	 * all-day event lasts the whole day. It is on when it books today and,
+	 * unless it is all day, the time falls between today's start and end.
+	 *
+	 * @param {Object} agenda The entry's `agenda`.
+	 * @param {string} day    Today, `Y-m-d`.
+	 * @param {string} time   `HH:MM`.
+	 * @return {Array<Object>} The events, each with `now`.
+	 */
+	function agendaEvents( agenda, day, time ) {
+		var events = agenda && Array.isArray( agenda.events ) ? agenda.events : [];
+		var count = agenda && agenda.count > 0 ? agenda.count : events.length;
+		var out = [];
+		events.forEach( function ( event ) {
+			var spans = event.spans || {};
+			var last = spans[ event.last ] || [ '', '' ];
+			var over = event.last < day || ( event.last === day && ! event.all_day && last[ 1 ] <= time );
+			if ( over || out.length >= count ) {
+				return;
+			}
+			var today = spans[ day ];
+			var now = !! today && ( event.all_day || ( today[ 0 ] <= time && time < today[ 1 ] ) );
+			out.push( Object.assign( {}, event, { now: now } ) );
+		} );
+		return out;
 	}
 
 	/**
@@ -547,6 +586,8 @@
 		var syncing = null;
 		var again = false;
 		var offline = false;
+		// The headlines ticker on screen (#476), by id and version.
+		var tickerKey = '';
 		var figures = null;
 		var status = null;
 		var running = false;
@@ -571,7 +612,7 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null };
+		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null, caption: null, card: null };
 		var audio = null;
 		// The two players the music alternates between, the next track made
 		// ready in the one not playing, and the crossfade under way.
@@ -1199,6 +1240,15 @@
 			if ( 'figures' === entry.kind ) {
 				return ! offline && !! figures && figures.served > 0;
 			}
+			if ( 'text' === entry.kind ) {
+				// A text (#475) needs neither a file nor a connection.
+				return true;
+			}
+			if ( 'agenda' === entry.kind ) {
+				// An agenda (#477) plays offline too, while an event is not over.
+				var clock = now();
+				return agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
+			}
 			if ( 'countdown' === entry.kind ) {
 				// It counts on the panel's clock, offline too, until its moment.
 				return !! entry.countdown && left( entry ) > 0;
@@ -1344,6 +1394,8 @@
 			clear( 'item' );
 			clear( 'watch' );
 			clear( 'reload' );
+			clear( 'caption' );
+			clear( 'card' );
 			shown = null;
 			if ( media ) {
 				media.textContent = '';
@@ -1353,6 +1405,7 @@
 			shownUrl = '';
 			onScreen = '';
 			sayPlaying( false );
+			headlines();
 			timers.item = win.setTimeout( advance, IDLE_CHECK );
 		}
 
@@ -1364,6 +1417,8 @@
 			clear( 'watch' );
 			clear( 'reload' );
 			clear( 'tick' );
+			clear( 'caption' );
+			clear( 'card' );
 			if ( ! running || ! media || ! manifest || quiet ) {
 				reach( ! running ? 'stopped' : ! media ? 'no-stage' : ! manifest ? 'no-manifest' : 'quiet', null );
 				return;
@@ -1526,6 +1581,14 @@
 				figuresCard( entry, seconds );
 				return;
 			}
+			if ( 'text' === entry.kind ) {
+				textCard( entry, seconds );
+				return;
+			}
+			if ( 'agenda' === entry.kind ) {
+				agendaCard( entry, seconds );
+				return;
+			}
 			if ( 'countdown' === entry.kind ) {
 				// Its background is drawn once at hand; the count never waits for it.
 				var ready = entry.url && ( caches ? cached[ keyOf( entry ) ] : ! offline && ! entry.auth );
@@ -1552,13 +1615,15 @@
 				if ( playing ) {
 					remark();
 					playing.currentTime = 0;
-					if ( true !== entry.sound ) {
+					var opening = videoText( playing, entry );
+					subtitles( playing, entry );
+					if ( true !== entry.sound && ! opening ) {
 						var again = playing.play();
 						if ( again && 'function' === typeof again.catch ) {
 							again.catch( function () {} );
 						}
 					}
-					startVideo( playing, entry, seconds, token );
+					startVideo( playing, entry, seconds, token, opening );
 					return;
 				}
 			}
@@ -1582,10 +1647,12 @@
 				if ( 'video' === entry.kind ) {
 					var video = doc.createElement( 'video' );
 					var sound = true === entry.sound;
+					// An opening card holds the first frame still (#473).
+					var card = !! ( entry.caption && 'card' === entry.caption.show && ( entry.caption.title || entry.caption.text ) );
 					video.className = 'wc-panel-video';
 					video.muted = ! sound;
 					video.volume = MUSIC_VOLUME;
-					video.autoplay = ! sound;
+					video.autoplay = ! sound && ! card;
 					video.playsInline = true;
 					if ( ! sound ) {
 						video.setAttribute( 'muted', '' );
@@ -1608,7 +1675,9 @@
 						}
 						place( video, url );
 						onScreen = screenKey( entry );
-						startVideo( video, entry, seconds, token );
+						var lead = videoText( video, entry );
+						subtitles( video, entry );
+						startVideo( video, entry, seconds, token, lead );
 					} );
 					return;
 				}
@@ -1650,7 +1719,7 @@
 			}
 			var key = entry.kind + '|' + keyOf( entry );
 			if ( 'video' === entry.kind ) {
-				return key + '|' + ( true === entry.sound );
+				return key + '|' + ( true === entry.sound ) + '|' + JSON.stringify( entry.caption || null ) + '|' + JSON.stringify( entry.subtitles || null );
 			}
 			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
 		}
@@ -1682,6 +1751,10 @@
 			settled();
 		}
 
+		// The subtitle drawing on the video on screen (#474), let go when the
+		// next video takes the screen.
+		var subtitleDraw = null;
+
 		// The entry last placed, so the same one placed again is no change.
 		var lastPlaced = null;
 
@@ -1694,6 +1767,7 @@
 			if ( shown ) {
 				delete stuck[ entryKey( shown ) ];
 			}
+			headlines();
 			reach( 'placed', shown );
 			// The panel steps its burn-in orbit on a change the eye expects
 			// (#276): another item, never the same one placed again.
@@ -1778,13 +1852,138 @@
 		 * @param {Object}           entry   The video's entry.
 		 * @param {number}           seconds Its time, in milliseconds.
 		 * @param {Object}           token   The show it belongs to.
+		 * @param {number}           [lead]  How long its opening card holds first, in milliseconds.
 		 */
-		function startVideo( video, entry, seconds, token ) {
-			videoEnds = Date.now() + seconds + VIDEO_SLACK;
-			timers.item = win.setTimeout( advance, seconds + VIDEO_SLACK );
-			if ( true === entry.sound ) {
-				speakVideo( video, token );
+		function startVideo( video, entry, seconds, token, lead ) {
+			lead = lead || 0;
+			videoEnds = Date.now() + lead + seconds + VIDEO_SLACK;
+			timers.item = win.setTimeout( advance, lead + seconds + VIDEO_SLACK );
+			if ( ! lead ) {
+				if ( true === entry.sound ) {
+					speakVideo( video, token );
+				}
+				return;
 			}
+			// The opening card goes, and the video starts where it stands;
+			// a call holding a voiced one starts it on release (#473).
+			timers.card = win.setTimeout( function () {
+				timers.card = null;
+				if ( ! shown || shown.token !== token || quiet ) {
+					return;
+				}
+				var opening = media.querySelector( '.wc-panel-caption.is-opening' );
+				if ( opening ) {
+					opening.remove();
+				}
+				if ( true === entry.sound ) {
+					if ( ! held ) {
+						speakVideo( video, token );
+					}
+					return;
+				}
+				var started = video.play();
+				if ( started && 'function' === typeof started.catch ) {
+					started.catch( function () {} );
+				}
+			}, lead );
+		}
+
+		/**
+		 * Lay a video's text over it (#473): at the bottom for its first
+		 * seconds, for the whole video, or as an opening card over the still
+		 * first frame, whose time comes before the video's own.
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @param {Object}           entry The video's entry.
+		 * @return {number} How long the opening card holds, 0 for none.
+		 */
+		/**
+		 * Draw a video's subtitles (#474) from the cues its entry carries,
+		 * one at a time, at the bottom, or at the top while a lower third is
+		 * on screen; none under an opening card, and none with "only without
+		 * sound" when the video plays its sound.
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @param {Object}           entry The video's entry.
+		 */
+		function subtitles( video, entry ) {
+			var old = media.querySelector( '.wc-panel-subtitle' );
+			if ( old ) {
+				old.remove();
+			}
+			if ( subtitleDraw ) {
+				subtitleDraw.video.removeEventListener( 'timeupdate', subtitleDraw.draw );
+				subtitleDraw.video.removeEventListener( 'seeked', subtitleDraw.draw );
+				subtitleDraw = null;
+			}
+			var data = entry.subtitles;
+			var cues = data && Array.isArray( data.cues ) ? data.cues : [];
+			// "Only without sound" follows the item's setting (#474).
+			if ( ! cues.length || ( 'muted' === data.when && true === entry.sound ) ) {
+				return;
+			}
+			var box = doc.createElement( 'div' );
+			box.className = 'wc-panel-subtitle' + ( 'yellow' === data.color ? ' is-yellow' : '' ) + ( 'large' === data.size ? ' is-large' : '' );
+			box.hidden = true;
+			var line = doc.createElement( 'p' );
+			line.className = 'wc-panel-subtitle-text';
+			box.appendChild( line );
+			media.appendChild( box );
+			var current = -1;
+			var draw = function () {
+				var at = Number( video.currentTime ) || 0;
+				var third = media.querySelector( '.wc-panel-caption' );
+				var opening = !! third && third.classList.contains( 'is-opening' );
+				// A lower third on screen pushes the subtitle to the top.
+				box.classList.toggle( 'is-top', !! third && ! opening && ! third.classList.contains( 'is-gone' ) );
+				var found = -1;
+				for ( var i = 0; ! opening && i < cues.length; i++ ) {
+					if ( at >= cues[ i ][ 0 ] && at < cues[ i ][ 1 ] ) {
+						found = i;
+						break;
+					}
+				}
+				if ( found === current ) {
+					return;
+				}
+				current = found;
+				box.hidden = found < 0;
+				line.textContent = found < 0 ? '' : String( cues[ found ][ 2 ] );
+			};
+			video.addEventListener( 'timeupdate', draw );
+			video.addEventListener( 'seeked', draw );
+			subtitleDraw = { video: video, draw: draw };
+			draw();
+		}
+
+		function videoText( video, entry ) {
+			clear( 'caption' );
+			clear( 'card' );
+			var old = media.querySelector( '.wc-panel-caption' );
+			if ( old ) {
+				old.remove();
+			}
+			var box = caption( entry.caption );
+			if ( ! box ) {
+				return 0;
+			}
+			var show = entry.caption.show;
+			if ( 'card' === show ) {
+				box.className = 'wc-panel-caption is-opening';
+				video.pause();
+			}
+			media.insertBefore( box, video.nextSibling );
+			inset();
+			if ( 'card' === show ) {
+				return VIDEO_CARD_FOR;
+			}
+			if ( 'whole' !== show ) {
+				timers.caption = win.setTimeout( function () {
+					timers.caption = null;
+					box.classList.add( 'is-gone' );
+				}, VIDEO_TEXT_FOR );
+			}
+			return 0;
 		}
 
 		/**
@@ -1873,6 +2072,8 @@
 				img.alt = '';
 				img.src = url;
 				image.appendChild( img );
+				// The text lies over the picture, on a gradient (#472).
+				root.classList.toggle( 'is-overlay', 'over' === entry.style );
 			} else {
 				if ( image ) {
 					image.remove();
@@ -1934,6 +2135,145 @@
 			inset();
 			place( root, '' );
 			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Draw a text-only item (#475) from the page's `<template
+		 * data-waitcast-text>`: its title, and its text when it has one.
+		 *
+		 * @param {Object} entry   The text entry.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function textCard( entry, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-text]' );
+			if ( ! template ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = fromTemplate( template );
+			root.querySelector( '[data-wc-text="title"]' ).textContent = entry.title || '';
+			var body = root.querySelector( '[data-wc-text="text"]' );
+			body.textContent = entry.text || '';
+			body.hidden = ! entry.text;
+			inset();
+			place( root, '' );
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Draw an agenda (#477) from the page's `<template
+		 * data-waitcast-agenda>`: its title and subtitle, then its events
+		 * grouped by day. Events that do not fit are dropped from the end, so
+		 * no event shows cut; a wide strip shows the first three side by side.
+		 *
+		 * @param {Object} entry   The agenda entry.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function agendaCard( entry, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-agenda]' );
+			var clock = now();
+			var events = agendaEvents( entry.agenda, clock.day, clock.time );
+			if ( ! template || ! events.length ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = fromTemplate( template );
+			var label = root.getAttribute( 'data-wc-agenda-now' ) || '';
+			root.querySelector( '[data-wc-agenda="title"]' ).textContent = entry.title || '';
+			var sub = root.querySelector( '[data-wc-agenda="subtitle"]' );
+			sub.textContent = entry.agenda.subtitle || '';
+			sub.hidden = ! entry.agenda.subtitle;
+			var body = root.querySelector( '[data-wc-agenda="body"]' );
+			var days = entry.agenda.days || {};
+			var list = null;
+			var group = '';
+			events.forEach( function ( event, index ) {
+				if ( event.day !== group ) {
+					group = event.day;
+					var section = doc.createElement( 'section' );
+					section.className = 'wc-agenda-group';
+					var heading = doc.createElement( 'h3' );
+					heading.className = 'wc-agenda-day';
+					heading.textContent = days[ event.day ] || '';
+					list = doc.createElement( 'ul' );
+					list.className = 'wc-agenda-list';
+					section.append( heading, list );
+					body.appendChild( section );
+				}
+				list.appendChild( agendaItem( event, index, label ) );
+			} );
+			inset();
+			place( root, '' );
+			// What does not fit leaves from the end, a whole event at a time.
+			var items = body.querySelectorAll( '.wc-agenda-item' );
+			for ( var i = items.length - 1; i > 0 && body.scrollHeight > body.clientHeight; i-- ) {
+				var parent = items[ i ].parentNode;
+				items[ i ].remove();
+				if ( ! parent.children.length ) {
+					parent.parentNode.remove();
+				}
+			}
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * One event of an agenda (#477).
+		 *
+		 * @param {Object} event The event, with `now`.
+		 * @param {number} index Its place among the events shown.
+		 * @param {string} label The badge of an event on now.
+		 * @return {Element} The item.
+		 */
+		function agendaItem( event, index, label ) {
+			var span = function ( name, text ) {
+				var el = doc.createElement( 'span' );
+				el.className = name;
+				el.textContent = text;
+				return el;
+			};
+			var li = doc.createElement( 'li' );
+			li.className = 'wc-agenda-item';
+			li.classList.toggle( 'is-now', event.now );
+			// A wide strip shows the first three only.
+			li.classList.toggle( 'is-beyond', index > 2 );
+			li.appendChild( span( 'wc-agenda-when', event.now ? event.strip_now : event.strip ) );
+			var time = span( 'wc-agenda-time', event.time );
+			if ( event.until ) {
+				var until = doc.createElement( 'small' );
+				until.textContent = event.until;
+				until.classList.toggle( 'is-range', !! event.several );
+				time.appendChild( until );
+			}
+			var main = doc.createElement( 'div' );
+			main.className = 'wc-agenda-main';
+			var what = doc.createElement( 'div' );
+			what.className = 'wc-agenda-what';
+			what.appendChild( span( 'wc-agenda-name', event.title ) );
+			if ( event.now && label ) {
+				what.appendChild( span( 'wc-agenda-now', label ) );
+			}
+			main.appendChild( what );
+			var meta = doc.createElement( 'div' );
+			meta.className = 'wc-agenda-meta';
+			if ( event.space ) {
+				meta.appendChild( span( 'wc-agenda-place', event.space ) );
+			}
+			( event.audiences || [] ).forEach( function ( audience ) {
+				var chip = span( 'wc-agenda-chip', audience.name );
+				// The audience's colour, a hex the site checked, on its dot.
+				if ( /^#[0-9a-f]{3,8}$/i.test( audience.color || '' ) ) {
+					chip.style.setProperty( '--wc-agenda-dot', audience.color );
+				}
+				meta.appendChild( chip );
+			} );
+			if ( event.more ) {
+				meta.appendChild( span( 'wc-agenda-chip is-count', event.more ) );
+			}
+			if ( meta.children.length ) {
+				main.appendChild( meta );
+			}
+			li.append( time, main );
+			return li;
 		}
 
 		/**
@@ -2071,7 +2411,7 @@
 			}
 			var box = doc.createElement( 'div' );
 			var place = -1 !== [ 'top', 'middle', 'bottom' ].indexOf( data.place ) ? data.place : 'bottom';
-			box.className = 'wc-panel-caption is-' + place;
+			box.className = 'wc-panel-caption is-' + place + ( 'fade' === data.ground ? ' is-fade' : '' );
 			[ [ 'title', 'wc-panel-caption-title' ], [ 'text', 'wc-panel-caption-text' ] ].forEach( function ( part ) {
 				if ( data[ part[ 0 ] ] ) {
 					var line = doc.createElement( 'p' );
@@ -2093,6 +2433,61 @@
 			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
 			media.style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0 ) + 'px' );
 			media.style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
+		}
+
+		/**
+		 * The headlines ticker under the stage (#476): the first ticker of
+		 * the manifest whose time window and play rule hold now, while
+		 * something other than a post's card is on the stage. It runs on
+		 * through a call, and is rebuilt only when another ticker or new
+		 * headlines take its place, so the scroll does not restart with
+		 * each item. Layout C lifts it above its band.
+		 */
+		function headlines() {
+			var stage = media ? media.parentNode : null;
+			var bar = stage && stage.querySelector ? stage.querySelector( '[data-waitcast-ticker]' ) : null;
+			if ( ! bar ) {
+				return;
+			}
+			var chosen = null;
+			if ( running && manifest && Array.isArray( manifest.tickers ) && ! media.hidden && shown && 'post' !== shown.kind ) {
+				var time = now().time;
+				chosen = byRule( manifest.tickers.filter( function ( entry ) {
+					return inWindow( entry, time ) && Array.isArray( entry.headlines ) && entry.headlines.length > 0;
+				} ), status, offline )[ 0 ] || null;
+			}
+			stage.classList.toggle( 'has-ticker', !! chosen );
+			bar.hidden = ! chosen;
+			if ( ! chosen ) {
+				tickerKey = '';
+				return;
+			}
+			var layout = stage.closest ? stage.closest( '.wc-panel-c' ) : null;
+			var band = layout ? layout.querySelector( '.wc-panel-band' ) : null;
+			stage.style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight : 0 ) + 'px' );
+			var key = chosen.id + '|' + chosen.version;
+			if ( key === tickerKey ) {
+				return;
+			}
+			tickerKey = key;
+			var track = bar.querySelector( '[data-waitcast-ticker-track]' );
+			var pass = function () {
+				var part = doc.createElement( 'span' );
+				part.className = 'wc-panel-ticker-pass';
+				chosen.headlines.forEach( function ( headline ) {
+					var item = doc.createElement( 'span' );
+					item.className = 'wc-panel-ticker-item';
+					item.textContent = String( headline );
+					part.appendChild( item );
+				} );
+				return part;
+			};
+			// Two passes side by side, so the loop joins without a gap.
+			var second = pass();
+			second.setAttribute( 'aria-hidden', 'true' );
+			track.replaceChildren( pass(), second );
+			var chars = chosen.headlines.join( '' ).length;
+			track.style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math.round( chars * TICKER_PER_CHAR ) ) + 's' );
 		}
 
 		function place( el, url ) {
@@ -2597,7 +2992,8 @@
 			if ( video && ! quiet ) {
 				videoEnds = Date.now() + videoLeft;
 				timers.item = win.setTimeout( advance, videoLeft );
-				var resumed = video.play();
+				// Under its opening card it waits for the card (#473).
+				var resumed = timers.card ? null : video.play();
 				if ( resumed && 'function' === typeof resumed.catch ) {
 					resumed.catch( function () {} );
 				}
@@ -3020,6 +3416,7 @@
 		draw: draw,
 		plan: plan,
 		countdownParts: countdownParts,
+		agendaEvents: agendaEvents,
 		pick: pick,
 		fit: fit,
 		files: files,

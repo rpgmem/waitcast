@@ -115,7 +115,9 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '<template data-wc-draft-template="post">', $html );
 		self::assertStringContainsString( 'data-wc-post-select', $html );
 		self::assertStringContainsString( 'data-wc-kind="post"', $html );
-		self::assertSame( 2, substr_count( $html, 'name="post_categories" value="' . $news . '"' ), 'In the new item and in an item\'s rules.' );
+		self::assertSame( 3, substr_count( $html, 'name="post_categories" value="' . $news . '"' ), 'In the new posts item, the new headlines ticker (#476) and an item\'s rules.' );
+		self::assertStringContainsString( '<template data-wc-draft-template="ticker">', $html );
+		self::assertStringContainsString( 'data-wc-list="ticker"', $html );
 		self::assertStringContainsString( 'News &amp; events', $html );
 		self::assertSame( 6, substr_count( $html, 'name="post_show"' ) );
 		self::assertSame( 1, substr_count( $html, 'name="post_show" value="' . ContentItems::SHOW_EXCERPT . '" checked' ), 'Only the new item starts with the excerpt on.' );
@@ -156,6 +158,50 @@ final class ContentPageTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '{{seconds}} s', $html );
 		self::assertStringContainsString( 'Removed. The file stays in the Media Library.', $html );
 		self::assertStringNotContainsString( 'Reception', $html, 'The locations reach the script, not the markup.' );
+	}
+
+	public function test_the_agenda_is_offered_only_while_free_form_certificate_answers(): void {
+		$this->manager();
+		Locations::insert( array( 'name' => 'Reception' ) );
+		ob_start();
+		ContentPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringNotContainsString( 'data-wc-draft="agenda"', $html, 'No contract, no Agenda in Add.' );
+		self::assertStringNotContainsString( 'name="agenda_schedules"', $html );
+
+		add_filter( 'ffc_audience_api', static fn(): int => 1 );
+		add_filter(
+			'ffc_audience_catalogue',
+			static fn(): array => array(
+				'schedules' => array(
+					array(
+						'id'     => 3,
+						'name'   => 'Auditorium & stage',
+						'spaces' => array( array( 'id' => 31, 'name' => 'Main hall' ) ),
+					),
+				),
+				'audiences' => array(
+					array( 'id' => 7, 'name' => 'Teachers', 'parent_id' => 0 ),
+					array( 'id' => 8, 'name' => 'Year 5', 'parent_id' => 7 ),
+				),
+			)
+		);
+		ob_start();
+		ContentPage::render();
+		$html = (string) ob_get_clean();
+		remove_all_filters( 'ffc_audience_api' );
+		remove_all_filters( 'ffc_audience_catalogue' );
+
+		self::assertStringContainsString( 'data-wc-draft="agenda"', $html );
+		self::assertStringContainsString( '<template data-wc-draft-template="agenda">', $html );
+		self::assertStringContainsString( 'data-wc-agenda-rules', $html, 'An agenda\'s rules carry its filters.' );
+		self::assertSame( 2, substr_count( $html, 'name="agenda_schedules" value="3"' ), 'In the new agenda and an item\'s rules.' );
+		self::assertSame( 2, substr_count( $html, 'data-wc-agenda-of="3"><input type="checkbox" name="agenda_spaces" value="31"' ), 'A space follows its calendar.' );
+		self::assertStringContainsString( 'Auditorium &amp; stage', $html );
+		self::assertSame( 2, substr_count( $html, 'class="wc-content-depth-1"><input type="checkbox" name="agenda_audiences" value="8"' ), 'An audience sits under its parent.' );
+		self::assertSame( 4, substr_count( $html, 'name="agenda_show"' ) );
+		self::assertStringContainsString( 'max="' . ContentItems::AGENDA_DAYS_MAX . '"', $html );
+		self::assertStringContainsString( 'max="' . ContentItems::AGENDA_COUNT_MAX . '"', $html );
 	}
 
 	public function test_the_weekdays_start_on_the_site_s_first_day(): void {

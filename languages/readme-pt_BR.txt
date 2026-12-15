@@ -41,5 +41,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.6.5 =
-Os painéis leem um pequeno arquivo que o servidor entrega sem o WordPress, um para senhas e avisos e outro para o conteúdo, e só consultam o site quando ele muda, então cada painel pesa bem menos no site. As chamadas aparecem tão rápido quanto antes. Detalhes no CHANGELOG.md.
+= 1.7.0 =
+Novos conteúdos nos painéis: só texto, faixa de manchetes e agenda dos eventos do Free Form Certificate (requer o FFC 7.6.0). Cards com texto sobre a imagem; vídeos com título e legendas. Agendamento sem comparecimento é informado à origem. Detalhes no CHANGELOG.md.

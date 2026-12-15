@@ -48,6 +48,8 @@ use WP_UnitTestCase;
  */
 final class DayCloseTest extends WP_UnitTestCase {
 
+	use HearsTicketEvents;
+
 	use ChangesCallOrder;
 
 	/**
@@ -376,7 +378,9 @@ final class DayCloseTest extends WP_UnitTestCase {
 	public function test_discard_marks_the_waiting_tickets_unattended_once_the_window_ends(): void {
 		$this->sit( $this->manager, $this->desk );
 		$tickets = $this->issue( array(), 'Ana Silva', 'Bruno Costa' );
+		$this->listen();
 		$this->closeAndSettle( $this->manager, Locations::LEFTOVER_DISCARD );
+		self::assertSame( array( 'A001 unattended issued', 'A002 unattended issued' ), $this->heardLines() );
 
 		foreach ( $tickets as $issued ) {
 			self::assertSame( TicketService::STATUS_UNATTENDED, $this->now( $issued )['status'] );
@@ -483,7 +487,10 @@ final class DayCloseTest extends WP_UnitTestCase {
 		$this->sit( $this->manager, $this->desk );
 		$plain   = $this->issue( array(), 'Ana Silva' )[0];
 		$booking = $this->issue( array( 'source_ref' => 'calendar:12' ), 'Bruno Costa' )[0];
+		$this->listen();
 		$this->closeAndSettle( $this->manager, Locations::LEFTOVER_CARRY );
+		self::assertSame( array( 'A001 carry issued', 'A002 unattended issued' ), $this->heardLines(), 'The carried one and the one left unattended are told, once each (#487).' );
+		self::assertSame( self::TUESDAY, $this->heard[0]['ticket']['day'] );
 
 		self::assertSame( TicketService::STATUS_UNATTENDED, $this->now( $booking )['status'] );
 		self::assertSame( self::MONDAY, $this->now( $booking )['day'] );

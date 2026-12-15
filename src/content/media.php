@@ -316,6 +316,8 @@ final class Media {
 			ContentItems::KIND_LINK      => self::POST_SECONDS,
 			ContentItems::KIND_FIGURES   => self::POST_SECONDS,
 			ContentItems::KIND_COUNTDOWN => self::POST_SECONDS,
+			ContentItems::KIND_TEXT      => self::POST_SECONDS,
+			ContentItems::KIND_AGENDA    => self::POST_SECONDS,
 		)[ $item['kind'] ] ?? self::IMAGE_SECONDS;
 	}
 

@@ -202,7 +202,9 @@ final class OperatorQueues {
 	 */
 	private static function write( int $user, array $map ): void {
 		if ( array() === $map ) {
-			delete_user_meta( $user, self::META );
+			if ( $user > 0 ) {
+				delete_user_meta( $user, self::META );
+			}
 			return;
 		}
 		ksort( $map );

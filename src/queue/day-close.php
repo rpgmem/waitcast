@@ -41,10 +41,16 @@ use WP_Error;
  * - **What happens to the waiting.** `discard` makes them unattended; `carry`
  *   moves each to the location's next open day ({@see self::nextDay()}),
  *   keeping its code, its follow token and its queue: `carried_from` holds
- *   the day it was issued on, and it goes before every new ticket of its
- *   queue ({@see TicketService::next()}). A ticket is carried once, and a
- *   booking's never: those become unattended. The next day's numbering
- *   continues after the highest number carried into it.
+ *   the day it was issued on, and it goes before the day's own tickets of
+ *   its type, never before a priority ticket ({@see Tickets}, #361). A
+ *   ticket is carried once, and a booking's never: those become
+ *   unattended. The next day's numbering continues after the highest
+ *   number carried into it, so no code repeats in a day
+ *   ({@see Sequences::atLeast()}).
+ * - **What it stops.** From the close, {@see LocationDay::closed()} holds
+ *   for that working day only, and {@see OpeningHours::issuing()},
+ *   {@see TicketService} (issue, call, return) and {@see Shift::closedUntil()}
+ *   refuse.
  * - **A day nobody closed.** The daily job applies the location's default,
  *   its Normal queue block's `leftover` ({@see CallOrder::leftover()}, #365),
  *   to its leftovers ({@see self::carryLeftovers()}), or the
@@ -341,7 +347,7 @@ final class DayClose {
 			if ( Locations::LEFTOVER_CARRY === $mode ) {
 				self::carry( $ticket, $now );
 			} else {
-				Tickets::claim( $ticket['id'], TicketService::STATUS_ISSUED, array( 'status' => TicketService::STATUS_UNATTENDED ) );
+				self::leaveUnattended( $ticket['id'] );
 			}
 		}
 	}
@@ -361,7 +367,7 @@ final class DayClose {
 	private static function carry( array $ticket, int $now ): bool {
 		$target = '' === $ticket['source_ref'] && null === $ticket['carried_from'] ? self::nextDay( $ticket['location_id'], $ticket['day'], $now ) : null;
 		if ( null === $target ) {
-			Tickets::claim( $ticket['id'], TicketService::STATUS_ISSUED, array( 'status' => TicketService::STATUS_UNATTENDED ) );
+			self::leaveUnattended( $ticket['id'] );
 			return false;
 		}
 		// The wait starts again when the day it is served on opens.
@@ -380,9 +386,22 @@ final class DayClose {
 		}
 		$moved = Tickets::find( $ticket['id'] );
 		if ( null !== $moved ) {
+			TicketEvents::fire( $moved, TicketEvents::CARRY, TicketService::STATUS_ISSUED );
 			Reinforcement::carried( $moved );
 		}
 		return true;
+	}
+
+	/**
+	 * Leave a waiting ticket of a closed day unattended, and tell whoever
+	 * listens when it moved ({@see TicketEvents}, #487).
+	 *
+	 * @param int $ticket Ticket id.
+	 */
+	private static function leaveUnattended( int $ticket ): void {
+		if ( Tickets::claim( $ticket, TicketService::STATUS_ISSUED, array( 'status' => TicketService::STATUS_UNATTENDED ) ) ) {
+			TicketEvents::fire( $ticket, TicketEvents::UNATTENDED, TicketService::STATUS_ISSUED );
+		}
 	}
 
 	/**

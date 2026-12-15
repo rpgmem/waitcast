@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 34;
+	public const REVISION = 39;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -206,6 +206,7 @@ returned_at bigint(20) unsigned DEFAULT NULL,
 return_behind text,
 carried_from date DEFAULT NULL,
 carried_at bigint(20) unsigned DEFAULT NULL,
+noshow_sent tinyint(1) NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
 UNIQUE KEY location_day_number (location_id,day,number),
@@ -335,6 +336,14 @@ image_fit varchar(7) NOT NULL DEFAULT 'contain',
 caption_title varchar(80) NOT NULL DEFAULT '',
 caption_text varchar(240) NOT NULL DEFAULT '',
 caption_place varchar(6) NOT NULL DEFAULT 'bottom',
+caption_ground varchar(4) NOT NULL DEFAULT 'band',
+caption_show varchar(5) NOT NULL DEFAULT 'start',
+subtitle_id bigint(20) unsigned DEFAULT NULL,
+subtitle_color varchar(6) NOT NULL DEFAULT 'white',
+subtitle_size varchar(6) NOT NULL DEFAULT 'normal',
+subtitle_when varchar(6) NOT NULL DEFAULT 'always',
+card_style varchar(4) NOT NULL DEFAULT 'card',
+card_fallback varchar(7) NOT NULL DEFAULT 'plain',
 play_when varchar(6) NOT NULL DEFAULT 'always',
 waiting_min tinyint(3) unsigned NOT NULL DEFAULT 0,
 video_sound tinyint(1) unsigned NOT NULL DEFAULT 0,
@@ -342,6 +351,12 @@ countdown_at datetime DEFAULT NULL,
 countdown_show varchar(4) NOT NULL DEFAULT 'd',
 frequency varchar(6) NOT NULL DEFAULT 'normal',
 frequency_every tinyint(3) unsigned NOT NULL DEFAULT 0,
+agenda_schedules varchar(255) NOT NULL DEFAULT '',
+agenda_spaces varchar(255) NOT NULL DEFAULT '',
+agenda_audiences varchar(255) NOT NULL DEFAULT '',
+agenda_days tinyint(3) unsigned NOT NULL DEFAULT 0,
+agenda_count tinyint(3) unsigned NOT NULL DEFAULT 0,
+agenda_show tinyint(3) unsigned NOT NULL DEFAULT 3,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",

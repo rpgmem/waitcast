@@ -12,6 +12,7 @@ namespace WaitCast\Queue;
 use DateInterval;
 use DateTimeImmutable;
 use WaitCast\Access\Retention;
+use WaitCast\Bookings\Sources;
 use WaitCast\Console\Pauses;
 use WaitCast\Database\Schema;
 use WaitCast\Follow\Survey;
@@ -125,7 +126,7 @@ final class DailyJob {
 	 * Run the steps for a moment.
 	 *
 	 * @param int $now The moment, Unix UTC seconds.
-	 * @return array{carried: int, unattended: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, access_entries_deleted: int, access_visitors_deleted: int, access_photos_deleted: int} What changed.
+	 * @return array{carried: int, unattended: int, noshows: int, consolidated: int, deleted: int, idle: int, devices: int, pauses_ended: int, pauses_deleted: int, desks_closed: int, comments_cleared: int, access_entries_deleted: int, access_visitors_deleted: int, access_photos_deleted: int} What changed.
 	 */
 	public static function run( int $now ): array {
 		global $wpdb;
@@ -144,9 +145,30 @@ final class DailyJob {
 		DayClose::settleDue( $now );
 		$carried = DayClose::carryLeftovers( $now );
 
+		// What the bulk write is about to move is read first only while
+		// someone listens for ticket moves (#487).
+		$leaving = array();
+		if ( TicketEvents::heard() ) {
+			$sql = 'SELECT id, status FROM %i WHERE ' . $closed . " AND status IN ('issued', 'called') ORDER BY id";
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, read right before the bulk write below; $sql holds placeholders only, every value goes through prepare().
+			$leaving = (array) $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( $tickets ), $args ) ), ARRAY_A );
+		}
 		$sql = 'UPDATE %i SET status = %s WHERE ' . $closed . " AND status IN ('issued', 'called')";
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own tables, written in bulk; $sql holds placeholders only, every value goes through prepare().
 		$unattended = (int) $wpdb->query( $wpdb->prepare( $sql, array_merge( array( $tickets, TicketService::STATUS_UNATTENDED ), $args ) ) );
+		foreach ( $leaving as $row ) {
+			TicketEvents::fire( (int) $row['id'], TicketEvents::UNATTENDED, (string) $row['status'] );
+		}
+
+		// A booking whose closed day ended without a finished ticket is a
+		// no-show its source hears of once (#488), before the day's rows go.
+		list( $closed_t, $args_t ) = LocationDay::closedSql( $today, $held, 't.' );
+		$noshows                   = 0;
+		foreach ( Tickets::unreportedNoShows( $closed_t, $args_t ) as $booking ) {
+			Tickets::markNoShowSent( $booking['source_ref'], $booking['day'] );
+			Sources::absent( $booking['source_ref'] );
+			++$noshows;
+		}
 
 		// A pause nobody resumed ends with its day (#202), before the day is counted.
 		$midnight     = $local->setTime( 0, 0 );
@@ -187,6 +209,7 @@ final class DailyJob {
 		return array(
 			'carried'                 => $carried,
 			'unattended'              => $unattended,
+			'noshows'                 => $noshows,
 			'consolidated'            => $consolidated,
 			'deleted'                 => $deleted,
 			'idle'                    => $idle,

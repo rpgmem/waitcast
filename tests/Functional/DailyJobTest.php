@@ -10,6 +10,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Sequences;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
+use WaitCast\Queue\TicketEvents;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
 use WP_UnitTestCase;
@@ -21,6 +22,8 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Queue\DailyJob
  */
 final class DailyJobTest extends WP_UnitTestCase {
+
+	use HearsTicketEvents;
 
 	/**
 	 * Monday 2026-12-07, 10:00 UTC, the site's timezone in the tests.
@@ -109,6 +112,31 @@ final class DailyJobTest extends WP_UnitTestCase {
 		);
 		self::assertSame( '1', $this->stats( $day, 2 )['served'] ?? null, 'One row per service.' );
 		self::assertNull( $this->stats( '2026-12-07' ), 'Today is not consolidated yet.' );
+	}
+
+	public function test_a_listener_hears_each_ticket_the_night_leaves_unattended_with_the_status_it_left(): void {
+		$day    = '2026-12-06';
+		$left   = $this->ticket( $day, TicketService::STATUS_ISSUED );
+		$called = $this->ticket( $day, TicketService::STATUS_CALLED, array( 'called_at' => 1030 ) );
+		$this->ticket( $day, TicketService::STATUS_FINISHED, array( 'called_at' => 1060, 'finished_at' => 1360 ) );
+		$this->ticket( '2026-12-07', TicketService::STATUS_ISSUED );
+		$this->listen();
+
+		DailyJob::run( self::NOW );
+
+		$heard = array_map( static fn ( array $event ): array => array( $event['ticket']['id'], $event['action'], $event['from'], $event['ticket']['status'] ), $this->heard );
+		self::assertSame(
+			array(
+				array( $left, TicketEvents::UNATTENDED, TicketService::STATUS_ISSUED, TicketService::STATUS_UNATTENDED ),
+				array( $called, TicketEvents::UNATTENDED, TicketService::STATUS_CALLED, TicketService::STATUS_UNATTENDED ),
+			),
+			$heard
+		);
+		self::assertArrayNotHasKey( 'name_encrypted', $this->heard[0]['ticket'] );
+
+		$this->heard = array();
+		DailyJob::run( self::NOW );
+		self::assertSame( array(), $this->heard, 'A ticket already left unattended is not told again.' );
 	}
 
 	public function test_running_again_changes_nothing(): void {

@@ -1,0 +1,28 @@
+---
+paths:
+  - "src/admin/**"
+  - "src/reports/**"
+  - "src/rest/overview-controller.php"
+  - "src/rest/structure-order-controller.php"
+  - "src/rest/locations-controller.php"
+  - "templates/admin/**"
+  - "assets/js/admin-*.js"
+---
+
+# The admin screens
+
+This file holds the admin screens' rules; the class and function docblocks hold the mechanics (#469).
+
+## Rules
+
+- **The admin is one page, `admin.php?page=waitcast&section=…`** (`Admin\Menu`, #125). A new screen is a section in `Menu::sections()`, never a submenu; a location's parts are tabs at the top of its card, never a second vertical menu.
+- **A management screen posts back to itself** (`Admin\LocationsPage`, #44). Forms are handled on the screen's `load-{hook}`, before anything prints: `process()` checks the capability, then the nonce; a refusal renders the same request with the errors and what was posted, so a refused field keeps what was typed. A multi-row form saves the valid rows and marks the rest (`Admin\LocationStructure`, #46), writing only rows of the location the form names.
+- **The models refuse a deletion that would break today**: `Queues::delete()`, `Services::delete()`, and a desk held today on the screen (`LocationStructure::heldToday()`).
+- **A pairing code is rendered on the answer to the post that made it** (`Admin\DevicesPage`, #48), never through a redirect, a transient or an address, because the code is not stored.
+- **A list a manager orders moves with ↑ / ↓ that save at once** (#340), never an order number posted with a form: `templates/admin/partials/move.php`, through `content/order` or `Rest\StructureOrderController`, both ending in `TableRepository::arrange()`. A tab's save leaves `position` alone, so it cannot undo a move. A new orderable list joins this pattern.
+- **Call order is the one exception** (`Admin\CallOrderPage`, #366): the order is one option, not rows, so each ↑ / ↓, Remove and Add is a submit button of the screen's one form and a move saves together with what was typed. Its capability is `waitcast_manage_locations`, the one that edited these settings before #365 moved them, so a Manager keeps the work. **Simulate writes nothing** (`simulate()`), and the test watches every query.
+- **A location's own call order goes through the same `compose()`** (`CallOrderPage::saveLocation()`, #367): with an order of its own the general option is never written from there. A desk's `serves` value `prefer` names its service in the existing `service_id` column, by decision, so no column was added (`Desks::preferred()`, `Desks::check()`).
+- **A panel's configuration saves only through `Config::save()`** (`Admin\PanelSettings`, #50), so the screen and `PUT devices/{id}/panel` keep one set of rules; Apply to other panels copies the saved configuration, never the posted one (`PanelSettings::copy()`, #287).
+- **Reports read only consolidated figures** (`Reports\Consolidation`, `Reports\Report`, `Admin\ReportsPage`, #42, #206), so today never shows until the daily job closes it; the operator tables key on the account id, never a ticket's name. A mean is the summed seconds over the summed count, never a mean of means. `Report::filter()` checks whatever the request sends; the SQL is fixed pieces with every value a placeholder. The screen and the CSV print the same `ReportsPage::table()`, and `ReportsPage::cell()` neutralises a CSV cell that opens like a formula.
+- **The Overview's screen and its refresh share one template** (`Admin\OverviewPage`, `Rest\OverviewController`, #213, #288): a change to a card is one partial under `templates/admin/overview/`. A ticket shows by its code, never a name.
+- **The content screen holds no item** (`Admin\ContentPage`, #36): `assets/js/admin-content.js` goes through `waitcast/v1/content`. **The console screen only reads** (`Admin\ConsolePage`, #127).

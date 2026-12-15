@@ -155,6 +155,27 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 		}
 	}
 
+	public function test_a_text_has_its_part_with_a_title_and_a_hidden_text(): void {
+		self::assertSame( 1, preg_match( '#<template data-waitcast-text>(.*?)</template>#s', Layouts::templates(), $part ) );
+		self::assertStringContainsString( 'data-wc-text="title"', $part[1] );
+		self::assertSame( 1, preg_match( '/<p[^>]*data-wc-text="text"[^>]*hidden/', $part[1] ), 'The text waits hidden until the item has one.' );
+	}
+
+	public function test_an_agenda_has_its_part_with_a_title_a_subtitle_a_body_and_the_now_badge(): void {
+		self::assertSame( 1, preg_match( '#<template data-waitcast-agenda>(.*?)</template>#s', Layouts::templates(), $part ) );
+		foreach ( array( 'data-wc-agenda="title"', 'data-wc-agenda="subtitle"', 'data-wc-agenda="body"', 'data-wc-agenda-now="Now"' ) as $needle ) {
+			self::assertStringContainsString( $needle, $part[1] );
+		}
+	}
+
+	public function test_every_layout_carries_a_hidden_headlines_ticker_on_its_stage(): void {
+		$html = Layouts::templates();
+		foreach ( array( 'a', 'b', 'c', 'd' ) as $layout ) {
+			self::assertSame( 1, preg_match( '#<template data-waitcast-layout="' . $layout . '">(.*?)</template>#s', $html, $part ), $layout );
+			self::assertSame( 1, preg_match( '#<div class="wc-panel-stage">.*<div[^>]*data-waitcast-ticker[^>]*hidden.*data-waitcast-ticker-track#s', $part[1] ), 'The strip waits hidden on the stage of ' . $layout );
+		}
+	}
+
 	public function test_the_device_page_carries_the_panel_app(): void {
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		update_option( 'blogname', 'Escola Municipal' );

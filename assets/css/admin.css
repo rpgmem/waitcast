@@ -344,6 +344,27 @@
 	margin-top: 16px;
 }
 
+/* An agenda's audiences (#477) keep their tree: a child sits under its parent. */
+.wc-content-depth-1 {
+	margin-inline-start: 20px;
+}
+
+.wc-content-depth-2 {
+	margin-inline-start: 40px;
+}
+
+.wc-content-depth-3 {
+	margin-inline-start: 60px;
+}
+
+.wc-content-depth-4 {
+	margin-inline-start: 80px;
+}
+
+.wc-content-depth-5 {
+	margin-inline-start: 100px;
+}
+
 .wc-content-none {
 	margin-top: 16px;
 }
@@ -1483,9 +1504,175 @@
 	color: var(--wc-admin-warning);
 }
 
-.wc-docs-topic p:last-child,
-.wc-docs-hooks {
+.wc-docs-topic p:last-child {
 	margin-bottom: 0;
+}
+
+/* A topic's parts (#483), printed by Admin\DocMarkup: a lead, links to its
+   sections, headings, lists, steps, options, tables and notes. */
+.wc-doc-lead {
+	margin: 0 0 12px;
+	font-size: 14px;
+}
+
+.wc-doc-toc {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0 0 4px;
+	padding: 0;
+	list-style: none;
+}
+
+.wc-doc-toc li {
+	margin: 0;
+}
+
+.wc-doc-toc a {
+	display: inline-block;
+	padding: 2px 10px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 999px;
+	text-decoration: none;
+}
+
+.wc-doc-toc a:hover,
+.wc-doc-toc a:focus-visible {
+	border-color: var(--wc-admin-accent);
+}
+
+.waitcast-admin .wc-doc-heading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 18px 0 8px;
+	padding-top: 14px;
+	border-top: 1px solid var(--wc-admin-line);
+	font-size: 14px;
+	scroll-margin-top: 48px;
+}
+
+.waitcast-admin .wc-doc-heading .waitcast-icon {
+	width: 18px;
+	height: 18px;
+	color: var(--wc-admin-accent);
+}
+
+.wc-doc-subheading {
+	margin: 12px 0 6px;
+	font-weight: 600;
+}
+
+.wc-doc-list,
+.wc-doc-steps {
+	margin: 0 0 10px 1.4em;
+	padding: 0;
+}
+
+.wc-doc-list {
+	list-style: disc;
+}
+
+.wc-doc-steps {
+	list-style: decimal;
+}
+
+.wc-doc-list li,
+.wc-doc-steps li {
+	margin: 0 0 4px;
+}
+
+.wc-doc-options {
+	display: grid;
+	grid-template-columns: minmax(9em, max-content) minmax(0, 1fr);
+	gap: 6px 16px;
+	margin: 0 0 10px;
+}
+
+.wc-doc-options dt {
+	font-weight: 600;
+}
+
+.wc-doc-options dd {
+	margin: 0;
+}
+
+.wc-doc-ui {
+	padding: 0 5px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 4px;
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-ink);
+	font-weight: 600;
+	box-decoration-break: clone;
+}
+
+.wc-doc-table-wrap {
+	margin: 0 0 10px;
+	overflow-x: auto;
+}
+
+.wc-doc-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.wc-doc-table th,
+.wc-doc-table td {
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--wc-admin-line);
+	text-align: left;
+	vertical-align: top;
+}
+
+.wc-doc-table th {
+	background: var(--wc-admin-code-bg);
+	color: var(--wc-admin-ink);
+}
+
+.wc-doc-note {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin: 8px 0 10px;
+	padding: 8px 12px;
+	border-left: 4px solid var(--wc-admin-warning-border);
+	border-radius: 4px;
+	background: var(--wc-admin-warning-bg);
+	color: var(--wc-admin-ink);
+}
+
+.wc-doc-note.is-tip {
+	border-left-color: var(--wc-admin-accent);
+	background: var(--wc-admin-accent-soft);
+}
+
+.waitcast-admin .wc-doc-note p {
+	margin: 0;
+}
+
+.waitcast-admin .wc-doc-note .waitcast-icon {
+	width: 18px;
+	height: 18px;
+	margin-top: 1px;
+}
+
+@media (max-width: 600px) {
+	.wc-doc-options {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+
+	.wc-doc-options dd {
+		margin-bottom: 8px;
+	}
+}
+
+@media (forced-colors: active) {
+	.wc-doc-note,
+	.wc-doc-ui {
+		border-color: CanvasText;
+	}
 }
 
 /* The quick navigation, as Free Form Certificate's documentation draws it:
@@ -2525,4 +2712,32 @@
 .wc-call-diff li {
 	border-style: dashed;
 	border-color: var(--wc-admin-accent);
+}
+
+/* ==========================================================================
+   HIGH CONTRAST (forced-colors)
+
+   In forced-colors mode the system forces `color`, `background-color` and
+   `border-color`, and drops `box-shadow`, so a component whose only edge was
+   its background loses it. `ButtonText` for what is clicked, `CanvasText`
+   for what is read, as Free Form Certificate does
+   (`ForcedColorsContourTest`). The border here has no effect outside
+   forced-colors mode.
+   ========================================================================== */
+
+@media (forced-colors: active) {
+	.waitcast-admin .wc-btn,
+	.waitcast-admin .wc-btn-primary,
+	.waitcast-admin .wc-btn-neutral,
+	.waitcast-admin .wc-btn-create,
+	.waitcast-admin .wc-btn-caution,
+	.waitcast-admin .wc-btn-danger {
+		border: 1px solid ButtonText;
+	}
+
+	.wc-admin-badge.is-success,
+	.wc-admin-badge.is-warning,
+	.wc-admin-menu-badge {
+		border: 1px solid CanvasText;
+	}
 }

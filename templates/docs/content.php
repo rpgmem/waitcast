@@ -12,58 +12,331 @@ declare(strict_types=1);
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-?>
-<?php
+
+use WaitCast\Admin\DocMarkup;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
-?>
-<p><?php esc_html_e( 'WaitCast → Content sets what a location\'s panels play: a screen list of images, videos, web pages and posts, and a music list, each in order. Add, under the screen list, offers Images or videos, which opens the Media Library, and Web page, The latest posts and One post or page, which put a new item at the end of the list with only its own fields: it is saved by its Add and dropped by Cancel. Music has its own Add music button. The accepted formats are under Accepted formats.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'With more than one location, the screen opens with no location chosen: pick one in Location, at the top, and only then do its lists show. Nothing is read or saved before, so content never lands on a location nobody picked. With a single location, its lists show at once.', 'waitcast' ); ?></p>
-<p>
-	<?php
-	echo esc_html(
+
+$waitcast_sections = array(
+	'add'    => __( 'Adding content', 'waitcast' ),
+	'images' => __( 'Images', 'waitcast' ),
+	'pages'  => __( 'Web pages', 'waitcast' ),
+	'posts'  => __( 'Posts', 'waitcast' ),
+	'cards'  => __( 'Cards of your own', 'waitcast' ),
+	'ticker' => __( 'Headlines ticker', 'waitcast' ),
+	'agenda' => __( 'Agenda', 'waitcast' ),
+	'videos' => __( 'Videos and subtitles', 'waitcast' ),
+	'music'  => __( 'Music and sound', 'waitcast' ),
+	'when'   => __( 'When an item plays', 'waitcast' ),
+	'order'  => __( 'Play order', 'waitcast' ),
+	'files'  => __( 'Panels-only files and storage', 'waitcast' ),
+);
+
+DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, web pages and posts, and a **music list**, each in its own order.', 'waitcast' ) );
+DocMarkup::toc( 'content', $waitcast_sections );
+
+DocMarkup::heading( 'content', 'add', 'plus', $waitcast_sections['add'] );
+DocMarkup::steps(
+	array(
+		__( 'Pick the location in **Location**, at the top. With a single location, its lists show at once.', 'waitcast' ),
+		__( 'Under the screen list, open **Add** and pick **Images or videos** (the Media Library opens), **Web page**, **The latest posts** or **One post or page**. Music has its own **Add music** button.', 'waitcast' ),
+		__( 'The new item shows at the end of the list with only its own fields: its **Add** saves it and **Cancel** drops it.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'With more than one location nothing is read or saved before one is picked, so content never lands on a location nobody chose.', 'waitcast' ), 'tip' );
+DocMarkup::para( __( 'The accepted file types are listed under **Accepted formats**.', 'waitcast' ) );
+
+DocMarkup::heading( 'content', 'images', 'image-plus', $waitcast_sections['images'] );
+DocMarkup::items(
+	array(
 		sprintf(
-			/* translators: 1: the largest image file, such as "15 MB", 2: the largest version a panel downloads, such as "2 MB". */
-			__( 'An image can be up to %1$s as uploaded. WordPress makes smaller versions of it in the Media Library, and each panel downloads only the one that fits its screen: the narrowest that is as wide as the picture shows, or the widest there is. A panel takes only versions of %2$s or less, so an image with none is refused when it is added; save it at a lower quality. A panel that changes layout downloads the version for its new area. Videos and music are downloaded as they are, because WordPress makes no smaller versions of them.', 'waitcast' ),
-			size_format( Media::IMAGE_UPLOAD_BYTES ),
+			/* translators: %s: the largest image file, such as "15 MB". */
+			__( 'An image can be up to %s as uploaded.', 'waitcast' ),
+			size_format( Media::IMAGE_UPLOAD_BYTES )
+		),
+		sprintf(
+			/* translators: %s: the largest version a panel downloads, such as "2 MB". */
+			__( 'WordPress makes smaller versions of it, and each panel downloads only the one that fits its screen: the narrowest as wide as the picture shows, or else the widest. A panel takes only versions of %s or less, so an image with none is refused when added: save it at a lower quality.', 'waitcast' ),
 			size_format( Media::IMAGE_BYTES )
-		)
-	);
-	?>
-</p>
-<p><?php esc_html_e( 'An image\'s rules hold On screen. Fit is Whole image, the default, which keeps all of it with bars where its shape differs from the screen, or Fill the screen, which crops it. Title over the image and Text over the image are plain text, up to 80 and 240 characters, laid on a band in the panel\'s colours at the Text position chosen (Top, Centre or Bottom), so one background picture can be added several times with a different message each time. The list names such an image with its title after the file\'s name.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin\'s reach: Save then warns, and panels show the page\'s card until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Many sites do not let other sites show them inside a frame. WaitCast asks a web page whether it does when it is saved and again every night; a page that refuses is marked Shown as a card in the list, and panels show its card instead: the title, picture and description the page declares for sharing, its site\'s name and a code to open it on a phone, the way a post shows. The picture is copied to this site, so a panel keeps it offline; a page that declares none shows the Default post image of Settings. When the page cannot be reached, the last answer stands, and a page never reached plays as a page.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A page\'s rules hold its Card picture, which replaces the picture the page declares. Choose an image takes one from the Media Library. Capture the page takes it from the page itself, in this browser: open the page in another tab, press Capture the page, and pick that tab when the browser asks what to share; one frame is kept in the Media Library and nothing outside this site draws it. The browser may not offer the capture, as on most phones, and then only Choose an image shows. The picture is used once the rules are saved, and Use the page\'s picture goes back to the page\'s own.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A capture is deleted from the Media Library once nothing shows it: when you capture again before saving, when the rules are saved with another picture or none, and when the item or its location is removed. An image chosen from the Media Library is never deleted, and a capture still used elsewhere, as the logo or the posts\' picture, is kept.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Before the card, a refusing page is asked for its embeddable version, the one a site offers for sharing (oEmbed), such as a video\'s player on a video site. When there is one and its site lets this site show it, the list marks the page Shown embedded and panels play that version in the page\'s place; a video starts muted, because a panel plays without a touch. Only the address of that one frame is kept, never the site\'s own code, and a page without one, or whose embed also refuses, keeps its card.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Posts of this site play as a card: the featured image, the title and a QR code of the post\'s short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category), and Skip the newest to start further down: with 2 the item plays from the third post, so a second latest-posts item placed later in the list can follow on from the first instead of repeating it; and Only the last days to leave out older posts: with 30, only posts published in the last 30 days play, and when none is that recent the item plays nothing and the panel moves on (0 is any age); with One post or page, find it by Search posts and pages; and turn on what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item\'s rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A Link card points people to any address, such as a survey, a form or the Wi-Fi page: give it the Address for the QR code, a Title and, if you like, a short Text, and panels draw it like a post\'s card, with a QR code a person reads with a phone. Its rules add a Card picture from the Media Library; without one the card shows the text and the QR code alone. It plays for 15 seconds unless its rules say otherwise.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Today\'s figures show the tickets served today at the panel\'s location and the average wait, from issue to call, as "about N min". The numbers come live with the calls, never a name; the average appears once three tickets were called, and the item is skipped until the first ticket is served, or while the panel is offline. Its rules set the Title (empty for "Today at this reception") and the seconds on screen, 15 unless they say otherwise.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A countdown shows its Title, the time left until the date and time in Count down to, read on the site\'s clock, and the Text under the count when there is one, over the Background image when one is chosen, veiled in the panel\'s colour so the count stays legible. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A video plays muted under the music unless Play the video\'s sound is turned on in its rules. Then the music pauses where it is while the video plays, and goes on from the same point when the video ends, is skipped or fails. A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call. Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows "Tap to turn on the sound"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The music plays one track after another with no pause between them: the panel reads the next track before the one playing ends, and fades it in over the last seconds of that one, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade. A call, a message or an emergency notice that comes during a fade ends it at once, so only the new track waits and goes on afterwards. iPhones and iPads do not let a page change the volume, so a panel on one changes tracks without the fade, but still without a pause.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The music and the videos with sound play at the Content volume set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content; set the device\'s own volume for the room. On an iPhone or iPad the content plays at the device\'s volume, since the page cannot lower it.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures its loudness the way broadcasters do (ITU-R BS.1770, leaving the silences out) and keeps one gain with the file that brings it to -18 LUFS, never letting its true peak pass -1 dBTP; a quiet track that would pass that ceiling stays a little lower. A gentle compressor then softens the loudest passages, so a song with a soft verse and a loud chorus stays even over the noise of a reception; the panel measures the compressed sound once and brings it back to -18 LUFS, so the compressor never makes the music louder against the chime. The measurement is made once per file, and again when the file is replaced or the panel\'s way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Play when ties an item, music included, to the location\'s opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing from its last ticket until an hour after it closes, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round\'s order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location\'s name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other\'s posts, because no panel plays both. Nor do items whose time windows do not overlap, such as one in the morning and one in the afternoon, because they play to different people; an item without a time window plays all day, so it overlaps every other. Skip the newest counts each item\'s own posts, before any is skipped.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Play order, above the screen list, says how a location\'s panels go through it. In order plays the list as it is arranged; the ↑ and ↓ buttons of an item move it one place and save at once, as on a location\'s Queues and services and Desks tabs. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A panels-only file lives in its own folder of the uploads, waitcast-private, under a name nobody can guess, and is left out of the Media Library for anyone who cannot manage content; it has no attachment page. A panel downloads it from the site with its own key, and only while the file is on today\'s list of that panel, so its address opens nothing in a browser. The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns that panels-only files can be opened from the internet: add a rule that refuses /wp-content/uploads/waitcast-private/ to the server\'s configuration (on Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Removing the plugin keeps the files and their rule, so they stay private.', 'waitcast' ); ?></p>
-<p>
-	<?php
-	echo esc_html(
+		),
+		__( 'A panel that changes layout downloads the version for its new area.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**On screen**, in the image\'s rules', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Fit', 'waitcast' )                  => __( '**Whole image** (the default) keeps all of it, with bars where its shape differs from the screen; **Fill the screen** crops it.', 'waitcast' ),
+		__( 'Title over the image', 'waitcast' ) => __( 'Plain text, up to 80 characters.', 'waitcast' ),
+		__( 'Text over the image', 'waitcast' )  => __( 'Plain text, up to 240 characters.', 'waitcast' ),
+		__( 'Text position', 'waitcast' )        => __( '**Top**, **Centre** or **Bottom**.', 'waitcast' ),
+		__( 'Text background', 'waitcast' )      => __( '**Band**, in the panel\'s colours, or **Gradient**, white text on a dark gradient from the edge of the picture.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'One background picture can be added several times, each with a different message. The list names such an image by its title after the file\'s name.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'content', 'pages', 'globe', $waitcast_sections['pages'] );
+DocMarkup::para( __( 'Many sites do not let other sites show them inside a frame. WaitCast asks each web page when it is saved and again every night, and the list says how it plays:', 'waitcast' ) );
+DocMarkup::table(
+	array( __( 'The list says', 'waitcast' ), __( 'What panels show', 'waitcast' ) ),
+	array(
+		array( __( '(nothing)', 'waitcast' ), __( 'The page itself.', 'waitcast' ) ),
+		array( __( '**Shown embedded**', 'waitcast' ), __( 'The version the site offers for sharing (oEmbed), such as a video\'s player, when that site lets this one show it. A video starts muted, because a panel plays without a touch.', 'waitcast' ) ),
+		array( __( '**Shown as a card**', 'waitcast' ), __( 'The page\'s card: the title, picture and description it declares for sharing, its site\'s name and a QR code to open it on a phone, as a post shows.', 'waitcast' ) ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A card\'s picture is copied to this site, so a panel keeps it offline. A page that declares none shows the **Default post image** of Settings.', 'waitcast' ),
+		__( 'When the page cannot be reached, the last answer stands; a page never reached plays as a page.', 'waitcast' ),
+		__( 'For an embedded page only the address of that one frame is kept, never the site\'s own code; a page whose embed also refuses keeps its card.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'A page of this site', 'waitcast' ) );
+DocMarkup::para( __( 'It shows even when a security setting refuses framing: the panel asks for it with a signature of the day, and the plugin then allows framing by this site only. A page of this site runs apart from the panel, so it cannot read what the panel keeps.', 'waitcast' ) );
+DocMarkup::note( __( 'A refusal sent by the web server or a CDN is out of the plugin\'s reach. **Save** then warns, and panels show the page\'s card until framing by this site (`SAMEORIGIN`) is allowed there.', 'waitcast' ) );
+DocMarkup::subheading( __( 'The card\'s picture', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Choose an image', 'waitcast' )         => __( 'Takes one from the Media Library.', 'waitcast' ),
+		__( 'Capture the page', 'waitcast' )        => __( 'Open the page in another tab, press this button and pick that tab when the browser asks what to share. One frame is kept in the Media Library; nothing outside this site draws it. Most phones do not offer it, and then only **Choose an image** shows.', 'waitcast' ),
+		__( 'Use the page\'s picture', 'waitcast' ) => __( 'Goes back to the picture the page declares.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'The picture is used once the rules are saved. A capture is deleted from the Media Library once nothing shows it: captured again before saving, saved with another picture or none, or its item or location removed. A chosen image is never deleted, and a capture still used elsewhere (the logo, the posts\' picture) is kept.', 'waitcast' ) );
+
+DocMarkup::heading( 'content', 'posts', 'news', $waitcast_sections['posts'] );
+DocMarkup::para( __( 'A post of this site plays as a card: the featured image, the title and a QR code of its short link, which a person reads with a phone to take the post along.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'The latest posts', 'waitcast' )   => __( 'Set **How many** (up to 10) and the **Categories** (none ticked is every category).', 'waitcast' ),
+		__( 'Skip the newest', 'waitcast' )    => __( 'Starts further down: with 2 the item plays from the third post, so a second latest-posts item later in the list follows on from the first instead of repeating it.', 'waitcast' ),
+		__( 'Only the last days', 'waitcast' ) => __( 'With 30, only posts of the last 30 days play; when none is that recent the item plays nothing and the panel moves on. 0 is any age.', 'waitcast' ),
+		__( 'One post or page', 'waitcast' )   => __( 'Found with **Search posts and pages**.', 'waitcast' ),
+		__( 'The card shows', 'waitcast' )     => __( 'The excerpt is on by default; the date and the category are off.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A post without a featured image shows the **Default post image**, chosen in WaitCast → Panels, under Settings.', 'waitcast' ),
+		__( 'Only a published post without a password plays; one taken back or deleted leaves the panels at their next poll.', 'waitcast' ),
+		__( 'Each post plays for 15 seconds unless its rules say otherwise. A posts item\'s rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Card style', 'waitcast' ) );
+DocMarkup::para( __( 'A post, a **Link card** and a page\'s card have a **Card style** in their rules:', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Beside the image', 'waitcast' ) => __( 'The default: the picture beside the text, or above it on a screen standing up.', 'waitcast' ),
+		__( 'Over the image', 'waitcast' )   => __( 'The picture fills the card, with the title, the text and the QR code on a dark gradient at its foot.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'A card with no picture of its own keeps its **Plain card** look, or lies over the **Default image**, the default post image chosen in Settings. On a short strip, such as layout C lying down, every card keeps only the title, the QR code and the address; over the image, the gradient then runs from the side.', 'waitcast' ) );
+DocMarkup::subheading( __( 'A post plays once', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A post that two latest-posts items would both show (two categories, say) plays from the first of them in the list; the later one skips it and takes its next post, so it still shows its count while there are enough.', 'waitcast' ),
+		__( 'A post chosen with **One post or page** always plays from its own item, and latest-posts items skip it wherever it sits.', 'waitcast' ),
+		__( 'Items kept to different panels never skip each other\'s posts, and neither do items whose time windows do not overlap (an item without one plays all day, so it overlaps every other).', 'waitcast' ),
+		__( '**Skip the newest** counts each item\'s own posts, before any is skipped.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'cards', 'layout', $waitcast_sections['cards'] );
+DocMarkup::options(
+	array(
+		__( 'Link card', 'waitcast' )        => __( 'Points people to any address (a survey, a form, the Wi-Fi page): an **Address for the QR code**, a **Title** and an optional short **Text**, drawn like a post\'s card. Its rules add a **Card picture**; without one it shows the text and the QR code alone.', 'waitcast' ),
+		__( 'Today\'s figures', 'waitcast' ) => __( 'The tickets served today at the panel\'s location and the average wait, from issue to call, as "about N min". Live with the calls, never a name. The average shows once three tickets were called; the item is skipped until the first is served, or while the panel is offline. Its **Title** defaults to "Today at this reception".', 'waitcast' ),
+		__( 'Countdown', 'waitcast' )        => __( 'Its **Title**, the time left until **Count down to** (on the site\'s clock) and an optional **Text**, over a **Background image** veiled in the panel\'s colour when one is chosen.', 'waitcast' ),
+		__( 'Text only', 'waitcast' )        => __( 'A **Title** and an optional **Text** on the panel\'s colours, centred and sized to the screen. No file to download, so it plays offline too. On a wide strip only the title shows.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'A link card and today\'s figures play for 15 seconds unless their rules say otherwise.', 'waitcast' ) );
+DocMarkup::subheading( __( 'The countdown\'s **Show**', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Days**, **Days and hours**, **Days, hours and minutes** or **Days, hours, minutes and seconds**: each switches to hours, minutes and seconds once less than a day is left.', 'waitcast' ),
+		__( '**Hours, minutes and seconds** turns the days into hours.', 'waitcast' ),
+		__( 'The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'ticker', 'news', $waitcast_sections['ticker'] );
+DocMarkup::para( __( 'Runs the titles of the latest posts along the bottom of the panel, under the label **Latest**, whatever plays, during a call too. It has its own card under **On screen**.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Add a ticker** sets **How many** (up to 10), **Skip the newest**, **Only the last days** and the **Categories**, as for the latest posts.', 'waitcast' ),
+		__( 'Its rules narrow it by date, weekday, time, **Play when** and panel like any item. It has no seconds on screen and no **Frequency**, because it runs beside the list.', 'waitcast' ),
+		__( 'It steps aside while a post plays (the post shows its own title) and stays off when no post matches.', 'waitcast' ),
+		__( 'When several tickers can play, the first in their list shows: order them with ↑ and ↓.', 'waitcast' ),
+		__( 'On layout C it runs above the band, and the content above it leaves it room.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'agenda', 'calendar-check', $waitcast_sections['agenda'] );
+DocMarkup::para( __( 'Shows the coming events of Free Form Certificate\'s public audience calendars, by day. **Agenda** appears in **Add** only while Free Form Certificate is active and answers its audience contract.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Title', 'waitcast' )                      => __( 'The heading on the panel, such as "This week\'s agenda".', 'waitcast' ),
+		__( 'Days ahead, today included', 'waitcast' ) => __( 'From 1 to 14 days, starting today.', 'waitcast' ),
+		__( 'Events at most', 'waitcast' )             => __( 'Up to 10 events on screen; the ones that do not fit are left out whole, never cut.', 'waitcast' ),
+		__( 'Calendars', 'waitcast' )                  => __( 'At least one public calendar.', 'waitcast' ),
+		__( 'Spaces', 'waitcast' )                     => __( 'Only the spaces of the ticked calendars are offered. None ticked: every space.', 'waitcast' ),
+		__( 'Audiences', 'waitcast' )                  => __( 'An audience includes the ones under it. None ticked: every audience.', 'waitcast' ),
+		__( 'Each event shows', 'waitcast' )           => __( 'Its **Space** and its **Audiences**. An event for several audiences shows how many, such as "3 audiences".', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'An event on now carries the **Now** badge; one that is over leaves the screen by the panel\'s own clock, offline too.', 'waitcast' ),
+		__( 'An event over several days shows once, on its first day in the range, with the day it ends.', 'waitcast' ),
+		__( 'On a wide strip, such as layout C lying down, up to three events show side by side, each under the line that says when it is.', 'waitcast' ),
+		__( 'The events are read again at most once an hour, and at once when a booking is made, changed or cancelled in Free Form Certificate.', 'waitcast' ),
+		__( 'With no event left to show, the agenda steps aside and the list goes on.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'Without Free Form Certificate an agenda already in the list stays, keeps its filters and plays nothing until the plugin is back.', 'waitcast' ) );
+
+DocMarkup::heading( 'content', 'videos', 'frame', $waitcast_sections['videos'] );
+DocMarkup::subheading( __( 'Sound', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A video plays muted under the music unless **Play the video\'s sound** is on in its rules.', 'waitcast' ),
+		__( 'With its sound on, the music pauses where it is and goes on from the same point when the video ends, is skipped or fails.', 'waitcast' ),
+		__( 'A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call.', 'waitcast' ),
+		__( 'Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Title and text', 'waitcast' ) );
+DocMarkup::para( __( 'A video can carry a title and a text under **On screen**, both empty for none. **Show the text** says when:', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'First seconds', 'waitcast' ) => __( 'At the bottom for the first 8 seconds, then they fade.', 'waitcast' ),
+		__( 'Whole video', 'waitcast' )   => __( 'At the bottom to the end.', 'waitcast' ),
+		__( 'Opening card', 'waitcast' )  => __( 'For 5 seconds over the video\'s first frame, still and darkened, and then the video plays, so those seconds add to its time.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'For the first two, **Text background** chooses the band in the panel\'s colours or a dark gradient.', 'waitcast' ) );
+DocMarkup::subheading( __( 'Subtitles', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'From an `.srt` or `.vtt` file uploaded to the Media Library; an `.srt`, or a file saved in Latin-1, is kept as UTF-8 WebVTT.', 'waitcast' ),
+		__( 'When a video is added, the subtitle file named as it is (`class.srt` for `class.mp4`) is chosen by itself, and its rules say it was found by the name. **Choose a subtitle file** and **Remove the subtitles** change it by hand.', 'waitcast' ),
+		__( 'A panels-only video has a random name, so its subtitles are chosen by hand.', 'waitcast' ),
+		__( 'A cue shows at most two lines, at the bottom, or at the top while the video\'s title and text are on screen. The panel keeps them for when it is offline.', 'waitcast' ),
+	)
+);
+DocMarkup::options(
+	array(
+		__( 'Colour', 'waitcast' )    => __( 'White or yellow.', 'waitcast' ),
+		__( 'Size', 'waitcast' )      => __( '**Normal** or **Large**, both sized to the screen.', 'waitcast' ),
+		__( 'Show them', 'waitcast' ) => __( '**Always**, or **Only without sound**, which hides them while the video plays its sound.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'music', 'music', $waitcast_sections['music'] );
+DocMarkup::items(
+	array(
+		__( 'The music list plays one track after another with no pause: the panel reads the next track ahead and fades it in over the last seconds of the one playing, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade.', 'waitcast' ),
+		__( 'A call, a message or an emergency notice during a fade ends it at once, so only the new track waits and goes on afterwards.', 'waitcast' ),
+		__( 'A track the device cannot play is skipped, and its name is not shown.', 'waitcast' ),
+		__( '**Details and rules**, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, which needs the right to edit that file there. Each panel picks which of the three it shows, in Devices → **Configure**.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows **Tap to turn on the sound**; one tap starts the music and the voice.', 'waitcast' ) );
+DocMarkup::subheading( __( 'Volume', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The music and the videos with sound play at the **Content volume** set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
+		__( 'iPhones and iPads do not let a page change the volume: there the content plays at the device\'s volume and tracks change without the fade, still without a pause.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Even loudness', 'waitcast' ) );
+DocMarkup::para( __( 'Tracks and videos come recorded at different loudness, so the panel evens them out when a file enters its cache: it measures the file once, keeps one gain with it that brings it to -18 LUFS, and softens the loudest passages with a gentle compressor, so a soft verse and a loud chorus stay even over a reception\'s noise.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The measurement follows broadcasters (ITU-R BS.1770, leaving the silences out); the true peak never passes -1 dBTP, so a quiet track that would pass it stays a little lower.', 'waitcast' ),
+		__( 'The compressed sound is measured once more and brought back to -18 LUFS, so the compressor never makes the music louder against the chime.', 'waitcast' ),
+		__( 'A file is measured again when it is replaced or the panel\'s way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds.', 'waitcast' ),
+		__( 'A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'when', 'clock', $waitcast_sections['when'] );
+DocMarkup::para( __( 'With no rule, an item plays every day on every panel of its location. Its rules narrow it to a range of dates, a time of day, some weekdays or some panels.', 'waitcast' ) );
+DocMarkup::note( __( 'An item kept to some panels shows a bar at its side and **Only on**, followed by their names. An item with no panel ticked carries no mark, because it plays on all of them.', 'waitcast' ), 'tip' );
+DocMarkup::subheading( __( '**Play when**, which ties an item, music included, to the opening hours', 'waitcast' ) );
+DocMarkup::table(
+	array( __( 'Choice', 'waitcast' ), __( 'Plays', 'waitcast' ) ),
+	array(
+		array( __( '**Always**', 'waitcast' ), __( 'At any time (the default).', 'waitcast' ) ),
+		array( __( '**During opening hours**', 'waitcast' ), __( 'While the location issues tickets. Two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99).', 'waitcast' ) ),
+		array( __( '**Before opening**', 'waitcast' ), __( 'In the hour before the location opens.', 'waitcast' ) ),
+		array( __( '**After closing**', 'waitcast' ), __( 'From its last ticket until an hour after it closes.', 'waitcast' ) ),
+		array( __( '**Outside opening hours**', 'waitcast' ), __( 'Whenever it issues no tickets.', 'waitcast' ) ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'During opening hours the choices add up: Always, During opening hours and the queue choices that hold all play together.', 'waitcast' ),
+		__( 'Outside them the most specific choice replaces the general one. In the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always.', 'waitcast' ),
+		__( 'With nothing to play, the panel shows the location\'s name.', 'waitcast' ),
+		__( 'The choice is read when the next item or track starts, never in the middle of one. Offline, the panel keeps the last state it knew and skips the queue choices.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A location with no opening hours is always open, so the three outside choices never play there.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Frequency**, how often a screen item comes round', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Once a round', 'waitcast' )              => __( 'The default.', 'waitcast' ),
+		__( 'More often, every N items', 'waitcast' ) => __( 'Brings the item back after every N other items (N from 2 to 20), outside the round\'s order and never twice in a row.', 'waitcast' ),
+		__( 'Less often, once every N rounds', 'waitcast' ) => __( 'Plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'It works in order and shuffled; the music always plays in its own order. With fewer than four items every item already comes round about as often, so the rule is worth it only from four items on; when nothing else can play, the items play as normal ones.', 'waitcast' ) );
+
+DocMarkup::heading( 'content', 'order', 'list', $waitcast_sections['order'] );
+DocMarkup::options(
+	array(
+		__( 'In order', 'waitcast' ) => __( 'Plays the list as arranged. An item\'s ↑ and ↓ move it one place and save at once, as on a location\'s **Queues and services** and **Desks** tabs.', 'waitcast' ),
+		__( 'Shuffled', 'waitcast' ) => __( 'Draws the list anew each round: nothing plays twice before every item that can play has played once, and a new round never opens with the item that closed the last one.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'Each post of a posts item counts as an item of its own, and the dots count the items played in the round.', 'waitcast' ),
+		__( 'The music list has a **Play order** of its own, which shuffles its tracks the same way.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'files', 'lock', $waitcast_sections['files'] );
+DocMarkup::para( __( 'A file is **Public**, like any file of the Media Library, or **Panels only**, kept off the internet.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The Media Library window adds a third filter beside the type and the date: **All files**, **Public** and **Panels only**. An upload goes where it points, and the line above the drop zone says so (**Uploading to: Public library** or **Uploading to: Panels only, off the internet**).', 'waitcast' ),
+		__( 'A panels-only file carries a lock in the grid and says so in its details. In the content list each file says **Panels only**, with a lock, or **Public**.', 'waitcast' ),
+		__( 'While the Overview reports the folder reachable from the internet, **Panels only** cannot be chosen.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**Make panels only**', 'waitcast' ) );
+DocMarkup::para( __( 'The lock button beside **Remove** on a public file moves it, and the versions WordPress made of it, into the protected folder, after a warning. It needs the right to edit that file in the Media Library.', 'waitcast' ) );
+DocMarkup::note( __( 'Its old address stops working everywhere it was used, posts and pages included, so move only a file used for the panels. A file inserted into a post while it is panels only shows to nobody.', 'waitcast' ) );
+DocMarkup::subheading( __( 'How it is protected', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The file lives in its own uploads folder, `waitcast-private`, under a name nobody can guess, has no attachment page and is left out of the Media Library for anyone who cannot manage content.', 'waitcast' ),
+		__( 'A panel downloads it with its own key, and only while the file is on that panel\'s list for today, so its address opens nothing in a browser.', 'waitcast' ),
+		__( 'The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns: add a rule that refuses `/wp-content/uploads/waitcast-private/` to the server (on Nginx, `location ^~ /wp-content/uploads/waitcast-private/ { deny all; }`).', 'waitcast' ),
+		__( 'Removing the plugin keeps the files and their rule, so they stay private.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Storage on the panel', 'waitcast' ) );
+DocMarkup::items(
+	array(
 		sprintf(
 			/* translators: %s: the most a panel keeps, such as "1 GB". */
 			__( 'A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s.', 'waitcast' ),
 			size_format( Schedule::LIMIT_BYTES )
-		)
-	);
-	?>
-</p>
+		),
+		__( 'Videos and music are downloaded as they are, because WordPress makes no smaller versions of them.', 'waitcast' ),
+	)
+);
