@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Content\LocationCopy;
 use WaitCast\Content\Media;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
@@ -392,6 +393,41 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p><?php esc_html_e( 'This is more than a panel keeps. The files past the limit will not play: remove some, or narrow them by panel or date.', 'waitcast' ); ?></p>
 				</div>
 			</div>
+			<div class="wc-admin-card" data-wc-needs-location data-wc-copy hidden>
+				<h2>
+					<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Copy to other locations', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'Repeats this location\'s content, with its rules and schedules, in other locations. The files are the same; a narrowing to some panels does not travel, so the copies play on every panel there.', 'waitcast' ); ?></p>
+				<fieldset class="wc-content-choices" data-wc-copy-targets>
+					<legend><?php esc_html_e( 'Copy to', 'waitcast' ); ?></legend>
+				</fieldset>
+				<div class="wc-segmented">
+					<label class="wc-segmented-option">
+						<input type="radio" name="copy_mode" value="<?php echo esc_attr( LocationCopy::MODE_ADD ); ?>" checked data-wc-copy-mode>
+						<span class="wc-segmented-label"><?php esc_html_e( 'Add to what they have', 'waitcast' ); ?></span>
+					</label>
+					<label class="wc-segmented-option">
+						<input type="radio" name="copy_mode" value="<?php echo esc_attr( LocationCopy::MODE_REPLACE ); ?>" data-wc-copy-mode>
+						<span class="wc-segmented-label"><?php esc_html_e( 'Replace what they have', 'waitcast' ); ?></span>
+					</label>
+				</div>
+				<label class="wc-toggle"><input type="checkbox" data-wc-copy-orders><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Also copy how the lists play', 'waitcast' ); ?></span></label>
+				<div class="wc-admin-actions">
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-copy-go>
+						<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Copy', 'waitcast' ); ?></span>
+					</button>
+				</div>
+				<div class="wc-admin-state is-warning" data-wc-copy-confirm hidden>
+					<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<p><?php esc_html_e( 'Replace removes everything the chosen locations play now and puts this location\'s content in its place.', 'waitcast' ); ?></p>
+					<p>
+						<button type="button" class="wc-btn wc-btn-danger wc-btn-inline" data-wc-copy-yes><?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Replace', 'waitcast' ); ?></span></button>
+						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-copy-no><?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span></button>
+					</p>
+				</div>
+			</div>
 		</aside>
 	</div>
 
@@ -404,6 +440,8 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 	<span hidden data-wc-string="captured"><?php esc_html_e( 'Captured. Save the rules to use it.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="capture_failed"><?php esc_html_e( 'The capture did not work. Try again, or choose an image.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="protected"><?php esc_html_e( 'The file is now for panels only. Its old address no longer works.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="copied"><?php esc_html_e( 'Copied. The other locations\' panels pick it up on their next check.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="copy_none"><?php esc_html_e( 'Choose at least one location to copy to.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="failed"><?php esc_html_e( 'The site did not answer. Try again.', 'waitcast' ); ?></span>
 
 	<template data-wc-draft-template="page">
