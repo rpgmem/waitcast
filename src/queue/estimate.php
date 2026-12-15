@@ -46,11 +46,12 @@ final class Estimate {
 	 * @param string                                          $type    `general` or `priority`.
 	 * @param int                                             $now     The moment, Unix UTC seconds.
 	 * @param int|null                                        $ticket  A ticket already issued, to count only who is ahead of it.
+	 * @param string                                          $tier    The priority level of a ticket not issued yet, '' for the last.
 	 * @return Wait
 	 */
-	public static function wait( array $service, string $type, int $now, ?int $ticket = null ): array {
+	public static function wait( array $service, string $type, int $now, ?int $ticket = null, string $tier = '' ): array {
 		$day   = LocationDay::day( $service['location_id'], $now );
-		$ahead = self::ahead( $service, $day, $type, $ticket );
+		$ahead = self::ahead( $service, $day, $type, $ticket, $tier );
 		if ( 0 === $ahead ) {
 			return array(
 				'ahead'   => 0,
@@ -73,14 +74,15 @@ final class Estimate {
 	 * @param string                                          $day     The day, `Y-m-d`.
 	 * @param string                                          $type    `general` or `priority`.
 	 * @param int|null                                        $ticket  A ticket already issued, or null for one about to be.
+	 * @param string                                          $tier    The priority level of a ticket about to be, '' for the last.
 	 */
-	public static function ahead( array $service, string $day, string $type, ?int $ticket = null ): int {
+	public static function ahead( array $service, string $day, string $type, ?int $ticket = null, string $tier = '' ): int {
 		$waiting = Tickets::waitingIn( array( $service['queue_id'] ), $day );
 		$counter = Tickets::generalCallsSincePriority( array( $service['queue_id'] ), $day )[ $service['queue_id'] ] ?? 0;
 		$rule    = CallOrder::rule( $service['location_id'] );
 		$returns = null !== CallOrder::returned( $service['location_id'] );
 		if ( null === $ticket ) {
-			return self::count( $waiting, $rule, $counter, $returns, $type, null );
+			return self::count( $waiting, $rule, $counter, $returns, $type, null, $tier );
 		}
 		foreach ( $waiting as $mine ) {
 			if ( $mine['id'] === $ticket ) {
@@ -120,7 +122,9 @@ final class Estimate {
 	 *   waiting ticket of its type issued before it is ahead, and so is every
 	 *   forwarded one, which an earlier block offers first. A returned ticket
 	 *   waits for the tickets its return found ahead of it that still wait,
-	 *   and is ahead of every other ticket of its type.
+	 *   and is ahead of every other ticket of its type. A priority ticket
+	 *   counts only the priority tickets of its own level that way, every one
+	 *   of a higher level, and none of a lower one (#502).
 	 * - **The other type.** `always`: a general ticket has every waiting
 	 *   priority ticket ahead, a priority ticket no general one. `ratio` N:
 	 *   the calls are played forward from the queue's counter, N general
@@ -137,16 +141,19 @@ final class Estimate {
 	 * @param bool         $returns Whether the order has a Returned block.
 	 * @param string       $type    The ticket's type.
 	 * @param Waiting|null $mine    The ticket, or null for one not issued yet.
+	 * @param string       $tier    The priority level of a ticket not issued yet.
 	 * @phpstan-param list<Waiting> $waiting
 	 * @phpstan-param Rule $rule
 	 */
-	private static function count( array $waiting, array $rule, int $counter, bool $returns, string $type, ?array $mine ): int {
+	private static function count( array $waiting, array $rule, int $counter, bool $returns, string $type, ?array $mine, string $tier = '' ): int {
 		$ids = array_column( $waiting, 'id' );
 		if ( null !== $mine && $returns && null !== $mine['returned_at'] ) {
 			return count( array_intersect( $mine['behind'], $ids ) );
 		}
 		$same  = 0;
 		$other = 0;
+		$tiers = PriorityTiers::ids();
+		$level = PriorityTiers::rank( $tiers, null === $mine ? $tier : ( $mine['tier'] ?? '' ) );
 		foreach ( $waiting as $ticket ) {
 			if ( null !== $mine && $ticket['id'] === $mine['id'] ) {
 				continue;
@@ -154,6 +161,14 @@ final class Estimate {
 			if ( $ticket['type'] !== $type ) {
 				++$other;
 				continue;
+			}
+			if ( TicketService::TYPE_PRIORITY === $type ) {
+				// A higher priority level is always ahead, a lower one never (#502).
+				$rank = PriorityTiers::rank( $tiers, $ticket['tier'] ?? '' );
+				if ( $rank !== $level ) {
+					$same += $rank < $level ? 1 : 0;
+					continue;
+				}
 			}
 			if ( null === $mine ) {
 				++$same;

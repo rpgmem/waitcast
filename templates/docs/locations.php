@@ -147,11 +147,19 @@ DocMarkup::heading( 'locations', 'queues', 'list', __( 'Queues, services and des
 DocMarkup::options(
 	array(
 		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order.', 'waitcast' ),
-		__( 'Service', 'waitcast' ) => __( 'What a person comes for; its prefix starts the ticket\'s code.', 'waitcast' ),
+		__( 'Service', 'waitcast' ) => __( 'What a person comes for; its letter, one from A to Z and unique in the location, starts the ticket\'s code.', 'waitcast' ),
 		__( 'Desk', 'waitcast' )    => __( 'Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( '**Every service, one first**, on the **Desks** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk\'s **Desk\'s service** block of the call order, in the block\'s place. The service must be one of the location\'s, and other desks are not affected.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Numbering**', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Single', 'waitcast' )   => __( 'One count for every ticket of the day, the letters telling them apart: A001, PA002, B003.', 'waitcast' ),
+		__( 'Separate', 'waitcast' ) => __( 'One count for general tickets and one for every priority level together: A001, PA001, A002.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'The choice is locked while a desk of the location is open or a ticket is pending there. Two services sharing a letter, as an update can leave them, are named at the top of the **Queues and services** tab until one changes.', 'waitcast' ) );
 DocMarkup::subheading( __( 'A service\'s settings', 'waitcast' ) );
 DocMarkup::options(
 	array(

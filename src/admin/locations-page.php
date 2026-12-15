@@ -659,6 +659,7 @@ final class LocationsPage {
 			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
 			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
 			'operators'       => __( 'Operators saved.', 'waitcast' ),
+			'numbering'       => __( 'Numbering saved.', 'waitcast' ),
 			default           => CallOrderPage::locationNotice( $done ),
 		};
 	}

@@ -25,6 +25,7 @@ final class AdminToggleTest extends TestCase {
 	 */
 	private const NOT_A_SETTING = array(
 		'[queues][]'                    => 'picks the queues a desk calls from a list',
+		'[groups][]'                    => 'picks the groups of a priority level from a list',
 		'name="operators[]"'            => 'picks the operators of a location from a list',
 		'name="queues_served['          => 'picks the queues an operator serves from a list',
 		'name="post_categories"'        => 'picks the categories of a posts item from a list',

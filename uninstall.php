@@ -42,6 +42,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_holidays' );
 	delete_option( 'waitcast_call_order' );
 	delete_option( 'waitcast_call_order_mixed' );
+	delete_option( 'waitcast_priority_tiers' );
 	// The visitors' photos (#377): encrypted, but personal data all the same.
 	$waitcast_uploads = wp_upload_dir( null, false );
 	$waitcast_access  = trailingslashit( (string) $waitcast_uploads['basedir'] ) . 'waitcast-access';

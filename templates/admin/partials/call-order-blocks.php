@@ -10,7 +10,7 @@
  * `$waitcast_notes` (block id => how it differs from the general order,
  * empty for the general order itself), `$waitcast_rule_note` (how the
  * rule differs, or empty), `$waitcast_strip` (the rule drawn as P and G) and
- * `$waitcast_icon`. Each ↑ / ↓, Remove and Add
+ * `$waitcast_icon`, plus what `priority-tiers.php` reads. Each ↑ / ↓, Remove and Add
  * to order is a submit button of the enclosing form naming its operation in
  * `op`, so a move saves at once together with what was typed.
  *
@@ -95,6 +95,7 @@ $waitcast_leftovers    = array(
 		</ol>
 	</div>
 	<p class="description"><?php esc_html_e( 'The rule applies to the whole order: the blocks below only decide which ticket of that kind comes next.', 'waitcast' ); ?></p>
+	<?php require __DIR__ . '/priority-tiers.php'; ?>
 </section>
 
 <?php foreach ( $waitcast_enabled as $waitcast_index => $waitcast_block ) : ?>

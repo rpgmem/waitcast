@@ -172,7 +172,7 @@ final class CallOrderTest extends WP_UnitTestCase {
 	/**
 	 * A second queue of the location with its service.
 	 *
-	 * @param string $prefix The general prefix; the priority one is the next letter.
+	 * @param string $prefix The service's letter.
 	 * @return array{int, int} Queue and service ids.
 	 */
 	private function secondQueue( string $prefix = 'B' ): array {
@@ -183,7 +183,6 @@ final class CallOrderTest extends WP_UnitTestCase {
 				'queue_id'        => $queue,
 				'name'            => 'Records',
 				'prefix_general'  => $prefix,
-				'prefix_priority' => chr( ord( $prefix ) + 1 ),
 			)
 		);
 		return array( $queue, $service );

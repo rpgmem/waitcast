@@ -16,12 +16,20 @@ use WaitCast\Settings;
 use WP_Error;
 
 /**
- * What a person comes for. A ticket's code is the service's prefix for its
- * type (general or priority) followed by the location's number of the day.
+ * What a person comes for. A ticket's code is the service's one letter
+ * (`prefix_general`, unique among the services of its location) followed by
+ * the location's number of the day; a priority ticket's code opens with its
+ * level's letter first (`SA001`, {@see \WaitCast\Queue\PriorityTiers},
+ * #502).
  */
 final class Services extends TableRepository {
 
 	protected const TABLE = Schema::SERVICES;
+
+	/**
+	 * The error code of a letter another service of the location uses.
+	 */
+	public const LETTER_TAKEN = 'waitcast_letter_taken';
 
 	protected const COLUMNS = array(
 		'location_id'      => array(
@@ -39,15 +47,9 @@ final class Services extends TableRepository {
 		),
 		'prefix_general'   => array(
 			'type'    => 'string',
-			'max'     => 3,
-			'pattern' => '/^[A-Z]{1,3}$/',
+			'max'     => 1,
+			'pattern' => '/^[A-Z]$/',
 			'default' => 'A',
-		),
-		'prefix_priority'  => array(
-			'type'    => 'string',
-			'max'     => 3,
-			'pattern' => '/^[A-Z]{1,3}$/',
-			'default' => 'P',
 		),
 		'position'         => array(
 			'type'    => 'int',
@@ -141,17 +143,84 @@ final class Services extends TableRepository {
 	}
 
 	/**
-	 * The queue belongs to the service's location.
+	 * The queue belongs to the service's location, and no other service of
+	 * the location has its letter (#502).
 	 *
 	 * @param array<string, mixed> $row The row as it would be stored.
 	 * @param int|null             $id  The row's id, null on insert.
 	 */
 	protected static function check( array $row, ?int $id ): ?WP_Error {
-		unset( $id );
 		$queue = Queues::find( (int) $row['queue_id'] );
 		if ( null === $queue || $queue['location_id'] !== $row['location_id'] ) {
 			return self::invalid( 'queue_id' );
 		}
+		foreach ( self::where( array( 'location_id' => (int) $row['location_id'] ) ) as $other ) {
+			if ( $other['id'] !== $id && $other['prefix_general'] === $row['prefix_general'] ) {
+				return new WP_Error(
+					self::LETTER_TAKEN,
+					/* translators: %s: the other service's name. */
+					sprintf( __( 'The service %s of this location already uses this letter.', 'waitcast' ), $other['name'] ),
+					array( 'column' => 'prefix_general' )
+				);
+			}
+		}
 		return null;
+	}
+
+	/**
+	 * Insert a service; one inserted without a letter takes its location's
+	 * first free one, so a service added in code never clashes by default.
+	 *
+	 * @param array<string, mixed> $data The columns.
+	 */
+	public static function insert( array $data ): int|WP_Error {
+		if ( ! array_key_exists( 'prefix_general', $data ) && isset( $data['location_id'] ) && is_numeric( $data['location_id'] ) ) {
+			$data['prefix_general'] = self::freeLetter( (int) $data['location_id'] );
+		}
+		return parent::insert( $data );
+	}
+
+	/**
+	 * The first letter, A to Z, no service of a location uses yet.
+	 *
+	 * @param int $location The location's id.
+	 * @return string The letter, or "A" when all 26 are taken.
+	 */
+	public static function freeLetter( int $location ): string {
+		$taken = array_map( static fn( array $row ): string => (string) $row['prefix_general'], self::where( array( 'location_id' => $location ) ) );
+		foreach ( range( 'A', 'Z' ) as $letter ) {
+			if ( ! in_array( $letter, $taken, true ) ) {
+				return $letter;
+			}
+		}
+		return 'A';
+	}
+
+	/**
+	 * The services of a location that share a letter with another one: an
+	 * install updated from before #502, whose prefixes kept their first
+	 * letter, may have them until a manager changes one.
+	 *
+	 * @param int|null $location One location, or null for every one.
+	 * @return list<array{location_id: int, letter: string, names: list<string>}>
+	 */
+	public static function letterClashes( ?int $location = null ): array {
+		$by = array();
+		foreach ( self::where( null === $location ? array() : array( 'location_id' => $location ) ) as $row ) {
+			$by[ (int) $row['location_id'] ][ (string) $row['prefix_general'] ][] = (string) $row['name'];
+		}
+		$clashes = array();
+		foreach ( $by as $at => $letters ) {
+			foreach ( $letters as $letter => $names ) {
+				if ( count( $names ) > 1 ) {
+					$clashes[] = array(
+						'location_id' => (int) $at,
+						'letter'      => (string) $letter,
+						'names'       => $names,
+					);
+				}
+			}
+		}
+		return $clashes;
 	}
 }

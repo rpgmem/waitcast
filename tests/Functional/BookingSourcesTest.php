@@ -489,7 +489,6 @@ final class BookingSourcesTest extends WP_UnitTestCase {
 			'name'             => 'Enrolment',
 			'queue_id'         => '0',
 			'prefix_general'   => 'A',
-			'prefix_priority'  => 'P',
 			'position'         => '1',
 			'active'           => '1',
 			'booking_calendar' => $calendar,
