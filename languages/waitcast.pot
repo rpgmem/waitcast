@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.6.5\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-15 01:00+0000\n"
+"POT-Creation-Date: 2026-12-15 01:08+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -166,6 +166,7 @@ msgstr ""
 #: src/admin/reports-page.php:489 src/privacy/personal-data.php:104
 #: templates/admin/access.php:223 templates/admin/location.php:277
 #: templates/admin/reports.php:40 templates/admin/tickets.php:56
+#: templates/docs/tickets.php:32
 msgid "Day"
 msgstr ""
 
@@ -183,6 +184,7 @@ msgstr ""
 #: templates/admin/devices.php:386 templates/admin/locations.php:69
 #: templates/admin/overview/today.php:38 templates/admin/reports.php:80
 #: templates/admin/tickets.php:64 templates/device.php:117
+#: templates/docs/tickets.php:33
 msgid "Location"
 msgstr ""
 
@@ -337,22 +339,22 @@ msgstr ""
 msgid "A value out of its range kept its saved setting. Check the order below."
 msgstr ""
 
-#: src/admin/call-order-page.php:272
+#: src/admin/call-order-page.php:272 templates/docs/call-order.php:67
 msgctxt "call order block"
 msgid "Forwarded"
 msgstr ""
 
-#: src/admin/call-order-page.php:273
+#: src/admin/call-order-page.php:273 templates/docs/call-order.php:68
 msgctxt "call order block"
 msgid "Returned"
 msgstr ""
 
-#: src/admin/call-order-page.php:274
+#: src/admin/call-order-page.php:274 templates/docs/call-order.php:69
 msgctxt "call order block"
 msgid "Desk's service"
 msgstr ""
 
-#: src/admin/call-order-page.php:275
+#: src/admin/call-order-page.php:275 templates/docs/call-order.php:70
 msgctxt "call order block"
 msgid "Normal queue"
 msgstr ""
@@ -751,11 +753,12 @@ msgid "It updates by itself once nothing holds it; now %s."
 msgstr ""
 
 #: src/admin/devices-page.php:396 src/admin/tickets-page.php:178
+#: templates/docs/how-it-works.php:21
 msgid "Issuer"
 msgstr ""
 
 #: src/admin/devices-page.php:396 src/devices/page.php:272
-#: templates/device.php:119
+#: templates/device.php:119 templates/docs/how-it-works.php:22
 msgid "Panel"
 msgstr ""
 
@@ -794,7 +797,7 @@ msgstr ""
 
 #: src/admin/documentation.php:57 src/admin/menu.php:137 src/issuer/mode.php:56
 #: templates/admin/panel.php:155 templates/admin/tickets.php:45
-#: templates/docs/devices.php:114
+#: templates/docs/devices.php:114 templates/docs/privacy.php:32
 msgid "Tickets"
 msgstr ""
 
@@ -1258,21 +1261,24 @@ msgid "Operator console"
 msgstr ""
 
 #: src/admin/menu.php:172 templates/admin/devices.php:59
+#: templates/docs/privacy.php:39
 msgid "Devices"
 msgstr ""
 
 #: src/admin/menu.php:193 src/admin/tickets-page.php:151
 #: src/devices/page.php:372 templates/admin/location.php:75
 #: templates/admin/location.php:124 templates/console.php:207
+#: templates/docs/settings.php:20
 msgid "General"
 msgstr ""
 
 #: src/admin/menu.php:200 templates/admin/settings.php:223
+#: templates/docs/settings.php:21
 msgid "Devices and issuing"
 msgstr ""
 
 #: src/admin/menu.php:207 templates/admin/content.php:942
-#: templates/admin/settings.php:270
+#: templates/admin/settings.php:270 templates/docs/settings.php:22
 msgid "Panels"
 msgstr ""
 
@@ -1386,11 +1392,13 @@ msgid "Absent"
 msgstr ""
 
 #: src/admin/reports-page.php:205 src/admin/reports-page.php:272
+#: templates/docs/reports.php:49
 msgctxt "tickets counted"
 msgid "Returned"
 msgstr ""
 
 #: src/admin/reports-page.php:206 src/admin/reports-page.php:273
+#: templates/docs/reports.php:50
 msgctxt "tickets counted"
 msgid "Carried"
 msgstr ""
@@ -1419,6 +1427,7 @@ msgid "Mean service (seconds)"
 msgstr ""
 
 #: src/admin/reports-page.php:210 src/admin/reports-page.php:275
+#: templates/docs/reports.php:47
 msgid "Within target"
 msgstr ""
 
@@ -1428,6 +1437,7 @@ msgstr ""
 
 #: src/admin/reports-page.php:211 src/admin/reports-page.php:276
 #: src/admin/reports-page.php:313 src/admin/reports-page.php:358
+#: templates/docs/reports.php:48
 msgid "Absent rate"
 msgstr ""
 
@@ -1622,7 +1632,7 @@ msgstr ""
 
 #: src/admin/tickets-page.php:130 templates/admin/overview/today.php:43
 #: templates/console.php:167 templates/console.php:191
-#: templates/console.php:234
+#: templates/console.php:234 templates/docs/console.php:69
 msgid "Absent"
 msgstr ""
 
@@ -1631,7 +1641,7 @@ msgstr ""
 msgid "Priority"
 msgstr ""
 
-#: src/admin/tickets-page.php:179
+#: src/admin/tickets-page.php:179 templates/docs/how-it-works.php:23
 msgid "Console"
 msgstr ""
 
@@ -2487,11 +2497,13 @@ msgstr ""
 msgid "Queue"
 msgstr ""
 
-#: src/issuer/purpose.php:61 templates/docs/devices.php:162
+#: src/issuer/purpose.php:61 templates/docs/access.php:39
+#: templates/docs/devices.php:162
 msgid "Access"
 msgstr ""
 
-#: src/issuer/purpose.php:62 templates/docs/devices.php:163
+#: src/issuer/purpose.php:62 templates/docs/access.php:40
+#: templates/docs/devices.php:163
 msgid "Queue and access"
 msgstr ""
 
@@ -3215,6 +3227,7 @@ msgstr ""
 
 #: templates/admin/access.php:62 templates/admin/devices.php:131
 #: templates/admin/reports.php:68 templates/admin/tickets.php:52
+#: templates/docs/developers.php:22
 msgid "Filter"
 msgstr ""
 
@@ -3244,7 +3257,7 @@ msgid_plural "%s entries"
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/access.php:102
+#: templates/admin/access.php:102 templates/docs/access.php:95
 msgid "Link to that account"
 msgstr ""
 
@@ -3272,7 +3285,7 @@ msgstr ""
 msgid "Account"
 msgstr ""
 
-#: templates/admin/access.php:119
+#: templates/admin/access.php:119 templates/docs/developers.php:34
 msgid "Actions"
 msgstr ""
 
@@ -3284,7 +3297,7 @@ msgstr ""
 msgid "Reveal"
 msgstr ""
 
-#: templates/admin/access.php:141
+#: templates/admin/access.php:141 templates/docs/access.php:94
 msgid "Create user"
 msgstr ""
 
@@ -3309,7 +3322,7 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#: templates/admin/access.php:177
+#: templates/admin/access.php:177 templates/docs/access.php:28
 msgid "Entries per station and day"
 msgstr ""
 
@@ -3343,7 +3356,7 @@ msgstr ""
 msgid "Use alerts sparingly: one that shows too often stops being read. A message is for a passing announcement; an emergency notice only for a real risk."
 msgstr ""
 
-#: templates/admin/alerts.php:78
+#: templates/admin/alerts.php:78 templates/docs/alerts.php:19
 msgid "On the air now"
 msgstr ""
 
@@ -3394,6 +3407,7 @@ msgid "Tick at least one location or panel to write the alert."
 msgstr ""
 
 #: templates/admin/alerts.php:200 templates/admin/alerts.php:275
+#: templates/docs/alerts.php:87
 msgid "Level"
 msgstr ""
 
@@ -3485,7 +3499,7 @@ msgstr ""
 msgid "Every location without an order of its own follows this one at once."
 msgstr ""
 
-#: templates/admin/call-order.php:92
+#: templates/admin/call-order.php:92 templates/docs/call-order.php:24
 msgid "Simulate now"
 msgstr ""
 
@@ -3519,7 +3533,7 @@ msgstr ""
 msgid "The next %d tickets the desk would call now by its location's order, if nobody else called and nothing new arrived. Codes only; nothing is called or changed."
 msgstr ""
 
-#: templates/admin/call-order.php:139
+#: templates/admin/call-order.php:139 templates/docs/call-order.php:25
 msgid "Locations with their own order"
 msgstr ""
 
@@ -3568,7 +3582,7 @@ msgstr ""
 msgid "Hand this address to the operators, or show its QR code to a phone or tablet at the desk. They sign in with their own account."
 msgstr ""
 
-#: templates/admin/console.php:84
+#: templates/admin/console.php:84 templates/docs/console.php:29
 msgid "In the Site PWA app"
 msgstr ""
 
@@ -4070,7 +4084,8 @@ msgid "Saved in the Media Library, so the file shows the corrected details where
 msgstr ""
 
 #: templates/admin/content.php:653 templates/admin/settings.php:295
-#: templates/docs/content.php:175
+#: templates/docs/content.php:175 templates/docs/settings.php:23
+#: templates/docs/settings.php:92
 msgid "Sound"
 msgstr ""
 
@@ -4473,6 +4488,7 @@ msgid "Storage"
 msgstr ""
 
 #: templates/admin/devices.php:149 templates/admin/overview.php:59
+#: templates/docs/overview.php:44
 msgid "Needs a look"
 msgstr ""
 
@@ -4650,7 +4666,7 @@ msgid "Free software under the AGPLv3 or later, made in Brazil: free of charge f
 msgstr ""
 
 #: templates/admin/documentation.php:71 templates/admin/documentation.php:118
-#: templates/admin/overview/setup.php:34
+#: templates/admin/overview/setup.php:34 templates/docs/overview.php:43
 msgid "Getting started"
 msgstr ""
 
@@ -4901,7 +4917,7 @@ msgstr ""
 msgid "The forecast comes from Open-Meteo, which receives these coordinates and nothing else."
 msgstr ""
 
-#: templates/admin/location.php:194
+#: templates/admin/location.php:194 templates/docs/console.php:24
 msgid "Absent tickets"
 msgstr ""
 
@@ -4914,7 +4930,7 @@ msgid "On, the console has an Absent button; marked absent, the ticket leaves th
 msgstr ""
 
 #: templates/admin/location.php:210 templates/console.php:80
-#: templates/console.php:290
+#: templates/console.php:290 templates/docs/console.php:26
 msgid "Close the day"
 msgstr ""
 
@@ -5103,6 +5119,7 @@ msgid "Order"
 msgstr ""
 
 #: templates/admin/location/desks.php:77 templates/admin/overview.php:47
+#: templates/docs/overview.php:21
 msgid "Today"
 msgstr ""
 
@@ -5748,14 +5765,17 @@ msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:64
 #: templates/admin/partials/call-order-blocks.php:72
+#: templates/docs/call-order.php:20
 msgid "Priority tickets"
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:76
+#: templates/docs/call-order.php:52
 msgid "Always first"
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:80
+#: templates/docs/call-order.php:53
 msgid "1 every N general"
 msgstr ""
 
@@ -5790,6 +5810,7 @@ msgid "Move down"
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:159
+#: templates/docs/call-order.php:88
 msgid "When the operator returns the ticket, it goes"
 msgstr ""
 
@@ -5806,6 +5827,7 @@ msgid "Used with Another position…: the place the ticket takes, from 2 to 30."
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:176
+#: templates/docs/call-order.php:89
 msgid "May be returned up to (times)"
 msgstr ""
 
@@ -5814,6 +5836,7 @@ msgid "Marked absent again, the ticket counts against them, and the last absence
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:181
+#: templates/docs/call-order.php:90
 msgid "Within (minutes)"
 msgstr ""
 
@@ -5822,6 +5845,7 @@ msgid "Minutes after the absence during which the ticket may return; 0 is until 
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:186
+#: templates/docs/call-order.php:91
 msgid "Who calls"
 msgstr ""
 
@@ -5882,11 +5906,11 @@ msgstr ""
 msgid "Pauses by reason"
 msgstr ""
 
-#: templates/admin/reports.php:47
+#: templates/admin/reports.php:47 templates/docs/reports.php:63
 msgid "Satisfaction scores"
 msgstr ""
 
-#: templates/admin/reports.php:48
+#: templates/admin/reports.php:48 templates/docs/reports.php:64
 msgid "Satisfaction comments"
 msgstr ""
 
@@ -5936,7 +5960,7 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
-#: templates/admin/settings.php:79
+#: templates/admin/settings.php:79 templates/docs/settings.php:34
 msgid "Dark Mode"
 msgstr ""
 
@@ -5953,6 +5977,7 @@ msgid "Custom"
 msgstr ""
 
 #: templates/admin/settings.php:112 templates/admin/settings.php:144
+#: templates/docs/settings.php:35 templates/docs/settings.php:41
 msgid "Logo"
 msgstr ""
 
@@ -5996,7 +6021,8 @@ msgstr ""
 msgid "Off, a panel shows WaitCast's mark while it loads."
 msgstr ""
 
-#: templates/admin/settings.php:164
+#: templates/admin/settings.php:164 templates/docs/settings.php:36
+#: templates/docs/settings.php:49
 msgid "Pause reasons"
 msgstr ""
 
@@ -6010,7 +6036,8 @@ msgstr ""
 msgid "One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name."
 msgstr ""
 
-#: templates/admin/settings.php:186
+#: templates/admin/settings.php:186 templates/docs/settings.php:37
+#: templates/docs/settings.php:56
 msgid "Wait target"
 msgstr ""
 
@@ -6020,7 +6047,8 @@ msgstr ""
 msgid "A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location's Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:202
+#: templates/admin/settings.php:202 templates/docs/settings.php:38
+#: templates/docs/settings.php:58
 msgid "Satisfaction survey"
 msgstr ""
 
@@ -6034,7 +6062,7 @@ msgstr ""
 msgid "A score from 1 (very bad) to 5 (very good), with an optional comment, given once per ticket on the day it was issued. It carries no name; it is tied to the service, the desk and the operator who called the ticket. Comments are kept for %d days, scores for good."
 msgstr ""
 
-#: templates/admin/settings.php:226
+#: templates/admin/settings.php:226 templates/docs/settings.php:73
 msgid "Device health interval (seconds)"
 msgstr ""
 
@@ -6044,7 +6072,7 @@ msgstr ""
 msgid "How often a device's \"last seen\" time is written. A device counts as online while it was seen within twice this time. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:236
+#: templates/admin/settings.php:236 templates/docs/settings.php:74
 msgid "Tickets per minute per issuer"
 msgstr ""
 
@@ -6054,7 +6082,7 @@ msgstr ""
 msgid "The most attempts one issuer may make in a minute; a refused attempt counts too. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:246
+#: templates/admin/settings.php:246 templates/docs/settings.php:75
 msgid "Bookings per hour per issuer"
 msgstr ""
 
@@ -6064,7 +6092,7 @@ msgstr ""
 msgid "The most booking attempts one issuer that books may make in an hour; a refused attempt counts too. The calendar keeps its own limit per person. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:256
+#: templates/admin/settings.php:256 templates/docs/settings.php:76
 msgid "Revoke a device not seen for (days)"
 msgstr ""
 
@@ -6074,7 +6102,7 @@ msgstr ""
 msgid "The daily job revokes an issuer or a panel that has not reached the site for this many days, as if a manager had revoked it: a lost or stolen device that was switched off stops working without anyone remembering it. Pairing it again takes a new code. Raise it before a long closure, such as a school break. From %1$d to %2$d."
 msgstr ""
 
-#: templates/admin/settings.php:277
+#: templates/admin/settings.php:277 templates/docs/settings.php:83
 msgid "Show names on panels"
 msgstr ""
 
@@ -6082,7 +6110,7 @@ msgstr ""
 msgid "Panels show the ticket only. On, they also show the first name and the initials of the surnames (\"Maria S. O.\"). Each panel can say otherwise."
 msgstr ""
 
-#: templates/admin/settings.php:282
+#: templates/admin/settings.php:282 templates/docs/settings.php:84
 msgid "Keep the weather for (minutes)"
 msgstr ""
 
@@ -6122,7 +6150,7 @@ msgstr ""
 msgid "The content can only be tested on a panel."
 msgstr ""
 
-#: templates/admin/settings.php:322
+#: templates/admin/settings.php:322 templates/docs/settings.php:95
 msgid "Emergency tones"
 msgstr ""
 
@@ -6136,6 +6164,7 @@ msgid "Fixed: an emergency is always the loudest sound of a panel."
 msgstr ""
 
 #: templates/admin/settings.php:331 templates/device.php:151
+#: templates/docs/settings.php:94
 msgid "Voice"
 msgstr ""
 
@@ -6169,7 +6198,7 @@ msgstr ""
 msgid "The content was lowered to %1$s%% to stay %2$d points below the chime."
 msgstr ""
 
-#: templates/admin/settings.php:383
+#: templates/admin/settings.php:383 templates/docs/settings.php:110
 msgid "Phrases and chime"
 msgstr ""
 
@@ -6196,6 +6225,7 @@ msgid "An MP3 or OGG on this site, such as one uploaded to the Media Library. Em
 msgstr ""
 
 #: templates/admin/settings.php:411 templates/admin/settings.php:423
+#: templates/docs/settings.php:85
 msgid "Default post image"
 msgstr ""
 
@@ -6215,7 +6245,7 @@ msgstr ""
 msgid "A JPG, PNG or WebP. The change reaches the panels when you save."
 msgstr ""
 
-#: templates/admin/settings.php:446
+#: templates/admin/settings.php:446 templates/docs/settings.php:24
 msgid "Encryption key"
 msgstr ""
 
@@ -6274,7 +6304,7 @@ msgid "All"
 msgstr ""
 
 #: templates/admin/tickets.php:97 templates/console.php:210
-#: templates/console.php:256
+#: templates/console.php:256 templates/docs/tickets.php:34
 msgid "Full name"
 msgstr ""
 
@@ -6332,7 +6362,7 @@ msgstr ""
 msgid "End shift"
 msgstr ""
 
-#: templates/console.php:75
+#: templates/console.php:75 templates/docs/console.php:25
 msgid "Pause"
 msgstr ""
 
@@ -6364,7 +6394,7 @@ msgstr ""
 msgid "Desk free"
 msgstr ""
 
-#: templates/console.php:128
+#: templates/console.php:128 templates/docs/console.php:66
 msgid "Call next"
 msgstr ""
 
@@ -6376,11 +6406,11 @@ msgstr ""
 msgid "Once you call, the button turns into Finish. The next ticket follows the queue's rule and the desk's role."
 msgstr ""
 
-#: templates/console.php:155
+#: templates/console.php:155 templates/docs/console.php:68
 msgid "Finish"
 msgstr ""
 
-#: templates/console.php:159
+#: templates/console.php:159 templates/docs/console.php:67
 msgid "Call again"
 msgstr ""
 
@@ -6392,7 +6422,7 @@ msgstr ""
 msgid "Forward to"
 msgstr ""
 
-#: templates/console.php:173
+#: templates/console.php:173 templates/docs/console.php:70
 msgid "Forward"
 msgstr ""
 
@@ -6433,6 +6463,7 @@ msgid "No ticket marked absent today."
 msgstr ""
 
 #: templates/console.php:247 templates/console.php:250
+#: templates/docs/console.php:27
 msgid "Register entry"
 msgstr ""
 
@@ -6611,218 +6642,821 @@ msgstr ""
 msgid "Tap to turn on the sound"
 msgstr ""
 
-#: templates/docs/access.php:22
-msgid "Access control records who enters a building. An issuer does it when What this issuer is for, on its Offers card in Devices, is Access (entries only, no ticket) or Queue and access (a ticket and the entry together); an operator can also register an entry on the console. It needs Free Form Certificate, active and in a version that offers access records, because every entry, Reveal, download and account change is written to its activity log and the link to an existing account comes from it. Without it nothing here is offered and the queue keeps working alone."
+#: templates/docs/access.php:23
+msgid "Recording an entry"
 msgstr ""
 
-#: templates/docs/access.php:23
-msgid "Confirming an entry is the person's declaration of being 18 or over: the last step says so and no separate box is asked. On the console the operator who types the CPF or RF confirms it, and the entry keeps who declared. The fields an issuer asks, its purpose notice and how long it keeps its records are set on its Access record card in Devices."
+#: templates/docs/access.php:24
+msgid "The list and the search"
+msgstr ""
+
+#: templates/docs/access.php:25
+msgid "Reveal and photos"
+msgstr ""
+
+#: templates/docs/access.php:26
+msgid "Linked accounts"
+msgstr ""
+
+#: templates/docs/access.php:27
+msgid "How long records stay"
+msgstr ""
+
+#: templates/docs/access.php:29
+msgid "Who may open it"
+msgstr ""
+
+#: templates/docs/access.php:32
+msgid "Access control records who enters a building, on an issuer or on the console, and keeps every record audited in Free Form Certificate."
+msgstr ""
+
+#: templates/docs/access.php:36
+msgid "An issuer records entries when **What this issuer is for**, on its **Offers** card in Devices, is one of these:"
+msgstr ""
+
+#: templates/docs/access.php:39
+msgid "Entries only, no ticket."
+msgstr ""
+
+#: templates/docs/access.php:40
+msgid "A ticket and the entry together."
+msgstr ""
+
+#: templates/docs/access.php:45
+msgid "An operator can also register an entry on the console."
+msgstr ""
+
+#: templates/docs/access.php:46
+msgid "Confirming an entry is the person's declaration of being 18 or over: the last step says so and no separate box is asked. On the console the operator who types the CPF or RF confirms it, and the entry keeps who declared."
+msgstr ""
+
+#: templates/docs/access.php:47
+msgid "The fields an issuer asks, its purpose notice and how long it keeps its records are set on its **Access record** card in Devices."
+msgstr ""
+
+#: templates/docs/access.php:50
+msgid "It needs Free Form Certificate, active and in a version that offers access records: every entry, Reveal, download and account change is written to its activity log, and the link to an existing account comes from it. Without it nothing here is offered and the queue keeps working alone."
+msgstr ""
+
+#: templates/docs/access.php:53
+msgid "WaitCast → **Access records** lists the entries recorded for access control, newest first. Each row shows:"
+msgstr ""
+
+#: templates/docs/access.php:56
+msgid "the location and the station, and the operator for an entry registered on the console;"
+msgstr ""
+
+#: templates/docs/access.php:57
+msgid "the name, abbreviated;"
+msgstr ""
+
+#: templates/docs/access.php:58
+msgid "whether there is a CPF or RF, an e-mail, a photo and a linked account."
+msgstr ""
+
+#: templates/docs/access.php:61
+msgid "The CPF or RF and the e-mail show masked, and a linked account shows only as **Linked**."
+msgstr ""
+
+#: templates/docs/access.php:64
+msgid "Narrow by **Location**, or type a full CPF or RF to find one person's entries. A part of a number finds nothing, because the stored number is encrypted and only compared whole."
+msgstr ""
+
+#. translators: %d: how many entries a page shows.
+#: templates/docs/access.php:67
+#, php-format
+msgid "A page shows %d entries."
+msgstr ""
+
+#: templates/docs/access.php:70
+msgid "The form posts what was searched, so a number never lands in an address or the browser history."
+msgstr ""
+
+#: templates/docs/access.php:75
+msgid "**Reveal** shows one record in full: the name, the CPF or RF, the e-mail, the photo and the linked account."
+msgstr ""
+
+#: templates/docs/access.php:76
+msgid "Each Reveal is written to Free Form Certificate's activity log under your name before anything shows, and is refused while that log cannot be written. Nothing revealed stays on the screen after a reload."
+msgstr ""
+
+#: templates/docs/access.php:77
+msgid "Photos"
+msgstr ""
+
+#: templates/docs/access.php:80
+msgid "A record keeps at most two photos. A new photo makes the current one the previous one."
+msgstr ""
+
+#. translators: %d: how many days the previous photo is kept.
+#: templates/docs/access.php:83
+#, php-format
+msgid "The previous photo is kept %d days and then deleted. This period is fixed, by a decision on personal data protection (LGPD), and no setting changes it."
+msgstr ""
+
+#: templates/docs/access.php:86
+msgid "Reveal lists both with the date, who took each (an operator, or an issuer), why the previous one was replaced (more than a year old, or not of this person) and when its file goes. After that, the date, the author and the reason stay and the photo does not."
+msgstr ""
+
+#: templates/docs/access.php:91
+msgid "An entry is linked to an account automatically when it is recorded: Free Form Certificate is asked for the account with that CPF or RF, then with that e-mail. Nothing on the account changes, and an entry with no account stays unlinked until the person returns."
+msgstr ""
+
+#: templates/docs/access.php:94
+msgid "On a record that has an e-mail and no linked account: makes a subscriber with the record's name and e-mail, and nothing else of it, the CPF or RF and the photo included. WordPress sends the person an e-mail to set a password."
+msgstr ""
+
+#: templates/docs/access.php:95
+msgid "Replaces **Create user** when an account already uses that e-mail: nothing is created, and the record is linked to that account."
+msgstr ""
+
+#: templates/docs/access.php:98
+msgid "Both are written to Free Form Certificate's activity log, and both are refused while that log cannot be written."
 msgstr ""
 
 #. translators: 1: the fewest days an issuer keeps its records, 2: the most, 3: the default.
-#: templates/docs/access.php:29
+#: templates/docs/access.php:105
 #, php-format
 msgid "Each issuer keeps its records from %1$d to %2$d days, %3$d by default, and never longer than Free Form Certificate's activity log keeps WaitCast's entries: a record is not kept without its audit."
 msgstr ""
 
-#: templates/docs/access.php:37
-msgid "WaitCast → Access records lists the entries an issuer recorded for access control, newest first, with the location, the station (and the operator, for an entry registered on the console), the name abbreviated and whether there is a CPF or RF, an e-mail, a photo and a linked account. The CPF or RF and the e-mail show masked, and a linked account shows only as Linked."
-msgstr ""
-
-#. translators: %d: how many entries a page shows.
-#: templates/docs/access.php:43
-#, php-format
-msgid "Narrow by Location, or type a full CPF or RF to find one person's entries; a part of a number finds nothing, because the stored number is encrypted and only compared whole. A page shows %d entries. The form posts what was searched, so a number never lands in an address or the browser history."
-msgstr ""
-
-#: templates/docs/access.php:49
-msgid "Reveal shows one record in full: the name, the CPF or RF, the e-mail, the photo and the linked account. Each Reveal is written to Free Form Certificate's activity log under your name before anything shows, and is refused while that log cannot be written. Nothing revealed stays on the screen after a reload."
-msgstr ""
-
-#. translators: %d: how many days the previous photo is kept.
-#: templates/docs/access.php:55
-#, php-format
-msgid "A record keeps at most two photos. A new photo makes the current one the previous one, kept %d days and then deleted; this period is fixed, by a decision on personal data protection (LGPD), and no setting changes it. Reveal lists both with the date, who took each (an operator, or an issuer), why the previous one was replaced (more than a year old, or not of this person) and when its file goes; after that, the date, the author and the reason stay and the photo does not."
-msgstr ""
-
-#: templates/docs/access.php:61
-msgid "An entry is linked to an account automatically when it is recorded: Free Form Certificate is asked for the account with that CPF or RF, then with that e-mail. Nothing on the account changes, and an entry with no account stays unlinked until the person returns."
-msgstr ""
-
-#: templates/docs/access.php:62
-msgid "Create user makes an account from a record that has an e-mail and no linked account: a subscriber with the record's name and e-mail, and nothing else of it, the CPF or RF and the photo included. WordPress sends the person an e-mail to set a password. When an account already uses that e-mail, nothing is created and the button becomes Link to that account, which links the record to it. Both are written to Free Form Certificate's activity log, and both are refused while that log cannot be written."
-msgstr ""
-
 #. translators: %d: the fewest days an issuer keeps its records.
-#: templates/docs/access.php:68
+#: templates/docs/access.php:112
 #, php-format
 msgid "Records leave on their own after the days set on each issuer, %d at least, and a visitor leaves with their last entry."
 msgstr ""
 
-#: templates/docs/access.php:74
-msgid "WordPress's privacy tools (Tools → Export Personal Data and Erase Personal Data) cover access records, also for a person with no account: a request finds the records that carry its e-mail address and those linked to the account with that address. The export lists the record and every entry, with the dates of the photos; the erasure deletes the record, its entries and both photos, and is written to Free Form Certificate's activity log. The suggested privacy policy text (Settings → Privacy → Policy Guide) describes access control while it is offered."
+#: templates/docs/access.php:117
+msgid "Privacy requests"
 msgstr ""
 
-#: templates/docs/access.php:75
-msgid "The screen needs the \"view access records\" capability and Create user the \"create access users\" one, which only the WaitCast - Auditor role holds. No other role receives them, administrators included: give the role to the people who audit entries, on an account of their own. The role cannot create accounts anywhere else, the Users screen included."
+#: templates/docs/access.php:120
+msgid "WordPress's privacy tools (Tools → Export Personal Data and Erase Personal Data) cover access records, also for a person with no account: a request finds the records that carry its e-mail address and those linked to the account with that address."
+msgstr ""
+
+#: templates/docs/access.php:121
+msgid "The export lists the record and every entry, with the dates of the photos."
+msgstr ""
+
+#: templates/docs/access.php:122
+msgid "The erasure deletes the record, its entries and both photos, and is written to Free Form Certificate's activity log."
+msgstr ""
+
+#: templates/docs/access.php:123
+msgid "The suggested privacy policy text (Settings → Privacy → Policy Guide) describes access control while it is offered."
 msgstr ""
 
 #. translators: %d: the longest period the report covers, in days.
-#: templates/docs/access.php:81
+#: templates/docs/access.php:132
 #, php-format
-msgid "Entries per station and day, below the list, counts the entries each station recorded on each day and how many people they were, for a period of up to %d days, today included. It names nobody, and neither does its Download CSV, which is separated by semicolons for a spreadsheet. Each download is written to Free Form Certificate's activity log under your name, with the period and the location, and is refused while that log cannot be written."
+msgid "Below the list, it counts the entries each station recorded on each day and how many people they were, for a period of up to %d days, today included."
 msgstr ""
 
-#: templates/docs/alerts.php:17
-msgid "Alerts puts something on the panels over the calls and the content. Use it sparingly: an alert that shows every day stops being read. A message is for a passing announcement; an emergency notice only for a real risk."
+#: templates/docs/access.php:135
+msgid "It names nobody, and neither does its **Download CSV**, which is separated by semicolons for a spreadsheet."
 msgstr ""
 
-#: templates/docs/alerts.php:18
-msgid "On the air now, at the top, lists every message and emergency notice showing, with where it shows and until when; End now takes it off every panel it reached. While anything is on the air, the menu shows how many beside Alerts."
+#: templates/docs/access.php:138
+msgid "Each download is written to Free Form Certificate's activity log under your name, with the period and the location, and is refused while that log cannot be written."
 msgstr ""
 
-#: templates/docs/alerts.php:19
-msgid "To send one, choose the Kind, then Where: every location (emergency only), a location's every panel, or single panels. Write a title and an optional text, pick a Duration (or Other… for 1 to 240 minutes) and send. It is a public screen: write no names. The preview shows how the panel will look, and Recent keeps the last alerts sent, with Use again to fill the form with one."
+#: templates/docs/access.php:143
+msgid "The screen needs the \"view access records\" capability, and **Create user** the \"create access users\" one."
+msgstr ""
+
+#: templates/docs/access.php:144
+msgid "Only the WaitCast - Auditor role holds them. No other role receives them, administrators included: give the role to the people who audit entries, on an account of their own."
+msgstr ""
+
+#: templates/docs/access.php:145
+msgid "The role cannot create accounts anywhere else, the Users screen included."
 msgstr ""
 
 #: templates/docs/alerts.php:20
-msgid "An alert stays in Recent for 15 days after it was last sent; sending it again starts its 15 days again. Delete takes one off the list at once; it does not touch an alert on the air."
+msgid "Sending an alert"
 msgstr ""
 
 #: templates/docs/alerts.php:21
-msgid "The rest of the form shows once at least one location or panel is ticked (or every location, for an emergency); until then the screen asks for one. Unticking every target hides it again and keeps what was typed."
+msgid "A message"
 msgstr ""
 
 #: templates/docs/alerts.php:22
-msgid "A message takes the content area: the media and the music pause, the chime plays once and nothing is spoken. When its time is up it leaves and the content goes on with the next item. A new message replaces the one a panel shows, and a call still takes its turn. Sending one needs the permission to manage content."
+msgid "An emergency notice"
 msgstr ""
 
 #: templates/docs/alerts.php:23
-msgid "An emergency notice takes the whole screen, in the colour of its level, and asks you to confirm before it goes. Sent to a location or to every location, it reaches the panels paired while it lasts too; sent to single panels, it reaches those only. A new notice replaces the one of the same place; when a panel has more than one, it shows the newer."
-msgstr ""
-
-#: templates/docs/alerts.php:24
-msgid "Every notice has a Level from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout. Green (Observation) and yellow (Attention) play their tone once and calls go on; orange (Alert) plays again every minute and calls go on; red (Emergency) plays every minute and purple (Extreme risk) every 30 seconds, and calls go quiet on the panel: operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
-msgstr ""
-
-#: templates/docs/alerts.php:25
-msgid "Each level has its own alert tone, which tells it apart by ear from a call and from the other levels: one soft tone (green), two rising tones (yellow), quick beeps in threes (orange), a high-low tone (red) and a rising sweep (purple). From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language. The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls. Listen, beside each level on the form, plays its tone in your browser."
+msgid "Levels and tones"
 msgstr ""
 
 #: templates/docs/alerts.php:26
-msgid "At every level the media and the music pause while it shows. Only an account with the WaitCast - Manager role, or an administrator, may send or end an emergency notice: managing content is not enough, and without that permission the Emergency kind does not show."
+msgid "Puts something on the panels over the calls and the content: a message for a passing announcement, an emergency notice only for a real risk."
 msgstr ""
 
-#: templates/docs/call-order.php:16
-msgid "Settings → Call order holds the general call order, which every location without an order of its own follows at once. Whoever manages locations opens it. The line under the title says the whole order in one sentence."
+#: templates/docs/alerts.php:27
+msgid "Use alerts sparingly: an alert that shows every day stops being read."
 msgstr ""
 
-#: templates/docs/call-order.php:17
-msgid "Which ticket a desk calls next is the call order: one priority rule and a list of blocks. The rule decides first whether the call is for a priority or a general ticket: priority always first, or one priority after a number of general calls (1 to 20), counted per queue and per day over every call of the queue, whatever block it came from. The blocks then decide which ticket of that type, walked in turn across every queue the desk serves: Forwarded takes the tickets forwarded from another service; Returned, the absent tickets returned to the queue whose place has come; Desk's service, the service a desk takes first (Every service, one first, on the location's Desks tab); Normal queue, every ticket, and always last. Within a block the oldest ticket wins. With no ticket of that type waiting for the desk in any block, it calls one of the other type the same way; so under priority always first, a general ticket in an earlier block, a forwarded one included, never passes a waiting priority ticket. Across several queues each queue picks its candidate by its own count, and the oldest candidate wins. A desk that serves priority tickets only, or one service, keeps to it in every block."
+#: templates/docs/alerts.php:33
+msgid "**On the air now**, at the top, lists every message and emergency notice showing, with where it shows and until when."
 msgstr ""
 
-#: templates/docs/call-order.php:18
-msgid "The Priority tickets card sets the rule for the whole order: Always first, or 1 every N general, with N from 1 to 20 in General calls between two priority ones (N). Looks like draws the next calls of a queue where both kinds wait, P for priority and G for general. Under 1 every N general a queue starts its day with N general calls, then one priority, because the count starts at zero."
+#: templates/docs/alerts.php:34
+msgid "**End now** takes one off every panel it reached."
+msgstr ""
+
+#: templates/docs/alerts.php:35
+msgid "While anything is on the air, the menu shows how many beside Alerts."
+msgstr ""
+
+#: templates/docs/alerts.php:42
+msgid "Choose the **Kind**: **Message** or **Emergency**."
+msgstr ""
+
+#: templates/docs/alerts.php:43
+msgid "Choose **Where**: **Every location** (emergency only), a location's every panel, or single panels."
+msgstr ""
+
+#: templates/docs/alerts.php:44
+msgid "Write a **Title** and an optional **Text**. It is a public screen: write no names."
+msgstr ""
+
+#: templates/docs/alerts.php:45
+msgid "Pick a **Duration**, or **Other…** for 1 to 240 minutes, and send."
+msgstr ""
+
+#: templates/docs/alerts.php:50
+msgid "The rest of the form shows once at least one location or panel is ticked (or every location, for an emergency); until then the screen asks for one. Unticking every target hides it again and keeps what was typed."
+msgstr ""
+
+#: templates/docs/alerts.php:51
+msgid "The preview shows how the panel will look."
+msgstr ""
+
+#: templates/docs/alerts.php:54
+msgid "**Recent**"
+msgstr ""
+
+#: templates/docs/alerts.php:57
+msgid "Keeps the last alerts sent; **Use again** fills the form with one."
+msgstr ""
+
+#: templates/docs/alerts.php:58
+msgid "An alert stays there for 15 days after it was last sent; sending it again starts its 15 days again."
+msgstr ""
+
+#: templates/docs/alerts.php:59
+msgid "**Delete** takes one off the list at once; it does not touch an alert on the air."
+msgstr ""
+
+#: templates/docs/alerts.php:66
+msgid "It takes the content area: the media and the music pause, the chime plays once and nothing is spoken."
+msgstr ""
+
+#: templates/docs/alerts.php:67
+msgid "When its time is up it leaves and the content goes on with the next item."
+msgstr ""
+
+#: templates/docs/alerts.php:68
+msgid "A new message replaces the one a panel shows, and a call still takes its turn."
+msgstr ""
+
+#: templates/docs/alerts.php:69
+msgid "Sending one needs the permission to manage content."
+msgstr ""
+
+#: templates/docs/alerts.php:76
+msgid "It takes the whole screen, in the colour of its level, and asks you to confirm before it goes."
+msgstr ""
+
+#: templates/docs/alerts.php:77
+msgid "Sent to a location or to every location, it reaches the panels paired while it lasts too; sent to single panels, it reaches those only."
+msgstr ""
+
+#: templates/docs/alerts.php:78
+msgid "A new notice replaces the one of the same place; when a panel has more than one, it shows the newer."
+msgstr ""
+
+#: templates/docs/alerts.php:79
+msgid "At every level the media and the music pause while it shows."
+msgstr ""
+
+#: templates/docs/alerts.php:82
+msgid "Only an account with the WaitCast - Manager role, or an administrator, may send or end an emergency notice. Managing content is not enough, and without that permission the **Emergency** kind does not show."
+msgstr ""
+
+#: templates/docs/alerts.php:85
+msgid "Every notice has a **Level** from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level's name above the title, whatever the panel's colours and layout."
+msgstr ""
+
+#: templates/docs/alerts.php:87
+msgid "Calls on the panel"
+msgstr ""
+
+#: templates/docs/alerts.php:87
+msgid "Repeats"
+msgstr ""
+
+#: templates/docs/alerts.php:87
+msgid "Tone"
+msgstr ""
+
+#: templates/docs/alerts.php:89 templates/docs/alerts.php:90
+#: templates/docs/alerts.php:91
+msgid "Go on"
+msgstr ""
+
+#: templates/docs/alerts.php:89
+msgid "Green (Observation)"
+msgstr ""
+
+#: templates/docs/alerts.php:89 templates/docs/alerts.php:90
+msgid "Once"
+msgstr ""
+
+#: templates/docs/alerts.php:89
+msgid "One soft tone"
+msgstr ""
+
+#: templates/docs/alerts.php:90
+msgid "Two rising tones"
+msgstr ""
+
+#: templates/docs/alerts.php:90
+msgid "Yellow (Attention)"
+msgstr ""
+
+#: templates/docs/alerts.php:91 templates/docs/alerts.php:92
+msgid "Every minute"
+msgstr ""
+
+#: templates/docs/alerts.php:91
+msgid "Orange (Alert)"
+msgstr ""
+
+#: templates/docs/alerts.php:91
+msgid "Quick beeps in threes"
+msgstr ""
+
+#: templates/docs/alerts.php:92
+msgid "A high-low tone"
+msgstr ""
+
+#: templates/docs/alerts.php:92 templates/docs/alerts.php:93
+msgid "Go quiet"
+msgstr ""
+
+#: templates/docs/alerts.php:92
+msgid "Red (Emergency)"
+msgstr ""
+
+#: templates/docs/alerts.php:93
+msgid "A rising sweep"
+msgstr ""
+
+#: templates/docs/alerts.php:93
+msgid "Every 30 seconds"
+msgstr ""
+
+#: templates/docs/alerts.php:93
+msgid "Purple (Extreme risk)"
+msgstr ""
+
+#: templates/docs/alerts.php:98
+msgid "Each level's tone tells it apart by ear from a call and from the other levels."
+msgstr ""
+
+#: templates/docs/alerts.php:99
+msgid "When calls go quiet, operators keep calling and the console works as usual, but the panel neither chimes nor speaks a call."
+msgstr ""
+
+#: templates/docs/alerts.php:100
+msgid "From orange up, the panel speaks the level and the title after the tone, where its device has a voice in the site's language."
+msgstr ""
+
+#: templates/docs/alerts.php:101
+msgid "The tones are drawn by the panel itself, so they play offline, and the chime chosen in the settings stays the sound of calls."
+msgstr ""
+
+#: templates/docs/alerts.php:102
+msgid "**Listen**, beside each level on the form, plays its tone in your browser."
 msgstr ""
 
 #: templates/docs/call-order.php:19
-msgid "Each block of the order is a numbered card with its settings in short, as chips. Settings opens the block's own fields, where it has any. Move up and Move down change its place, and Remove takes it out of the order; each saves the call order at once, together with whatever was typed on the screen. Normal queue has none of these buttons: it is always in the order and always last. A removed block is listed under Available blocks and keeps its settings: Add to order puts it back just before Normal queue with them."
-msgstr ""
-
-#: templates/docs/call-order.php:20
-msgid "The Returned block decides whether an absent ticket may go back to its queue and where: first, second, another place or the end. A returned ticket waits behind the tickets that would be called before that place at the moment of the return, and is called once none of them is still waiting; a ticket that arrives later never passes it. The block also sets how many times one ticket may return (1 to 5; marked absent again, it counts against them, and the last absence is final, so the console asks before it), within how many minutes of the absence (0 is until the end of the day), and who calls it: any desk serving the queue, or only the desk that marked it absent, any desk once that one is not open. When nothing else is left for a desk, it calls a returned ticket before its place has come. No ticket returns while the location is closed, nor on another day."
+msgid "How the next ticket is chosen"
 msgstr ""
 
 #: templates/docs/call-order.php:21
-msgid "Returned, Settings: When the operator returns the ticket, it goes 1st, 2nd, Another position… (the place in Another position, from 2 to 30) or To the end of the queue. It is a position in the queue, not a number of calls. May be returned up to (times), Within (minutes) and Who calls (Any desk serving the queue, or Only the desk that marked it absent) follow."
+msgid "The blocks"
 msgstr ""
 
 #: templates/docs/call-order.php:22
-msgid "Normal queue, Settings: Tickets left at the end of the day is Mark them unattended or Carry them to the next day, as Locations, queues and desks explains under Close the day."
+msgid "Returned tickets"
 msgstr ""
 
 #: templates/docs/call-order.php:23
-msgid "A block that can never offer a ticket says so on its card. Returned warns while no location that follows this order lets operators mark absent (Operator may mark absent, on the location's General tab). Desk's service warns while no desk of a location that follows this order takes a service first. A location's own order warns the same way, for that location alone."
+msgid "Warnings and values out of range"
 msgstr ""
 
-#: templates/docs/call-order.php:24
-msgid "Simulate now, in the side column, picks a location and a desk in Location and desk and lists the next 5 tickets that desk would call now, by its location's order, if nobody else called and nothing new arrived: the ticket's code and the block it comes from, never a name. It only reads: no ticket is called, no count moves and nothing is saved."
+#: templates/docs/call-order.php:28
+msgid "Settings → **Call order** holds the general call order, which every location without an order of its own follows at once. Whoever manages locations opens it, and the line under the title says the whole order in one sentence."
 msgstr ""
 
-#: templates/docs/call-order.php:25
-msgid "Locations with their own order, in the side column, lists the locations that keep an order of their own, each linking to the Call order card of its location, where its own order is edited or given back to the general one (see Locations, queues and desks); this screen does not change them. The general order was built from the settings the queues and locations had before: the combination most queues used, their priority rule included, became the general order, and a location that differed got its own. Check these locations lists those whose queues disagreed; each took its first queue's settings."
+#: templates/docs/call-order.php:32
+msgid "Which ticket a desk calls next is the call order: one priority rule and a list of blocks."
 msgstr ""
 
-#: templates/docs/call-order.php:26
-msgid "A removed or switched-off block keeps its settings, and the tickets it held are called by the Normal queue block by their issue, so none is stranded. A value out of its range is not saved: the field keeps its saved setting, and the screen says so."
+#: templates/docs/call-order.php:35
+msgid "The rule decides first whether the call is for a priority or a general ticket."
+msgstr ""
+
+#: templates/docs/call-order.php:36
+msgid "The blocks then decide which ticket of that type, walked in turn across every queue the desk serves. Within a block the oldest ticket wins."
+msgstr ""
+
+#: templates/docs/call-order.php:37
+msgid "With no ticket of that type waiting for the desk in any block, it calls one of the other type the same way."
+msgstr ""
+
+#: templates/docs/call-order.php:42
+msgid "So under priority always first, a general ticket in an earlier block, a forwarded one included, never passes a waiting priority ticket."
+msgstr ""
+
+#: templates/docs/call-order.php:43
+msgid "Across several queues each queue picks its candidate by its own count, and the oldest candidate wins."
+msgstr ""
+
+#: templates/docs/call-order.php:44
+msgid "A desk that serves priority tickets only, or one service, keeps to it in every block."
+msgstr ""
+
+#: templates/docs/call-order.php:49
+msgid "The **Priority tickets** card sets the rule for the whole order:"
+msgstr ""
+
+#: templates/docs/call-order.php:52
+msgid "A waiting priority ticket is always called before a general one."
+msgstr ""
+
+#: templates/docs/call-order.php:53
+msgid "One priority ticket after N general calls, with N from 1 to 20 in **General calls between two priority ones (N)**."
+msgstr ""
+
+#: templates/docs/call-order.php:58
+msgid "The count is kept per queue and per day, over every call of the queue, whatever block it came from."
+msgstr ""
+
+#: templates/docs/call-order.php:59
+msgid "Under **1 every N general** a queue starts its day with N general calls, then one priority, because the count starts at zero."
+msgstr ""
+
+#: templates/docs/call-order.php:60
+msgid "**Looks like** draws the next calls of a queue where both kinds wait, P for priority and G for general."
+msgstr ""
+
+#: templates/docs/call-order.php:67
+msgid "The tickets forwarded from another service."
+msgstr ""
+
+#: templates/docs/call-order.php:68
+msgid "The absent tickets returned to the queue whose place has come."
+msgstr ""
+
+#: templates/docs/call-order.php:69
+msgid "The service a desk takes first (**Every service, one first**, on the location's **Desks** tab)."
+msgstr ""
+
+#: templates/docs/call-order.php:70
+msgid "Every ticket. Always in the order, and always last."
+msgstr ""
+
+#: templates/docs/call-order.php:73
+msgid "Arranging the blocks"
+msgstr ""
+
+#: templates/docs/call-order.php:76
+msgid "Each block is a numbered card with its settings in short, as chips. **Settings** opens the block's own fields, where it has any."
+msgstr ""
+
+#: templates/docs/call-order.php:77
+msgid "**Move up** and **Move down** change its place, and **Remove** takes it out of the order. Each saves the call order at once, together with whatever was typed on the screen."
+msgstr ""
+
+#: templates/docs/call-order.php:78
+msgid "Normal queue has none of these buttons."
+msgstr ""
+
+#: templates/docs/call-order.php:79
+msgid "A removed block is listed under **Available blocks** and keeps its settings: **Add to order** puts it back just before Normal queue with them."
+msgstr ""
+
+#: templates/docs/call-order.php:82
+msgid "Normal queue's **Settings** hold **Tickets left at the end of the day**: **Mark them unattended** or **Carry them to the next day**, as Locations, queues and desks explains under Close the day."
+msgstr ""
+
+#: templates/docs/call-order.php:85
+msgid "The Returned block decides whether an absent ticket may go back to its queue, where, how often and who calls it. Its **Settings**:"
+msgstr ""
+
+#: templates/docs/call-order.php:88
+msgid "**1st**, **2nd**, **Another position…** (from 2 to 30) or **To the end of the queue**. It is a position in the queue, not a number of calls."
+msgstr ""
+
+#: templates/docs/call-order.php:89
+msgid "From 1 to 5. Marked absent again, a ticket counts against them, and the last absence is final, so the console asks before it."
+msgstr ""
+
+#: templates/docs/call-order.php:90
+msgid "How long after the absence it may return; 0 is until the end of the day."
+msgstr ""
+
+#: templates/docs/call-order.php:91
+msgid "**Any desk serving the queue**, or **Only the desk that marked it absent**: any desk once that one is not open."
+msgstr ""
+
+#: templates/docs/call-order.php:96
+msgid "A returned ticket waits behind the tickets that would be called before that place at the moment of the return, and is called once none of them is still waiting; a ticket that arrives later never passes it."
+msgstr ""
+
+#: templates/docs/call-order.php:97
+msgid "When nothing else is left for a desk, it calls a returned ticket before its place has come."
+msgstr ""
+
+#: templates/docs/call-order.php:98
+msgid "No ticket returns while the location is closed, nor on another day."
+msgstr ""
+
+#: templates/docs/call-order.php:103
+msgid "A block that can never offer a ticket says so on its card:"
+msgstr ""
+
+#: templates/docs/call-order.php:106
+msgid "Returned warns while no location that follows this order lets operators mark absent (**Operator may mark absent**, on the location's **General** tab)."
+msgstr ""
+
+#: templates/docs/call-order.php:107
+msgid "Desk's service warns while no desk of a location that follows this order takes a service first."
+msgstr ""
+
+#: templates/docs/call-order.php:108
+msgid "A location's own order warns the same way, for that location alone."
+msgstr ""
+
+#: templates/docs/call-order.php:113
+msgid "A removed or switched-off block keeps its settings, and the tickets it held are called by the Normal queue block by their issue, so none is stranded."
+msgstr ""
+
+#: templates/docs/call-order.php:114
+msgid "A value out of its range is not saved: the field keeps its saved setting, and the screen says so."
+msgstr ""
+
+#: templates/docs/call-order.php:119
+msgid "**Simulate now**, in the side column, picks a location and a desk in **Location and desk** and lists the next 5 tickets that desk would call now, by its location's order, if nobody else called and nothing new arrived: the ticket's code and the block it comes from, never a name."
+msgstr ""
+
+#: templates/docs/call-order.php:120
+msgid "It only reads: no ticket is called, no count moves and nothing is saved."
+msgstr ""
+
+#: templates/docs/call-order.php:125
+msgid "**Locations with their own order**, in the side column, lists the locations that keep an order of their own, each linking to the Call order card of its location, where its own order is edited or given back to the general one (see Locations, queues and desks). This screen does not change them."
+msgstr ""
+
+#: templates/docs/call-order.php:126
+msgid "The general order was built from the settings the queues and locations had before: the combination most queues used, their priority rule included, became the general order, and a location that differed got its own."
+msgstr ""
+
+#: templates/docs/call-order.php:127
+msgid "**Check these locations** lists those whose queues disagreed; each took its first queue's settings."
+msgstr ""
+
+#: templates/docs/console.php:21
+msgid "Where the console lives"
+msgstr ""
+
+#: templates/docs/console.php:22
+msgid "Choosing a desk"
+msgstr ""
+
+#: templates/docs/console.php:23
+msgid "Calling tickets"
+msgstr ""
+
+#: templates/docs/console.php:28
+msgid "Shift and sign-in"
+msgstr ""
+
+#: templates/docs/console.php:30
+msgid "Notifications"
+msgstr ""
+
+#: templates/docs/console.php:33
+msgid "The screen an operator calls tickets from: a desk, the queue it serves, and the actions on the ticket being served."
 msgstr ""
 
 #. translators: %s: the console's shortcode.
-#: templates/docs/console.php:24
+#: templates/docs/console.php:40
 #, php-format
 msgid "Place the console on a page with the shortcode %s. Someone signed out is asked to sign in, and an account without the operator role is told so, so the page can be public."
 msgstr ""
 
-#: templates/docs/console.php:29
-msgid "Operator console, in the Service group of the WaitCast menu, lists where operators open it: the Site PWA app screen where that plugin is active, and every published page that holds the shortcode, each with Copy and a QR code to open on the desk's device. It also gives the shortcode to copy and the steps to set an operator up."
-msgstr ""
-
-#: templates/docs/console.php:30
-msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift. Call next takes the next ticket the desk may call. Call again repeats the call on the panel, Finish closes it as served, Absent, shown only where the location lets operators mark absent, closes it so the person issues a new one, unless the location returns absent tickets (below), and Forward makes it the next ticket of another service."
-msgstr ""
-
-#: templates/docs/console.php:31
-msgid "A desk cannot be chosen while its location is closed by its opening hours: the console shows it disabled, reading Closed now and when the location reopens. The hour before opening, and the time from the last issue until an hour after closing, stay open, so operators can sit down before the first ticket and finish the queue, and so does any time a ticket of the location is still waiting today. A location with no opening hours is never closed, and an operator already at a desk keeps it."
-msgstr ""
-
-#: templates/docs/console.php:32
-msgid "Where the location lets operators mark absent, the console lists under Absent the day's absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left. Where the call order has a Returned block, Return to queue puts a ticket back in its queue, and the list shows it waiting with how many tickets are still ahead of it, such as Back in the queue: 1 ticket ahead; the queue shows it as returned · back 2nd, the place it went back to. Without a Returned block there is no Return to queue. Once the block's minutes since the absence have passed, the button is disabled with the reason, The time to return this ticket is over; a ticket with no return left has none and says No return left. The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
-msgstr ""
-
-#: templates/docs/console.php:33
-msgid "Pause takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile. The console then shows the reason and how long the pause has lasted, with Resume and End shift. Resume takes the desk back when it is still free, or offers the desks to choose from when someone took it. Choosing another desk or ending the shift also ends the pause, and one left open ends with the day. A ticket being served is finished, forwarded or marked absent before a pause."
-msgstr ""
-
-#: templates/docs/console.php:34
-msgid "Close the day, in the bar beside End shift, ends the location's day early, as the Close the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do. When it may not be used now it is shown disabled with the reason: Other desks are still open, A desk is serving a ticket, or The day is already closed. It opens a window that says how many tickets are waiting and how many other desks are still open, and asks what becomes of the waiting tickets: Discard marks them unattended, and Carry to the next open day moves them to the location's next open day, where they keep their code and go ahead of that day's tickets of their type, priority tickets still first. The choice of the location's call order (its Normal queue block) comes chosen."
-msgstr ""
-
-#. translators: 1: seconds the button is held, 2: seconds the close can be undone.
-#: templates/docs/console.php:39
-#, php-format
-msgid "The day closes only when Hold to close the day is held for %1$d seconds, with the pointer or with the Space or Enter key, while the bar along it fills; a tap does nothing, and letting go early starts again. Issuing and calling stop at once at the location. For %2$d seconds the console shows Day closed with Undo, which the operator who closed it, or a manager, uses to restore everything as it was; nothing moves until then. Afterwards the waiting tickets are marked unattended or carried, and the console reads The day is closed at this location in place of Call next until the location's next day."
-msgstr ""
-
-#: templates/docs/console.php:45
-msgid "Under the queue, the console says the priority rule of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
-msgstr ""
-
-#: templates/docs/console.php:46
-msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does. The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
+#: templates/docs/console.php:44
+msgid "**Operator console**, in the Service group of the WaitCast menu, lists where operators open it:"
 msgstr ""
 
 #: templates/docs/console.php:47
-msgid "Register entry, below the console, records a visitor's entry under the operator's own account, where Free Form Certificate is active and the operator holds the Operator or Manager role. It lists the issuers that record access at the locations the operator may use (see Devices and issuing), and is not shown when there is none; with more than one, Entrance chooses which one the entry counts for. It always asks the full name and the CPF or RF, and the e-mail and the photo as that issuer asks them; the photo is taken with the device's camera. The issuer's Purpose notice is shown above Confirm entry, and confirming declares the person is 18 or over. A refused field says why beside it and nothing is recorded; once recorded, the form forgets what was typed and the photo."
+msgid "the Site PWA app screen, where that plugin is active;"
 msgstr ""
 
 #: templates/docs/console.php:48
-msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
+msgid "every published page that holds the shortcode, each with **Copy** and a QR code to open on the desk's device;"
 msgstr ""
 
 #: templates/docs/console.php:49
-msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and End shift signs out."
+msgid "the shortcode to copy, and the steps to set an operator up."
 msgstr ""
 
-#: templates/docs/console.php:50
-msgid "With the Site PWA plugin, the console is also a screen of the installed app, named WaitCast console under More → Operator, shown only to operators. That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out. Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and End shift only releases the desk and offers the desks again."
+#: templates/docs/console.php:54
+msgid "The operator chooses a desk, which is theirs until the end of the day or until they end the shift."
 msgstr ""
 
-#: templates/docs/console.php:51
-msgid "Inside the app the console takes the app's look: its accent colour, its corners and its light or dark scheme. On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app's navigation, within reach of the thumb; held sideways they stay at the top, beside the desk."
+#: templates/docs/console.php:57
+msgid "A desk cannot be chosen while its location is closed by its opening hours: the console shows it disabled, reading **Closed now** and when the location reopens."
 msgstr ""
 
-#: templates/docs/console.php:52
-msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
+#: templates/docs/console.php:58
+msgid "The hour before opening, and the time from the last issue until an hour after closing, stay open, so operators can sit down before the first ticket and finish the queue; so does any time a ticket of the location is still waiting today."
+msgstr ""
+
+#: templates/docs/console.php:59
+msgid "A location with no opening hours is never closed, and an operator already at a desk keeps it."
+msgstr ""
+
+#: templates/docs/console.php:66
+msgid "Takes the next ticket the desk may call."
+msgstr ""
+
+#: templates/docs/console.php:67
+msgid "Repeats the call on the panel."
+msgstr ""
+
+#: templates/docs/console.php:68
+msgid "Closes it as served."
+msgstr ""
+
+#: templates/docs/console.php:69
+msgid "Shown only where the location lets operators mark absent. Closes the ticket, so the person issues a new one, unless the location returns absent tickets (below)."
+msgstr ""
+
+#: templates/docs/console.php:70
+msgid "Makes it the next ticket of another service."
+msgstr ""
+
+#: templates/docs/console.php:75
+msgid "Under the queue, the console says the priority rule of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
+msgstr ""
+
+#: templates/docs/console.php:76
+msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does."
+msgstr ""
+
+#: templates/docs/console.php:77
+msgid "The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
+msgstr ""
+
+#: templates/docs/console.php:82
+msgid "Where the location lets operators mark absent, the console lists under **Absent** the day's absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left."
+msgstr ""
+
+#: templates/docs/console.php:85
+msgid "Where the call order has a **Returned** block, **Return to queue** puts a ticket back in its queue. The list shows it waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to."
+msgstr ""
+
+#: templates/docs/console.php:86
+msgid "Without a Returned block there is no Return to queue."
+msgstr ""
+
+#: templates/docs/console.php:87
+msgid "Once the block's minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **No return left**."
+msgstr ""
+
+#: templates/docs/console.php:88
+msgid "The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
+msgstr ""
+
+#: templates/docs/console.php:93
+msgid "**Pause** takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile."
+msgstr ""
+
+#: templates/docs/console.php:96
+msgid "The console shows the reason and how long the pause has lasted, with **Resume** and **End shift**."
+msgstr ""
+
+#: templates/docs/console.php:97
+msgid "**Resume** takes the desk back when it is still free, or offers the desks to choose from when someone took it."
+msgstr ""
+
+#: templates/docs/console.php:98
+msgid "Choosing another desk or ending the shift also ends the pause, and one left open ends with the day."
+msgstr ""
+
+#: templates/docs/console.php:101
+msgid "A ticket being served is finished, forwarded or marked absent before a pause."
+msgstr ""
+
+#: templates/docs/console.php:104
+msgid "**Close the day**, in the bar beside End shift, ends the location's day early, as the Close the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do."
+msgstr ""
+
+#: templates/docs/console.php:105
+msgid "When it may not be used now it is shown disabled with the reason: **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**."
+msgstr ""
+
+#: templates/docs/console.php:108
+msgid "It opens a window that says how many tickets are waiting and how many other desks are still open."
+msgstr ""
+
+#: templates/docs/console.php:109
+msgid "Choose what becomes of the waiting tickets: **Discard** marks them unattended; **Carry to the next open day** moves them to the location's next open day, where they keep their code and go ahead of that day's tickets of their type, priority tickets still first. The choice of the location's call order (its Normal queue block) comes chosen."
+msgstr ""
+
+#. translators: %d: seconds the button is held.
+#: templates/docs/console.php:112
+#, php-format
+msgid "Hold **Hold to close the day** for %d seconds, with the pointer or with the Space or Enter key, while the bar along it fills. A tap does nothing, and letting go early starts again."
+msgstr ""
+
+#: templates/docs/console.php:119
+msgid "Issuing and calling stop at once at the location."
+msgstr ""
+
+#. translators: %d: seconds the close can be undone.
+#: templates/docs/console.php:122
+#, php-format
+msgid "For %d seconds the console shows **Day closed** with **Undo**, which the operator who closed it, or a manager, uses to restore everything as it was; nothing moves until then."
+msgstr ""
+
+#: templates/docs/console.php:125
+msgid "Afterwards the waiting tickets are marked unattended or carried, and the console reads **The day is closed at this location** in place of Call next until the location's next day."
+msgstr ""
+
+#: templates/docs/console.php:130
+msgid "**Register entry**, below the console, records a visitor's entry under the operator's own account, where Free Form Certificate is active and the operator holds the Operator or Manager role."
+msgstr ""
+
+#: templates/docs/console.php:133
+msgid "It lists the issuers that record access at the locations the operator may use (see Devices and issuing), and is not shown when there is none; with more than one, **Entrance** chooses which one the entry counts for."
+msgstr ""
+
+#: templates/docs/console.php:134
+msgid "It always asks the full name and the CPF or RF, and the e-mail and the photo as that issuer asks them; the photo is taken with the device's camera."
+msgstr ""
+
+#: templates/docs/console.php:135
+msgid "The issuer's **Purpose notice** is shown above **Confirm entry**, and confirming declares the person is 18 or over."
+msgstr ""
+
+#: templates/docs/console.php:136
+msgid "A refused field says why beside it and nothing is recorded; once recorded, the form forgets what was typed and the photo."
+msgstr ""
+
+#: templates/docs/console.php:143
+msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
+msgstr ""
+
+#: templates/docs/console.php:144
+msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and **End shift** signs out."
+msgstr ""
+
+#: templates/docs/console.php:149
+msgid "With the Site PWA plugin, the console is also a screen of the installed app, named **WaitCast console** under More → Operator, shown only to operators."
+msgstr ""
+
+#: templates/docs/console.php:150
+msgid "That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out."
+msgstr ""
+
+#: templates/docs/console.php:153
+msgid "Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and **End shift** only releases the desk and offers the desks again."
+msgstr ""
+
+#: templates/docs/console.php:154
+msgid "The console takes the app's look: its accent colour, its corners and its light or dark scheme."
+msgstr ""
+
+#: templates/docs/console.php:155
+msgid "On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app's navigation, within reach of the thumb; held sideways they stay at the top, beside the desk."
+msgstr ""
+
+#: templates/docs/console.php:162
+msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty."
+msgstr ""
+
+#: templates/docs/console.php:163
+msgid "It carries the ticket and the service, never a name."
+msgstr ""
+
+#: templates/docs/console.php:164
+msgid "The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr ""
 
 #: templates/docs/content.php:21
@@ -7229,7 +7863,7 @@ msgstr ""
 msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows **Tap to turn on the sound**; one tap starts the music and the voice."
 msgstr ""
 
-#: templates/docs/content.php:221
+#: templates/docs/content.php:221 templates/docs/settings.php:92
 msgid "Volume"
 msgstr ""
 
@@ -7443,44 +8077,84 @@ msgstr ""
 msgid "Videos and music are downloaded as they are, because WordPress makes no smaller versions of them."
 msgstr ""
 
-#: templates/docs/developers.php:16
-msgid "Filters:"
-msgstr ""
-
 #: templates/docs/developers.php:18
-msgid "adds a panel layout: its id => a template file."
-msgstr ""
-
-#: templates/docs/developers.php:19
-msgid "changes the phrases a panel speaks."
+msgid "The hooks another plugin can use, and how each kind of client reaches the REST routes."
 msgstr ""
 
 #: templates/docs/developers.php:20
-msgid "changes the chime's address, which must be on this site."
+msgid "Filters"
 msgstr ""
 
-#: templates/docs/developers.php:21
-msgid "let another plugin list the panels and send them a message, for a user who may manage content. The contract is documented in docs/panel-messages.md, in the plugin's repository."
+#: templates/docs/developers.php:22 templates/docs/developers.php:36
+msgid "What it does"
 msgstr ""
 
-#: templates/docs/developers.php:22
-msgid "turns off the HTTPS requirement for devices; it is on unless the environment type is local. Without HTTPS, anyone on the network can read a device's key and change what a panel shows."
-msgstr ""
-
-#: templates/docs/developers.php:23
-msgid "switch off or redirect the updates from GitHub."
+#: templates/docs/developers.php:24
+msgid "Adds a panel layout: its id => a template file."
 msgstr ""
 
 #: templates/docs/developers.php:25
-msgid "Actions:"
+msgid "Changes the phrases a panel speaks."
+msgstr ""
+
+#: templates/docs/developers.php:26
+msgid "Changes the chime's address, which must be on this site."
 msgstr ""
 
 #: templates/docs/developers.php:27
-msgid "registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is documented in docs/bookings.md, in the plugin's repository."
+msgid "Let another plugin list the panels and send them a message, for a user who may manage content. The contract is in `docs/panel-messages.md`, in the plugin's repository."
+msgstr ""
+
+#: templates/docs/developers.php:28
+msgid "Turns off the HTTPS requirement for devices; it is on unless the environment type is local."
 msgstr ""
 
 #: templates/docs/developers.php:29
-msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce; an external service with an Application Password, as Integrations explains."
+msgid "Switch off or redirect the updates from GitHub."
+msgstr ""
+
+#: templates/docs/developers.php:32
+msgid "Without HTTPS, anyone on the network can read a device's key and change what a panel shows."
+msgstr ""
+
+#: templates/docs/developers.php:36
+msgid "Action"
+msgstr ""
+
+#: templates/docs/developers.php:38
+msgid "Registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is in `docs/bookings.md`, in the plugin's repository."
+msgstr ""
+
+#: templates/docs/developers.php:42
+msgid "REST routes"
+msgstr ""
+
+#: templates/docs/developers.php:43
+msgid "The routes are under `waitcast/v1`. Each kind of client signs in its own way:"
+msgstr ""
+
+#: templates/docs/developers.php:46
+msgid "A device"
+msgstr ""
+
+#: templates/docs/developers.php:46
+msgid "Its token."
+msgstr ""
+
+#: templates/docs/developers.php:47
+msgid "The WordPress sign-in and the REST nonce."
+msgstr ""
+
+#: templates/docs/developers.php:47
+msgid "The console and the content screen"
+msgstr ""
+
+#: templates/docs/developers.php:48
+msgid "An Application Password, as Integrations explains."
+msgstr ""
+
+#: templates/docs/developers.php:48
+msgid "An external service"
 msgstr ""
 
 #: templates/docs/devices.php:21
@@ -8208,64 +8882,128 @@ msgstr ""
 msgid "A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 
-#: templates/docs/how-it-works.php:16
-msgid "A location is one reception, with its own opening hours, queues, services, desks and screens. People take a ticket on an issuer, a tablet or totem paired to the location. A panel, a screen paired to the same location, calls the ticket aloud, and an operator calls the next one from the console at a desk."
-msgstr ""
-
-#: templates/docs/how-it-works.php:17
-msgid "The issuer asks for the service, general or priority, and the person's full name, then shows the ticket with a QR code. Scanning it opens a page on the person's phone that follows the ticket: where it stands in the queue, and the desk once it is called."
-msgstr ""
-
 #: templates/docs/how-it-works.php:18
-msgid "The issuer shows the logo set in Settings → General (the site's logo unless another is chosen) beside the location. Where a booking source is set up, the first step also offers to read the booking's QR code, which fills in the person's details. The follow link is valid on the ticket's day only."
-msgstr ""
-
-#: templates/docs/how-it-works.php:19
-msgid "Devices have no WordPress account: each is paired once with a code and keeps a token of its own. People sign in to WordPress with the WaitCast - Operator role, which calls tickets, or WaitCast - Manager, which also manages the screens below. An administrator can do everything."
-msgstr ""
-
-#: templates/docs/how-it-works.php:20
-msgid "A panel can also run content only, with layout D, where there is no service desk."
+msgid "A location is one reception, with its own opening hours, queues, services, desks and screens."
 msgstr ""
 
 #: templates/docs/how-it-works.php:21
-msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app: their turn is near (two tickets or fewer ahead), and their ticket was called at a desk. The call is sent at once, at the moment the operator calls; the panel and its voice stay the official call. A call still undelivered after 10 minutes, and a near notice after 30, is dropped rather than arriving late. A walk-in ticket gets no notice."
+msgid "A tablet or totem paired to the location, where people take a ticket."
 msgstr ""
 
-#: templates/docs/integrations.php:16
-msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, watch the devices, and send messages to the panels, or emergency notices with the role made for them. Everything still happens in WaitCast and is kept here; the other system only reads and sends commands, and every rule of these screens applies to it too."
+#: templates/docs/how-it-works.php:22
+msgid "A screen paired to the same location, which calls the ticket aloud. With layout D it runs content only, where there is no service desk."
 msgstr ""
 
-#: templates/docs/integrations.php:17
-msgid "To give a service access:"
+#: templates/docs/how-it-works.php:23
+msgid "Where an operator at a desk calls the next ticket."
+msgstr ""
+
+#: templates/docs/how-it-works.php:27
+msgid "A ticket's path"
+msgstr ""
+
+#: templates/docs/how-it-works.php:30
+msgid "The issuer asks for the service, general or priority, and the person's full name."
+msgstr ""
+
+#: templates/docs/how-it-works.php:31
+msgid "It shows the ticket with a QR code. Scanning it opens a page on the person's phone that follows the ticket: where it stands in the queue, and the desk once it is called."
+msgstr ""
+
+#: templates/docs/how-it-works.php:32
+msgid "The panel calls the ticket aloud and the operator serves it at the desk."
+msgstr ""
+
+#: templates/docs/how-it-works.php:37
+msgid "The issuer shows the logo set in Settings → General (the site's logo unless another is chosen) beside the location."
+msgstr ""
+
+#: templates/docs/how-it-works.php:38
+msgid "Where a booking source is set up, the first step also offers to read the booking's QR code, which fills in the person's details."
+msgstr ""
+
+#: templates/docs/how-it-works.php:39
+msgid "The follow link is valid on the ticket's day only."
+msgstr ""
+
+#: templates/docs/how-it-works.php:43
+msgid "Devices and people"
+msgstr ""
+
+#: templates/docs/how-it-works.php:46
+msgid "Devices have no WordPress account: each is paired once with a code and keeps a token of its own."
+msgstr ""
+
+#: templates/docs/how-it-works.php:47
+msgid "People sign in to WordPress with the **WaitCast - Operator** role, which calls tickets, or **WaitCast - Manager**, which also manages the screens below. An administrator can do everything."
+msgstr ""
+
+#: templates/docs/how-it-works.php:51 templates/docs/privacy.php:22
+msgid "Notices on the phone"
+msgstr ""
+
+#: templates/docs/how-it-works.php:52
+msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets two notices on the phone, each of which they can turn off in the app:"
+msgstr ""
+
+#: templates/docs/how-it-works.php:55
+msgid "their turn is near (two tickets or fewer ahead);"
+msgstr ""
+
+#: templates/docs/how-it-works.php:56
+msgid "their ticket was called at a desk. It is sent at once, at the moment the operator calls; the panel and its voice stay the official call."
+msgstr ""
+
+#: templates/docs/how-it-works.php:59
+msgid "A call still undelivered after 10 minutes, and a near notice after 30, is dropped rather than arriving late. A walk-in ticket gets no notice."
+msgstr ""
+
+#: templates/docs/integrations.php:18
+msgid "Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel's configuration, watch the devices, and send messages, or emergency notices with the role made for them."
 msgstr ""
 
 #: templates/docs/integrations.php:19
-msgid "Create a WordPress account for that service alone, never a person's account and never an administrator."
-msgstr ""
-
-#: templates/docs/integrations.php:20
-msgid "Give it the role WaitCast - Integration. Choose WaitCast - Integration - Emergencies only for a service that must send emergency notices, since an emergency takes over every panel it reaches."
+msgid "Everything still happens in WaitCast and is kept here: the other system only reads and sends commands, and every rule of these screens applies to it too."
 msgstr ""
 
 #: templates/docs/integrations.php:21
-msgid "On that account's profile, under Application Passwords, add one named after the service and copy it into the service. WordPress shows it once."
-msgstr ""
-
-#: templates/docs/integrations.php:22
-msgid "When the service is retired, or the password may have leaked, revoke that password on the same profile. The service loses access at once and nothing else changes."
+msgid "Giving a service access"
 msgstr ""
 
 #: templates/docs/integrations.php:24
-msgid "What a service sends shows under On the air now in Alerts, like any other message or notice, and can be ended there too."
+msgid "Create a WordPress account for that service alone, never a person's account and never an administrator."
 msgstr ""
 
 #: templates/docs/integrations.php:25
-msgid "Application Passwords work only on a site served over HTTPS. The profile shows when each password was last used."
+msgid "Give it the role **WaitCast - Integration**. Choose **WaitCast - Integration - Emergencies** only for a service that must send emergency notices."
 msgstr ""
 
 #: templates/docs/integrations.php:26
-msgid "The routes a service may rely on, with what each takes and answers, are documented in docs/api.md, in the plugin's repository. Any other route serves WaitCast's own screens and devices and may change."
+msgid "On that account's profile, under **Application Passwords**, add one named after the service and copy it into the service. WordPress shows it once."
+msgstr ""
+
+#: templates/docs/integrations.php:29
+msgid "An emergency takes over every panel it reaches, so the emergencies role goes only to the one service that needs it."
+msgstr ""
+
+#: templates/docs/integrations.php:32
+msgid "When the service is retired, or the password may have leaked, revoke that password on the same profile. The service loses access at once and nothing else changes."
+msgstr ""
+
+#: templates/docs/integrations.php:33
+msgid "What a service sends shows under **On the air now** in Alerts, like any other message or notice, and can be ended there too."
+msgstr ""
+
+#: templates/docs/integrations.php:34
+msgid "Application Passwords work only on a site served over HTTPS. The profile shows when each password was last used."
+msgstr ""
+
+#: templates/docs/integrations.php:38
+msgid "The routes"
+msgstr ""
+
+#: templates/docs/integrations.php:39
+msgid "The routes a service may rely on, with what each takes and answers, are documented in `docs/api.md`, in the plugin's repository. Any other route serves WaitCast's own screens and devices and may change."
 msgstr ""
 
 #: templates/docs/locations.php:18
@@ -8672,200 +9410,488 @@ msgstr ""
 msgid "A linked calendar the issuers cannot offer is named in a warning at the top of **Queues and services**, with the reason: its source no longer offers it, reads booking codes but does not book, or does not let an issuer book it now (the calendar may be inactive, private or for signed-in people only). The warning also says when a calendar can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its **Configure** screen."
 msgstr ""
 
-#: templates/docs/overview.php:18
-msgid "WaitCast → Overview is where the menu opens. It shows each active location today: whether it is issuing tickets or when it opens next, how many tickets wait and how many of them are priority, the open desks with how many operators are on a pause, and the tickets served and absent so far with the mean wait."
+#: templates/docs/overview.php:19
+msgid "Where the WaitCast menu opens: each active location today, at a glance."
+msgstr ""
+
+#: templates/docs/overview.php:22
+msgid "For each active location:"
+msgstr ""
+
+#: templates/docs/overview.php:25
+msgid "whether it is issuing tickets, or when it opens next;"
+msgstr ""
+
+#: templates/docs/overview.php:26
+msgid "how many tickets wait, and how many of them are priority;"
+msgstr ""
+
+#: templates/docs/overview.php:27
+msgid "the open desks, with how many operators are on a pause;"
+msgstr ""
+
+#: templates/docs/overview.php:28
+msgid "the tickets served and absent so far, with the mean wait."
 msgstr ""
 
 #. translators: %d: the highest score counted as low.
-#: templates/docs/overview.php:24
+#: templates/docs/overview.php:34
 #, php-format
-msgid "While the satisfaction survey is on, Mean score shows today's mean at each location, how many answered and how many gave %d or less. With Site PWA, whoever views the reports also receives a notice on the phone for each low score, naming the location, the service, the desk and the score, never the comment; it opens the day's comments. Each reader can turn it off in the app's Preferences, under \"A low satisfaction score\"."
+msgid "While the satisfaction survey is on, **Mean score** shows today's mean at each location, how many answered and how many gave %d or less."
 msgstr ""
 
-#: templates/docs/overview.php:30
-msgid "While a setup step is left, the Overview opens with Getting started: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. The card refreshes with the others and leaves on its own once every step is done."
+#: templates/docs/overview.php:38
+msgid "With Site PWA, whoever views the reports also receives a notice on the phone for each low score, naming the location, the service, the desk and the score, never the comment; it opens the day's comments. Each reader can turn it off in the app's Preferences, under **A low satisfaction score**."
 msgstr ""
 
-#: templates/docs/overview.php:31
-msgid "Needs a look lists a location where tickets wait and no desk is open, and the devices that report a warning (each line opens Devices filtered to that location and to the devices that need a look)."
+#: templates/docs/overview.php:40
+msgid "The other cards"
 msgstr ""
 
-#: templates/docs/overview.php:32
-msgid "Under the table, Now at each location lists every queue with the tickets waiting and how long the oldest has waited, and every desk: open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
+#: templates/docs/overview.php:43
+msgid "Shows while a setup step is left: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. It refreshes with the others and leaves on its own once every step is done."
 msgstr ""
 
-#: templates/docs/overview.php:33
-msgid "Today and Needs a look refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it. Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
+#: templates/docs/overview.php:44
+msgid "A location where tickets wait and no desk is open, and the devices that report a warning. Each line opens Devices filtered to that location and to the devices that need a look."
 msgstr ""
 
-#: templates/docs/privacy.php:18
-msgid "The only personal data WaitCast keeps is the name on a ticket, encrypted with the site's key, for 30 days. The daily job then deletes the ticket and keeps counts and times per day, location and service, never a name."
+#: templates/docs/overview.php:45
+msgid "Now at each location"
 msgstr ""
 
-#: templates/docs/privacy.php:19
-msgid "For the reports, the daily job also keeps, per day, the tickets each operator called and served, at which desk, and their pauses by reason and length, under the operator's account. These are staff figures with no ticket's name, kept like the day's totals; deleting the account leaves them under a removed operator."
+#: templates/docs/overview.php:45
+msgid "Under the table: every queue with the tickets waiting and how long the oldest has waited, and every desk, open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name."
+msgstr ""
+
+#: templates/docs/overview.php:49
+msgid "Refresh and access"
+msgstr ""
+
+#: templates/docs/overview.php:52
+msgid "**Today** and **Needs a look** refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it."
+msgstr ""
+
+#: templates/docs/overview.php:53
+msgid "Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open."
 msgstr ""
 
 #: templates/docs/privacy.php:20
-msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials; the console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated."
+msgid "What is kept, and for how long"
 msgstr ""
 
 #: templates/docs/privacy.php:21
-msgid "The follow page's address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else."
+msgid "Who sees a name"
 msgstr ""
 
-#. translators: %d: how many days a survey comment is kept.
+#: templates/docs/privacy.php:23
+msgid "Policy, export and erasure"
+msgstr ""
+
 #: templates/docs/privacy.php:26
-#, php-format
-msgid "The satisfaction survey, when it is on, keeps a score and an optional comment per ticket with no name: the comment is encrypted and deleted after %d days, the score kept. Its text asks people not to write names, because a comment is free text and nothing can stop someone from typing one."
-msgstr ""
-
-#: templates/docs/privacy.php:31
-msgid "A device keeps a token, not an account. The plugin records when it was last seen and its health report (the app's version, voice, fullscreen and media), with nothing about people."
+msgid "The only personal data WaitCast keeps is the name on a ticket, encrypted with the site's key, for 30 days."
 msgstr ""
 
 #: templates/docs/privacy.php:32
-msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets two notices on that person's app: that their turn is near (two tickets or fewer ahead) and that the ticket was called, with the desk. A notice shows on a locked screen, so it carries the ticket's code and the desk, never a name. Each person can turn either kind off in the app's Preferences; a walk-in ticket gets none."
+msgid "After 30 days the daily job deletes the ticket and keeps counts and times per day, location and service, never a name."
 msgstr ""
 
 #: templates/docs/privacy.php:33
-msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the WaitCast - Manager role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form's post, never in the address."
+msgid "For the reports, the daily job keeps per day the tickets each operator called and served, at which desk, and their pauses by reason and length, under the operator's account. These are staff figures with no ticket's name, kept like the day's totals; deleting the account leaves them under a removed operator."
+msgstr ""
+
+#: templates/docs/privacy.php:33
+msgid "Operators"
 msgstr ""
 
 #: templates/docs/privacy.php:34
-msgid "Settings → Privacy → Policy Guide holds a suggested text for the site's privacy policy under WaitCast: what a ticket records, how long it is kept, who sees the name, and that choosing priority service may say something about a person. Copy it into the policy page and adapt it to the reception."
+msgid "Survey"
 msgstr ""
 
-#: templates/docs/privacy.php:35
-msgid "Tools → Export Personal Data lists the tickets linked to a person's account, with the name. Tools → Erase Personal Data removes the name and the link from those tickets and keeps the tickets, which the day's totals still count, until the daily job deletes them. A ticket taken at the issuer or the console has no account, so only its 30 days remove it."
+#. translators: %d: how many days a survey comment is kept.
+#: templates/docs/privacy.php:36
+#, php-format
+msgid "When it is on, a score and an optional comment per ticket, with no name: the comment is encrypted and deleted after %d days, the score kept."
 msgstr ""
 
-#: templates/docs/reports.php:20
-msgid "WaitCast → Reports counts, per day, location and service, the tickets issued, served, absent and unattended, with the mean wait and the mean service time."
+#: templates/docs/privacy.php:39
+msgid "A token, not an account. The plugin records when a device was last seen and its health report (the app's version, voice, fullscreen and media), with nothing about people."
+msgstr ""
+
+#: templates/docs/privacy.php:42
+msgid "The survey's text asks people not to write names, because a comment is free text and nothing can stop someone from typing one."
+msgstr ""
+
+#: templates/docs/privacy.php:47
+msgid "Panels and the follow page show the ticket and the desk. A name appears only where a panel turns it on, and then as the first name and initials."
+msgstr ""
+
+#: templates/docs/privacy.php:48
+msgid "The console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated."
+msgstr ""
+
+#: templates/docs/privacy.php:49
+msgid "The follow page's address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else."
+msgstr ""
+
+#: templates/docs/privacy.php:50
+msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the **WaitCast - Manager** role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form's post, never in the address."
+msgstr ""
+
+#: templates/docs/privacy.php:55
+msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets two notices on that person's app: that their turn is near (two tickets or fewer ahead) and that the ticket was called, with the desk."
+msgstr ""
+
+#: templates/docs/privacy.php:58
+msgid "A notice shows on a locked screen, so it carries the ticket's code and the desk, never a name."
+msgstr ""
+
+#: templates/docs/privacy.php:59
+msgid "Each person can turn either kind off in the app's Preferences; a walk-in ticket gets none."
+msgstr ""
+
+#: templates/docs/privacy.php:66
+msgid "A suggested text for the site's privacy policy under WaitCast: what a ticket records, how long it is kept, who sees the name, and that choosing priority service may say something about a person. Copy it into the policy page and adapt it to the reception."
+msgstr ""
+
+#: templates/docs/privacy.php:66
+msgid "Settings → Privacy → Policy Guide"
+msgstr ""
+
+#: templates/docs/privacy.php:67
+msgid "Lists the tickets linked to a person's account, with the name."
+msgstr ""
+
+#: templates/docs/privacy.php:67
+msgid "Tools → Export Personal Data"
+msgstr ""
+
+#: templates/docs/privacy.php:68
+msgid "Removes the name and the link from those tickets and keeps the tickets, which the day's totals still count, until the daily job deletes them."
+msgstr ""
+
+#: templates/docs/privacy.php:68
+msgid "Tools → Erase Personal Data"
+msgstr ""
+
+#: templates/docs/privacy.php:71
+msgid "A ticket taken at the issuer or the console has no account, so only its 30 days remove it."
+msgstr ""
+
+#: templates/docs/reports.php:21
+msgid "Filters and groups"
+msgstr ""
+
+#: templates/docs/reports.php:22
+msgid "What the figures count"
+msgstr ""
+
+#: templates/docs/reports.php:23
+msgid "Satisfaction"
+msgstr ""
+
+#: templates/docs/reports.php:24
+msgid "The CSV"
+msgstr ""
+
+#: templates/docs/reports.php:27
+msgid "Counts, per day, location and service, the tickets issued, served, absent and unattended, with the mean wait and the mean service time."
 msgstr ""
 
 #. translators: %d: the most days a report covers.
-#: templates/docs/reports.php:26
-#, php-format
-msgid "Filter by dates, up to %d days, by location and by service, and group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, or the satisfaction scores and comments. A day appears once the daily job closes it, shortly after midnight, so today is never shown."
-msgstr ""
-
-#: templates/docs/reports.php:32
-msgid "A location whose Day turnover is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night's run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock."
-msgstr ""
-
-#: templates/docs/reports.php:33
-msgid "Within target is the share of the tickets issued that were called within their service's wait target (set per service under Queues and services, with a default under Settings), so a ticket never called counts against it. The absent rate is the share of the tickets called that were marked absent."
-msgstr ""
-
-#: templates/docs/reports.php:34
-msgid "A ticket marked absent counts as absent even when it was returned to the queue and served later; Returned counts the tickets returned to the queue at least once."
-msgstr ""
-
 #: templates/docs/reports.php:35
-msgid "A ticket carried to the next day when a day closed counts on the day it is served, not the day it was issued, and Carried counts those tickets. Its wait, and its hour of issue, start when that day opens."
-msgstr ""
-
-#: templates/docs/reports.php:36
-msgid "An operator whose account was deleted keeps their figures under their account number. Pauses belong to no service, so the service filter does not narrow them."
-msgstr ""
-
-#. translators: %d: how many days a survey comment is kept.
-#: templates/docs/reports.php:42
 #, php-format
-msgid "Satisfaction scores counts the answers to the survey on the follow page, by location, service, desk and operator, with the mean score and the share of each score from 1 (Very bad) to 5 (Very good). Satisfaction comments lists the comments still kept, newest first, with their day, service, desk and score; a comment is deleted after %d days and its score stays. Both read the answers as they are given, so today appears once the period holds it; neither carries a name."
+msgid "Filter by dates, up to %d days, by location and by service."
+msgstr ""
+
+#: templates/docs/reports.php:38
+msgid "Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, or the satisfaction scores and comments."
+msgstr ""
+
+#: templates/docs/reports.php:41
+msgid "A day appears once the daily job closes it, shortly after midnight, so today is never shown."
+msgstr ""
+
+#: templates/docs/reports.php:42
+msgid "A location whose **Day turnover** is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night's run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock."
+msgstr ""
+
+#: templates/docs/reports.php:47
+msgid "The share of the tickets issued that were called within their service's wait target (set per service under **Queues and services**, with a default under Settings), so a ticket never called counts against it."
 msgstr ""
 
 #: templates/docs/reports.php:48
-msgid "The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns; the means are in seconds and the shares in percent. The figures keep no name, so they stay after the tickets are deleted."
+msgid "The share of the tickets called that were marked absent. A ticket marked absent counts as absent even when it was returned to the queue and served later."
 msgstr ""
 
-#: templates/docs/settings.php:18
-msgid "The Settings group of the WaitCast menu holds what applies to every location, and only an administrator opens it: General, Devices and issuing, and Panels. Save settings, in the side column, saves the open section and keeps the others as they were."
+#: templates/docs/reports.php:49
+msgid "The tickets returned to the queue at least once."
 msgstr ""
 
-#: templates/docs/settings.php:19
-msgid "General, Appearance: Dark Mode turns the WaitCast screens of the WordPress admin dark (On), keeps them light (Off), or follows the device's preference (Auto). When Free Form Certificate is active, the field shows Controlled by Free Form Certificate and WaitCast follows the Dark Mode set in FFC Settings → General, so both plugins look alike."
+#: templates/docs/reports.php:50
+msgid "The tickets carried to the next day when a day closed. Such a ticket counts on the day it is served, not the day it was issued, and its wait, and its hour of issue, start when that day opens."
 msgstr ""
 
-#: templates/docs/settings.php:20
-msgid "General, Logo: the logo panels and issuers show. The site's logo is the theme's logo, or else the site icon; with neither, panels and issuers show no logo. Custom shows an image chosen with Choose an image, a JPG, PNG or WebP from the Media Library. Switching back to the site's logo keeps the custom image, so Custom brings it back without choosing it again. A panel or an issuer reads the logo when it loads its page."
+#: templates/docs/reports.php:55
+msgid "An operator whose account was deleted keeps their figures under their account number."
 msgstr ""
 
-#: templates/docs/settings.php:21
-msgid "General, Logo, Show this logo on a panel's loading screen: off, a panel shows WaitCast's mark while it loads; on, it shows the logo chosen above, or WaitCast's mark when there is none."
+#: templates/docs/reports.php:56
+msgid "Pauses belong to no service, so the service filter does not narrow them."
 msgstr ""
 
-#: templates/docs/settings.php:22
-msgid "General, Pause reasons: the reasons an operator picks on Pause at the console, one per line, in the order the console shows them. A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name; an empty list is refused and the previous one kept."
-msgstr ""
-
-#: templates/docs/settings.php:23
-msgid "General, Wait target: how many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location's Queues and services tab, where 0 follows this one. The daily job counts each closed day with the targets in force, and counts again the days whose tickets are still kept."
+#: templates/docs/reports.php:63
+msgid "The answers to the survey on the follow page, by location, service, desk and operator, with the mean score and the share of each score from 1 (**Very bad**) to 5 (**Very good**)."
 msgstr ""
 
 #. translators: %d: how many days a survey comment is kept.
-#: templates/docs/settings.php:28
+#: templates/docs/reports.php:66
 #, php-format
-msgid "General, Satisfaction survey: off by default. When on, the follow page of a finished ticket asks, on the day it was issued, for a score from 1 (very bad) to 5 (very good) and an optional comment, once per ticket. The answer carries no name and is tied to the service, the desk and the operator who called the ticket. The comment is stored encrypted and the daily job deletes it after %d days; the score is kept."
+msgid "The comments still kept, newest first, with their day, service, desk and score. A comment is deleted after %d days and its score stays."
 msgstr ""
 
-#: templates/docs/settings.php:33
-msgid "Devices and issuing: how often a device's visit is recorded (a device is offline after twice that), how many tickets an issuer may issue a minute, how many bookings an issuer may make an hour (Bookings per hour per issuer, 10 by default, refused attempts included), and after how many days without a visit the daily job revokes a device."
+#: templates/docs/reports.php:71
+msgid "Both read the answers as they are given, so today appears once the period holds it; neither carries a name."
+msgstr ""
+
+#: templates/docs/reports.php:76
+msgid "The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns."
+msgstr ""
+
+#: templates/docs/reports.php:77
+msgid "The means are in seconds and the shares in percent."
+msgstr ""
+
+#: templates/docs/reports.php:78
+msgid "The figures keep no name, so they stay after the tickets are deleted."
+msgstr ""
+
+#: templates/docs/settings.php:27
+msgid "What applies to every location. Only an administrator opens the Settings group of the WaitCast menu: **General**, **Devices and issuing** and **Panels**."
+msgstr ""
+
+#: templates/docs/settings.php:29
+msgid "**Save settings**, in the side column, saves the open section and keeps the others as they were."
 msgstr ""
 
 #: templates/docs/settings.php:34
-msgid "Panels: whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
+msgid "Under **Appearance**. **On** turns the WaitCast screens of the WordPress admin dark, **Off** keeps them light, **Auto** follows the device's preference. When Free Form Certificate is active, the field says it is controlled by Free Form Certificate and WaitCast follows the Dark Mode set in FFC Settings → General, so both plugins look alike."
 msgstr ""
 
 #: templates/docs/settings.php:35
-msgid "Keep the weather for (minutes), on the same tab, from 10 to 180 and 30 by default: how long the site keeps a location's forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown."
+msgid "The logo panels and issuers show. **The site's logo** is the theme's logo, or else the site icon; with neither, panels and issuers show no logo. **Custom** shows an image picked with **Choose an image**, a JPG, PNG or WebP from the Media Library."
 msgstr ""
 
 #: templates/docs/settings.php:36
-msgid "Panels, Sound: the volumes of every panel, in a fixed order. The voice is the reference: it is the device's own and can only be lowered, so it always plays at 100%, and the panel's TV or speaker is set by ear on it. Emergency tones always play at 100% too. Chime volume goes from 50% to 100%, 90% by default. Content volume (music and videos with sound) goes from 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so. A panel reads the volumes when it loads, so reload it after a change."
+msgid "The reasons an operator picks on Pause at the console, one per line, in the order the console shows them."
 msgstr ""
 
 #: templates/docs/settings.php:37
-msgid "Panels, Sound, Test: each row has a Test button that plays its sound once at the level the row shows now, saved or not: the red emergency tone, the test phrase, the chime, or ten seconds from the middle of a music track. Play the tests on chooses where: this computer, or an active panel, which plays the test at its next request, within two minutes; set the TV or speaker by the voice first, then the chime and the content by their sliders. The content is tested on a panel only, from a track it has downloaded, at its measured gain; a panel with no music plays a reference tone. A panel that may not play sound without a tap shows its sound button, and one tap plays the test. Only whoever manages devices sees the panels; the voice needs Site PWA."
+msgid "How many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location's Queues and services tab, where 0 follows this one."
+msgstr ""
+
+#: templates/docs/settings.php:38
+msgid "Off by default. When on, the follow page of a finished ticket asks, on the day it was issued, for a score from 1 (very bad) to 5 (very good) and an optional comment, once per ticket."
+msgstr ""
+
+#: templates/docs/settings.php:44
+msgid "Switching back to the site's logo keeps the custom image, so **Custom** brings it back without choosing it again."
+msgstr ""
+
+#: templates/docs/settings.php:45
+msgid "A panel or an issuer reads the logo when it loads its page."
+msgstr ""
+
+#: templates/docs/settings.php:46
+msgid "**Show this logo on a panel's loading screen**: off, a panel shows WaitCast's mark while it loads; on, it shows the logo chosen above, or WaitCast's mark when there is none."
+msgstr ""
+
+#: templates/docs/settings.php:52
+msgid "A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name."
+msgstr ""
+
+#: templates/docs/settings.php:53
+msgid "An empty list is refused and the previous one kept."
+msgstr ""
+
+#: templates/docs/settings.php:57
+msgid "The daily job counts each closed day with the targets in force, and counts again the days whose tickets are still kept."
+msgstr ""
+
+#: templates/docs/settings.php:61
+msgid "The answer carries no name and is tied to the service, the desk and the operator who called the ticket."
+msgstr ""
+
+#. translators: %d: how many days a survey comment is kept.
+#: templates/docs/settings.php:64
+#, php-format
+msgid "The comment is stored encrypted and the daily job deletes it after %d days; the score is kept."
+msgstr ""
+
+#: templates/docs/settings.php:73
+msgid "How often a device's visit is recorded; a device is offline after twice that."
+msgstr ""
+
+#: templates/docs/settings.php:74
+msgid "How many tickets an issuer may issue a minute."
+msgstr ""
+
+#: templates/docs/settings.php:75
+msgid "How many bookings an issuer may make an hour, refused attempts included; 10 by default."
+msgstr ""
+
+#: templates/docs/settings.php:76
+msgid "After how many days without a visit the daily job revokes a device."
+msgstr ""
+
+#: templates/docs/settings.php:83
+msgid "Whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise."
+msgstr ""
+
+#: templates/docs/settings.php:84
+msgid "From 10 to 180, 30 by default: how long the site keeps a location's forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown."
+msgstr ""
+
+#: templates/docs/settings.php:85
+msgid "The image a post without a featured image shows on a panel. **Choose an image** picks a JPG, PNG or WebP from the Media Library, and **Use the built-in image** goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
+msgstr ""
+
+#: templates/docs/settings.php:90
+msgid "The volumes of every panel, in a fixed order. A panel reads the volumes when it loads, so reload it after a change."
+msgstr ""
+
+#: templates/docs/settings.php:94
+msgid "Always 100%: it is the device's own and can only be lowered. It is the reference, so set the panel's TV or speaker by ear on it."
+msgstr ""
+
+#: templates/docs/settings.php:95
+msgid "Always 100%."
+msgstr ""
+
+#: templates/docs/settings.php:96
+msgid "**Chime volume**"
+msgstr ""
+
+#: templates/docs/settings.php:96
+msgid "From 50% to 100%, 90% by default."
+msgstr ""
+
+#: templates/docs/settings.php:97
+msgid "**Content volume (music and videos with sound)**"
+msgstr ""
+
+#: templates/docs/settings.php:97
+msgid "From 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so."
+msgstr ""
+
+#: templates/docs/settings.php:100
+msgid "Testing the sound"
+msgstr ""
+
+#: templates/docs/settings.php:103
+msgid "Each row has a **Test** button that plays its sound once at the level the row shows now, saved or not: the red emergency tone, the test phrase, the chime, or ten seconds from the middle of a music track."
+msgstr ""
+
+#: templates/docs/settings.php:104
+msgid "**Play the tests on** chooses where: this computer, or an active panel, which plays the test at its next request, within two minutes. Set the TV or speaker by the voice first, then the chime and the content by their sliders."
+msgstr ""
+
+#: templates/docs/settings.php:105
+msgid "The content is tested on a panel only, from a track it has downloaded, at its measured gain; a panel with no music plays a reference tone."
+msgstr ""
+
+#: templates/docs/settings.php:106
+msgid "A panel that may not play sound without a tap shows its sound button, and one tap plays the test."
+msgstr ""
+
+#: templates/docs/settings.php:107
+msgid "Only whoever manages devices sees the panels; the voice needs Site PWA."
 msgstr ""
 
 #. translators: 1: the ticket token, 2: the desk token, 3: the service token.
-#: templates/docs/settings.php:42
+#: templates/docs/settings.php:114
 #, php-format
-msgid "Panels, Sound, Phrases and chime: the phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. The chime is an audio file on this site; empty plays the built-in chime. A panel reads both when it loads, so reload it after a change."
+msgid "The phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase."
 msgstr ""
 
-#: templates/docs/settings.php:49
-msgid "A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad. The voice is the device's own and cannot be measured: it follows the call volume over the volume of the device's voice."
+#: templates/docs/settings.php:122
+msgid "The chime is an audio file on this site; empty plays the built-in chime. A panel reads the phrases and the chime when it loads, so reload it after a change."
 msgstr ""
 
-#: templates/docs/settings.php:50
-msgid "Panels, Default post image: the image a post without a featured image shows on a panel. Choose an image picks a JPG, PNG or WebP from the Media Library, and Use the built-in image goes back to the plugin's own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one."
+#: templates/docs/settings.php:123
+msgid "A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad."
 msgstr ""
 
-#: templates/docs/settings.php:51
-msgid "Encryption key, under Privacy at the end of General: whether the plugin's own key is configured, which the badge beside the title says (Configured or Not configured), where the key that encrypts names comes from, a line to paste into wp-config.php, and how to rotate it without losing the names of the last 30 days."
+#: templates/docs/settings.php:124
+msgid "The voice is the device's own and cannot be measured: it follows the call volume over the volume of the device's voice."
+msgstr ""
+
+#: templates/docs/settings.php:129
+msgid "Under **Privacy**, at the end of General. It shows:"
+msgstr ""
+
+#: templates/docs/settings.php:132
+msgid "whether the plugin's own key is configured, in the badge beside the title (**Configured** or **Not configured**);"
+msgstr ""
+
+#: templates/docs/settings.php:133
+msgid "where the key that encrypts names comes from;"
+msgstr ""
+
+#: templates/docs/settings.php:134
+msgid "a line to paste into `wp-config.php`;"
+msgstr ""
+
+#: templates/docs/settings.php:135
+msgid "how to rotate it without losing the names of the last 30 days."
 msgstr ""
 
 #. translators: %d: how many days a ticket is kept.
-#: templates/docs/tickets.php:25
+#: templates/docs/tickets.php:23
 #, php-format
-msgid "WaitCast → Tickets lists the tickets of one day, with the full name, the service, the state and the times it was issued, called and finished, the desk and the operator. It reaches back the %d days a ticket is kept; after that only the daily totals in Reports remain."
+msgid "Lists the tickets of one day, for the %d days a ticket is kept; after that only the daily totals in Reports remain."
 msgstr ""
 
-#: templates/docs/tickets.php:31
-msgid "Pick the Day, and narrow by Location, Service and Status. Full name finds the name as it was typed, in any case and with or without accents; a part of a name finds nothing, because the stored name is encrypted and only compared whole."
+#: templates/docs/tickets.php:27
+msgid "Each ticket shows the full name, the service, the state, the times it was issued, called and finished, the desk and the operator."
+msgstr ""
+
+#: templates/docs/tickets.php:29
+msgid "Finding a ticket"
+msgstr ""
+
+#: templates/docs/tickets.php:32
+msgid "The day to list."
+msgstr ""
+
+#: templates/docs/tickets.php:33
+msgid "Narrows the list, as **Service** and **Status** do."
+msgstr ""
+
+#: templates/docs/tickets.php:34
+msgid "Finds the name as it was typed, in any case and with or without accents."
+msgstr ""
+
+#: templates/docs/tickets.php:37
+msgid "A part of a name finds nothing, because the stored name is encrypted and only compared whole."
 msgstr ""
 
 #. translators: %d: how many tickets a page shows.
-#: templates/docs/tickets.php:37
+#: templates/docs/tickets.php:42
 #, php-format
-msgid "A page shows %d tickets, in the order they were issued. The screen has no download: it looks a person up, it does not hand out the list. The form posts what was searched, so a name never lands in an address or the browser history."
+msgid "A page shows %d tickets, in the order they were issued."
 msgstr ""
 
-#: templates/docs/tickets.php:43
-msgid "The screen needs the \"view tickets\" capability, which the WaitCast - Manager role holds; the Operator role does not."
+#: templates/docs/tickets.php:45
+msgid "The screen has no download: it looks a person up, it does not hand out the list."
+msgstr ""
+
+#: templates/docs/tickets.php:46
+msgid "The form posts what was searched, so a name never lands in an address or the browser history."
+msgstr ""
+
+#: templates/docs/tickets.php:47
+msgid "It needs the \"view tickets\" capability, which the **WaitCast - Manager** role holds; the Operator role does not."
 msgstr ""
 
 #: templates/follow.php:28 templates/follow.php:47 templates/issuer.php:177
