@@ -437,6 +437,8 @@ final class Schedule {
 		if ( ContentItems::KIND_VIDEO === $item['kind'] ) {
 			// Its sound plays, and the music waits for it (#188).
 			$entry['sound'] = 1 === (int) $item['video_sound'];
+			// Whole over its blurred copy, whole, or cropped (#494).
+			$entry['fit'] = $item['image_fit'];
 			// Its lower third, and when it shows (#473).
 			if ( '' !== $item['caption_title'] || '' !== $item['caption_text'] ) {
 				$entry['caption'] = array(

@@ -414,6 +414,8 @@
 			// The music waits while it plays (#188).
 			var sound = form.elements.namedItem( 'video_sound' );
 			data.video_sound = sound && sound.checked ? 1 : 0;
+			// Over its blurred copy, whole or cropped (#494).
+			data.image_fit = value( 'video_fit' ) || 'blur';
 			// Its lower third, and when it shows (#473); the opening card
 			// lies on its own gradient.
 			data.caption_title = value( 'video_title' );
@@ -904,6 +906,7 @@
 				set( 'countdown_show', item.countdown_show || 'd' );
 			}
 			if ( 'video' === item.kind ) {
+				set( 'video_fit', item.image_fit || 'blur' );
 				set( 'video_title', item.caption_title );
 				set( 'video_text', item.caption_text );
 				set( 'video_ground', item.caption_ground || 'band' );

@@ -124,6 +124,7 @@ const MARKUP = `
 				<select name="countdown_show"><option value="d">Days</option><option value="dhm">Days, hours and minutes</option></select><input type="text" name="countdown_caption_text"></fieldset>
 			<fieldset data-wc-for="video"><input type="checkbox" name="video_sound" value="1"></fieldset>
 			<fieldset data-wc-for="video">
+				<input type="radio" name="video_fit" value="blur"><input type="radio" name="video_fit" value="contain"><input type="radio" name="video_fit" value="cover">
 				<input type="radio" name="video_show" value="start"><input type="radio" name="video_show" value="whole"><input type="radio" name="video_show" value="card">
 				<div data-wc-video-ground><input type="radio" name="video_ground" value="band"><input type="radio" name="video_ground" value="fade"></div>
 				<input name="video_title"><input name="video_text">
@@ -768,10 +769,13 @@ describe( 'an item', () => {
 	} );
 
 	it( 'edits a video\'s text and when it shows, asking for its ground only over the playing video (#473)', async () => {
-		const VIDEO = item( 1, 'video', { caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_ground: 'fade', caption_show: 'whole' } );
+		const VIDEO = item( 1, 'video', { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_ground: 'fade', caption_show: 'whole' } );
 		const { screen, fetch } = setup( { list: [ VIDEO, item( 2, 'image' ) ] } );
 		await startAt( screen );
 		const [ video, image ] = rows( 'screen' ).map( ( row ) => row.querySelector( '[data-wc-rules]' ) );
+		// Its fit is its own field, apart from an image's (#494).
+		expect( video.elements.namedItem( 'video_fit' ).value ).toBe( 'cover' );
+		expect( image.elements.namedItem( 'video_fit' ).value ).toBe( '' );
 		expect( video.elements.namedItem( 'video_title' ).value ).toBe( 'Enrolment' );
 		expect( video.elements.namedItem( 'video_text' ).value ).toBe( 'Until Friday.' );
 		expect( video.elements.namedItem( 'video_show' ).value ).toBe( 'whole' );
@@ -787,7 +791,7 @@ describe( 'an item', () => {
 		expect( ground.hidden ).toBe( true );
 		expect( ground.querySelector( 'input' ).disabled ).toBe( true );
 		await screen.save( VIDEO, video );
-		expect( fetch.body( 1 ) ).toMatchObject( { caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_show: 'card', caption_ground: 'band' } );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_show: 'card', caption_ground: 'band' } );
 		expect( rules( image, 'image' ) ).not.toHaveProperty( 'caption_show' );
 	} );
 
@@ -912,7 +916,7 @@ describe( 'an item', () => {
 		document.body.innerHTML = MARKUP;
 		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
 		form.elements.namedItem( 'duration' ).value = '';
-		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0, caption_title: '', caption_text: '', caption_show: 'start', caption_ground: 'band', subtitle_id: 0, subtitle_color: 'white', subtitle_size: 'normal', subtitle_when: 'always' } );
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0, image_fit: 'blur', caption_title: '', caption_text: '', caption_show: 'start', caption_ground: 'band', subtitle_id: 0, subtitle_color: 'white', subtitle_size: 'normal', subtitle_when: 'always' } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
 		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );

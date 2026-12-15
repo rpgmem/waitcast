@@ -47,9 +47,12 @@ final class Migrator {
 	 * the revision. Also the activation hook.
 	 */
 	public static function install(): void {
+		$from = (int) get_option( self::REVISION_OPTION, 0 );
 		Schema::install();
 		// Revision 30 (#365): the call order leaves the queues and locations.
 		CallOrderMigration::run();
+		// Revision 40 (#494): the videos move onto the blurred background.
+		VideoFitMigration::run( $from );
 		update_option( self::REVISION_OPTION, Schema::REVISION, true );
 	}
 }

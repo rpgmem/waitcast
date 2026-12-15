@@ -1262,6 +1262,114 @@ describe( 'the sequence', () => {
 		whole.content.stop();
 	} );
 
+	/**
+	 * A stage of 1600 x 900 and a video of the given shape (#494).
+	 *
+	 * @param {HTMLElement} media  The stage.
+	 * @param {number}      width  The video's width.
+	 * @param {number}      height The video's height.
+	 */
+	function shaped( media, width, height ) {
+		Object.defineProperty( media, 'clientWidth', { configurable: true, value: 1600 } );
+		Object.defineProperty( media, 'clientHeight', { configurable: true, value: 900 } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get: () => width } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoHeight', { configurable: true, get: () => height } );
+		onTestFinished( () => {
+			delete window.HTMLVideoElement.prototype.videoWidth;
+			delete window.HTMLVideoElement.prototype.videoHeight;
+		} );
+	}
+
+	it( 'lays an upright video over a muted blurred copy of itself that follows it (#494)', async () => {
+		const played = [];
+		const paused = [];
+		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( function () {
+			played.push( this.className );
+			return Promise.resolve();
+		} );
+		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( function () {
+			paused.push( this.className );
+		} );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'blur', seconds: 60 } ) ], music: [] } ) ) } );
+		shaped( media, 1080, 1920 );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		const copy = media.querySelector( 'video.wc-panel-backdrop' );
+		expect( copy ).not.toBe( null );
+		expect( copy.nextElementSibling ).toBe( video, 'The copy lies behind the video.' );
+		expect( video.className ).toBe( 'wc-panel-video' );
+		expect( copy.muted ).toBe( true );
+		expect( copy.getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		expect( copy.getAttribute( 'src' ) ).toBe( video.getAttribute( 'src' ) );
+		// 1080 x 1920 whole on 1600 x 900: 506 px wide, 547 px each side.
+		expect( media.style.getPropertyValue( '--wc-video-x' ) ).toBe( '547px' );
+		expect( media.style.getPropertyValue( '--wc-video-y' ) ).toBe( '0px' );
+		played.length = 0;
+		video.dispatchEvent( new Event( 'play' ) );
+		expect( played ).toEqual( [ 'wc-panel-backdrop' ] );
+		video.currentTime = 12;
+		video.dispatchEvent( new Event( 'seeked' ) );
+		expect( copy.currentTime ).toBe( 12 );
+		video.currentTime = 12.2;
+		video.dispatchEvent( new Event( 'timeupdate' ) );
+		expect( copy.currentTime ).toBe( 12, 'A small drift is left alone.' );
+		video.dispatchEvent( new Event( 'pause' ) );
+		expect( paused ).toContain( 'wc-panel-backdrop' );
+		content.stop();
+		play.mockRestore();
+		pause.mockRestore();
+	} );
+
+	it( 'leaves the blurred copy out for a video shaped like the stage, whole or cropped (#494)', async () => {
+		const cases = [
+			{ fit: 'blur', width: 1920, height: 1080, className: 'wc-panel-video' },
+			{ fit: 'contain', width: 1080, height: 1920, className: 'wc-panel-video' },
+			{ fit: 'cover', width: 1080, height: 1920, className: 'wc-panel-video is-cover' },
+		];
+		for ( const shape of cases ) {
+			// The panel keeps the last list it read, so each case starts clean.
+			window.localStorage.clear();
+			const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: shape.fit } ) ], music: [] } ) ) } );
+			shaped( media, shape.width, shape.height );
+			await content.start();
+			await flush();
+			expect( media.querySelector( '.wc-panel-backdrop' ) ).toBe( null, shape.fit );
+			expect( media.querySelector( 'video.wc-panel-video' ).className ).toBe( shape.className );
+			// Whole keeps its text on the picture; cropped fills the stage.
+			expect( media.style.getPropertyValue( '--wc-video-x' ) ).toBe( 'contain' === shape.fit ? '547px' : '0px' );
+			content.stop();
+		}
+	} );
+
+	it( 'leaves the blurred copy out on a still screen and in forced colours (#494)', async () => {
+		for ( const query of [ '(prefers-reduced-motion: reduce)', '(forced-colors: active)' ] ) {
+			window.localStorage.clear();
+			const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'blur' } ) ], music: [] } ) ) } );
+			env.matchMedia = ( asked ) => ( { matches: asked === query } );
+			shaped( media, 1080, 1920 );
+			await content.start();
+			await flush();
+			expect( media.querySelector( 'video.wc-panel-video' ) ).not.toBe( null );
+			expect( media.querySelector( '.wc-panel-backdrop' ) ).toBe( null, query );
+			content.stop();
+		}
+	} );
+
+	it( 'drops a video\'s shape when the next item takes the stage (#494)', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'blur', seconds: 10 } ), entry( 1, 'image' ) ], music: [] } ) ) } );
+		shaped( media, 1080, 1920 );
+		await content.start();
+		await flush();
+		expect( media.style.getPropertyValue( '--wc-video-x' ) ).toBe( '547px' );
+		media.querySelector( 'video.wc-panel-video' ).dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		expect( media.querySelector( '.wc-panel-backdrop' ) ).toBe( null );
+		expect( media.style.getPropertyValue( '--wc-video-x' ) ).toBe( '' );
+		content.stop();
+	} );
+
 	it( 'holds a video\'s first frame under its opening card, then plays it for its own time (#473)', async () => {
 		const play = vi.spyOn( window.HTMLMediaElement.prototype, 'play' ).mockImplementation( () => Promise.resolve() );
 		const pause = vi.spyOn( window.HTMLMediaElement.prototype, 'pause' ).mockImplementation( () => {} );

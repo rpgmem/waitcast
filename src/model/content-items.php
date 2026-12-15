@@ -45,7 +45,9 @@ use WP_Error;
  * An image's `image_fit` is `contain` (whole, with bars) or `cover` (fills
  * the screen, cropped), and its `caption_title` and `caption_text`, plain,
  * lie over it at `caption_place`, so one background carries different
- * messages (#176); every other kind keeps their defaults.
+ * messages (#176); every other kind keeps their defaults. A video's is
+ * `blur` (whole, over a blurred copy of itself that fills the screen, the
+ * default for a new video), `contain` or `cover` (#494).
  *
  * A link card (#180) is an address of any site (`url`), shown as a card with
  * a title (`caption_title`, required) and a text (`caption_text`) and the
@@ -155,6 +157,7 @@ final class ContentItems extends TableRepository {
 
 	public const FIT_CONTAIN = 'contain';
 	public const FIT_COVER   = 'cover';
+	public const FIT_BLUR    = 'blur';
 
 	public const PLACES = array( 'top', 'middle', 'bottom' );
 
@@ -320,7 +323,7 @@ final class ContentItems extends TableRepository {
 		),
 		'image_fit'        => array(
 			'type'    => 'enum',
-			'values'  => array( self::FIT_CONTAIN, self::FIT_COVER ),
+			'values'  => array( self::FIT_CONTAIN, self::FIT_COVER, self::FIT_BLUR ),
 			'default' => self::FIT_CONTAIN,
 		),
 		'caption_title'    => array(
@@ -446,6 +449,35 @@ final class ContentItems extends TableRepository {
 			'default' => self::AGENDA_SPACE | self::AGENDA_AUDIENCE,
 		),
 	);
+
+	/**
+	 * The fits a kind may take: an image whole or cropped (#176), a video
+	 * also over its own blurred copy (#494), any other kind whole.
+	 *
+	 * @param string $kind A KIND_* value.
+	 * @return list<string>
+	 */
+	public static function fits( string $kind ): array {
+		if ( self::KIND_VIDEO === $kind ) {
+			return array( self::FIT_BLUR, self::FIT_CONTAIN, self::FIT_COVER );
+		}
+		return self::KIND_IMAGE === $kind ? array( self::FIT_CONTAIN, self::FIT_COVER ) : array( self::FIT_CONTAIN );
+	}
+
+	/**
+	 * Insert an item; a video that names no fit plays over its own blurred
+	 * copy (#494), while the column's default stays the one every other
+	 * kind needs.
+	 *
+	 * @param array<string, mixed> $data Column => value.
+	 * @return int|WP_Error The new id, or what was wrong.
+	 */
+	public static function insert( array $data ): int|WP_Error {
+		if ( self::KIND_VIDEO === ( $data['kind'] ?? null ) && ! array_key_exists( 'image_fit', $data ) ) {
+			$data['image_fit'] = self::FIT_BLUR;
+		}
+		return parent::insert( $data );
+	}
 
 	/**
 	 * Update some columns of an item, and let go of a capture its card no
@@ -625,7 +657,12 @@ final class ContentItems extends TableRepository {
 		// A video carries a lower third (#473): its text and the ground under
 		// it, always at the bottom, and when it shows.
 		$video = self::KIND_VIDEO === $row['kind'];
-		if ( self::KIND_IMAGE !== $row['kind'] && ( self::FIT_CONTAIN !== $row['image_fit'] || 'bottom' !== $row['caption_place'] || ( ! $video && self::GROUND_BAND !== $row['caption_ground'] ) ) ) {
+		// An image fits whole or cropped, a video also over its own blurred
+		// copy (#494), and nothing else fits at all.
+		if ( ! in_array( $row['image_fit'], self::fits( $row['kind'] ), true ) ) {
+			return self::invalid( 'image_fit' );
+		}
+		if ( self::KIND_IMAGE !== $row['kind'] && ( 'bottom' !== $row['caption_place'] || ( ! $video && self::GROUND_BAND !== $row['caption_ground'] ) ) ) {
 			return self::invalid( 'image_fit' );
 		}
 		if ( self::KIND_IMAGE !== $row['kind'] && ! $video && ! $link && ! $countdown && ! $text && ( ( ! $figures && ! $agenda && '' !== $row['caption_title'] ) || '' !== $row['caption_text'] ) ) {
