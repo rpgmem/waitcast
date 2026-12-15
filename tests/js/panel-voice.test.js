@@ -77,10 +77,14 @@ const button = () => document.querySelector( '[data-wc-panel="sound"]' );
 
 describe( 'phrase and repeats', () => {
 	it( 'fills the phrase with a desk, or the one without', () => {
-		expect( phrase( PHRASES, CALL ) ).toBe( 'Senha A023, Guichê 2' );
-		expect( phrase( PHRASES, { code: 'P003', counter: '' } ) ).toBe( 'Senha P003' );
-		expect( phrase( { desk: '{{ticket}} {{service}} {{nope}}  ' }, CALL ) ).toBe( 'A023 Matrícula' );
-		expect( phrase( {}, { code: 'A1' } ) ).toBe( 'A1' );
+		expect( phrase( PHRASES, CALL ) ).toBe( 'Senha A 0 2 3, Guichê 2' );
+		expect( phrase( PHRASES, { code: 'P003', counter: '' } ) ).toBe( 'Senha P 0 0 3' );
+		expect( phrase( { desk: '{{ticket}} {{service}} {{nope}}  ' }, CALL ) ).toBe( 'A 0 2 3 Matrícula' );
+		expect( phrase( {}, { code: 'A1' } ) ).toBe( 'A 1' );
+	} );
+
+	it( 'spells a two-letter code one character at a time (#504)', () => {
+		expect( phrase( PHRASES, { code: 'SA001', counter: '' } ) ).toBe( 'Senha S A 0 0 1' );
 	} );
 
 	it( 'holds the repeats to 0…REPEAT_MAX', () => {
@@ -106,7 +110,7 @@ describe( 'the voice (#30)', () => {
 
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await done;
-		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: 1 } );
+		expect( site.speak ).toHaveBeenCalledWith( 'Senha A 0 2 3, Guichê 2', { interrupt: true, volume: 1 } );
 		expect( button().hidden ).toBe( true );
 	} );
 
@@ -116,7 +120,7 @@ describe( 'the voice (#30)', () => {
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		await done;
 		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ CHIME_PEAK * 0.6, CHIME_PEAK * 0.6 ] );
-		expect( site.speak ).toHaveBeenCalledWith( 'Senha A023, Guichê 2', { interrupt: true, volume: 1 } );
+		expect( site.speak ).toHaveBeenCalledWith( 'Senha A 0 2 3, Guichê 2', { interrupt: true, volume: 1 } );
 	} );
 
 	it( 'reads a volume only within 0–1, the default otherwise (#283)', () => {
@@ -147,7 +151,7 @@ describe( 'the voice (#30)', () => {
 		await vi.advanceTimersByTimeAsync( CHIME_LENGTH );
 		voice.announce( { code: 'A024', counter: 'Guichê 1' } );
 		await vi.advanceTimersByTimeAsync( 5 * ( REPEAT_GAP + CHIME_LENGTH ) );
-		expect( site.speak.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'Senha A023, Guichê 2', 'Senha A024, Guichê 1' ] );
+		expect( site.speak.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'Senha A 0 2 3, Guichê 2', 'Senha A 0 2 4, Guichê 1' ] );
 	} );
 
 	it( 'stops while offline, and speaks again once back', async () => {
@@ -790,7 +794,7 @@ describe( 'wiring', () => {
 		listen.mockRestore();
 		heard[ 1 ]( new CustomEvent( 'waitcast:sound-test', { detail: { id: 't1', what: 'voice', chime: 90 } } ) );
 		await vi.advanceTimersByTimeAsync( 5 * REPEAT_GAP );
-		expect( site.speak.mock.calls ).toEqual( [ [ 'Senha A012, 1', { interrupt: true, volume: 1 } ] ] );
+		expect( site.speak.mock.calls ).toEqual( [ [ 'Senha A 0 1 2, 1', { interrupt: true, volume: 1 } ] ] );
 		expect( ctx.tones ).toEqual( [] );
 
 		const chimed = voice.test( { what: 'chime', chime: 60 } );

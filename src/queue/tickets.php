@@ -240,35 +240,47 @@ final class Tickets {
 
 	/**
 	 * How many tickets a desk could call now from its queues' day, and how
-	 * many of them are priority.
+	 * many of them are priority, and those per priority level (#504): every
+	 * level, in calling order and with its zero, a ticket whose level is gone
+	 * counted with the last one, where it waits.
 	 *
 	 * @param int[]                     $queues Queue ids.
 	 * @param string                    $day    The day, `Y-m-d`.
 	 * @param array<string, int|string> $filter `type` or `service_id` to match, the desk's narrowing.
 	 * @phpstan-param list<int> $queues
-	 * @return array{total: int, priority: int}
+	 * @return array{total: int, priority: int, tiers: array<string, int>}
 	 */
 	public static function waitingFor( array $queues, string $day, array $filter ): array {
 		global $wpdb;
+		$out = array(
+			'total'    => 0,
+			'priority' => 0,
+			'tiers'    => array_fill_keys( PriorityTiers::ids(), 0 ),
+		);
 		if ( ! $queues ) {
-			return array(
-				'total'    => 0,
-				'priority' => 0,
-			);
+			return $out;
 		}
-		$sql  = "SELECT COUNT(*) AS total, COALESCE(SUM(type = 'priority'), 0) AS priority FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$sql  = "SELECT type, tier, COUNT(*) AS n FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
 		$args = array_merge( array( self::table(), $day ), $queues );
 		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
 			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
 			$args[] = $column;
 			$args[] = $value;
 		}
+		$sql .= ' GROUP BY type, tier';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
-		$row = $wpdb->get_row( $wpdb->prepare( $sql, $args ), ARRAY_A );
-		return array(
-			'total'    => is_array( $row ) ? (int) $row['total'] : 0,
-			'priority' => is_array( $row ) ? (int) $row['priority'] : 0,
-		);
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$count         = (int) $row['n'];
+			$out['total'] += $count;
+			if ( TicketService::TYPE_PRIORITY !== $row['type'] ) {
+				continue;
+			}
+			$out['priority']      += $count;
+			$tier                  = PriorityTiers::resolve( (string) $row['tier'] )['id'];
+			$out['tiers'][ $tier ] = ( $out['tiers'][ $tier ] ?? 0 ) + $count;
+		}
+		return $out;
 	}
 
 	/**

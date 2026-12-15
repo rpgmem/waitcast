@@ -18,6 +18,7 @@ use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -62,13 +63,13 @@ use WaitCast\Settings;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
- * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, level: string, level_color: string, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type ServingView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool}
- * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
+ * @phpstan-type ServingView array{id: int, code: string, priority: bool, level: string, level_color: string, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool}
+ * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, level: string, level_color: string, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
  * @phpstan-type CloseView array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
@@ -142,6 +143,7 @@ final class State {
 				'queue'         => array(),
 				'last'          => null,
 				'waiting'       => null,
+				'tiers'         => PriorityTiers::shown(),
 				'figures'       => null,
 				'open_desks'    => 0,
 				'rule'          => null,
@@ -195,6 +197,7 @@ final class State {
 				'finished_at' => $last['finished_at'],
 			),
 			'waiting'       => Tickets::waitingFor( $queues, $day, $filter ),
+			'tiers'         => PriorityTiers::shown(),
 			'figures'       => array(
 				'finished'     => $figures['finished'],
 				'absent'       => $figures['absent'],
@@ -269,6 +272,8 @@ final class State {
 				'id'           => $view['id'],
 				'code'         => $view['code'],
 				'priority'     => $view['priority'],
+				'level'        => $view['level'],
+				'level_color'  => $view['level_color'],
 				'name'         => $view['name'],
 				'service'      => $view['service'],
 				'state'        => $waiting ? 'returned' : 'absent',
@@ -398,10 +403,14 @@ final class State {
 	public static function ticket( array $ticket, bool $full = false ): array {
 		$service = Services::find( $ticket['service_id'] );
 		$name    = '' === $ticket['name_encrypted'] ? null : Encryption::decrypt( $ticket['name_encrypted'] );
+		$level   = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] ) : null;
 		return array(
 			'id'          => $ticket['id'],
 			'code'        => $ticket['code'],
-			'priority'    => TicketService::TYPE_PRIORITY === $ticket['type'],
+			'priority'    => null !== $level,
+			// The level's name and colour (#504), '' for a general ticket.
+			'level'       => null === $level ? '' : $level['name'],
+			'level_color' => null === $level ? '' : $level['color'],
 			'name'        => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
 			'service'     => null === $service ? '' : (string) $service['name'],
 			'forwarded'   => null !== $ticket['forwarded_from'],

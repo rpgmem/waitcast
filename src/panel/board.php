@@ -18,6 +18,7 @@ use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 
 /**
@@ -54,9 +55,9 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type CommandView from SoundTest
  * @phpstan-import-type NoticeView from Emergency
  * @phpstan-import-type View from Weather as WeatherView
- * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, priority: bool, service: string, color: string, ink: string, name: string|null}
- * @phpstan-type NextView array{code: string, service: string, priority: bool}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, priority: bool, level: string, level_color: string, service: string, color: string, ink: string, name: string|null}
+ * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
 
@@ -107,6 +108,7 @@ final class Board {
 			'total'    => $waiting['total'],
 			'general'  => $waiting['total'] - $waiting['priority'],
 			'priority' => $waiting['priority'],
+			'tiers'    => $waiting['tiers'],
 		);
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
 			// No tickets on screen, but the count still decides what plays (#189).
@@ -133,10 +135,9 @@ final class Board {
 				// service's colour, so the list names the service and marks
 				// a priority ticket, nothing more.
 				$view['next'][] = array(
-					'code'     => $ticket['code'],
-					'service'  => self::service( $ticket['service_id'] )['service'],
-					'priority' => $badge && TicketService::TYPE_PRIORITY === $ticket['type'],
-				);
+					'code'    => $ticket['code'],
+					'service' => self::service( $ticket['service_id'] )['service'],
+				) + self::level( $ticket, $badge );
 			}
 		}
 		$view['more'] = max( 0, $waiting['total'] - count( $view['next'] ) );
@@ -226,12 +227,37 @@ final class Board {
 			$name  = null === $plain ? null : Names::abbreviate( $plain );
 		}
 		return array(
-			'key'      => $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ),
-			'code'     => $ticket['code'],
-			'counter'  => null === $desk ? '' : (string) $desk['label'],
-			'kind'     => self::kind( $ticket['type'] ),
-			'priority' => $badge && TicketService::TYPE_PRIORITY === $ticket['type'],
-		) + self::service( $ticket['service_id'] ) + array( 'name' => $name );
+			'key'     => $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ),
+			'code'    => $ticket['code'],
+			'counter' => null === $desk ? '' : (string) $desk['label'],
+			'kind'    => self::kind( $ticket['type'] ),
+		) + self::level( $ticket, $badge ) + self::service( $ticket['service_id'] ) + array( 'name' => $name );
+	}
+
+	/**
+	 * Whether a ticket wears the priority badge, and its level's name and
+	 * colour (#504), which the badge prints; '' when the badge is off or the
+	 * ticket is general.
+	 *
+	 * @param array $ticket The ticket.
+	 * @param bool  $badge  Whether the panel shows the badge.
+	 * @phpstan-param array{type: string, tier: string} $ticket
+	 * @return array{priority: bool, level: string, level_color: string}
+	 */
+	private static function level( array $ticket, bool $badge ): array {
+		if ( ! $badge || TicketService::TYPE_PRIORITY !== $ticket['type'] ) {
+			return array(
+				'priority'    => false,
+				'level'       => '',
+				'level_color' => '',
+			);
+		}
+		$level = PriorityTiers::resolve( $ticket['tier'] );
+		return array(
+			'priority'    => true,
+			'level'       => $level['name'],
+			'level_color' => $level['color'],
+		);
 	}
 
 	/**

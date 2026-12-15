@@ -102,6 +102,8 @@
 	var BOARD_KEY = 'waitcast-board';
 	// A service's card colour and its text colour, as the board sends them (#345).
 	var CARD_COLOR = /^#[0-9a-f]{6}$/;
+	// A priority level's colour slug, as the board sends it (#504).
+	var TIER_COLOR = /^[a-z]{1,12}$/;
 
 	/**
 	 * A board as it is kept for a restart without a network (#307): what is
@@ -235,6 +237,13 @@
 		node.querySelectorAll( '[data-waitcast-unless]' ).forEach( function ( el ) {
 			el.hidden = present( values[ el.getAttribute( 'data-waitcast-unless' ) ] );
 		} );
+		// A priority level's colour (#504), on what wears it: a slug only,
+		// so nothing else reaches a class name.
+		if ( TIER_COLOR.test( String( values.tier || '' ) ) ) {
+			node.querySelectorAll( '[data-waitcast-tier]' ).forEach( function ( el ) {
+				el.classList.add( 'is-tier-' + values.tier );
+			} );
+		}
 	}
 
 	/**
@@ -263,6 +272,8 @@
 			kind: call.kind,
 			// 1 or 0: `present()` counts false as a value.
 			priority: call.priority ? 1 : 0,
+			level: call.level || '',
+			tier: call.level_color || '',
 			service: call.service,
 			name: call.name,
 		} : {};
@@ -726,7 +737,7 @@
 						var copy = item.cloneNode( true );
 						// The next tickets stay neutral (#428): only the call
 						// wears its service's colour.
-						apply( copy, { ticket: ticket.code, service: ticket.service, priority: ticket.priority ? 1 : 0 } );
+						apply( copy, { ticket: ticket.code, service: ticket.service, priority: ticket.priority ? 1 : 0, tier: ticket.level_color || '' } );
 						list.appendChild( copy );
 					}
 				} );

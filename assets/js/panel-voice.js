@@ -64,6 +64,18 @@
 	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
 
 	/**
+	 * A ticket's code as it is spoken (#504): one character at a time, so
+	 * a level's letter and the service's (`SA001`) are never read as a word
+	 * and the digits never as one number.
+	 *
+	 * @param {string} code The code.
+	 * @return {string} The characters, spaced.
+	 */
+	function spell( code ) {
+		return String( code ).replace( /\s+/g, '' ).split( '' ).join( ' ' );
+	}
+
+	/**
 	 * The words a call is spoken with.
 	 *
 	 * @param {Object} phrases `{ desk, alone }`, with `{{ticket}}`, `{{counter}}` and `{{service}}`.
@@ -72,7 +84,7 @@
 	 */
 	function phrase( phrases, call ) {
 		var values = {
-			ticket: call.code || '',
+			ticket: spell( call.code || '' ),
 			counter: call.counter || '',
 			service: call.service || '',
 		};

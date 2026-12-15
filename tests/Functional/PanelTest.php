@@ -220,7 +220,7 @@ final class PanelTest extends WP_UnitTestCase {
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertSame( 'Reception', $view['location'] );
 		self::assertNull( $view['current'] );
-		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'priority' => false ) ), $view['next'] );
+		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'priority' => false, 'level' => '', 'level_color' => '' ) ), $view['next'] );
 		self::assertSame( 3, $view['more'] );
 		self::assertSame( '#000000', $view['config']['accent_ink'] );
 		self::assertFalse( $view['config']['show_name'] );
@@ -255,7 +255,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertNull( $content['previous'] );
 		self::assertSame( array(), $content['next'] );
 		self::assertSame( 0, $content['more'] );
-		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0 ), $content['waiting'], 'A content-only panel counts who waits, for the play rules (#189).' );
+		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), $content['waiting'], 'A content-only panel counts who waits, for the play rules (#189).' );
 	}
 
 	public function test_the_call_leaves_when_nobody_is_served(): void {
@@ -288,13 +288,13 @@ final class PanelTest extends WP_UnitTestCase {
 
 	public function test_the_board_counts_who_waits_and_names_the_kind_of_a_call(): void {
 		$day = (string) wp_date( 'Y-m-d' );
-		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0 ), Board::view( (array) Devices::find( $this->panel ), $day )['waiting'], 'Nobody waits.' );
+		self::assertSame( array( 'total' => 0, 'general' => 0, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), Board::view( (array) Devices::find( $this->panel ), $day )['waiting'], 'Nobody waits.' );
 
 		$this->issue( 'Ana Souza' );
 		$this->issue( 'Rui Costa' );
 		$priority = $this->issue( 'Maria Silva Oliveira', TicketService::TYPE_PRIORITY );
 		$view     = Board::view( (array) Devices::find( $this->panel ), $day );
-		self::assertSame( array( 'total' => 3, 'general' => 2, 'priority' => 1 ), $view['waiting'] );
+		self::assertSame( array( 'total' => 3, 'general' => 2, 'priority' => 1, 'tiers' => array( 't1' => 0, 't2' => 1 ) ), $view['waiting'] );
 
 		// The desk calls the priority ticket first; it no longer waits.
 		TicketService::callNext( $this->desk, $this->operator, time() );
@@ -302,7 +302,7 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( $priority['code'], $view['current']['code'] );
 		self::assertSame( 'Priority', $view['current']['kind'] );
 		self::assertTrue( $view['current']['priority'], 'The call carries the priority badge (#428).' );
-		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0 ), $view['waiting'] );
+		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), $view['waiting'] );
 		self::assertSame( array( false, false ), array_column( $view['next'], 'priority' ) );
 	}
 
@@ -326,7 +326,37 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertFalse( $view['current']['priority'], 'Turned off, the call carries no badge.' );
 		self::assertFalse( $view['previous']['priority'] );
 		self::assertSame( 'Priority', $view['previous']['kind'], 'The word on the call stays.' );
+		self::assertSame( '', $view['current']['level'], 'Turned off, the call names no level either.' );
 		self::assertSame( array( false ), array_column( $view['next'], 'priority' ) );
+	}
+
+	public function test_a_priority_ticket_names_its_level_on_the_board_and_in_the_counts(): void {
+		$day = (string) wp_date( 'Y-m-d' );
+		$old = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Ana Souza', TicketService::SOURCE_ISSUER, array( 'tier' => 't2' ) );
+		$top = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Maria Silva Oliveira', TicketService::SOURCE_ISSUER, array( 'tier' => 't1' ) );
+		self::assertIsArray( $old );
+		self::assertIsArray( $top );
+		$this->issue( 'Rui Costa' );
+
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( 't1' => 1, 't2' => 1 ), $view['waiting']['tiers'] );
+		self::assertSame( array( 'Priority service', 'Priority 80+', '' ), array_column( $view['next'], 'level' ), 'The list keeps issue order; each ticket names its level.' );
+		self::assertSame( array( 'gold', 'red', '' ), array_column( $view['next'], 'level_color' ) );
+
+		TicketService::callNext( $this->desk, $this->operator, time() );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $top['ticket']['code'], $view['current']['code'] );
+		self::assertSame( 'Priority 80+', $view['current']['level'] );
+		self::assertSame( 'red', $view['current']['level_color'] );
+		self::assertSame( array( 't1' => 0, 't2' => 1 ), $view['waiting']['tiers'] );
+
+		// A level removed later: its waiting ticket counts, and is named, with the last level.
+		global $wpdb;
+		$wpdb->update( Schema::table( Schema::TICKETS ), array( 'tier' => 't9' ), array( 'id' => $old['ticket']['id'] ) );
+		self::assertSame( 't9', Tickets::find( $old['ticket']['id'] )['tier'] ?? null );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( 't1' => 0, 't2' => 1 ), $view['waiting']['tiers'] );
+		self::assertSame( 'Priority service', $view['next'][0]['level'] );
 	}
 
 	public function test_the_board_keeps_to_the_chosen_queues(): void {
@@ -399,9 +429,9 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( '#ffffff', $view['current']['ink'] );
 		self::assertSame(
 			array(
-				array( 'code' => $second['code'], 'service' => 'Enrolment', 'priority' => false ),
-				array( 'code' => $issued['ticket']['code'], 'service' => 'Documents', 'priority' => false ),
-				array( 'code' => $view['next'][2]['code'], 'service' => 'Plain', 'priority' => false ),
+				array( 'code' => $second['code'], 'service' => 'Enrolment', 'priority' => false, 'level' => '', 'level_color' => '' ),
+				array( 'code' => $issued['ticket']['code'], 'service' => 'Documents', 'priority' => false, 'level' => '', 'level_color' => '' ),
+				array( 'code' => $view['next'][2]['code'], 'service' => 'Plain', 'priority' => false, 'level' => '', 'level_color' => '' ),
 			),
 			$view['next'],
 			'The next tickets stay neutral: only the call wears a colour (#428).'

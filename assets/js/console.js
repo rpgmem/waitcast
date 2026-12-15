@@ -59,6 +59,12 @@
 	}
 
 	/**
+	 * A level's colour slug as the server sends it (#504): anything else
+	 * never reaches a class name.
+	 */
+	var TIER_COLOR = /^[a-z]{1,12}$/;
+
+	/**
 	 * A count in words: none, one or many.
 	 *
 	 * @param {number} count The count.
@@ -386,11 +392,33 @@
 				if ( icon && icon.content && icon.content.firstElementChild ) {
 					el.appendChild( icon.content.firstElementChild.cloneNode( true ) );
 				}
+				// The level (#504): its name on its colour, read by sight and
+				// by a screen reader alike.
 				var label = doc.createElement( 'span' );
-				label.className = 'screen-reader-text';
-				label.textContent = strings.priority;
+				label.className = 'wc-console-level';
+				if ( TIER_COLOR.test( String( ticket.level_color || '' ) ) ) {
+					label.classList.add( 'is-tier-' + ticket.level_color );
+				}
+				label.textContent = ticket.level || strings.priority;
 				el.appendChild( label );
 			}
+		}
+
+		/**
+		 * The waiting counts: the general tickets, then each priority level
+		 * in calling order, a level with nobody waiting included (#504).
+		 *
+		 * @param {Object} waiting `{ total, priority, tiers }`.
+		 * @param {Array}  tiers   The levels, `{ id, name }`, in calling order.
+		 * @return {string} The line.
+		 */
+		function counts( waiting, tiers ) {
+			var parts = [ format( strings.countsGeneral, [ waiting.total - waiting.priority ] ) ];
+			var byTier = waiting.tiers || {};
+			( tiers || [] ).forEach( function ( tier ) {
+				parts.push( format( strings.countsLevel, [ Number( byTier[ tier.id ] ) || 0, tier.name ] ) );
+			} );
+			return parts.join( ' · ' );
 		}
 
 		function show( name ) {
@@ -514,7 +542,7 @@
 			setText( rootEl, 'service-mean', null === figures.service_mean ? strings.none : duration( figures.service_mean, strings ) );
 
 			var waiting = state.waiting;
-			setText( rootEl, 'counts', format( strings.counts, [ waiting.total - waiting.priority, waiting.priority ] ) );
+			setText( rootEl, 'counts', counts( waiting, state.tiers ) );
 			setText( rootEl, 'open-desks', [ rule( state.rule, strings ), format( strings.openDesks, [ state.open_desks ] ) ].filter( Boolean ).join( ' · ' ) );
 
 			var list = part( 'queue' );
@@ -923,6 +951,11 @@
 				type: type ? type.value : 'general',
 				name: form.querySelector( 'input[name="name"]' ).value,
 			};
+			// A priority choice names its level (#504).
+			var tier = type ? type.getAttribute( 'data-wc-tier' ) : null;
+			if ( tier ) {
+				body.tier = tier;
+			}
 			return act( 'POST', '/tickets', body ).then( function ( data ) {
 				var issued = part( 'issued' );
 				if ( data && data.issued ) {

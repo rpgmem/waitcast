@@ -397,6 +397,38 @@
 	height: 0.5em;
 }
 
+/*
+ * A priority ticket's level (#504): its name on its colour, white on each,
+ * a pill of its own size wherever the code is drawn.
+ */
+.wc-console-level {
+	display: inline-block;
+	margin-left: 6px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--wc-c-tier, var(--wc-c-caution));
+	color: var(--wc-c-tier-ink, var(--wc-c-caution-ink));
+	font-family: var(--wc-c-font);
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0;
+	line-height: 1.4;
+	vertical-align: middle;
+}
+
+.wc-console-level[class*="is-tier-"] {
+	--wc-c-tier-ink: #fff;
+}
+
+.wc-console-level.is-tier-gold { --wc-c-tier: #8a5a12; }
+.wc-console-level.is-tier-red { --wc-c-tier: #b42318; }
+.wc-console-level.is-tier-orange { --wc-c-tier: #b2390b; }
+.wc-console-level.is-tier-purple { --wc-c-tier: #7e22ce; }
+.wc-console-level.is-tier-blue { --wc-c-tier: #1d4ed8; }
+.wc-console-level.is-tier-teal { --wc-c-tier: #0f766e; }
+.wc-console-level.is-tier-green { --wc-c-tier: #15803d; }
+.wc-console-level.is-tier-pink { --wc-c-tier: #be185d; }
+
 .wc-console-ticket {
 	display: flex;
 	flex-wrap: wrap;
@@ -964,7 +996,8 @@
 	}
 
 	.wc-console-badge.is-free,
-	.wc-console-badge.is-serving {
+	.wc-console-badge.is-serving,
+	.wc-console-level {
 		border: 1px solid CanvasText;
 	}
 }
