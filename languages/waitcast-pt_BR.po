@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-15 01:28+0000\n"
+"POT-Creation-Date: 2026-12-15 02:28+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1917,7 +1917,7 @@ msgstr "De volta à fila: %d senhas à frente"
 msgid "%d today"
 msgstr "%d hoje"
 
-#: src/console/shortcode.php:198 src/queue/ticket-service.php:374
+#: src/console/shortcode.php:198 src/queue/ticket-service.php:379
 msgid "The time to return this ticket is over."
 msgstr "O prazo para retornar esta senha acabou."
 
@@ -2523,7 +2523,7 @@ msgid "Choose a day from tomorrow on."
 msgstr "Escolha um dia a partir de amanhã."
 
 #: src/issuer/issuer.php:163 src/issuer/issuer.php:317
-#: src/queue/ticket-service.php:551 src/rest/console-controller.php:311
+#: src/queue/ticket-service.php:573 src/rest/console-controller.php:311
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
@@ -3087,55 +3087,55 @@ msgstr "Digite seu nome completo."
 msgid "A ticket under this name was just issued. If it is yours, ask the staff."
 msgstr "Uma senha com este nome acabou de ser emitida. Se é sua, procure o atendimento."
 
-#: src/queue/ticket-service.php:170 src/queue/ticket-service.php:380
+#: src/queue/ticket-service.php:171 src/queue/ticket-service.php:385
 msgid "Open the desk before calling a ticket."
 msgstr "Abra o guichê antes de chamar uma senha."
 
-#: src/queue/ticket-service.php:173
+#: src/queue/ticket-service.php:174
 msgid "Finish the current ticket before calling the next one."
 msgstr "Finalize a senha atual antes de chamar a próxima."
 
-#: src/queue/ticket-service.php:208
+#: src/queue/ticket-service.php:210
 msgid "Other desks took the waiting tickets first. Try again."
 msgstr "Outros guichês chamaram as senhas em espera antes. Tente de novo."
 
-#: src/queue/ticket-service.php:259
+#: src/queue/ticket-service.php:261
 msgid "The ticket was just called. Wait a few seconds before calling it again."
 msgstr "A senha acabou de ser chamada. Aguarde alguns segundos para chamá-la de novo."
 
-#: src/queue/ticket-service.php:284
+#: src/queue/ticket-service.php:289
 msgid "This location does not let operators mark a ticket absent. Finish the ticket instead."
 msgstr "Este local não permite que os operadores marquem uma senha como ausente. Finalize a senha."
 
-#: src/queue/ticket-service.php:319
+#: src/queue/ticket-service.php:324
 msgid "This ticket no longer exists."
 msgstr "Esta senha não existe mais."
 
-#: src/queue/ticket-service.php:367
+#: src/queue/ticket-service.php:372
 msgid "This location does not return absent tickets to the queue."
 msgstr "Este local não retorna senhas ausentes à fila."
 
-#: src/queue/ticket-service.php:370
+#: src/queue/ticket-service.php:375
 msgid "This ticket has no return left."
 msgstr "Esta senha não tem mais retornos."
 
-#: src/queue/ticket-service.php:377
+#: src/queue/ticket-service.php:382
 msgid "The location is closed for the day: no ticket returns to the queue."
 msgstr "O local está fechado por hoje: nenhuma senha retorna à fila."
 
-#: src/queue/ticket-service.php:386
+#: src/queue/ticket-service.php:391
 msgid "This desk does not serve this ticket."
 msgstr "Este guichê não atende esta senha."
 
-#: src/queue/ticket-service.php:530
+#: src/queue/ticket-service.php:552
 msgid "This ticket is not being served at this desk."
 msgstr "Esta senha não está sendo atendida neste guichê."
 
-#: src/queue/ticket-service.php:537
+#: src/queue/ticket-service.php:559
 msgid "This ticket is not marked absent today."
 msgstr "Esta senha não está marcada como ausente hoje."
 
-#: src/queue/ticket-service.php:544
+#: src/queue/ticket-service.php:566
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr "O dia do local foi encerrado. As senhas voltam a ser emitidas e chamadas no próximo dia dele."
 
@@ -8283,38 +8283,42 @@ msgid "Action"
 msgstr "Ação"
 
 #: templates/docs/developers.php:38
+msgid "Runs after a ticket moves: issued, called, called again, absent, returned, forwarded, finished, carried or left unattended. It receives the ticket without the name or the follow token, what happened and the status it left. The contract is in `docs/hooks.md`, in the plugin's repository."
+msgstr "Roda depois que uma senha muda: emitida, chamada, chamada de novo, ausente, devolvida à fila, encaminhada, finalizada, transportada ou deixada não atendida. Recebe a senha sem o nome nem o token de acompanhamento, o que aconteceu e o status que ela deixou. O contrato está em `docs/hooks.md`, no repositório do plugin."
+
+#: templates/docs/developers.php:39
 msgid "Registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is in `docs/bookings.md`, in the plugin's repository."
 msgstr "Registra os agendamentos de um plugin como fonte de senhas: as agendas dele, como um código lido identifica um agendamento e o que fazer quando essa pessoa é atendida. Um agendamento que indica a conta da pessoa dá à senha os avisos no aplicativo. O contrato está em `docs/bookings.md`, no repositório do plugin."
 
-#: templates/docs/developers.php:42
+#: templates/docs/developers.php:43
 msgid "REST routes"
 msgstr "Rotas REST"
 
-#: templates/docs/developers.php:43
+#: templates/docs/developers.php:44
 msgid "The routes are under `waitcast/v1`. Each kind of client signs in its own way:"
 msgstr "As rotas ficam em `waitcast/v1`. Cada tipo de cliente entra do seu jeito:"
 
-#: templates/docs/developers.php:46
+#: templates/docs/developers.php:47
 msgid "A device"
 msgstr "Um aparelho"
 
-#: templates/docs/developers.php:46
+#: templates/docs/developers.php:47
 msgid "Its token."
 msgstr "O token dele."
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "The WordPress sign-in and the REST nonce."
 msgstr "O login do WordPress e o nonce REST."
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "The console and the content screen"
 msgstr "O Controle e a tela de conteúdo"
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "An Application Password, as Integrations explains."
 msgstr "Uma senha de aplicativo, como explica Integrações."
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "An external service"
 msgstr "Um serviço externo"
 
