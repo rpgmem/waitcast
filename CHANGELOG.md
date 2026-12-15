@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A video shaped unlike the screen plays over a blurred copy of itself** (#494). A video's rules choose Show it whole or Fill the screen; its text and subtitles stay on the picture. Saved videos move to the blur on update.
 - **A lighter blurred background for a weak panel** (#496). Shown whole, a video's Blurred background is Off, Light or In motion (the default); Light draws a small blurred still of the video about once a second, so the panel decodes it once.
 - **A sheet of blank tickets to fill in by pen** (#498). A location's Manual tickets tab downloads one A4 page of 21 tickets, in 3 columns and 7 rows, each with only a Ticket box and a Name line, for when the issuer is out; it opens with the print dialog.
+- **Copy a location's content to other locations** (#500). The Content screen's Copy to other locations card adds the items to, or replaces, what the ticked locations play, with their rules and schedules and optionally the play orders; files are shared, and a narrowing to some panels does not travel.
 
 ## [1.7.0] (2026-12-15) — `9e01bab`
 

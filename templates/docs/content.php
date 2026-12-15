@@ -30,6 +30,7 @@ $waitcast_sections = array(
 	'when'   => __( 'When an item plays', 'waitcast' ),
 	'order'  => __( 'Play order', 'waitcast' ),
 	'files'  => __( 'Panels-only files and storage', 'waitcast' ),
+	'copy'   => __( 'Copying to other locations', 'waitcast' ),
 );
 
 DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, web pages and posts, and a **music list**, each in its own order.', 'waitcast' ) );
@@ -356,5 +357,23 @@ DocMarkup::items(
 			size_format( Schedule::LIMIT_BYTES )
 		),
 		__( 'Videos and music are downloaded as they are, because WordPress makes no smaller versions of them.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'copy', 'copy', $waitcast_sections['copy'] );
+DocMarkup::para( __( 'With several locations, the **Copy to other locations** card beside the lists repeats the chosen location\'s content in others, so a reception set up once is set up everywhere.', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'Tick the locations under **Copy to**.', 'waitcast' ),
+		__( 'Choose **Add to what they have**, which puts the copies after their own items, or **Replace what they have**, which removes their items first and asks you to confirm.', 'waitcast' ),
+		__( 'Turn on **Also copy how the lists play** to give them this location\'s **Play order** for the screen and the music.', 'waitcast' ),
+		__( 'Press **Copy**.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'Every item goes with its rules, its schedule and its place in the list. The files are the same in the Media Library, so nothing is uploaded again and a panels-only file stays panels only.', 'waitcast' ),
+		__( 'An item narrowed to some panels plays on every panel of the other location, because those panels belong to this one. Narrow it again there if needed.', 'waitcast' ),
+		__( 'A copy is independent: changing or removing it later does not touch the original, and the other way round.', 'waitcast' ),
 	)
 );

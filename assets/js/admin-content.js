@@ -1492,6 +1492,7 @@
 			location = id;
 			error( '' );
 			chosen( true );
+			targets();
 			[ 'screen', 'music' ].forEach( function ( list ) {
 				var order = q( '[data-wc-play-order="' + list + '"]' );
 				if ( order ) {
@@ -1521,6 +1522,85 @@
 			if ( yes && none ) {
 				none.remove();
 			}
+		}
+
+		/**
+		 * List the other locations to copy to (#500); the card shows only
+		 * when there is one.
+		 */
+		function targets() {
+			var card = q( '[data-wc-copy]' );
+			var box = q( '[data-wc-copy-targets]' );
+			if ( ! card || ! box ) {
+				return;
+			}
+			box.querySelectorAll( 'label' ).forEach( function ( label ) {
+				label.remove();
+			} );
+			var others = ( config.locations || [] ).filter( function ( entry ) {
+				return entry.id !== location;
+			} );
+			others.forEach( function ( entry ) {
+				var label = doc.createElement( 'label' );
+				var input = doc.createElement( 'input' );
+				input.type = 'checkbox';
+				input.name = 'copy_to';
+				input.value = String( entry.id );
+				label.appendChild( input );
+				label.appendChild( doc.createTextNode( ' ' + entry.name ) );
+				box.appendChild( label );
+			} );
+			card.hidden = 0 === others.length;
+			q( '[data-wc-copy-confirm]' ).hidden = true;
+		}
+
+		/**
+		 * Copy the chosen location's content to the ticked locations (#500).
+		 * Replace asks first, in the card: the first call shows the question,
+		 * the call from its button sends.
+		 *
+		 * @param {boolean} confirmed Whether a replace was confirmed.
+		 * @return {Promise<boolean>} Whether it was copied.
+		 */
+		function copy( confirmed ) {
+			var to = Array.prototype.map.call( rootEl.querySelectorAll( '[data-wc-copy-targets] input:checked' ), function ( input ) {
+				return parseInt( input.value, 10 );
+			} );
+			var mode = q( '[data-wc-copy-mode]:checked' );
+			var replace = !! mode && 'replace' === mode.value;
+			var orders = q( '[data-wc-copy-orders]' ).checked;
+			var ask = q( '[data-wc-copy-confirm]' );
+			error( '' );
+			if ( 0 === to.length ) {
+				error( text( 'copy_none' ) );
+				return Promise.resolve( false );
+			}
+			if ( replace && ! confirmed ) {
+				ask.hidden = false;
+				q( '[data-wc-copy-yes]' ).focus();
+				return Promise.resolve( false );
+			}
+			ask.hidden = true;
+			var body = { location_id: location, to: to, mode: replace ? 'replace' : 'add', orders: orders };
+			return api( 'content/copy', { method: 'POST', body: body } ).then( function ( answer ) {
+				if ( refused( answer, null ) ) {
+					return false;
+				}
+				if ( orders ) {
+					var source = here();
+					( config.locations || [] ).forEach( function ( entry ) {
+						if ( -1 !== to.indexOf( entry.id ) ) {
+							entry.order = source.order;
+							entry.music = source.music;
+						}
+					} );
+				}
+				rootEl.querySelectorAll( '[data-wc-copy-targets] input' ).forEach( function ( input ) {
+					input.checked = false;
+				} );
+				status( text( 'copied' ) );
+				return true;
+			} );
 		}
 
 		/**
@@ -1622,6 +1702,19 @@
 					}
 				} );
 			}
+			var copyButton = q( '[data-wc-copy-go]' );
+			if ( copyButton ) {
+				copyButton.addEventListener( 'click', function () {
+					copy( false );
+				} );
+				q( '[data-wc-copy-yes]' ).addEventListener( 'click', function () {
+					copy( true );
+				} );
+				q( '[data-wc-copy-no]' ).addEventListener( 'click', function () {
+					q( '[data-wc-copy-confirm]' ).hidden = true;
+					copyButton.focus();
+				} );
+			}
 			if ( 1 === locations.length ) {
 				return choose( locations[ 0 ].id );
 			}
@@ -1633,6 +1726,7 @@
 			start: start,
 			choose: choose,
 			playOrder: playOrder,
+			copy: copy,
 			load: load,
 			add: add,
 			move: move,

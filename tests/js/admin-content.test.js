@@ -1770,3 +1770,107 @@ describe( 'a headlines ticker (#476)', () => {
 		expect( fetch.body( 1 ) ).toEqual( { location_id: 1, ids: [ 1, 2, 8, 7, 4 ] } );
 	} );
 } );
+
+describe( 'copy to other locations (#500)', () => {
+	const COPY = `<div data-wc-needs-location data-wc-copy hidden>
+		<fieldset data-wc-copy-targets><legend>Copy to</legend></fieldset>
+		<input type="radio" name="copy_mode" value="add" checked data-wc-copy-mode>
+		<input type="radio" name="copy_mode" value="replace" data-wc-copy-mode>
+		<input type="checkbox" data-wc-copy-orders>
+		<button type="button" data-wc-copy-go>Copy</button>
+		<div data-wc-copy-confirm hidden><button type="button" data-wc-copy-yes>Replace</button><button type="button" data-wc-copy-no>Cancel</button></div>
+	</div>
+	<span hidden data-wc-string="copied">Copied.</span>
+	<span hidden data-wc-string="copy_none">Choose one.</span>`;
+	const places = () => [
+		{ id: 1, name: 'Reception', order: 'random', music: 'random', panels: [] },
+		{ id: 2, name: 'Library <b>', order: 'sequential', music: 'sequential', panels: [] },
+		{ id: 3, name: 'Annex', order: 'sequential', music: 'sequential', panels: [] },
+	];
+
+	beforeEach( () => {
+		q( '[data-wc-content]' ).insertAdjacentHTML( 'beforeend', COPY );
+	} );
+
+	const tick = ( id ) => {
+		q( `[data-wc-copy-targets] input[value="${ id }"]` ).checked = true;
+	};
+
+	it( 'lists the other locations as text, and hides itself with only one', async () => {
+		const { screen } = setup( { config: { locations: places() } } );
+		await startAt( screen );
+		const labels = Array.from( document.querySelectorAll( '[data-wc-copy-targets] label' ) );
+		expect( labels.map( ( label ) => label.textContent.trim() ) ).toEqual( [ 'Library <b>', 'Annex' ] );
+		expect( q( '[data-wc-copy-targets] b' ) ).toBeNull();
+		expect( q( '[data-wc-copy]' ).hidden ).toBe( false );
+
+		await screen.choose( 2 );
+		expect( Array.from( document.querySelectorAll( '[data-wc-copy-targets] input' ) ).map( ( input ) => input.value ) ).toEqual( [ '1', '3' ] );
+
+		document.body.innerHTML = MARKUP;
+		q( '[data-wc-content]' ).insertAdjacentHTML( 'beforeend', COPY );
+		const alone = setup( { config: { locations: [ places()[ 0 ] ] } } );
+		await alone.screen.start();
+		expect( q( '[data-wc-copy]' ).hidden ).toBe( true );
+	} );
+
+	it( 'asks for a location, then adds to the ticked ones', async () => {
+		const locations = places();
+		const { screen, fetch } = setup( { config: { locations } } );
+		await startAt( screen );
+		const calls = fetch.mock.calls.length;
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		expect( fetch.mock.calls.length ).toBe( calls );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Choose one.' );
+
+		tick( 3 );
+		fetch.answers.push( () => ( { status: 200, body: { copied: [ { location_id: 3, items: 5 } ] } } ) );
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		const sent = fetch.mock.calls.length - 1;
+		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/copy' );
+		expect( fetch.body( sent ) ).toEqual( { location_id: 1, to: [ 3 ], mode: 'add', orders: false } );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Copied.' );
+		expect( q( '[data-wc-copy-targets] input[value="3"]' ).checked ).toBe( false );
+		expect( locations[ 2 ].order ).toBe( 'sequential' );
+	} );
+
+	it( 'replaces only once confirmed, and carries the play orders when asked', async () => {
+		const locations = places();
+		const { screen, fetch } = setup( { config: { locations } } );
+		await startAt( screen );
+		tick( 2 );
+		q( '[data-wc-copy-mode][value="replace"]' ).checked = true;
+		q( '[data-wc-copy-orders]' ).checked = true;
+		const calls = fetch.mock.calls.length;
+
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		expect( fetch.mock.calls.length ).toBe( calls );
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( false );
+
+		q( '[data-wc-copy-no]' ).click();
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( true );
+		expect( fetch.mock.calls.length ).toBe( calls );
+
+		q( '[data-wc-copy-go]' ).click();
+		fetch.answers.push( () => ( { status: 200, body: { copied: [] } } ) );
+		q( '[data-wc-copy-yes]' ).click();
+		await flush();
+		expect( fetch.body( fetch.mock.calls.length - 1 ) ).toEqual( { location_id: 1, to: [ 2 ], mode: 'replace', orders: true } );
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( true );
+		expect( [ locations[ 1 ].order, locations[ 1 ].music ] ).toEqual( [ 'random', 'random' ] );
+		expect( locations[ 2 ].order ).toBe( 'sequential' );
+	} );
+
+	it( 'keeps the ticks and shows the site\'s message when refused', async () => {
+		const { screen, fetch } = setup( { config: { locations: places() } } );
+		await startAt( screen );
+		tick( 2 );
+		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'This location has no content to copy.' } } ) );
+		expect( await screen.copy( false ) ).toBe( false );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'This location has no content to copy.' );
+		expect( q( '[data-wc-copy-targets] input[value="2"]' ).checked ).toBe( true );
+	} );
+} );
