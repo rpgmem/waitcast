@@ -9,31 +9,213 @@
 
 declare(strict_types=1);
 
+use WaitCast\Admin\DocMarkup;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
-?>
-<p><?php esc_html_e( 'WaitCast → Locations lists every location with its opening hours, services, desks and the closed days ahead. A new location starts with one queue for every service, as most receptions need.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A location\'s name is shown on the panels, the issuer and the page that follows a ticket. A location switched off keeps its settings and its figures but issues no ticket.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Day turnover, on the General tab, is when the location\'s day ends, from 00:00 to 12:00 in steps of 15 minutes. At 00:00 the day ends at midnight. A location that serves past midnight sets a later time: with 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the console, the panels and the page that follows a ticket keep showing it. At 04:00 the new day starts: the numbering restarts, the operators choose their desks again, and the tickets still waiting stay out of the queue, to be marked unattended or carried by the daily job, as Close the day says (see Reports). The opening hours and the closed days stay on the calendar date.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The Weather card on the General tab sets where the weather on the panels comes from. Search a place types a city or neighbourhood and lists what Open-Meteo knows by that name; picking one fills Place, Latitude and Longitude, which you can still change. Left empty, the location\'s panels show no weather. Open-Meteo receives the coordinates and nothing else.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The Absent tickets card on the General tab holds Operator may mark absent, on by default. On, the console has an Absent button, and a ticket an operator marks absent leaves the queue and is listed among the console\'s absent tickets for the rest of the day; off, the console has no Absent button and lists none, and a console opened before the change cannot mark one either: the operator finishes the ticket.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Which ticket a desk calls next is the call order. The Call order card, last on the General tab, shows the location\'s. Use the general order, on by default, follows Settings → Call order (see Call order): the card lists its blocks read only, and a change there reaches the location at once. Turned off and saved, the location gets an order of its own, a copy of the general one to start from, edited here with the same block cards, Move up, Move down, Remove and Add to order; a change to the general order no longer reaches it. Each block says where it differs from the general order, such as General: 3rd, General: not in the order or Settings differ from the general order, and the priority rule likewise.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Back to the general order deletes the location\'s own order, so it follows the general one again. Turn Use the general order back on, tick that this location\'s own order is deleted, then press Back to the general order; without the tick nothing changes.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The Close the day card on the General tab decides who may end the location\'s day early from the console. A manager, administrators included, always may. Operators may close the day lets operators do it too, off by default; with it off, operators do not see Close the day on the console; An operator closes the day is Only from the last open desk (default), once every other desk has closed, or From any desk. Nobody may close it while a ticket is being served. The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once, and for 15 seconds the closer, or a manager, may undo it, which restores everything as it was. The location opens again on its next day.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'What happens to the tickets still waiting when the day closes is the Normal queue block\'s setting, preselected when closing and also applied by the daily job to a day nobody closed. Mark them unattended (default) ends them. Carry them to the next day moves each to the location\'s next day with opening hours that is not closed nor a holiday, within 60 days (with no hours at all, the next calendar day; with none, they are marked unattended): it keeps its code, its follow page and its queue, and goes ahead of the new tickets of its type in its queue, in the order it was issued; priority tickets still come first, so a carried general ticket waits for the priority ones of the day. The numbering continues after it. A ticket is carried once; carried again it is marked unattended, and a booking\'s ticket is never carried. Its follow page says it was carried and how many are ahead, and a ticket tied to an account gets a notice.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. A location\'s closed days take a date on which only it issues no ticket.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Holidays, below the list of locations, close every location at once. Each takes a date, a kind and an optional name: a holiday or an optional holiday. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'When Free Form Certificate is active, its global holidays are WaitCast\'s holidays, so a site keeps one list: the Holidays card shows them without the add and remove buttons, and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast\'s own list is kept meanwhile and applies again if Free Form Certificate is deactivated.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A queue groups services whose tickets are called in one line, by the call order. A service is what a person comes for, and its prefix starts the ticket\'s code. A desk serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Every service, one first, on the Desks tab, lets a desk call every ticket of its queues while it takes the chosen service first: that service is the desk\'s Desk\'s service block of the call order, in the block\'s place. The service must be one of the location\'s. Other desks are not affected.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The ↑ and ↓ buttons in Order move a queue, a service within its queue or a desk one place, and save the new order at once, leaving anything typed and not yet saved on the tab as it was. The console lists the desks in that order, and the issuer offers the services in it.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A service\'s Wait target (minutes) is how long a ticket may wait for its call and count as within target in the reports; 0 follows the Wait target in Settings.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A service\'s Card colour paints its tickets: on the issuer, the ticket a person takes; on the panels, the call while it is lit. The next and previous tickets and the resting call keep the panel\'s look, so only the ticket being called stands out. Panel colour (default), the dashed ring, keeps each panel\'s own accent; a swatch or Another colour, picked in the colour field, gives every panel of the location the same colour for that service. The text on the card is black or white, whichever reads better, and the sample beside the swatches shows it. A priority ticket keeps its service\'s colour and carries the priority badge.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'The Desks tab also lists the accounts that may call tickets, under Operators of this location. An operator ticked at one or more locations chooses only among their desks on the console, so a branch\'s operators never take the head office\'s desks; an operator ticked at no location chooses anywhere. It narrows the console only, not the managers\' screens.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Each operator\'s row says where they may serve: Works here, Works at another location, or No location set: may serve at any location. Queues served, in the same row, narrows an operator to some of this location\'s queues, such as one sector\'s: with none ticked they serve every queue, as before. An operator with queues ticked chooses only a desk whose queues are all theirs, so a desk with no queue, which calls from every queue, is not for them unless every queue is ticked; any other desk is refused with This desk serves queues that are not yours. Forwarding a ticket stays open to any queue of the location. Queues served is kept for an operator who may serve here, and dropped when Save operators leaves them working at other locations only, or when the location is deleted; a deleted queue drops out, and an operator left with none serves every queue again. Managers and administrators serve every queue.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'While some operator is narrowed to queues, a notice above the list names what is thinly covered: a queue an operator serves but no desk they may open calls from, a queue nobody can serve, and a queue only one person can serve, managers included, since they may call too.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today. A desk left for a pause reads Free, with who is on the pause, why and since when, until someone takes it.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'When a plugin offers bookings, such as Free Form Certificate\'s personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device\'s camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'Book another day, at an issuer that offers bookings, lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick. A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, its tickets join that service\'s queue, and when it is the only service with a calendar, Book another day opens that calendar at once. Two services linked to the same calendar are both listed.', 'waitcast' ); ?></p>
-<p><?php esc_html_e( 'A linked calendar that the issuers cannot offer under Book another day is named in a warning at the top of Queues and services, with the reason: its source no longer offers it, its source reads booking codes but does not book, or its source does not let an issuer book it now (the calendar may be inactive or private, or open to signed-in people only). The same warning says when a calendar here can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its Configure screen.', 'waitcast' ); ?></p>
+
+DocMarkup::lead( __( 'WaitCast → Locations lists every location with its opening hours, services, desks and the closed days ahead.', 'waitcast' ) );
+
+DocMarkup::toc(
+	'locations',
+	array(
+		'basics'     => __( 'A location', 'waitcast' ),
+		'turnover'   => __( 'When the day ends', 'waitcast' ),
+		'general'    => __( 'The General tab', 'waitcast' ),
+		'call-order' => __( 'The location\'s call order', 'waitcast' ),
+		'close'      => __( 'Closing the day', 'waitcast' ),
+		'hours'      => __( 'Opening hours and holidays', 'waitcast' ),
+		'queues'     => __( 'Queues, services and desks', 'waitcast' ),
+		'operators'  => __( 'Operators of a location', 'waitcast' ),
+		'bookings'   => __( 'Bookings', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'locations', 'basics', 'building', __( 'A location', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A new location starts with one queue for every service, as most receptions need.', 'waitcast' ),
+		__( 'Its name is shown on the panels, the issuer and the page that follows a ticket.', 'waitcast' ),
+		__( 'A location switched off keeps its settings and its figures, but issues no ticket.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'locations', 'turnover', 'clock', __( 'When the day ends', 'waitcast' ) );
+DocMarkup::para( __( '**Day turnover**, on the **General** tab, is when the location\'s day ends: from 00:00 to 12:00, in steps of 15 minutes. At 00:00 the day ends at midnight.', 'waitcast' ) );
+DocMarkup::para( __( 'A location that serves past midnight sets a later time. With 04:00:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'a ticket issued at 01:30 joins the day before, with its numbering, and the console, the panels and the follow page keep showing it;', 'waitcast' ),
+		__( 'at 04:00 the new day starts: the numbering restarts and the operators choose their desks again;', 'waitcast' ),
+		__( 'the tickets still waiting leave the queue, to be marked unattended or carried by the daily job, as **Close the day** says (see Reports).', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'The opening hours and the closed days stay on the calendar date.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'locations', 'general', 'settings', __( 'The General tab', 'waitcast' ) );
+DocMarkup::subheading( __( '**Weather**', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Search a place** takes a city or neighbourhood and lists what Open-Meteo knows by that name; picking one fills **Place**, **Latitude** and **Longitude**, which you can still change.', 'waitcast' ),
+		__( 'Left empty, the location\'s panels show no weather.', 'waitcast' ),
+		__( 'Open-Meteo receives the coordinates and nothing else.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**Absent tickets**', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'On (default)', 'waitcast' ) => __( 'The console has an **Absent** button. A ticket marked absent leaves the queue and is listed among the console\'s absent tickets for the rest of the day.', 'waitcast' ),
+		__( 'Off', 'waitcast' )          => __( 'The console has no **Absent** button and lists no absent ticket; the operator finishes the ticket instead.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A console opened before **Operator may mark absent** was turned off cannot mark a ticket absent either.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
+DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** card, last on the **General** tab, shows the location\'s.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Use the general order: on (default)', 'waitcast' ) => __( 'Follows Settings → Call order (see Call order). The card lists its blocks read only, and a change there reaches the location at once.', 'waitcast' ),
+		__( 'Use the general order: off', 'waitcast' ) => __( 'Once saved, the location gets an order of its own, starting as a copy of the general one, edited here with the same block cards: **Move up**, **Move down**, **Remove** and **Add to order**. A change to the general order no longer reaches it.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'Each block, and the priority rule, says where it differs from the general order, such as **General: 3rd**, **General: not in the order** or **Settings differ from the general order**.', 'waitcast' ) );
+DocMarkup::subheading( __( 'Going back to the general order', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'Turn **Use the general order** back on.', 'waitcast' ),
+		__( 'Tick that this location\'s own order is deleted.', 'waitcast' ),
+		__( 'Press **Back to the general order**.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'Without the tick nothing changes. With it, the location\'s own order is deleted and the location follows the general one again.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'close', 'clock', __( 'Closing the day', 'waitcast' ) );
+DocMarkup::para( __( 'The **Close the day** card on the **General** tab decides who may end the location\'s day early from the console. A manager, administrators included, always may.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Operators may close the day', 'waitcast' ) => __( 'Lets operators do it too; off by default. Off, operators do not see **Close the day** on the console.', 'waitcast' ),
+		__( 'An operator closes the day', 'waitcast' )  => __( '**Only from the last open desk** (default), once every other desk has closed, or **From any desk**.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'Nobody may close the day while a ticket is being served.', 'waitcast' ),
+		__( 'The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once.', 'waitcast' ),
+		__( 'For 15 seconds the closer, or a manager, may undo it, which restores everything as it was.', 'waitcast' ),
+		__( 'The location opens again on its next day.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'The tickets still waiting', 'waitcast' ) );
+DocMarkup::para( __( 'What happens to them is the **Normal queue** block\'s setting. It is preselected when closing, and the daily job applies it to a day nobody closed.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Mark them unattended', 'waitcast' )       => __( 'Ends them. The default.', 'waitcast' ),
+		__( 'Carry them to the next day', 'waitcast' ) => __( 'Moves each to the location\'s next day with opening hours that is not closed nor a holiday, within 60 days. With no hours at all, the next calendar day; with no such day, they are marked unattended.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'A carried ticket:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'keeps its code, its follow page and its queue;', 'waitcast' ),
+		__( 'goes ahead of the new tickets of its type in its queue, in the order it was issued, while priority tickets still come first, so a carried general ticket waits for the day\'s priority ones;', 'waitcast' ),
+		__( 'is followed by the numbering, which continues after it;', 'waitcast' ),
+		__( 'shows on its follow page that it was carried and how many are ahead, and a ticket tied to an account gets a notice.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A ticket is carried once: carried again, it is marked unattended. A booking\'s ticket is never carried.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'hours', 'calendar-check', __( 'Opening hours and holidays', 'waitcast' ) );
+DocMarkup::para( __( 'Opening hours are set per weekday:', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Opens', 'waitcast' )      => __( 'When the location opens.', 'waitcast' ),
+		__( 'Last issue', 'waitcast' ) => __( 'When the last ticket is issued.', 'waitcast' ),
+		__( 'Closes', 'waitcast' )     => __( 'When it closes, which leaves time for the queue to empty.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A location with no hours is always open; once a day has hours, a weekday without them is closed.', 'waitcast' ),
+		__( 'A location\'s **Closed days** take a date on which only it issues no ticket.', 'waitcast' ),
+		__( '**Holidays**, below the list of locations, close every location at once. Each takes a date, a kind (a holiday or an optional holiday) and an optional name. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'When Free Form Certificate is active, its global holidays are WaitCast\'s, so a site keeps one list. The **Holidays** card shows them without the add and remove buttons and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast\'s own list is kept meanwhile and applies again if Free Form Certificate is deactivated.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'locations', 'queues', 'list', __( 'Queues, services and desks', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order.', 'waitcast' ),
+		__( 'Service', 'waitcast' ) => __( 'What a person comes for; its prefix starts the ticket\'s code.', 'waitcast' ),
+		__( 'Desk', 'waitcast' )    => __( 'Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( '**Every service, one first**, on the **Desks** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk\'s **Desk\'s service** block of the call order, in the block\'s place. The service must be one of the location\'s, and other desks are not affected.', 'waitcast' ) );
+DocMarkup::subheading( __( 'A service\'s settings', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Wait target (minutes)', 'waitcast' ) => __( 'How long a ticket may wait for its call and count as within target in the reports; 0 follows the **Wait target** in Settings.', 'waitcast' ),
+		__( 'Card colour', 'waitcast' )           => __( 'Paints the service\'s tickets: on the issuer, the ticket a person takes; on the panels, the call while it is lit. **Panel colour (default)**, the dashed ring, keeps each panel\'s own accent; a swatch or **Another colour** gives every panel of the location the same colour for that service.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'On the panels, the next and previous tickets and the resting call keep the panel\'s look, so only the ticket being called stands out.', 'waitcast' ),
+		__( 'The text on the card is black or white, whichever reads better; the sample beside the swatches shows it.', 'waitcast' ),
+		__( 'A priority ticket keeps its service\'s colour and carries the priority badge.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( 'Order and deletion', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'The ↑ and ↓ buttons in **Order** move a queue, a service within its queue or a desk one place, and save at once, leaving anything typed and not yet saved on the tab as it was.', 'waitcast' ),
+		__( 'The console lists the desks in that order, and the issuer offers the services in it.', 'waitcast' ),
+		__( 'A desk left for a pause reads **Free**, with who is on the pause, why and since when, until someone takes it.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'operators', 'users', __( 'Operators of a location', 'waitcast' ) );
+DocMarkup::para( __( 'The **Desks** tab lists the accounts that may call tickets, under **Operators of this location**.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'An operator ticked at one or more locations chooses only among their desks on the console, so a branch\'s operators never take the head office\'s desks.', 'waitcast' ),
+		__( 'An operator ticked at no location chooses anywhere.', 'waitcast' ),
+		__( 'It narrows the console only, not the managers\' screens.', 'waitcast' ),
+		__( 'Each row says where the operator may serve: **Works here**, **Works at another location**, or **No location set: may serve at any location**.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**Queues served**', 'waitcast' ) );
+DocMarkup::para( __( 'In the same row, it narrows an operator to some of this location\'s queues, such as one sector\'s. With none ticked, they serve every queue.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'An operator with queues ticked chooses only a desk whose queues are all theirs; any other desk is refused with **This desk serves queues that are not yours**.', 'waitcast' ),
+		__( 'A desk with no queue calls from every queue, so it is not for them unless every queue is ticked.', 'waitcast' ),
+		__( 'Forwarding a ticket stays open to any queue of the location.', 'waitcast' ),
+		__( 'Managers and administrators serve every queue.', 'waitcast' ),
+		__( 'The ticks are kept while the operator may serve here, and dropped when **Save operators** leaves them working at other locations only, or when the location is deleted.', 'waitcast' ),
+		__( 'A deleted queue drops out, and an operator left with none serves every queue again.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'While some operator is narrowed to queues, a notice above the list names what is thinly covered: a queue an operator serves but no desk they may open calls from, a queue nobody can serve, and a queue only one person can serve, managers included, since they may call too.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'bookings', 'calendar-check', __( 'Bookings', 'waitcast' ) );
+DocMarkup::para( __( 'When a plugin offers bookings, such as Free Form Certificate\'s personal calendars, each service shows a **Booking calendar**.', 'waitcast' ) );
+DocMarkup::subheading( __( 'Arriving with a booking', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'At the issuer, **I have a booking** reads the code from a handheld reader, or from the device\'s camera where Site PWA can use it.', 'waitcast' ),
+		__( 'After choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type. With no service linked, or several, the person chooses one.', 'waitcast' ),
+		__( 'Finishing that ticket at a desk marks the booking attended; **Absent** records nothing.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**Book another day**', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'At an issuer that offers bookings, it lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick.', 'waitcast' ),
+		__( 'A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, and its tickets join that service\'s queue.', 'waitcast' ),
+		__( 'When only one service has a calendar, **Book another day** opens that calendar at once. Two services linked to the same calendar are both listed.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A linked calendar the issuers cannot offer is named in a warning at the top of **Queues and services**, with the reason: its source no longer offers it, reads booking codes but does not book, or does not let an issuer book it now (the calendar may be inactive, private or for signed-in people only). The warning also says when a calendar can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its **Configure** screen.', 'waitcast' ) );

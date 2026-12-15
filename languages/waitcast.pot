@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.6.5\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-14 23:41+0000\n"
+"POT-Creation-Date: 2026-12-15 01:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -794,6 +794,7 @@ msgstr ""
 
 #: src/admin/documentation.php:57 src/admin/menu.php:137 src/issuer/mode.php:56
 #: templates/admin/panel.php:155 templates/admin/tickets.php:45
+#: templates/docs/devices.php:114
 msgid "Tickets"
 msgstr ""
 
@@ -855,7 +856,8 @@ msgstr ""
 msgid "Names are encrypted with the WordPress salt until a key is set in wp-config.php."
 msgstr ""
 
-#: src/admin/documentation.php:189
+#: src/admin/documentation.php:189 templates/docs/locations.php:23
+#: templates/docs/locations.php:35
 msgid "A location"
 msgstr ""
 
@@ -1238,6 +1240,7 @@ msgstr ""
 #: templates/admin/location/queues.php:144 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:73
 #: templates/admin/tickets.php:133 templates/console.php:203
+#: templates/docs/locations.php:150
 msgid "Service"
 msgstr ""
 
@@ -1470,7 +1473,7 @@ msgstr ""
 #: src/admin/reports-page.php:492 templates/admin/devices.php:280
 #: templates/admin/location/desks.php:73 templates/admin/location/desks.php:89
 #: templates/admin/overview/today.php:172 templates/admin/reports.php:45
-#: templates/admin/tickets.php:139
+#: templates/admin/tickets.php:139 templates/docs/locations.php:151
 msgid "Desk"
 msgstr ""
 
@@ -2463,11 +2466,12 @@ msgstr ""
 msgid "This booking already has a ticket today."
 msgstr ""
 
-#: src/issuer/mode.php:57
+#: src/issuer/mode.php:57 templates/docs/devices.php:115
+#: templates/docs/locations.php:31 templates/docs/locations.php:203
 msgid "Bookings"
 msgstr ""
 
-#: src/issuer/mode.php:58
+#: src/issuer/mode.php:58 templates/docs/devices.php:116
 msgid "Tickets and bookings"
 msgstr ""
 
@@ -2479,14 +2483,15 @@ msgstr ""
 #: templates/admin/location/queues.php:148
 #: templates/admin/location/queues.php:274
 #: templates/admin/overview/today.php:138 templates/console.php:225
+#: templates/docs/devices.php:161 templates/docs/locations.php:149
 msgid "Queue"
 msgstr ""
 
-#: src/issuer/purpose.php:61
+#: src/issuer/purpose.php:61 templates/docs/devices.php:162
 msgid "Access"
 msgstr ""
 
-#: src/issuer/purpose.php:62
+#: src/issuer/purpose.php:62 templates/docs/devices.php:163
 msgid "Queue and access"
 msgstr ""
 
@@ -3140,7 +3145,7 @@ msgid "You cannot change this file."
 msgstr ""
 
 #: src/rest/content-controller.php:610 templates/admin/content.php:41
-#: templates/admin/content.php:192
+#: templates/admin/content.php:192 templates/docs/content.php:147
 msgid "Today's figures"
 msgstr ""
 
@@ -3624,23 +3629,27 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: templates/admin/content.php:39
+#: templates/admin/content.php:39 templates/docs/content.php:24
 msgid "Posts"
 msgstr ""
 
 #: templates/admin/content.php:40 templates/admin/content.php:188
+#: templates/docs/content.php:146
 msgid "Link card"
 msgstr ""
 
 #: templates/admin/content.php:42 templates/admin/content.php:196
+#: templates/docs/content.php:148
 msgid "Countdown"
 msgstr ""
 
 #: templates/admin/content.php:43 templates/admin/content.php:200
+#: templates/docs/content.php:149
 msgid "Text only"
 msgstr ""
 
 #: templates/admin/content.php:44 templates/admin/content.php:242
+#: templates/docs/content.php:26
 msgid "Headlines ticker"
 msgstr ""
 
@@ -3713,14 +3722,17 @@ msgid "Images, videos, web pages and posts play in this order on every panel of 
 msgstr ""
 
 #: templates/admin/content.php:154 templates/admin/content.php:274
+#: templates/docs/content.php:30
 msgid "Play order"
 msgstr ""
 
 #: templates/admin/content.php:156 templates/admin/content.php:276
+#: templates/docs/content.php:275
 msgid "In order"
 msgstr ""
 
 #: templates/admin/content.php:157 templates/admin/content.php:277
+#: templates/docs/content.php:276
 msgid "Shuffled"
 msgstr ""
 
@@ -3751,11 +3763,11 @@ msgstr ""
 msgid "Images or videos"
 msgstr ""
 
-#: templates/admin/content.php:180
+#: templates/admin/content.php:180 templates/docs/content.php:110
 msgid "The latest posts"
 msgstr ""
 
-#: templates/admin/content.php:184
+#: templates/admin/content.php:184 templates/docs/content.php:113
 msgid "One post or page"
 msgstr ""
 
@@ -3917,7 +3929,7 @@ msgid "How many"
 msgstr ""
 
 #: templates/admin/content.php:417 templates/admin/content.php:526
-#: templates/admin/content.php:741
+#: templates/admin/content.php:741 templates/docs/content.php:111
 msgid "Skip the newest"
 msgstr ""
 
@@ -3969,6 +3981,7 @@ msgid "Nothing found."
 msgstr ""
 
 #: templates/admin/content.php:553 templates/admin/content.php:932
+#: templates/docs/content.php:114
 msgid "The card shows"
 msgstr ""
 
@@ -4057,6 +4070,7 @@ msgid "Saved in the Media Library, so the file shows the corrected details where
 msgstr ""
 
 #: templates/admin/content.php:653 templates/admin/settings.php:295
+#: templates/docs/content.php:175
 msgid "Sound"
 msgstr ""
 
@@ -4072,19 +4086,20 @@ msgstr ""
 msgid "Show the text"
 msgstr ""
 
-#: templates/admin/content.php:663
+#: templates/admin/content.php:663 templates/docs/content.php:188
 msgid "First seconds"
 msgstr ""
 
-#: templates/admin/content.php:664
+#: templates/admin/content.php:664 templates/docs/content.php:189
 msgid "Whole video"
 msgstr ""
 
-#: templates/admin/content.php:665
+#: templates/admin/content.php:665 templates/docs/content.php:190
 msgid "Opening card"
 msgstr ""
 
 #: templates/admin/content.php:669 templates/admin/content.php:860
+#: templates/docs/content.php:71
 msgid "Text background"
 msgstr ""
 
@@ -4108,7 +4123,7 @@ msgstr ""
 msgid "Empty for none. First seconds shows the text at the bottom for 8 seconds, then it fades; Whole video keeps it there. Opening card shows it for 5 seconds over the video's first frame, still, and then the video plays: those seconds add to the video's time."
 msgstr ""
 
-#: templates/admin/content.php:687
+#: templates/admin/content.php:687 templates/docs/content.php:194
 msgid "Subtitles"
 msgstr ""
 
@@ -4128,7 +4143,7 @@ msgstr ""
 msgid "Remove the subtitles"
 msgstr ""
 
-#: templates/admin/content.php:704
+#: templates/admin/content.php:704 templates/docs/content.php:205
 msgid "Colour"
 msgstr ""
 
@@ -4136,7 +4151,7 @@ msgstr ""
 msgid "White"
 msgstr ""
 
-#: templates/admin/content.php:711
+#: templates/admin/content.php:711 templates/docs/content.php:206
 msgid "Size"
 msgstr ""
 
@@ -4148,7 +4163,7 @@ msgstr ""
 msgid "Large"
 msgstr ""
 
-#: templates/admin/content.php:718
+#: templates/admin/content.php:718 templates/docs/content.php:207
 msgid "Show them"
 msgstr ""
 
@@ -4228,7 +4243,7 @@ msgstr ""
 msgid "Frequency"
 msgstr ""
 
-#: templates/admin/content.php:786
+#: templates/admin/content.php:786 templates/docs/content.php:244
 msgid "Plays"
 msgstr ""
 
@@ -4236,11 +4251,11 @@ msgstr ""
 msgid "Once a round (normal)"
 msgstr ""
 
-#: templates/admin/content.php:789
+#: templates/admin/content.php:789 templates/docs/content.php:266
 msgid "More often, every N items"
 msgstr ""
 
-#: templates/admin/content.php:790
+#: templates/admin/content.php:790 templates/docs/content.php:267
 msgid "Less often, once every N rounds"
 msgstr ""
 
@@ -4260,7 +4275,7 @@ msgstr ""
 msgid "The card"
 msgstr ""
 
-#: templates/admin/content.php:845
+#: templates/admin/content.php:845 templates/docs/content.php:67
 msgid "Fit"
 msgstr ""
 
@@ -4272,7 +4287,7 @@ msgstr ""
 msgid "Fill the screen"
 msgstr ""
 
-#: templates/admin/content.php:852
+#: templates/admin/content.php:852 templates/docs/content.php:70
 msgid "Text position"
 msgstr ""
 
@@ -4288,11 +4303,11 @@ msgstr ""
 msgid "Bottom"
 msgstr ""
 
-#: templates/admin/content.php:867
+#: templates/admin/content.php:867 templates/docs/content.php:68
 msgid "Title over the image"
 msgstr ""
 
-#: templates/admin/content.php:871
+#: templates/admin/content.php:871 templates/docs/content.php:69
 msgid "Text over the image"
 msgstr ""
 
@@ -4325,15 +4340,15 @@ msgid "A picture of your own, from the Media Library."
 msgstr ""
 
 #: templates/admin/content.php:888 templates/admin/settings.php:146
-#: templates/admin/settings.php:425
+#: templates/admin/settings.php:425 templates/docs/content.php:99
 msgid "Choose an image"
 msgstr ""
 
-#: templates/admin/content.php:892
+#: templates/admin/content.php:892 templates/docs/content.php:100
 msgid "Capture the page"
 msgstr ""
 
-#: templates/admin/content.php:896
+#: templates/admin/content.php:896 templates/docs/content.php:101
 msgid "Use the page's picture"
 msgstr ""
 
@@ -4345,15 +4360,15 @@ msgstr ""
 msgid "Panels show the card when the page refuses their frame. To capture, open the page in another tab first, then pick that tab when the browser asks what to share. The picture is used once the rules are saved."
 msgstr ""
 
-#: templates/admin/content.php:903
+#: templates/admin/content.php:903 templates/docs/content.php:124
 msgid "Card style"
 msgstr ""
 
-#: templates/admin/content.php:908
+#: templates/admin/content.php:908 templates/docs/content.php:128
 msgid "Beside the image"
 msgstr ""
 
-#: templates/admin/content.php:909
+#: templates/admin/content.php:909 templates/docs/content.php:129
 msgid "Over the image"
 msgstr ""
 
@@ -4453,6 +4468,7 @@ msgid "Version"
 msgstr ""
 
 #: templates/admin/devices.php:148 templates/device.php:139
+#: templates/docs/devices.php:74 templates/docs/devices.php:261
 msgid "Storage"
 msgstr ""
 
@@ -4464,7 +4480,7 @@ msgstr ""
 msgid "Revoked"
 msgstr ""
 
-#: templates/admin/devices.php:161
+#: templates/admin/devices.php:161 templates/docs/devices.php:218
 msgid "Revoked automatically"
 msgstr ""
 
@@ -4500,11 +4516,11 @@ msgstr ""
 msgid "Show diagnostics"
 msgstr ""
 
-#: templates/admin/devices.php:232
+#: templates/admin/devices.php:232 templates/docs/devices.php:217
 msgid "Pair again"
 msgstr ""
 
-#: templates/admin/devices.php:246
+#: templates/admin/devices.php:246 templates/docs/devices.php:216
 msgid "Revoke"
 msgstr ""
 
@@ -4524,7 +4540,7 @@ msgid_plural "A device not seen for %d days is revoked automatically (WaitCast �
 msgstr[0] ""
 msgstr[1] ""
 
-#: templates/admin/devices.php:271
+#: templates/admin/devices.php:271 templates/docs/devices.php:27
 msgid "Consoles in use today"
 msgstr ""
 
@@ -4737,6 +4753,7 @@ msgid "Delete the older records the next night"
 msgstr ""
 
 #: templates/admin/issuer.php:167 templates/admin/issuer.php:171
+#: templates/docs/devices.php:177
 msgid "On the issuer"
 msgstr ""
 
@@ -4744,7 +4761,7 @@ msgstr ""
 msgid "What is turned off is left out of what the site sends, not only hidden on the screen."
 msgstr ""
 
-#: templates/admin/issuer.php:181
+#: templates/admin/issuer.php:181 templates/docs/devices.php:131
 msgid "Closed screen title"
 msgstr ""
 
@@ -4765,6 +4782,7 @@ msgid "The page the ticket's QR code opens on a phone, for the tickets this issu
 msgstr ""
 
 #: templates/admin/issuer.php:209 templates/admin/issuer.php:213
+#: templates/docs/devices.php:132
 msgid "Camera"
 msgstr ""
 
@@ -4900,7 +4918,7 @@ msgstr ""
 msgid "Close the day"
 msgstr ""
 
-#: templates/admin/location.php:217
+#: templates/admin/location.php:217 templates/docs/locations.php:97
 msgid "Operators may close the day"
 msgstr ""
 
@@ -4908,7 +4926,7 @@ msgstr ""
 msgid "Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day."
 msgstr ""
 
-#: templates/admin/location.php:222
+#: templates/admin/location.php:222 templates/docs/locations.php:98
 msgid "An operator closes the day"
 msgstr ""
 
@@ -4948,15 +4966,15 @@ msgstr ""
 msgid "Tickets are issued from opening until the last issue; the time up to closing lets the queue empty. With no day open, the location issues at any time."
 msgstr ""
 
-#: templates/admin/location.php:278
+#: templates/admin/location.php:278 templates/docs/locations.php:132
 msgid "Opens"
 msgstr ""
 
-#: templates/admin/location.php:279
+#: templates/admin/location.php:279 templates/docs/locations.php:133
 msgid "Last issue"
 msgstr ""
 
-#: templates/admin/location.php:280
+#: templates/admin/location.php:280 templates/docs/locations.php:134
 msgid "Closes"
 msgstr ""
 
@@ -5249,10 +5267,11 @@ msgstr ""
 
 #: templates/admin/location/queues.php:129
 #: templates/admin/location/queues.php:164 templates/admin/settings.php:189
+#: templates/docs/locations.php:158
 msgid "Wait target (minutes)"
 msgstr ""
 
-#: templates/admin/location/queues.php:130
+#: templates/admin/location/queues.php:130 templates/docs/locations.php:159
 msgid "Card colour"
 msgstr ""
 
@@ -5319,6 +5338,7 @@ msgid "Closed days ahead"
 msgstr ""
 
 #: templates/admin/locations.php:81 templates/admin/settings.php:68
+#: templates/docs/locations.php:69
 msgid "Off"
 msgstr ""
 
@@ -5547,6 +5567,7 @@ msgid "Position dots on posts"
 msgstr ""
 
 #: templates/admin/panel.php:88 templates/admin/panel.php:91
+#: templates/docs/devices.php:227
 msgid "Layout"
 msgstr ""
 
@@ -5625,6 +5646,7 @@ msgid "This location has no queue yet."
 msgstr ""
 
 #: templates/admin/panel.php:213 templates/admin/panel.php:217
+#: templates/docs/devices.php:30
 msgid "Screen protection"
 msgstr ""
 
@@ -5715,10 +5737,12 @@ msgid "Any desk serving the queue"
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:57
+#: templates/docs/locations.php:113
 msgid "Mark them unattended"
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:58
+#: templates/docs/locations.php:114
 msgid "Carry them to the next day"
 msgstr ""
 
@@ -6551,7 +6575,7 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: templates/device.php:141
+#: templates/device.php:141 templates/docs/devices.php:75
 msgid "Downloading"
 msgstr ""
 
@@ -6801,148 +6825,622 @@ msgstr ""
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty. It carries the ticket and the service, never a name. The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr ""
 
-#: templates/docs/content.php:20
-msgid "WaitCast → Content sets what a location's panels play: a screen list of images, videos, web pages and posts, and a music list, each in order. Add, under the screen list, offers Images or videos, which opens the Media Library, and Web page, The latest posts and One post or page, which put a new item at the end of the list with only its own fields: it is saved by its Add and dropped by Cancel. Music has its own Add music button. The accepted formats are under Accepted formats."
-msgstr ""
-
 #: templates/docs/content.php:21
-msgid "With more than one location, the screen opens with no location chosen: pick one in Location, at the top, and only then do its lists show. Nothing is read or saved before, so content never lands on a location nobody picked. With a single location, its lists show at once."
+msgid "Adding content"
 msgstr ""
 
-#. translators: 1: the largest image file, such as "15 MB", 2: the largest version a panel downloads, such as "2 MB".
+#: templates/docs/content.php:22
+msgid "Images"
+msgstr ""
+
+#: templates/docs/content.php:23
+msgid "Web pages"
+msgstr ""
+
+#: templates/docs/content.php:25
+msgid "Cards of your own"
+msgstr ""
+
 #: templates/docs/content.php:27
-#, php-format
-msgid "An image can be up to %1$s as uploaded. WordPress makes smaller versions of it in the Media Library, and each panel downloads only the one that fits its screen: the narrowest that is as wide as the picture shows, or the widest there is. A panel takes only versions of %2$s or less, so an image with none is refused when it is added; save it at a lower quality. A panel that changes layout downloads the version for its new area. Videos and music are downloaded as they are, because WordPress makes no smaller versions of them."
+msgid "Videos and subtitles"
+msgstr ""
+
+#: templates/docs/content.php:28
+msgid "Music and sound"
+msgstr ""
+
+#: templates/docs/content.php:29
+msgid "When an item plays"
+msgstr ""
+
+#: templates/docs/content.php:31
+msgid "Panels-only files and storage"
 msgstr ""
 
 #: templates/docs/content.php:34
-msgid "An image's rules hold On screen. Fit is Whole image, the default, which keeps all of it with bars where its shape differs from the screen, or Fill the screen, which crops it. Title over the image and Text over the image are plain text, up to 80 and 240 characters, laid at the Text position chosen (Top, Centre or Bottom), so one background picture can be added several times with a different message each time. Text background is Band, a band in the panel's colours, or Gradient, white text on a dark gradient that runs from the edge of the picture. The list names such an image with its title after the file's name."
-msgstr ""
-
-#: templates/docs/content.php:35
-msgid "A page of this site shows on the panel even when a security setting refuses framing, because the panel asks for it with a signature of the day and the plugin then allows framing by this site only; other sites stay refused. A refusal sent by the web server or a CDN is out of the plugin's reach: Save then warns, and panels show the page's card until framing by this site (SAMEORIGIN) is allowed there. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
-msgstr ""
-
-#: templates/docs/content.php:36
-msgid "Many sites do not let other sites show them inside a frame. WaitCast asks a web page whether it does when it is saved and again every night; a page that refuses is marked Shown as a card in the list, and panels show its card instead: the title, picture and description the page declares for sharing, its site's name and a code to open it on a phone, the way a post shows. The picture is copied to this site, so a panel keeps it offline; a page that declares none shows the Default post image of Settings. When the page cannot be reached, the last answer stands, and a page never reached plays as a page."
-msgstr ""
-
-#: templates/docs/content.php:37
-msgid "A page's rules hold its Card picture, which replaces the picture the page declares. Choose an image takes one from the Media Library. Capture the page takes it from the page itself, in this browser: open the page in another tab, press Capture the page, and pick that tab when the browser asks what to share; one frame is kept in the Media Library and nothing outside this site draws it. The browser may not offer the capture, as on most phones, and then only Choose an image shows. The picture is used once the rules are saved, and Use the page's picture goes back to the page's own."
-msgstr ""
-
-#: templates/docs/content.php:38
-msgid "A capture is deleted from the Media Library once nothing shows it: when you capture again before saving, when the rules are saved with another picture or none, and when the item or its location is removed. An image chosen from the Media Library is never deleted, and a capture still used elsewhere, as the logo or the posts' picture, is kept."
-msgstr ""
-
-#: templates/docs/content.php:39
-msgid "Before the card, a refusing page is asked for its embeddable version, the one a site offers for sharing (oEmbed), such as a video's player on a video site. When there is one and its site lets this site show it, the list marks the page Shown embedded and panels play that version in the page's place; a video starts muted, because a panel plays without a touch. Only the address of that one frame is kept, never the site's own code, and a page without one, or whose embed also refuses, keeps its card."
+msgid "Sets what a location's panels play: a **screen list** of images, videos, web pages and posts, and a **music list**, each in its own order."
 msgstr ""
 
 #: templates/docs/content.php:40
-msgid "Posts of this site play as a card: the featured image, the title and a QR code of the post's short link, which a person reads with a phone to take the post along. With The latest posts, set how many, up to 10, and the categories (none ticked is every category), and Skip the newest to start further down: with 2 the item plays from the third post, so a second latest-posts item placed later in the list can follow on from the first instead of repeating it; and Only the last days to leave out older posts: with 30, only posts published in the last 30 days play, and when none is that recent the item plays nothing and the panel moves on (0 is any age); with One post or page, find it by Search posts and pages; and turn on what The card shows: the excerpt is on by default, the date and the category are off. A post without a featured image shows the default post image, chosen in WaitCast → Panels, under Settings. Only a published post without a password plays, and one taken back or deleted leaves the panels at their next poll. Each post plays for 15 seconds unless its rules say otherwise; a posts item's rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories."
+msgid "Pick the location in **Location**, at the top. With a single location, its lists show at once."
 msgstr ""
 
 #: templates/docs/content.php:41
-msgid "A post, a Link card and a page's card have a Card style in their rules. Beside the image, the default, puts the picture beside the text, or above it on a screen standing up. Over the image lets the picture fill the card and lays the title, the text and the QR code on a dark gradient at its foot. Without an image of its own (a post with no featured image, a link card or a page with no picture) the card keeps its Plain card look, or lies over the Default image, the default post image chosen in Settings."
+msgid "Under the screen list, open **Add** and pick **Images or videos** (the Media Library opens), **Web page**, **The latest posts** or **One post or page**. Music has its own **Add music** button."
 msgstr ""
 
 #: templates/docs/content.php:42
-msgid "On a short strip, such as layout C lying down, every card leaves its text out and keeps the title, the QR code and the address; over the image, the gradient then runs from the side."
-msgstr ""
-
-#: templates/docs/content.php:43
-msgid "A Link card points people to any address, such as a survey, a form or the Wi-Fi page: give it the Address for the QR code, a Title and, if you like, a short Text, and panels draw it like a post's card, with a QR code a person reads with a phone. Its rules add a Card picture from the Media Library; without one the card shows the text and the QR code alone. It plays for 15 seconds unless its rules say otherwise."
-msgstr ""
-
-#: templates/docs/content.php:44
-msgid "Today's figures show the tickets served today at the panel's location and the average wait, from issue to call, as \"about N min\". The numbers come live with the calls, never a name; the average appears once three tickets were called, and the item is skipped until the first ticket is served, or while the panel is offline. Its rules set the Title (empty for \"Today at this reception\") and the seconds on screen, 15 unless they say otherwise."
+msgid "The new item shows at the end of the list with only its own fields: its **Add** saves it and **Cancel** drops it."
 msgstr ""
 
 #: templates/docs/content.php:45
-msgid "A countdown shows its Title, the time left until the date and time in Count down to, read on the site's clock, and the Text under the count when there is one, over the Background image when one is chosen, veiled in the panel's colour so the count stays legible. Show picks the units: Days, Days and hours, Days, hours and minutes, or Days, hours, minutes and seconds, each switching to hours, minutes and seconds once less than a day is left; Hours, minutes and seconds turns the days into hours. The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
+msgid "With more than one location nothing is read or saved before one is picked, so content never lands on a location nobody chose."
 msgstr ""
 
 #: templates/docs/content.php:46
-msgid "Text only shows its Title and its Text (optional) on the panel's colours, centred and sized to the screen, with no picture and no file to download, so it plays offline too. On a wide strip, such as a layout with the content in a band, only the Title shows."
+msgid "The accepted file types are listed under **Accepted formats**."
 msgstr ""
 
-#: templates/docs/content.php:47
-msgid "A Headlines ticker, in its own card under On screen, runs the titles of the latest posts along the bottom of the panel, under the label Latest, while the screen plays, whatever plays and during a call too. Add a ticker sets How many, up to 10, Skip the newest, Only the last days and the Categories, as for The latest posts, and its rules narrow it by date, weekday, time, Play when and panel like any item; it has no seconds on screen and no Frequency, because it runs beside the list. It steps aside while a post plays, since the post shows its own title, and stays off when no post matches. When several tickers can play, the first in their list shows: order them with ↑ and ↓. On layout C it runs above the band; the content above it leaves it room."
-msgstr ""
-
-#: templates/docs/content.php:48
-msgid "A video plays muted under the music unless Play the video's sound is turned on in its rules. Then the music pauses where it is while the video plays, and goes on from the same point when the video ends, is skipped or fails. A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call. Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
-msgstr ""
-
-#: templates/docs/content.php:49
-msgid "A video can carry a title and a text under On screen, both empty for none. Show the text says when: First seconds lays them at the bottom for the first 8 seconds and then fades them; Whole video keeps them there to the end; Opening card shows them for 5 seconds over the video's first frame, still and darkened, and then the video plays, so those seconds add to its time. For the first two, Text background chooses the band in the panel's colours or a dark gradient."
-msgstr ""
-
-#: templates/docs/content.php:50
-msgid "A video can show subtitles from an .srt or .vtt file uploaded to the Media Library; an .srt, or a file saved in Latin-1, is kept as UTF-8 WebVTT. When a video is added, the subtitle file named as it is (class.srt for class.mp4) is chosen by itself, and its rules say it was found by the name, with nothing to do; Choose a subtitle file and Remove the subtitles change it by hand. A panels-only video has a random name, so its subtitles are chosen by hand. Colour is white or yellow, Size is Normal or Large, both sized to the screen, and Show them is Always or Only without sound, which hides them while the video plays its sound. A cue shows at most two lines, at the bottom, or at the top while the video's title and text are on screen, and the panel keeps them for when it is offline."
-msgstr ""
-
-#: templates/docs/content.php:51
-msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows \"Tap to turn on the sound\"; one tap starts the music and the voice. A track the device cannot play is skipped, and its name is not shown."
-msgstr ""
-
-#: templates/docs/content.php:52
-msgid "The music plays one track after another with no pause between them: the panel reads the next track before the one playing ends, and fades it in over the last seconds of that one, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade. A call, a message or an emergency notice that comes during a fade ends it at once, so only the new track waits and goes on afterwards. iPhones and iPads do not let a page change the volume, so a panel on one changes tracks without the fade, but still without a pause."
-msgstr ""
-
+#. translators: %s: the largest image file, such as "15 MB".
 #: templates/docs/content.php:53
-msgid "The music and the videos with sound play at the Content volume set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content; set the device's own volume for the room. On an iPhone or iPad the content plays at the device's volume, since the page cannot lower it."
+#, php-format
+msgid "An image can be up to %s as uploaded."
 msgstr ""
 
-#: templates/docs/content.php:54
-msgid "Tracks and videos come recorded at different loudness, so the panel evens them out: when a music file or a video with sound enters its cache, the panel measures its loudness the way broadcasters do (ITU-R BS.1770, leaving the silences out) and keeps one gain with the file that brings it to -18 LUFS, never letting its true peak pass -1 dBTP; a quiet track that would pass that ceiling stays a little lower. A gentle compressor then softens the loudest passages, so a song with a soft verse and a loud chorus stays even over the noise of a reception; the panel measures the compressed sound once and brings it back to -18 LUFS, so the compressor never makes the music louder against the chime. The measurement is made once per file, and again when the file is replaced or the panel's way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds. A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed."
-msgstr ""
-
-#: templates/docs/content.php:55
-msgid "Details and rules, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, and saving them needs the right to edit that file there. Each panel chooses which of the three it shows, in Devices → Configure."
-msgstr ""
-
-#: templates/docs/content.php:56
-msgid "With no rule, an item plays every day on every panel of its location. Its advanced rules narrow it to a range of dates, a time of day, some weekdays or some panels. An item kept to some panels is marked in the list with a bar at its side and Only on, followed by their names; an item with no panel ticked carries no mark, because it plays on all of them."
-msgstr ""
-
-#: templates/docs/content.php:57
-msgid "Play when ties an item, music included, to the location's opening hours. Always is the default. During opening hours plays while the location issues tickets, and two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99). Before opening plays in the hour before the location opens, After closing from its last ticket until an hour after it closes, and Outside opening hours whenever it issues none. A location with no opening hours is always open, so the three outside choices never play there."
-msgstr ""
-
+#. translators: %s: the largest version a panel downloads, such as "2 MB".
 #: templates/docs/content.php:58
-msgid "Frequency changes how often an item of the screen list comes round; the music always plays in its own order. Once a round is the default. More often, every N items, brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row; Less often, once every N rounds, plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together. It works in order and shuffled. With fewer than four items in the list every item already comes round about as often, so the rule is recommended only from four items on; when nothing else can play, the items play as normal ones."
-msgstr ""
-
-#: templates/docs/content.php:59
-msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold play together. Outside them the most specific choice replaces the general one: in the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always. With nothing to play, the panel shows the location's name. The choice is read when the next item or track starts, never in the middle of one; while the panel is offline it keeps the last state it knew and skips the queue choices."
-msgstr ""
-
-#: templates/docs/content.php:60
-msgid "A post plays once on a panel, even when it belongs to the categories of two latest-posts items, as a post filed under two categories does: it plays from the first of those items in the list, and the later one skips it and takes its next post, so it still shows its count while there are enough. A post chosen with One post or page always plays from its own item, and latest-posts items skip it wherever it sits in the list. Items kept to different panels never skip each other's posts, because no panel plays both. Nor do items whose time windows do not overlap, such as one in the morning and one in the afternoon, because they play to different people; an item without a time window plays all day, so it overlaps every other. Skip the newest counts each item's own posts, before any is skipped."
+#, php-format
+msgid "WordPress makes smaller versions of it, and each panel downloads only the one that fits its screen: the narrowest as wide as the picture shows, or else the widest. A panel takes only versions of %s or less, so an image with none is refused when added: save it at a lower quality."
 msgstr ""
 
 #: templates/docs/content.php:61
-msgid "Play order, above the screen list, says how a location's panels go through it. In order plays the list as it is arranged; the ↑ and ↓ buttons of an item move it one place and save at once, as on a location's Queues and services and Desks tabs. Shuffled draws it anew each round: nothing plays twice before every item that can play at that moment has played once, and a new round never opens with the item that closed the last one. Each post of a posts item counts as its own item, and the dots count the items played in the round. The music list has a Play order of its own, which shuffles its tracks the same way."
-msgstr ""
-
-#: templates/docs/content.php:62
-msgid "A file can be public, like any file of the Media Library, or for panels only, kept off the internet. The Media Library window adds a third filter beside the type and the date: All files, Public and Panels only. An upload goes where that filter points, and the line above the drop zone says it: Uploading to: Public library, or Uploading to: Panels only, off the internet. A panels-only file carries a lock in the grid and says so in its details. While the Overview reports the folder reachable from the internet, Panels only cannot be chosen."
-msgstr ""
-
-#: templates/docs/content.php:63
-msgid "In the content list each file says Panels only, with a lock, or Public. A public file has Make panels only, the lock button beside Remove: after a warning, it moves the file and the versions WordPress made of it into the protected folder. Its old address stops working wherever it was used, on posts and pages included, so move only a file used for the panels. Moving it needs the right to edit that file in the Media Library. A file inserted into a post while it is panels only shows to nobody."
+msgid "A panel that changes layout downloads the version for its new area."
 msgstr ""
 
 #: templates/docs/content.php:64
-msgid "A panels-only file lives in its own folder of the uploads, waitcast-private, under a name nobody can guess, and is left out of the Media Library for anyone who cannot manage content; it has no attachment page. A panel downloads it from the site with its own key, and only while the file is on today's list of that panel, so its address opens nothing in a browser. The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns that panels-only files can be opened from the internet: add a rule that refuses /wp-content/uploads/waitcast-private/ to the server's configuration (on Nginx, location ^~ /wp-content/uploads/waitcast-private/ { deny all; }). Removing the plugin keeps the files and their rule, so they stay private."
+msgid "**On screen**, in the image's rules"
+msgstr ""
+
+#: templates/docs/content.php:67
+msgid "**Whole image** (the default) keeps all of it, with bars where its shape differs from the screen; **Fill the screen** crops it."
+msgstr ""
+
+#: templates/docs/content.php:68
+msgid "Plain text, up to 80 characters."
+msgstr ""
+
+#: templates/docs/content.php:69
+msgid "Plain text, up to 240 characters."
+msgstr ""
+
+#: templates/docs/content.php:70
+msgid "**Top**, **Centre** or **Bottom**."
+msgstr ""
+
+#: templates/docs/content.php:71
+msgid "**Band**, in the panel's colours, or **Gradient**, white text on a dark gradient from the edge of the picture."
+msgstr ""
+
+#: templates/docs/content.php:74
+msgid "One background picture can be added several times, each with a different message. The list names such an image by its title after the file's name."
+msgstr ""
+
+#: templates/docs/content.php:77
+msgid "Many sites do not let other sites show them inside a frame. WaitCast asks each web page when it is saved and again every night, and the list says how it plays:"
+msgstr ""
+
+#: templates/docs/content.php:79
+msgid "The list says"
+msgstr ""
+
+#: templates/docs/content.php:79
+msgid "What panels show"
+msgstr ""
+
+#: templates/docs/content.php:81
+msgid "(nothing)"
+msgstr ""
+
+#: templates/docs/content.php:81
+msgid "The page itself."
+msgstr ""
+
+#: templates/docs/content.php:82
+msgid "**Shown embedded**"
+msgstr ""
+
+#: templates/docs/content.php:82
+msgid "The version the site offers for sharing (oEmbed), such as a video's player, when that site lets this one show it. A video starts muted, because a panel plays without a touch."
+msgstr ""
+
+#: templates/docs/content.php:83
+msgid "**Shown as a card**"
+msgstr ""
+
+#: templates/docs/content.php:83
+msgid "The page's card: the title, picture and description it declares for sharing, its site's name and a QR code to open it on a phone, as a post shows."
+msgstr ""
+
+#: templates/docs/content.php:88
+msgid "A card's picture is copied to this site, so a panel keeps it offline. A page that declares none shows the **Default post image** of Settings."
+msgstr ""
+
+#: templates/docs/content.php:89
+msgid "When the page cannot be reached, the last answer stands; a page never reached plays as a page."
+msgstr ""
+
+#: templates/docs/content.php:90
+msgid "For an embedded page only the address of that one frame is kept, never the site's own code; a page whose embed also refuses keeps its card."
+msgstr ""
+
+#: templates/docs/content.php:93
+msgid "A page of this site"
+msgstr ""
+
+#: templates/docs/content.php:94
+msgid "It shows even when a security setting refuses framing: the panel asks for it with a signature of the day, and the plugin then allows framing by this site only. A page of this site runs apart from the panel, so it cannot read what the panel keeps."
+msgstr ""
+
+#: templates/docs/content.php:95
+msgid "A refusal sent by the web server or a CDN is out of the plugin's reach. **Save** then warns, and panels show the page's card until framing by this site (`SAMEORIGIN`) is allowed there."
+msgstr ""
+
+#: templates/docs/content.php:96
+msgid "The card's picture"
+msgstr ""
+
+#: templates/docs/content.php:99
+msgid "Takes one from the Media Library."
+msgstr ""
+
+#: templates/docs/content.php:100
+msgid "Open the page in another tab, press this button and pick that tab when the browser asks what to share. One frame is kept in the Media Library; nothing outside this site draws it. Most phones do not offer it, and then only **Choose an image** shows."
+msgstr ""
+
+#: templates/docs/content.php:101
+msgid "Goes back to the picture the page declares."
+msgstr ""
+
+#: templates/docs/content.php:104
+msgid "The picture is used once the rules are saved. A capture is deleted from the Media Library once nothing shows it: captured again before saving, saved with another picture or none, or its item or location removed. A chosen image is never deleted, and a capture still used elsewhere (the logo, the posts' picture) is kept."
+msgstr ""
+
+#: templates/docs/content.php:107
+msgid "A post of this site plays as a card: the featured image, the title and a QR code of its short link, which a person reads with a phone to take the post along."
+msgstr ""
+
+#: templates/docs/content.php:110
+msgid "Set **How many** (up to 10) and the **Categories** (none ticked is every category)."
+msgstr ""
+
+#: templates/docs/content.php:111
+msgid "Starts further down: with 2 the item plays from the third post, so a second latest-posts item later in the list follows on from the first instead of repeating it."
+msgstr ""
+
+#: templates/docs/content.php:112
+msgid "Only the last days"
+msgstr ""
+
+#: templates/docs/content.php:112
+msgid "With 30, only posts of the last 30 days play; when none is that recent the item plays nothing and the panel moves on. 0 is any age."
+msgstr ""
+
+#: templates/docs/content.php:113
+msgid "Found with **Search posts and pages**."
+msgstr ""
+
+#: templates/docs/content.php:114
+msgid "The excerpt is on by default; the date and the category are off."
+msgstr ""
+
+#: templates/docs/content.php:119
+msgid "A post without a featured image shows the **Default post image**, chosen in WaitCast → Panels, under Settings."
+msgstr ""
+
+#: templates/docs/content.php:120
+msgid "Only a published post without a password plays; one taken back or deleted leaves the panels at their next poll."
+msgstr ""
+
+#: templates/docs/content.php:121
+msgid "Each post plays for 15 seconds unless its rules say otherwise. A posts item's rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories."
+msgstr ""
+
+#: templates/docs/content.php:125
+msgid "A post, a **Link card** and a page's card have a **Card style** in their rules:"
+msgstr ""
+
+#: templates/docs/content.php:128
+msgid "The default: the picture beside the text, or above it on a screen standing up."
+msgstr ""
+
+#: templates/docs/content.php:129
+msgid "The picture fills the card, with the title, the text and the QR code on a dark gradient at its foot."
+msgstr ""
+
+#: templates/docs/content.php:132
+msgid "A card with no picture of its own keeps its **Plain card** look, or lies over the **Default image**, the default post image chosen in Settings. On a short strip, such as layout C lying down, every card keeps only the title, the QR code and the address; over the image, the gradient then runs from the side."
+msgstr ""
+
+#: templates/docs/content.php:133
+msgid "A post plays once"
+msgstr ""
+
+#: templates/docs/content.php:136
+msgid "A post that two latest-posts items would both show (two categories, say) plays from the first of them in the list; the later one skips it and takes its next post, so it still shows its count while there are enough."
+msgstr ""
+
+#: templates/docs/content.php:137
+msgid "A post chosen with **One post or page** always plays from its own item, and latest-posts items skip it wherever it sits."
+msgstr ""
+
+#: templates/docs/content.php:138
+msgid "Items kept to different panels never skip each other's posts, and neither do items whose time windows do not overlap (an item without one plays all day, so it overlaps every other)."
+msgstr ""
+
+#: templates/docs/content.php:139
+msgid "**Skip the newest** counts each item's own posts, before any is skipped."
+msgstr ""
+
+#: templates/docs/content.php:146
+msgid "Points people to any address (a survey, a form, the Wi-Fi page): an **Address for the QR code**, a **Title** and an optional short **Text**, drawn like a post's card. Its rules add a **Card picture**; without one it shows the text and the QR code alone."
+msgstr ""
+
+#: templates/docs/content.php:147
+msgid "The tickets served today at the panel's location and the average wait, from issue to call, as \"about N min\". Live with the calls, never a name. The average shows once three tickets were called; the item is skipped until the first is served, or while the panel is offline. Its **Title** defaults to \"Today at this reception\"."
+msgstr ""
+
+#: templates/docs/content.php:148
+msgid "Its **Title**, the time left until **Count down to** (on the site's clock) and an optional **Text**, over a **Background image** veiled in the panel's colour when one is chosen."
+msgstr ""
+
+#: templates/docs/content.php:149
+msgid "A **Title** and an optional **Text** on the panel's colours, centred and sized to the screen. No file to download, so it plays offline too. On a wide strip only the title shows."
+msgstr ""
+
+#: templates/docs/content.php:152
+msgid "A link card and today's figures play for 15 seconds unless their rules say otherwise."
+msgstr ""
+
+#: templates/docs/content.php:153
+msgid "The countdown's **Show**"
+msgstr ""
+
+#: templates/docs/content.php:156
+msgid "**Days**, **Days and hours**, **Days, hours and minutes** or **Days, hours, minutes and seconds**: each switches to hours, minutes and seconds once less than a day is left."
+msgstr ""
+
+#: templates/docs/content.php:157
+msgid "**Hours, minutes and seconds** turns the days into hours."
+msgstr ""
+
+#: templates/docs/content.php:158
+msgid "The panel counts on its own, offline included, moves on when the count reaches zero and leaves the item out once its moment has passed."
+msgstr ""
+
+#: templates/docs/content.php:163
+msgid "Runs the titles of the latest posts along the bottom of the panel, under the label **Latest**, whatever plays, during a call too. It has its own card under **On screen**."
+msgstr ""
+
+#: templates/docs/content.php:166
+msgid "**Add a ticker** sets **How many** (up to 10), **Skip the newest**, **Only the last days** and the **Categories**, as for the latest posts."
+msgstr ""
+
+#: templates/docs/content.php:167
+msgid "Its rules narrow it by date, weekday, time, **Play when** and panel like any item. It has no seconds on screen and no **Frequency**, because it runs beside the list."
+msgstr ""
+
+#: templates/docs/content.php:168
+msgid "It steps aside while a post plays (the post shows its own title) and stays off when no post matches."
+msgstr ""
+
+#: templates/docs/content.php:169
+msgid "When several tickers can play, the first in their list shows: order them with ↑ and ↓."
+msgstr ""
+
+#: templates/docs/content.php:170
+msgid "On layout C it runs above the band, and the content above it leaves it room."
+msgstr ""
+
+#: templates/docs/content.php:178
+msgid "A video plays muted under the music unless **Play the video's sound** is on in its rules."
+msgstr ""
+
+#: templates/docs/content.php:179
+msgid "With its sound on, the music pauses where it is and goes on from the same point when the video ends, is skipped or fails."
+msgstr ""
+
+#: templates/docs/content.php:180
+msgid "A call pauses that video and the music for the voice, and both go on after it; a muted video keeps playing through a call."
+msgstr ""
+
+#: templates/docs/content.php:181
+msgid "Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on."
+msgstr ""
+
+#: templates/docs/content.php:184
+msgid "Title and text"
+msgstr ""
+
+#: templates/docs/content.php:185
+msgid "A video can carry a title and a text under **On screen**, both empty for none. **Show the text** says when:"
+msgstr ""
+
+#: templates/docs/content.php:188
+msgid "At the bottom for the first 8 seconds, then they fade."
+msgstr ""
+
+#: templates/docs/content.php:189
+msgid "At the bottom to the end."
+msgstr ""
+
+#: templates/docs/content.php:190
+msgid "For 5 seconds over the video's first frame, still and darkened, and then the video plays, so those seconds add to its time."
+msgstr ""
+
+#: templates/docs/content.php:193
+msgid "For the first two, **Text background** chooses the band in the panel's colours or a dark gradient."
+msgstr ""
+
+#: templates/docs/content.php:197
+msgid "From an `.srt` or `.vtt` file uploaded to the Media Library; an `.srt`, or a file saved in Latin-1, is kept as UTF-8 WebVTT."
+msgstr ""
+
+#: templates/docs/content.php:198
+msgid "When a video is added, the subtitle file named as it is (`class.srt` for `class.mp4`) is chosen by itself, and its rules say it was found by the name. **Choose a subtitle file** and **Remove the subtitles** change it by hand."
+msgstr ""
+
+#: templates/docs/content.php:199
+msgid "A panels-only video has a random name, so its subtitles are chosen by hand."
+msgstr ""
+
+#: templates/docs/content.php:200
+msgid "A cue shows at most two lines, at the bottom, or at the top while the video's title and text are on screen. The panel keeps them for when it is offline."
+msgstr ""
+
+#: templates/docs/content.php:205
+msgid "White or yellow."
+msgstr ""
+
+#: templates/docs/content.php:206
+msgid "**Normal** or **Large**, both sized to the screen."
+msgstr ""
+
+#: templates/docs/content.php:207
+msgid "**Always**, or **Only without sound**, which hides them while the video plays its sound."
+msgstr ""
+
+#: templates/docs/content.php:214
+msgid "The music list plays one track after another with no pause: the panel reads the next track ahead and fades it in over the last seconds of the one playing, for about a twentieth of the track, between 1 and 4 seconds. A track shorter than 20 seconds changes without the fade."
+msgstr ""
+
+#: templates/docs/content.php:215
+msgid "A call, a message or an emergency notice during a fade ends it at once, so only the new track waits and goes on afterwards."
+msgstr ""
+
+#: templates/docs/content.php:216
+msgid "A track the device cannot play is skipped, and its name is not shown."
+msgstr ""
+
+#: templates/docs/content.php:217
+msgid "**Details and rules**, on a piece of music, corrects its name, artist and album. They are saved in the Media Library, so the file shows them wherever it is used, which needs the right to edit that file there. Each panel picks which of the three it shows, in Devices → **Configure**."
+msgstr ""
+
+#: templates/docs/content.php:220
+msgid "A browser plays sound only after someone touches the screen. When it blocks the music, the panel shows **Tap to turn on the sound**; one tap starts the music and the voice."
+msgstr ""
+
+#: templates/docs/content.php:221
+msgid "Volume"
+msgstr ""
+
+#: templates/docs/content.php:224
+msgid "The music and the videos with sound play at the **Content volume** set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content. Set the device's own volume for the room."
+msgstr ""
+
+#: templates/docs/content.php:225
+msgid "iPhones and iPads do not let a page change the volume: there the content plays at the device's volume and tracks change without the fade, still without a pause."
+msgstr ""
+
+#: templates/docs/content.php:228
+msgid "Even loudness"
+msgstr ""
+
+#: templates/docs/content.php:229
+msgid "Tracks and videos come recorded at different loudness, so the panel evens them out when a file enters its cache: it measures the file once, keeps one gain with it that brings it to -18 LUFS, and softens the loudest passages with a gentle compressor, so a soft verse and a loud chorus stay even over a reception's noise."
+msgstr ""
+
+#: templates/docs/content.php:232
+msgid "The measurement follows broadcasters (ITU-R BS.1770, leaving the silences out); the true peak never passes -1 dBTP, so a quiet track that would pass it stays a little lower."
+msgstr ""
+
+#: templates/docs/content.php:233
+msgid "The compressed sound is measured once more and brought back to -18 LUFS, so the compressor never makes the music louder against the chime."
+msgstr ""
+
+#: templates/docs/content.php:234
+msgid "A file is measured again when it is replaced or the panel's way of measuring changes; a video whose sound is turned on later is measured from the copy the panel already holds."
+msgstr ""
+
+#: templates/docs/content.php:235
+msgid "A file the panel cannot read, a browser without the audio tools, or a panel whose sound has not started yet plays the file unchanged and uncompressed."
+msgstr ""
+
+#: templates/docs/content.php:240
+msgid "With no rule, an item plays every day on every panel of its location. Its rules narrow it to a range of dates, a time of day, some weekdays or some panels."
+msgstr ""
+
+#: templates/docs/content.php:241
+msgid "An item kept to some panels shows a bar at its side and **Only on**, followed by their names. An item with no panel ticked carries no mark, because it plays on all of them."
+msgstr ""
+
+#: templates/docs/content.php:242
+msgid "**Play when**, which ties an item, music included, to the opening hours"
+msgstr ""
+
+#: templates/docs/content.php:244
+msgid "Choice"
+msgstr ""
+
+#: templates/docs/content.php:246
+msgid "**Always**"
+msgstr ""
+
+#: templates/docs/content.php:246
+msgid "At any time (the default)."
+msgstr ""
+
+#: templates/docs/content.php:247
+msgid "**During opening hours**"
+msgstr ""
+
+#: templates/docs/content.php:247
+msgid "While the location issues tickets. Two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99)."
+msgstr ""
+
+#: templates/docs/content.php:248
+msgid "**Before opening**"
+msgstr ""
+
+#: templates/docs/content.php:248
+msgid "In the hour before the location opens."
+msgstr ""
+
+#: templates/docs/content.php:249
+msgid "**After closing**"
+msgstr ""
+
+#: templates/docs/content.php:249
+msgid "From its last ticket until an hour after it closes."
+msgstr ""
+
+#: templates/docs/content.php:250
+msgid "**Outside opening hours**"
+msgstr ""
+
+#: templates/docs/content.php:250
+msgid "Whenever it issues no tickets."
+msgstr ""
+
+#: templates/docs/content.php:255
+msgid "During opening hours the choices add up: Always, During opening hours and the queue choices that hold all play together."
+msgstr ""
+
+#: templates/docs/content.php:256
+msgid "Outside them the most specific choice replaces the general one. In the hour before opening, items marked Before opening play alone; without any, those marked Outside opening hours; without those, the ones marked Always. The hour after closing works the same way with After closing, and the rest of the closed time with Outside opening hours, then Always."
+msgstr ""
+
+#: templates/docs/content.php:257
+msgid "With nothing to play, the panel shows the location's name."
+msgstr ""
+
+#: templates/docs/content.php:258
+msgid "The choice is read when the next item or track starts, never in the middle of one. Offline, the panel keeps the last state it knew and skips the queue choices."
+msgstr ""
+
+#: templates/docs/content.php:261
+msgid "A location with no opening hours is always open, so the three outside choices never play there."
+msgstr ""
+
+#: templates/docs/content.php:262
+msgid "**Frequency**, how often a screen item comes round"
+msgstr ""
+
+#: templates/docs/content.php:265
+msgid "Once a round"
+msgstr ""
+
+#: templates/docs/content.php:265
+msgid "The default."
+msgstr ""
+
+#: templates/docs/content.php:266
+msgid "Brings the item back after every N other items (N from 2 to 20), outside the round's order and never twice in a row."
+msgstr ""
+
+#: templates/docs/content.php:267
+msgid "Plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together."
+msgstr ""
+
+#: templates/docs/content.php:270
+msgid "It works in order and shuffled; the music always plays in its own order. With fewer than four items every item already comes round about as often, so the rule is worth it only from four items on; when nothing else can play, the items play as normal ones."
+msgstr ""
+
+#: templates/docs/content.php:275
+msgid "Plays the list as arranged. An item's ↑ and ↓ move it one place and save at once, as on a location's **Queues and services** and **Desks** tabs."
+msgstr ""
+
+#: templates/docs/content.php:276
+msgid "Draws the list anew each round: nothing plays twice before every item that can play has played once, and a new round never opens with the item that closed the last one."
+msgstr ""
+
+#: templates/docs/content.php:281
+msgid "Each post of a posts item counts as an item of its own, and the dots count the items played in the round."
+msgstr ""
+
+#: templates/docs/content.php:282
+msgid "The music list has a **Play order** of its own, which shuffles its tracks the same way."
+msgstr ""
+
+#: templates/docs/content.php:287
+msgid "A file is **Public**, like any file of the Media Library, or **Panels only**, kept off the internet."
+msgstr ""
+
+#: templates/docs/content.php:290
+msgid "The Media Library window adds a third filter beside the type and the date: **All files**, **Public** and **Panels only**. An upload goes where it points, and the line above the drop zone says so (**Uploading to: Public library** or **Uploading to: Panels only, off the internet**)."
+msgstr ""
+
+#: templates/docs/content.php:291
+msgid "A panels-only file carries a lock in the grid and says so in its details. In the content list each file says **Panels only**, with a lock, or **Public**."
+msgstr ""
+
+#: templates/docs/content.php:292
+msgid "While the Overview reports the folder reachable from the internet, **Panels only** cannot be chosen."
+msgstr ""
+
+#: templates/docs/content.php:295
+msgid "**Make panels only**"
+msgstr ""
+
+#: templates/docs/content.php:296
+msgid "The lock button beside **Remove** on a public file moves it, and the versions WordPress made of it, into the protected folder, after a warning. It needs the right to edit that file in the Media Library."
+msgstr ""
+
+#: templates/docs/content.php:297
+msgid "Its old address stops working everywhere it was used, posts and pages included, so move only a file used for the panels. A file inserted into a post while it is panels only shows to nobody."
+msgstr ""
+
+#: templates/docs/content.php:298
+msgid "How it is protected"
+msgstr ""
+
+#: templates/docs/content.php:301
+msgid "The file lives in its own uploads folder, `waitcast-private`, under a name nobody can guess, has no attachment page and is left out of the Media Library for anyone who cannot manage content."
+msgstr ""
+
+#: templates/docs/content.php:302
+msgid "A panel downloads it with its own key, and only while the file is on that panel's list for today, so its address opens nothing in a browser."
+msgstr ""
+
+#: templates/docs/content.php:303
+msgid "The folder carries a deny rule Apache reads. Nginx and other servers ignore it, and the Overview then warns: add a rule that refuses `/wp-content/uploads/waitcast-private/` to the server (on Nginx, `location ^~ /wp-content/uploads/waitcast-private/ { deny all; }`)."
+msgstr ""
+
+#: templates/docs/content.php:304
+msgid "Removing the plugin keeps the files and their rule, so they stay private."
+msgstr ""
+
+#: templates/docs/content.php:307
+msgid "Storage on the panel"
 msgstr ""
 
 #. translators: %s: the most a panel keeps, such as "1 GB".
-#: templates/docs/content.php:70
+#: templates/docs/content.php:312
 #, php-format
 msgid "A panel downloads the files and keeps them, so it goes on playing without a connection. The screen shows how much a panel would keep against its limit of %s."
+msgstr ""
+
+#: templates/docs/content.php:315
+msgid "Videos and music are downloaded as they are, because WordPress makes no smaller versions of them."
 msgstr ""
 
 #: templates/docs/developers.php:16
@@ -6985,205 +7483,729 @@ msgstr ""
 msgid "The REST routes are under waitcast/v1. A device authenticates with its token; the console and the content screen with the WordPress sign-in and the REST nonce; an external service with an Application Password, as Integrations explains."
 msgstr ""
 
-#. translators: %d: how many minutes a pairing code lasts.
-#: templates/docs/devices.php:24
-#, php-format
-msgid "To pair a device, choose its kind (an issuer, which is a tablet or totem, or a panel, which is a screen), its location and a label, and make a pairing code. On the device, open the address the screen shows, or scan its QR, and type the code. A code lasts %d minutes and works once."
+#: templates/docs/devices.php:21
+msgid "Pairing a device"
 msgstr ""
 
-#: templates/docs/devices.php:30
-msgid "The list shows each device's state and what needs a look: offline, an older version that a reload updates, not in fullscreen, no voice to call tickets, media still downloading (with how many files and since when), files that do not fit the storage limit, an unstable connection, or errors of the site. A device is offline when it has not been seen for twice the health interval set in Devices and issuing."
+#: templates/docs/devices.php:22
+msgid "The device list"
+msgstr ""
+
+#: templates/docs/devices.php:23
+msgid "Storage, files and the clock"
+msgstr ""
+
+#: templates/docs/devices.php:24
+msgid "Notices and diagnostics"
+msgstr ""
+
+#: templates/docs/devices.php:25
+msgid "Configuring an issuer"
+msgstr ""
+
+#: templates/docs/devices.php:26
+msgid "Access records on the issuer"
+msgstr ""
+
+#: templates/docs/devices.php:28
+msgid "Revoke, pair again and clean-up"
+msgstr ""
+
+#: templates/docs/devices.php:29
+msgid "Configuring a panel"
 msgstr ""
 
 #: templates/docs/devices.php:31
-msgid "Storage shows what a panel keeps of its media and the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen. Downloading is only information, and leaves the list on its own once everything is stored. An unstable connection counts the times the panel got no answer from the site in the last hour and the time of the last one; it leaves an hour after the last failure. Errors of the site count apart the times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. A panel sends all of this with its health report, every few minutes, as counts and sizes only."
+msgid "Sound after a restart"
 msgstr ""
 
 #: templates/docs/devices.php:32
-msgid "Right after a panel starts or reloads, its storage shows nothing until it has checked what it already keeps; it then sends a report, so the list shows the files it holds instead of counting them again as downloading."
+msgid "Starting, connection and updates"
 msgstr ""
 
 #: templates/docs/devices.php:33
-msgid "Before storing a file, a panel checks it against what the site lists: its type, and the size of a video or a piece of music (an image may be served smaller by an optimizer). A file cut short or an error page sent in its place is never stored, and the panel tries again at the next update. After three failed tries in a row the file is set aside until it changes on the site, and Devices warns that files do not match the site: check that media on the Content screen, for example by uploading it again. A file already stored is checked by its saved size and type each time the list changes, without reading it again."
-msgstr ""
-
-#: templates/docs/devices.php:34
-msgid "A screen item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped, and the panel goes on with the next one, so one item never leaves the screen empty. Devices then warns that screen items do not show, with the step where the last one stopped; the item is named once however often it fails again, and the warning leaves when every item shows again. If the panel stops changing items altogether, it starts again on its own within a few minutes."
-msgstr ""
-
-#: templates/docs/devices.php:35
-msgid "A panel follows the site's clock, not the computer's: whether the location is open, which items play today and at what time, the clock on screen and every countdown read the time the site sends with each answer, and the panel keeps it for a restart without a connection. A wrong date or time on the computer therefore changes nothing on the screen, but when it is more than two minutes off, Devices warns which way and by how much, so it can be corrected before something else on that computer depends on it."
+msgid "HTTPS only"
 msgstr ""
 
 #: templates/docs/devices.php:36
-msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times that interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing. Each manager can turn the notice off in the app's Preferences, under \"A panel or issuer stopped answering\"."
-msgstr ""
-
-#: templates/docs/devices.php:37
-msgid "Show diagnostics, on an active panel's row or on its Configure screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on Configure), and Hide diagnostics takes it off sooner. The card says what the panel knows about itself: its location and name, its version and page revision, whether Site PWA is there, the site's time and how far the computer's clock is off, its last answer from the site, the unanswered polls and the site errors of the last hour, the network, its storage, the files downloading, not fitting, set aside or stuck, what plays now, and whether it has a voice, sound without a tap, fullscreen and the screen kept on, with its resolution. Opening it sends a health report, so this list shows the same figures. The card steps aside during a call, a message and an emergency notice, never shows a name, a key or an address, and reaches the panel at its next request. Only whoever manages devices can show it."
-msgstr ""
-
-#: templates/docs/devices.php:38
-msgid "An active issuer's Configure opens its own screen. Offers chooses what it offers: Tickets (the default), Bookings, or Tickets and bookings. Bookings lets a person book a future day of a calendar linked to one of the location's services, when the plugin that owns the calendar allows it from an issuer; the person types a name, an e-mail and the CPF or RF, which go to that plugin and are never kept by WaitCast. An issuer set to Bookings issues no ticket. The issuer takes the new mode at its next request."
-msgstr ""
-
-#: templates/docs/devices.php:39
-msgid "Bookings and Tickets and bookings are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars; without one, Offers has no mode to choose. Nothing new is created for a booking: the issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt, and the booking is listed there like any other."
-msgstr ""
-
-#: templates/docs/devices.php:40
-msgid "What this issuer is for, at the top of Offers, chooses between Queue (the default), Access and Queue and access. Access records who enters the building and gives no ticket: nothing reaches a queue and the panels are left alone. Queue and access gives the ticket and records the entry. The mode above applies only while the issuer serves the queue. Access control needs Free Form Certificate, active and in a version that offers access records, because the audit of every record and the link to an existing account are kept there; without it, Offers says so and the issuer gives queue tickets only, even one set to Access before."
-msgstr ""
-
-#: templates/docs/devices.php:41
-msgid "An issuer that records access shows an Access record card. Each of CPF or RF, E-mail and Photo is Not asked, Optional or Required; the full name is always asked. The Purpose notice is shown on the last step, before the person confirms, and each entry keeps the notice the person read; nothing is sent before Confirm entry. Confirming declares the person is 18 or over, and the screen says so. One record is kept per CPF or RF: a later entry with the same document updates the name and the e-mail, and keeps at most two photos (see Access records). A photo more than a year old is asked again, even where Photo is Optional. The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. An operator can register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF. Every entry is written to Free Form Certificate's activity log, with record numbers only."
+msgid "Pairs the issuers and panels of each location, shows their state, and configures what each one offers and shows."
 msgstr ""
 
 #: templates/docs/devices.php:42
-msgid "On an Access issuer the start screen offers Register your entry: the CPF or RF first where it is asked, then the full name, the e-mail, the photo and the confirmation. An optional field may be left empty. The photo uses the front camera, which is on only while that step shows; Take again replaces it. On a Queue and access issuer the same steps follow the name, or the kind after a booking is read, and Confirm and issue ticket sends the entry with the ticket, so a refused field issues nothing and opens the step to fix. Back forgets the CPF or RF, and everything typed leaves the screen with the entry or after 45 seconds away."
+msgid "Choose the **Kind**: an issuer (a tablet or totem) or a panel (a screen)."
 msgstr ""
 
-#. translators: %d: how many lookups an issuer may make in an hour.
-#: templates/docs/devices.php:48
+#: templates/docs/devices.php:43
+msgid "Choose its **Location** and give it a label."
+msgstr ""
+
+#: templates/docs/devices.php:44
+msgid "Press **Make a pairing code**."
+msgstr ""
+
+#: templates/docs/devices.php:45
+msgid "On the device, open the address the screen shows, or scan its QR, and type the code."
+msgstr ""
+
+#. translators: %d: how many minutes a pairing code lasts.
+#: templates/docs/devices.php:51
 #, php-format
-msgid "When the CPF or RF belongs to someone already recorded, the issuer shows Visitor found with the first name and the photo on record, and nothing else of the record. Continue goes straight to the confirmation, or to a new photo when the one on record is more than a year old. Not this person takes a new photo, and the one on record is kept as the previous one, marked as not matching. Every lookup is written to Free Form Certificate's activity log, and an issuer may look up %d people an hour; past that, or when the lookup fails, the issuer asks the data as for someone new."
-msgstr ""
-
-#: templates/docs/devices.php:54
-msgid "Keep the records for (days), on the Access record card, decides how long this issuer's entries are kept: from 90 to 366 days, 90 by default. Each night the entries older than that are deleted, and then each person left with no entry, with their photo. A record never outlives Free Form Certificate's audit of it, so the card refuses a number above Log Retention (days), in Free Form Certificate → Settings → Advanced, and refuses to save while that log or its \"Entries from other plugins\" item is off; if that retention is lowered later, the shorter one applies. Lowering the number asks for a confirmation, because the next night deletes what it no longer covers. Above 90 days the card reminds you that personal data is kept only as long as its purpose needs."
-msgstr ""
-
-#: templates/docs/devices.php:55
-msgid "The same screen chooses what the issuer shows, each switch on until it is turned off. On the issuer: how many people are ahead, on the issued ticket; the estimated wait, on the services and the issued ticket; and reading a booking's QR code, the \"I have a booking\" option of the Booking card. On the follow page, the page the ticket's QR code opens on a phone, for the tickets this issuer gives: how many people are ahead, and the estimated wait. What is turned off is left out of what the site sends, not only hidden on the screen. With it off, the issuer also refuses a booking's code, so a handheld reader cannot reach what the screen no longer offers; a ticket issued from the console follows the page's defaults, everything shown."
-msgstr ""
-
-#: templates/docs/devices.php:56
-msgid "Closed screen title, in the same card, is the heading the issuer shows while it cannot issue, in up to 80 characters of plain text. Left empty, it reads \"Ticket issuing is closed\"; the line under it, which says when issuing opens again, stays as it is."
-msgstr ""
-
-#: templates/docs/devices.php:57
-msgid "An issuer starts on a Loading screen and offers its queues only once the site says the location is open, so a reload outside the hours never shows the queues for a moment. The issuer keeps the last closed state it heard, never a name, and shows the closed screen at once on a restart until the next opening; the site's answer then decides. When the site does not answer, the issuer asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer came in between. After 30 seconds without an answer, the start or the queues give way to \"No connection. The page keeps trying.\"; the closed screen and a person halfway through stay as they are."
+msgid "A code lasts %d minutes and works once."
 msgstr ""
 
 #: templates/docs/devices.php:58
-msgid "The issuer asks for a full name and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served: it stops a double tap or a retry after a slow answer, and lets a person with the same name who arrives later through. The person sees \"A ticket under this name was just issued. If it is yours, ask the staff.\", never the other ticket's code. The console never refuses a name."
-msgstr ""
-
-#: templates/docs/devices.php:59
-msgid "Camera chooses which camera reads a booking's QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. The choice needs a Site PWA that honours it; an older one keeps the back camera."
-msgstr ""
-
-#: templates/docs/devices.php:60
-msgid "Below it, a switch shows a button over the camera that turns to the device's other camera for that reading, for a person whose code the chosen camera cannot see. It is off by default, shows only on a device with two cameras, and the next reading opens the camera chosen above again."
+msgid "Each device shows its state and what needs a look:"
 msgstr ""
 
 #: templates/docs/devices.php:61
-msgid "On the issuer's first screen, the Booking card opens a choice between \"I have a booking\" and \"Book another day\" when the issuer offers both, and Back from either returns to that choice; when it offers one, the card carries that one's name and opens it at once. Book another day opens the steps: the service (when several have a calendar to book, each listed by its own name, and Back returns to the list to choose another), the day on a month that marks with a dot only the days with a free place, from tomorrow on, because today belongs to tickets, its arrows reaching only months with a free place, the time, the name, the e-mail, the CPF or RF on a keypad, shown only as dots, and the terms. The receipt shows the day, the time and a QR to photograph, and the screen returns to the start after 45 seconds. Everything typed leaves the screen with the receipt, with Back or when the person walks away."
+msgid "offline: not seen for twice the health interval set in **Devices and issuing**;"
 msgstr ""
 
 #: templates/docs/devices.php:62
-msgid "Filter the list by location, and tick Only those that need a look to keep the active devices that report a warning. WaitCast → Overview links there."
+msgid "an older version, which a reload updates;"
 msgstr ""
 
 #: templates/docs/devices.php:63
-msgid "Consoles in use today, below the devices, lists every desk an operator holds or left for a pause today, under the same location filter: the operator and since when, what the desk is doing (serving a ticket, shown by its code, free, or on a pause with its reason) and whether its console is online. A console counts as online while it was heard from in the last three minutes; a console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk."
+msgid "not in fullscreen, or no voice to call tickets;"
 msgstr ""
 
 #: templates/docs/devices.php:64
-msgid "Release frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first. The operator then chooses a desk again on the console."
+msgid "media still downloading, with how many files and since when;"
 msgstr ""
 
 #: templates/docs/devices.php:65
-msgid "Revoke a device that was lost or replaced: its token stops working at once, and pairing it again takes a new code."
+msgid "files that do not fit the storage limit;"
 msgstr ""
 
 #: templates/docs/devices.php:66
-msgid "Pair again, on any device of the list, makes a code for that same device: when its browser lost its key, the device was replaced, or it was revoked. The device keeps its name, location and panel settings, and comes back active; once the code is used, the key it had stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
-msgstr ""
-
-#: templates/docs/devices.php:67
-msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
-msgstr ""
-
-#: templates/docs/devices.php:68
-msgid "A device that has not reached the site for the days set in WaitCast → Devices and issuing (7 by default, from 1 to 30) is revoked by the daily job, and shows \"Revoked automatically\". That covers a lost or stolen device that was switched off; one stolen and kept on is stopped only by revoking it here, at once. Raise the setting before a long closure, such as a school break, or pair the devices again afterwards."
+msgid "an unstable connection, or errors of the site."
 msgstr ""
 
 #: templates/docs/devices.php:69
-msgid "Configure, on an active panel, sets its layout (A: the tickets in a strip beside the content; B: a call takes the content's place for a moment, the previous and next tickets staying in view; C: a call shows over the content; D: content only), its orientation and colours, how many next tickets it shows, how often a call is repeated, whether it shows names, which of the playing track's name, artist and album it shows (name and artist by default), whether \"Now playing\" comes before the track, beside its note (off by default), whether position dots show on images, videos and web pages and on posts, and which queues it calls. The dots count everything that plays now, media and posts together; turning one off hides them only while that kind shows. No queue ticked means every queue. The accent must contrast with the background, so the ticket can be read from afar. A service with a Card colour, set on its location's Queues and services tab, shows its calls in that colour instead of the accent."
-msgstr ""
-
-#: templates/docs/devices.php:70
-msgid "Apply to other panels, at the end of Configure, copies the panel's saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied. The queues shown belong to a location, so they reach only the panels of the same location; a panel elsewhere keeps its own. The screen then names the panels updated and any left as they were. Save first: the copy takes what is saved, not what is being edited."
-msgstr ""
-
-#: templates/docs/devices.php:71
-msgid "Beside the clock, a panel shows the weather of its location: an icon for the conditions, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. The weather needs the location's coordinates (Locations → General → Weather); \"The weather\" in Configure turns it off on one panel, and Keep the weather for, in WaitCast → Panels, says how often the site asks for a new forecast."
-msgstr ""
-
-#: templates/docs/devices.php:72
-msgid "Right of the clock, a panel shows small, dim signs of its own state, for whoever looks after it, and nothing while all is well: a weak wifi, alternating with a crossed-out one, from the first time it gets no answer from the site until the next answer, never for an error of the site, since the connection is fine (after a few failures in a row the \"No connection\" notice covers the screen, as before); a download arrow in a ring that fills while media downloads, gone once everything is stored; and a storage cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together. The signs step aside during a call, a message and an emergency, and carry no number or name."
-msgstr ""
-
-#: templates/docs/devices.php:73
-msgid "A panel with tickets names the kind of each call (priority or general) beside its service, and says under the next tickets how many wait, general and priority apart. Priority badge, on by default, puts a badge with the priority icon and the word Priority on a priority call, dark on white so it reads on any service colour, and the icon beside a priority ticket in the next and previous lists."
+msgid "Filter the list by location, and tick **Only those that need a look** to keep the active devices that report a warning. WaitCast → Overview links there."
 msgstr ""
 
 #: templates/docs/devices.php:74
-msgid "When no desk is serving a ticket of the panel's queues, because each operator finished or marked absent the last one and nobody called again, the panel stops showing that ticket as the call: it moves to Previous, and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings the panel back and is announced as usual."
+msgid "What a panel keeps of its media, against the limit it may fill (see Content). A file that does not fit is never downloaded and never plays: the warning says how many files and how much is missing, until media is removed or shortened on the Content screen."
 msgstr ""
 
 #: templates/docs/devices.php:75
-msgid "The panel follows the location's opening hours, by the same rule as the issuer. Outside them, after the last issue or on a closed day, a panel with nobody waiting says \"Service closed\" and when it reopens, instead of asking for a ticket; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgid "Information only; it leaves the list on its own once everything is stored."
 msgstr ""
 
 #: templates/docs/devices.php:76
-#, php-format
-msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still. Its layout stands a little inside the screen, a margin of 2% of the screen's short side on each side, and moves within that margin by one step of a pixel or two. It steps when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted. Hiding the step in the change of content keeps the move unnoticed, while stepping more often protects better. Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on from where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels. The background fills the screen and does not move. This is protection, not a fault: the panel is meant to sit slightly inside the screen and to shift now and then, on every layout, and it cannot be turned off. The margin also helps a TV that crops its edges."
+msgid "The times the panel got no answer from the site in the last hour, and the time of the last one. It leaves an hour after the last failure."
+msgstr ""
+
+#: templates/docs/devices.php:76
+msgid "Unstable connection"
 msgstr ""
 
 #: templates/docs/devices.php:77
-msgid "\"Turn off outside opening hours\", in Configure → Screen protection, is on for every panel. While the location is closed, after the hour after closing and on closed days, only items marked \"Outside opening hours\" play, never those marked \"Always\"; with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening. A message, an emergency notice and a call light the panel while they last. The page keeps the screen awake, so the panel is ready at opening; a browser cannot switch a TV off, so for a real power-off use the TV's own timer or a smart plug. Turned off, the panel plays \"Always\" at night as before: fine for a content-only panel, whose content keeps changing, but a panel with tickets then keeps its layout on all night."
+msgid "Errors of the site"
+msgstr ""
+
+#: templates/docs/devices.php:77
+msgid "The times the site answered with an error, as during an update or an outage of the site, which no change on the device fixes. Counted apart from the connection."
 msgstr ""
 
 #: templates/docs/devices.php:78
-msgid "The call's solid block lights only around a call. It shows the ticket while the voice calls it and for \"Seconds a call stays highlighted\" after the voice ends, 20 by default, set in Configure → Tickets from 10 to 120. Then the block turns into a dark outline reading \"Wait for your call\", and the ticket, with its desk, stays readable under \"Last call\" in place of the previous one, for whoever looked away. The next call lights the block again. The logo, the labels and the frames are slightly dimmed all the time, for the same reason."
+msgid "A file that failed its check three times in a row is set aside until it changes on the site. Check that media on the Content screen, for example by uploading it again."
+msgstr ""
+
+#: templates/docs/devices.php:78
+msgid "Files that do not match"
 msgstr ""
 
 #: templates/docs/devices.php:79
-msgid "On an OLED TV, also turn on the TV's own protections, often called pixel shift and logo luminance; they work with the panel's, not against it."
+msgid "An item that does not reach the screen within 20 seconds (a file that cannot be read, a picture that cannot be drawn) is skipped and the panel goes on with the next one. The warning names the step where the last one stopped, names the item once however often it fails, and leaves when every item shows again."
+msgstr ""
+
+#: templates/docs/devices.php:79
+msgid "Screen items do not show"
 msgstr ""
 
 #: templates/docs/devices.php:80
-msgid "A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome, install the device page as an app: on the panel, click Install in the address bar, and the panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site's storage. An installed app may play sound without a tap. Then open chrome://apps, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts. The app covers the device page only, nothing else of the site. Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site's address, which allows the sound without installing anything."
+msgid "Clock off"
 msgstr ""
 
-#: templates/docs/devices.php:81
-msgid "While a panel starts, it shows a loading screen with WaitCast's mark, or the site's logo where Settings asks for it, and nothing of its layout. The screen stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice, and a closed location goes straight to black. After five seconds it says Connecting; after twenty without an answer it shows the last board the panel kept today and goes on as offline. A panel started without a connection skips the wait: it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until the site answers and it returns to its usual pace. The board it keeps leaves out messages, emergency notices and the diagnostic card."
-msgstr ""
-
-#: templates/docs/devices.php:82
-msgid "A panel learns that something changed from a small file under uploads, in the waitcast-signal folder: one per location, named by a code made from the site's encryption key, holding only the moment of the last change. The web server hands it out without running WordPress, so the panel reads it every 2 seconds at almost no cost to the site, and asks the site for the board only when it changes, and every 30 seconds whatever it says. A call shows as quickly as before; a message or an emergency notice that runs out, and the opening hours, take up to 30 seconds. Where the folder cannot be written, or the uploads are served from another address, the panel asks the site every 2 seconds, as it always did."
-msgstr ""
-
-#: templates/docs/devices.php:83
-msgid "The content has a file of its own beside it, in the same folder. A panel reads it every minute and asks the site for the content only when it changes: when an item is added, changed, moved or removed, when a post is published, edited or taken down, or when a file is replaced. It asks every 15 minutes whatever the file says, and at once when the day turns, so an item that starts or ends on a date never waits."
-msgstr ""
-
-#: templates/docs/devices.php:84
-msgid "A device waits up to 25 seconds for each answer from the site. Past that, it counts the request as having no answer, as with a dropped connection, so a connection that hangs never holds a panel or an issuer still: the panel goes on to its no-connection notice, and the issuer asks again as above."
+#: templates/docs/devices.php:80
+msgid "Shown when the computer's clock is more than two minutes off the site's, saying which way and by how much."
 msgstr ""
 
 #: templates/docs/devices.php:85
-msgid "A device loads a newer version by itself. Every answer from the site names the version of the device page, and once it differs from the one the device runs, the device reloads at a moment nobody would notice. A panel waits for no message and no emergency notice on screen, no call lit, nobody waiting in its queues, and then either the next change on the stage or the location closed. An issuer waits for its first screen, or for the location closed. A panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning on Devices, and a reload by hand updates it. A device reloads at most once in four hours for the same version."
+msgid "Right after a panel starts or reloads, its storage shows nothing until it has checked what it already keeps; its report then lists the files it holds instead of counting them again as downloading."
 msgstr ""
 
 #: templates/docs/devices.php:86
-msgid "While a device runs an older version, its warning on Devices names the version it runs and the site's, and says why it has not updated yet: what it waits for (people waiting, a call, a message or emergency notice on screen, the next item on screen or the closing, someone taking a ticket), which clears on its own; or what stops it until someone acts: its sound needed a tap at the last start (reload it and tap Sound, or let it play sound without a tap as above), it already reloaded for this version and still runs the old page (a cache is serving it: clear the site's cache), or the browser keeps no storage for the site. A device running a version older than this check only says when it would update."
+msgid "Before storing a file, a panel checks its type, and the size of a video or a piece of music, against what the site lists (an image may be served smaller by an optimizer). A file cut short, or an error page sent in its place, is never stored, and the panel tries again at the next update. A file already stored is checked by its saved size and type each time the list changes, without reading it again."
 msgstr ""
 
 #: templates/docs/devices.php:87
-msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel. On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so; once HTTPS is on, the devices connect again by themselves, without being paired again. A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
+msgid "If the panel stops changing items altogether, it starts again on its own within a few minutes."
+msgstr ""
+
+#: templates/docs/devices.php:88
+msgid "A panel follows the site's clock, not the computer's: whether the location is open, which items play today and when, the clock on screen and every countdown read the time the site sends with each answer, kept for a restart without a connection. A wrong date or time on the computer changes nothing on the screen; correct it before something else on that computer depends on it."
+msgstr ""
+
+#: templates/docs/devices.php:91
+msgid "A panel sends all of this with its health report, every few minutes, as counts and sizes only."
+msgstr ""
+
+#: templates/docs/devices.php:94
+msgid "With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing."
+msgstr ""
+
+#: templates/docs/devices.php:95
+msgid "Each manager can turn the notice off in the app's Preferences, under **A panel or issuer stopped answering**."
+msgstr ""
+
+#: templates/docs/devices.php:96
+msgid "**Show diagnostics**, on an active panel's row or on its **Configure** screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on **Configure**); **Hide diagnostics** takes it off sooner. Only whoever manages devices can show it. The card says what the panel knows about itself:"
+msgstr ""
+
+#: templates/docs/devices.php:99
+msgid "its location and name, its version and page revision, and whether Site PWA is there;"
+msgstr ""
+
+#: templates/docs/devices.php:100
+msgid "the site's time and how far the computer's clock is off;"
+msgstr ""
+
+#: templates/docs/devices.php:101
+msgid "its last answer from the site, the unanswered polls and the site errors of the last hour, and the network;"
+msgstr ""
+
+#: templates/docs/devices.php:102
+msgid "its storage, and the files downloading, not fitting, set aside or stuck;"
+msgstr ""
+
+#: templates/docs/devices.php:103
+msgid "what plays now;"
+msgstr ""
+
+#: templates/docs/devices.php:104
+msgid "whether it has a voice, sound without a tap, fullscreen and the screen kept on, with its resolution."
+msgstr ""
+
+#: templates/docs/devices.php:107
+msgid "Opening it sends a health report, so this list shows the same figures. The card reaches the panel at its next request, steps aside during a call, a message and an emergency notice, and never shows a name, a key or an address."
+msgstr ""
+
+#: templates/docs/devices.php:110
+msgid "An active issuer's **Configure** opens its own screen. The issuer takes a change at its next request."
+msgstr ""
+
+#: templates/docs/devices.php:111
+msgid "**Offers**"
+msgstr ""
+
+#: templates/docs/devices.php:114
+msgid "The default: the issuer gives queue tickets."
+msgstr ""
+
+#: templates/docs/devices.php:115
+msgid "A person books a future day of a calendar linked to one of the location's services, when the plugin that owns the calendar allows it from an issuer. The person types a name, an e-mail and the CPF or RF, which go to that plugin and are never kept by WaitCast. No ticket is issued."
+msgstr ""
+
+#: templates/docs/devices.php:116
+msgid "Both."
+msgstr ""
+
+#: templates/docs/devices.php:119
+msgid "The two booking modes are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars. The issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt; the booking is listed there like any other."
+msgstr ""
+
+#: templates/docs/devices.php:120
+msgid "What the issuer shows"
+msgstr ""
+
+#: templates/docs/devices.php:121
+msgid "Each switch is on until it is turned off. What is turned off is left out of what the site sends, not only hidden on the screen."
+msgstr ""
+
+#: templates/docs/devices.php:124
+msgid "On the issuer: how many people are ahead, on the issued ticket; the estimated wait, on the services and the issued ticket; and reading a booking's QR code, the **I have a booking** option of the **Booking** card. With reading off, the issuer also refuses a booking's code, so a handheld reader cannot reach what the screen no longer offers."
+msgstr ""
+
+#: templates/docs/devices.php:125
+msgid "On the follow page, which the ticket's QR code opens on a phone, for the tickets this issuer gives: how many people are ahead, and the estimated wait. A ticket issued from the console follows the page's defaults, everything shown."
+msgstr ""
+
+#: templates/docs/devices.php:128
+msgid "Other options"
+msgstr ""
+
+#: templates/docs/devices.php:131
+msgid "The heading the issuer shows while it cannot issue, up to 80 characters of plain text. Empty, it reads **Ticket issuing is closed**; the line under it, saying when issuing opens again, stays."
+msgstr ""
+
+#: templates/docs/devices.php:132
+msgid "Which camera reads a booking's QR code where the device reads with its camera: the back one (the default), or the front one, for an issuer facing the public. It needs a Site PWA that honours it; an older one keeps the back camera."
+msgstr ""
+
+#: templates/docs/devices.php:133
+msgid "A switch below **Camera** shows a button over the camera that turns to the other one for that reading, for a code the chosen camera cannot see. Off by default, shown only on a device with two cameras; the next reading opens the chosen camera again."
+msgstr ""
+
+#: templates/docs/devices.php:133
+msgid "Other camera button"
+msgstr ""
+
+#: templates/docs/devices.php:136
+msgid "How the issuer behaves"
+msgstr ""
+
+#: templates/docs/devices.php:139
+msgid "It starts on a **Loading** screen and offers its queues only once the site says the location is open, so a reload outside the hours never shows them for a moment. It keeps the last closed state it heard, never a name, and shows the closed screen at once on a restart until the next opening."
+msgstr ""
+
+#: templates/docs/devices.php:140
+msgid "It asks for a full name, and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served. That stops a double tap or a retry after a slow answer, and lets a namesake who arrives later through. The person sees **A ticket under this name was just issued. If it is yours, ask the staff.**, never the other ticket's code. The console never refuses a name."
+msgstr ""
+
+#: templates/docs/devices.php:141
+msgid "When the site does not answer, it asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer comes. After 30 seconds without an answer, the start or the queues give way to **No connection. The page keeps trying.**; the closed screen and a person halfway through stay as they are."
+msgstr ""
+
+#: templates/docs/devices.php:144
+msgid "The **Booking** card"
+msgstr ""
+
+#: templates/docs/devices.php:145
+msgid "When the issuer offers both, the card opens a choice between **I have a booking** and **Book another day**, and **Back** from either returns to it; when it offers one, the card carries that one's name and opens it at once. **Book another day** goes through:"
+msgstr ""
+
+#: templates/docs/devices.php:148
+msgid "the service, when several have a calendar to book, each by its own name (**Back** returns to the list);"
+msgstr ""
+
+#: templates/docs/devices.php:149
+msgid "the day, on a month that marks with a dot only the days with a free place, from tomorrow on, because today belongs to tickets; its arrows reach only months with a free place;"
+msgstr ""
+
+#: templates/docs/devices.php:150
+msgid "the time, the name and the e-mail;"
+msgstr ""
+
+#: templates/docs/devices.php:151
+msgid "the CPF or RF on a keypad, shown only as dots;"
+msgstr ""
+
+#: templates/docs/devices.php:152
+msgid "the terms, then a receipt with the day, the time and a QR to photograph."
+msgstr ""
+
+#: templates/docs/devices.php:155
+msgid "The screen returns to the start 45 seconds after the receipt. Everything typed leaves the screen with the receipt, with **Back**, or when the person walks away."
+msgstr ""
+
+#: templates/docs/devices.php:158
+msgid "**What this issuer is for**, at the top of **Offers**:"
+msgstr ""
+
+#: templates/docs/devices.php:161
+msgid "The default: tickets only. The mode under **Offers** applies only while the issuer serves the queue."
+msgstr ""
+
+#: templates/docs/devices.php:162
+msgid "Records who enters the building and gives no ticket: nothing reaches a queue and the panels are left alone."
+msgstr ""
+
+#: templates/docs/devices.php:163
+msgid "Gives the ticket and records the entry."
+msgstr ""
+
+#: templates/docs/devices.php:166
+msgid "Access control needs Free Form Certificate, active and in a version that offers access records, because the audit of every record and the link to an existing account are kept there. Without it, **Offers** says so and the issuer gives queue tickets only, even one set to **Access** before."
+msgstr ""
+
+#: templates/docs/devices.php:167
+msgid "The **Access record** card"
+msgstr ""
+
+#: templates/docs/devices.php:170
+msgid "**CPF or RF**, **E-mail** and **Photo** are each **Not asked**, **Optional** or **Required**; the full name is always asked."
+msgstr ""
+
+#: templates/docs/devices.php:171
+msgid "The **Purpose notice** shows on the last step, before the person confirms, and each entry keeps the notice the person read. Confirming declares the person is 18 or over, and the screen says so. Nothing is sent before **Confirm entry**."
+msgstr ""
+
+#: templates/docs/devices.php:172
+msgid "One record is kept per CPF or RF: a later entry with the same document updates the name and the e-mail and keeps at most two photos (see Access records). A photo more than a year old is asked again, even where **Photo** is **Optional**."
+msgstr ""
+
+#: templates/docs/devices.php:173
+msgid "**Keep the records for (days)**: from 90 to 366, 90 by default. Each night the entries older than that are deleted, and then each person left with no entry, with their photo."
+msgstr ""
+
+#: templates/docs/devices.php:176
+msgid "A record never outlives Free Form Certificate's audit of it: the card refuses a number above **Log Retention (days)**, in Free Form Certificate → Settings → Advanced, and refuses to save while that log or its **Entries from other plugins** item is off; if that retention is lowered later, the shorter one applies. Lowering the number asks for a confirmation, because the next night deletes what it no longer covers. Above 90 days the card reminds you that personal data is kept only as long as its purpose needs."
+msgstr ""
+
+#: templates/docs/devices.php:180
+msgid "An **Access** issuer's start screen offers **Register your entry**; on a **Queue and access** issuer the steps follow the name, or the kind after a booking is read."
+msgstr ""
+
+#: templates/docs/devices.php:181
+msgid "The CPF or RF first, where it is asked; then the full name, the e-mail and the photo. An optional field may be left empty."
+msgstr ""
+
+#: templates/docs/devices.php:182
+msgid "The photo uses the front camera, which is on only while that step shows; **Take again** replaces it."
+msgstr ""
+
+#: templates/docs/devices.php:183
+msgid "The confirmation: **Confirm entry**, or **Confirm and issue ticket**, which sends the entry with the ticket, so a refused field issues nothing and opens the step to fix."
+msgstr ""
+
+#: templates/docs/devices.php:186
+msgid "**Back** forgets the CPF or RF, and everything typed leaves the screen with the entry or after 45 seconds away."
+msgstr ""
+
+#: templates/docs/devices.php:187
+msgid "A visitor already recorded"
+msgstr ""
+
+#: templates/docs/devices.php:190
+msgid "The issuer shows **Visitor found** with the first name and the photo on record, and nothing else of the record."
+msgstr ""
+
+#: templates/docs/devices.php:191
+msgid "**Continue** goes straight to the confirmation, or to a new photo when the one on record is more than a year old."
+msgstr ""
+
+#: templates/docs/devices.php:192
+msgid "**Not this person: take a new photo** keeps the one on record as the previous one, marked as not matching."
+msgstr ""
+
+#. translators: %d: how many lookups an issuer may make in an hour.
+#: templates/docs/devices.php:195
+#, php-format
+msgid "An issuer may look up %d people an hour; past that, or when the lookup fails, it asks the data as for someone new."
+msgstr ""
+
+#: templates/docs/devices.php:200
+msgid "The CPF or RF, the name, the e-mail and the photo are encrypted; the photo is stored in a folder the server is told never to serve. Every entry and every lookup is written to Free Form Certificate's activity log, with record numbers only. An operator can also register an entry on the console under their own account, choosing the issuer it counts for; the console always asks the CPF or RF."
+msgstr ""
+
+#: templates/docs/devices.php:203
+msgid "**Consoles in use today**, below the devices and under the same location filter, lists every desk an operator holds or left for a pause today:"
+msgstr ""
+
+#: templates/docs/devices.php:206
+msgid "the operator and since when;"
+msgstr ""
+
+#: templates/docs/devices.php:207
+msgid "what the desk is doing: serving a ticket (shown by its code), free, or on a pause with its reason;"
+msgstr ""
+
+#: templates/docs/devices.php:208
+msgid "whether its console is online, that is, heard from in the last three minutes. A console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk."
+msgstr ""
+
+#: templates/docs/devices.php:211
+msgid "**Release** frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first, then chooses a desk again on the console."
+msgstr ""
+
+#: templates/docs/devices.php:216
+msgid "For a device lost or replaced: its token stops working at once, and pairing it again takes a new code."
+msgstr ""
+
+#: templates/docs/devices.php:217
+msgid "Makes a code for that same device, when its browser lost its key, the device was replaced or it was revoked. It keeps its name, location and panel settings and comes back active; once the code is used, its old key stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing."
+msgstr ""
+
+#: templates/docs/devices.php:218
+msgid "A device that has not reached the site for the days set in **Devices and issuing** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here."
+msgstr ""
+
+#: templates/docs/devices.php:221
+msgid "Before a long closure, such as a school break, raise that number of days, or pair the devices again afterwards."
+msgstr ""
+
+#: templates/docs/devices.php:222
+msgid "A revoked device stays on the list, last, for 30 days, with the date it leaves under its state; then the daily job deletes it with its health report. A device that is not revoked is never deleted."
+msgstr ""
+
+#: templates/docs/devices.php:225
+msgid "**Configure**, on an active panel, sets:"
+msgstr ""
+
+#: templates/docs/devices.php:227
+msgid "What it shows"
+msgstr ""
+
+#: templates/docs/devices.php:229
+msgid "A"
+msgstr ""
+
+#: templates/docs/devices.php:229
+msgid "The tickets in a strip beside the content."
+msgstr ""
+
+#: templates/docs/devices.php:230
+msgid "A call takes the content's place for a moment; the previous and next tickets stay in view."
+msgstr ""
+
+#: templates/docs/devices.php:230
+msgid "B"
+msgstr ""
+
+#: templates/docs/devices.php:231
+msgid "A call shows over the content."
+msgstr ""
+
+#: templates/docs/devices.php:231
+msgid "C"
+msgstr ""
+
+#: templates/docs/devices.php:232
+msgid "Content only."
+msgstr ""
+
+#: templates/docs/devices.php:232
+msgid "D"
+msgstr ""
+
+#: templates/docs/devices.php:237
+msgid "the orientation and the colours; the accent must contrast with the background, so a ticket reads from afar. A service with a **Card colour**, set on its location's **Queues and services** tab, shows its calls in that colour instead;"
+msgstr ""
+
+#: templates/docs/devices.php:238
+msgid "how many next tickets show, how often a call is repeated, and whether names show;"
+msgstr ""
+
+#: templates/docs/devices.php:239
+msgid "which queues it calls; none ticked means every queue;"
+msgstr ""
+
+#: templates/docs/devices.php:240
+msgid "which of the playing track's name, artist and album show (name and artist by default), and **\"Now playing\" before the track**, beside its note (off by default);"
+msgstr ""
+
+#: templates/docs/devices.php:241
+msgid "the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;"
+msgstr ""
+
+#: templates/docs/devices.php:242
+msgid "**Priority badge**, on by default: a badge with the priority icon and the word **Priority** on a priority call, dark on white so it reads on any service colour, and the icon beside a priority ticket in the next and previous lists."
+msgstr ""
+
+#: templates/docs/devices.php:245
+msgid "**Apply to other panels**, at the end of **Configure**, copies the saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied, and the queues shown reach only panels of the same location. The screen then names the panels updated and any left as they were."
+msgstr ""
+
+#: templates/docs/devices.php:246
+msgid "Save first: **Apply to other panels** copies what is saved, not what is being edited."
+msgstr ""
+
+#: templates/docs/devices.php:247
+msgid "What a panel shows on its own"
+msgstr ""
+
+#: templates/docs/devices.php:250
+msgid "The weather of its location beside the clock: an icon, the temperature and today's highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. It needs the location's coordinates (Locations → General → **Weather**); **The weather, where the location has its coordinates**, in **Configure**, turns it off on one panel, and **Keep the weather for (minutes)**, in WaitCast → Panels, says how often the site asks for a forecast."
+msgstr ""
+
+#: templates/docs/devices.php:251
+msgid "The kind of each call (priority or general) beside its service, and under the next tickets how many wait, general and priority apart."
+msgstr ""
+
+#: templates/docs/devices.php:252
+msgid "When no desk is serving a ticket of its queues, the ticket moves to **Previous** and the call's place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings it back."
+msgstr ""
+
+#: templates/docs/devices.php:253
+msgid "It follows the opening hours by the issuer's rule. Outside them, a panel with nobody waiting says **Service closed** and when it reopens; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open."
+msgstr ""
+
+#: templates/docs/devices.php:256
+msgid "Right of the clock, small dim signs show the panel's own state, for whoever looks after it, and nothing while all is well. They step aside during a call, a message and an emergency, and carry no number or name:"
+msgstr ""
+
+#: templates/docs/devices.php:259
+msgid "Alternating with a crossed-out one, from the first time the panel gets no answer from the site until the next answer; never for an error of the site. After a few failures in a row the **No connection** notice covers the screen."
+msgstr ""
+
+#: templates/docs/devices.php:259
+msgid "Weak wifi"
+msgstr ""
+
+#: templates/docs/devices.php:260
+msgid "An arrow in a ring that fills while media downloads, gone once everything is stored."
+msgstr ""
+
+#: templates/docs/devices.php:260
+msgid "Download ring"
+msgstr ""
+
+#: templates/docs/devices.php:261
+msgid "A cylinder with an exclamation mark while a file does not fit the storage limit, shown only once the downloads end, so the two never appear together."
+msgstr ""
+
+#: templates/docs/devices.php:266
+msgid "A screen left on the same image for hours can keep a shadow of it: for a while on LCD, for good on OLED and plasma. So a panel never sits still, on every layout, and this cannot be turned off."
+msgstr ""
+
+#: templates/docs/devices.php:269
+#, php-format
+msgid "The layout stands inside a margin of 2% of the screen's short side on each side, which also helps a TV that crops its edges. The background fills the screen and does not move."
+msgstr ""
+
+#: templates/docs/devices.php:270
+msgid "It moves within that margin by a pixel or two when the content changes, once the last step is at least 15 seconds old, and otherwise every 30 seconds; never while a call is highlighted."
+msgstr ""
+
+#: templates/docs/devices.php:271
+msgid "Each side sweeps the whole margin and back in 20 to 40 minutes, and a restart carries on where it stopped, so no edge of the logo, the clock or the frames stays on the same pixels."
+msgstr ""
+
+#: templates/docs/devices.php:272
+msgid "The call's solid block shows the ticket while the voice calls it and for **Seconds a call stays highlighted** after (20 by default, from 10 to 120, in **Configure** → **Tickets**). It then turns into a dark outline reading **Wait for your call**, and the ticket stays readable under **Last call**. The logo, the labels and the frames are slightly dimmed all the time."
+msgstr ""
+
+#: templates/docs/devices.php:275
+msgid "**Turn off outside opening hours**, in **Configure** → **Screen protection**, is on for every panel:"
+msgstr ""
+
+#: templates/docs/devices.php:278
+msgid "while the location is closed (after the hour after closing, and on closed days), only items marked **Outside opening hours** play, never those marked **Always**;"
+msgstr ""
+
+#: templates/docs/devices.php:279
+msgid "with none to play, the screen turns black with a small, dim clock that moves every few minutes, and lights again an hour before opening;"
+msgstr ""
+
+#: templates/docs/devices.php:280
+msgid "a message, an emergency notice and a call light it while they last;"
+msgstr ""
+
+#: templates/docs/devices.php:281
+msgid "turned off, the panel plays **Always** at night: fine for a content-only panel, but a panel with tickets then keeps its layout on all night."
+msgstr ""
+
+#: templates/docs/devices.php:284
+msgid "The page keeps the screen awake so the panel is ready at opening; a browser cannot switch a TV off. For a real power-off, use the TV's own timer or a smart plug. On an OLED TV, also turn on its own protections, often called pixel shift and logo luminance."
+msgstr ""
+
+#: templates/docs/devices.php:287
+msgid "A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome:"
+msgstr ""
+
+#: templates/docs/devices.php:290
+msgid "On the panel, click Install in the address bar. The panel opens in a window of its own as the WaitCast app, keeping its pairing, since the app and the browser share the site's storage. An installed app may play sound without a tap."
+msgstr ""
+
+#: templates/docs/devices.php:291
+msgid "Open `chrome://apps`, right-click WaitCast and choose to start the app when you sign in, so the panel comes back by itself when the computer restarts."
+msgstr ""
+
+#: templates/docs/devices.php:294
+msgid "The app covers the device page only, nothing else of the site."
+msgstr ""
+
+#: templates/docs/devices.php:295
+msgid "Where Chrome is managed and installing apps is blocked, ask whoever manages it for the AutoplayAllowlist policy with the site's address, which allows the sound without installing anything."
+msgstr ""
+
+#: templates/docs/devices.php:298
+msgid "Starting"
+msgstr ""
+
+#: templates/docs/devices.php:301
+msgid "A panel starts on a loading screen with WaitCast's mark, or the site's logo where Settings asks for it, and nothing of its layout. It stays at least two and a half seconds so it does not flash, but leaves at once for a call, a message or an emergency notice; a closed location goes straight to black."
+msgstr ""
+
+#: templates/docs/devices.php:302
+msgid "After five seconds it says **Connecting**; after twenty without an answer it shows the last board it kept today and goes on as offline."
+msgstr ""
+
+#: templates/docs/devices.php:303
+msgid "Started without a connection, it shows what it kept at once and asks the site again after 10, 20, 40, 80 and 160 seconds, then every 160 seconds, until an answer. The board it keeps leaves out messages, emergency notices and the diagnostic card."
+msgstr ""
+
+#: templates/docs/devices.php:306
+msgid "How a panel learns of a change"
+msgstr ""
+
+#: templates/docs/devices.php:309
+msgid "A small file under uploads, in the `waitcast-signal` folder, one per location, named by a code made from the site's encryption key and holding only the moment of the last change. The web server hands it out without running WordPress, so the panel reads it every 2 seconds at almost no cost, and asks for the board when it changes and every 30 seconds whatever it says. A call shows as quickly as before; a message or emergency notice that runs out, and the opening hours, take up to 30 seconds."
+msgstr ""
+
+#: templates/docs/devices.php:310
+msgid "The content has a file of its own in the same folder, read every minute. The panel asks for the content when an item is added, changed, moved or removed, when a post is published, edited or taken down, or when a file is replaced; and every 15 minutes whatever the file says, and at once when the day turns, so an item that starts or ends on a date never waits."
+msgstr ""
+
+#: templates/docs/devices.php:311
+msgid "Where the folder cannot be written, or the uploads are served from another address, the panel asks the site every 2 seconds, as it always did."
+msgstr ""
+
+#: templates/docs/devices.php:312
+msgid "A device waits up to 25 seconds for each answer. Past that it counts the request as unanswered, so a connection that hangs never holds a panel or an issuer still."
+msgstr ""
+
+#: templates/docs/devices.php:315
+msgid "Updates"
+msgstr ""
+
+#: templates/docs/devices.php:316
+msgid "Every answer names the version of the device page; once it differs from the one the device runs, the device reloads at a moment nobody would notice, at most once in four hours for the same version:"
+msgstr ""
+
+#: templates/docs/devices.php:319
+msgid "a panel waits for no message and no emergency notice on screen, no call lit and nobody waiting in its queues, and then either the next change on the stage or the location closed;"
+msgstr ""
+
+#: templates/docs/devices.php:320
+msgid "an issuer waits for its first screen, or for the location closed;"
+msgstr ""
+
+#: templates/docs/devices.php:321
+msgid "a panel reloads only where its last start played sound without a tap, such as the installed app, so a reload never leaves it silent; elsewhere it keeps the warning, and a reload by hand updates it."
+msgstr ""
+
+#: templates/docs/devices.php:324
+msgid "While a device runs an older version, its warning names both versions and why it has not updated:"
+msgstr ""
+
+#: templates/docs/devices.php:327
+msgid "what it waits for (people waiting, a call, a message or emergency notice on screen, the next item or the closing, someone taking a ticket), which clears on its own;"
+msgstr ""
+
+#: templates/docs/devices.php:328
+msgid "its sound needed a tap at the last start: reload it and tap **Sound**, or let it play sound without a tap as above;"
+msgstr ""
+
+#: templates/docs/devices.php:329
+msgid "it already reloaded for this version and still runs the old page: a cache is serving it, so clear the site's cache;"
+msgstr ""
+
+#: templates/docs/devices.php:330
+msgid "the browser keeps no storage for the site."
+msgstr ""
+
+#: templates/docs/devices.php:333
+msgid "A device running a version older than this check only says when it would update."
+msgstr ""
+
+#: templates/docs/devices.php:336
+msgid "Devices talk to the site over HTTPS only. A device has no account: its key is its whole identity, and a panel shows on a public screen whatever the site answers. Over plain HTTP, anyone on the same network could copy that key, or change an answer on its way and put a forged emergency notice on a panel."
+msgstr ""
+
+#: templates/docs/devices.php:339
+msgid "On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so."
+msgstr ""
+
+#: templates/docs/devices.php:340
+msgid "Once HTTPS is on, the devices connect again by themselves, without being paired again."
+msgstr ""
+
+#: templates/docs/devices.php:341
+msgid "A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https."
 msgstr ""
 
 #: templates/docs/how-it-works.php:16
@@ -7246,100 +8268,408 @@ msgstr ""
 msgid "The routes a service may rely on, with what each takes and answers, are documented in docs/api.md, in the plugin's repository. Any other route serves WaitCast's own screens and devices and may change."
 msgstr ""
 
-#: templates/docs/locations.php:16
-msgid "WaitCast → Locations lists every location with its opening hours, services, desks and the closed days ahead. A new location starts with one queue for every service, as most receptions need."
-msgstr ""
-
-#: templates/docs/locations.php:17
-msgid "A location's name is shown on the panels, the issuer and the page that follows a ticket. A location switched off keeps its settings and its figures but issues no ticket."
-msgstr ""
-
 #: templates/docs/locations.php:18
-msgid "Day turnover, on the General tab, is when the location's day ends, from 00:00 to 12:00 in steps of 15 minutes. At 00:00 the day ends at midnight. A location that serves past midnight sets a later time: with 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the console, the panels and the page that follows a ticket keep showing it. At 04:00 the new day starts: the numbering restarts, the operators choose their desks again, and the tickets still waiting stay out of the queue, to be marked unattended or carried by the daily job, as Close the day says (see Reports). The opening hours and the closed days stay on the calendar date."
+msgid "WaitCast → Locations lists every location with its opening hours, services, desks and the closed days ahead."
 msgstr ""
 
-#: templates/docs/locations.php:19
-msgid "The Weather card on the General tab sets where the weather on the panels comes from. Search a place types a city or neighbourhood and lists what Open-Meteo knows by that name; picking one fills Place, Latitude and Longitude, which you can still change. Left empty, the location's panels show no weather. Open-Meteo receives the coordinates and nothing else."
+#: templates/docs/locations.php:24 templates/docs/locations.php:44
+msgid "When the day ends"
 msgstr ""
 
-#: templates/docs/locations.php:20
-msgid "The Absent tickets card on the General tab holds Operator may mark absent, on by default. On, the console has an Absent button, and a ticket an operator marks absent leaves the queue and is listed among the console's absent tickets for the rest of the day; off, the console has no Absent button and lists none, and a console opened before the change cannot mark one either: the operator finishes the ticket."
+#: templates/docs/locations.php:25 templates/docs/locations.php:56
+msgid "The General tab"
 msgstr ""
 
-#: templates/docs/locations.php:21
-msgid "Which ticket a desk calls next is the call order. The Call order card, last on the General tab, shows the location's. Use the general order, on by default, follows Settings → Call order (see Call order): the card lists its blocks read only, and a change there reaches the location at once. Turned off and saved, the location gets an order of its own, a copy of the general one to start from, edited here with the same block cards, Move up, Move down, Remove and Add to order; a change to the general order no longer reaches it. Each block says where it differs from the general order, such as General: 3rd, General: not in the order or Settings differ from the general order, and the priority rule likewise."
+#: templates/docs/locations.php:26 templates/docs/locations.php:74
+msgid "The location's call order"
 msgstr ""
 
-#: templates/docs/locations.php:22
-msgid "Back to the general order deletes the location's own order, so it follows the general one again. Turn Use the general order back on, tick that this location's own order is deleted, then press Back to the general order; without the tick nothing changes."
+#: templates/docs/locations.php:27 templates/docs/locations.php:93
+msgid "Closing the day"
 msgstr ""
 
-#: templates/docs/locations.php:23
-msgid "The Close the day card on the General tab decides who may end the location's day early from the console. A manager, administrators included, always may. Operators may close the day lets operators do it too, off by default; with it off, operators do not see Close the day on the console; An operator closes the day is Only from the last open desk (default), once every other desk has closed, or From any desk. Nobody may close it while a ticket is being served. The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once, and for 15 seconds the closer, or a manager, may undo it, which restores everything as it was. The location opens again on its next day."
+#: templates/docs/locations.php:28 templates/docs/locations.php:128
+msgid "Opening hours and holidays"
 msgstr ""
 
-#: templates/docs/locations.php:24
-msgid "What happens to the tickets still waiting when the day closes is the Normal queue block's setting, preselected when closing and also applied by the daily job to a day nobody closed. Mark them unattended (default) ends them. Carry them to the next day moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days (with no hours at all, the next calendar day; with none, they are marked unattended): it keeps its code, its follow page and its queue, and goes ahead of the new tickets of its type in its queue, in the order it was issued; priority tickets still come first, so a carried general ticket waits for the priority ones of the day. The numbering continues after it. A ticket is carried once; carried again it is marked unattended, and a booking's ticket is never carried. Its follow page says it was carried and how many are ahead, and a ticket tied to an account gets a notice."
+#: templates/docs/locations.php:29 templates/docs/locations.php:146
+msgid "Queues, services and desks"
 msgstr ""
 
-#: templates/docs/locations.php:25
-msgid "Opening hours are set per weekday: when the location opens, when the last ticket is issued and when it closes, which leaves time for the queue to empty. A location with no hours is always open; once a day has hours, a weekday without them is closed. A location's closed days take a date on which only it issues no ticket."
-msgstr ""
-
-#: templates/docs/locations.php:26
-msgid "Holidays, below the list of locations, close every location at once. Each takes a date, a kind and an optional name: a holiday or an optional holiday. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed."
-msgstr ""
-
-#: templates/docs/locations.php:27
-msgid "When Free Form Certificate is active, its global holidays are WaitCast's holidays, so a site keeps one list: the Holidays card shows them without the add and remove buttons, and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast's own list is kept meanwhile and applies again if Free Form Certificate is deactivated."
-msgstr ""
-
-#: templates/docs/locations.php:28
-msgid "A queue groups services whose tickets are called in one line, by the call order. A service is what a person comes for, and its prefix starts the ticket's code. A desk serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first."
-msgstr ""
-
-#: templates/docs/locations.php:29
-msgid "Every service, one first, on the Desks tab, lets a desk call every ticket of its queues while it takes the chosen service first: that service is the desk's Desk's service block of the call order, in the block's place. The service must be one of the location's. Other desks are not affected."
-msgstr ""
-
-#: templates/docs/locations.php:30
-msgid "The ↑ and ↓ buttons in Order move a queue, a service within its queue or a desk one place, and save the new order at once, leaving anything typed and not yet saved on the tab as it was. The console lists the desks in that order, and the issuer offers the services in it."
-msgstr ""
-
-#: templates/docs/locations.php:31
-msgid "A service's Wait target (minutes) is how long a ticket may wait for its call and count as within target in the reports; 0 follows the Wait target in Settings."
-msgstr ""
-
-#: templates/docs/locations.php:32
-msgid "A service's Card colour paints its tickets: on the issuer, the ticket a person takes; on the panels, the call while it is lit. The next and previous tickets and the resting call keep the panel's look, so only the ticket being called stands out. Panel colour (default), the dashed ring, keeps each panel's own accent; a swatch or Another colour, picked in the colour field, gives every panel of the location the same colour for that service. The text on the card is black or white, whichever reads better, and the sample beside the swatches shows it. A priority ticket keeps its service's colour and carries the priority badge."
-msgstr ""
-
-#: templates/docs/locations.php:33
-msgid "The Desks tab also lists the accounts that may call tickets, under Operators of this location. An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks; an operator ticked at no location chooses anywhere. It narrows the console only, not the managers' screens."
-msgstr ""
-
-#: templates/docs/locations.php:34
-msgid "Each operator's row says where they may serve: Works here, Works at another location, or No location set: may serve at any location. Queues served, in the same row, narrows an operator to some of this location's queues, such as one sector's: with none ticked they serve every queue, as before. An operator with queues ticked chooses only a desk whose queues are all theirs, so a desk with no queue, which calls from every queue, is not for them unless every queue is ticked; any other desk is refused with This desk serves queues that are not yours. Forwarding a ticket stays open to any queue of the location. Queues served is kept for an operator who may serve here, and dropped when Save operators leaves them working at other locations only, or when the location is deleted; a deleted queue drops out, and an operator left with none serves every queue again. Managers and administrators serve every queue."
-msgstr ""
-
-#: templates/docs/locations.php:35
-msgid "While some operator is narrowed to queues, a notice above the list names what is thinly covered: a queue an operator serves but no desk they may open calls from, a queue nobody can serve, and a queue only one person can serve, managers included, since they may call too."
-msgstr ""
-
-#: templates/docs/locations.php:36
-msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today. A desk left for a pause reads Free, with who is on the pause, why and since when, until someone takes it."
-msgstr ""
-
-#: templates/docs/locations.php:37
-msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a Booking calendar. At the issuer, I have a booking reads the code from a handheld reader, or from the device's camera where Site PWA can use it; after choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type; with no service linked, or several, the person chooses one. Finishing that ticket at a desk marks the booking attended; Absent records nothing."
+#: templates/docs/locations.php:30 templates/docs/locations.php:179
+msgid "Operators of a location"
 msgstr ""
 
 #: templates/docs/locations.php:38
-msgid "Book another day, at an issuer that offers bookings, lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick. A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, its tickets join that service's queue, and when it is the only service with a calendar, Book another day opens that calendar at once. Two services linked to the same calendar are both listed."
+msgid "A new location starts with one queue for every service, as most receptions need."
 msgstr ""
 
 #: templates/docs/locations.php:39
-msgid "A linked calendar that the issuers cannot offer under Book another day is named in a warning at the top of Queues and services, with the reason: its source no longer offers it, its source reads booking codes but does not book, or its source does not let an issuer book it now (the calendar may be inactive or private, or open to signed-in people only). The same warning says when a calendar here can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its Configure screen."
+msgid "Its name is shown on the panels, the issuer and the page that follows a ticket."
+msgstr ""
+
+#: templates/docs/locations.php:40
+msgid "A location switched off keeps its settings and its figures, but issues no ticket."
+msgstr ""
+
+#: templates/docs/locations.php:45
+msgid "**Day turnover**, on the **General** tab, is when the location's day ends: from 00:00 to 12:00, in steps of 15 minutes. At 00:00 the day ends at midnight."
+msgstr ""
+
+#: templates/docs/locations.php:46
+msgid "A location that serves past midnight sets a later time. With 04:00:"
+msgstr ""
+
+#: templates/docs/locations.php:49
+msgid "a ticket issued at 01:30 joins the day before, with its numbering, and the console, the panels and the follow page keep showing it;"
+msgstr ""
+
+#: templates/docs/locations.php:50
+msgid "at 04:00 the new day starts: the numbering restarts and the operators choose their desks again;"
+msgstr ""
+
+#: templates/docs/locations.php:51
+msgid "the tickets still waiting leave the queue, to be marked unattended or carried by the daily job, as **Close the day** says (see Reports)."
+msgstr ""
+
+#: templates/docs/locations.php:54
+msgid "The opening hours and the closed days stay on the calendar date."
+msgstr ""
+
+#: templates/docs/locations.php:57
+msgid "**Weather**"
+msgstr ""
+
+#: templates/docs/locations.php:60
+msgid "**Search a place** takes a city or neighbourhood and lists what Open-Meteo knows by that name; picking one fills **Place**, **Latitude** and **Longitude**, which you can still change."
+msgstr ""
+
+#: templates/docs/locations.php:61
+msgid "Left empty, the location's panels show no weather."
+msgstr ""
+
+#: templates/docs/locations.php:62
+msgid "Open-Meteo receives the coordinates and nothing else."
+msgstr ""
+
+#: templates/docs/locations.php:65
+msgid "**Absent tickets**"
+msgstr ""
+
+#: templates/docs/locations.php:68
+msgid "On (default)"
+msgstr ""
+
+#: templates/docs/locations.php:68
+msgid "The console has an **Absent** button. A ticket marked absent leaves the queue and is listed among the console's absent tickets for the rest of the day."
+msgstr ""
+
+#: templates/docs/locations.php:69
+msgid "The console has no **Absent** button and lists no absent ticket; the operator finishes the ticket instead."
+msgstr ""
+
+#: templates/docs/locations.php:72
+msgid "A console opened before **Operator may mark absent** was turned off cannot mark a ticket absent either."
+msgstr ""
+
+#: templates/docs/locations.php:75
+msgid "Which ticket a desk calls next is the call order. The **Call order** card, last on the **General** tab, shows the location's."
+msgstr ""
+
+#: templates/docs/locations.php:78
+msgid "Follows Settings → Call order (see Call order). The card lists its blocks read only, and a change there reaches the location at once."
+msgstr ""
+
+#: templates/docs/locations.php:78
+msgid "Use the general order: on (default)"
+msgstr ""
+
+#: templates/docs/locations.php:79
+msgid "Once saved, the location gets an order of its own, starting as a copy of the general one, edited here with the same block cards: **Move up**, **Move down**, **Remove** and **Add to order**. A change to the general order no longer reaches it."
+msgstr ""
+
+#: templates/docs/locations.php:79
+msgid "Use the general order: off"
+msgstr ""
+
+#: templates/docs/locations.php:82
+msgid "Each block, and the priority rule, says where it differs from the general order, such as **General: 3rd**, **General: not in the order** or **Settings differ from the general order**."
+msgstr ""
+
+#: templates/docs/locations.php:83
+msgid "Going back to the general order"
+msgstr ""
+
+#: templates/docs/locations.php:86
+msgid "Turn **Use the general order** back on."
+msgstr ""
+
+#: templates/docs/locations.php:87
+msgid "Tick that this location's own order is deleted."
+msgstr ""
+
+#: templates/docs/locations.php:88
+msgid "Press **Back to the general order**."
+msgstr ""
+
+#: templates/docs/locations.php:91
+msgid "Without the tick nothing changes. With it, the location's own order is deleted and the location follows the general one again."
+msgstr ""
+
+#: templates/docs/locations.php:94
+msgid "The **Close the day** card on the **General** tab decides who may end the location's day early from the console. A manager, administrators included, always may."
+msgstr ""
+
+#: templates/docs/locations.php:97
+msgid "Lets operators do it too; off by default. Off, operators do not see **Close the day** on the console."
+msgstr ""
+
+#: templates/docs/locations.php:98
+msgid "**Only from the last open desk** (default), once every other desk has closed, or **From any desk**."
+msgstr ""
+
+#: templates/docs/locations.php:103
+msgid "Nobody may close the day while a ticket is being served."
+msgstr ""
+
+#: templates/docs/locations.php:104
+msgid "The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once."
+msgstr ""
+
+#: templates/docs/locations.php:105
+msgid "For 15 seconds the closer, or a manager, may undo it, which restores everything as it was."
+msgstr ""
+
+#: templates/docs/locations.php:106
+msgid "The location opens again on its next day."
+msgstr ""
+
+#: templates/docs/locations.php:109
+msgid "The tickets still waiting"
+msgstr ""
+
+#: templates/docs/locations.php:110
+msgid "What happens to them is the **Normal queue** block's setting. It is preselected when closing, and the daily job applies it to a day nobody closed."
+msgstr ""
+
+#: templates/docs/locations.php:113
+msgid "Ends them. The default."
+msgstr ""
+
+#: templates/docs/locations.php:114
+msgid "Moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days. With no hours at all, the next calendar day; with no such day, they are marked unattended."
+msgstr ""
+
+#: templates/docs/locations.php:117
+msgid "A carried ticket:"
+msgstr ""
+
+#: templates/docs/locations.php:120
+msgid "keeps its code, its follow page and its queue;"
+msgstr ""
+
+#: templates/docs/locations.php:121
+msgid "goes ahead of the new tickets of its type in its queue, in the order it was issued, while priority tickets still come first, so a carried general ticket waits for the day's priority ones;"
+msgstr ""
+
+#: templates/docs/locations.php:122
+msgid "is followed by the numbering, which continues after it;"
+msgstr ""
+
+#: templates/docs/locations.php:123
+msgid "shows on its follow page that it was carried and how many are ahead, and a ticket tied to an account gets a notice."
+msgstr ""
+
+#: templates/docs/locations.php:126
+msgid "A ticket is carried once: carried again, it is marked unattended. A booking's ticket is never carried."
+msgstr ""
+
+#: templates/docs/locations.php:129
+msgid "Opening hours are set per weekday:"
+msgstr ""
+
+#: templates/docs/locations.php:132
+msgid "When the location opens."
+msgstr ""
+
+#: templates/docs/locations.php:133
+msgid "When the last ticket is issued."
+msgstr ""
+
+#: templates/docs/locations.php:134
+msgid "When it closes, which leaves time for the queue to empty."
+msgstr ""
+
+#: templates/docs/locations.php:139
+msgid "A location with no hours is always open; once a day has hours, a weekday without them is closed."
+msgstr ""
+
+#: templates/docs/locations.php:140
+msgid "A location's **Closed days** take a date on which only it issues no ticket."
+msgstr ""
+
+#: templates/docs/locations.php:141
+msgid "**Holidays**, below the list of locations, close every location at once. Each takes a date, a kind (a holiday or an optional holiday) and an optional name. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed."
+msgstr ""
+
+#: templates/docs/locations.php:144
+msgid "When Free Form Certificate is active, its global holidays are WaitCast's, so a site keeps one list. The **Holidays** card shows them without the add and remove buttons and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast's own list is kept meanwhile and applies again if Free Form Certificate is deactivated."
+msgstr ""
+
+#: templates/docs/locations.php:149
+msgid "Groups services whose tickets are called in one line, by the call order."
+msgstr ""
+
+#: templates/docs/locations.php:150
+msgid "What a person comes for; its prefix starts the ticket's code."
+msgstr ""
+
+#: templates/docs/locations.php:151
+msgid "Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first."
+msgstr ""
+
+#: templates/docs/locations.php:154
+msgid "**Every service, one first**, on the **Desks** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk's **Desk's service** block of the call order, in the block's place. The service must be one of the location's, and other desks are not affected."
+msgstr ""
+
+#: templates/docs/locations.php:155
+msgid "A service's settings"
+msgstr ""
+
+#: templates/docs/locations.php:158
+msgid "How long a ticket may wait for its call and count as within target in the reports; 0 follows the **Wait target** in Settings."
+msgstr ""
+
+#: templates/docs/locations.php:159
+msgid "Paints the service's tickets: on the issuer, the ticket a person takes; on the panels, the call while it is lit. **Panel colour (default)**, the dashed ring, keeps each panel's own accent; a swatch or **Another colour** gives every panel of the location the same colour for that service."
+msgstr ""
+
+#: templates/docs/locations.php:164
+msgid "On the panels, the next and previous tickets and the resting call keep the panel's look, so only the ticket being called stands out."
+msgstr ""
+
+#: templates/docs/locations.php:165
+msgid "The text on the card is black or white, whichever reads better; the sample beside the swatches shows it."
+msgstr ""
+
+#: templates/docs/locations.php:166
+msgid "A priority ticket keeps its service's colour and carries the priority badge."
+msgstr ""
+
+#: templates/docs/locations.php:169
+msgid "Order and deletion"
+msgstr ""
+
+#: templates/docs/locations.php:172
+msgid "The ↑ and ↓ buttons in **Order** move a queue, a service within its queue or a desk one place, and save at once, leaving anything typed and not yet saved on the tab as it was."
+msgstr ""
+
+#: templates/docs/locations.php:173
+msgid "The console lists the desks in that order, and the issuer offers the services in it."
+msgstr ""
+
+#: templates/docs/locations.php:174
+msgid "A desk left for a pause reads **Free**, with who is on the pause, why and since when, until someone takes it."
+msgstr ""
+
+#: templates/docs/locations.php:177
+msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today."
+msgstr ""
+
+#: templates/docs/locations.php:180
+msgid "The **Desks** tab lists the accounts that may call tickets, under **Operators of this location**."
+msgstr ""
+
+#: templates/docs/locations.php:183
+msgid "An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks."
+msgstr ""
+
+#: templates/docs/locations.php:184
+msgid "An operator ticked at no location chooses anywhere."
+msgstr ""
+
+#: templates/docs/locations.php:185
+msgid "It narrows the console only, not the managers' screens."
+msgstr ""
+
+#: templates/docs/locations.php:186
+msgid "Each row says where the operator may serve: **Works here**, **Works at another location**, or **No location set: may serve at any location**."
+msgstr ""
+
+#: templates/docs/locations.php:189
+msgid "**Queues served**"
+msgstr ""
+
+#: templates/docs/locations.php:190
+msgid "In the same row, it narrows an operator to some of this location's queues, such as one sector's. With none ticked, they serve every queue."
+msgstr ""
+
+#: templates/docs/locations.php:193
+msgid "An operator with queues ticked chooses only a desk whose queues are all theirs; any other desk is refused with **This desk serves queues that are not yours**."
+msgstr ""
+
+#: templates/docs/locations.php:194
+msgid "A desk with no queue calls from every queue, so it is not for them unless every queue is ticked."
+msgstr ""
+
+#: templates/docs/locations.php:195
+msgid "Forwarding a ticket stays open to any queue of the location."
+msgstr ""
+
+#: templates/docs/locations.php:196
+msgid "Managers and administrators serve every queue."
+msgstr ""
+
+#: templates/docs/locations.php:197
+msgid "The ticks are kept while the operator may serve here, and dropped when **Save operators** leaves them working at other locations only, or when the location is deleted."
+msgstr ""
+
+#: templates/docs/locations.php:198
+msgid "A deleted queue drops out, and an operator left with none serves every queue again."
+msgstr ""
+
+#: templates/docs/locations.php:201
+msgid "While some operator is narrowed to queues, a notice above the list names what is thinly covered: a queue an operator serves but no desk they may open calls from, a queue nobody can serve, and a queue only one person can serve, managers included, since they may call too."
+msgstr ""
+
+#: templates/docs/locations.php:204
+msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a **Booking calendar**."
+msgstr ""
+
+#: templates/docs/locations.php:205
+msgid "Arriving with a booking"
+msgstr ""
+
+#: templates/docs/locations.php:208
+msgid "At the issuer, **I have a booking** reads the code from a handheld reader, or from the device's camera where Site PWA can use it."
+msgstr ""
+
+#: templates/docs/locations.php:209
+msgid "After choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type. With no service linked, or several, the person chooses one."
+msgstr ""
+
+#: templates/docs/locations.php:210
+msgid "Finishing that ticket at a desk marks the booking attended; **Absent** records nothing."
+msgstr ""
+
+#: templates/docs/locations.php:213
+msgid "**Book another day**"
+msgstr ""
+
+#: templates/docs/locations.php:216
+msgid "At an issuer that offers bookings, it lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick."
+msgstr ""
+
+#: templates/docs/locations.php:217
+msgid "A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, and its tickets join that service's queue."
+msgstr ""
+
+#: templates/docs/locations.php:218
+msgid "When only one service has a calendar, **Book another day** opens that calendar at once. Two services linked to the same calendar are both listed."
+msgstr ""
+
+#: templates/docs/locations.php:221
+msgid "A linked calendar the issuers cannot offer is named in a warning at the top of **Queues and services**, with the reason: its source no longer offers it, reads booking codes but does not book, or does not let an issuer book it now (the calendar may be inactive, private or for signed-in people only). The warning also says when a calendar can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its **Configure** screen."
 msgstr ""
 
 #: templates/docs/overview.php:18
