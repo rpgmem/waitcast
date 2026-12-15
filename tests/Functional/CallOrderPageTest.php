@@ -15,6 +15,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 use WP_Error;
 use WP_UnitTestCase;
@@ -42,6 +43,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 		delete_option( CallOrder::OPTION );
 		delete_option( CallOrder::MIXED_OPTION );
 		delete_option( Holidays::OPTION );
+		delete_option( PriorityTiers::OPTION );
 		$this->location = (int) Locations::insert(
 			array(
 				'name'           => 'Reception',
@@ -527,4 +529,49 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 			self::assertStringNotContainsString( $field, $html, 'The queues carry no call order field.' );
 		}
 	}
+
+	public function test_the_levels_are_edited_inside_the_priority_card_and_saved_with_the_form(): void {
+		$html = $this->render();
+		self::assertStringContainsString( 'data-wc-tiers', $html );
+		self::assertStringContainsString( 'name="tiers[t1][name]"', $html );
+		self::assertStringContainsString( 'name="tiers[t2][groups][]" value="breastfeeding"', $html );
+		self::assertStringContainsString( 'value="tier-add"', $html );
+		self::assertStringNotContainsString( 'data-wc-tiers-lock', $html, 'Nothing open, nothing pending: unlocked.' );
+
+		$url = CallOrderPage::process( array( 'op' => 'tier-up:t2', 'tiers' => array( 't2' => array( 'name' => 'Everyone else', 'letter' => 'P', 'color' => 'blue', 'groups' => array( 'pregnant' ), 'text' => 'Them.' ) ) ) );
+		self::assertSame( Menu::url( Menu::CALL_ORDER, array( 'done' => 'tier-moved' ) ) . '#waitcast-tier-t2', $url );
+		self::assertSame( array( 't2', 't1' ), PriorityTiers::ids() );
+		self::assertSame( 'Everyone else', PriorityTiers::find( 't2' )['name'] ?? null );
+		self::assertStringContainsString( 'Priority level moved and the call order saved.', $this->render( array( 'done' => 'tier-moved' ) ) );
+	}
+
+	public function test_a_locked_level_keeps_its_letter_and_place_and_the_screen_says_why(): void {
+		Desks::update( $this->desk, array( 'is_open' => true ) );
+		$html = $this->render();
+		self::assertStringContainsString( 'data-wc-tiers-lock', $html );
+		self::assertStringContainsString( '1 desks open and 0 tickets pending', $html );
+		self::assertMatchesRegularExpression( '/name="tiers\[t1\]\[letter\]"[^>]*disabled/', $html );
+
+		$url = CallOrderPage::process( array( 'op' => 'tier-remove:t1' ) );
+		self::assertSame( Menu::url( Menu::CALL_ORDER, array( 'done' => 'saved', 'refused' => 1 ) ), $url );
+		self::assertSame( array( 't1', 't2' ), PriorityTiers::ids() );
+		self::assertStringContainsString( 'they are locked while a desk is open or a ticket is pending', $this->render( array( 'refused' => '1' ) ) );
+	}
+
+	public function test_a_location_s_own_order_lists_the_levels_without_editing_them(): void {
+		CallOrder::saveOwn( $this->location, CallOrder::general() );
+		$_GET = array(
+			'page'     => Menu::SLUG,
+			'section'  => Menu::LOCATIONS,
+			'location' => (string) $this->location,
+			'tab'      => LocationsPage::TAB_GENERAL,
+		);
+		ob_start();
+		LocationsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'class="wc-tiers-summary"', $html );
+		self::assertStringContainsString( 'The levels are the same in every location', $html );
+		self::assertStringNotContainsString( 'name="tiers[', $html );
+	}
+
 }

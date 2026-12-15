@@ -60,6 +60,25 @@ DocMarkup::items(
 		__( '**Looks like** draws the next calls of a queue where both kinds wait, P for priority and G for general.', 'waitcast' ),
 	)
 );
+DocMarkup::subheading( __( '**Priority levels**', 'waitcast' ) );
+DocMarkup::para( __( 'Inside the same card, the priority tickets are split into levels, up to five. The rule above counts every level together; between levels the order is strict: the highest level waiting is always called first.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Name', 'waitcast' )                      => __( 'What the issuer prints on the level\'s button.', 'waitcast' ),
+		__( 'Letter', 'waitcast' )                    => __( 'Opens the level\'s ticket codes before the service\'s letter: SA001 is the S level of service A.', 'waitcast' ),
+		__( 'Colour on the issuer', 'waitcast' )      => __( 'Paints the level\'s button on the issuer and its badge. The ticket keeps its service\'s colour.', 'waitcast' ),
+		__( 'Groups', 'waitcast' )                    => __( 'Who the level is for, each group in one level only.', 'waitcast' ),
+		__( 'Explanation on the issuer', 'waitcast' ) => __( 'The text under the level\'s button.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A new install starts with two levels: aged 80 or over (S) and every other priority group (P).', 'waitcast' ),
+		__( 'A ticket issued, booked or sent through the API without a level joins the last one.', 'waitcast' ),
+		__( 'A level\'s letter, its place and its removal are locked while any desk is open or any ticket is pending (waiting, called or carried to the next day); the card says how many. Names, colours, groups and texts stay editable.', 'waitcast' ),
+		__( 'A location with its own order shares the levels: they are edited here only.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'call-order', 'blocks', 'list', $waitcast_sections['blocks'] );
 DocMarkup::options(

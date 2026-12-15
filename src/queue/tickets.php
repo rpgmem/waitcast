@@ -31,8 +31,8 @@ use WaitCast\Panel\Signal;
  * its earlier issue, and never ahead of a priority ticket, which the
  * priority rule decides before any age (#361).
  *
- * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool}
+ * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, tier?: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, tier: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool}
  */
 final class Tickets {
 
@@ -164,7 +164,7 @@ final class Tickets {
 		if ( ! $queues ) {
 			return array();
 		}
-		$sql = "SELECT id, queue_id, service_id, type, issued_at, forwarded, returned_at, absent_desk, return_behind FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') ORDER BY issued_at, id';
+		$sql = "SELECT id, queue_id, service_id, type, tier, issued_at, forwarded, returned_at, absent_desk, return_behind FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ') ORDER BY issued_at, id';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table(), $day ), $queues ) ), ARRAY_A );
 		$out  = array();
@@ -180,6 +180,7 @@ final class Tickets {
 				'queue_id'    => (int) $row['queue_id'],
 				'service_id'  => (int) $row['service_id'],
 				'type'        => (string) $row['type'],
+				'tier'        => (string) $row['tier'],
 				'issued_at'   => (int) $row['issued_at'],
 				'forwarded'   => (bool) $row['forwarded'],
 				'returned_at' => null === $row['returned_at'] ? null : (int) $row['returned_at'],
@@ -507,7 +508,7 @@ final class Tickets {
 	 * @param int    $at     The moment its wait counts from there, Unix UTC seconds.
 	 * @param int    $number Its number on that day.
 	 * @param string $code   Its code on that day: its own, unless the number changed.
-	 * @return bool|null Whether this call moved it; null when the number is taken on that day.
+	 * @return bool|null Whether this call moved it; null when the code is taken on that day.
 	 */
 	public static function carry( int $id, string $from, string $day, int $at, int $number, string $code ): ?bool {
 		global $wpdb;
@@ -532,6 +533,25 @@ final class Tickets {
 			Signal::markAll();
 		}
 		return false === $done ? null : 1 === $done;
+	}
+
+	/**
+	 * How many tickets are pending, on any day: waiting or being served. A
+	 * ticket carried to a later day counts, which is what keeps the priority
+	 * levels and a location's numbering from changing under it (#502).
+	 *
+	 * @param int|null $location One location, or null for every one.
+	 */
+	public static function pending( ?int $location = null ): int {
+		global $wpdb;
+		$sql  = "SELECT COUNT(*) FROM %i WHERE status IN ('issued', 'called')";
+		$args = array( self::table() );
+		if ( null !== $location ) {
+			$sql   .= ' AND location_id = %d';
+			$args[] = $location;
+		}
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
 	}
 
 	/**

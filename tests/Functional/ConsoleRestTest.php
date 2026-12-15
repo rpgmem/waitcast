@@ -221,7 +221,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 
 		$issued = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority', 'name' => "Rui D'Ávila" ) );
 		self::assertSame( 201, $issued->get_status() );
-		self::assertSame( 'P001', $issued->get_data()['issued']['code'] );
+		self::assertSame( 'PA001', $issued->get_data()['issued']['code'] );
 		self::assertSame( 1, $issued->get_data()['waiting']['priority'] );
 
 		$elsewhere = (int) Locations::insert( array( 'name' => 'Annex' ) );

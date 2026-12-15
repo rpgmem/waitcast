@@ -68,7 +68,6 @@ final class VideoFitMigrationTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_migrator_runs_it_from_the_revision_it_found(): void {
-		self::assertSame( Schema::REVISION, VideoFitMigration::REVISION, 'The step belongs to the current revision.' );
 		update_option( Migrator::REVISION_OPTION, VideoFitMigration::REVISION - 1 );
 		Migrator::maybeMigrate();
 		self::assertSame( 'blur', $this->fits()[ $this->whole ] );

@@ -12,10 +12,28 @@ namespace WaitCast\Model;
 use WaitCast\Database\Schema;
 
 /**
- * One counter per location and day, so numbering restarts each morning and
- * every service of a location shares it: A023 and P024, never A023 and P023.
+ * One counter per location, day and kind, so numbering restarts each
+ * morning. Under single numbering every ticket of a location shares the one
+ * counter (kind ''): A023 and PA024, never A023 and PA023. Under separate
+ * numbering (#502) priority tickets count on their own (kind `priority`)
+ * and general ones on the '' counter: A023 and PA001.
  */
 final class Sequences {
+
+	/**
+	 * The counter of priority tickets under separate numbering.
+	 */
+	public const KIND_PRIORITY = 'priority';
+
+	/**
+	 * The counter a ticket of a type takes in a location.
+	 *
+	 * @param array<string, mixed> $location The location row.
+	 * @param string               $type     `general` or `priority`.
+	 */
+	public static function kind( array $location, string $type ): string {
+		return Locations::NUMBERING_SEPARATE === ( $location['numbering'] ?? '' ) && 'priority' === $type ? self::KIND_PRIORITY : '';
+	}
 
 	/**
 	 * The next number of a location's day, taken in one statement.
@@ -26,16 +44,18 @@ final class Sequences {
 	 *
 	 * @param int    $location Location id.
 	 * @param string $day      The day, `Y-m-d` in the site's timezone.
+	 * @param string $kind     The counter: '' or {@see KIND_PRIORITY}.
 	 */
-	public static function next( int $location, string $day ): int {
+	public static function next( int $location, string $day, string $kind = '' ): int {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a counter must never be read from a cache.
 		$wpdb->query(
 			$wpdb->prepare(
-				'INSERT INTO %i (location_id, day, last) VALUES (%d, %s, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE last = LAST_INSERT_ID(last + 1)',
+				'INSERT INTO %i (location_id, day, kind, last) VALUES (%d, %s, %s, LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE last = LAST_INSERT_ID(last + 1)',
 				Schema::table( Schema::SEQUENCES ),
 				$location,
-				$day
+				$day,
+				$kind
 			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the value the statement above set on this connection.
@@ -51,16 +71,18 @@ final class Sequences {
 	 * @param int    $location Location id.
 	 * @param string $day      The day, `Y-m-d`.
 	 * @param int    $number   The highest number taken.
+	 * @param string $kind     The counter: '' or {@see KIND_PRIORITY}.
 	 */
-	public static function atLeast( int $location, string $day, int $number ): void {
+	public static function atLeast( int $location, string $day, int $number, string $kind = '' ): void {
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a counter must never be read from a cache.
 		$wpdb->query(
 			$wpdb->prepare(
-				'INSERT INTO %i (location_id, day, last) VALUES (%d, %s, %d) ON DUPLICATE KEY UPDATE last = GREATEST(last, VALUES(last))',
+				'INSERT INTO %i (location_id, day, kind, last) VALUES (%d, %s, %s, %d) ON DUPLICATE KEY UPDATE last = GREATEST(last, VALUES(last))',
 				Schema::table( Schema::SEQUENCES ),
 				$location,
 				$day,
+				$kind,
 				$number
 			)
 		);

@@ -46,6 +46,9 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, name: string}> $mixed
  * @var string $notice
  * @var array<string, string> $errors
+ * @var list<array{id: string, name: string, letter: string, color: string, groups: list<string>, text: string}> $tiers
+ * @var array{desks: int, tickets: int} $tier_lock
+ * @var string $tier_refused
  */
 $waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_url  = Menu::url( Menu::CALL_ORDER );
@@ -65,12 +68,15 @@ $waitcast_url  = Menu::url( Menu::CALL_ORDER );
 			<button type="submit" name="op" value="save" class="screen-reader-text" tabindex="-1" aria-hidden="true"><?php esc_html_e( 'Save changes', 'waitcast' ); ?></button>
 
 			<?php
-			$waitcast_order     = $order;
-			$waitcast_labels    = $labels;
-			$waitcast_warnings  = $warnings;
-			$waitcast_strip     = $strip;
-			$waitcast_notes     = array();
-			$waitcast_rule_note = '';
+			$waitcast_order        = $order;
+			$waitcast_labels       = $labels;
+			$waitcast_warnings     = $warnings;
+			$waitcast_strip        = $strip;
+			$waitcast_notes        = array();
+			$waitcast_rule_note    = '';
+			$waitcast_tiers        = $tiers;
+			$waitcast_tier_lock    = $tier_lock;
+			$waitcast_tier_refused = $tier_refused;
 			require __DIR__ . '/partials/call-order-blocks.php';
 			?>
 		</form>

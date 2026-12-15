@@ -183,7 +183,7 @@ final class DailyJobTest extends WP_UnitTestCase {
 		global $wpdb;
 		$values = array();
 		for ( $i = 1; $i <= 1001; $i++ ) {
-			$values[] = $wpdb->prepare( "(1, 1, 1, '2026-10-01', %d, 'A', 'general', 'finished', '', '', 'issuer', %s, 1000)", $i, hash( 'sha256', 'fake-backlog-' . $i ) );
+			$values[] = $wpdb->prepare( "(1, 1, 1, '2026-10-01', %d, %s, 'general', 'finished', '', '', 'issuer', %s, 1000)", $i, 'A' . $i, hash( 'sha256', 'fake-backlog-' . $i ) );
 		}
 		$wpdb->query( 'INSERT INTO ' . Schema::table( Schema::TICKETS ) . ' (location_id, queue_id, service_id, day, number, code, type, status, name_encrypted, name_hash, source, token_hash, issued_at) VALUES ' . implode( ',', $values ) );
 

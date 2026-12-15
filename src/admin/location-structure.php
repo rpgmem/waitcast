@@ -19,8 +19,10 @@ use WaitCast\Issuer\Mode;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Desks;
+use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Queue\PriorityTiers;
 use WP_Error;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -39,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * own; a deletion the model refuses (#46) says why for the whole form.
  *
  * @phpstan-type QueueView array{id: int, name: string, services: list<ServiceView>}
- * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, prefix_priority: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
+ * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
  * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
@@ -48,7 +50,7 @@ final class LocationStructure {
 	/**
 	 * The actions this class handles.
 	 */
-	public const ACTIONS = array( 'save_queues', 'add_queue', 'delete_queue', 'add_service', 'delete_service', 'save_desks', 'add_desk', 'delete_desk', 'save_operators' );
+	public const ACTIONS = array( 'save_queues', 'add_queue', 'delete_queue', 'add_service', 'delete_service', 'save_desks', 'add_desk', 'delete_desk', 'save_operators', 'save_numbering' );
 
 	/**
 	 * Run one of {@see ACTIONS} for a location that exists.
@@ -70,6 +72,7 @@ final class LocationStructure {
 			'add_desk'       => self::addDesk( $location, $post, $errors ),
 			'delete_desk'    => self::deleteDesk( $location, $post, $errors ),
 			'save_operators' => self::saveOperators( $location, $post ),
+			'save_numbering' => self::saveNumbering( $location, $post, $errors ),
 			default          => null,
 		};
 	}
@@ -96,7 +99,6 @@ final class LocationStructure {
 				'name'             => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
 				'queue_id'         => null !== $input ? LocationsPage::int( $input['queue_id'] ?? 0 ) : (int) $row['queue_id'],
 				'prefix_general'   => null !== $input ? LocationsPage::text( $input['prefix_general'] ?? '' ) : (string) $row['prefix_general'],
-				'prefix_priority'  => null !== $input ? LocationsPage::text( $input['prefix_priority'] ?? '' ) : (string) $row['prefix_priority'],
 				'active'           => null !== $input ? ! empty( $input['active'] ) : (bool) $row['active'],
 				'booking_calendar' => null !== $input && isset( $input['booking_calendar'] ) ? LocationsPage::text( $input['booking_calendar'] ) : (string) $row['booking_calendar'],
 				'wait_target'      => null !== $input ? LocationsPage::text( $input['wait_target'] ?? '' ) : (string) $row['wait_target'],
@@ -350,12 +352,15 @@ final class LocationStructure {
 	 * @param WP_Error $error The model's error.
 	 */
 	public static function reason( WP_Error $error ): string {
+		if ( Services::LETTER_TAKEN === $error->get_error_code() ) {
+			return $error->get_error_message();
+		}
 		$data = $error->get_error_data();
 		return match ( is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '' ) {
 			'name'                              => __( 'Give it a name, up to 100 characters.', 'waitcast' ),
 			'label'                             => __( 'Give it a name, up to 50 characters.', 'waitcast' ),
 			'position'                          => __( 'Use a whole number from 0 to 65535.', 'waitcast' ),
-			'prefix_general', 'prefix_priority' => __( 'Use one to three letters, A to Z.', 'waitcast' ),
+			'prefix_general'                    => __( 'Use one letter, A to Z.', 'waitcast' ),
 			'queue_id'                          => __( 'Choose one of this location\'s queues.', 'waitcast' ),
 			'service_id'                        => __( 'Choose one of this location\'s services.', 'waitcast' ),
 			'booking_calendar'                  => __( 'Choose one of the listed calendars.', 'waitcast' ),
@@ -388,11 +393,10 @@ final class LocationStructure {
 				continue;
 			}
 			$data = array(
-				'name'            => LocationsPage::text( $input['name'] ?? '' ),
-				'queue_id'        => LocationsPage::text( $input['queue_id'] ?? '' ),
-				'prefix_general'  => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
-				'prefix_priority' => strtoupper( LocationsPage::text( $input['prefix_priority'] ?? '' ) ),
-				'active'          => ! empty( $input['active'] ),
+				'name'           => LocationsPage::text( $input['name'] ?? '' ),
+				'queue_id'       => LocationsPage::text( $input['queue_id'] ?? '' ),
+				'prefix_general' => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
+				'active'         => ! empty( $input['active'] ),
 			);
 			// A form printed before the column existed keeps the stored target.
 			if ( isset( $input['wait_target'] ) ) {
@@ -449,12 +453,11 @@ final class LocationStructure {
 	private static function addService( int $location, array $post, array &$errors ): ?string {
 		$id = Services::insert(
 			array(
-				'location_id'     => $location,
-				'queue_id'        => LocationsPage::text( $post['queue_id'] ?? '' ),
-				'name'            => LocationsPage::text( $post['name'] ?? '' ),
-				'prefix_general'  => strtoupper( LocationsPage::text( $post['prefix_general'] ?? '' ) ),
-				'prefix_priority' => strtoupper( LocationsPage::text( $post['prefix_priority'] ?? '' ) ),
-				'position'        => self::nextPosition( Services::where( array( 'location_id' => $location ) ) ),
+				'location_id'    => $location,
+				'queue_id'       => LocationsPage::text( $post['queue_id'] ?? '' ),
+				'name'           => LocationsPage::text( $post['name'] ?? '' ),
+				'prefix_general' => strtoupper( LocationsPage::text( $post['prefix_general'] ?? '' ) ),
+				'position'       => self::nextPosition( Services::where( array( 'location_id' => $location ) ) ),
 			)
 		);
 		if ( $id instanceof WP_Error ) {
@@ -519,6 +522,29 @@ final class LocationStructure {
 			return null;
 		}
 		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'desk-added' ) );
+	}
+
+	/**
+	 * Save how the location numbers its tickets, refused while a desk is open
+	 * or a ticket is pending there: a change of count mid-day would repeat or
+	 * skip codes.
+	 *
+	 * @param int                   $location The location.
+	 * @param array<string, mixed>  $post     The unslashed post.
+	 * @param array<string, string> $errors   Filled on a refusal.
+	 */
+	private static function saveNumbering( int $location, array $post, array &$errors ): ?string {
+		if ( PriorityTiers::locked( PriorityTiers::lock( $location ) ) ) {
+			$errors['numbering'] = __( 'The numbering cannot change while a desk is open or a ticket is pending here.', 'waitcast' );
+			return null;
+		}
+		$numbering = Locations::NUMBERING_SEPARATE === ( $post['numbering'] ?? '' ) ? Locations::NUMBERING_SEPARATE : Locations::NUMBERING_SINGLE;
+		$saved     = Locations::update( $location, array( 'numbering' => $numbering ) );
+		if ( $saved instanceof WP_Error ) {
+			$errors['numbering'] = $saved->get_error_message();
+			return null;
+		}
+		return LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'numbering' ) );
 	}
 
 	/**

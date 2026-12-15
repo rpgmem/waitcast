@@ -81,12 +81,12 @@ final class TicketService {
 	/**
 	 * Issue a ticket.
 	 *
-	 * @param int                                                                  $service Service id.
-	 * @param string                                                               $type    `general` or `priority`.
-	 * @param string                                                               $name    The person's full name; required from the issuer.
-	 * @param string                                                               $source  `issuer`, `console` or `booking`.
-	 * @param array{user_id?: int|null, source_ref?: string, device_id?: int|null} $extra The account the ticket belongs to, the producer's reference, and the issuer that issued it (#332).
-	 * @param int|null                                                             $now     The moment.
+	 * @param int                                                                                 $service Service id.
+	 * @param string                                                                              $type    `general` or `priority`.
+	 * @param string                                                                              $name    The person's full name; required from the issuer.
+	 * @param string                                                                              $source  `issuer`, `console` or `booking`.
+	 * @param array{user_id?: int|null, source_ref?: string, device_id?: int|null, tier?: string} $extra The account the ticket belongs to, the producer's reference, the issuer that issued it (#332), and a priority ticket's level (#502; none or an unknown one is the last).
+	 * @param int|null                                                                            $now     The moment.
 	 * @return array{ticket: Ticket, token: string}|WP_Error The ticket and its follow token, which is not stored and cannot be read again.
 	 */
 	public static function issue( int $service, string $type, string $name, string $source, array $extra = array(), ?int $now = null ): array|WP_Error {
@@ -117,8 +117,9 @@ final class TicketService {
 			return new WP_Error( 'waitcast_duplicate', __( 'A ticket under this name was just issued. If it is yours, ask the staff.', 'waitcast' ) );
 		}
 
-		$number = Sequences::next( (int) $location['id'], $day );
-		$prefix = self::TYPE_PRIORITY === $type ? $row['prefix_priority'] : $row['prefix_general'];
+		$tier   = self::TYPE_PRIORITY === $type ? PriorityTiers::resolve( (string) ( $extra['tier'] ?? '' ) ) : null;
+		$number = Sequences::next( (int) $location['id'], $day, Sequences::kind( $location, $type ) );
+		$prefix = ( null === $tier ? '' : $tier['letter'] ) . $row['prefix_general'];
 		$token  = rtrim( strtr( base64_encode( random_bytes( 32 ) ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a URL-safe token, not obfuscation.
 		$id     = Tickets::insert(
 			array(
@@ -129,6 +130,7 @@ final class TicketService {
 				'number'         => $number,
 				'code'           => $prefix . sprintf( '%03d', $number ),
 				'type'           => $type,
+				'tier'           => null === $tier ? '' : $tier['id'],
 				'status'         => self::STATUS_ISSUED,
 				'name_encrypted' => '' === $name ? '' : Encryption::encrypt( $name ),
 				'name_hash'      => $hash,

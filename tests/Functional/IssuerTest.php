@@ -144,7 +144,7 @@ final class IssuerTest extends WP_UnitTestCase {
 		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0 ), $data, 'A service with no card colour: the ticket keeps the accent.' );
 
 		$second = $this->issue( $token, "Ana D'Ávila-Souza", null, TicketService::TYPE_PRIORITY );
-		self::assertSame( 'P002', $second->get_data()['code'] );
+		self::assertSame( 'PA002', $second->get_data()['code'] );
 		self::assertSame( 0, $second->get_data()['ahead'], 'A priority ticket is not behind a general one.' );
 
 		$third = $this->issue( $token, 'José Santos' );
