@@ -137,6 +137,8 @@ DocMarkup::subheading( __( 'How the issuer behaves', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'It starts on a **Loading** screen and offers its queues only once the site says the location is open, so a reload outside the hours never shows them for a moment. It keeps the last closed state it heard, never a name, and shows the closed screen at once on a restart until the next opening.', 'waitcast' ),
+		__( 'Its first step shows **General service** and one card per priority level, in calling order, each with the level\'s colour, name, explanation and the icons of its groups (Settings → **Call order** → **Priority tickets**). The estimated wait on the services is the chosen level\'s, and the issued ticket names its level on the badge.', 'waitcast' ),
+		__( 'After a booking\'s QR code only the last level\'s card stays, because a booking\'s priority ticket always joins the last level.', 'waitcast' ),
 		__( 'It asks for a full name, and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served. That stops a double tap or a retry after a slow answer, and lets a namesake who arrives later through. The person sees **A ticket under this name was just issued. If it is yours, ask the staff.**, never the other ticket\'s code. The console never refuses a name.', 'waitcast' ),
 		__( 'When the site does not answer, it asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer comes. After 30 seconds without an answer, the start or the queues give way to **No connection. The page keeps trying.**; the closed screen and a person halfway through stay as they are.', 'waitcast' ),
 	)

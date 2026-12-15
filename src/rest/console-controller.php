@@ -19,6 +19,7 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
 use WaitCast\Queue\DayClose;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 use WP_Error;
 use WP_REST_Request;
@@ -131,6 +132,11 @@ final class ConsoleController {
 					'name'    => array(
 						'type'      => 'string',
 						'maxLength' => 200,
+						'default'   => '',
+					),
+					'tier'    => array(
+						'type'      => 'string',
+						'maxLength' => 10,
 						'default'   => '',
 					),
 				),
@@ -313,7 +319,11 @@ final class ConsoleController {
 		if ( ! Issuer::fullName( (string) $request['name'] ) ) {
 			return new WP_Error( 'waitcast_name_invalid', __( 'Type the person\'s full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
-		$issued = TicketService::issue( (int) $service['id'], (string) $request['type'], (string) $request['name'], TicketService::SOURCE_CONSOLE, array(), $now );
+		$refused = PriorityTiers::refuses( (string) $request['tier'] );
+		if ( null !== $refused ) {
+			return $refused;
+		}
+		$issued = TicketService::issue( (int) $service['id'], (string) $request['type'], (string) $request['name'], TicketService::SOURCE_CONSOLE, array( 'tier' => (string) $request['tier'] ), $now );
 		if ( $issued instanceof WP_Error ) {
 			return self::refused( $issued );
 		}

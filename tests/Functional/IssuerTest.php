@@ -13,6 +13,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Settings;
@@ -128,9 +129,59 @@ final class IssuerTest extends WP_UnitTestCase {
 			array(
 				'general'  => array( 'ahead' => 0, 'minutes' => 0 ),
 				'priority' => array( 'ahead' => 0, 'minutes' => 0 ),
+				'tiers'    => array(
+					't1' => array( 'ahead' => 0, 'minutes' => 0 ),
+					't2' => array( 'ahead' => 0, 'minutes' => 0 ),
+				),
 			),
 			$data['services'][1]['waits']
 		);
+		self::assertSame( PriorityTiers::shown(), $data['tiers'], 'One card per level, in calling order (#503).' );
+		self::assertArrayNotHasKey( 'letter', $data['tiers'][0], 'The letter is the code\'s, not the card\'s.' );
+	}
+
+	public function test_a_level_is_chosen_on_the_issuer_and_named_on_the_ticket(): void {
+		$token = $this->token();
+		$this->issue( $token, 'Ana Souza', null, TicketService::TYPE_PRIORITY );
+		$this->issue( $token, 'Rui Lima', null, TicketService::TYPE_PRIORITY );
+
+		$state = $this->call( 'GET', '/issuer', $token )->get_data()['services'][1]['waits'];
+		self::assertSame( array( 0, 2 ), array( $state['tiers']['t1']['ahead'], $state['tiers']['t2']['ahead'] ), 'An 80+ ticket waits behind no lower level.' );
+		self::assertSame( $state['tiers']['t2'], $state['priority'], 'A ticket that names no level joins the last one.' );
+
+		$elder = $this->call(
+			'POST',
+			'/issuer/tickets',
+			$token,
+			array(
+				'service' => $this->service,
+				'type'    => TicketService::TYPE_PRIORITY,
+				'name'    => 'José Santos',
+				'tier'    => 't1',
+			)
+		);
+		self::assertSame( 201, $elder->get_status() );
+		$data = $elder->get_data();
+		self::assertSame( array( 'SA003', 0, 'Priority 80+', 'red' ), array( $data['code'], $data['ahead'], $data['level'], $data['level_color'] ) );
+
+		$plain = $this->issue( $token, 'Maria Silva' )->get_data();
+		self::assertSame( array( '', '' ), array( $plain['level'], $plain['level_color'] ), 'A general ticket has no level.' );
+
+		$unknown = $this->call(
+			'POST',
+			'/issuer/tickets',
+			$token,
+			array(
+				'service' => $this->service,
+				'type'    => TicketService::TYPE_PRIORITY,
+				'name'    => 'Luís Costa',
+				'tier'    => 't9',
+			)
+		);
+		self::assertSame( 400, $unknown->get_status() );
+		self::assertSame( 'waitcast_tier_unknown', $unknown->get_data()['code'] );
+		global $wpdb;
+		self::assertSame( '4', $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', \WaitCast\Database\Schema::table( \WaitCast\Database\Schema::TICKETS ) ) ), 'A refused level issues nothing.' );
 	}
 
 	public function test_a_ticket_is_issued_with_its_place_in_line(): void {
@@ -141,10 +192,11 @@ final class IssuerTest extends WP_UnitTestCase {
 		$data = $first->get_data();
 		self::assertMatchesRegularExpression( '~^' . preg_quote( home_url( '/waitcast/follow/#' ), '~' ) . '[A-Za-z0-9_-]{43}$~', $data['follow'], 'The ticket comes with the address that follows it.' );
 		unset( $data['follow'] );
-		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0 ), $data, 'A service with no card colour: the ticket keeps the accent.' );
+		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0, 'level' => '', 'level_color' => '' ), $data, 'A service with no card colour: the ticket keeps the accent.' );
 
 		$second = $this->issue( $token, "Ana D'Ávila-Souza", null, TicketService::TYPE_PRIORITY );
 		self::assertSame( 'PA002', $second->get_data()['code'] );
+		self::assertSame( array( 'Priority service', 'gold' ), array( $second->get_data()['level'], $second->get_data()['level_color'] ), 'With no level named, the last (#503).' );
 		self::assertSame( 0, $second->get_data()['ahead'], 'A priority ticket is not behind a general one.' );
 
 		$third = $this->issue( $token, 'José Santos' );

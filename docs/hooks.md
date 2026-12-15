@@ -19,7 +19,7 @@ add_action(
 );
 ```
 
-- **`$ticket`** is the ticket as it stands after the move: `id`, `location_id`, `queue_id`, `service_id`, `day`, `code`, `type`, `status`, `source`, `source_ref`, `desk_id`, the instants (`issued_at`, `called_at`, `finished_at`, …) and the counters. It only gains fields.
+- **`$ticket`** is the ticket as it stands after the move: `id`, `location_id`, `queue_id`, `service_id`, `day`, `code`, `type`, `tier` (a priority ticket's level id, #503; '' for a general one), `status`, `source`, `source_ref`, `desk_id`, the instants (`issued_at`, `called_at`, `finished_at`, …) and the counters. It only gains fields.
 - **`$action`** is one of `issue`, `call`, `recall`, `finish`, `absent`, `return`, `forward`, `carry` or `unattended`.
 - **`$from`** is the status the ticket left: `issued`, `called` or `absent`, and empty for `issue`. `recall` leaves `called` and stays there.
 

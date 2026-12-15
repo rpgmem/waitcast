@@ -6,7 +6,7 @@ Senhas de atendimento e sinalização digital: um totem emite a senha, um painel
 
 O WaitCast cuida da fila e das telas de uma recepção a partir do WordPress, nos tablets e TVs que a recepção já tem. Os aparelhos são pareados com um código de 8 caracteres e não precisam de conta.
 
-* **Emissor:** um tablet ou totem onde a pessoa escolhe atendimento geral ou prioritário e o serviço, digita o nome e tira uma senha com um QR code para acompanhá-la no celular. O QR code de um agendamento preenche os dados.
+* **Emissor:** um tablet ou totem onde a pessoa escolhe atendimento geral ou um nível de prioridade (80 anos ou mais, os demais grupos prioritários) e o serviço, digita o nome e tira uma senha com um QR code para acompanhá-la no celular. O QR code de um agendamento preenche os dados.
 * **Painel:** uma TV, na horizontal ou na vertical, que chama as senhas em um de quatro layouts, com a voz do próprio aparelho e um sinal sonoro. Entre as chamadas, passa imagens, vídeos, música, páginas da web e posts conforme a programação, guardados no aparelho para que uma queda de conexão não o pare. Um painel também pode passar só conteúdo.
 * **Controle:** uma página onde um operador conectado assume um guichê pelo turno e chama, chama de novo, finaliza, marca ausente ou encaminha uma senha. Com o Site PWA, também é uma tela do aplicativo.
 * **Estimativas:** o emissor e a página de acompanhamento mostram quantas pessoas estão à frente e uma espera aproximada, pelos tempos de atendimento do dia.

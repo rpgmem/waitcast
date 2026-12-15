@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Queue;
 
 use WaitCast\Model\Desks;
+use WP_Error;
 
 /**
  * Priority service split into ordered levels (#502): when the call order
@@ -471,6 +472,41 @@ final class PriorityTiers {
 			'groups' => array(),
 			'text'   => '',
 		);
+	}
+
+	/**
+	 * The refusal of a level a request names that does not exist (#503), or
+	 * null. '' names none, so the ticket takes the last level; an id that
+	 * was never a level, or no longer is, is refused rather than quietly
+	 * filed under another level.
+	 *
+	 * @param string $id The level the request names, or ''.
+	 */
+	public static function refuses( string $id ): ?WP_Error {
+		if ( '' === $id || null !== self::find( $id ) ) {
+			return null;
+		}
+		return new WP_Error( 'waitcast_tier_unknown', __( 'This priority level is not available.', 'waitcast' ), array( 'status' => 400 ) );
+	}
+
+	/**
+	 * What a device shows of the levels, in calling order: no letter, which
+	 * only the code carries.
+	 *
+	 * @return list<array{id: string, name: string, color: string, groups: list<string>, text: string}>
+	 */
+	public static function shown(): array {
+		$out = array();
+		foreach ( self::all() as $tier ) {
+			$out[] = array(
+				'id'     => $tier['id'],
+				'name'   => $tier['name'],
+				'color'  => $tier['color'],
+				'groups' => $tier['groups'],
+				'text'   => $tier['text'],
+			);
+		}
+		return $out;
 	}
 
 	/**
