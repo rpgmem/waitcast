@@ -64,10 +64,10 @@ DocMarkup::items(
 DocMarkup::heading( 'call-order', 'blocks', 'list', $waitcast_sections['blocks'] );
 DocMarkup::options(
 	array(
-		_x( 'Forwarded', 'call order block', 'waitcast' )       => __( 'The tickets forwarded from another service.', 'waitcast' ),
-		_x( 'Returned', 'call order block', 'waitcast' )        => __( 'The absent tickets returned to the queue whose place has come.', 'waitcast' ),
+		_x( 'Forwarded', 'call order block', 'waitcast' ) => __( 'The tickets forwarded from another service.', 'waitcast' ),
+		_x( 'Returned', 'call order block', 'waitcast' )  => __( 'The absent tickets returned to the queue whose place has come.', 'waitcast' ),
 		_x( 'Desk\'s service', 'call order block', 'waitcast' ) => __( 'The service a desk takes first (**Every service, one first**, on the location\'s **Desks** tab).', 'waitcast' ),
-		_x( 'Normal queue', 'call order block', 'waitcast' )    => __( 'Every ticket. Always in the order, and always last.', 'waitcast' ),
+		_x( 'Normal queue', 'call order block', 'waitcast' ) => __( 'Every ticket. Always in the order, and always last.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'Arranging the blocks', 'waitcast' ) );
@@ -86,9 +86,9 @@ DocMarkup::para( __( 'The Returned block decides whether an absent ticket may go
 DocMarkup::options(
 	array(
 		__( 'When the operator returns the ticket, it goes', 'waitcast' ) => __( '**1st**, **2nd**, **Another position…** (from 2 to 30) or **To the end of the queue**. It is a position in the queue, not a number of calls.', 'waitcast' ),
-		__( 'May be returned up to (times)', 'waitcast' )                 => __( 'From 1 to 5. Marked absent again, a ticket counts against them, and the last absence is final, so the console asks before it.', 'waitcast' ),
-		__( 'Within (minutes)', 'waitcast' )                              => __( 'How long after the absence it may return; 0 is until the end of the day.', 'waitcast' ),
-		__( 'Who calls', 'waitcast' )                                     => __( '**Any desk serving the queue**, or **Only the desk that marked it absent**: any desk once that one is not open.', 'waitcast' ),
+		__( 'May be returned up to (times)', 'waitcast' ) => __( 'From 1 to 5. Marked absent again, a ticket counts against them, and the last absence is final, so the console asks before it.', 'waitcast' ),
+		__( 'Within (minutes)', 'waitcast' )              => __( 'How long after the absence it may return; 0 is until the end of the day.', 'waitcast' ),
+		__( 'Who calls', 'waitcast' )                     => __( '**Any desk serving the queue**, or **Only the desk that marked it absent**: any desk once that one is not open.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
