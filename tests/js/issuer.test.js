@@ -50,6 +50,8 @@ const MARKUP = `
 	<div data-wc-screen="type" hidden>
 		<button type="button" data-wc-type="general"><span>General</span></button>
 		<button type="button" data-wc-type="priority">Priority</button>
+		<div data-wc-issuer="tiers"></div>
+		<template data-wc-issuer="tier-template"><button type="button" data-wc-type="priority"><span data-wc-group="elderly-80">80+</span><span data-wc-group="elderly">60+</span><span data-wc-group="pregnant">P</span><span data-wc-field="name"></span><span data-wc-field="text"></span></button></template>
 		<button type="button" data-wc-issuer="schedule-card" hidden><span data-wc-issuer="schedule-both">Booking</span><span data-wc-issuer="schedule-qr" hidden>Have a booking?</span><span data-wc-issuer="schedule-book" hidden>Book another day</span></button>
 	</div>
 	<div data-wc-screen="schedule" hidden>
@@ -77,7 +79,7 @@ const MARKUP = `
 		</form>
 	</div>
 	<div data-wc-screen="issued" hidden>
-		<div data-wc-issuer="ticket"><span data-wc-issuer="priority-badge" hidden>Priority</span>
+		<div data-wc-issuer="ticket"><span data-wc-issuer="priority-badge" hidden><span data-wc-issuer="priority-level">Priority</span></span>
 		<span data-wc-issuer="code"></span></div>
 		<span data-wc-issuer="ticket-service"></span>
 		<span data-wc-issuer="ahead"></span>
@@ -794,6 +796,120 @@ describe( 'the issuer', () => {
 		const issuer = createIssuer( { window, config: { locale: 'pt-BR', timezone: '+99:99', strings: STRINGS }, device, keyboard } );
 		await issuer.start();
 		expect( el( 'clock' ).textContent ).toMatch( /\d{2}:\d{2}/ );
+	} );
+} );
+
+describe( 'priority levels at the issuer (#503)', () => {
+	const TIERS = [
+		{ id: 't1', name: 'Priority 80+', color: 'red', groups: [ 'elderly-80' ], text: 'Aged 80 or over.' },
+		{ id: 't2', name: 'Priority service', color: 'gold', groups: [ 'elderly', 'pregnant' ], text: 'Every other group.' },
+	];
+	const WAITS = { general: { ahead: 4, minutes: 12 }, priority: { ahead: 3, minutes: 9 }, tiers: { t1: { ahead: 0, minutes: 0 }, t2: { ahead: 3, minutes: 9 } } };
+	const LEVELS = { ...OPEN, bookings: true, tiers: TIERS, services: [ { id: 3, name: 'Matrícula', waits: WAITS } ] };
+	const CODE = 'https://example.org/valid/#token=' + 'ab'.repeat( 32 );
+
+	function answer( status, data ) {
+		return () => ( { status, data } );
+	}
+
+	function cards() {
+		return Array.from( el( 'tiers' ).querySelectorAll( '[data-wc-tier]' ) );
+	}
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		document.body.innerHTML = '';
+	} );
+
+	it( 'draws one card per level, in order, with its colour, name, text and groups', async () => {
+		await started( [ answer( 200, LEVELS ) ] );
+		expect( cards().map( ( c ) => c.getAttribute( 'data-wc-tier' ) ) ).toEqual( [ 't1', 't2' ] );
+		expect( cards()[ 0 ].classList.contains( 'is-tier-red' ) ).toBe( true );
+		expect( cards()[ 1 ].classList.contains( 'is-tier-gold' ) ).toBe( true );
+		expect( cards()[ 0 ].querySelector( '[data-wc-field="name"]' ).textContent ).toBe( 'Priority 80+' );
+		expect( cards()[ 1 ].querySelector( '[data-wc-field="text"]' ).textContent ).toBe( 'Every other group.' );
+		expect( Array.from( cards()[ 0 ].querySelectorAll( '[data-wc-group]' ) ).map( ( g ) => g.getAttribute( 'data-wc-group' ) ) ).toEqual( [ 'elderly-80' ] );
+		expect( Array.from( cards()[ 1 ].querySelectorAll( '[data-wc-group]' ) ).map( ( g ) => g.getAttribute( 'data-wc-group' ) ) ).toEqual( [ 'elderly', 'pregnant' ] );
+	} );
+
+	it( 'never paints a colour that is not a palette slug', async () => {
+		await started( [ answer( 200, { ...LEVELS, tiers: [ { ...TIERS[ 0 ], color: 'red;x' } ] } ) ] );
+		expect( Array.from( cards()[ 0 ].classList ).some( ( c ) => 0 === c.indexOf( 'is-tier-' ) ) ).toBe( false );
+	} );
+
+	it( 'sends the level chosen, shows its wait and names it on the ticket', async () => {
+		// Every poll answers with the levels.
+		const { device, issuer } = await started( Array.from( { length: 8 }, () => answer( 200, LEVELS ) ) );
+		cards()[ 0 ].click();
+		expect( screen() ).toBe( 'service' );
+		expect( el( 'chip' ).textContent ).toBe( 'Priority 80+' );
+		expect( el( 'chip' ).classList.contains( 'is-tier-red' ) ).toBe( true );
+		expect( document.querySelector( '[data-wc-field="wait-text"]' ).textContent ).toBe( 'No wait now' );
+
+		click( '[data-wc-service="3"]' );
+		expect( el( 'chip' ).textContent ).toBe( 'Priority 80+ · Matrícula' );
+		typeWord( 'ana' );
+		press( 'space' );
+		typeWord( 'lima' );
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return Promise.resolve( { ok: true, status: 201, data: { code: 'SA001', type: 'priority', service: 'Matrícula', ahead: 0, minutes: 0, level: 'Priority 80+', level_color: 'red' } } );
+		} );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		const post = device.calls.find( ( c ) => 'issuer/tickets' === c.path );
+		expect( post.options.body ).toEqual( { service: 3, type: 'priority', name: 'Ana Lima', tier: 't1' } );
+		expect( el( 'priority-level' ).textContent ).toBe( 'Priority 80+' );
+		expect( el( 'priority-badge' ).classList.contains( 'is-tier-red' ) ).toBe( true );
+		expect( el( 'ticket-service' ).textContent ).toBe( 'Priority 80+ · Matrícula' );
+
+		// The next ticket starts with no level and no colour left over.
+		click( '[data-wc-issuer="done"]' );
+		expect( issuer.state().tier ).toBe( null );
+		cards()[ 1 ].click();
+		expect( document.querySelector( '[data-wc-field="wait-text"]' ).textContent ).toBe( 'About 9 min' );
+		click( '[data-wc-issuer="back"]' );
+		click( '[data-wc-type="general"]' );
+		expect( el( 'chip' ).classList.contains( 'is-tier-gold' ) ).toBe( false );
+		click( '[data-wc-service="3"]' );
+		typeWord( 'rui' );
+		press( 'space' );
+		typeWord( 'reis' );
+		device.request.mockImplementationOnce( ( path, options ) => {
+			device.calls.push( { path, options } );
+			return Promise.resolve( { ok: true, status: 201, data: { code: 'A002', type: 'general', service: 'Matrícula', ahead: 0, minutes: 0, level: '', level_color: '' } } );
+		} );
+		el( 'name-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( el( 'code' ).textContent ).toBe( 'A002' ) );
+		expect( device.calls.filter( ( c ) => 'issuer/tickets' === c.path )[ 1 ].options.body ).toEqual( { service: 3, type: 'general', name: 'Rui Reis' } );
+		expect( el( 'priority-badge' ).hidden ).toBe( true );
+		expect( el( 'priority-badge' ).classList.contains( 'is-tier-red' ) ).toBe( false );
+		expect( el( 'priority-level' ).textContent ).toBe( 'Priority' );
+	} );
+
+	it( 'offers only the last level while a booking is read, and sends no level with it', async () => {
+		const { device } = await started( [
+			answer( 200, LEVELS ),
+			answer( 200, { name: 'José S.', service: 3, services: [] } ),
+			answer( 201, { code: 'PA001', type: 'priority', service: 'Matrícula', ahead: 0, minutes: 0, level: 'Priority service', level_color: 'gold' } ),
+		] );
+		expect( cards().map( ( c ) => c.hidden ) ).toEqual( [ false, false ] );
+		click( '[data-wc-issuer="schedule-card"]' );
+		el( 'booking-code' ).value = CODE;
+		el( 'booking-form' ).dispatchEvent( new window.Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( screen() ).toBe( 'type' ) );
+		expect( cards().map( ( c ) => c.hidden ) ).toEqual( [ true, false ] );
+		cards()[ 1 ].click();
+		await vi.waitFor( () => expect( screen() ).toBe( 'issued' ) );
+		expect( device.calls[ 2 ].options.body ).toEqual( { code: CODE, service: 3, type: 'priority' } );
+		click( '[data-wc-issuer="done"]' );
+		expect( cards().map( ( c ) => c.hidden ) ).toEqual( [ false, false ] );
 	} );
 } );
 

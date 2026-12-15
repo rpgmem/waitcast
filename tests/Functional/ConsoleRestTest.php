@@ -222,6 +222,13 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		$issued = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority', 'name' => "Rui D'Ávila" ) );
 		self::assertSame( 201, $issued->get_status() );
 		self::assertSame( 'PA001', $issued->get_data()['issued']['code'] );
+
+		$unknown = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority', 'name' => 'Ana Lima', 'tier' => 't9' ) );
+		self::assertSame( 400, $unknown->get_status(), 'A level that does not exist is refused (#503).' );
+		self::assertSame( 'waitcast_tier_unknown', $this->errorCode( $unknown ) );
+		$elder = $this->call( 'POST', '/tickets', array( 'service' => $this->service, 'type' => 'priority', 'name' => 'Ana Lima', 'tier' => 't1' ) );
+		self::assertSame( 'SA002', $elder->get_data()['issued']['code'], 'The console files the ticket under the level named.' );
+		self::assertSame( 2, $elder->get_data()['waiting']['priority'] );
 		self::assertSame( 1, $issued->get_data()['waiting']['priority'] );
 
 		$elsewhere = (int) Locations::insert( array( 'name' => 'Annex' ) );

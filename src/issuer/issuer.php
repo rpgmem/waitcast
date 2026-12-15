@@ -21,6 +21,7 @@ use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\Estimate;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -63,7 +64,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}}|null}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -86,6 +87,7 @@ final class Issuer {
 		$id       = (int) $location['id'];
 		$issuing  = OpeningHours::issuing( $id, $now );
 		$display  = self::display( $device );
+		$tiers    = PriorityTiers::ids();
 		$services = array();
 		foreach ( Services::where(
 			array(
@@ -100,10 +102,7 @@ final class Issuer {
 				'name'  => (string) $row['name'],
 				// Left out with the issuer's estimate off (#332): the server
 				// never sends what the screen may not show.
-				'waits' => $display['estimate'] ? array(
-					TicketService::TYPE_GENERAL  => Display::filter( Estimate::wait( $service, TicketService::TYPE_GENERAL, $now ), $display['ahead'], true ),
-					TicketService::TYPE_PRIORITY => Display::filter( Estimate::wait( $service, TicketService::TYPE_PRIORITY, $now ), $display['ahead'], true ),
-				) : null,
+				'waits' => $display['estimate'] ? self::waits( $service, $tiers, $display['ahead'], $now ) : null,
 			);
 		}
 		return array(
@@ -114,6 +113,8 @@ final class Issuer {
 			'issuing'       => $issuing,
 			'next_opening'  => $issuing ? null : OpeningHours::nextOpening( $id, $now ),
 			'services'      => $services,
+			// The priority levels, one card each, in calling order (#503).
+			'tiers'         => PriorityTiers::shown(),
 			// Whether a booking's code can be read here (#60): a source is
 			// registered and the issuer shows the card (#332). Which service
 			// it gives is decided when it is read.
@@ -135,6 +136,32 @@ final class Issuer {
 	}
 
 	/**
+	 * A service's waits as the issuer shows them: general, each priority
+	 * level by id (#503), and `priority`, the last level's, which a ticket
+	 * that names no level joins.
+	 *
+	 * @param array<string, mixed> $service The service, as the estimate reads it.
+	 * @phpstan-param array{id: int, location_id: int, queue_id: int} $service
+	 * @param string[]             $tiers   The level ids, in calling order.
+	 * @phpstan-param list<string> $tiers
+	 * @param bool                 $ahead   Whether the issuer shows how many are ahead.
+	 * @param int                  $now     The moment, Unix UTC seconds.
+	 * @return array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}
+	 */
+	private static function waits( array $service, array $tiers, bool $ahead, int $now ): array {
+		$levels = array();
+		foreach ( $tiers as $tier ) {
+			$levels[ $tier ] = Display::filter( Estimate::wait( $service, TicketService::TYPE_PRIORITY, $now, null, $tier ), $ahead, true );
+		}
+		$last = end( $levels );
+		return array(
+			TicketService::TYPE_GENERAL  => Display::filter( Estimate::wait( $service, TicketService::TYPE_GENERAL, $now ), $ahead, true ),
+			TicketService::TYPE_PRIORITY => false === $last ? Display::filter( Estimate::wait( $service, TicketService::TYPE_PRIORITY, $now ), $ahead, true ) : $last,
+			'tiers'                      => $levels,
+		);
+	}
+
+	/**
 	 * Issue a ticket from the issuer.
 	 *
 	 * @param array<string, mixed>       $device The issuer's row.
@@ -145,10 +172,11 @@ final class Issuer {
 	 * @param int                        $now     The moment, Unix UTC seconds.
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
 	 * @phpstan-param AccessInput|array{} $access
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @param string                     $tier    A priority ticket's level (#503), '' for the last.
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
-	public static function issue( array $device, int $service, string $type, string $name, int $now, array $access = array() ): array|WP_Error {
-		$refused = Purpose::refusesQueue( $device );
+	public static function issue( array $device, int $service, string $type, string $name, int $now, array $access = array(), string $tier = '' ): array|WP_Error {
+		$refused = Purpose::refusesQueue( $device ) ?? PriorityTiers::refuses( $tier );
 		if ( null !== $refused ) {
 			return $refused;
 		}
@@ -179,6 +207,7 @@ final class Issuer {
 				array(
 					'source_ref' => 'device:' . $device['id'],
 					'device_id'  => $device['id'],
+					'tier'       => $tier,
 				),
 				$now
 			),
@@ -237,7 +266,7 @@ final class Issuer {
 	 * @param array<string, mixed>            $row     The service's row.
 	 * @param array<string, mixed>            $device  The issuer's row.
 	 * @param int                             $now     The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	private static function answerWithAccess( array|WP_Error $issued, ?array $capture, array $row, array $device, int $now ): array|WP_Error {
 		if ( null !== $capture && ! $issued instanceof WP_Error ) {
@@ -305,7 +334,7 @@ final class Issuer {
 	 * @param string                     $type    `general` or `priority`.
 	 * @param int                        $now     The moment, Unix UTC seconds.
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now, array $access = array() ): array|WP_Error {
 		$booking = self::readBooking( $device, $scanned, $now );
@@ -386,7 +415,7 @@ final class Issuer {
 	 * @param array<string, mixed>          $row    The service's row.
 	 * @param array<string, mixed>          $device The issuer's row, whose switches decide what is shown (#332).
 	 * @param int                           $now    The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string}|WP_Error
+	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	private static function answer( array|WP_Error $issued, array $row, array $device, int $now ): array|WP_Error {
 		if ( $issued instanceof WP_Error ) {
@@ -400,15 +429,20 @@ final class Issuer {
 		// will on the panels, with the text colour that reads on it; '' for
 		// both keeps the issuer's accent.
 		$color = (string) ( $row['card_color'] ?? '' );
+		// A priority ticket names its level (#503), in the level's colour on
+		// the badge; the card stays the service's.
+		$level = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( (string) ( $ticket['tier'] ?? '' ) ) : null;
 		return array(
-			'code'    => $ticket['code'],
-			'type'    => $ticket['type'],
-			'service' => (string) $row['name'],
-			'color'   => $color,
-			'ink'     => '' === $color ? '' : Config::ink( $color ),
-			'ahead'   => $wait['ahead'],
-			'minutes' => $wait['minutes'],
-			'follow'  => FollowPage::url( $issued['token'] ),
+			'code'        => $ticket['code'],
+			'type'        => $ticket['type'],
+			'service'     => (string) $row['name'],
+			'color'       => $color,
+			'ink'         => '' === $color ? '' : Config::ink( $color ),
+			'ahead'       => $wait['ahead'],
+			'minutes'     => $wait['minutes'],
+			'follow'      => FollowPage::url( $issued['token'] ),
+			'level'       => null === $level ? '' : $level['name'],
+			'level_color' => null === $level ? '' : $level['color'],
 		);
 	}
 

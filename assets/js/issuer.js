@@ -73,6 +73,9 @@
 	// A service's card colour as the server stores it (#345, #428).
 	var CARD_COLOR = /^#[0-9a-f]{6}$/;
 
+	// A level's colour is a slug of the issuer's palette (#503), never a value.
+	var TIER_COLOR = /^[a-z]{1,12}$/;
+
 	// The keyboard's letter rows; the space, delete and clear keys are buttons
 	// of the template.
 	var NAME_ROWS = [ 'QWERTYUIOP´', 'ASDFGHJKLÇ~', 'ZXCVBNM^-\'' ];
@@ -347,6 +350,9 @@
 		var data = null;
 		var step = 'type';
 		var kind = null;
+		// The priority level chosen (#503): its id, or null for a general
+		// ticket and for a priority one that names none (the last level).
+		var tier = null;
 		var service = null;
 		var name = '';
 		var dead = null;
@@ -470,7 +476,7 @@
 			}
 			var chip = part( 'chip' );
 			if ( chip ) {
-				var label = kind && 'type' !== step ? strings[ kind ] : '';
+				var label = kind && 'type' !== step ? kindLabel() : '';
 				if ( 'name' === step && service ) {
 					label += ' · ' + service.name;
 				}
@@ -480,7 +486,83 @@
 				chip.textContent = label;
 				chip.hidden = '' === label;
 				chip.classList.toggle( 'is-priority', 'priority' === kind && 'type' !== step );
+				tint( chip, 'priority' === kind && 'type' !== step ? tierById( tier ) : null );
 			}
+		}
+
+		/**
+		 * The level of an id in the issuer's state, or null.
+		 *
+		 * @param {?string} id Level id.
+		 * @return {?Object} The level.
+		 */
+		function tierById( id ) {
+			var tiers = data && Array.isArray( data.tiers ) ? data.tiers : [];
+			for ( var i = 0; i < tiers.length; i++ ) {
+				if ( tiers[ i ].id === id ) {
+					return tiers[ i ];
+				}
+			}
+			return null;
+		}
+
+		/**
+		 * What the chosen kind is called: the level's name for a priority
+		 * ticket that chose one (#503), the kind's otherwise.
+		 *
+		 * @return {string} The label.
+		 */
+		function kindLabel() {
+			var level = 'priority' === kind ? tierById( tier ) : null;
+			return level ? level.name : strings[ kind ];
+		}
+
+		/**
+		 * Give an element its level's colour class (#503), or none.
+		 *
+		 * @param {?Element} el    The element.
+		 * @param {?Object}  level The level, with `color`.
+		 */
+		function tint( el, level ) {
+			if ( ! el ) {
+				return;
+			}
+			Array.from( el.classList ).forEach( function ( name ) {
+				if ( 0 === name.indexOf( 'is-tier-' ) ) {
+					el.classList.remove( name );
+				}
+			} );
+			if ( level && TIER_COLOR.test( String( level.color || '' ) ) ) {
+				el.classList.add( 'is-tier-' + level.color );
+			}
+		}
+
+		/**
+		 * Draw one card per priority level (#503), in calling order, from
+		 * the template: the level's name, text and colour, and the icons of
+		 * its groups. A state with no levels leaves the cards as they are.
+		 */
+		function renderTiers() {
+			var box = part( 'tiers' );
+			var template = part( 'tier-template' );
+			if ( ! box || ! template || ! data || ! Array.isArray( data.tiers ) ) {
+				return;
+			}
+			box.textContent = '';
+			data.tiers.forEach( function ( level ) {
+				var button = template.content.firstElementChild.cloneNode( true );
+				button.setAttribute( 'data-wc-tier', String( level.id ) );
+				button.querySelector( '[data-wc-field="name"]' ).textContent = level.name;
+				button.querySelector( '[data-wc-field="text"]' ).textContent = level.text || '';
+				var groups = Array.isArray( level.groups ) ? level.groups : [];
+				button.querySelectorAll( '[data-wc-group]' ).forEach( function ( icon ) {
+					if ( -1 === groups.indexOf( icon.getAttribute( 'data-wc-group' ) ) ) {
+						icon.remove();
+					}
+				} );
+				tint( button, level );
+				box.appendChild( button );
+			} );
 		}
 
 		/**
@@ -519,6 +601,7 @@
 			// The name leaves the screen as soon as the ticket is out.
 			if ( 'loading' === next || 'offline' === next || 'type' === next || 'schedule' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
+				tier = null;
 				service = null;
 				typeName( 'clear' );
 				if ( ! keepBooking ) {
@@ -547,6 +630,9 @@
 			} );
 			if ( 'service' === next ) {
 				renderServices();
+			}
+			if ( 'type' === next ) {
+				bookingTiers();
 			}
 			if ( 'closed' === next ) {
 				renderClosed();
@@ -1248,7 +1334,7 @@
 			documentDigits = '';
 			forgetPhoto();
 			forgetKnown();
-			var chip = ticket && kind ? strings[ kind ] + ( service ? ' · ' + service.name : '' ) : strings.entryChip;
+			var chip = ticket && kind ? kindLabel() + ( service ? ' · ' + service.name : '' ) : strings.entryChip;
 			var steps = accessSteps( data && data.access, withName );
 			capture = { steps: steps, base: steps.slice(), before: before, send: send, ticket: ticket, chip: chip };
 			go( capture.steps[ 0 ] );
@@ -1605,6 +1691,35 @@
 		}
 
 		/**
+		 * A ticket's body with its level (#503), when a priority level was
+		 * chosen; with none, the server files it under the last level.
+		 *
+		 * @param {Object} body The body.
+		 * @return {Object} The body.
+		 */
+		function withTier( body ) {
+			if ( 'priority' === kind && tier ) {
+				body.tier = tier;
+			}
+			return body;
+		}
+
+		/**
+		 * While a booking is read, only the last level's card stays (#503):
+		 * a booking's priority ticket always goes there.
+		 */
+		function bookingTiers() {
+			var box = part( 'tiers' );
+			if ( ! box ) {
+				return;
+			}
+			var cards = box.querySelectorAll( '[data-wc-tier]' );
+			cards.forEach( function ( card, at ) {
+				card.hidden = !! booking && at !== cards.length - 1;
+			} );
+		}
+
+		/**
 		 * A request's body, with what the entry asked for while one is made.
 		 *
 		 * @param {Object} body The body.
@@ -1851,12 +1966,29 @@
 				var button = template.content.firstElementChild.cloneNode( true );
 				button.setAttribute( 'data-wc-service', String( item.id ) );
 				button.querySelector( '[data-wc-field="name"]' ).textContent = item.name;
-				var wait = waitText( item.waits ? item.waits[ kind ] : null, strings );
+				var wait = waitText( waitOf( item.waits ), strings );
 				var line = button.querySelector( '[data-wc-field="wait"]' );
 				button.querySelector( '[data-wc-field="wait-text"]' ).textContent = wait;
 				line.hidden = '' === wait;
 				list.appendChild( button );
 			} );
+		}
+
+		/**
+		 * A service's wait for the kind and level chosen (#503): the level's
+		 * own where the state carries one, the kind's otherwise.
+		 *
+		 * @param {?Object} waits The service's waits.
+		 * @return {?Object} The wait.
+		 */
+		function waitOf( waits ) {
+			if ( ! waits ) {
+				return null;
+			}
+			if ( 'priority' === kind && tier && waits.tiers && waits.tiers[ tier ] ) {
+				return waits.tiers[ tier ];
+			}
+			return waits[ kind ] || null;
 		}
 
 		function renderClosed() {
@@ -1895,6 +2027,10 @@
 			var queue = ! entries;
 			var tickets = !! ( queue && state.location && state.issuing && 'bookings' !== mode );
 			var books = !! ( queue && state.location && 'tickets' !== mode && calendars.length );
+			renderTiers();
+			// A booking's priority ticket goes to the last level (#503), so
+			// only that level's card stays while a booking is read.
+			bookingTiers();
 			show( 'types', tickets );
 			show( 'type-title', tickets );
 			show( 'book-title', queue && ! tickets );
@@ -2096,7 +2232,11 @@
 			paint( part( 'ticket' ), ticket );
 			// The badge says priority whatever the colour (#428).
 			show( 'priority-badge', 'priority' === ticket.type );
-			text( 'ticket-service', ( strings[ ticket.type ] || '' ) + ' · ' + ticket.service );
+			// The badge names the level, in its colour (#503).
+			var level = 'priority' === ticket.type && ticket.level ? { name: ticket.level, color: ticket.level_color } : null;
+			text( 'priority-level', level ? level.name : strings.priority );
+			tint( part( 'priority-badge' ), level );
+			text( 'ticket-service', ( level ? level.name : ( strings[ ticket.type ] || '' ) ) + ' · ' + ticket.service );
 			// Either half may be left out by the issuer's switches (#332).
 			var parts = [];
 			var ahead = aheadText( ticket.ahead, strings );
@@ -2154,7 +2294,7 @@
 			}
 			return env.device.request( 'issuer/tickets', {
 				method: 'POST',
-				body: withCapture( { service: service.id, type: kind, name: cleanName( name ) } ),
+				body: withCapture( withTier( { service: service.id, type: kind, name: cleanName( name ) } ) ),
 			} ).then( function ( answer ) {
 				if ( answer.ok && answer.data && answer.data.code ) {
 					done( '' );
@@ -2229,6 +2369,7 @@
 				}
 				if ( target.hasAttribute( 'data-wc-type' ) ) {
 					kind = target.getAttribute( 'data-wc-type' );
+					tier = 'priority' === kind ? target.getAttribute( 'data-wc-tier' ) : null;
 					if ( booking && booking.service ) {
 						bookedTicket( booking.service, 'type' );
 					} else {
@@ -2424,7 +2565,7 @@
 			documentNext: documentNext,
 			press: press,
 			state: function () {
-				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data, booking: booking, flow: flow, plan: plan, email: email, document: documentDigits, calendars: calendars, capture: capture, photo: photo };
+				return { step: step, kind: kind, tier: tier, service: service, name: name, dead: dead, data: data, booking: booking, flow: flow, plan: plan, email: email, document: documentDigits, calendars: calendars, capture: capture, photo: photo };
 			},
 		};
 	}

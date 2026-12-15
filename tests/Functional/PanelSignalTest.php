@@ -102,7 +102,11 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		self::assertMatchesRegularExpression( '/^[0-9a-f]{32}$/', $name );
 		self::assertSame( substr( Encryption::hash( 'location:' . $this->location, 'signal' ), 0, 32 ), $name );
 		self::assertNotSame( $name, Signal::name( $this->other ) );
-		self::assertStringNotContainsString( (string) $this->location, $name, 'The name carries no id in clear.' );
+		// The name is the keyed hash and nothing else, which the assertion
+		// above proves; a check that the id's digits are absent from it was
+		// random, since a hash holds any three digits about once in a
+		// hundred locations.
+		self::assertNotSame( md5( 'location:' . $this->location ), $name, 'The name is keyed, never a plain hash of the id.' );
 	}
 
 	public function test_the_file_holds_the_moment_of_the_change_only(): void {

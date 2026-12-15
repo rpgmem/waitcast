@@ -27,7 +27,7 @@ DocMarkup::options(
 DocMarkup::heading( 'how-it-works', 'ticket', 'ticket', __( 'A ticket\'s path', 'waitcast' ) );
 DocMarkup::steps(
 	array(
-		__( 'The issuer asks for the service, general or priority, and the person\'s full name.', 'waitcast' ),
+		__( 'The issuer asks for general service or a priority level, the service and the person\'s full name.', 'waitcast' ),
 		__( 'It shows the ticket with a QR code. Scanning it opens a page on the person\'s phone that follows the ticket: where it stands in the queue, and the desk once it is called.', 'waitcast' ),
 		__( 'The panel calls the ticket aloud and the operator serves it at the desk.', 'waitcast' ),
 	)

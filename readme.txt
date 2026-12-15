@@ -14,7 +14,7 @@ Service tickets and digital signage: a kiosk issues the ticket, a panel calls it
 
 WaitCast runs a reception's queue and its screens from WordPress, on the tablets and TVs the reception already has. Devices pair with an 8-character code and need no account.
 
-* **Issuer:** a tablet or totem where a person picks general or priority service and the service, types the name, and takes a ticket with a QR code that follows it on the phone. A booking's QR code fills the details in.
+* **Issuer:** a tablet or totem where a person picks general service or a priority level (aged 80 or over, the other priority groups) and the service, types the name, and takes a ticket with a QR code that follows it on the phone. A booking's QR code fills the details in.
 * **Panel:** a TV, landscape or portrait, that calls tickets in one of four layouts with the device's own voice and a chime. Between calls it plays images, videos, music, web pages and posts on a schedule, kept on the device so a lost connection does not stop it. A panel can also run content only.
 * **Console:** a page where a signed-in operator takes a desk for the shift and calls, calls again, finishes, marks absent or forwards a ticket. With Site PWA it is also a screen of the app.
 * **Estimates:** the issuer and the follow page show the people ahead and an approximate wait, from the day's service times.

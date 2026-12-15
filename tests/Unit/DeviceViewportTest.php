@@ -77,7 +77,7 @@ final class DeviceViewportTest extends TestCase {
 		$this->assertSame( 1, preg_match( '/@media \(max-width: 760px\)\s*\{(.*)\}\s*$/s', $css, $narrow ), 'The narrow block was not found.' );
 		$block = $narrow[1];
 		$this->assertMatchesRegularExpression( '/\.wc-issuer-type\s*\{[^}]*padding:\s*20px 24px;/', $block );
-		$this->assertMatchesRegularExpression( '/\.wc-issuer,\s*\.wc-issuer-screen,\s*\.wc-issuer-types\s*\{[^}]*gap:\s*16px;/', $block );
+		$this->assertMatchesRegularExpression( '/\.wc-issuer,\s*\.wc-issuer-screen,\s*\.wc-issuer-types,\s*\.wc-issuer-tiers\s*\{[^}]*gap:\s*16px;/', $block );
 		$this->assertMatchesRegularExpression( '/\.wc-issuer-schedule-card\s*\{[^}]*padding:\s*16px 20px;/', $block );
 		$this->assertMatchesRegularExpression( '/\.wc-issuer-type-note\s*\{[^}]*font-size:\s*0\.875rem;/', $block );
 	}
