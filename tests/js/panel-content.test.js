@@ -1356,6 +1356,120 @@ describe( 'the sequence', () => {
 		}
 	} );
 
+	/**
+	 * Hand every canvas a 2D context that records what it draws, and give
+	 * every video the ready state and pause the case names.
+	 *
+	 * @param {{ ready: number, paused: boolean }} state The videos' state.
+	 * @return {Array<Array>} The drawImage calls, as [ element, w, h ].
+	 */
+	function drawing( state ) {
+		const drawn = [];
+		const context = vi.spyOn( window.HTMLCanvasElement.prototype, 'getContext' ).mockImplementation( function () {
+			const canvas = this;
+			return { drawImage: ( source, x, y, w, h ) => drawn.push( [ source, w, h, canvas ] ) };
+		} );
+		Object.defineProperty( window.HTMLMediaElement.prototype, 'readyState', { configurable: true, get: () => state.ready } );
+		Object.defineProperty( window.HTMLMediaElement.prototype, 'paused', { configurable: true, get: () => state.paused } );
+		onTestFinished( () => {
+			context.mockRestore();
+			delete window.HTMLMediaElement.prototype.readyState;
+			delete window.HTMLMediaElement.prototype.paused;
+		} );
+		return drawn;
+	}
+
+	it( 'draws a light blurred background from the video\'s frame, once a second while it plays (#496)', async () => {
+		const state = { ready: 4, paused: false };
+		const drawn = drawing( state );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame', seconds: 60 } ) ], music: [] } ) ) } );
+		shaped( media, 1080, 1920 );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		const canvas = media.querySelector( 'canvas.wc-panel-backdrop' );
+		expect( canvas ).not.toBe( null );
+		expect( media.querySelectorAll( 'video' ).length ).toBe( 1, 'No second video plays.' );
+		expect( canvas.nextElementSibling ).toBe( video );
+		expect( canvas.getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		expect( media.style.getPropertyValue( '--wc-video-x' ) ).toBe( '547px' );
+		// 1080 x 1920 drawn 160 wide: 284 tall.
+		expect( drawn.length ).toBe( 1 );
+		expect( drawn[ 0 ].slice( 0, 3 ) ).toEqual( [ video, 160, 284 ] );
+		expect( [ canvas.width, canvas.height ] ).toEqual( [ 160, 284 ] );
+		await vi.advanceTimersByTimeAsync( 900 );
+		expect( drawn.length ).toBe( 1 );
+		await vi.advanceTimersByTimeAsync( 200 );
+		expect( drawn.length ).toBe( 2 );
+		// Paused, it keeps the frame the pause drew.
+		state.paused = true;
+		video.dispatchEvent( new Event( 'pause' ) );
+		expect( drawn.length ).toBe( 3 );
+		await vi.advanceTimersByTimeAsync( 3000 );
+		expect( drawn.length ).toBe( 3 );
+		video.dispatchEvent( new Event( 'seeked' ) );
+		expect( drawn.length ).toBe( 4 );
+		content.stop();
+		await vi.advanceTimersByTimeAsync( 3000 );
+		expect( drawn.length ).toBe( 4, 'Stopping ends the drawing.' );
+	} );
+
+	it( 'draws nothing before the video has a frame, and nothing where the browser gives no canvas (#496)', async () => {
+		const state = { ready: 1, paused: false };
+		const drawn = drawing( state );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame', seconds: 60 } ) ], music: [] } ) ) } );
+		shaped( media, 1080, 1920 );
+		await content.start();
+		await flush();
+		expect( drawn.length ).toBe( 0 );
+		state.ready = 2;
+		media.querySelector( 'video.wc-panel-video' ).dispatchEvent( new Event( 'loadeddata' ) );
+		expect( drawn.length ).toBe( 1 );
+		content.stop();
+
+		window.localStorage.clear();
+		window.HTMLCanvasElement.prototype.getContext.mockImplementation( () => null );
+		const again = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame' } ) ], music: [] } ) ) } );
+		shaped( again.media, 1080, 1920 );
+		await again.content.start();
+		await flush();
+		expect( again.media.querySelector( 'video.wc-panel-video' ) ).not.toBe( null );
+		expect( again.media.querySelector( '.wc-panel-backdrop' ) ).toBe( null, 'Bars, as with the blurred background off.' );
+		again.content.stop();
+	} );
+
+	it( 'leaves the light background out for a video shaped like the stage, and on a still screen (#496)', async () => {
+		const drawn = drawing( { ready: 4, paused: false } );
+		const cases = [ { width: 1920, height: 1080, calm: false }, { width: 1080, height: 1920, calm: true } ];
+		for ( const shape of cases ) {
+			window.localStorage.clear();
+			const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame' } ) ], music: [] } ) ) } );
+			env.matchMedia = ( asked ) => ( { matches: shape.calm && '(prefers-reduced-motion: reduce)' === asked } );
+			shaped( media, shape.width, shape.height );
+			await content.start();
+			await flush();
+			expect( media.querySelector( '.wc-panel-backdrop' ) ).toBe( null );
+			content.stop();
+		}
+		expect( drawn.length ).toBe( 0 );
+	} );
+
+	it( 'stops drawing the frame when the next item takes the stage (#496)', async () => {
+		const drawn = drawing( { ready: 4, paused: false } );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame', seconds: 10 } ), entry( 1, 'image' ) ], music: [] } ) ) } );
+		shaped( media, 1080, 1920 );
+		await content.start();
+		await flush();
+		media.querySelector( 'video.wc-panel-video' ).dispatchEvent( new Event( 'ended' ) );
+		await flush();
+		expect( media.querySelector( 'img' ) ).not.toBe( null );
+		expect( media.querySelector( 'canvas' ) ).toBe( null );
+		const count = drawn.length;
+		await vi.advanceTimersByTimeAsync( 5000 );
+		expect( drawn.length ).toBe( count );
+		content.stop();
+	} );
+
 	it( 'drops a video\'s shape when the next item takes the stage (#494)', async () => {
 		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'blur', seconds: 10 } ), entry( 1, 'image' ) ], music: [] } ) ) } );
 		shaped( media, 1080, 1920 );

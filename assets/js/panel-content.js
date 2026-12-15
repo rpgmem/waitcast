@@ -1992,20 +1992,19 @@
 			canvas.className = 'wc-panel-backdrop';
 			canvas.setAttribute( 'aria-hidden', 'true' );
 			var draw = function () {
-				if ( ! canvas.isConnected ) {
-					clear( 'frame' );
-					return;
-				}
 				var width = Number( video.videoWidth ) || 0;
 				var height = Number( video.videoHeight ) || 0;
 				if ( video.readyState < 2 || ! width || ! height ) {
 					return;
 				}
-				canvas.width = FRAME_WIDTH;
-				canvas.height = Math.max( 1, Math.round( FRAME_WIDTH * height / width ) );
+				var tall = Math.max( 1, Math.round( FRAME_WIDTH * height / width ) );
+				if ( canvas.width !== FRAME_WIDTH || canvas.height !== tall ) {
+					canvas.width = FRAME_WIDTH;
+					canvas.height = tall;
+				}
 				try {
 					context.drawImage( video, 0, 0, canvas.width, canvas.height );
-				} catch ( e ) {
+				} catch {
 					// A frame the browser will not hand over leaves the last one.
 				}
 			};
@@ -2014,7 +2013,15 @@
 			video.addEventListener( 'pause', draw );
 			media.insertBefore( canvas, video );
 			clear( 'frame' );
-			timers.frame = win.setInterval( draw, FRAME_EVERY );
+			// A paused video keeps the frame its pause drew.
+			timers.frame = win.setInterval( function () {
+				// Gone from the stage: the item has left it.
+				if ( canvas.parentNode !== media ) {
+					clear( 'frame' );
+				} else if ( ! video.paused ) {
+					draw();
+				}
+			}, FRAME_EVERY );
 			draw();
 			return canvas;
 		}
@@ -2671,9 +2678,8 @@
 			onScreen = '';
 			unroute( el );
 			media.replaceChildren( el );
-			// A video's shape and its drawn frame are laid again by its own
-			// backdrop() (#494, #496).
-			clear( 'frame' );
+			// A video's shape is laid again by its own backdrop() (#494);
+			// its drawn frame stops on the next tick (#496).
 			media.style.removeProperty( '--wc-video-x' );
 			media.style.removeProperty( '--wc-video-y' );
 			mark();

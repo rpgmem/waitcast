@@ -479,7 +479,7 @@ final class ContentTest extends WP_UnitTestCase {
 			return null;
 		};
 		self::assertSame( 'blur', $fits() );
-		foreach ( array( 'contain', 'cover', 'blur' ) as $fit ) {
+		foreach ( array( 'contain', 'cover', 'frame', 'blur' ) as $fit ) {
 			self::assertTrue( ContentItems::update( $video, array( 'image_fit' => $fit ) ) );
 			self::assertSame( $fit, $fits(), 'The panel receives the video\'s fit.' );
 		}
@@ -487,7 +487,9 @@ final class ContentTest extends WP_UnitTestCase {
 
 		$chosen = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'image_fit' => 'contain' ) );
 		self::assertSame( 'contain', ContentItems::find( $chosen )['image_fit'] ?? null, 'A fit named on insert is kept.' );
+		self::assertSame( array( 'blur', 'frame', 'contain', 'cover' ), ContentItems::fits( ContentItems::KIND_VIDEO ) );
 		self::assertSame( array( 'contain', 'cover' ), ContentItems::fits( ContentItems::KIND_IMAGE ) );
+		self::assertWPError( ContentItems::update( $image, array( 'image_fit' => 'frame' ) ), 'An image has no video\'s background.' );
 		self::assertSame( array( 'contain' ), ContentItems::fits( ContentItems::KIND_PAGE ) );
 	}
 
