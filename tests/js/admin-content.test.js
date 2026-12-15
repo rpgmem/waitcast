@@ -8,10 +8,20 @@ const path = require.resolve( '../../assets/js/admin-content.js' );
 const { createScreen, screenKind, ruled, size, rules, postFields, canCapture, grab, EVERY_DAY } = require( path );
 
 // The shape of templates/admin/content.php: what the script reads.
-const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
+const KINDS = [ 'image', 'video', 'page', 'music', 'post', 'link', 'figures', 'countdown', 'text', 'ticker', 'agenda' ].map( ( kind ) => `<span data-wc-kind="${ kind }" hidden></span>` ).join( '' );
 const DAYS = [ 1, 2, 3, 4, 5, 6, 0 ].map( ( bit ) => `<label><input type="checkbox" name="weekdays" value="${ bit }"> D${ bit }</label>` ).join( '' );
 const CATEGORIES = [ 3, 9 ].map( ( id ) => `<label><input type="checkbox" name="post_categories" value="${ id }"> C${ id }</label>` ).join( '' );
 const SHOWS = ( defaults ) => [ 1, 2, 4 ].map( ( bit ) => `<label><input type="checkbox" name="post_show" value="${ bit }"${ defaults && 1 === bit ? ' checked' : '' }> S${ bit }</label>` ).join( '' );
+const AGENDA = ( title ) => `<input type="text" name="${ title }">
+	<input type="number" name="agenda_days" value="7"><input type="number" name="agenda_count" value="5">
+	<label><input type="checkbox" name="agenda_schedules" value="3" data-wc-agenda-schedule></label><label><input type="checkbox" name="agenda_schedules" value="4" data-wc-agenda-schedule></label>
+	<fieldset data-wc-agenda-spaces>
+		<label data-wc-agenda-of="3"><input type="checkbox" name="agenda_spaces" value="31"></label>
+		<label data-wc-agenda-of="3"><input type="checkbox" name="agenda_spaces" value="32"></label>
+		<label data-wc-agenda-of="4"><input type="checkbox" name="agenda_spaces" value="41"></label>
+	</fieldset>
+	<label><input type="checkbox" name="agenda_audiences" value="7"></label><label><input type="checkbox" name="agenda_audiences" value="8"></label>
+	<label><input type="checkbox" name="agenda_show" value="1" checked></label><label><input type="checkbox" name="agenda_show" value="2" checked></label>`;
 const MARKUP = `
 <div data-wc-content>
 	<div data-wc-error hidden><p data-wc-error-text></p></div>
@@ -29,6 +39,7 @@ const MARKUP = `
 				<button type="button" data-wc-draft="figures">Today's figures</button>
 				<button type="button" data-wc-draft="countdown">Countdown</button>
 				<button type="button" data-wc-draft="text">Text only</button>
+				<button type="button" data-wc-draft="agenda">Agenda</button>
 			</div>
 		</div>
 		<ol data-wc-list="ticker"></ol><ol data-wc-ticker-drafts></ol><p data-wc-empty="ticker">No ticker</p>
@@ -63,6 +74,10 @@ const MARKUP = `
 	</form></li></template>
 	<template data-wc-draft-template="text"><li><form data-wc-draft-form>
 		<input type="hidden" name="kind" value="text"><input type="text" name="caption_title"><input type="text" name="caption_text">
+		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
+	</form></li></template>
+	<template data-wc-draft-template="agenda"><li><form data-wc-draft-form>
+		<input type="hidden" name="kind" value="agenda">${ AGENDA( 'caption_title' ) }
 		<button type="submit">Add</button><button type="button" data-wc-draft-cancel>Cancel</button>
 	</form></li></template>
 	<template data-wc-draft-template="ticker"><li><form data-wc-draft-form>
@@ -101,7 +116,8 @@ const MARKUP = `
 		<div data-wc-protect-ask hidden><button type="button" data-wc-protect-yes>Make panels only</button><button type="button" data-wc-protect-no>Cancel</button></div>
 		<form data-wc-rules hidden>
 			<fieldset data-wc-for="music"><input name="track_title"><input name="track_artist"><input name="track_album"></fieldset>
-			<label data-wc-for="image page post link figures countdown text"><input type="number" name="duration"></label>
+			<label data-wc-for="image page post link figures countdown text agenda"><input type="number" name="duration"></label>
+			<div data-wc-for="agenda" data-wc-agenda-rules>${ AGENDA( 'agenda_title' ) }</div>
 			<fieldset data-wc-for="text"><input type="text" name="text_title"><input type="text" name="text_text"></fieldset>
 			<fieldset data-wc-for="figures"><input type="text" name="figures_title"></fieldset>
 			<fieldset data-wc-for="countdown"><input type="text" name="countdown_caption_title"><input type="datetime-local" name="countdown_at">
@@ -644,7 +660,7 @@ describe( 'an item', () => {
 
 		expect( image.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="reload"]' ).disabled ).toBe( true );
-		expect( video.querySelector( '[data-wc-for="image page post link figures countdown text"]' ).hidden ).toBe( true );
+		expect( video.querySelector( '[data-wc-for="image page post link figures countdown text agenda"]' ).hidden ).toBe( true );
 		expect( image.querySelector( '[name="post_show"]' ).disabled ).toBe( true );
 		expect( page.querySelector( '[data-wc-for="page"]' ).hidden ).toBe( false );
 		expect( video.querySelector( '[name="starts_on"]' ).value ).toBe( '2026-12-01' );
@@ -1129,7 +1145,7 @@ describe( 'posts', () => {
 		expect( form.querySelector( '[name="post_categories"][value="9"]' ).checked ).toBe( true );
 		expect( form.querySelector( '[name="post_categories"][value="3"]' ).checked ).toBe( false );
 		expect( Array.from( form.querySelectorAll( '[name="post_show"]' ) ).map( ( b ) => b.checked ) ).toEqual( [ true, false, true ] );
-		expect( form.querySelector( '[data-wc-for="image page post link figures countdown text"]' ).hidden ).toBe( false );
+		expect( form.querySelector( '[data-wc-for="image page post link figures countdown text agenda"]' ).hidden ).toBe( false );
 
 		form.querySelector( '[name="post_categories"][value="9"]' ).checked = false;
 		form.elements.namedItem( 'post_count' ).value = '10';
@@ -1377,6 +1393,88 @@ describe( 'a text-only item (#475)', () => {
 		expect( 'url' in fetch.body( 1 ) ).toBe( false );
 		expect( 'card_image' in fetch.body( 1 ) ).toBe( false );
 		expect( form.elements.namedItem( 'text_title' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+	} );
+} );
+
+describe( 'an agenda (#477)', () => {
+	const AGENDA_ITEM = item( 12, 'agenda', { attachment_id: null, url: '', caption_title: 'This week', title: 'This week', bytes: 0, seconds: 15, card: false, agenda_schedules: '3', agenda_spaces: '32', agenda_audiences: '8', agenda_days: 3, agenda_count: 4, agenda_show: 2 } );
+
+	it( 'adds one with its filters, the spaces following the calendars ticked', async () => {
+		const { screen, fetch } = setup( { list: [] } );
+		await startAt( screen );
+		q( '[data-wc-draft="agenda"]' ).click();
+		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
+		const box = form.querySelector( '[data-wc-agenda-spaces]' );
+		expect( box.hidden ).toBe( true, 'no calendar ticked, no space offered' );
+
+		const calendar = form.querySelector( 'input[name="agenda_schedules"][value="3"]' );
+		calendar.checked = true;
+		calendar.dispatchEvent( new Event( 'change' ) );
+		expect( box.hidden ).toBe( false );
+		const space = ( id ) => form.querySelector( 'input[name="agenda_spaces"][value="' + id + '"]' );
+		expect( [ space( 31 ).closest( 'label' ).hidden, space( 41 ).closest( 'label' ).hidden ] ).toEqual( [ false, true ] );
+		expect( space( 41 ).disabled ).toBe( true );
+		space( 32 ).checked = true;
+		space( 41 ).checked = true;
+
+		form.elements.namedItem( 'caption_title' ).value = ' This week ';
+		form.elements.namedItem( 'agenda_days' ).value = '3';
+		form.querySelector( 'input[name="agenda_audiences"][value="8"]' ).checked = true;
+		form.querySelector( 'input[name="agenda_show"][value="1"]' ).checked = false;
+		fetch.answers.push( () => ( { status: 201, body: {} } ) );
+		await screen.submitDraft( form );
+		expect( fetch.body( 1 ) ).toEqual( { kind: 'agenda', caption_title: 'This week', agenda_schedules: '3', agenda_spaces: '32', agenda_audiences: '8', agenda_days: 3, agenda_count: 5, agenda_show: 2 } );
+	} );
+
+	it( 'unticks a space whose calendar is unticked', async () => {
+		const { screen } = setup( { list: [] } );
+		await startAt( screen );
+		q( '[data-wc-draft="agenda"]' ).click();
+		const form = q( '[data-wc-drafts] [data-wc-draft-form]' );
+		const calendar = form.querySelector( 'input[name="agenda_schedules"][value="3"]' );
+		calendar.checked = true;
+		calendar.dispatchEvent( new Event( 'change' ) );
+		form.querySelector( 'input[name="agenda_spaces"][value="31"]' ).checked = true;
+		calendar.checked = false;
+		calendar.dispatchEvent( new Event( 'change' ) );
+		expect( form.querySelector( 'input[name="agenda_spaces"][value="31"]' ).checked ).toBe( false );
+		expect( form.querySelector( '[data-wc-agenda-spaces]' ).hidden ).toBe( true );
+	} );
+
+	it( 'fills its rules from the item and saves them under the item\'s columns', async () => {
+		const { screen, fetch } = setup( { list: [ item( 1, 'image' ), AGENDA_ITEM ] } );
+		await startAt( screen );
+		const row = rows( 'screen' )[ 1 ];
+		expect( row.querySelector( '[data-wc-kind="agenda"]' ).hidden ).toBe( false );
+		const form = row.querySelector( '[data-wc-rules]' );
+		const named = ( name, value ) => form.querySelector( 'input[name="' + name + '"][value="' + value + '"]' );
+		expect( form.elements.namedItem( 'agenda_title' ).value ).toBe( 'This week' );
+		expect( form.querySelector( '[data-wc-agenda-rules] input[name="agenda_days"]' ).value ).toBe( '3' );
+		expect( form.querySelector( '[data-wc-agenda-rules] input[name="agenda_count"]' ).value ).toBe( '4' );
+		expect( [ named( 'agenda_schedules', 3 ).checked, named( 'agenda_schedules', 4 ).checked ] ).toEqual( [ true, false ] );
+		expect( [ named( 'agenda_spaces', 31 ).checked, named( 'agenda_spaces', 32 ).checked, named( 'agenda_spaces', 41 ).closest( 'label' ).hidden ] ).toEqual( [ false, true, true ] );
+		expect( [ named( 'agenda_audiences', 7 ).checked, named( 'agenda_audiences', 8 ).checked ] ).toEqual( [ false, true ] );
+		expect( [ named( 'agenda_show', 1 ).checked, named( 'agenda_show', 2 ).checked ] ).toEqual( [ false, true ] );
+
+		named( 'agenda_schedules', 4 ).checked = true;
+		named( 'agenda_schedules', 4 ).dispatchEvent( new Event( 'change' ) );
+		named( 'agenda_spaces', 41 ).checked = true;
+		form.elements.namedItem( 'duration' ).value = '20';
+		fetch.answers.push( () => ( { status: 400, body: { message: 'The value of caption_title is not valid.', data: { column: 'caption_title' } } } ) );
+		await screen.save( AGENDA_ITEM, form );
+		expect( fetch.body( 1 ) ).toMatchObject( { caption_title: 'This week', agenda_schedules: '3,4', agenda_spaces: '32,41', agenda_audiences: '8', agenda_days: 3, agenda_count: 4, agenda_show: 2, duration: 20 } );
+		expect( form.elements.namedItem( 'agenda_title' ).getAttribute( 'aria-invalid' ) ).toBe( 'true' );
+	} );
+
+	it( 'keeps an agenda\'s stored filters when Free Form Certificate is gone and its fields with it', async () => {
+		const { screen, fetch } = setup( { list: [ AGENDA_ITEM ] } );
+		await startAt( screen );
+		const form = rows( 'screen' )[ 0 ].querySelector( '[data-wc-rules]' );
+		form.querySelector( '[data-wc-agenda-rules]' ).remove();
+		fetch.answers.push( () => ( { status: 200, body: AGENDA_ITEM } ) );
+		await screen.save( AGENDA_ITEM, form );
+		expect( 'agenda_schedules' in fetch.body( 1 ) ).toBe( false );
+		expect( 'caption_title' in fetch.body( 1 ) ).toBe( false );
 	} );
 } );
 

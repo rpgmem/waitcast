@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A video can show subtitles** (#474). An .srt or .vtt of the Media Library, kept as UTF-8 WebVTT, chosen by itself when named as the video; white or yellow, normal or large, always or only without sound, drawn by the panel and kept offline.
 - **A text-only item** (#475). Content → Add → Text only shows a title and an optional short text on the panel's colours, with no picture to make outside WordPress; it plays offline, and a wide strip keeps the title alone.
 - **A headlines ticker** (#476). Content → Headlines ticker runs the latest posts' titles along the bottom of the panel, by count, age and category, through a call and whatever plays, stepping aside while a post plays; the first ticker that can play shows.
+- **An agenda of Free Form Certificate's events** (#477). Content → Add → Agenda lists the coming events of chosen public calendars, spaces and audiences by day, with a Now badge, hiding each once over; a wide strip shows three side by side. Read at most hourly, and at once when a booking changes.
 
 ### Changed
 

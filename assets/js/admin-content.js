@@ -61,7 +61,7 @@
 	};
 	// A link card's (#180) and today's figures' (#186) rules form name their
 	// columns apart from an image's.
-	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title', 'video_title', 'text_title' ], caption_text: [ 'link_text', 'countdown_caption_text', 'video_text', 'text_text' ], caption_ground: [ 'video_ground' ], caption_show: [ 'video_show' ] };
+	var ALIASES = { url: [ 'link_url' ], caption_title: [ 'link_title', 'figures_title', 'countdown_caption_title', 'video_title', 'text_title', 'agenda_title' ], caption_text: [ 'link_text', 'countdown_caption_text', 'video_text', 'text_text' ], caption_ground: [ 'video_ground' ], caption_show: [ 'video_show' ] };
 
 	/**
 	 * Whether this browser can capture a tab or window.
@@ -157,6 +157,101 @@
 			data.post_categories = ticked( form, 'post_categories' );
 		}
 		return data;
+	}
+
+	/**
+	 * What an agenda's fields say (#477), as the REST route takes them; a
+	 * space whose calendar is not ticked is left out.
+	 *
+	 * @param {Element} form  The form.
+	 * @param {string}  title The title field's name.
+	 * @return {Object} caption_title and the agenda's columns.
+	 */
+	function agendaFields( form, title ) {
+		var number = function ( name ) {
+			var input = form.querySelector( 'input[name="' + name + '"]' );
+			return input ? Number( input.value ) || 0 : 0;
+		};
+		var heading = form.querySelector( 'input[name="' + title + '"]' );
+		return {
+			caption_title: heading ? String( heading.value ).trim() : '',
+			agenda_schedules: ticked( form, 'agenda_schedules' ).join( ',' ),
+			agenda_spaces: ticked( form, 'agenda_spaces' ).join( ',' ),
+			agenda_audiences: ticked( form, 'agenda_audiences' ).join( ',' ),
+			agenda_days: number( 'agenda_days' ),
+			agenda_count: number( 'agenda_count' ),
+			agenda_show: ticked( form, 'agenda_show' ).reduce( function ( sum, bit ) {
+				return sum + bit;
+			}, 0 ),
+		};
+	}
+
+	/**
+	 * Show an agenda's spaces of the ticked calendars only (#477); a space
+	 * hidden is unticked, so it never narrows what the agenda reads.
+	 *
+	 * @param {Element} form The form.
+	 */
+	function agendaSpaces( form ) {
+		var chosen = ticked( form, 'agenda_schedules' ).map( String );
+		var box = form.querySelector( '[data-wc-agenda-spaces]' );
+		if ( ! box ) {
+			return;
+		}
+		var any = false;
+		box.querySelectorAll( '[data-wc-agenda-of]' ).forEach( function ( label ) {
+			var shown = -1 !== chosen.indexOf( label.getAttribute( 'data-wc-agenda-of' ) );
+			var input = label.querySelector( 'input' );
+			label.hidden = ! shown;
+			input.disabled = ! shown;
+			if ( ! shown ) {
+				input.checked = false;
+			}
+			any = any || shown;
+		} );
+		box.hidden = ! any;
+	}
+
+	/**
+	 * Tick an agenda's stored choices in its rules form (#477).
+	 *
+	 * @param {Element} form The form.
+	 * @param {Object}  item The item.
+	 */
+	function fillAgenda( form, item ) {
+		var title = form.querySelector( 'input[name="agenda_title"]' );
+		if ( ! title ) {
+			return;
+		}
+		title.value = item.caption_title || '';
+		[ 'agenda_days', 'agenda_count' ].forEach( function ( name ) {
+			var input = form.querySelector( 'input[name="' + name + '"]' );
+			input.value = String( item[ name ] || 1 );
+		} );
+		[ 'agenda_schedules', 'agenda_spaces', 'agenda_audiences' ].forEach( function ( name ) {
+			var ids = String( item[ name ] || '' ).split( ',' ).filter( Boolean );
+			form.querySelectorAll( 'input[name="' + name + '"]' ).forEach( function ( box ) {
+				box.checked = -1 !== ids.indexOf( box.value );
+			} );
+		} );
+		var show = Number( item.agenda_show );
+		form.querySelectorAll( 'input[name="agenda_show"]' ).forEach( function ( box ) {
+			box.checked = 0 !== ( show & Number( box.value ) );
+		} );
+	}
+
+	/**
+	 * Follow an agenda's calendars with its spaces (#477).
+	 *
+	 * @param {Element} form The form.
+	 */
+	function watchAgenda( form ) {
+		form.querySelectorAll( '[data-wc-agenda-schedule]' ).forEach( function ( box ) {
+			box.addEventListener( 'change', function () {
+				agendaSpaces( form );
+			} );
+		} );
+		agendaSpaces( form );
 	}
 
 	/**
@@ -267,7 +362,7 @@
 			data.frequency = value( 'frequency' ) || 'normal';
 			data.frequency_every = 'normal' === data.frequency ? 0 : Number( value( 'frequency_every' ) ) || 0;
 		}
-		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown', 'text' ].indexOf( kind ) ) {
+		if ( -1 !== [ 'image', 'page', 'post', 'link', 'figures', 'countdown', 'text', 'agenda' ].indexOf( kind ) ) {
 			data.duration = '' === value( 'duration' ) ? '' : Number( value( 'duration' ) );
 		}
 		if ( 'image' === kind ) {
@@ -298,6 +393,11 @@
 		}
 		if ( 'figures' === kind ) {
 			data.caption_title = value( 'figures_title' );
+		}
+		if ( 'agenda' === kind && form.querySelector( '[data-wc-agenda-rules]' ) ) {
+			// An agenda (#477); without Free Form Certificate its fields are
+			// not drawn, and what is stored is kept.
+			Object.assign( data, agendaFields( form, 'agenda_title' ) );
 		}
 		if ( 'text' === kind ) {
 			// Text only (#475), named apart in the rules form.
@@ -570,6 +670,9 @@
 					videoField( form );
 				} );
 			} );
+			if ( 'agenda' === item.kind ) {
+				watchAgenda( form );
+			}
 			li.querySelector( '[data-wc-move="-1"]' ).addEventListener( 'click', function () {
 				move( item, -1 );
 			} );
@@ -785,6 +888,9 @@
 			cardField( form );
 			if ( 'figures' === item.kind ) {
 				set( 'figures_title', item.caption_title );
+			}
+			if ( 'agenda' === item.kind ) {
+				fillAgenda( form, item );
 			}
 			if ( 'text' === item.kind ) {
 				set( 'text_title', item.caption_title );
@@ -1249,7 +1355,7 @@
 		 * Put a new item at the end of its list, open with its fields: the
 		 * screen list, or the ticker's for a headlines ticker (#476).
 		 *
-		 * @param {string} type `page`, `link`, `figures`, `countdown`, `text`, `latest`, `one` or `ticker`.
+		 * @param {string} type `page`, `link`, `figures`, `countdown`, `text`, `agenda`, `latest`, `one` or `ticker`.
 		 * @return {?Element} The new item's form.
 		 */
 		function draft( type ) {
@@ -1278,6 +1384,9 @@
 					}, SEARCH_DELAY );
 				} );
 				source( form );
+			}
+			if ( 'agenda' === type ) {
+				watchAgenda( form );
 			}
 			form.addEventListener( 'submit', function ( event ) {
 				event.preventDefault();
@@ -1335,6 +1444,8 @@
 				sent = add( [ Object.assign( { kind: kind }, countdownFields( form, '' ) ) ], form );
 			} else if ( 'text' === kind ) {
 				sent = add( [ { kind: kind, caption_title: field( 'caption_title' ), caption_text: field( 'caption_text' ) } ], form );
+			} else if ( 'agenda' === kind ) {
+				sent = add( [ Object.assign( { kind: kind }, agendaFields( form, 'caption_title' ) ) ], form );
 			} else if ( 'ticker' === kind ) {
 				var posts = postFields( form );
 				delete posts.post_show;

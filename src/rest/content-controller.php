@@ -42,7 +42,7 @@ final class ContentController {
 	/**
 	 * The fields a manager may write; the location is fixed on create.
 	 */
-	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every' );
+	private const FIELDS = array( 'kind', 'attachment_id', 'url', 'duration', 'reload', 'starts_on', 'ends_on', 'weekdays', 'time_from', 'time_to', 'panels', 'post_id', 'post_count', 'post_offset', 'post_days', 'post_categories', 'post_show', 'card_image', 'image_fit', 'caption_title', 'caption_text', 'caption_place', 'caption_ground', 'caption_show', 'subtitle_id', 'subtitle_color', 'subtitle_size', 'subtitle_when', 'card_style', 'card_fallback', 'play_when', 'waiting_min', 'video_sound', 'countdown_at', 'countdown_show', 'frequency', 'frequency_every', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences', 'agenda_days', 'agenda_count', 'agenda_show' );
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -593,7 +593,7 @@ final class ContentController {
 	 * What the manager's list calls an item: a posts item by its posts, a
 	 * file by its title, with an image's caption title after it so one
 	 * background reused with different text tells its rows apart (#176),
-	 * a link card, a countdown or a text by its title (#180, #196, #475), today's figures by theirs or by
+	 * a link card, a countdown, a text or an agenda by its title (#180, #196, #475, #477), today's figures by theirs or by
 	 * the kind (#186), and a page by its address.
 	 *
 	 * @param array<string, mixed> $item       The item.
@@ -603,7 +603,7 @@ final class ContentController {
 		if ( in_array( $item['kind'], array( ContentItems::KIND_POST, ContentItems::KIND_TICKER ), true ) ) {
 			return self::postsTitle( $item );
 		}
-		if ( in_array( $item['kind'], array( ContentItems::KIND_LINK, ContentItems::KIND_COUNTDOWN, ContentItems::KIND_TEXT ), true ) ) {
+		if ( in_array( $item['kind'], array( ContentItems::KIND_LINK, ContentItems::KIND_COUNTDOWN, ContentItems::KIND_TEXT, ContentItems::KIND_AGENDA ), true ) ) {
 			return (string) $item['caption_title'];
 		}
 		if ( ContentItems::KIND_FIGURES === $item['kind'] ) {
@@ -666,7 +666,7 @@ final class ContentController {
 			if ( '' === $value && in_array( $field, array( 'attachment_id', 'duration', 'starts_on', 'ends_on', 'time_from', 'time_to', 'post_id' ), true ) ) {
 				$value = null;
 			}
-			if ( in_array( $field, array( 'panels', 'post_categories' ), true ) && is_array( $value ) ) {
+			if ( in_array( $field, array( 'panels', 'post_categories', 'agenda_schedules', 'agenda_spaces', 'agenda_audiences' ), true ) && is_array( $value ) ) {
 				$value = implode( ',', array_map( 'strval', $value ) );
 			}
 			$data[ $field ] = $value;

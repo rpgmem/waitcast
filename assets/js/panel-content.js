@@ -181,6 +181,36 @@
 	}
 
 	/**
+	 * An agenda's events as the panel shows them now (#477): those not over
+	 * yet, each marked when it is on, at most the agenda's count. An event
+	 * is over once its last day has passed or, on that day, its end time; an
+	 * all-day event lasts the whole day. It is on when it books today and,
+	 * unless it is all day, the time falls between today's start and end.
+	 *
+	 * @param {Object} agenda The entry's `agenda`.
+	 * @param {string} day    Today, `Y-m-d`.
+	 * @param {string} time   `HH:MM`.
+	 * @return {Array<Object>} The events, each with `now`.
+	 */
+	function agendaEvents( agenda, day, time ) {
+		var events = agenda && Array.isArray( agenda.events ) ? agenda.events : [];
+		var count = agenda && agenda.count > 0 ? agenda.count : events.length;
+		var out = [];
+		events.forEach( function ( event ) {
+			var spans = event.spans || {};
+			var last = spans[ event.last ] || [ '', '' ];
+			var over = event.last < day || ( event.last === day && ! event.all_day && last[ 1 ] <= time );
+			if ( over || out.length >= count ) {
+				return;
+			}
+			var today = spans[ day ];
+			var now = !! today && ( event.all_day || ( today[ 0 ] <= time && time < today[ 1 ] ) );
+			out.push( Object.assign( {}, event, { now: now } ) );
+		} );
+		return out;
+	}
+
+	/**
 	 * An image entry with the version that fits a box (#98): the narrowest of
 	 * its `sources` that is as wide as the image can show in the box, or the
 	 * widest when none is. The image is drawn whole (`contain`), so the width
@@ -1214,6 +1244,11 @@
 				// A text (#475) needs neither a file nor a connection.
 				return true;
 			}
+			if ( 'agenda' === entry.kind ) {
+				// An agenda (#477) plays offline too, while an event is not over.
+				var clock = now();
+				return agendaEvents( entry.agenda, clock.day, clock.time ).length > 0;
+			}
 			if ( 'countdown' === entry.kind ) {
 				// It counts on the panel's clock, offline too, until its moment.
 				return !! entry.countdown && left( entry ) > 0;
@@ -1548,6 +1583,10 @@
 			}
 			if ( 'text' === entry.kind ) {
 				textCard( entry, seconds );
+				return;
+			}
+			if ( 'agenda' === entry.kind ) {
+				agendaCard( entry, seconds );
 				return;
 			}
 			if ( 'countdown' === entry.kind ) {
@@ -2119,6 +2158,122 @@
 			inset();
 			place( root, '' );
 			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * Draw an agenda (#477) from the page's `<template
+		 * data-waitcast-agenda>`: its title and subtitle, then its events
+		 * grouped by day. Events that do not fit are dropped from the end, so
+		 * no event shows cut; a wide strip shows the first three side by side.
+		 *
+		 * @param {Object} entry   The agenda entry.
+		 * @param {number} seconds How long it shows, in milliseconds.
+		 */
+		function agendaCard( entry, seconds ) {
+			var template = doc.querySelector( 'template[data-waitcast-agenda]' );
+			var clock = now();
+			var events = agendaEvents( entry.agenda, clock.day, clock.time );
+			if ( ! template || ! events.length ) {
+				timers.item = win.setTimeout( advance, 0 );
+				return;
+			}
+			var root = fromTemplate( template );
+			var label = root.getAttribute( 'data-wc-agenda-now' ) || '';
+			root.querySelector( '[data-wc-agenda="title"]' ).textContent = entry.title || '';
+			var sub = root.querySelector( '[data-wc-agenda="subtitle"]' );
+			sub.textContent = entry.agenda.subtitle || '';
+			sub.hidden = ! entry.agenda.subtitle;
+			var body = root.querySelector( '[data-wc-agenda="body"]' );
+			var days = entry.agenda.days || {};
+			var list = null;
+			var group = '';
+			events.forEach( function ( event, index ) {
+				if ( event.day !== group ) {
+					group = event.day;
+					var section = doc.createElement( 'section' );
+					section.className = 'wc-agenda-group';
+					var heading = doc.createElement( 'h3' );
+					heading.className = 'wc-agenda-day';
+					heading.textContent = days[ event.day ] || '';
+					list = doc.createElement( 'ul' );
+					list.className = 'wc-agenda-list';
+					section.append( heading, list );
+					body.appendChild( section );
+				}
+				list.appendChild( agendaItem( event, index, label ) );
+			} );
+			inset();
+			place( root, '' );
+			// What does not fit leaves from the end, a whole event at a time.
+			var items = body.querySelectorAll( '.wc-agenda-item' );
+			for ( var i = items.length - 1; i > 0 && body.scrollHeight > body.clientHeight; i-- ) {
+				var parent = items[ i ].parentNode;
+				items[ i ].remove();
+				if ( ! parent.children.length ) {
+					parent.parentNode.remove();
+				}
+			}
+			timers.item = win.setTimeout( advance, seconds );
+		}
+
+		/**
+		 * One event of an agenda (#477).
+		 *
+		 * @param {Object} event The event, with `now`.
+		 * @param {number} index Its place among the events shown.
+		 * @param {string} label The badge of an event on now.
+		 * @return {Element} The item.
+		 */
+		function agendaItem( event, index, label ) {
+			var span = function ( name, text ) {
+				var el = doc.createElement( 'span' );
+				el.className = name;
+				el.textContent = text;
+				return el;
+			};
+			var li = doc.createElement( 'li' );
+			li.className = 'wc-agenda-item';
+			li.classList.toggle( 'is-now', event.now );
+			// A wide strip shows the first three only.
+			li.classList.toggle( 'is-beyond', index > 2 );
+			li.appendChild( span( 'wc-agenda-when', event.now ? event.strip_now : event.strip ) );
+			var time = span( 'wc-agenda-time', event.time );
+			if ( event.until ) {
+				var until = doc.createElement( 'small' );
+				until.textContent = event.until;
+				until.classList.toggle( 'is-range', !! event.several );
+				time.appendChild( until );
+			}
+			var main = doc.createElement( 'div' );
+			main.className = 'wc-agenda-main';
+			var what = doc.createElement( 'div' );
+			what.className = 'wc-agenda-what';
+			what.appendChild( span( 'wc-agenda-name', event.title ) );
+			if ( event.now && label ) {
+				what.appendChild( span( 'wc-agenda-now', label ) );
+			}
+			main.appendChild( what );
+			var meta = doc.createElement( 'div' );
+			meta.className = 'wc-agenda-meta';
+			if ( event.space ) {
+				meta.appendChild( span( 'wc-agenda-place', event.space ) );
+			}
+			( event.audiences || [] ).forEach( function ( audience ) {
+				var chip = span( 'wc-agenda-chip', audience.name );
+				// The audience's colour, a hex the site checked, on its dot.
+				if ( /^#[0-9a-f]{3,8}$/i.test( audience.color || '' ) ) {
+					chip.style.setProperty( '--wc-agenda-dot', audience.color );
+				}
+				meta.appendChild( chip );
+			} );
+			if ( event.more ) {
+				meta.appendChild( span( 'wc-agenda-chip is-count', event.more ) );
+			}
+			if ( meta.children.length ) {
+				main.appendChild( meta );
+			}
+			li.append( time, main );
+			return li;
 		}
 
 		/**
@@ -3261,6 +3416,7 @@
 		draw: draw,
 		plan: plan,
 		countdownParts: countdownParts,
+		agendaEvents: agendaEvents,
 		pick: pick,
 		fit: fit,
 		files: files,

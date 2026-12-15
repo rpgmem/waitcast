@@ -31,6 +31,7 @@ final class UninstallTest extends TestCase {
 		'self::CHECK_OPTION'    => \WaitCast\Content\PrivateMedia::CHECK_OPTION,
 		'self::RECENT_OPTION'   => \WaitCast\Admin\AlertsPage::RECENT_OPTION,
 		'self::MIXED_OPTION'    => \WaitCast\Queue\CallOrder::MIXED_OPTION,
+		'self::CHANGED'         => \WaitCast\Content\Agenda::CHANGED,
 	);
 
 	public function test_every_known_option_is_deleted(): void {
@@ -59,10 +60,11 @@ final class UninstallTest extends TestCase {
 
 	public function test_the_transients_named_by_a_key_are_deleted(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		foreach ( array( \WaitCast\Devices\Pairing::LOCKOUT_PREFIX, \WaitCast\Issuer\Issuer::RATE_PREFIX, \WaitCast\Access\Lookup::RATE_PREFIX ) as $prefix ) {
+		foreach ( array( \WaitCast\Devices\Pairing::LOCKOUT_PREFIX, \WaitCast\Issuer\Issuer::RATE_PREFIX, \WaitCast\Access\Lookup::RATE_PREFIX, \WaitCast\Content\Agenda::CACHE ) as $prefix ) {
 			self::assertStringContainsString( "esc_like( '_transient_{$prefix}' )", $uninstall );
 			self::assertStringContainsString( "esc_like( '_transient_timeout_{$prefix}' )", $uninstall );
 		}
+		self::assertStringStartsWith( \WaitCast\Content\Agenda::CACHE, \WaitCast\Content\Agenda::SEEN, 'The agenda\'s seen marks are deleted with its cache only while they share its prefix.' );
 	}
 
 	public function test_the_roles_and_the_desk_choice_are_removed(): void {
