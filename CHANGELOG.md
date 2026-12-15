@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **The release zip carries only the plugin** (#463). `SECURITY.md` no longer ships, as in Free Form Certificate, and `DistributionRootTest` holds the zip's root to a list, so a file committed at the root fails until it is listed or excluded.
+- **A booking nobody came for is reported to its source** (#488). When a day closes, a booking whose tickets ended absent or unattended, none finished, calls the source's optional `absent( $ref )` once, so Free Form Certificate no longer presumes the person attended.
 
 ## [1.6.5] (2026-12-13) — `3d9f236`
 

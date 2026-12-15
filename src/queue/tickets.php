@@ -32,12 +32,12 @@ use WaitCast\Panel\Signal;
  * priority rule decides before any age (#361).
  *
  * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool}
  */
 final class Tickets {
 
 	/**
-	 * The columns read back as integers; `forwarded` and `near_sent` read as
+	 * The columns read back as integers; `forwarded`, `near_sent` and `noshow_sent` read as
 	 * bools and the rest as strings.
 	 */
 	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'device_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from', 'changed_at', 'absences', 'returns', 'absent_at', 'absent_desk', 'returned_at', 'carried_at' );
@@ -647,6 +647,55 @@ final class Tickets {
 	}
 
 	/**
+	 * The bookings of closed days whose person never came (#488): each
+	 * `source_ref` and day whose tickets ended absent or unattended, none of
+	 * them finished, and not reported yet.
+	 *
+	 * @param string           $closed The closed-day condition on the alias `t`, placeholders only ({@see LocationDay::closedSql()}).
+	 * @param list<int|string> $args Its values.
+	 * @return list<array{source_ref: string, day: string}>
+	 */
+	public static function unreportedNoShows( string $closed, array $args ): array {
+		global $wpdb;
+		$sql = 'SELECT t.source_ref, t.day FROM %i t WHERE ' . $closed . " AND t.source = 'booking' AND t.source_ref <> '' AND t.noshow_sent = 0 AND t.status IN ('absent', 'unattended')"
+			. " AND NOT EXISTS (SELECT 1 FROM %i f WHERE f.source_ref = t.source_ref AND f.day = t.day AND f.status = 'finished')"
+			. ' GROUP BY t.source_ref, t.day ORDER BY t.day, t.source_ref';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table() ), $args, array( self::table() ) ) ), ARRAY_A );
+		$list = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$list[] = array(
+				'source_ref' => (string) $row['source_ref'],
+				'day'        => (string) $row['day'],
+			);
+		}
+		return $list;
+	}
+
+	/**
+	 * Mark a booking's tickets of a day as reported, so the next night does
+	 * not tell its source again. Only past days are marked, so no panel's
+	 * board changes.
+	 *
+	 * @param string $source_ref The ticket's `source_ref`.
+	 * @param string $day        The day, `Y-m-d`.
+	 */
+	public static function markNoShowSent( string $source_ref, string $day ): void {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
+		$wpdb->update(
+			self::table(),
+			array( 'noshow_sent' => 1 ),
+			array(
+				'source_ref' => $source_ref,
+				'day'        => $day,
+			),
+			array( '%d' ),
+			array( '%s', '%s' )
+		);
+	}
+
+	/**
 	 * A page of the tickets tied to an account, oldest first, for the
 	 * personal data exporter and eraser (#104).
 	 *
@@ -740,7 +789,7 @@ final class Tickets {
 	 */
 	private static function typed( array $row ): array {
 		foreach ( $row as $column => $value ) {
-			if ( 'forwarded' === $column || 'near_sent' === $column ) {
+			if ( 'forwarded' === $column || 'near_sent' === $column || 'noshow_sent' === $column ) {
 				$row[ $column ] = (bool) $value;
 			} elseif ( null !== $value && in_array( $column, self::INTS, true ) ) {
 				$row[ $column ] = (int) $value;

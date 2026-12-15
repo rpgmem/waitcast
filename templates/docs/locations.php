@@ -207,7 +207,7 @@ DocMarkup::steps(
 	array(
 		__( 'At the issuer, **I have a booking** reads the code from a handheld reader, or from the device\'s camera where Site PWA can use it.', 'waitcast' ),
 		__( 'After choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type. With no service linked, or several, the person chooses one.', 'waitcast' ),
-		__( 'Finishing that ticket at a desk marks the booking attended; **Absent** records nothing.', 'waitcast' ),
+		__( 'Finishing that ticket at a desk marks the booking attended. **Absent** records nothing at once, so the person may take a ticket again the same day; when the day is closed, a booking none of whose tickets was finished is reported to the plugin as a no-show.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( '**Book another day**', 'waitcast' ) );
