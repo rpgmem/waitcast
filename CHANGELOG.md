@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [1.7.0] (2026-12-15)
+
 ### Added
 
 - **A card can lay its text over its picture** (#472). A post, a link card and a page's card choose, per item, to draw the title, the text and the QR code on a dark gradient over the picture, and what to do without a picture of their own; an image's text can lie on a gradient instead of the band.

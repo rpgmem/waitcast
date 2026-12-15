@@ -3,7 +3,7 @@ Contributors: rpgmem
 Tags: queue, tickets, digital signage, kiosk, reception
 Requires at least: 6.8
 Tested up to: 7.2
-Stable tag: 1.6.5
+Stable tag: 1.7.0
 Requires PHP: 8.3
 License: AGPLv3 or later
 License URI: https://www.gnu.org/licenses/agpl-3.0.html
@@ -49,5 +49,5 @@ See `CHANGELOG.md` in the plugin's repository.
 
 == Upgrade Notice ==
 
-= 1.6.5 =
-Panels read a small file the web server answers without WordPress, one for tickets and notices and one for content, and ask the site only when it changes, so each panel costs the site far fewer requests. Calls show as quickly as before. Details in CHANGELOG.md.
+= 1.7.0 =
+New panel content: text only, a headlines ticker and an agenda of Free Form Certificate's events (needs FFC 7.6.0). Cards can lay text over the picture; videos take a title and subtitles. A booking nobody came for is reported to its source. Details in CHANGELOG.md.
