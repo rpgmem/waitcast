@@ -76,6 +76,7 @@ $waitcast_tabs        = array(
 	LocationsPage::TAB_HOURS   => array( 'clock', __( 'Hours and holidays', 'waitcast' ) ),
 	LocationsPage::TAB_QUEUES  => array( 'list', __( 'Queues and services', 'waitcast' ) ),
 	LocationsPage::TAB_DESKS   => array( 'user-call', __( 'Desks', 'waitcast' ) ),
+	LocationsPage::TAB_SHEET   => array( 'print', __( 'Manual tickets', 'waitcast' ) ),
 );
 $waitcast_form        = 'waitcast-location-' . $tab;
 $waitcast_error       = static function ( string $key, string $id ) use ( $errors ): void {
@@ -362,16 +363,20 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 				<?php require __DIR__ . '/location/queues.php'; ?>
 			<?php elseif ( LocationsPage::TAB_DESKS === $tab ) : ?>
 				<?php require __DIR__ . '/location/desks.php'; ?>
+			<?php elseif ( LocationsPage::TAB_SHEET === $tab ) : ?>
+				<?php require __DIR__ . '/location/sheet.php'; ?>
 			<?php endif; ?>
 		</div>
 
 		<aside class="wc-admin-side">
-			<div class="wc-admin-card">
-				<button type="submit" form="<?php echo esc_attr( $waitcast_form ); ?>" class="wc-btn wc-btn-primary">
-					<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Save changes', 'waitcast' ); ?></span>
-				</button>
-			</div>
+			<?php if ( LocationsPage::TAB_SHEET !== $tab ) : ?>
+				<div class="wc-admin-card">
+					<button type="submit" form="<?php echo esc_attr( $waitcast_form ); ?>" class="wc-btn wc-btn-primary">
+						<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Save changes', 'waitcast' ); ?></span>
+					</button>
+				</div>
+			<?php endif; ?>
 			<div class="wc-admin-card">
 				<h2>
 					<?php echo $waitcast_icon( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>

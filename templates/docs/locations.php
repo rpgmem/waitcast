@@ -219,3 +219,14 @@ DocMarkup::items(
 	)
 );
 DocMarkup::note( __( 'A linked calendar the issuers cannot offer is named in a warning at the top of **Queues and services**, with the reason: its source no longer offers it, reads booking codes but does not book, or does not let an issuer book it now (the calendar may be inactive, private or for signed-in people only). The warning also says when a calendar can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its **Configure** screen.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'manual-tickets', 'print', __( 'Manual tickets', 'waitcast' ) );
+DocMarkup::para( __( 'For when the issuer is out, the **Manual tickets** tab of a location prints a sheet of blank tickets for the reception to fill in by pen.', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( '**Download sheet** opens the sheet in a new tab with the print dialog: print it, or choose Save as PDF.', 'waitcast' ),
+		__( 'The sheet is one A4 page of 21 tickets, in 3 columns and 7 rows, cut along the dashed lines. Each ticket has only a **Ticket** box and a **Name** line.', 'waitcast' ),
+		__( 'The receptionist writes the code and the person\'s name, and hands the ticket over.', 'waitcast' ),
+	)
+);
+DocMarkup::note( __( 'A ticket written on the sheet does not enter the queue: the panels do not call it, so the reception calls it by voice.', 'waitcast' ) );

@@ -124,6 +124,7 @@ final class Plugin {
 			Admin\SettingsPage::register();
 			Admin\AlertsPage::register();
 			Admin\ReportsPage::register();
+			Admin\ManualSheet::register();
 			Admin\AccessPage::register();
 			Admin\MediaModal::register();
 		}

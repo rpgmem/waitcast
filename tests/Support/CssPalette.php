@@ -30,6 +30,7 @@ final class CssPalette {
 		'device.css'              => array(),
 		'follow.css'              => array(),
 		'issuer.css'              => array( 'device.css' ),
+		'manual-sheet.css'        => array(),
 		'panel.css'               => array( 'device.css' ),
 	);
 
