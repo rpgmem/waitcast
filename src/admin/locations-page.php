@@ -50,7 +50,8 @@ final class LocationsPage {
 	public const TAB_HOURS   = 'hours';
 	public const TAB_QUEUES  = 'queues';
 	public const TAB_DESKS   = 'desks';
-	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS );
+	public const TAB_SHEET   = 'sheet';
+	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS, self::TAB_SHEET );
 
 	/**
 	 * The forms of the list that belong to no location.
