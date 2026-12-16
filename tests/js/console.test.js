@@ -78,7 +78,6 @@ function pagerMarkup( list ) {
 const MARKUP = `
 <div data-wc-console="root">
 	<div data-wc-console="notice" hidden><span data-wc-console="notice-text"></span><a data-wc-console="notice-link" href="" hidden>Sign in again</a></div>
-	<div data-wc-console="wake" hidden><strong>Attention</strong><span data-wc-console="wake-text"></span></div>
 	<p data-wc-screen="loading">Loading</p>
 	<section data-wc-screen="choose" hidden><div data-wc-console="desks"></div><p data-wc-console="no-desks" hidden>None</p></section>
 	<section data-wc-screen="paused" hidden>
@@ -94,6 +93,7 @@ const MARKUP = `
 		<div data-wc-console="close-pending" hidden><span data-wc-field="close-left"></span><button type="button" data-wc-action="close-undo" hidden>Undo</button></div>
 		<div data-wc-state="closed" hidden>The day is closed at this location</div>
 		<div data-wc-state="free" hidden>
+			<div data-wc-console="wake" hidden><strong>Attention</strong><span data-wc-console="wake-text"></span></div>
 			<span data-wc-field="last"></span>
 			<p data-wc-console="moved" hidden></p>
 			<button type="button" class="wc-btn wc-btn-primary" data-wc-action="call" data-wc-console="call"><span data-wc-field="call-ready">Call next</span><span data-wc-field="call-idle" hidden>No ticket waiting</span></button>
@@ -1543,6 +1543,7 @@ describe( 'the new-ticket alert (#547)', () => {
 	}
 
 	const band = () => el( '[data-wc-console="wake"]' );
+	const takesStatus = () => el( '[data-wc-state="free"]' ).classList.contains( 'is-wake' );
 
 	afterEach( () => {
 		vi.useRealTimers();
@@ -1561,6 +1562,7 @@ describe( 'the new-ticket alert (#547)', () => {
 
 		await app.refresh();
 		expect( band().hidden ).toBe( false );
+		expect( takesStatus() ).toBe( true );
 		expect( el( '[data-wc-console="wake-text"]' ).textContent ).toBe( ALERT.text );
 		expect( sound.notes.map( ( note ) => note.frequency ) ).toEqual( WAKE_NOTES.map( ( note ) => note.frequency ) );
 
@@ -1571,6 +1573,29 @@ describe( 'the new-ticket alert (#547)', () => {
 		expect( band().hidden ).toBe( false );
 		await vi.advanceTimersByTimeAsync( 1 );
 		expect( band().hidden ).toBe( true );
+		expect( takesStatus() ).toBe( false );
+	} );
+
+	it( 'only plays the notes while the desk serves a ticket (#551)', async () => {
+		const sound = audio( true );
+		const serving = ticket( { called_at: NOW } );
+		wakeConsole( [ reply( 200, state( { wake: null, serving, next: null } ) ), reply( 200, state( { wake: ALERT, serving, next: null, open_desks: 3 } ) ) ], sound );
+		await app.refresh();
+		await app.refresh();
+		expect( sound.notes ).toHaveLength( WAKE_NOTES.length );
+		expect( band().hidden ).toBe( true );
+		expect( takesStatus() ).toBe( false );
+		expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'leaves when the desk starts serving, whoever called (#551)', async () => {
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: ALERT, serving: ticket( { called_at: NOW } ), next: null, open_desks: 4 } ) ) ], null );
+		await app.refresh();
+		await app.refresh();
+		expect( takesStatus() ).toBe( true );
+		await app.refresh();
+		expect( band().hidden ).toBe( true );
+		expect( takesStatus() ).toBe( false );
 	} );
 
 	it( 'does not show an alert already there when the console opens', async () => {
@@ -1606,7 +1631,7 @@ describe( 'the new-ticket alert (#547)', () => {
 		expect( band().hidden ).toBe( true );
 	} );
 
-	it( 'keeps the band when the call is refused', async () => {
+	it( 'keeps the card when the call is refused', async () => {
 		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 409, { code: 'x', message: 'Taken' } ) ], null );
 		await app.refresh();
 		await app.refresh();
