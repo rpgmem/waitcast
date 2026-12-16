@@ -26,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The issuer asks the site only when its location changes** (#520). It reads the location's change signal every 5 s, asks at the moment issuing opens or stops and at least every 5 minutes, instead of every 30 s; its own settings, a move or revocation, and the priority levels now mark the signal.
 
 - **The Documentation topics match the plugin again** (#524). Every admin topic was checked against the code: limits, defaults, labels, roles and the call order; locations gain a Deleting a location section, and the panel's priority badge help, the issuer's purpose notice and the privacy policy guide say what they do now.
+- **The developer documents and the readmes follow the code** (#528). The REST API lists the text, ticker and agenda kinds and their fields; the booking and panel-message contracts say how priority levels and the change file reach them; the readmes and the issuer screenshot show the current screens.
 
 ### Fixed
 

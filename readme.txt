@@ -15,13 +15,13 @@ Service tickets and digital signage: a kiosk issues the ticket, a panel calls it
 WaitCast runs a reception's queue and its screens from WordPress, on the tablets and TVs the reception already has. Devices pair with an 8-character code and need no account.
 
 * **Issuer:** a tablet or totem where a person picks general service or a priority level (aged 80 or over, the other priority groups) and the service, types the name, and takes a ticket with a QR code that follows it on the phone. A booking's QR code fills the details in.
-* **Panel:** a TV, landscape or portrait, that calls tickets in one of four layouts with the device's own voice and a chime. Between calls it plays images, videos, music, web pages and posts on a schedule, kept on the device so a lost connection does not stop it. A panel can also run content only.
-* **Console:** a page where a signed-in operator takes a desk for the shift and calls, calls again, finishes, marks absent or forwards a ticket. With Site PWA it is also a screen of the app.
+* **Panel:** a TV, landscape or portrait, that calls tickets in one of four layouts with the device's own voice and a chime. Between calls it plays images, videos with titles and subtitles, music, web pages, links, posts, text, figures, countdowns, a headlines ticker and an agenda of Free Form Certificate's events on a schedule, kept on the device so a lost connection does not stop it. A panel can also run content only.
+* **Console:** a page where a signed-in operator takes a desk for the shift and calls, calls again, finishes, marks absent, returns to the queue, reclassifies or forwards a ticket, and, where the location allows, closes the day early. With Site PWA it is also a screen of the app.
 * **Estimates:** the issuer and the follow page show the people ahead and an approximate wait, from the day's service times.
 * **Reports:** daily figures per location and service, with a CSV export. A ticket's name is encrypted and deleted after 30 days; the reports never keep one.
 * **Access control:** an issuer, or an operator on the console, records who enters: the name, the CPF or RF, the e-mail and a photo, as each issuer asks. The records are encrypted, kept 90 to 366 days and read masked by the Auditor role alone, and a recurring visitor is found by the CPF or RF. Needs Free Form Certificate, which keeps the audit.
 
-Site PWA, when active, gives the devices fullscreen, a screen that stays on, the voice and push notices: to a signed-in person when their ticket is near or called, and to managers when a device stops answering. Free Form Certificate can feed it tickets from its bookings. Neither is required.
+Site PWA, when active, gives the devices fullscreen, a screen that stays on, the voice and push notices: to a signed-in person when their ticket is near, called or back in the queue, and to managers when a device stops answering. Free Form Certificate can feed it tickets from its bookings. Neither is required.
 
 Another system can manage the content and the panels through the REST API, signing in with an Application Password of an account kept for it, with the WaitCast - Integration role. WaitCast keeps every record and applies every rule; the other system only reads and sends commands.
 
@@ -37,7 +37,7 @@ WaitCast → Documentation, the last entry of its menu, opens with the setup ste
 == Screenshots ==
 
 1. A panel in layout A: the content on the left, and the call, the previous ticket and the next ones on the right.
-2. The issuer's first step: general or priority service, or a booking's QR code.
+2. The issuer's first step: general service, each priority level, or a booking's QR code.
 3. The operator's console at a desk, serving a ticket.
 4. The admin overview: today's figures per location and what needs a look.
 5. The content a location's panels play, in order, with each item's rules.
