@@ -100,11 +100,15 @@ final class ConsoleWakeTest extends WP_UnitTestCase {
 		self::assertNull( State::forUser( $this->operator, time() )['wake'], 'Off: nothing, even with the panel alerted.' );
 
 		$this->on();
+		// The raise time is the stored one: the clock may cross a second after it.
+		$raised = array_values( (array) get_option( Wake::OPTION ) );
+		self::assertCount( 1, $raised );
+		$at   = (int) $raised[0]['at'];
 		$wake = State::forUser( $this->operator, time() )['wake'];
-		self::assertSame( $ticket['id'] . '-' . time(), $wake['id'] ?? null );
+		self::assertSame( $ticket['id'] . '-' . $at, $wake['id'] ?? null );
 		self::assertSame( Voice::wakeDefault(), $wake['text'] ?? null );
-		self::assertNull( Wake::forConsole( $this->location, array( $this->queue ), $this->operator, time() + Wake::FRESH ), 'Over after FRESH, like the panel\'s.' );
-		self::assertNotNull( Wake::forConsole( $this->location, array( $this->queue ), $this->operator, time() + Wake::FRESH - 1 ) );
+		self::assertNull( Wake::forConsole( $this->location, array( $this->queue ), $this->operator, $at + Wake::FRESH ), 'Over after FRESH, like the panel\'s.' );
+		self::assertNotNull( Wake::forConsole( $this->location, array( $this->queue ), $this->operator, $at + Wake::FRESH - 1 ) );
 	}
 
 	public function test_only_a_desk_of_that_location_serving_the_queue_is_told(): void {
