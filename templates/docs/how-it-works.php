@@ -37,6 +37,9 @@ DocMarkup::items(
 		__( 'The issuer shows the logo set in Settings → General (the site\'s logo unless another is chosen) beside the location.', 'waitcast' ),
 		__( 'Where a booking source is set up, the first step also offers to read the booking\'s QR code, which fills in the person\'s details.', 'waitcast' ),
 		__( 'The follow link is valid on the ticket\'s day only.', 'waitcast' ),
+		__( 'The follow page updates by itself: it asks the site as soon as the location\'s queue moves, and at least every 5 minutes. Once the ticket is finished it stops asking; a ticket marked absent keeps being followed, because it can be returned to the queue.', 'waitcast' ),
+		__( 'When it cannot ask, the page keeps the last figures, greyed with **Information may be out of date.**, and says why at the top: **No connection** when the phone is offline, at once, or **Site unavailable** when the site has not answered three times in a row.', 'waitcast' ),
+		__( 'The ticket\'s card takes its service\'s colour, as on the issuer, or the accent set in Settings → General → Follow page; a priority ticket carries its level\'s mark, as on the console.', 'waitcast' ),
 	)
 );
 

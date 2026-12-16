@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool} $settings
+ * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  * @var list<array{location: string, panels: array<int, string>}> $panels
  */
@@ -194,6 +194,17 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						echo esc_html( sprintf( __( 'A ticket called within this time from its issue counts as within target in the reports. A service can set its own on its location\'s Queues and services tab. A day is counted with the target in force when the daily job closes it. From %1$d to %2$d.', 'waitcast' ), Settings::WAIT_TARGET_MIN, Settings::WAIT_TARGET_MAX ) );
 						?>
 					</p>
+				</div>
+			</section>
+			<section class="wc-admin-card">
+				<h2>
+					<?php echo Icons::svg( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Follow page', 'waitcast' ); ?></span>
+				</h2>
+				<div class="wc-admin-field">
+					<label for="waitcast-follow-accent"><?php esc_html_e( 'Accent colour', 'waitcast' ); ?></label>
+					<input id="waitcast-follow-accent" type="color" name="<?php echo esc_attr( $waitcast_name ); ?>[follow_accent]" value="<?php echo esc_attr( $settings['follow_accent'] ); ?>">
+					<p class="description"><?php esc_html_e( 'The colour of a ticket whose service has no colour of its own, and of the card shown when a link can no longer be followed. The text on it turns white or black, whichever reads better.', 'waitcast' ); ?></p>
 				</div>
 			</section>
 			<section class="wc-admin-card">

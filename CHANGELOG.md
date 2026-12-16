@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The console's buttons and lists are laid out against slips** (#510). Finish sits apart, alone across the width upright and last in the row sideways; Next and Absent become two tabs with counts; Return to queue is held 4 s; a location can show whole names in the Absent tab.
 - **One priority mark per ticket on the console and the panel** (#512). A priority ticket wears one mark in its level's colour: "80+" for the level that holds people aged 80 or over alone, the priority icon for the others; the level's name is its accessible name. The issuer keeps the name written. The next tickets on a panel sit in boxes of one size.
 - **Reclassify the ticket being served** (#514). A ticket issued with the wrong kind goes back to the queue as general or another level, held 4 s, keeping its code and issue time; once per ticket, never a booking's. The queue and the follow page say so, and the reports count Reclassified.
+- **The follow page and the console ask the site only when the queue moves** (#518). Both read the location's change signal; the follow page asks at least every 5 minutes, stops once the ticket is finished, says whether the phone or the site is offline, and takes the service's colour or a new follow accent.
 
 ### Changed
 

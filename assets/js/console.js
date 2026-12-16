@@ -34,12 +34,20 @@
  * more slowly, and shows a notification through `SitePwa.notify()` when a
  * ticket arrives at a desk whose queue was empty. The notice carries the
  * code and the service, never a name, because it shows on a locked screen.
+ *
+ * With a desk, the state carries its location's change signal (#518): the
+ * screen reads that small file every SIGNAL_EVERY and asks the route only
+ * when it moved or its heartbeat is due, and during a pause only at the
+ * heartbeat. Without a desk or a signal it asks every `config.poll` seconds,
+ * as before.
  */
 ( function ( root ) {
 	'use strict';
 
 	var TICK_EVERY = 1000;
 	var HIDDEN_POLL = 30000;
+	var SIGNAL_EVERY = 2000;
+	var SIGNAL_TIMEOUT = 5000;
 	var HOLD_MS = 4000;
 	var TAB_NEXT = 'next';
 	var TAB_ABSENT = 'absent';
@@ -194,6 +202,9 @@
 		var absentStale = false;
 		var undoUntil = 0;
 		var settleAsked = 0;
+		var asked = 0;
+		var signalLast = null;
+		var signalUrl = null;
 
 		function part( name ) {
 			return rootEl.querySelector( '[data-wc-console="' + name + '"]' );
@@ -388,6 +399,7 @@
 				return Promise.resolve( null );
 			}
 			polling = true;
+			asked = env.now();
 			var since = acted;
 			return request( 'GET', '' ).then( function ( data ) {
 				polling = false;
@@ -1590,8 +1602,80 @@
 			}
 		}
 
+		/**
+		 * The state's change signal, or null.
+		 *
+		 * @return {Object|null} `url` and `heartbeat`.
+		 */
+		function signal() {
+			var value = state && state.signal;
+			return value && value.url && Number( value.heartbeat ) > 0 ? value : null;
+		}
+
+		/**
+		 * Read the signal file, never from a cache.
+		 *
+		 * @param {string} url The file's address.
+		 * @return {Promise<string|null>} What it says, null when it could not be read.
+		 */
+		function readSignal( url ) {
+			var win = doc.defaultView;
+			var controller = win && 'function' === typeof win.AbortController ? new win.AbortController() : null;
+			var guard = setTimeout( function () {
+				if ( controller ) {
+					controller.abort();
+				}
+			}, SIGNAL_TIMEOUT );
+			var address = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + env.now();
+			return env.fetch( address, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ).then( function ( response ) {
+				return response.ok ? response.text() : null;
+			} ).then( function ( body ) {
+				clearTimeout( guard );
+				var value = null === body ? '' : String( body ).trim();
+				return /^\d+$/.test( value ) ? value : null;
+			}, function () {
+				clearTimeout( guard );
+				return null;
+			} );
+		}
+
+		/**
+		 * One step of the signal loop (#518): the route at the heartbeat;
+		 * during a pause nothing else; otherwise the signal, and the route
+		 * only when it moved or could not be read.
+		 *
+		 * @return {Promise<*>} Settles when the step is done.
+		 */
+		function beat() {
+			var current = signal();
+			if ( ! current ) {
+				return Promise.resolve( null );
+			}
+			if ( current.url !== signalUrl ) {
+				signalUrl = current.url;
+				signalLast = null;
+			}
+			if ( env.now() - asked >= current.heartbeat * 1000 ) {
+				return refresh();
+			}
+			if ( state.pause || busy || polling ) {
+				return Promise.resolve( null );
+			}
+			return readSignal( current.url ).then( function ( value ) {
+				if ( null !== value && value === signalLast ) {
+					return null;
+				}
+				signalLast = value;
+				return refresh();
+			} );
+		}
+
 		return {
 			refresh: refresh,
+			beat: beat,
+			signalled: function () {
+				return null !== signal();
+			},
 			tick: tick,
 			actions: actions,
 			issue: function () {
@@ -1647,10 +1731,15 @@
 		} );
 		app.refresh();
 		win.setInterval( function () {
-			if ( ! win.document.hidden ) {
+			if ( ! win.document.hidden && ! app.signalled() ) {
 				app.refresh();
 			}
 		}, Math.max( 5, Number( config.poll ) || 10 ) * 1000 );
+		win.setInterval( function () {
+			if ( ! win.document.hidden ) {
+				app.beat();
+			}
+		}, SIGNAL_EVERY );
 		win.setInterval( function () {
 			if ( win.document.hidden && app.notifies() ) {
 				app.refresh();
@@ -1665,7 +1754,7 @@
 		return app;
 	}
 
-	var api = { format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
+	var api = { SIGNAL_EVERY: SIGNAL_EVERY, format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;

@@ -2,17 +2,23 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createFollow, tokenOf, format, POLL_EVERY, OFFLINE_AFTER } = require( '../../assets/js/follow.js' );
+const { createFollow, tokenOf, format, POLL_EVERY, OFFLINE_AFTER, SIGNAL_HEADER, HEARTBEAT_HEADER } = require( '../../assets/js/follow.js' );
 
 // The shape of templates/follow.php: the parts and strings the script reads.
 const MARKUP = `
 <main data-wc-follow="root">
 	<p data-wc-follow="boot">Loading</p>
 	<section data-wc-follow="gone" hidden>Gone</section>
+	<p data-wc-follow="offline" hidden>Offline</p>
+	<p data-wc-follow="unreachable" hidden>Unreachable</p>
 	<section data-wc-follow="ticket" hidden>
-		<p data-wc-follow="location"></p>
-		<p data-wc-follow="code"></p>
-		<p data-wc-follow="service"></p>
+		<div data-wc-follow="head">
+			<p data-wc-follow="location"></p>
+			<span data-wc-follow="level" hidden></span>
+			<p data-wc-follow="code"></p>
+			<p data-wc-follow="service" data-general="General service" data-priority="Priority"></p>
+		</div>
+		<p data-wc-follow="stale" hidden>Information may be out of date.</p>
 		<div data-wc-state="waiting" hidden>
 			<p data-wc-follow="ahead" data-none="You are next" data-one="1 person ahead of you" data-many="%d people ahead of you"></p>
 			<p data-wc-follow="estimate" data-about="Estimated wait: about %d min" data-none="There is no estimate yet."></p>
@@ -37,7 +43,7 @@ const MARKUP = `
 		<div data-wc-state="closed" hidden>Closed</div>
 	</section>
 	<section data-wc-follow="calling" hidden><ul data-wc-follow="calls"></ul></section>
-	<p data-wc-follow="offline" hidden>Offline</p>
+	<template data-wc-follow="priority-icon"><svg class="wc-icon-priority"></svg></template>
 	<template data-wc-follow="call"><li><span data-wc-call="code"></span><span data-wc-call="counter"></span><span data-wc-call="queue"></span></li></template>
 </main>`;
 
@@ -58,11 +64,12 @@ function state( extra ) {
 	}, extra || {} );
 }
 
-function reply( status, body, etag ) {
+function reply( status, body, etag, extra ) {
+	const headers = Object.assign( { ETag: etag || '' }, extra || {} );
 	return {
 		status,
 		ok: status >= 200 && status < 300,
-		headers: { get: ( name ) => ( 'ETag' === name ? etag || '' : null ) },
+		headers: { get: ( name ) => ( name in headers ? headers[ name ] : null ) },
 		json: () => Promise.resolve( body ),
 	};
 }
@@ -129,7 +136,7 @@ describe( 'follow page', () => {
 		expect( part( 'boot' ).hidden ).toBe( true );
 		expect( part( 'ticket' ).hidden ).toBe( false );
 		expect( part( 'code' ).textContent ).toBe( 'A023' );
-		expect( part( 'service' ).textContent ).toBe( 'Matrícula' );
+		expect( part( 'service' ).textContent ).toBe( 'General service · Matrícula' );
 		expect( part( 'location' ).textContent ).toBe( 'Centro' );
 		expect( visibleState() ).toEqual( [ 'waiting' ] );
 		expect( part( 'ahead' ).textContent ).toBe( '3 people ahead of you' );
@@ -313,7 +320,7 @@ describe( 'follow page', () => {
 		expect( part( 'gone' ).hidden ).toBe( false );
 	} );
 
-	it( 'says it has no connection after OFFLINE_AFTER failures, keeps the ticket, and recovers', async () => {
+	it( 'says the site is unreachable after OFFLINE_AFTER failures, keeps the ticket dimmed, and recovers', async () => {
 		const follow = setup();
 		answers.push( reply( 200, state(), '"v1"' ) );
 		for ( let i = 0; i < OFFLINE_AFTER - 1; i++ ) {
@@ -323,13 +330,147 @@ describe( 'follow page', () => {
 		await follow.start();
 
 		await vi.advanceTimersByTimeAsync( POLL_EVERY * ( OFFLINE_AFTER - 1 ) );
-		expect( part( 'offline' ).hidden ).toBe( true );
+		expect( part( 'unreachable' ).hidden ).toBe( true );
+		expect( part( 'stale' ).hidden ).toBe( true );
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
-		expect( part( 'offline' ).hidden ).toBe( false );
+		expect( part( 'unreachable' ).hidden ).toBe( false );
+		expect( part( 'offline' ).hidden ).toBe( true );
+		expect( part( 'stale' ).hidden ).toBe( false );
+		expect( part( 'root' ).classList.contains( 'is-stale' ) ).toBe( true );
 		expect( part( 'code' ).textContent ).toBe( 'A023' );
 
 		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( part( 'unreachable' ).hidden ).toBe( true );
+		expect( part( 'stale' ).hidden ).toBe( true );
+		expect( part( 'root' ).classList.contains( 'is-stale' ) ).toBe( false );
+	} );
+
+	it( 'says at once that the device is offline, and asks at once when it is back', async () => {
+		const listeners = {};
+		const navigator = { onLine: true, vibrate: vi.fn() };
+		const follow = setup( { navigator, addEventListener: ( name, fn ) => {
+			listeners[ name ] = fn;
+		} } );
+		answers.push( reply( 200, state(), '"v1"' ) );
+		await follow.start();
+
+		navigator.onLine = false;
+		listeners.offline();
+		expect( part( 'offline' ).hidden ).toBe( false );
+		expect( part( 'unreachable' ).hidden ).toBe( true );
+		expect( part( 'stale' ).hidden ).toBe( false );
+
+		navigator.onLine = true;
+		answers.push( reply( 304, null ) );
+		listeners.online();
 		expect( part( 'offline' ).hidden ).toBe( true );
+		expect( part( 'stale' ).hidden ).toBe( true );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'reads the signal between asks, and asks only when it moved or its heartbeat is due (#518)', async () => {
+		const signal = { [ SIGNAL_HEADER ]: 'https://example.org/signal/x.txt', [ HEARTBEAT_HEADER ]: '300' };
+		const follow = setup();
+		const text = ( value ) => ( { ok: true, status: 200, text: () => Promise.resolve( value ) } );
+		answers.push(
+			reply( 200, state(), '"v1"', signal ),
+			text( '100' ), reply( 304, null, '', signal ),
+			text( '100' ),
+			text( '100' ),
+			text( '200' ), reply( 200, state( { ahead: 1 } ), '"v2"', signal ),
+			text( 'nonsense' ), reply( 304, null, '', signal )
+		);
+		await follow.start();
+		const urls = () => win.fetch.mock.calls.map( ( call ) => call[ 0 ] );
+
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( urls()[ 1 ] ).toMatch( /^https:\/\/example\.org\/signal\/x\.txt\?v=\d+$/ );
+		expect( win.fetch.mock.calls[ 1 ][ 1 ].credentials ).toBe( 'omit' );
+		expect( urls()[ 2 ] ).toBe( 'https://example.org/wp-json/waitcast/v1/follow' );
+
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 5 );
+
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( win.fetch ).toHaveBeenCalledTimes( 7 );
+		expect( part( 'ahead' ).textContent ).toBe( '1 person ahead of you' );
+
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( urls()[ 8 ] ).toBe( 'https://example.org/wp-json/waitcast/v1/follow' );
+	} );
+
+	it( 'asks the route at the heartbeat even when the signal stands still', async () => {
+		const signal = { [ SIGNAL_HEADER ]: 'https://example.org/signal/x.txt', [ HEARTBEAT_HEADER ]: '10' };
+		const follow = setup();
+		win.fetch = vi.fn( ( url ) => Promise.resolve( url.includes( 'signal' ) ? { ok: true, status: 200, text: () => Promise.resolve( '100' ) } : reply( 304, null, '', signal ) ) );
+		answers.push( reply( 200, state(), '"v1"', signal ) );
+		win.fetch.mockImplementationOnce( () => Promise.resolve( answers.shift() ) );
+		await follow.start();
+		const routes = () => win.fetch.mock.calls.filter( ( call ) => ! call[ 0 ].includes( 'signal' ) ).length;
+
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( routes() ).toBe( 2 );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( routes() ).toBe( 3 );
+	} );
+
+	it( 'stops asking once the ticket is finished, and hides the calls of others', async () => {
+		const follow = setup();
+		answers.push( reply( 200, state( { status: 'done', calling: [ { code: 'B001', counter: '2', queue: 'Geral' } ] } ), '"v1"' ) );
+		await follow.start();
+		expect( part( 'calling' ).hidden ).toBe( true );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 5 );
+		expect( win.fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'keeps asking for a ticket closed as absent, which can be returned (#346)', async () => {
+		const follow = setup();
+		answers.push( reply( 200, state( { status: 'closed' } ), '"v1"' ), reply( 304, null ) );
+		await follow.start();
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		expect( win.fetch ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'paints the head in the service colour, and the root in the follow accent (#518)', async () => {
+		setup();
+		win.fetch = vi.fn( () => Promise.resolve( reply( 200, state( { color: '#1d4ed8', ink: '#ffffff' } ), '"v1"' ) ) );
+		const accented = createFollow( { document, window: win, config: { rest: 'https://example.org/f', accent: '#8a5a00', accent_ink: '#ffffff' } } );
+		await accented.start();
+		expect( document.documentElement.style.getPropertyValue( '--wc-f-head' ) ).toBe( '#8a5a00' );
+		expect( part( 'head' ).style.getPropertyValue( '--wc-f-head' ) ).toBe( '#1d4ed8' );
+		expect( part( 'head' ).style.getPropertyValue( '--wc-f-head-ink' ) ).toBe( '#ffffff' );
+
+		accented.draw( state( { color: 'red;background:url(x)', ink: '#ffffff' } ) );
+		expect( part( 'head' ).style.getPropertyValue( '--wc-f-head' ) ).toBe( '' );
+		expect( part( 'head' ).style.getPropertyValue( '--wc-f-head-ink' ) ).toBe( '', 'No ink without its colour.' );
+		accented.draw( state( { color: '', ink: '' } ) );
+		expect( part( 'head' ).style.getPropertyValue( '--wc-f-head-ink' ) ).toBe( '' );
+
+		createFollow( { document, window: win, config: { rest: '', accent: 'blue' } } ).start();
+		expect( document.documentElement.style.getPropertyValue( '--wc-f-head' ) ).toBe( '' );
+		createFollow( { document, window: win, config: { rest: '', accent: '#123456', accent_ink: '#ffffff' } } ).start();
+		expect( document.documentElement.style.getPropertyValue( '--wc-f-head' ) ).toBe( '#123456' );
+		expect( part( 'gone' ).hidden ).toBe( false );
+	} );
+
+	it( 'marks a priority ticket with its level, "80+" or the icon, in its colour', () => {
+		const follow = setup();
+		follow.draw( state( { type: 'priority', level: '80+', level_color: 'red', level_mark: '80+' } ) );
+		expect( part( 'level' ).hidden ).toBe( false );
+		expect( part( 'level' ).textContent ).toBe( '80+' );
+		expect( part( 'level' ).className ).toBe( 'wc-follow-level is-tier-red' );
+		expect( part( 'level' ).getAttribute( 'aria-label' ) ).toBe( '80+' );
+		expect( part( 'service' ).textContent ).toBe( '80+ · Matrícula' );
+
+		follow.draw( state( { type: 'priority', level: 'Priority by law', level_color: 'evil" onclick', level_mark: '' } ) );
+		expect( part( 'level' ).querySelector( 'svg' ) ).not.toBeNull();
+		expect( part( 'level' ).className ).toBe( 'wc-follow-level' );
+		expect( part( 'service' ).textContent ).toBe( 'Priority by law · Matrícula' );
+
+		follow.draw( state( { type: 'priority', service: '' } ) );
+		expect( part( 'level' ).hidden ).toBe( true );
+		expect( part( 'service' ).textContent ).toBe( 'Priority' );
 	} );
 
 	it( 'does not ask while hidden, and asks at once when it comes back', async () => {
