@@ -3630,3 +3630,495 @@ describe( 'the headlines ticker (#476)', () => {
 		content.stop();
 	} );
 } );
+
+describe( 'error and fallback paths (#539)', () => {
+	/**
+	 * A cache whose stored copies cannot be read back for the files
+	 * `refuse` names, while the sync still sees them stored.
+	 *
+	 * @param {Object}   caches From {@link fakeCaches}.
+	 * @param {Function} refuse Whether a key's copy cannot be read.
+	 */
+	function unreadable( caches, refuse ) {
+		const real = caches.api.open.getMockImplementation();
+		caches.api.open.mockImplementation( async () => {
+			const cache = await real();
+			return Object.assign( {}, cache, {
+				// The sync asks with a request; playing asks with the key.
+				match: ( key ) => ( 'string' === typeof key && refuse( key ) ? Promise.reject( new Error( 'storage' ) ) : cache.match( key ) ),
+			} );
+		} );
+	}
+
+	/**
+	 * A promise and the function that settles it.
+	 *
+	 * @return {{ promise: Promise, resolve: Function }} The pair.
+	 */
+	function deferred() {
+		let resolve;
+		const promise = new Promise( ( done ) => {
+			resolve = done;
+		} );
+		return { promise, resolve };
+	}
+
+	it( 'moves on at once from a video the device cannot play', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { seconds: 60 } ), entry( 1, 'image' ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( video ).not.toBe( null );
+		video.dispatchEvent( new Event( 'error' ) );
+		await flush();
+		expect( media.querySelector( 'video' ) ).toBe( null, 'A broken video is not left on screen for its 60 seconds.' );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'skips an item whose stored copy cannot be read, without waiting for the watch', async () => {
+		const items = [ entry( 1, 'image' ), entry( 6, 'image' ) ];
+		const { content, caches, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		unreadable( caches, ( key ) => key.includes( '/1.jpg' ) );
+		await content.start();
+		await flush();
+		expect( content.state().shown.id ).toBe( 6 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		expect( content.state().cached ).not.toContain( keyOf( items[ 0 ] ) );
+		content.stop();
+	} );
+
+	it( 'skips an item whose file left the cache since the list was made', async () => {
+		const items = [ entry( 1, 'image' ), entry( 6, 'image' ) ];
+		const { content, caches, media } = setup( { request: () => answer( manifest( { items, music: [] } ) ) } );
+		await content.start();
+		await flush();
+		expect( content.state().shown.id ).toBe( 1 );
+		// The browser evicts the next file under storage pressure.
+		caches.store.delete( keyOf( items[ 1 ] ) );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( content.state().shown.id ).toBe( 1, 'The evicted item is skipped, and the one left plays again.' );
+		expect( content.state().cached ).not.toContain( keyOf( items[ 1 ] ) );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'never puts an image decoded late over the item that replaced it', async () => {
+		const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ], music: [] } ) ) } );
+		const decode = deferred();
+		HTMLImageElement.prototype.decode = () => decode.promise;
+		onTestFinished( () => delete HTMLImageElement.prototype.decode );
+		await content.start();
+		await flush();
+		// The page plays while the image downloads; then the image decodes slowly.
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( content.state().step.name ).toBe( 'decode' );
+		const late = env.URL.createObjectURL.mock.results.at( -1 ).value;
+		content.advance();
+		await flush();
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		decode.resolve();
+		await flush();
+		expect( media.querySelector( 'img' ) ).toBe( null );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( late );
+		content.stop();
+	} );
+
+	it( 'never puts a video that loads late over the item that replaced it', async () => {
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video' ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( content.state().step.name ).toBe( 'first-frame' );
+		content.advance();
+		await flush();
+		await vi.advanceTimersByTimeAsync( VIDEO_WAIT );
+		expect( media.querySelector( 'video' ) ).toBe( null );
+		expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'drops the blurred copy once the video\'s shape turns out to fill the stage (#494)', async () => {
+		const state = { ready: 0 };
+		Object.defineProperty( window.HTMLMediaElement.prototype, 'readyState', { configurable: true, get: () => state.ready } );
+		onTestFinished( () => delete window.HTMLMediaElement.prototype.readyState );
+		const size = { width: 0, height: 0 };
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get: () => size.width } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoHeight', { configurable: true, get: () => size.height } );
+		onTestFinished( () => {
+			delete window.HTMLVideoElement.prototype.videoWidth;
+			delete window.HTMLVideoElement.prototype.videoHeight;
+		} );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'blur', seconds: 60 } ) ], music: [] } ) ) } );
+		Object.defineProperty( media, 'clientWidth', { configurable: true, value: 1600 } );
+		Object.defineProperty( media, 'clientHeight', { configurable: true, value: 900 } );
+		await content.start();
+		await flush();
+		// Before its metadata the shape is unknown, so the copy is laid.
+		const copy = media.querySelector( 'video.wc-panel-backdrop' );
+		expect( copy ).not.toBe( null );
+		size.width = 1920;
+		size.height = 1080;
+		state.ready = 1;
+		media.querySelector( 'video.wc-panel-video' ).dispatchEvent( new Event( 'loadedmetadata' ) );
+		expect( media.querySelector( '.wc-panel-backdrop' ) ).toBe( null );
+		expect( copy.hasAttribute( 'src' ) ).toBe( false, 'The copy stops decoding.' );
+		content.stop();
+	} );
+
+	it( 'downloads a file a manifest adds while a sync is still running', async () => {
+		const slow = deferred();
+		let items = [ entry( 1, 'image' ) ];
+		const { content, fetch } = setup( {
+			request: () => answer( manifest( { items, music: [] } ) ),
+			fetch: async ( url ) => {
+				if ( url.endsWith( '/1.jpg' ) ) {
+					await slow.promise;
+				}
+				return served( url );
+			},
+		} );
+		const started = content.start();
+		await flush();
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		items = [ entry( 1, 'image' ), entry( 6, 'image' ) ];
+		const polled = content.poll();
+		await flush();
+		slow.resolve();
+		await started;
+		await polled;
+		await flush();
+		expect( fetch.mock.calls.map( ( call ) => call[ 0 ].split( '/' ).pop() ) ).toEqual( [ '1.jpg', '6.jpg' ], 'Not left for the next check, minutes later.' );
+		content.stop();
+	} );
+
+	it( 'downloads again after Cache Storage failed once, instead of never again', async () => {
+		const { content, caches, fetch } = setup();
+		const real = caches.api.open.getMockImplementation();
+		caches.api.open.mockImplementationOnce( () => Promise.reject( new Error( 'QuotaExceededError' ) ) );
+		caches.api.open.mockImplementation( real );
+		await content.start();
+		expect( fetch ).not.toHaveBeenCalled();
+		await content.sync();
+		expect( fetch ).toHaveBeenCalledTimes( 4 );
+		expect( content.report() ).toEqual( reported( 400, 0 ) );
+		content.stop();
+	} );
+
+	it( 'plays the manifest when the browser will not keep a copy of it', async () => {
+		const { content, env, media } = setup( { request: () => answer( manifest( { items: [ entry( 1, 'image' ) ], music: [] } ) ) } );
+		env.localStorage = {
+			getItem: () => null,
+			setItem: () => {
+				throw new Error( 'QuotaExceededError' );
+			},
+		};
+		await content.start();
+		await flush();
+		expect( content.state().manifest.items ).toHaveLength( 1 );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'starts empty when the kept manifest has no list of items', async () => {
+		window.localStorage.setItem( MANIFEST_KEY, JSON.stringify( { day: '2026-12-07', items: 'none' } ) );
+		const { content } = setup( { request: () => Promise.reject( new Error( 'offline' ) ) } );
+		await content.start();
+		expect( content.state().manifest ).toBe( null );
+		content.stop();
+	} );
+
+	it( 'keeps to the device\'s own clock when the site\'s timezone is unknown to the browser', async () => {
+		const env = win( fakeCaches() );
+		const device = { request: () => answer( manifest( { items: [ entry( 1, 'image', { from: '00:00', to: '23:59' } ) ], music: [] } ) ), token: () => 'tok-1' };
+		const content = createContent( { window: env, config: { timezone: 'Nowhere/Atlantis' }, device, fetch: async ( url ) => served( url ) } );
+		const media = document.createElement( 'div' );
+		content.attach( { media, playlist: document.createElement( 'div' ) } );
+		await content.start();
+		await flush();
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null );
+		content.stop();
+	} );
+
+	it( 'skips a track whose stored copy cannot be read, and plays the next one instead', async () => {
+		const { content, caches, playlist } = setup();
+		unreadable( caches, ( key ) => key.includes( '/4.mp3' ) );
+		await content.start();
+		await flush();
+		expect( playlist.textContent ).toBe( 'Item 5' );
+		expect( FakeAudio.last.paused ).toBe( false );
+		expect( content.state().cached ).not.toContain( keyOf( entry( 4, 'music' ) ) );
+		content.stop();
+	} );
+
+	it( 'plays nothing when the music was stopped while its track was read', async () => {
+		const { content, caches } = setup( { request: () => answer( manifest( { items: [], music: [ entry( 4, 'music' ) ] } ) ) } );
+		const blob = deferred();
+		const real = caches.api.open.getMockImplementation();
+		caches.api.open.mockImplementation( async () => {
+			const cache = await real();
+			return Object.assign( {}, cache, {
+				match: async ( key ) => ( 'string' === typeof key ? { headers: new Headers(), blob: () => blob.promise } : cache.match( key ) ),
+			} );
+		} );
+		await content.start();
+		await flush();
+		expect( content.state().track.id ).toBe( 4 );
+		content.stop();
+		blob.resolve( new Blob( [ 'x' ] ) );
+		await flush();
+		expect( FakeAudio.last ).toBe( null, 'No player was made for a track read after the stop.' );
+	} );
+
+	it( 'reads the next track again when the one made ready will not load', async () => {
+		const { content, playlist } = setup();
+		await content.start();
+		await flush();
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 180 - PREPARE_AHEAD;
+		first.emit( 'timeupdate' );
+		await flush();
+		const spare = FakeAudio.last;
+		expect( content.state().prepared ).toBe( 5 );
+		spare.emit( 'error' );
+		expect( content.state().prepared ).toBe( null );
+		expect( spare.src ).toBe( '', 'The broken track is let go.' );
+		expect( playlist.textContent ).toBe( 'Item 4', 'The track playing goes on.' );
+		first.emit( 'ended' );
+		await flush();
+		expect( playlist.textContent ).toBe( 'Item 5' );
+		expect( first.paused ).toBe( false, 'Read again into the player that ended.' );
+		expect( first.src ).toMatch( /^blob:wc-/ );
+		content.stop();
+	} );
+
+	it( 'ends a content test at once when its track will not load, and the music goes on (#321)', async () => {
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const music = FakeAudio.last;
+		const done = content.sample( 0.5 );
+		await flush();
+		const sampler = FakeAudio.last;
+		expect( music.paused ).toBe( true );
+		sampler.onerror();
+		await done;
+		expect( content.state().held ).toBe( false );
+		expect( music.paused ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'shows the sound button when only the content test is refused (#321)', async () => {
+		const button = document.createElement( 'button' );
+		button.setAttribute( 'data-wc-panel', 'sound' );
+		button.hidden = true;
+		document.body.appendChild( button );
+		onTestFinished( () => button.remove() );
+		const { content } = setup();
+		await content.start();
+		await flush();
+		const done = content.sample( 0.6 );
+		await flush();
+		const sampler = FakeAudio.last;
+		sampler.play = () => Promise.reject( new Error( 'NotAllowedError' ) );
+		sampler.duration = 100;
+		sampler.onloadedmetadata();
+		await done;
+		expect( button.hidden ).toBe( false );
+		expect( content.state().held ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'tests the content with the reference tone when the track\'s stored copy cannot be read (#321)', async () => {
+		const tones = [];
+		const context = {
+			state: 'running',
+			currentTime: 0,
+			destination: {},
+			createOscillator: () => ( { frequency: {}, connect: () => {}, start: () => tones.push( 'start' ), stop: () => {} } ),
+			createGain: () => ( { gain: { value: 0 }, connect: () => {} } ),
+		};
+		const { content, caches, env } = setup( { request: () => answer( manifest( { items: [], music: [ entry( 4, 'music' ) ] } ) ) } );
+		env.AudioContext = function () {
+			return context;
+		};
+		await content.start();
+		await flush();
+		unreadable( caches, ( key ) => key.includes( '/4.mp3' ) );
+		const made = FakeAudio.last;
+		const done = content.sample( 0.5 );
+		await flush();
+		expect( tones ).toEqual( [ 'start' ] );
+		expect( FakeAudio.last ).toBe( made, 'No sampler for a file that cannot be read.' );
+		await vi.advanceTimersByTimeAsync( REFERENCE_SECONDS * 1000 );
+		await done;
+		expect( content.state().held ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'ends the content test at once when the device cannot make the reference tone (#321)', async () => {
+		const { content, env } = setup( { request: () => answer( manifest( { music: [] } ) ) } );
+		env.AudioContext = function () {
+			return {
+				state: 'running',
+				createOscillator: () => {
+					throw new Error( 'NotSupportedError' );
+				},
+			};
+		};
+		await content.start();
+		await flush();
+		await content.sample( 0.5 );
+		expect( content.state().held ).toBe( false );
+		content.stop();
+	} );
+
+	it( 'lets a video that fails before its first frame go at once', async () => {
+		const videos = [];
+		const make = document.createElement.bind( document );
+		const spy = vi.spyOn( document, 'createElement' ).mockImplementation( ( name ) => {
+			const made = make( name );
+			if ( 'video' === name ) {
+				videos.push( made );
+			}
+			return made;
+		} );
+		onTestFinished( () => spy.mockRestore() );
+		const { content, media, env } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video' ), entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } ) ], music: [] } ) ) } );
+		await content.start();
+		await flush();
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( content.state().step.name ).toBe( 'first-frame' );
+		const video = videos.at( -1 );
+		const url = video.getAttribute( 'src' );
+		video.dispatchEvent( new Event( 'error' ) );
+		await flush();
+		expect( media.querySelector( 'video' ) ).toBe( null );
+		expect( env.URL.revokeObjectURL ).toHaveBeenCalledWith( url );
+		content.stop();
+	} );
+
+	describe( 'a countdown\'s background that arrives late (#196)', () => {
+		beforeEach( () => {
+			document.body.innerHTML = COUNTDOWN_TEMPLATE;
+		} );
+
+		afterEach( () => {
+			document.body.innerHTML = '';
+		} );
+
+		const PAGE = entry( 3, 'page', { url: 'https://news.test/', bytes: 0, seconds: 30 } );
+		const withImage = ( seconds ) => entry( 8, 'countdown', { url: 'https://site.test/wp-content/uploads/bg.jpg', bytes: 10, seconds: 15, title: 'Enrolment', countdown: { target: Math.floor( Date.now() / 1000 ) + seconds, show: 'dhms', text: '' } } );
+
+		it( 'never draws it over the item that replaced it, when its stored copy is read late', async () => {
+			const bg = withImage( 7200 );
+			const { content, caches, media } = setup( { request: () => answer( manifest( { items: [ bg, PAGE ], music: [] } ) ) } );
+			caches.store.set( keyOf( bg ), { headers: new Headers( { 'Content-Type': 'image/jpeg' } ) } );
+			const blob = deferred();
+			const real = caches.api.open.getMockImplementation();
+			caches.api.open.mockImplementation( async () => {
+				const cache = await real();
+				return Object.assign( {}, cache, {
+					match: async ( key ) => ( 'string' === typeof key && key === keyOf( bg ) ? { headers: new Headers(), blob: () => blob.promise } : cache.match( key ) ),
+				} );
+			} );
+			await content.start();
+			await flush();
+			// The first turn counts without its background; the next one reads it.
+			await vi.advanceTimersByTimeAsync( ( 15 + 30 ) * 1000 );
+			expect( content.state().step ).toMatchObject( { name: 'show', item: 8 } );
+			expect( media.querySelector( '.wc-countdown' ) ).toBe( null, 'Waiting on its background.' );
+			content.advance();
+			await flush();
+			blob.resolve( new Blob( [ 'x' ] ) );
+			await flush();
+			expect( media.querySelector( '.wc-countdown' ) ).toBe( null );
+			expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+			content.stop();
+		} );
+
+		it( 'never draws it over the item that replaced it, when its image decodes late', async () => {
+			const decode = deferred();
+			HTMLImageElement.prototype.decode = () => decode.promise;
+			onTestFinished( () => delete HTMLImageElement.prototype.decode );
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ withImage( 7200 ), PAGE ], music: [] } ) ) } );
+			await content.start();
+			await flush();
+			expect( content.state().step.name ).toBe( 'decode' );
+			content.advance();
+			await flush();
+			decode.resolve();
+			await flush();
+			expect( media.querySelector( '.wc-countdown' ) ).toBe( null );
+			expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+			content.stop();
+		} );
+
+		it( 'moves on without drawing it when the count ran out while its image decoded', async () => {
+			const decode = deferred();
+			HTMLImageElement.prototype.decode = () => decode.promise;
+			onTestFinished( () => delete HTMLImageElement.prototype.decode );
+			const { content, media } = setup( { caches: false, request: () => answer( manifest( { items: [ withImage( 2 ), PAGE ], music: [] } ) ) } );
+			await content.start();
+			await flush();
+			expect( content.state().shown.id ).toBe( 8 );
+			await vi.advanceTimersByTimeAsync( 3000 );
+			decode.resolve();
+			await flush();
+			expect( content.state().shown.id ).toBe( 3 );
+			expect( media.querySelector( '.wc-countdown' ) ).toBe( null, 'A count at zero is not left on screen.' );
+			expect( media.querySelector( 'iframe.wc-panel-page' ) ).not.toBe( null );
+			content.stop();
+		} );
+	} );
+
+	it( 'plays a video whose frame the browser will not hand to the light blurred background (#496)', async () => {
+		const context = vi.spyOn( window.HTMLCanvasElement.prototype, 'getContext' ).mockImplementation( () => ( {
+			drawImage: () => {
+				throw new Error( 'SecurityError' );
+			},
+		} ) );
+		Object.defineProperty( window.HTMLMediaElement.prototype, 'readyState', { configurable: true, get: () => 4 } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoWidth', { configurable: true, get: () => 1080 } );
+		Object.defineProperty( window.HTMLVideoElement.prototype, 'videoHeight', { configurable: true, get: () => 1920 } );
+		onTestFinished( () => {
+			context.mockRestore();
+			delete window.HTMLMediaElement.prototype.readyState;
+			delete window.HTMLVideoElement.prototype.videoWidth;
+			delete window.HTMLVideoElement.prototype.videoHeight;
+		} );
+		const { content, media } = setup( { request: () => answer( manifest( { items: [ entry( 2, 'video', { fit: 'frame', seconds: 10 } ), entry( 1, 'image' ) ], music: [] } ) ) } );
+		Object.defineProperty( media, 'clientWidth', { configurable: true, value: 1600 } );
+		Object.defineProperty( media, 'clientHeight', { configurable: true, value: 900 } );
+		await content.start();
+		await flush();
+		const video = media.querySelector( 'video.wc-panel-video' );
+		expect( video ).not.toBe( null );
+		expect( media.querySelector( 'canvas.wc-panel-backdrop' ) ).not.toBe( null );
+		// jsdom never ends a video: its own time, and the slack, move the show on.
+		await vi.advanceTimersByTimeAsync( 10 * 1000 + VIDEO_SLACK );
+		expect( media.querySelector( 'img.wc-panel-image' ) ).not.toBe( null, 'The video was timed and the show went on.' );
+		content.stop();
+	} );
+
+	it( 'makes no next track ready when its stored copy cannot be read', async () => {
+		const { content, caches, playlist } = setup();
+		await content.start();
+		await flush();
+		unreadable( caches, ( key ) => key.includes( '/5.mp3' ) );
+		const first = FakeAudio.last;
+		first.duration = 180;
+		first.currentTime = 180 - PREPARE_AHEAD;
+		first.emit( 'timeupdate' );
+		await flush();
+		expect( content.state().prepared ).toBe( null );
+		// At the fade there is nothing silent to fade into.
+		first.currentTime = 176.5;
+		first.emit( 'timeupdate' );
+		expect( content.state().fading ).toBe( false );
+		expect( playlist.textContent ).toBe( 'Item 4' );
+		content.stop();
+	} );
+} );

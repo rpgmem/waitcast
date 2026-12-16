@@ -31,6 +31,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The screenshots are retaken by a committed script** (#530). `.github/scripts/screenshots/seed.php` fills a throwaway site with invented people and a day of tickets, and `capture.mjs` takes the six pictures; the panel, console, overview, content and reports shots show the current screens.
 - **The devices and the console are checked in a real browser** (#538). A new Browser smoke job seeds a throwaway site and runs Chromium through the panel, an issued ticket, its follow page, the console's pages and a call reaching the panel; any page error or failed WaitCast request fails it.
 - **Every test is held to verifying something, and the suite runs in a random order** (#540). `AssertionCoverageTest` fails on a test method with no real assertion or expectation, and `suite-order.yml` runs both suites in a random order on `develop` and daily, an alarm that prints its seed.
+- **The panel's, follow page's and admin scripts' failure paths are tested** (#539). A video that will not play, a cache that will not read, storage that is full and late images are each seen to fail under a mutation; the manual sheet gets its first test, and the JS floor rises to 92.8%.
 
 ### Fixed
 
