@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
 const issuerApi = require( '../../assets/js/issuer.js' );
-const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
+const { createIssuer, compose, capitalize, cleanName, isFullName, waitText, aheadText, format, NAME_ROWS, POLL_EVERY, SIGNAL_EVERY, SIGNAL_TIMEOUT, RETRY_STEP, RETRY_MAX, CACHE_KEY, CACHE_MAX_AGE, IDLE_STEPS, IDLE_ISSUED } = issuerApi;
 const { keyboard } = require( '../../assets/js/device.js' );
 
 const STRINGS = {
@@ -651,9 +651,10 @@ describe( 'the issuer', () => {
 		expect( device.calls ).toHaveLength( 2 );
 		expect( screen() ).toBe( 'type' );
 
-		// The queues are up; the site stops answering on the next poll.
+		// The queues are up; the site stops answering on the next poll,
+		// POLL_EVERY after the last answer.
 		device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
-		await vi.advanceTimersByTimeAsync( POLL_EVERY - RETRY_STEP );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY );
 		expect( device.request ).toHaveBeenCalledTimes( 3 );
 		await vi.advanceTimersByTimeAsync( RETRY_STEP );
 		expect( device.request ).toHaveBeenCalledTimes( 4 );
@@ -1404,7 +1405,7 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		// The QR leaves: the card goes straight to booking a later day.
 		click( '[data-wc-issuer="schedule-card"]' );
 		state = { ...OPEN, mode: 'both' };
-		await vi.advanceTimersByTimeAsync( POLL_EVERY );
+		await vi.advanceTimersByTimeAsync( POLL_EVERY + SIGNAL_EVERY );
 		expect( screen() ).toBe( 'type' );
 		expect( el( 'schedule-both' ).hidden ).toBe( true );
 		expect( el( 'schedule-book' ).hidden ).toBe( false );
@@ -1624,5 +1625,199 @@ describe( 'booking a later day at the issuer (#306)', () => {
 		vi.advanceTimersByTime( IDLE_STEPS * 1000 );
 		expect( screen() ).toBe( 'type' );
 		expect( issuer.state() ).toMatchObject( { name: '', email: '', document: '', plan: null } );
+	} );
+} );
+
+describe( 'the change signal (#520)', () => {
+	const SIGNAL = { url: 'https://example.org/wp-content/uploads/waitcast-signal/abc.txt', heartbeat: 300 };
+	let fetched;
+	let body;
+
+	beforeEach( () => {
+		vi.useFakeTimers();
+		window.localStorage.clear();
+		document.body.innerHTML = MARKUP;
+		fetched = [];
+		body = '100';
+		window.fetch = vi.fn( ( address, options ) => {
+			fetched.push( { address, options } );
+			if ( body instanceof Error ) {
+				return Promise.reject( body );
+			}
+			return Promise.resolve( { ok: true, text: () => Promise.resolve( body ) } );
+		} );
+	} );
+
+	afterEach( () => {
+		vi.useRealTimers();
+		delete window.fetch;
+		document.body.innerHTML = '';
+	} );
+
+	async function signalled( extra ) {
+		const device = fakeDevice( [] );
+		device.request.mockImplementation( () => {
+			device.calls.push( {} );
+			return Promise.resolve( { ok: true, status: 200, data: { ...OPEN, signal: SIGNAL, ...( extra || {} ) } } );
+		} );
+		device.now = () => Date.now();
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		return { device, issuer };
+	}
+
+	it( 'reads the file every SIGNAL_EVERY and asks the route only when it moves', async () => {
+		const { device, issuer } = await signalled();
+		expect( device.request ).toHaveBeenCalledTimes( 1 );
+
+		// The first read sets the mark.
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( fetched ).toHaveLength( 1 );
+		expect( fetched[ 0 ].address ).toMatch( /^https:\/\/example\.org\/.+\/abc\.txt\?v=\d+$/ );
+		expect( fetched[ 0 ].options ).toMatchObject( { cache: 'no-store', credentials: 'omit' } );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+
+		// Still: nothing asked, well past the old 30 s poll.
+		await vi.advanceTimersByTimeAsync( POLL_EVERY * 2 );
+		expect( fetched.length ).toBeGreaterThan( 6 );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+
+		// It moves: the route, once.
+		body = '200';
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		issuer.stop();
+	} );
+
+	it( 'asks the route at the heartbeat however still the file', async () => {
+		const { device, issuer } = await signalled();
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( SIGNAL.heartbeat * 1000 - SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		issuer.stop();
+	} );
+
+	it( 'asks the route when a read fails or says nothing it trusts', async () => {
+		const { device, issuer } = await signalled();
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		body = new Error( 'gone' );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		body = '<html>';
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 4 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 5 );
+		issuer.stop();
+	} );
+
+	it( 'gives a read up SIGNAL_TIMEOUT later', async () => {
+		const { device, issuer } = await signalled();
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		const aborted = [];
+		window.fetch = vi.fn( ( address, options ) => new Promise( ( resolve, reject ) => {
+			options.signal.addEventListener( 'abort', () => {
+				aborted.push( address );
+				reject( new Error( 'aborted' ) );
+			} );
+		} ) );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY + SIGNAL_TIMEOUT - 1 );
+		expect( aborted ).toHaveLength( 0 );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( aborted ).toHaveLength( 1 );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		issuer.stop();
+	} );
+
+	it( 'asks the route once when the clock reaches changes_at, which no write marks', async () => {
+		const at = Math.floor( Date.now() / 1000 ) + 20;
+		const { device, issuer } = await signalled( { changes_at: at } );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		await vi.advanceTimersByTimeAsync( 10 * 1000 );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		await vi.advanceTimersByTimeAsync( 30 * 1000 );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		issuer.stop();
+	} );
+
+	it( 'reads the site clock for changes_at, not the device clock', async () => {
+		const at = Math.floor( Date.now() / 1000 ) + 3600;
+		const device = fakeDevice( [] );
+		device.request.mockImplementation( () => Promise.resolve( { ok: true, status: 200, data: { ...OPEN, signal: SIGNAL, changes_at: at } } ) );
+		device.now = () => Date.now() + 3600 * 1000;
+		const issuer = createIssuer( { window, config: CONFIG, device, keyboard } );
+		await issuer.start();
+		// The turn, then the first read of the file.
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		expect( fetched ).toHaveLength( 0 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		issuer.stop();
+	} );
+
+	it( 'reads nothing while a request to the route is out', async () => {
+		const { device, issuer } = await signalled();
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		body = '200';
+		device.request.mockImplementation( () => new Promise( () => {} ) );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		const reads = fetched.length;
+		body = '300';
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY * 3 );
+		expect( fetched ).toHaveLength( reads );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		issuer.stop();
+	} );
+
+	it( 'asks every POLL_EVERY without a signal', async () => {
+		const { device, issuer } = await started();
+		await vi.advanceTimersByTimeAsync( POLL_EVERY - SIGNAL_EVERY );
+		expect( device.calls ).toHaveLength( 1 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.calls ).toHaveLength( 2 );
+		expect( fetched ).toHaveLength( 0 );
+		issuer.stop();
+	} );
+
+	it( 'reads nothing while the retries own the pace', async () => {
+		const { device, issuer } = await signalled();
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		device.request.mockImplementation( () => Promise.reject( new Error( 'offline' ) ) );
+		body = '300';
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		const reads = fetched.length;
+		await vi.advanceTimersByTimeAsync( RETRY_STEP - 1 );
+		expect( fetched ).toHaveLength( reads );
+		issuer.stop();
+	} );
+
+	it( 'starts the mark again when the signal names another file', async () => {
+		const { device, issuer } = await signalled();
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 2 );
+		const moved = { url: SIGNAL.url.replace( 'abc', 'def' ), heartbeat: 300 };
+		device.request.mockImplementation( () => Promise.resolve( { ok: true, status: 200, data: { ...OPEN, signal: moved } } ) );
+		body = '200';
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 3 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( fetched[ fetched.length - 1 ].address ).toContain( '/def.txt?' );
+		expect( device.request ).toHaveBeenCalledTimes( 4 );
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( device.request ).toHaveBeenCalledTimes( 4 );
+		issuer.stop();
 	} );
 } );

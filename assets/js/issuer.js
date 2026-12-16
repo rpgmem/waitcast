@@ -22,7 +22,11 @@
  * It starts when the device page reports a paired device of the issuer kind
  * (`waitcast:device`), and reaches the routes through the device controller,
  * so the token and its rotation stay in one place. The location's state is
- * asked again every POLL_EVERY; a person who walks away is returned to the
+ * asked again when its change signal moves (#520): the screen reads that
+ * small file every SIGNAL_EVERY and asks the route when it changes, at the
+ * signal's heartbeat, at `changes_at` (the moment issuing turns on or off,
+ * which no write marks) or when the file cannot be read; without a signal
+ * it asks every POLL_EVERY. A person who walks away is returned to the
  * start after IDLE_STEPS, and the issued ticket stays IDLE_ISSUED.
  *
  * The name is typed on the page's own keyboard: the device's keyboard stays
@@ -33,6 +37,9 @@
 	'use strict';
 
 	var POLL_EVERY = 30 * 1000;
+	// How often the change signal is read (#520), and how long a read may take.
+	var SIGNAL_EVERY = 5 * 1000;
+	var SIGNAL_TIMEOUT = 5 * 1000;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
 	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
@@ -368,6 +375,15 @@
 		var failures = 0;
 		// When the first of those failures happened (elapsed time), or 0.
 		var failingSince = 0;
+		// How long since the route was last asked, counted in beats so that
+		// only the timers measure it; whether a request to it is out; the
+		// signal's address and its last value; and the `changes_at` already
+		// asked for (#520).
+		var since = 0;
+		var asking = false;
+		var signalUrl = null;
+		var signalLast = null;
+		var changesAsked = null;
 		var timers = { poll: null, clock: null, idle: null, countdown: null, offline: null, retry: null };
 		// The booking of a later day (#306): the calendars offered, then what
 		// the person chose and typed. The document is digits only, never drawn.
@@ -2122,6 +2138,8 @@
 				stop();
 				return Promise.resolve();
 			}
+			since = 0;
+			asking = true;
 			return env.device.request( 'issuer' ).then( function ( answer ) {
 				if ( ! answer.ok || ! answer.data ) {
 					return null;
@@ -2131,11 +2149,104 @@
 					return true;
 				} );
 			} ).then( function ( answered ) {
+				asking = false;
 				retry( null === answered );
 				renew();
 			}, function () {
+				asking = false;
 				// The last state stays until the site answers again.
 				retry( true );
+			} );
+		}
+
+		/**
+		 * The state's change signal, or null.
+		 *
+		 * @return {Object|null} `url` and `heartbeat`.
+		 */
+		function signal() {
+			var value = data && data.signal;
+			return value && value.url && Number( value.heartbeat ) > 0 ? value : null;
+		}
+
+		/**
+		 * Read the signal file, never from a cache and without cookies.
+		 *
+		 * @param {string} url The file's address.
+		 * @return {Promise<string|null>} What it says, null when it could not be read.
+		 */
+		function readSignal( url ) {
+			if ( 'function' !== typeof win.fetch ) {
+				return Promise.resolve( null );
+			}
+			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
+			var guard = win.setTimeout( function () {
+				if ( controller ) {
+					controller.abort();
+				}
+			}, SIGNAL_TIMEOUT );
+			var address = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
+			return Promise.resolve( win.fetch( address, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ) ).then( function ( response ) {
+				return response && response.ok ? response.text() : null;
+			} ).then( function ( body ) {
+				win.clearTimeout( guard );
+				var value = null === body ? '' : String( body ).trim();
+				return /^\d+$/.test( value ) ? value : null;
+			}, function () {
+				win.clearTimeout( guard );
+				return null;
+			} );
+		}
+
+		/**
+		 * Whether the clock reached the state's `changes_at` not yet asked
+		 * for: issuing turns on or off then, and no write marks it.
+		 *
+		 * @return {boolean} Whether to ask the route for it.
+		 */
+		function turned() {
+			var at = data && Number( data.changes_at );
+			if ( ! at || at === changesAsked ) {
+				return false;
+			}
+			var now = env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+			if ( now < at * 1000 ) {
+				return false;
+			}
+			changesAsked = at;
+			return true;
+		}
+
+		/**
+		 * One step of the loop (#520): nothing while the retries own the
+		 * pace or a request is out; the route every POLL_EVERY without a
+		 * signal, and with one at its heartbeat, at `changes_at`, or when
+		 * the file moved or could not be read.
+		 *
+		 * @return {Promise<*>} Settles when the step is done.
+		 */
+		function beat() {
+			if ( timers.retry || asking ) {
+				return Promise.resolve( null );
+			}
+			since += SIGNAL_EVERY;
+			var current = signal();
+			if ( ! current ) {
+				return since >= POLL_EVERY ? refresh() : Promise.resolve( null );
+			}
+			if ( current.url !== signalUrl ) {
+				signalUrl = current.url;
+				signalLast = null;
+			}
+			if ( since >= current.heartbeat * 1000 || turned() ) {
+				return refresh();
+			}
+			return readSignal( current.url ).then( function ( value ) {
+				if ( null !== value && value === signalLast ) {
+					return null;
+				}
+				signalLast = value;
+				return refresh();
 			} );
 		}
 
@@ -2530,12 +2641,8 @@
 			}
 			tick();
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );
-			timers.poll = win.setInterval( function () {
-				// The retries own the pace while the start has no answer.
-				if ( ! timers.retry ) {
-					refresh();
-				}
-			}, POLL_EVERY );
+			// The retries own the pace while the start has no answer.
+			timers.poll = win.setInterval( beat, SIGNAL_EVERY );
 			return refresh();
 		}
 
@@ -2550,6 +2657,7 @@
 			start: start,
 			stop: stop,
 			refresh: refresh,
+			beat: beat,
 			go: go,
 			type: typeName,
 			issue: issue,
@@ -2589,6 +2697,8 @@
 		format: format,
 		NAME_ROWS: NAME_ROWS,
 		POLL_EVERY: POLL_EVERY,
+		SIGNAL_EVERY: SIGNAL_EVERY,
+		SIGNAL_TIMEOUT: SIGNAL_TIMEOUT,
 		OFFLINE_AFTER: OFFLINE_AFTER,
 		RETRY_STEP: RETRY_STEP,
 		RETRY_MAX: RETRY_MAX,

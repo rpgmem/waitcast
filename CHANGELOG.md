@@ -23,6 +23,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The console steps out of the way between tickets** (#516). With nobody waiting, Call next turns grey and reads "No ticket waiting", still calling; upright, Pause and End shift close the page instead of floating; the issued notice and QR clear once the operator calls, pauses or ends the shift or the day; a refused issue says why beside Issue.
 
+- **The issuer asks the site only when its location changes** (#520). It reads the location's change signal every 5 s, asks at the moment issuing opens or stops and at least every 5 minutes, instead of every 30 s; its own settings, a move or revocation, and the priority levels now mark the signal.
+
 ### Fixed
 
 - **The console and the panel list the tickets in the order they will be called** (#508). The console's queue follows its desk's call order, so it opens with the ticket Call next takes; a panel's next tickets follow the location's order over its queues, priority rule and levels included, instead of issue order.
