@@ -80,7 +80,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 
 	public function test_a_visitor_and_a_user_without_the_role_are_refused_everywhere(): void {
 		$editor = self::factory()->user->create( array( 'role' => 'editor' ) );
-		$routes = array( array( 'GET', '' ), array( 'POST', '/desk' ), array( 'POST', '/pause' ), array( 'POST', '/resume' ), array( 'POST', '/release' ), array( 'POST', '/call' ), array( 'POST', '/recall' ), array( 'POST', '/finish' ), array( 'POST', '/absent' ), array( 'POST', '/forward' ), array( 'POST', '/tickets' ), array( 'POST', '/return' ) );
+		$routes = array( array( 'GET', '' ), array( 'POST', '/desk' ), array( 'POST', '/pause' ), array( 'POST', '/resume' ), array( 'POST', '/release' ), array( 'POST', '/call' ), array( 'POST', '/recall' ), array( 'POST', '/finish' ), array( 'POST', '/absent' ), array( 'POST', '/forward' ), array( 'POST', '/reclassify' ), array( 'POST', '/tickets' ), array( 'POST', '/return' ) );
 		foreach ( array( 0, $editor ) as $user ) {
 			wp_set_current_user( $user );
 			foreach ( $routes as $route ) {

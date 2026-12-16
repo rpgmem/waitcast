@@ -50,6 +50,10 @@ wp_styles()->do_items();
 
 		<div class="wc-follow-state" data-wc-state="waiting" hidden>
 			<p class="wc-follow-returned" data-wc-follow="returned" hidden><?php esc_html_e( 'Your ticket went back to the queue.', 'waitcast' ); ?></p>
+			<p class="wc-follow-returned" data-wc-follow="reclassified"
+				data-general="<?php esc_attr_e( 'Your ticket was moved to general service and keeps its place from when it was issued.', 'waitcast' ); ?>"
+				<?php /* translators: %s: a priority level's name. */ ?>
+				data-level="<?php esc_attr_e( 'Your ticket was moved to the level %s and keeps its place from when it was issued.', 'waitcast' ); ?>" hidden></p>
 			<div class="wc-follow-carried" data-wc-follow="carried" hidden>
 				<?php echo Icons::svg( 'calendar-check', 'wc-follow-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<p data-wc-follow="carried-note"

@@ -70,7 +70,9 @@ final class Consolidation {
 	 * the queue and served later, and `returned` counts the tickets returned
 	 * at least once (#346). A ticket carried from an earlier day (#349)
 	 * counts on the day it is served, in `carried` too, and its wait runs
-	 * from that day's opening (`carried_at`), not from its issue.
+	 * from that day's opening (`carried_at`), not from its issue. A ticket
+	 * reclassified at a desk (#514) counts in `reclassified` and by its
+	 * real outcome.
 	 *
 	 * @param string             $today `Y-m-d`.
 	 * @param array<int, string> $held  Location id => its working day still open.
@@ -81,13 +83,14 @@ final class Consolidation {
 		list( $closed, $args ) = LocationDay::closedSql( $today, $held, 't.' );
 		// GREATEST keeps an unsigned subtraction from going below zero, which
 		// MySQL refuses rather than wraps.
-		$sql  = "REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, carried, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
+		$sql  = "REPLACE INTO %i (day, location_id, service_id, issued, served, absent, returned, carried, reclassified, unattended, wait_seconds, wait_count, service_seconds, service_count, within_target)
 			SELECT t.day, t.location_id, t.service_id,
 				COUNT(*),
 				SUM(t.status = 'finished'),
 				SUM(t.status = 'absent' OR t.absences > 0),
 				SUM(t.returns > 0),
 				SUM(t.carried_from IS NOT NULL),
+				SUM(t.reclassified),
 				SUM(t.status = 'unattended'),
 				COALESCE(SUM(IF(t.called_at IS NULL, 0, GREATEST(t.called_at, COALESCE(t.carried_at, t.issued_at)) - COALESCE(t.carried_at, t.issued_at))), 0),
 				SUM(t.called_at IS NOT NULL),

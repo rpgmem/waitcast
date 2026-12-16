@@ -32,8 +32,8 @@ use WaitCast\Privacy\Encryption;
  * against it; the absent rate is over the tickets called.
  *
  * @phpstan-type Filter array{from: string, to: string, location: int, service: int, group: string}
- * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, returned: int, carried: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
- * @phpstan-type Totals array{issued: int, served: int, absent: int, returned: int, carried: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Row array{day: string, location_id: int, location: string, service_id: int, service: string, issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
+ * @phpstan-type Totals array{issued: int, served: int, absent: int, returned: int, carried: int, reclassified: int, unattended: int, wait: int|null, service_time: int|null, called: int, within_target: int, within: float|null, absent_rate: float|null}
  * @phpstan-type HourRow array{hour: int, issued: int, served: int, absent: int, returned: int, carried: int, wait_seconds: int, wait_count: int, within_target: int}
  * @phpstan-type OperatorRow array{user_id: int, called: int, served: int, absent: int, service_seconds: int, service_count: int, pauses: int, pause_seconds: int}
  * @phpstan-type DeskRow array{location_id: int, location: string, desk_id: int, desk: string, called: int, served: int, absent: int, service_seconds: int, service_count: int}
@@ -464,7 +464,7 @@ final class Report {
 	 */
 	private static function query( array $filter, array $select, array $columns ): array {
 		global $wpdb;
-		$sums  = array( 'issued', 'served', 'absent', 'returned', 'carried', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target' );
+		$sums  = array( 'issued', 'served', 'absent', 'returned', 'carried', 'reclassified', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target' );
 		$where = 's.day BETWEEN %s AND %s';
 		$args  = array( Schema::table( Schema::DAILY_STATS ), Schema::table( Schema::LOCATIONS ), Schema::table( Schema::SERVICES ), $filter['from'], $filter['to'] );
 		if ( $filter['location'] > 0 ) {
@@ -502,6 +502,7 @@ final class Report {
 			'absent'        => $int( 'absent' ),
 			'returned'      => $int( 'returned' ),
 			'carried'       => $int( 'carried' ),
+			'reclassified'  => $int( 'reclassified' ),
 			'unattended'    => $int( 'unattended' ),
 			'wait'          => self::mean( $int( 'wait_seconds' ), $int( 'wait_count' ) ),
 			'service_time'  => self::mean( $int( 'service_seconds' ), $int( 'service_count' ) ),

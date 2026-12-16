@@ -34,6 +34,7 @@ final class TicketEvents {
 	public const FORWARD    = 'forward';
 	public const CARRY      = 'carry';
 	public const UNATTENDED = 'unattended';
+	public const RECLASSIFY = 'reclassified';
 
 	/**
 	 * The columns a listener never sees: the encrypted name, its hash and

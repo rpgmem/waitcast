@@ -18,6 +18,7 @@ const MARKUP = `
 			<p data-wc-follow="estimate" data-about="Estimated wait: about %d min" data-none="There is no estimate yet."></p>
 			<span data-wc-follow="estimate-note">Service may vary.</span>
 			<p data-wc-follow="returned" hidden>Your ticket went back to the queue.</p>
+			<p data-wc-follow="reclassified" data-general="Your ticket was moved to general service and keeps its place from when it was issued." data-level="Your ticket was moved to the level %s and keeps its place from when it was issued." hidden></p>
 			<div data-wc-follow="carried" hidden>
 				<p data-wc-follow="carried-note" data-moves="Your ticket moves to the next service day." data-moved="Your ticket was carried over from an earlier day."></p>
 				<p data-wc-follow="carried-day" data-on="It will be served on %s." hidden></p>
@@ -160,6 +161,20 @@ describe( 'follow page', () => {
 		expect( part( 'ahead' ).textContent ).toBe( '2 people ahead of you' );
 		follow.draw( state( { status: 'called', returned: false } ) );
 		expect( part( 'returned' ).hidden ).toBe( true );
+	} );
+
+	it( 'says a reclassified ticket keeps its place, by the kind it moved to (#514)', () => {
+		const follow = setup();
+		follow.draw( state() );
+		expect( part( 'reclassified' ).hidden ).toBe( true );
+		follow.draw( state( { reclassified: 'general' } ) );
+		expect( part( 'reclassified' ).hidden ).toBe( false );
+		expect( part( 'reclassified' ).textContent ).toBe( 'Your ticket was moved to general service and keeps its place from when it was issued.' );
+		follow.draw( state( { reclassified: 'Priority 80+' } ) );
+		expect( part( 'reclassified' ).textContent ).toBe( 'Your ticket was moved to the level Priority 80+ and keeps its place from when it was issued.' );
+		follow.draw( state( { reclassified: '' } ) );
+		expect( part( 'reclassified' ).hidden ).toBe( true );
+		expect( part( 'reclassified' ).textContent ).toBe( '' );
 	} );
 
 	it( 'says a carried ticket moves to the next service day, with its date and no estimate until it begins (#349)', () => {

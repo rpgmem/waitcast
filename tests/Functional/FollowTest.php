@@ -99,6 +99,7 @@ final class FollowTest extends WP_UnitTestCase {
 		self::assertSame( '', $data['counter'] );
 		self::assertSame( '', $data['key'] );
 		self::assertSame( array(), $data['calling'] );
+		self::assertSame( '', $data['reclassified'], 'A ticket never reclassified carries no note (#514).' );
 
 		$json = (string) wp_json_encode( $data );
 		self::assertStringNotContainsString( 'Maria', $json );
