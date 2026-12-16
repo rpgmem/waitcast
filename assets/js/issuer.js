@@ -22,7 +22,11 @@
  * It starts when the device page reports a paired device of the issuer kind
  * (`waitcast:device`), and reaches the routes through the device controller,
  * so the token and its rotation stay in one place. The location's state is
- * asked again every POLL_EVERY; a person who walks away is returned to the
+ * asked again when its change signal moves (#520): the screen reads that
+ * small file every SIGNAL_EVERY and asks the route when it changes, at the
+ * signal's heartbeat, at `changes_at` (the moment issuing turns on or off,
+ * which no write marks) or when the file cannot be read; without a signal
+ * it asks every POLL_EVERY. A person who walks away is returned to the
  * start after IDLE_STEPS, and the issued ticket stays IDLE_ISSUED.
  *
  * The name is typed on the page's own keyboard: the device's keyboard stays
@@ -33,6 +37,9 @@
 	'use strict';
 
 	var POLL_EVERY = 30 * 1000;
+	// How often the change signal is read (#520), and how long a read may take.
+	var SIGNAL_EVERY = 5 * 1000;
+	var SIGNAL_TIMEOUT = 5 * 1000;
 	// With no answer this long after the start, the issuer says it has no
 	// connection instead of loading forever (#399). Until the site answers it
 	// asks again RETRY_STEP after the first failure, one RETRY_STEP later after
@@ -72,6 +79,9 @@
 
 	// A service's card colour as the server stores it (#345, #428).
 	var CARD_COLOR = /^#[0-9a-f]{6}$/;
+
+	// A level's colour is a slug of the issuer's palette (#503), never a value.
+	var TIER_COLOR = /^[a-z]{1,12}$/;
 
 	// The keyboard's letter rows; the space, delete and clear keys are buttons
 	// of the template.
@@ -347,6 +357,9 @@
 		var data = null;
 		var step = 'type';
 		var kind = null;
+		// The priority level chosen (#503): its id, or null for a general
+		// ticket and for a priority one that names none (the last level).
+		var tier = null;
 		var service = null;
 		var name = '';
 		var dead = null;
@@ -362,6 +375,15 @@
 		var failures = 0;
 		// When the first of those failures happened (elapsed time), or 0.
 		var failingSince = 0;
+		// How long since the route was last asked, counted in beats so that
+		// only the timers measure it; whether a request to it is out; the
+		// signal's address and its last value; and the `changes_at` already
+		// asked for (#520).
+		var since = 0;
+		var asking = false;
+		var signalUrl = null;
+		var signalLast = null;
+		var changesAsked = null;
 		var timers = { poll: null, clock: null, idle: null, countdown: null, offline: null, retry: null };
 		// The booking of a later day (#306): the calendars offered, then what
 		// the person chose and typed. The document is digits only, never drawn.
@@ -470,7 +492,7 @@
 			}
 			var chip = part( 'chip' );
 			if ( chip ) {
-				var label = kind && 'type' !== step ? strings[ kind ] : '';
+				var label = kind && 'type' !== step ? kindLabel() : '';
 				if ( 'name' === step && service ) {
 					label += ' · ' + service.name;
 				}
@@ -480,7 +502,83 @@
 				chip.textContent = label;
 				chip.hidden = '' === label;
 				chip.classList.toggle( 'is-priority', 'priority' === kind && 'type' !== step );
+				tint( chip, 'priority' === kind && 'type' !== step ? tierById( tier ) : null );
 			}
+		}
+
+		/**
+		 * The level of an id in the issuer's state, or null.
+		 *
+		 * @param {?string} id Level id.
+		 * @return {?Object} The level.
+		 */
+		function tierById( id ) {
+			var tiers = data && Array.isArray( data.tiers ) ? data.tiers : [];
+			for ( var i = 0; i < tiers.length; i++ ) {
+				if ( tiers[ i ].id === id ) {
+					return tiers[ i ];
+				}
+			}
+			return null;
+		}
+
+		/**
+		 * What the chosen kind is called: the level's name for a priority
+		 * ticket that chose one (#503), the kind's otherwise.
+		 *
+		 * @return {string} The label.
+		 */
+		function kindLabel() {
+			var level = 'priority' === kind ? tierById( tier ) : null;
+			return level ? level.name : strings[ kind ];
+		}
+
+		/**
+		 * Give an element its level's colour class (#503), or none.
+		 *
+		 * @param {?Element} el    The element.
+		 * @param {?Object}  level The level, with `color`.
+		 */
+		function tint( el, level ) {
+			if ( ! el ) {
+				return;
+			}
+			Array.from( el.classList ).forEach( function ( name ) {
+				if ( 0 === name.indexOf( 'is-tier-' ) ) {
+					el.classList.remove( name );
+				}
+			} );
+			if ( level && TIER_COLOR.test( String( level.color || '' ) ) ) {
+				el.classList.add( 'is-tier-' + level.color );
+			}
+		}
+
+		/**
+		 * Draw one card per priority level (#503), in calling order, from
+		 * the template: the level's name, text and colour, and the icons of
+		 * its groups. A state with no levels leaves the cards as they are.
+		 */
+		function renderTiers() {
+			var box = part( 'tiers' );
+			var template = part( 'tier-template' );
+			if ( ! box || ! template || ! data || ! Array.isArray( data.tiers ) ) {
+				return;
+			}
+			box.textContent = '';
+			data.tiers.forEach( function ( level ) {
+				var button = template.content.firstElementChild.cloneNode( true );
+				button.setAttribute( 'data-wc-tier', String( level.id ) );
+				button.querySelector( '[data-wc-field="name"]' ).textContent = level.name;
+				button.querySelector( '[data-wc-field="text"]' ).textContent = level.text || '';
+				var groups = Array.isArray( level.groups ) ? level.groups : [];
+				button.querySelectorAll( '[data-wc-group]' ).forEach( function ( icon ) {
+					if ( -1 === groups.indexOf( icon.getAttribute( 'data-wc-group' ) ) ) {
+						icon.remove();
+					}
+				} );
+				tint( button, level );
+				box.appendChild( button );
+			} );
 		}
 
 		/**
@@ -519,6 +617,7 @@
 			// The name leaves the screen as soon as the ticket is out.
 			if ( 'loading' === next || 'offline' === next || 'type' === next || 'schedule' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
+				tier = null;
 				service = null;
 				typeName( 'clear' );
 				if ( ! keepBooking ) {
@@ -547,6 +646,9 @@
 			} );
 			if ( 'service' === next ) {
 				renderServices();
+			}
+			if ( 'type' === next ) {
+				bookingTiers();
 			}
 			if ( 'closed' === next ) {
 				renderClosed();
@@ -1248,7 +1350,7 @@
 			documentDigits = '';
 			forgetPhoto();
 			forgetKnown();
-			var chip = ticket && kind ? strings[ kind ] + ( service ? ' · ' + service.name : '' ) : strings.entryChip;
+			var chip = ticket && kind ? kindLabel() + ( service ? ' · ' + service.name : '' ) : strings.entryChip;
 			var steps = accessSteps( data && data.access, withName );
 			capture = { steps: steps, base: steps.slice(), before: before, send: send, ticket: ticket, chip: chip };
 			go( capture.steps[ 0 ] );
@@ -1605,6 +1707,35 @@
 		}
 
 		/**
+		 * A ticket's body with its level (#503), when a priority level was
+		 * chosen; with none, the server files it under the last level.
+		 *
+		 * @param {Object} body The body.
+		 * @return {Object} The body.
+		 */
+		function withTier( body ) {
+			if ( 'priority' === kind && tier ) {
+				body.tier = tier;
+			}
+			return body;
+		}
+
+		/**
+		 * While a booking is read, only the last level's card stays (#503):
+		 * a booking's priority ticket always goes there.
+		 */
+		function bookingTiers() {
+			var box = part( 'tiers' );
+			if ( ! box ) {
+				return;
+			}
+			var cards = box.querySelectorAll( '[data-wc-tier]' );
+			cards.forEach( function ( card, at ) {
+				card.hidden = !! booking && at !== cards.length - 1;
+			} );
+		}
+
+		/**
 		 * A request's body, with what the entry asked for while one is made.
 		 *
 		 * @param {Object} body The body.
@@ -1851,12 +1982,29 @@
 				var button = template.content.firstElementChild.cloneNode( true );
 				button.setAttribute( 'data-wc-service', String( item.id ) );
 				button.querySelector( '[data-wc-field="name"]' ).textContent = item.name;
-				var wait = waitText( item.waits ? item.waits[ kind ] : null, strings );
+				var wait = waitText( waitOf( item.waits ), strings );
 				var line = button.querySelector( '[data-wc-field="wait"]' );
 				button.querySelector( '[data-wc-field="wait-text"]' ).textContent = wait;
 				line.hidden = '' === wait;
 				list.appendChild( button );
 			} );
+		}
+
+		/**
+		 * A service's wait for the kind and level chosen (#503): the level's
+		 * own where the state carries one, the kind's otherwise.
+		 *
+		 * @param {?Object} waits The service's waits.
+		 * @return {?Object} The wait.
+		 */
+		function waitOf( waits ) {
+			if ( ! waits ) {
+				return null;
+			}
+			if ( 'priority' === kind && tier && waits.tiers && waits.tiers[ tier ] ) {
+				return waits.tiers[ tier ];
+			}
+			return waits[ kind ] || null;
 		}
 
 		function renderClosed() {
@@ -1895,6 +2043,10 @@
 			var queue = ! entries;
 			var tickets = !! ( queue && state.location && state.issuing && 'bookings' !== mode );
 			var books = !! ( queue && state.location && 'tickets' !== mode && calendars.length );
+			renderTiers();
+			// A booking's priority ticket goes to the last level (#503), so
+			// only that level's card stays while a booking is read.
+			bookingTiers();
 			show( 'types', tickets );
 			show( 'type-title', tickets );
 			show( 'book-title', queue && ! tickets );
@@ -1986,6 +2138,8 @@
 				stop();
 				return Promise.resolve();
 			}
+			since = 0;
+			asking = true;
 			return env.device.request( 'issuer' ).then( function ( answer ) {
 				if ( ! answer.ok || ! answer.data ) {
 					return null;
@@ -1995,11 +2149,104 @@
 					return true;
 				} );
 			} ).then( function ( answered ) {
+				asking = false;
 				retry( null === answered );
 				renew();
 			}, function () {
+				asking = false;
 				// The last state stays until the site answers again.
 				retry( true );
+			} );
+		}
+
+		/**
+		 * The state's change signal, or null.
+		 *
+		 * @return {Object|null} `url` and `heartbeat`.
+		 */
+		function signal() {
+			var value = data && data.signal;
+			return value && value.url && Number( value.heartbeat ) > 0 ? value : null;
+		}
+
+		/**
+		 * Read the signal file, never from a cache and without cookies.
+		 *
+		 * @param {string} url The file's address.
+		 * @return {Promise<string|null>} What it says, null when it could not be read.
+		 */
+		function readSignal( url ) {
+			if ( 'function' !== typeof win.fetch ) {
+				return Promise.resolve( null );
+			}
+			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
+			var guard = win.setTimeout( function () {
+				if ( controller ) {
+					controller.abort();
+				}
+			}, SIGNAL_TIMEOUT );
+			var address = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
+			return Promise.resolve( win.fetch( address, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ) ).then( function ( response ) {
+				return response && response.ok ? response.text() : null;
+			} ).then( function ( body ) {
+				win.clearTimeout( guard );
+				var value = null === body ? '' : String( body ).trim();
+				return /^\d+$/.test( value ) ? value : null;
+			}, function () {
+				win.clearTimeout( guard );
+				return null;
+			} );
+		}
+
+		/**
+		 * Whether the clock reached the state's `changes_at` not yet asked
+		 * for: issuing turns on or off then, and no write marks it.
+		 *
+		 * @return {boolean} Whether to ask the route for it.
+		 */
+		function turned() {
+			var at = data && Number( data.changes_at );
+			if ( ! at || at === changesAsked ) {
+				return false;
+			}
+			var now = env.device && 'function' === typeof env.device.now ? env.device.now() : Date.now();
+			if ( now < at * 1000 ) {
+				return false;
+			}
+			changesAsked = at;
+			return true;
+		}
+
+		/**
+		 * One step of the loop (#520): nothing while the retries own the
+		 * pace or a request is out; the route every POLL_EVERY without a
+		 * signal, and with one at its heartbeat, at `changes_at`, or when
+		 * the file moved or could not be read.
+		 *
+		 * @return {Promise<*>} Settles when the step is done.
+		 */
+		function beat() {
+			if ( timers.retry || asking ) {
+				return Promise.resolve( null );
+			}
+			since += SIGNAL_EVERY;
+			var current = signal();
+			if ( ! current ) {
+				return since >= POLL_EVERY ? refresh() : Promise.resolve( null );
+			}
+			if ( current.url !== signalUrl ) {
+				signalUrl = current.url;
+				signalLast = null;
+			}
+			if ( since >= current.heartbeat * 1000 || turned() ) {
+				return refresh();
+			}
+			return readSignal( current.url ).then( function ( value ) {
+				if ( null !== value && value === signalLast ) {
+					return null;
+				}
+				signalLast = value;
+				return refresh();
 			} );
 		}
 
@@ -2096,7 +2343,11 @@
 			paint( part( 'ticket' ), ticket );
 			// The badge says priority whatever the colour (#428).
 			show( 'priority-badge', 'priority' === ticket.type );
-			text( 'ticket-service', ( strings[ ticket.type ] || '' ) + ' · ' + ticket.service );
+			// The badge names the level, in its colour (#503).
+			var level = 'priority' === ticket.type && ticket.level ? { name: ticket.level, color: ticket.level_color } : null;
+			text( 'priority-level', level ? level.name : strings.priority );
+			tint( part( 'priority-badge' ), level );
+			text( 'ticket-service', ( level ? level.name : ( strings[ ticket.type ] || '' ) ) + ' · ' + ticket.service );
 			// Either half may be left out by the issuer's switches (#332).
 			var parts = [];
 			var ahead = aheadText( ticket.ahead, strings );
@@ -2154,7 +2405,7 @@
 			}
 			return env.device.request( 'issuer/tickets', {
 				method: 'POST',
-				body: withCapture( { service: service.id, type: kind, name: cleanName( name ) } ),
+				body: withCapture( withTier( { service: service.id, type: kind, name: cleanName( name ) } ) ),
 			} ).then( function ( answer ) {
 				if ( answer.ok && answer.data && answer.data.code ) {
 					done( '' );
@@ -2229,6 +2480,7 @@
 				}
 				if ( target.hasAttribute( 'data-wc-type' ) ) {
 					kind = target.getAttribute( 'data-wc-type' );
+					tier = 'priority' === kind ? target.getAttribute( 'data-wc-tier' ) : null;
 					if ( booking && booking.service ) {
 						bookedTicket( booking.service, 'type' );
 					} else {
@@ -2389,12 +2641,8 @@
 			}
 			tick();
 			timers.clock = win.setInterval( tick, CLOCK_EVERY );
-			timers.poll = win.setInterval( function () {
-				// The retries own the pace while the start has no answer.
-				if ( ! timers.retry ) {
-					refresh();
-				}
-			}, POLL_EVERY );
+			// The retries own the pace while the start has no answer.
+			timers.poll = win.setInterval( beat, SIGNAL_EVERY );
 			return refresh();
 		}
 
@@ -2409,6 +2657,7 @@
 			start: start,
 			stop: stop,
 			refresh: refresh,
+			beat: beat,
 			go: go,
 			type: typeName,
 			issue: issue,
@@ -2424,7 +2673,7 @@
 			documentNext: documentNext,
 			press: press,
 			state: function () {
-				return { step: step, kind: kind, service: service, name: name, dead: dead, data: data, booking: booking, flow: flow, plan: plan, email: email, document: documentDigits, calendars: calendars, capture: capture, photo: photo };
+				return { step: step, kind: kind, tier: tier, service: service, name: name, dead: dead, data: data, booking: booking, flow: flow, plan: plan, email: email, document: documentDigits, calendars: calendars, capture: capture, photo: photo };
 			},
 		};
 	}
@@ -2448,6 +2697,8 @@
 		format: format,
 		NAME_ROWS: NAME_ROWS,
 		POLL_EVERY: POLL_EVERY,
+		SIGNAL_EVERY: SIGNAL_EVERY,
+		SIGNAL_TIMEOUT: SIGNAL_TIMEOUT,
 		OFFLINE_AFTER: OFFLINE_AFTER,
 		RETRY_STEP: RETRY_STEP,
 		RETRY_MAX: RETRY_MAX,

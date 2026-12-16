@@ -23,6 +23,7 @@ $waitcast_sections = array(
 	'actions' => __( 'Calling tickets', 'waitcast' ),
 	'absent'  => __( 'Absent tickets', 'waitcast' ),
 	'pause'   => __( 'Pause', 'waitcast' ),
+	'wake'    => __( 'New-ticket alert', 'waitcast' ),
 	'close'   => __( 'Close the day', 'waitcast' ),
 	'entry'   => __( 'Register entry', 'waitcast' ),
 	'shift'   => __( 'Shift and sign-in', 'waitcast' ),
@@ -51,9 +52,10 @@ DocMarkup::items(
 );
 
 DocMarkup::heading( 'console', 'desk', 'grid', $waitcast_sections['desk'] );
-DocMarkup::para( __( 'The operator chooses a desk, which is theirs until the end of the day or until they end the shift.', 'waitcast' ) );
+DocMarkup::para( __( 'The operator chooses a desk, which is theirs until the end of the location\'s day or until they end the shift.', 'waitcast' ) );
 DocMarkup::items(
 	array(
+		__( 'A desk another operator holds reads **In use**; none can be chosen once the location\'s day was closed.', 'waitcast' ),
 		__( 'A desk cannot be chosen while its location is closed by its opening hours: the console shows it disabled, reading **Closed now** and when the location reopens.', 'waitcast' ),
 		__( 'The hour before opening, and the time from the last issue until an hour after closing, stay open, so operators can sit down before the first ticket and finish the queue; so does any time a ticket of the location is still waiting today.', 'waitcast' ),
 		__( 'A location with no opening hours is never closed, and an operator already at a desk keeps it.', 'waitcast' ),
@@ -63,28 +65,45 @@ DocMarkup::items(
 DocMarkup::heading( 'console', 'actions', 'ticket', $waitcast_sections['actions'] );
 DocMarkup::options(
 	array(
-		__( 'Call next', 'waitcast' )  => __( 'Takes the next ticket the desk may call.', 'waitcast' ),
-		__( 'Call again', 'waitcast' ) => __( 'Repeats the call on the panel.', 'waitcast' ),
-		__( 'Finish', 'waitcast' )     => __( 'Closes it as served.', 'waitcast' ),
-		__( 'Absent', 'waitcast' )     => __( 'Shown only where the location lets operators mark absent. Closes the ticket, so the person issues a new one, unless the location returns absent tickets (below).', 'waitcast' ),
-		__( 'Forward', 'waitcast' )    => __( 'Makes it the next ticket of another service.', 'waitcast' ),
+		__( 'Call next', 'waitcast' )   => __( 'Takes the next ticket the desk may call. With nobody waiting it turns grey and reads No ticket waiting; it still calls, in case a ticket arrived since the screen last updated.', 'waitcast' ),
+		__( 'Call again', 'waitcast' )  => __( 'Repeats the call on the panel.', 'waitcast' ),
+		__( 'Finish', 'waitcast' )      => __( 'Closes it as served.', 'waitcast' ),
+		__( 'Absent', 'waitcast' )      => __( 'Shown only where the location lets operators mark absent. Closes the ticket, so the person issues a new one, unless the location\'s call order has a **Returned** block (below). When the ticket has no return left, the console asks before marking it.', 'waitcast' ),
+		__( 'Reclassify…', 'waitcast' ) => __( 'Puts it back in the queue as general service or another priority level, held until its bar fills.', 'waitcast' ),
+		__( 'Forward…', 'waitcast' )    => __( 'Makes it the next ticket of another service.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Reclassify** and **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Reclassify** is for a ticket issued with the wrong kind: a priority ticket whose holder is not in a priority group, or a general one who is. Choose **General service** or a level, then hold **Hold to reclassify** until its bar fills, with the pointer or with Space or Enter. The current kind is listed but cannot be chosen.', 'waitcast' ),
+		__( 'The ticket keeps its code and the time it was issued, so it goes back to the place that time gives it among the tickets of its new kind, and the call it leaves does not count in "one priority after every so many general". The queue marks it as reclassified, and its follow page says it was moved.', 'waitcast' ),
+		__( 'A ticket is reclassified once, and never a booking\'s ticket, which keeps the kind its booking gave it. The panel shows it under its new kind, with no voice or chime.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
 	array(
+		__( 'With a desk, the console updates as soon as its location\'s queue moves, and at least every 30 seconds; during a pause, only every 30 seconds. Without a desk, or where the site cannot keep the small change file in its uploads folder, it asks every few seconds as before.', 'waitcast' ),
+		__( 'The **Served today**, **Absent**, **Mean wait** and **Mean service** figures count the whole location\'s day, not the desk alone.', 'waitcast' ),
 		__( 'Under the queue, the console says the priority rule of the location\'s call order (priority first, or one priority after every so many general tickets) and how many desks are open.', 'waitcast' ),
-		__( 'The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person\'s full name, a first and a last name at least, as the issuer does.', 'waitcast' ),
-		__( 'The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated.', 'waitcast' ),
+		__( 'It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries one mark on its level\'s colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. Hold or point at the mark to read the level\'s name.', 'waitcast' ),
+		__( 'The queue lists the tickets in the order this desk will call them: the call order\'s blocks, its priority rule and the desk\'s own narrowing, so the first ticket is the one **Call next** takes. A ticket issued meanwhile, or called by another desk, changes it.', 'waitcast' ),
+		__( 'The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person\'s full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level.', 'waitcast' ),
+		__( 'The issued notice and its QR stay until the operator moves on: calling a ticket, pausing, ending the shift or closing the day clears them, and issuing another ticket replaces them.', 'waitcast' ),
+		__( 'When a ticket cannot be issued, the reason shows inside the form, just above Issue, and the form stays open: outside the location\'s issuing hours it says so and when issuing resumes.', 'waitcast' ),
+		__( 'The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**.', 'waitcast' ),
+		__( 'The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there.', 'waitcast' ),
+		__( 'Each tab lists 10 tickets a page. Past 10, **Previous** and **Next** under the list turn the page, and the range between them says which tickets show, such as "11–20 of 37". The page stays as the list updates and after each action; when the list shrinks below it, the last page shows.', 'waitcast' ),
 	)
 );
 
 DocMarkup::heading( 'console', 'absent', 'user-clock', $waitcast_sections['absent'] );
-DocMarkup::para( __( 'Where the location lets operators mark absent, the console lists under **Absent** the day\'s absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left.', 'waitcast' ) );
+DocMarkup::para( __( 'Where the location lets operators mark absent, the console\'s **Absent** tab lists the day\'s absent tickets the desk could serve: the code, the name, the service, when it was marked absent and the returns left. The name is shortened unless the location turns on **Full names in the console\'s Absent tab**, so the operator can call the person out loud.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'Where the call order has a **Returned** block, **Return to queue** puts a ticket back in its queue. The list shows it waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to.', 'waitcast' ),
+		__( 'Where the call order has a **Returned** block, **Hold to return to queue** puts a ticket back in its queue when held until its bar fills, with the pointer or with Space or Enter; a tap does nothing. The tab stays on Absent and shows the ticket waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to.', 'waitcast' ),
 		__( 'Without a Returned block there is no Return to queue.', 'waitcast' ),
-		__( 'Once the block\'s minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **No return left**.', 'waitcast' ),
+		__( 'Once the block\'s minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **Already returned the maximum allowed**.', 'waitcast' ),
 		__( 'The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue.', 'waitcast' ),
 	)
 );
@@ -98,11 +117,23 @@ DocMarkup::items(
 		__( 'Choosing another desk or ending the shift also ends the pause, and one left open ends with the day.', 'waitcast' ),
 	)
 );
-DocMarkup::note( __( 'A ticket being served is finished, forwarded or marked absent before a pause.', 'waitcast' ), 'tip' );
+DocMarkup::note( __( 'A ticket being served is finished, forwarded, reclassified or marked absent before a pause.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'console', 'wake', 'bell', $waitcast_sections['wake'] );
+DocMarkup::para( __( 'When a panel shows its new-ticket alert, the console of each desk that serves the ticket\'s queue can show it too, as the panel does: an outline with a bell, **Attention** and the alert\'s text in place of the desk\'s status, with **Call next** under it, and the panel\'s two notes.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'It is off until an administrator turns on **Show the new-ticket alert on consoles**, in **Operator console**.', 'waitcast' ),
+		__( 'Only consoles at the panel\'s location whose desk serves the ticket\'s queue show it; the operator who forwarded the ticket is not told.', 'waitcast' ),
+		__( 'The alert leaves when a ticket is called, or after 10 seconds. An alert already raised when the console opens is not shown.', 'waitcast' ),
+		__( 'While the desk is serving a ticket, only the notes play, so no button leaves the screen in the middle of a service.', 'waitcast' ),
+		__( 'A browser plays sound only after the page has been touched, so the notes play once the operator has clicked or typed on the console.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'console', 'close', 'flag', $waitcast_sections['close'] );
 DocMarkup::para( __( '**Close the day**, in the bar beside End shift, ends the location\'s day early, as the Close the day card of the location\'s General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do.', 'waitcast' ) );
-DocMarkup::para( __( 'When it may not be used now it is shown disabled with the reason: **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**.', 'waitcast' ) );
+DocMarkup::para( __( 'When it may not be used now it is shown disabled with the reason: **Choose a desk first**, **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**.', 'waitcast' ) );
 DocMarkup::steps(
 	array(
 		__( 'It opens a window that says how many tickets are waiting and how many other desks are still open.', 'waitcast' ),
@@ -130,7 +161,7 @@ DocMarkup::heading( 'console', 'entry', 'id-card', $waitcast_sections['entry'] )
 DocMarkup::para( __( '**Register entry**, below the console, records a visitor\'s entry under the operator\'s own account, where Free Form Certificate is active and the operator holds the Operator or Manager role.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'It lists the issuers that record access at the locations the operator may use (see Devices and issuing), and is not shown when there is none; with more than one, **Entrance** chooses which one the entry counts for.', 'waitcast' ),
+		__( 'It lists the issuers that record access at the locations the operator may use (see Devices and panels), and is not shown when there is none; with more than one, **Entrance** chooses which one the entry counts for.', 'waitcast' ),
 		__( 'It always asks the full name and the CPF or RF, and the e-mail and the photo as that issuer asks them; the photo is taken with the device\'s camera.', 'waitcast' ),
 		__( 'The issuer\'s **Purpose notice** is shown above **Confirm entry**, and confirming declares the person is 18 or over.', 'waitcast' ),
 		__( 'A refused field says why beside it and nothing is recorded; once recorded, the form forgets what was typed and the photo.', 'waitcast' ),
@@ -140,8 +171,8 @@ DocMarkup::items(
 DocMarkup::heading( 'console', 'shift', 'login', $waitcast_sections['shift'] );
 DocMarkup::items(
 	array(
-		__( 'A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it.', 'waitcast' ),
-		__( 'While a desk is held, the sign-in lasts until the end of the day, so a security plugin\'s forced sign-out does not interrupt the shift, and **End shift** signs out.', 'waitcast' ),
+		__( 'A shift nobody ended lapses when the location\'s day ends, at midnight or at its **Day turnover**: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it.', 'waitcast' ),
+		__( 'While a desk is held, the sign-in lasts until the end of the location\'s day, so a security plugin\'s forced sign-out does not interrupt the shift, and **End shift** signs out.', 'waitcast' ),
 	)
 );
 
@@ -152,7 +183,7 @@ DocMarkup::items(
 	array(
 		__( 'Inside the app the sign-in follows the app\'s own rule, because the app holds more than the console: choosing a desk does not change when it ends, and **End shift** only releases the desk and offers the desks again.', 'waitcast' ),
 		__( 'The console takes the app\'s look: its accent colour, its corners and its light or dark scheme.', 'waitcast' ),
-		__( 'On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app\'s navigation, within reach of the thumb; held sideways they stay at the top, beside the desk.', 'waitcast' ),
+		__( 'On a screen held upright, in the app or on a page, Pause, Close the day and End shift sit at the end of the page, after the queue; held sideways they stay at the top, beside the desk.', 'waitcast' ),
 	)
 );
 

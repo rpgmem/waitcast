@@ -41,7 +41,8 @@ DocMarkup::heading( 'overview', 'cards', 'layout', __( 'The other cards', 'waitc
 DocMarkup::options(
 	array(
 		__( 'Getting started', 'waitcast' )      => __( 'Shows while a setup step is left: the same steps as at the top of this documentation, each read from the site as it is now, with a link to its screen for whoever may open it. It refreshes with the others and leaves on its own once every step is done.', 'waitcast' ),
-		__( 'Needs a look', 'waitcast' )         => __( 'A location where tickets wait and no desk is open, and the devices that report a warning. Each line opens Devices filtered to that location and to the devices that need a look.', 'waitcast' ),
+		__( 'Needs a look', 'waitcast' )         => __( 'A location where tickets wait and no desk is open, the devices that report a warning, and, for whoever manages the content, panels-only files the internet can open (see Content). A device line opens Devices filtered to that location and to the devices that need a look.', 'waitcast' ),
+		__( 'Go to', 'waitcast' )                => __( 'Shortcuts to Content, Locations, Devices and Reports, each shown only to whoever may open it.', 'waitcast' ),
 		__( 'Now at each location', 'waitcast' ) => __( 'Under the table: every queue with the tickets waiting and how long the oldest has waited, and every desk, open with its operator and the ticket being served and for how long, on a pause with who, why and for how long, or closed. A ticket shows by its code, never by a name.', 'waitcast' ),
 	)
 );
@@ -49,7 +50,7 @@ DocMarkup::options(
 DocMarkup::heading( 'overview', 'refresh', 'sync', __( 'Refresh and access', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( '**Today** and **Needs a look** refresh themselves every 30 seconds while the screen is open and in view, and at once when you come back to it.', 'waitcast' ),
+		__( '**Today**, **Getting started** and **Needs a look** refresh themselves every 30 seconds while the screen is open and in view; when you come back to it, at once if 30 seconds have passed.', 'waitcast' ),
 		__( 'Whoever views the reports sees it; a shortcut or a link appears only for a screen the user can open.', 'waitcast' ),
 	)
 );

@@ -63,6 +63,9 @@ final class Plugin {
 		// missing, cleared on deactivation.
 		Queue\DailyJob::register();
 		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
+		// Its run again after a turnover later than midnight (#522).
+		Queue\Turnover::register();
+		register_deactivation_hook( $file, array( Queue\Turnover::class, 'unschedule' ) );
 		register_deactivation_hook( $file, array( Push\DeviceAlert::class, 'unschedule' ) );
 		Queue\DayClose::register();
 		register_deactivation_hook( $file, array( Queue\DayClose::class, 'unschedule' ) );
@@ -83,6 +86,8 @@ final class Plugin {
 		Panel\Signal::register();
 		// The contract another plugin sends a panel message through (#88).
 		Panel\Messages::register();
+		// The new-ticket alert after a panel's queues were idle (#545).
+		Panel\Wake::register();
 		Rest\ContentController::register();
 		Content\Frame::register();
 		Content\PrivateMedia::register();
@@ -124,6 +129,7 @@ final class Plugin {
 			Admin\SettingsPage::register();
 			Admin\AlertsPage::register();
 			Admin\ReportsPage::register();
+			Admin\ManualSheet::register();
 			Admin\AccessPage::register();
 			Admin\MediaModal::register();
 		}

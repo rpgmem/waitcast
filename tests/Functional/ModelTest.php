@@ -65,7 +65,6 @@ final class ModelTest extends WP_UnitTestCase {
 				'queue_id'        => $r['queue'],
 				'name'            => 'Enrolment',
 				'prefix_general'  => 'A',
-				'prefix_priority' => 'P',
 				'position'        => 0,
 				'active'           => true,
 				'booking_calendar' => '',
@@ -89,7 +88,8 @@ final class ModelTest extends WP_UnitTestCase {
 	public static function invalid_services(): array {
 		return array(
 			'lowercase prefix'    => array( array( 'prefix_general' => 'a' ), 'prefix_general' ),
-			'prefix too long'     => array( array( 'prefix_priority' => 'ABCD' ), 'prefix_priority' ),
+			'prefix too long'     => array( array( 'prefix_general' => 'AB' ), 'prefix_general' ),
+			'prefix a digit'      => array( array( 'prefix_general' => '1' ), 'prefix_general' ),
 			'blank name'          => array( array( 'name' => '   ' ), 'name' ),
 			'name too long'       => array( array( 'name' => str_repeat( 'x', 101 ) ), 'name' ),
 			'negative position'   => array( array( 'position' => -1 ), 'position' ),
@@ -126,13 +126,33 @@ final class ModelTest extends WP_UnitTestCase {
 		$r = $this->reception();
 		self::assertSame( 'A', Services::find( $r['service'] )['prefix_general'] ?? null );
 
-		self::assertTrue( Services::update( $r['service'], array( 'prefix_general' => 'MAT', 'position' => '3', 'active' => '0', 'unknown' => 'x' ) ) );
+		self::assertTrue( Services::update( $r['service'], array( 'prefix_general' => 'M', 'position' => '3', 'active' => '0', 'unknown' => 'x' ) ) );
 
 		$service = Services::find( $r['service'] );
-		self::assertSame( 'MAT', $service['prefix_general'] ?? null );
+		self::assertSame( 'M', $service['prefix_general'] ?? null );
 		self::assertSame( 3, $service['position'] ?? null );
 		self::assertFalse( $service['active'] ?? null );
 		self::assertTrue( Services::update( $r['service'], array() ), 'Nothing to change is not an error.' );
+	}
+
+	public function test_a_letter_is_unique_among_the_services_of_one_location_only(): void {
+		$r      = $this->reception();
+		$clash  = Services::insert( array( 'location_id' => $r['location'], 'queue_id' => $r['queue'], 'name' => 'Records', 'prefix_general' => 'A' ) );
+		self::assertInstanceOf( WP_Error::class, $clash );
+		self::assertSame( Services::LETTER_TAKEN, $clash->get_error_code() );
+		self::assertSame( 'prefix_general', $clash->get_error_data()['column'] ?? null );
+
+		$records = Services::insert( array( 'location_id' => $r['location'], 'queue_id' => $r['queue'], 'name' => 'Records' ) );
+		self::assertIsInt( $records );
+		self::assertSame( 'B', Services::find( $records )['prefix_general'] ?? null, 'A service added without a letter takes the first free one.' );
+		self::assertSame( 'C', Services::freeLetter( $r['location'] ) );
+		self::assertInstanceOf( WP_Error::class, Services::update( $records, array( 'prefix_general' => 'A' ) ) );
+		self::assertTrue( Services::update( $r['service'], array( 'prefix_general' => 'A' ) ), 'A service keeps its own letter.' );
+
+		$other  = (int) Locations::insert( array( 'name' => 'Annex' ) );
+		$queue  = (int) Queues::insert( array( 'location_id' => $other, 'name' => 'Main' ) );
+		self::assertIsInt( Services::insert( array( 'location_id' => $other, 'queue_id' => $queue, 'name' => 'Enrolment', 'prefix_general' => 'A' ) ), 'Another location may use the same letter.' );
+		self::assertSame( array(), Services::letterClashes() );
 	}
 
 	public function test_a_card_colour_is_a_lowercase_hex_colour_or_empty(): void {

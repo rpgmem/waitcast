@@ -114,11 +114,17 @@ $waitcast_block_ico = CallOrderPage::icons();
 
 	<?php
 	if ( $call_order['own'] ) {
-		$waitcast_order     = $call_order['order'];
-		$waitcast_warnings  = $call_order['warnings'];
-		$waitcast_strip     = $call_order['strip'];
-		$waitcast_notes     = $call_order['notes'];
-		$waitcast_rule_note = $call_order['rule_note'];
+		$waitcast_order        = $call_order['order'];
+		$waitcast_warnings     = $call_order['warnings'];
+		$waitcast_strip        = $call_order['strip'];
+		$waitcast_notes        = $call_order['notes'];
+		$waitcast_rule_note    = $call_order['rule_note'];
+		$waitcast_tiers        = null;
+		$waitcast_tier_lock    = array(
+			'desks'   => 0,
+			'tickets' => 0,
+		);
+		$waitcast_tier_refused = '';
 		require dirname( __DIR__ ) . '/partials/call-order-blocks.php';
 	}
 	?>

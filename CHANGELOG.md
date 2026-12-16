@@ -5,7 +5,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [1.7.0] (2026-12-15)
+## [1.8.0] (2026-12-16)
+
+### Added
+
+- **A video shaped unlike the screen plays over a blurred copy of itself** (#494). A video's rules choose Show it whole or Fill the screen; its text and subtitles stay on the picture. Saved videos move to the blur on update.
+- **A lighter blurred background for a weak panel** (#496). Shown whole, a video's Blurred background is Off, Light or In motion (the default); Light draws a small blurred still of the video about once a second, so the panel decodes it once.
+- **A sheet of blank tickets to fill in by pen** (#498). A location's Manual tickets tab downloads one A4 page of 21 tickets, in 3 columns and 7 rows, each with only a Ticket box and a Name line, for when the issuer is out; it opens with the print dialog.
+- **Copy a location's content to other locations** (#500). The Content screen's Copy to other locations card adds the items to, or replaces, what the ticked locations play, with their rules and schedules and optionally the play orders; files are shared, and a narrowing to some panels does not travel.
+- **Priority levels, one letter per service and numbering per location** (#502). Settings → Call order splits priority tickets into levels (80+ and the other groups to start), the highest waiting called first; codes become A001 and SA001, and a location counts tickets as one or two sequences. Waiting priority tickets join the last level on update.
+- **One issuer card per priority level** (#503). The issuer shows each level in its colour, with its name, explanation and group icons, sends the level chosen and names it on the ticket's badge; the issuer and console routes take an optional `tier`, an unknown one refused. A booking's priority ticket joins the last level.
+- **The console and the panel name the priority level** (#504). The console issues a ticket at a chosen level, counts the waiting per level and marks each priority ticket with its level's name and colour; the panel's badge shows the level in its colour. The voice now spells a code one character at a time (`S A 0 0 1`).
+- **The console's buttons and lists are laid out against slips** (#510). Finish sits apart, alone across the width upright and last in the row sideways; Next and Absent become two tabs with counts; Return to queue is held 4 s; a location can show whole names in the Absent tab.
+- **One priority mark per ticket on the console and the panel** (#512). A priority ticket wears one mark in its level's colour: "80+" for the level that holds people aged 80 or over alone, the priority icon for the others; the level's name is its accessible name. The issuer keeps the name written. The next tickets on a panel sit in boxes of one size.
+- **Reclassify the ticket being served** (#514). A ticket issued with the wrong kind goes back to the queue as general or another level, held 4 s, keeping its code and issue time; once per ticket, never a booking's. The queue and the follow page say so, and the reports count Reclassified.
+- **The follow page and the console ask the site only when the queue moves** (#518). Both read the location's change signal; the follow page asks at least every 5 minutes, stops once the ticket is finished, says whether the phone or the site is offline, and takes the service's colour or a new follow accent.
+- **The console's Next and Absent lists turn in pages of 10** (#534). Past 10 tickets, Previous and Next under the list turn the page and say which show ("11–20 of 37"); the page stays through polls and actions. The site sends only the page asked for, so it decrypts only those names, and Absent's count covers the whole day. Next counts only what the desk may call, leaving out a returned ticket kept for another desk (#536).
+- **A panel can alert the first ticket after its queues were idle** (#545). Per panel, on by default after 10 minutes without movement (10 to 120), optionally for the day's first ticket; never for a console or carried ticket, outside the issuing hours or during an emergency. The text is set in Settings → Panels.
+- **The panel shows and plays the new-ticket alert** (#546). The card takes the call's place as an outline with "Attention" and the text, plays two soft rising notes before and after the voice reads it once, and leaves 2 s after the sound; a call takes its place at once, a message makes it wait.
+- **The console can show the panel's new-ticket alert** (#547, #551). Off by default, turned on in Operator console: a free desk serving the ticket's queue shows the panel's card in place of its status, Call next under it, with the panel's two notes, for 10 seconds or until a call; a desk serving a ticket hears only the notes. The forwarder is not told.
+
+### Changed
+
+- **The console steps out of the way between tickets** (#516). With nobody waiting, Call next turns grey and reads "No ticket waiting", still calling; upright, Pause and End shift close the page instead of floating; the issued notice and QR clear once the operator calls, pauses or ends the shift or the day; a refused issue says why beside Issue.
+- **The issuer asks the site only when its location changes** (#520). It reads the location's change signal every 5 s, asks at the moment issuing opens or stops and at least every 5 minutes, instead of every 30 s; its own settings, a move or revocation, and the priority levels now mark the signal.
+- **The Documentation topics match the plugin again** (#524). Every admin topic was checked against the code: limits, defaults, labels, roles and the call order; locations gain a Deleting a location section, and the panel's priority badge help, the issuer's purpose notice and the privacy policy guide say what they do now.
+- **The developer documents and the readmes follow the code** (#528). The REST API lists the text, ticker and agenda kinds and their fields; the booking and panel-message contracts say how priority levels and the change file reach them; the readmes and the issuer screenshot show the current screens.
+- **The screenshots are retaken by a committed script** (#530). `.github/scripts/screenshots/seed.php` fills a throwaway site with invented people and a day of tickets, and `capture.mjs` takes the six pictures; the panel, console, overview, content and reports shots show the current screens.
+- **The devices and the console are checked in a real browser** (#538). A new Browser smoke job seeds a throwaway site and runs Chromium through the panel, an issued ticket, its follow page, the console's pages and a call reaching the panel; any page error or failed WaitCast request fails it.
+- **Every test is held to verifying something, and the suite runs in a random order** (#540). `AssertionCoverageTest` fails on a test method with no real assertion or expectation, and `suite-order.yml` runs both suites in a random order on `develop` and daily, an alarm that prints its seed.
+- **The panel's, follow page's and admin scripts' failure paths are tested** (#539). A video that will not play, a cache that will not read, storage that is full and late images are each seen to fail under a mutation; the manual sheet gets its first test, and the JS floor rises to 92.8%.
+
+### Fixed
+
+- **The console and the panel list the tickets in the order they will be called** (#508). The console's queue follows its desk's call order, so it opens with the ticket Call next takes; a panel's next tickets follow the location's order over its queues, priority rule and levels included, instead of issue order.
+- **A location that turns over after midnight has its day closed right after the turnover** (#522). The daily job ran only at 00:15, so such a day closed a night late and carried its leftovers onto a day already ending; a single event now runs it five minutes after the next late turnover.
+- **A holiday added or removed reaches the panels at once, and the dead carried notice is gone** (#526). A change to the holidays, WaitCast's own or Free Form Certificate's, now moves every location's change signal instead of waiting for the panel's slow refresh; the notice for a carried ticket could never be sent, since only a booking's ticket has an account and it is never carried.
+- **Saving the call order reaches panels and issuers at once** (#532). The general call order was read by both but did not move the change signal, so the next tickets kept the old order until something else did. A functional guard now records every option the device routes read and fails on one the signal does not watch.
+- **Calls made within one poll are each announced, in order, and none is cut** (#543). A panel announced only the newest call of a poll and a new call cut the voice of the last; the board now lists the last minute's calls and the panel shows them one after another, each until two seconds after its voice ends. A call again of a ticket still waiting there is ignored.
+
+## [1.7.0] (2026-12-15) — `9e01bab`
 
 ### Added
 

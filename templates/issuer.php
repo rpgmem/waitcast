@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 use WaitCast\Icons;
+use WaitCast\Queue\PriorityTiers;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -57,18 +58,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-issuer-type-name"><?php esc_html_e( 'General service', 'waitcast' ); ?></span>
 				<span class="wc-issuer-type-note"><?php esc_html_e( 'For everyone.', 'waitcast' ); ?></span>
 			</button>
-			<button type="button" class="wc-issuer-type is-priority" data-wc-type="priority">
-				<?php // The groups of the Brazilian law Lei 10.048/2000, art. 1, the icons in the note's order (#434). The order carries no rank: priority service is by order of arrival, every group alike. The wheelchair stands for disability and reduced mobility together, as the note names them, and the child in arms stands for breastfeeding too, which the note joins to it. ?>
-				<span class="wc-issuer-type-icons">
-					<?php
-					foreach ( array( 'elderly', 'priority', 'autism', 'pregnant', 'lap-child', 'obese', 'blood-donor' ) as $waitcast_group ) {
-						echo Icons::svg( $waitcast_group, 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry.
-					}
-					?>
-				</span>
-				<span class="wc-issuer-type-name"><?php esc_html_e( 'Priority service', 'waitcast' ); ?></span>
-				<span class="wc-issuer-type-note"><?php esc_html_e( 'People aged 60 or over, with a disability and/or reduced mobility, with autism spectrum disorder, pregnant people, with a child in their arms or breastfeeding, with obesity, and blood donors.', 'waitcast' ); ?></span>
-			</button>
+			<?php // One card per priority level, in calling order (#503), drawn by the script from the issuer's state: the level's colour, name and text, and the icons of the groups it serves. ?>
+			<div class="wc-issuer-tiers" data-wc-issuer="tiers"></div>
+			<template data-wc-issuer="tier-template">
+				<button type="button" class="wc-issuer-type is-priority" data-wc-type="priority">
+					<span class="wc-issuer-type-icons">
+						<?php
+						foreach ( PriorityTiers::GROUPS as $waitcast_group => $waitcast_icon ) {
+							printf( '<span class="wc-issuer-group" data-wc-group="%s">', esc_attr( $waitcast_group ) );
+							echo Icons::svg( $waitcast_icon, 'wc-issuer-type-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry.
+							if ( 'elderly-80' === $waitcast_group ) {
+								// The same drawing as 60 or over, with its age on a seal.
+								echo '<span class="wc-issuer-group-age">80+</span>';
+							}
+							echo '</span>';
+						}
+						?>
+					</span>
+					<span class="wc-issuer-type-name" data-wc-field="name"></span>
+					<span class="wc-issuer-type-note" data-wc-field="text"></span>
+				</button>
+			</template>
 		</div>
 		<?php // One card for bookings (#430): with both a booking's QR and booking another day it opens a screen that chooses; with one, it goes straight there and wears its name. ?>
 		<button type="button" class="wc-issuer-type wc-issuer-schedule-card" data-wc-issuer="schedule-card" hidden>
@@ -172,7 +182,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="wc-issuer-ticket" data-wc-issuer="ticket" role="status">
 			<span class="wc-priority-badge" data-wc-issuer="priority-badge" hidden>
 				<?php echo Icons::svg( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php echo esc_html_x( 'Priority', "a ticket's kind on a panel", 'waitcast' ); ?></span>
+				<span data-wc-issuer="priority-level"><?php echo esc_html_x( 'Priority', "a ticket's kind on a panel", 'waitcast' ); ?></span>
 			</span>
 			<span class="wc-issuer-ticket-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></span>
 			<span class="wc-issuer-code" data-wc-issuer="code"></span>

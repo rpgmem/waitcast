@@ -80,6 +80,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'panel_names'   => true,
 				'call_desk'     => '',
 				'call_alone'    => '',
+				'wake_text'     => '',
 				'chime'         => '',
 				'post_image'    => 0,
 				'dark_mode'     => 'off',
@@ -92,6 +93,8 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'call_volume'     => Settings::CHIME_VOLUME_DEFAULT,
 				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
 				'loading_logo'    => false,
+				'follow_accent'   => Settings::FOLLOW_ACCENT_DEFAULT,
+				'console_wake'    => false,
 			),
 			get_option( Settings::OPTION )
 		);
@@ -198,9 +201,11 @@ final class SettingsPageTest extends WP_UnitTestCase {
 			array(
 				'call_desk'  => ' Senha <b>{{ticket}}</b>, {{counter}} ',
 				'call_alone' => 'Senha {{ticket}}',
+				'wake_text'  => ' Fila <b>aberta</b> ' . str_repeat( 'a', Voice::PHRASE_MAX ),
 				'chime'      => $chime,
 			)
 		);
+		self::assertSame( mb_substr( 'Fila aberta ' . str_repeat( 'a', Voice::PHRASE_MAX ), 0, Voice::PHRASE_MAX ), $clean['wake_text'], 'The alert text is plain and cut, never refused: it needs no token (#545).' );
 		self::assertSame( 'Senha {{ticket}}, {{counter}}', $clean['call_desk'] );
 		self::assertSame( 'Senha {{ticket}}', $clean['call_alone'] );
 		self::assertSame( $chime, $clean['chime'] );

@@ -10,6 +10,8 @@ use WaitCast\Admin\Menu;
 use WaitCast\Admin\LocationStructure;
 use WaitCast\Console\OperatorLocations;
 use WaitCast\Console\Shift;
+use WaitCast\Database\Schema;
+use WaitCast\Database\TableRepository;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
@@ -115,7 +117,6 @@ final class LocationStructureTest extends WP_UnitTestCase {
 			'name'            => 'Enrolment',
 			'queue_id'        => (string) $this->queue,
 			'prefix_general'  => 'A',
-			'prefix_priority' => 'P',
 			'position'        => '0',
 			'active'          => '1',
 		);
@@ -147,7 +148,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 					$this->service => $this->serviceRow(
 						array(
 							'queue_id'       => (string) $annex,
-							'prefix_general' => 'ma',
+							'prefix_general' => 'm',
 							'active'         => '',
 						)
 					),
@@ -161,7 +162,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$service = Services::find( $this->service );
 		self::assertNotNull( $service );
 		self::assertSame( $annex, $service['queue_id'] );
-		self::assertSame( 'MA', $service['prefix_general'], 'A prefix is upper-cased before it is checked.' );
+		self::assertSame( 'M', $service['prefix_general'], 'A letter is upper-cased before it is checked.' );
 		self::assertFalse( (bool) $service['active'] );
 	}
 
@@ -235,7 +236,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 						),
 					),
 					'services' => array(
-						$this->service => $this->serviceRow( array( 'prefix_priority' => 'P1' ) ),
+						$this->service => $this->serviceRow( array( 'prefix_general' => 'A1' ) ),
 					),
 				)
 			)
@@ -245,11 +246,11 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertSame( 'Not here', $alien_row['name'], 'A row of another location is never written.' );
 		$service = Services::find( $this->service );
 		self::assertNotNull( $service );
-		self::assertSame( 'P', $service['prefix_priority'] );
+		self::assertSame( 'A', $service['prefix_general'] );
 
 		$html = $this->render( LocationsPage::TAB_QUEUES );
-		self::assertStringContainsString( 'Use one to three letters, A to Z.', $html );
-		self::assertStringContainsString( 'value="P1"', $html );
+		self::assertStringContainsString( 'Use one letter, A to Z.', $html );
+		self::assertStringContainsString( 'value="A1"', $html );
 		self::assertStringContainsString( 'value="Front"', $html );
 		self::assertStringNotContainsString( 'Taken over', $html );
 	}
@@ -268,7 +269,6 @@ final class LocationStructureTest extends WP_UnitTestCase {
 					'name'            => 'Records',
 					'queue_id'        => (string) $annex[0]['id'],
 					'prefix_general'  => 'b',
-					'prefix_priority' => 'q',
 				)
 			)
 		);
@@ -285,12 +285,11 @@ final class LocationStructureTest extends WP_UnitTestCase {
 					'name'            => 'Bad',
 					'queue_id'        => (string) $this->queue,
 					'prefix_general'  => '1',
-					'prefix_priority' => 'P',
 				)
 			)
 		);
 		$html = $this->render( LocationsPage::TAB_QUEUES );
-		self::assertStringContainsString( 'Use one to three letters, A to Z.', $html );
+		self::assertStringContainsString( 'Use one letter, A to Z.', $html );
 		self::assertStringContainsString( 'value="Bad"', $html, 'The add form keeps what was typed.' );
 	}
 
@@ -562,4 +561,39 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertIsString( $this->post( 'save_queues', array( 'queues' => array( $this->queue => array( 'name' => 'Main queue', 'priority_ratio' => '99' ) ) ) ), 'A stale field posted is ignored.' );
 		self::assertSame( 'Main queue', Queues::find( $this->queue )['name'] ?? null );
 	}
+
+	public function test_the_numbering_saves_only_while_nothing_is_open_or_pending(): void {
+		$desk = (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Desk 1', 'is_open' => true ) );
+		self::assertNull( $this->post( 'save_numbering', array( 'numbering' => Locations::NUMBERING_SEPARATE ) ) );
+		self::assertSame( Locations::NUMBERING_SINGLE, Locations::find( $this->location )['numbering'] ?? null, 'Refused while a desk is open.' );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'The numbering cannot change while a desk is open or a ticket is pending here.', $html );
+		self::assertStringContainsString( '1 desks open and 0 tickets pending', $html );
+		self::assertStringContainsString( 'data-wc-numbering-lock', $html );
+
+		Desks::update( $desk, array( 'is_open' => false ) );
+		self::assertSame(
+			LocationsPage::url( $this->location, LocationsPage::TAB_QUEUES, array( 'done' => 'numbering' ) ),
+			$this->post( 'save_numbering', array( 'numbering' => Locations::NUMBERING_SEPARATE ) )
+		);
+		self::assertSame( Locations::NUMBERING_SEPARATE, Locations::find( $this->location )['numbering'] ?? null );
+		self::assertNotNull( $this->post( 'save_numbering', array( 'numbering' => 'nonsense' ) ) );
+		self::assertSame( Locations::NUMBERING_SINGLE, Locations::find( $this->location )['numbering'] ?? null, 'Anything else is single.' );
+		self::assertStringNotContainsString( 'data-wc-numbering-lock', $this->render( LocationsPage::TAB_QUEUES ) );
+	}
+
+	public function test_the_queues_tab_has_one_letter_per_service_and_flags_a_shared_one(): void {
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringNotContainsString( 'prefix_priority', $html );
+		self::assertStringContainsString( 'name="prefix_general" required maxlength="1" pattern="[A-Za-z]" value="B"', $html, 'The add form offers the next free letter.' );
+		self::assertStringNotContainsString( 'Services share a letter', $html );
+
+		global $wpdb;
+		$other = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records' ) );
+		$wpdb->update( Schema::table( Schema::SERVICES ), array( 'prefix_general' => 'A' ), array( 'id' => $other ) );
+		wp_cache_set_last_changed( TableRepository::CACHE_GROUP . ':' . Schema::SERVICES );
+		self::assertSame( array( array( 'location_id' => $this->location, 'letter' => 'A', 'names' => array( 'Enrolment', 'Records' ) ) ), Services::letterClashes( $this->location ) );
+		self::assertStringContainsString( 'Services share a letter', $this->render( LocationsPage::TAB_QUEUES ) );
+	}
+
 }

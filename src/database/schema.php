@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 39;
+	public const REVISION = 43;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -93,10 +93,12 @@ latitude varchar(12) NOT NULL DEFAULT '',
 longitude varchar(12) NOT NULL DEFAULT '',
 place varchar(150) NOT NULL DEFAULT '',
 absent_marking tinyint(1) NOT NULL DEFAULT 1,
+absent_full_names tinyint(1) NOT NULL DEFAULT 0,
 call_order longtext,
 day_turnover time NOT NULL DEFAULT '00:00:00',
 close_by_operators tinyint(1) NOT NULL DEFAULT 0,
 close_desk_rule varchar(10) NOT NULL DEFAULT 'last',
+numbering varchar(10) NOT NULL DEFAULT 'single',
 closed_day date DEFAULT NULL,
 closing_at bigint(20) unsigned DEFAULT NULL,
 closing_mode varchar(10) NOT NULL DEFAULT '',
@@ -135,7 +137,6 @@ location_id bigint(20) unsigned NOT NULL,
 queue_id bigint(20) unsigned NOT NULL,
 name varchar(100) NOT NULL DEFAULT '',
 prefix_general varchar(3) NOT NULL DEFAULT 'A',
-prefix_priority varchar(3) NOT NULL DEFAULT 'P',
 position smallint(5) unsigned NOT NULL DEFAULT 0,
 active tinyint(1) NOT NULL DEFAULT 1,
 booking_calendar varchar(61) NOT NULL DEFAULT '',
@@ -168,8 +169,9 @@ KEY queue_id (queue_id)
 			"CREATE TABLE {$t[self::SEQUENCES]} (
 location_id bigint(20) unsigned NOT NULL,
 day date NOT NULL,
+kind varchar(10) NOT NULL DEFAULT '',
 last int(10) unsigned NOT NULL DEFAULT 0,
-PRIMARY KEY  (location_id,day)
+PRIMARY KEY  (location_id,day,kind)
 ) $collate;",
 			"CREATE TABLE {$t[self::TICKETS]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -180,6 +182,7 @@ day date NOT NULL,
 number int(10) unsigned NOT NULL,
 code varchar(10) NOT NULL DEFAULT '',
 type varchar(10) NOT NULL DEFAULT 'general',
+tier varchar(10) NOT NULL DEFAULT '',
 status varchar(12) NOT NULL DEFAULT 'issued',
 name_encrypted text NOT NULL,
 name_hash char(64) NOT NULL DEFAULT '',
@@ -207,9 +210,10 @@ return_behind text,
 carried_from date DEFAULT NULL,
 carried_at bigint(20) unsigned DEFAULT NULL,
 noshow_sent tinyint(1) NOT NULL DEFAULT 0,
+reclassified tinyint(1) NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 UNIQUE KEY token_hash (token_hash),
-UNIQUE KEY location_day_number (location_id,day,number),
+UNIQUE KEY location_day_code (location_id,day,code),
 KEY waiting (queue_id,status,forwarded,type,issued_at),
 KEY service_name (service_id,name_hash),
 KEY day (day),
@@ -230,6 +234,7 @@ service_count int(10) unsigned NOT NULL DEFAULT 0,
 within_target int(10) unsigned NOT NULL DEFAULT 0,
 returned int(10) unsigned NOT NULL DEFAULT 0,
 carried int(10) unsigned NOT NULL DEFAULT 0,
+reclassified int(10) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (day,location_id,service_id)
 ) $collate;",
 			"CREATE TABLE {$t[self::HOURLY_STATS]} (

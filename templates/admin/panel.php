@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var array{id: string, seconds: int}|null $card
@@ -189,7 +189,7 @@ $waitcast_shows   = array(
 						<span class="wc-toggle-label"><?php esc_html_e( 'Priority badge', 'waitcast' ); ?></span>
 					</label>
 				</fieldset>
-				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call carries a badge with the priority icon and the word "Priority", dark on white so it reads on any service colour, and a priority ticket in the next and previous lists carries the icon. Turned off, a priority ticket is told apart only by its code and the word on the call.', 'waitcast' ); ?></p>
+				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call, and a priority ticket in the next and previous lists, carries one mark in its level\'s colour: "80+" for the level of people aged 80 or over alone, the priority icon for the others. Turned off, a priority ticket is told apart only by its code.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'priority_badge' ); ?>
 				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 					<legend><?php esc_html_e( 'Queues shown', 'waitcast' ); ?></legend>
@@ -223,6 +223,36 @@ $waitcast_shows   = array(
 				</fieldset>
 				<p id="waitcast-panel-dark-closed-help" class="description"><?php esc_html_e( 'While the location is closed, the screen turns black with a small clock that moves around, and only items marked "Outside opening hours" play; it outranks "Always". The hour before opening and the hour after closing play as usual, and a message, an emergency notice or a call still light the panel. Turned off, the panel keeps its layout on all night: fine for a content-only panel, whose content keeps changing, but on a panel with tickets the still layout can mark the screen.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'dark_closed' ); ?>
+			</section>
+
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-wake-title">
+				<h2 id="waitcast-panel-wake-title">
+					<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'After a while with no movement in this panel\'s queues, the next ticket that arrives from the issuer, a booking or a forward to an idle queue lights a card with its own sound and the text set in Settings → Panels, to draw the desks\' attention. A ticket an operator creates in the console counts as movement and lights nothing.', 'waitcast' ); ?></p>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></legend>
+					<label class="wc-toggle">
+						<input type="checkbox" name="wake" value="1" <?php checked( $values['wake'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Alert when a ticket arrives after the queues were idle', 'waitcast' ); ?></span>
+					</label>
+					<label class="wc-toggle">
+						<input type="checkbox" name="wake_first" value="1" aria-describedby="waitcast-panel-wake-first-help" <?php checked( $values['wake_first'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Alert the day\'s first ticket too', 'waitcast' ); ?></span>
+					</label>
+				</fieldset>
+				<p id="waitcast-panel-wake-first-help" class="description"><?php esc_html_e( 'Never on a day that carried tickets from the day before.', 'waitcast' ); ?></p>
+				<?php $waitcast_reason( 'wake' ); ?>
+				<?php $waitcast_reason( 'wake_first' ); ?>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-wake-idle"><?php esc_html_e( 'Minutes without movement', 'waitcast' ); ?></label>
+					<input id="waitcast-panel-wake-idle" class="small-text" type="number" name="wake_idle" min="<?php echo esc_attr( (string) Config::WAKE_IDLE_MIN ); ?>" max="<?php echo esc_attr( (string) Config::WAKE_IDLE_MAX ); ?>" step="<?php echo esc_attr( (string) Config::WAKE_IDLE_STEP ); ?>" required value="<?php echo esc_attr( $values['wake_idle'] ); ?>" <?php echo isset( $errors['wake_idle'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-wake-idle-help waitcast-panel-wake_idle-error"' : 'aria-describedby="waitcast-panel-wake-idle-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
+					<p id="waitcast-panel-wake-idle-help" class="description"><?php esc_html_e( 'From 10 to 120, in steps of 5. Issuing, returning, forwarding, calling, finishing and marking absent are movement; while someone waits or is being served the panel is never idle.', 'waitcast' ); ?></p>
+					<?php $waitcast_reason( 'wake_idle' ); ?>
+				</div>
 			</section>
 			<section class="wc-admin-card" aria-labelledby="waitcast-panel-diagnostic-title">
 				<h2 id="waitcast-panel-diagnostic-title">

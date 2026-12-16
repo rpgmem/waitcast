@@ -12,6 +12,7 @@
 	--wc-c-line: #d5dce4;
 	--wc-c-primary: #1d4f9c;
 	--wc-c-primary-ink: #fff;
+	--wc-c-accent-edge: #1d4f9c;
 	--wc-c-neutral: #e8ecf1;
 	--wc-c-create: #1e7a4c;
 	--wc-c-create-ink: #fff;
@@ -25,7 +26,6 @@
 	--wc-c-radius: 12px;
 	--wc-c-control-radius: 8px;
 	/* Where the portrait action bar sticks: above the app's navigation inside Site PWA (#359). */
-	--wc-c-dock-bottom: 0px;
 	--wc-c-font: Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 	--wc-c-font-code: "Space Grotesk", Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 
@@ -161,6 +161,47 @@
 .wc-console-notice a {
 	color: inherit;
 	font-weight: 600;
+}
+
+/*
+ * The new-ticket alert of a panel that shows the desk's queues (#547, #551):
+ * the panel's card, an outline in the accent with no fill, in the free card's
+ * status's place, with Call next kept under it, for 10 seconds or until a
+ * ticket is called.
+ */
+
+.wc-console-card.is-wake > :not(.wc-console-wake, .wc-console-call) {
+	display: none;
+}
+
+.wc-console-wake {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 160px;
+	padding: 20px;
+	border: 4px solid var(--wc-c-accent-edge);
+	border-radius: var(--wc-c-radius);
+	background: transparent;
+	color: var(--wc-c-ink);
+	text-align: center;
+}
+
+.waitcast-console .wc-console-wake .waitcast-icon {
+	width: 44px;
+	height: 44px;
+	color: var(--wc-c-accent-edge);
+}
+
+.wc-console-wake strong {
+	font-size: max(22px, 1.375rem);
+}
+
+.wc-console-wake span {
+	font-size: max(20px, 1.25rem);
+	line-height: 1.25;
 }
 
 /* Choosing the desk */
@@ -349,6 +390,17 @@
 	height: 1.5em;
 }
 
+/* What the button says: Call next, or nobody waiting (#516). */
+.waitcast-console .wc-console-call-face {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.waitcast-console .wc-console-call-face[hidden] {
+	display: none;
+}
+
 .wc-console-next {
 	display: flex;
 	flex-wrap: wrap;
@@ -388,14 +440,51 @@
 	letter-spacing: -0.02em;
 }
 
-.wc-console-priority {
-	color: var(--wc-c-caution-ink);
+/*
+ * A priority ticket's one mark (#504, #512): "80+" or the priority icon on
+ * its level's colour, white on each, a pill of its own size wherever the
+ * code is drawn. The level's name is its accessible name, never a second
+ * mark beside it.
+ */
+.wc-console-level {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.6em;
+	margin-left: 6px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--wc-c-tier, var(--wc-c-caution));
+	color: var(--wc-c-tier-ink, var(--wc-c-caution-ink));
+	font-family: var(--wc-c-font);
+	font-size: 13px;
+	font-weight: 700;
+	letter-spacing: 0;
+	line-height: 1.4;
+	vertical-align: middle;
 }
 
-.wc-console-code.is-large .wc-console-priority {
-	width: 0.5em;
-	height: 0.5em;
+.wc-console-level .wc-console-priority {
+	width: 1.2em;
+	height: 1.2em;
 }
+
+.wc-console-code.is-large .wc-console-level {
+	font-size: 0.3em;
+}
+
+.wc-console-level[class*="is-tier-"] {
+	--wc-c-tier-ink: #fff;
+}
+
+.wc-console-level.is-tier-gold { --wc-c-tier: #8a5a12; }
+.wc-console-level.is-tier-red { --wc-c-tier: #b42318; }
+.wc-console-level.is-tier-orange { --wc-c-tier: #b2390b; }
+.wc-console-level.is-tier-purple { --wc-c-tier: #7e22ce; }
+.wc-console-level.is-tier-blue { --wc-c-tier: #1d4ed8; }
+.wc-console-level.is-tier-teal { --wc-c-tier: #0f766e; }
+.wc-console-level.is-tier-green { --wc-c-tier: #15803d; }
+.wc-console-level.is-tier-pink { --wc-c-tier: #be185d; }
 
 .wc-console-ticket {
 	display: flex;
@@ -425,11 +514,120 @@
 	min-width: 160px;
 }
 
+/*
+ * The serving card's buttons (#510): on a wide card, one row with Finish
+ * last, wider and set apart, so ending the ticket is never the slip beside
+ * Absent. On a narrow one, two columns: Call again | Absent, Reclassify |
+ * Forward (#514) under them, Finish alone across the width (below).
+ */
+.waitcast-console .wc-console-serving-actions {
+	flex-wrap: nowrap;
+	align-items: stretch;
+}
+
+.waitcast-console .wc-console-serving-actions .wc-btn {
+	flex: 1 1 auto;
+	justify-content: center;
+	padding: 0 12px;
+	white-space: nowrap;
+}
+
+.waitcast-console .wc-console-serving-actions .wc-console-finish {
+	flex-grow: 1.6;
+	margin-left: 22px;
+}
+
+/*
+ * The one row needs about 820px. A card narrower than that, upright or
+ * sideways (a phone on its side, a tablet beside the side column), takes
+ * the two columns instead, so Finish never leaves the card (#514). It asks
+ * the card's width, never the window's, for the reason wc-console does.
+ */
+.wc-console-card[data-wc-state="serving"] {
+	container: wc-serving / inline-size;
+}
+
+@container wc-serving (max-width: 879px) {
+
+	.waitcast-console .wc-console-serving-actions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	/* Reclassify | Forward share a row (#514); Forward alone takes it whole. */
+	.waitcast-console .wc-console-serving-actions .wc-console-reclassify-open[hidden] + .wc-console-forward-open,
+	.waitcast-console .wc-console-serving-actions .wc-console-finish {
+		grid-column: 1 / -1;
+	}
+
+	.waitcast-console .wc-console-serving-actions .wc-console-finish {
+		min-height: 56px;
+		margin: 8px 0 0;
+	}
+}
+
+/* Next and Absent (#510): two tabs of one card, each with its count. */
+.wc-console-tabs {
+	display: flex;
+	gap: 4px;
+	margin: -4px 0 12px;
+	border-bottom: 1px solid var(--wc-c-line);
+}
+
+.waitcast-console .wc-console-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 -1px;
+	padding: 10px 14px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	background: transparent;
+	color: var(--wc-c-muted);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.waitcast-console .wc-console-tab.is-active {
+	border-bottom-color: var(--wc-c-primary);
+	color: var(--wc-c-ink);
+}
+
+.waitcast-console .wc-console-tab:focus-visible {
+	outline: 2px solid var(--wc-c-primary);
+	outline-offset: -2px;
+}
+
+.wc-console-tab-count {
+	min-width: 1.6em;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--wc-c-neutral);
+	color: var(--wc-c-ink);
+	font-size: 0.85rem;
+	text-align: center;
+}
+
+.wc-console-tab.is-active .wc-console-tab-count {
+	background: var(--wc-c-serving);
+	color: var(--wc-c-serving-ink);
+}
+
+.wc-console-queue > .wc-console-muted:first-child {
+	margin: 0 0 4px;
+}
+
 .wc-console-forward {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px;
+}
+
+.wc-console-forward-hint {
+	flex-basis: 100%;
+	margin: 0;
 }
 
 .wc-console-forward label {
@@ -506,6 +704,16 @@
 	margin-bottom: 4px;
 }
 
+.wc-console-issue-error {
+	margin: 0;
+	padding: 10px 14px;
+	border: 1px solid var(--wc-c-caution-ink);
+	border-radius: var(--wc-c-control-radius);
+	background: var(--wc-c-caution);
+	color: var(--wc-c-caution-ink);
+	font-weight: 600;
+}
+
 .wc-console-issued {
 	margin: 0;
 	padding: 10px 14px;
@@ -552,6 +760,35 @@
 	list-style: none;
 }
 
+/* A list's pager (#534): the steps at the ends, the range between them. */
+.wc-console-pager {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid var(--wc-c-line);
+}
+
+.wc-console-pager[hidden] {
+	display: none;
+}
+
+.wc-console-pager-range {
+	color: var(--wc-c-muted);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	white-space: nowrap;
+}
+
+/* Narrow, the steps keep their arrow and the button's name (aria-label), so the range fits on one line. */
+@media (max-width: 480px) {
+	.wc-console-pager-label {
+		display: none;
+	}
+}
+
 .wc-console-item {
 	display: flex;
 	align-items: center;
@@ -583,8 +820,78 @@
 	color: var(--wc-c-muted);
 }
 
-.wc-console-return {
-	flex-shrink: 0;
+/* The hold to return (#510) takes its own line, so the name keeps the width. */
+.wc-console-absent-item {
+	flex-wrap: wrap;
+}
+
+.waitcast-console .wc-console-return {
+	flex: 1 0 100%;
+	justify-content: center;
+}
+
+/*
+ * Reclassifying (#514) opens under the actions, as Forward does: one row per
+ * kind, the current one drawn but not chosen, then the held button.
+ */
+.wc-console-reclassify {
+	margin-top: 12px;
+}
+
+.wc-console-reclassify-kinds {
+	margin: 0 0 12px;
+	padding: 0;
+	border: 0;
+}
+
+.wc-console-reclassify-kinds legend {
+	margin-bottom: 4px;
+	padding: 0;
+	font-weight: 600;
+}
+
+.wc-console-reclassify-options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.wc-console-option {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 0 12px;
+	border: 1px solid var(--wc-c-line);
+	border-radius: var(--wc-c-radius);
+	cursor: pointer;
+}
+
+.wc-console-option:has(input:checked) {
+	border-color: var(--wc-c-primary);
+	box-shadow: inset 0 0 0 1px var(--wc-c-primary);
+}
+
+.wc-console-option.is-current {
+	color: var(--wc-c-muted);
+	cursor: default;
+}
+
+.wc-console-option input {
+	width: 20px;
+	height: 20px;
+	margin: 0;
+}
+
+/* Where a reclassified ticket went, on the free desk's card (#514). */
+.wc-console-moved {
+	margin: 0 0 12px;
+	padding: 10px 12px;
+	border-radius: var(--wc-c-radius);
+	background: var(--wc-c-serving);
+	color: var(--wc-c-serving-ink);
+	font-weight: 600;
 }
 
 /* The question before a final absence, inline under the actions. */
@@ -779,11 +1086,11 @@
 }
 
 /*
- * Upright, the actions dock at the bottom, within the thumb's reach, and
- * stick there while the queue scrolls; the desk and location stay at the
- * top. The pause reasons and the Day closed notice open just above the
- * dock, next to the button that opened them. Landscape keeps one bar at the
- * top (#359).
+ * Upright, the actions close the page (#359); they no longer float over the
+ * queue, which covered the lists and invited a slip on a rare action (#516).
+ * The desk and location stay at the top. The pause reasons and the Day
+ * closed notice open just above the actions, next to the button that opened
+ * them. Landscape keeps one bar at the top.
  */
 
 @media (orientation: portrait) {
@@ -813,9 +1120,6 @@
 	}
 
 	.waitcast-console .wc-console-bar-actions {
-		position: sticky;
-		bottom: var(--wc-c-dock-bottom);
-		z-index: 5;
 		order: 2;
 		display: grid;
 		grid-auto-columns: minmax(0, 1fr);
@@ -827,7 +1131,6 @@
 		border: 1px solid var(--wc-c-line);
 		border-radius: var(--wc-c-radius);
 		background: var(--wc-c-surface);
-		box-shadow: 0 0 0 16px var(--wc-c-bg);
 	}
 
 	.waitcast-console .wc-console-bar-actions .wc-btn {
@@ -911,6 +1214,7 @@
 	--wc-c-line: var(--site-pwa-border);
 	--wc-c-primary: var(--site-pwa-accent);
 	--wc-c-primary-ink: var(--site-pwa-on-accent);
+	--wc-c-accent-edge: var(--site-pwa-accent-edge, var(--site-pwa-accent));
 	--wc-c-neutral: var(--site-pwa-neutral-bg);
 	--wc-c-free: var(--site-pwa-success-bg);
 	--wc-c-free-ink: var(--site-pwa-success-text);
@@ -921,7 +1225,6 @@
 	--wc-c-radius: var(--site-pwa-radius);
 	--wc-c-control-radius: var(--site-pwa-control-radius);
 	--wc-c-font: inherit;
-	--wc-c-dock-bottom: calc(var(--site-pwa-nav-height) + env(safe-area-inset-bottom, 0px));
 	padding: 0;
 	border-radius: 0;
 	background: transparent;
@@ -931,11 +1234,6 @@
 .site-pwa-app .waitcast-console input:focus-visible,
 .site-pwa-app .waitcast-console select:focus-visible {
 	outline-color: var(--site-pwa-accent-edge);
-}
-
-/* The app's kiosk hides its navigation, so nothing sits under the dock. */
-.site-pwa-kiosk .site-pwa-app .waitcast-console {
-	--wc-c-dock-bottom: 0px;
 }
 
 /* ==========================================================================
@@ -963,8 +1261,14 @@
 		color: GrayText;
 	}
 
+	.waitcast-console .wc-console-tab.is-active {
+		border-bottom-color: Highlight;
+	}
+
 	.wc-console-badge.is-free,
-	.wc-console-badge.is-serving {
+	.wc-console-badge.is-serving,
+	.wc-console-level,
+	.wc-console-tab-count {
 		border: 1px solid CanvasText;
 	}
 }

@@ -150,8 +150,10 @@ final class Shortcode {
 			'lastFinished'      => __( 'Last: %1$s finished at %2$s', 'waitcast' ),
 			/* translators: 1: a ticket's code, 2: a time of day. */
 			'lastAbsent'        => __( 'Last: %1$s absent at %2$s', 'waitcast' ),
-			/* translators: 1: general tickets waiting, 2: priority tickets waiting. */
-			'counts'            => __( '%1$d general · %2$d priority', 'waitcast' ),
+			/* translators: %d: general tickets waiting. */
+			'countsGeneral'     => __( '%d general', 'waitcast' ),
+			/* translators: 1: tickets waiting at a priority level, 2: the level's name. */
+			'countsLevel'       => __( '%1$d %2$s', 'waitcast' ),
 			/* translators: %d: how many desks are open. */
 			'openDesks'         => __( 'Open desks: %d', 'waitcast' ),
 			'ruleAlways'        => __( 'Rule: priority first', 'waitcast' ),
@@ -166,6 +168,13 @@ final class Shortcode {
 			'none'              => __( '—', 'waitcast' ),
 			'priority'          => __( 'Priority', 'waitcast' ),
 			'forwarded'         => __( 'Forwarded', 'waitcast' ),
+			'kindGeneral'       => __( 'General service', 'waitcast' ),
+			/* translators: %s: a ticket's kind, such as "Priority 80+". */
+			'kindCurrent'       => __( '%s (current kind)', 'waitcast' ),
+			/* translators: %s: the time the ticket was issued. */
+			'reclassifyHint'    => __( 'The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays.', 'waitcast' ),
+			/* translators: 1: a ticket's code, 2: its new kind, 3: the time it was issued. */
+			'reclassified'      => __( '%1$s went back to the queue as %2$s, in its place from %3$s.', 'waitcast' ),
 			'taken'             => __( 'In use', 'waitcast' ),
 			'closed'            => __( 'Closed now', 'waitcast' ),
 			/* translators: %s: when the location opens again, such as "tomorrow at 07:00". */
@@ -185,7 +194,7 @@ final class Shortcode {
 			'pausedDesk'        => __( 'Left %s free', 'waitcast' ),
 			/* translators: %s: a time of day. */
 			'absentAt'          => __( 'Absent at %s', 'waitcast' ),
-			'noReturnLeft'      => __( 'No return left', 'waitcast' ),
+			'returnedMax'       => __( 'Already returned the maximum allowed', 'waitcast' ),
 			'oneReturn'         => __( '1 return left', 'waitcast' ),
 			/* translators: %d: how many times the ticket can still be returned to the queue. */
 			'returnsLeft'       => __( '%d returns left', 'waitcast' ),
@@ -193,9 +202,9 @@ final class Shortcode {
 			'backOne'           => __( 'Back in the queue: 1 ticket ahead', 'waitcast' ),
 			/* translators: %d: how many tickets are still ahead of the returned ticket. */
 			'backAfter'         => __( 'Back in the queue: %d tickets ahead', 'waitcast' ),
-			/* translators: %d: how many tickets were marked absent today. */
-			'absentCount'       => __( '%d today', 'waitcast' ),
 			'returnLate'        => __( 'The time to return this ticket is over.', 'waitcast' ),
+			/* translators: 1: the first ticket shown, 2: the last ticket shown, 3: how many the list holds, as in "11–20 of 37". */
+			'pageRange'         => __( '%1$d–%2$d of %3$d', 'waitcast' ),
 			/* translators: %s: the place the ticket took in the queue when it came back, such as "2nd". */
 			'returnedBack'      => __( 'returned · back %s', 'waitcast' ),
 			// The place a returned ticket took (#367), by the locale's ordinal category.

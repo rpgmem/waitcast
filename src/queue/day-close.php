@@ -16,7 +16,6 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Sequences;
-use WaitCast\Push\Reinforcement;
 use WP_Error;
 
 /**
@@ -356,7 +355,7 @@ final class DayClose {
 	 * Carry one ticket to its location's next open day. A booking's ticket,
 	 * one carried before, or one with no open day ahead is not carried: it
 	 * becomes unattended. The carried one keeps its number and code unless
-	 * the day already gave the number away; then it takes the next number,
+	 * the day already gave the code away; then it takes the next number,
 	 * and its code follows, so codes never repeat within a day.
 	 *
 	 * @param array<string, mixed> $ticket The ticket.
@@ -371,13 +370,15 @@ final class DayClose {
 			return false;
 		}
 		// The wait starts again when the day it is served on opens.
-		$at = OpeningHours::opensAt( $ticket['location_id'], $target ) ?? LocationDay::start( $ticket['location_id'], $target );
-		Sequences::atLeast( $ticket['location_id'], $target, $ticket['number'] );
+		$at       = OpeningHours::opensAt( $ticket['location_id'], $target ) ?? LocationDay::start( $ticket['location_id'], $target );
+		$location = Locations::find( $ticket['location_id'] );
+		$kind     = Sequences::kind( $location ?? array(), $ticket['type'] );
+		Sequences::atLeast( $ticket['location_id'], $target, $ticket['number'], $kind );
 		$done = Tickets::carry( $ticket['id'], $ticket['day'], $target, $at, $ticket['number'], $ticket['code'] );
 		if ( null === $done ) {
 			// The day already gave the number away: the next one, and the code
 			// follows it, so no two tickets of the day share a code.
-			$number = Sequences::next( $ticket['location_id'], $target );
+			$number = Sequences::next( $ticket['location_id'], $target, $kind );
 			$code   = (string) preg_replace( '/\d+$/', sprintf( '%03d', $number ), $ticket['code'] );
 			$done   = Tickets::carry( $ticket['id'], $ticket['day'], $target, $at, $number, $code );
 		}
@@ -387,7 +388,6 @@ final class DayClose {
 		$moved = Tickets::find( $ticket['id'] );
 		if ( null !== $moved ) {
 			TicketEvents::fire( $moved, TicketEvents::CARRY, TicketService::STATUS_ISSUED );
-			Reinforcement::carried( $moved );
 		}
 		return true;
 	}

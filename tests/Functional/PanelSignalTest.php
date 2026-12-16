@@ -14,6 +14,10 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Issuer\Display;
+use WaitCast\Model\Holidays;
+use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Emergency;
 use WaitCast\Panel\Messages;
@@ -36,6 +40,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Panel\Config
  * @covers \WaitCast\Panel\Weather
  * @covers \WaitCast\Rest\ContentController
+ * @covers \WaitCast\Model\Devices
  */
 final class PanelSignalTest extends WP_UnitTestCase {
 
@@ -102,7 +107,11 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		self::assertMatchesRegularExpression( '/^[0-9a-f]{32}$/', $name );
 		self::assertSame( substr( Encryption::hash( 'location:' . $this->location, 'signal' ), 0, 32 ), $name );
 		self::assertNotSame( $name, Signal::name( $this->other ) );
-		self::assertStringNotContainsString( (string) $this->location, $name, 'The name carries no id in clear.' );
+		// The name is the keyed hash and nothing else, which the assertion
+		// above proves; a check that the id's digits are absent from it was
+		// random, since a hash holds any three digits about once in a
+		// hundred locations.
+		self::assertNotSame( md5( 'location:' . $this->location ), $name, 'The name is keyed, never a plain hash of the id.' );
 	}
 
 	public function test_the_file_holds_the_moment_of_the_change_only(): void {
@@ -206,6 +215,95 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		Devices::seen( $this->panel, time() + DAY_IN_SECONDS, 60 );
 		Signal::flush();
 		self::assertNull( $this->said( $this->location ), 'A device seen every minute would wake every panel.' );
+	}
+
+	public function test_an_issuers_settings_move_its_own_location_only(): void {
+		$issuer = $this->issuer( $this->location );
+		self::assertTrue( Display::save( $issuer, array( Display::BOOKING_CARD => false ), null ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'An issuer sees its settings within a read of the file (#520).' );
+		self::assertNull( $this->said( $this->other ) );
+
+		$this->clear();
+		self::assertTrue( Display::save( $issuer, array( Display::BOOKING_CARD => false ), null ) );
+		Signal::flush();
+		self::assertNull( $this->said( $this->location ), 'A save that changes nothing moves nothing.' );
+	}
+
+	public function test_an_issuer_moved_or_revoked_moves_both_locations(): void {
+		$issuer = $this->issuer( $this->location );
+		self::assertTrue( Devices::update( $issuer, array( 'location_id' => $this->other ) ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'The location it left.' );
+		self::assertNotNull( $this->said( $this->other ), 'The location it is at.' );
+
+		$this->clear();
+		self::assertTrue( Pairing::revoke( $issuer, 1, time() ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->other ) );
+		self::assertNull( $this->said( $this->location ) );
+	}
+
+	public function test_a_device_label_health_or_token_moves_nothing(): void {
+		$issuer = $this->issuer( $this->location );
+		self::assertTrue( Devices::update( $issuer, array( 'label' => 'Lobby' ) ) );
+		Devices::report( $issuer, '{}', time() );
+		Devices::offer( $issuer, str_repeat( 'a', 64 ) );
+		Devices::promote( $issuer, str_repeat( 'a', 64 ), time() );
+		Signal::flush();
+		self::assertNull( $this->said( $this->location ), 'What a device writes every few minutes wakes no screen.' );
+	}
+
+	public function test_the_priority_levels_move_every_location(): void {
+		$tiers = PriorityTiers::all();
+		$tiers[0]['name'] = 'Changed';
+		PriorityTiers::save( $tiers );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'The issuer and the panels draw the levels (#520).' );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_a_holiday_added_or_removed_moves_every_location(): void {
+		self::assertTrue( Holidays::add( '2031-01-01', Holidays::KIND_HOLIDAY, 'New Year' ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'A holiday closes every location (#526).' );
+		self::assertNotNull( $this->said( $this->other ) );
+
+		$this->clear();
+		self::assertTrue( Holidays::remove( '2031-01-01' ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_free_form_certificates_holidays_move_every_location(): void {
+		update_option( Holidays::FFC_OPTION, array( array( 'date' => '2031-01-01', 'description' => 'New Year' ) ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'FFC\'s global holidays are in force while it is active (#526).' );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_the_general_call_order_moves_every_location(): void {
+		$order          = CallOrder::general();
+		$order['ratio'] = 3;
+		CallOrder::saveGeneral( $order );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'The call order sorts a panel\'s next tickets (#532).' );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	/**
+	 * A paired issuer's id, with this request's marks cleared.
+	 *
+	 * @param int $location Location id.
+	 */
+	private function issuer( int $location ): int {
+		$pairing = Pairing::create( Devices::KIND_ISSUER, $location, 'Entrance', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		$this->clear();
+		return (int) $claim['device']['id'];
 	}
 
 	public function test_the_route_names_the_file_and_the_heartbeat(): void {

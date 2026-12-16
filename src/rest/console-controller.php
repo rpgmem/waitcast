@@ -19,6 +19,7 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
 use WaitCast\Queue\DayClose;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 use WP_Error;
 use WP_REST_Request;
@@ -36,6 +37,21 @@ use WP_REST_Server;
  * the console's whole state ({@see State}), never cached.
  */
 final class ConsoleController {
+
+	/**
+	 * The request parameter that names each list's page (#534).
+	 */
+	private const PAGES = array(
+		'next'   => 'next_page',
+		'absent' => 'absent_page',
+	);
+
+	/**
+	 * The pages the request being answered asked for.
+	 *
+	 * @var array<string, int>
+	 */
+	private static array $pages = array();
 
 	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
@@ -102,6 +118,22 @@ final class ConsoleController {
 					),
 				),
 			),
+			'/reclassify' => array(
+				WP_REST_Server::CREATABLE,
+				'reclassify',
+				$ticket + array(
+					'type' => array(
+						'type'     => 'string',
+						'enum'     => array( TicketService::TYPE_GENERAL, TicketService::TYPE_PRIORITY ),
+						'required' => true,
+					),
+					'tier' => array(
+						'type'      => 'string',
+						'maxLength' => 10,
+						'default'   => '',
+					),
+				),
+			),
 			'/close'      => array(
 				WP_REST_Server::CREATABLE,
 				'close',
@@ -133,18 +165,41 @@ final class ConsoleController {
 						'maxLength' => 200,
 						'default'   => '',
 					),
+					'tier'    => array(
+						'type'      => 'string',
+						'maxLength' => 10,
+						'default'   => '',
+					),
 				),
 			),
 		);
+		// Every answer is the console's state, so every route takes the page
+		// each list shows (#534): an action never sends the operator back to
+		// the first page.
+		$pages = array();
+		foreach ( self::PAGES as $list => $param ) {
+			$pages[ $param ] = array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'default' => 1,
+			);
+		}
 		foreach ( $routes as $path => $route ) {
+			$method = $route[1];
 			register_rest_route(
 				DevicesController::NAMESPACE,
 				'/console' . $path,
 				array(
 					'methods'             => $route[0],
-					'callback'            => array( self::class, $route[1] ),
+					'callback'            => static function ( WP_REST_Request $request ) use ( $method ): WP_REST_Response|WP_Error {
+						self::$pages = array();
+						foreach ( self::PAGES as $list => $param ) {
+							self::$pages[ $list ] = (int) $request[ $param ];
+						}
+						return call_user_func( array( self::class, $method ), $request );
+					},
 					'permission_callback' => array( self::class, 'canCall' ),
-					'args'                => $route[2],
+					'args'                => $route[2] + $pages,
 				)
 			);
 		}
@@ -274,6 +329,16 @@ final class ConsoleController {
 	}
 
 	/**
+	 * Give the ticket being served another kind (#514).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function reclassify( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::atDesk( static fn ( int $desk ) => TicketService::reclassify( (int) $request['ticket'], $desk, (string) $request['type'], (string) $request['tier'] ) );
+	}
+
+	/**
 	 * Close the location's day from the operator's desk (#349): `mode` says
 	 * what becomes of the tickets still waiting, the location's default when
 	 * empty. Nothing moves until the Undo window ends ({@see DayClose}).
@@ -313,12 +378,16 @@ final class ConsoleController {
 		if ( ! Issuer::fullName( (string) $request['name'] ) ) {
 			return new WP_Error( 'waitcast_name_invalid', __( 'Type the person\'s full name, with at least a first and a last name.', 'waitcast' ), array( 'status' => 400 ) );
 		}
-		$issued = TicketService::issue( (int) $service['id'], (string) $request['type'], (string) $request['name'], TicketService::SOURCE_CONSOLE, array(), $now );
+		$refused = PriorityTiers::refuses( (string) $request['tier'] );
+		if ( null !== $refused ) {
+			return $refused;
+		}
+		$issued = TicketService::issue( (int) $service['id'], (string) $request['type'], (string) $request['name'], TicketService::SOURCE_CONSOLE, array( 'tier' => (string) $request['tier'] ), $now );
 		if ( $issued instanceof WP_Error ) {
 			return self::refused( $issued );
 		}
 		return new WP_REST_Response(
-			State::forUser( get_current_user_id(), $now ) + array(
+			State::forUser( get_current_user_id(), $now, self::$pages ) + array(
 				'issued' => array(
 					'code'   => $issued['ticket']['code'],
 					'follow' => FollowPage::url( $issued['token'] ),
@@ -358,7 +427,7 @@ final class ConsoleController {
 			// The console answered; Devices shows it online from this (#336).
 			Desks::seen( (int) $desk['id'], $user, $now );
 		}
-		return new WP_REST_Response( State::forUser( $user, $now ), 200, array( 'Cache-Control' => 'no-store' ) );
+		return new WP_REST_Response( State::forUser( $user, $now, self::$pages ), 200, array( 'Cache-Control' => 'no-store' ) );
 	}
 
 	/**

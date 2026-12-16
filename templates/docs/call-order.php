@@ -49,8 +49,8 @@ DocMarkup::heading( 'call-order', 'priority', 'user-check', $waitcast_sections['
 DocMarkup::para( __( 'The **Priority tickets** card sets the rule for the whole order:', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Always first', 'waitcast' )      => __( 'A waiting priority ticket is always called before a general one.', 'waitcast' ),
-		__( '1 every N general', 'waitcast' ) => __( 'One priority ticket after N general calls, with N from 1 to 20 in **General calls between two priority ones (N)**.', 'waitcast' ),
+		__( 'Always first', 'waitcast' )      => __( 'The default. A waiting priority ticket is always called before a general one.', 'waitcast' ),
+		__( '1 every N general', 'waitcast' ) => __( 'One priority ticket after N general calls, with N from 1 to 20 in **General calls between two priority ones (N)**, 2 by default.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
@@ -58,6 +58,26 @@ DocMarkup::items(
 		__( 'The count is kept per queue and per day, over every call of the queue, whatever block it came from.', 'waitcast' ),
 		__( 'Under **1 every N general** a queue starts its day with N general calls, then one priority, because the count starts at zero.', 'waitcast' ),
 		__( '**Looks like** draws the next calls of a queue where both kinds wait, P for priority and G for general.', 'waitcast' ),
+	)
+);
+DocMarkup::subheading( __( '**Priority levels**', 'waitcast' ) );
+DocMarkup::para( __( 'Inside the same card, the priority tickets are split into levels, up to five. The rule above counts every level together; between levels the order is strict: the highest level waiting is always called first.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Name', 'waitcast' )                      => __( 'What the issuer prints on the level\'s button, up to 60 characters.', 'waitcast' ),
+		__( 'Letter', 'waitcast' )                    => __( 'Opens the level\'s ticket codes before the service\'s letter: SA001 is the S level of service A.', 'waitcast' ),
+		__( 'Colour on the issuer', 'waitcast' )      => __( 'Paints the level\'s button on the issuer and its badge. The ticket keeps its service\'s colour.', 'waitcast' ),
+		__( 'Groups', 'waitcast' )                    => __( 'Who the level is for, each group in one level only.', 'waitcast' ),
+		__( 'Explanation on the issuer', 'waitcast' ) => __( 'The text under the level\'s button, up to 300 characters.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A new install starts with two levels: aged 80 or over (S) and every other priority group (P).', 'waitcast' ),
+		__( '**Add level** adds one at the end, **Remove level** takes one out, and **Move up** and **Move down** change its place in the calling order.', 'waitcast' ),
+		__( 'A ticket issued, booked or sent through the API without a level joins the last one.', 'waitcast' ),
+		__( 'A level\'s letter, its place and its removal are locked while any desk is open or any ticket is pending (waiting, called or carried to the next day); the card says how many. Names, colours, groups and texts stay editable.', 'waitcast' ),
+		__( 'A location with its own order shares the levels: they are edited here only.', 'waitcast' ),
 	)
 );
 
@@ -85,10 +105,10 @@ DocMarkup::heading( 'call-order', 'returned', 'restore', $waitcast_sections['ret
 DocMarkup::para( __( 'The Returned block decides whether an absent ticket may go back to its queue, where, how often and who calls it. Its **Settings**:', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'When the operator returns the ticket, it goes', 'waitcast' ) => __( '**1st**, **2nd**, **Another position…** (from 2 to 30) or **To the end of the queue**. It is a position in the queue, not a number of calls.', 'waitcast' ),
-		__( 'May be returned up to (times)', 'waitcast' ) => __( 'From 1 to 5. Marked absent again, a ticket counts against them, and the last absence is final, so the console asks before it.', 'waitcast' ),
-		__( 'Within (minutes)', 'waitcast' )              => __( 'How long after the absence it may return; 0 is until the end of the day.', 'waitcast' ),
-		__( 'Who calls', 'waitcast' )                     => __( '**Any desk serving the queue**, or **Only the desk that marked it absent**: any desk once that one is not open.', 'waitcast' ),
+		__( 'When the operator returns the ticket, it goes', 'waitcast' ) => __( '**1st**, **2nd** (the default), **Another position…** (from 2 to 30, 3 by default) or **To the end of the queue**. It is a position in the queue, not a number of calls.', 'waitcast' ),
+		__( 'May be returned up to (times)', 'waitcast' ) => __( 'From 1 to 5, 1 by default. Marked absent again, a ticket counts against them, and the last absence is final, so the console asks before it.', 'waitcast' ),
+		__( 'Within (minutes)', 'waitcast' )              => __( 'How long after the absence it may return, from 0 to 480; 0, the default, is until the end of the day.', 'waitcast' ),
+		__( 'Who calls', 'waitcast' )                     => __( '**Any desk serving the queue** (the default), or **Only the desk that marked it absent**: any desk once that one is not open.', 'waitcast' ),
 	)
 );
 DocMarkup::items(

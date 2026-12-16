@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WaitCast\Admin\DocMarkup;
 
-DocMarkup::lead( __( 'Another system can manage what the panels show: add and remove content, set its schedule and panels, read and change each panel\'s configuration, watch the devices, and send messages, or emergency notices with the role made for them.', 'waitcast' ) );
+DocMarkup::lead( __( 'Another system can manage what the panels show: list the locations, add and remove content, set its schedule and panels, read and change each panel\'s configuration, watch the devices, pair and revoke them, test a panel\'s sound, and send messages, or emergency notices with the role made for them.', 'waitcast' ) );
 DocMarkup::para( __( 'Everything still happens in WaitCast and is kept here: the other system only reads and sends commands, and every rule of these screens applies to it too.', 'waitcast' ) );
 
 DocMarkup::heading( 'integrations', 'access', 'key', __( 'Giving a service access', 'waitcast' ) );

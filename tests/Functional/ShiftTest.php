@@ -203,7 +203,7 @@ final class ShiftTest extends WP_UnitTestCase {
 		$ticket = $this->serving();
 		$state  = State::forUser( $this->ana, self::NOW + 90 );
 		self::assertSame( 'Reception', $state['desk']['location'] ?? null );
-		self::assertSame( array( 'total' => 1, 'priority' => 0 ), $state['waiting'], 'The priority ticket was called first.' );
+		self::assertSame( array( 'total' => 1, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), $state['waiting'], 'The priority ticket was called first.' );
 		self::assertSame( $ticket['id'], $state['serving']['id'] ?? null );
 		self::assertTrue( $state['serving']['priority'] ?? false );
 		self::assertSame( 'João da Silva', $state['serving']['name'] ?? null, 'The ticket being served shows its full name (#204).' );
@@ -220,8 +220,8 @@ final class ShiftTest extends WP_UnitTestCase {
 		TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Bia Lima', TicketService::SOURCE_ISSUER, array(), self::NOW );
 		Desks::update( $this->desk, array( 'serves' => Desks::SERVES_PRIORITY ) );
 		Shift::choose( $this->ana, $this->desk, self::NOW );
-		self::assertSame( array( 'total' => 1, 'priority' => 1 ), State::forUser( $this->ana, self::NOW )['waiting'] );
-		self::assertSame( array( 'total' => 0, 'priority' => 0 ), \WaitCast\Queue\Tickets::waitingFor( array(), '2026-12-07', array() ) );
+		self::assertSame( array( 'total' => 1, 'priority' => 1, 'tiers' => array( 't1' => 0, 't2' => 1 ) ), State::forUser( $this->ana, self::NOW )['waiting'] );
+		self::assertSame( array( 'total' => 0, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), \WaitCast\Queue\Tickets::waitingFor( array(), '2026-12-07', array() ) );
 	}
 
 	public function test_an_operator_limited_to_other_locations_neither_sees_nor_takes_this_desk(): void {

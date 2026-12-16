@@ -55,6 +55,14 @@ final class Locations extends TableRepository {
 	public const LEFTOVER_CARRY   = 'carry';
 	public const LEFTOVER_MODES   = array( self::LEFTOVER_DISCARD, self::LEFTOVER_CARRY );
 
+	/**
+	 * How a location numbers its tickets (#502): one counter for every
+	 * ticket, the letters telling them apart, or one for general tickets and
+	 * one for priority ones ({@see Sequences}).
+	 */
+	public const NUMBERING_SINGLE   = 'single';
+	public const NUMBERING_SEPARATE = 'separate';
+
 	protected const COLUMNS = array(
 		'name'               => array(
 			'type'    => 'string',
@@ -98,6 +106,12 @@ final class Locations extends TableRepository {
 			'type'    => 'bool',
 			'default' => true,
 		),
+		// Whether the console's Absent tab shows whole names (#510), so the
+		// operator can call a person out loud; every other list abbreviates.
+		'absent_full_names'  => array(
+			'type'    => 'bool',
+			'default' => false,
+		),
 		// When the location's day ends (#348), a wall-clock time checked
 		// against LocationDay's range and step in check().
 		'day_turnover'       => array(
@@ -117,6 +131,13 @@ final class Locations extends TableRepository {
 			'type'    => 'enum',
 			'values'  => array( self::CLOSE_LAST, self::CLOSE_ANY ),
 			'default' => self::CLOSE_LAST,
+		),
+		// Locked while the location has an open desk or a pending ticket
+		// (PriorityTiers::lock()), so a code never repeats in a day.
+		'numbering'          => array(
+			'type'    => 'enum',
+			'values'  => array( self::NUMBERING_SINGLE, self::NUMBERING_SEPARATE ),
+			'default' => self::NUMBERING_SINGLE,
 		),
 	);
 

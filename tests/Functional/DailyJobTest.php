@@ -107,11 +107,24 @@ final class DailyJobTest extends WP_UnitTestCase {
 				'within_target'   => '3',
 				'returned'        => '0',
 				'carried'         => '0',
+				'reclassified'    => '0',
 			),
 			$this->stats( $day )
 		);
 		self::assertSame( '1', $this->stats( $day, 2 )['served'] ?? null, 'One row per service.' );
 		self::assertNull( $this->stats( '2026-12-07' ), 'Today is not consolidated yet.' );
+	}
+
+	public function test_a_reclassified_ticket_counts_as_reclassified_and_by_its_real_outcome(): void {
+		$day = '2026-12-06';
+		$this->ticket( $day, TicketService::STATUS_FINISHED, array( 'called_at' => 1060, 'finished_at' => 1360, 'reclassified' => 1 ) );
+		$this->ticket( $day, TicketService::STATUS_ABSENT, array( 'called_at' => 1060, 'reclassified' => 1 ) );
+		$this->ticket( $day, TicketService::STATUS_FINISHED, array( 'called_at' => 1060, 'finished_at' => 1360 ) );
+
+		DailyJob::run( self::NOW );
+
+		$stats = $this->stats( $day );
+		self::assertSame( array( '3', '2', '1', '2' ), array( $stats['issued'] ?? null, $stats['served'] ?? null, $stats['absent'] ?? null, $stats['reclassified'] ?? null ), 'Reclassifying is counted beside the outcome, never instead of it (#514).' );
 	}
 
 	public function test_a_listener_hears_each_ticket_the_night_leaves_unattended_with_the_status_it_left(): void {
@@ -154,7 +167,7 @@ final class DailyJobTest extends WP_UnitTestCase {
 	public function test_the_figures_hold_no_personal_data(): void {
 		global $wpdb;
 		$columns = $wpdb->get_col( $wpdb->prepare( 'SHOW COLUMNS FROM %i', Schema::table( Schema::DAILY_STATS ) ) );
-		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target', 'returned', 'carried' ), $columns );
+		self::assertSame( array( 'day', 'location_id', 'service_id', 'issued', 'served', 'absent', 'unattended', 'wait_seconds', 'wait_count', 'service_seconds', 'service_count', 'within_target', 'returned', 'carried', 'reclassified' ), $columns );
 
 		// The operator's account id is staff's, never a ticket's (#206).
 		$expected = array(
@@ -183,7 +196,7 @@ final class DailyJobTest extends WP_UnitTestCase {
 		global $wpdb;
 		$values = array();
 		for ( $i = 1; $i <= 1001; $i++ ) {
-			$values[] = $wpdb->prepare( "(1, 1, 1, '2026-10-01', %d, 'A', 'general', 'finished', '', '', 'issuer', %s, 1000)", $i, hash( 'sha256', 'fake-backlog-' . $i ) );
+			$values[] = $wpdb->prepare( "(1, 1, 1, '2026-10-01', %d, %s, 'general', 'finished', '', '', 'issuer', %s, 1000)", $i, 'A' . $i, hash( 'sha256', 'fake-backlog-' . $i ) );
 		}
 		$wpdb->query( 'INSERT INTO ' . Schema::table( Schema::TICKETS ) . ' (location_id, queue_id, service_id, day, number, code, type, status, name_encrypted, name_hash, source, token_hash, issued_at) VALUES ' . implode( ',', $values ) );
 

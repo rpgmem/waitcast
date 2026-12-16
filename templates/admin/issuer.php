@@ -135,7 +135,7 @@ $waitcast_cameras = array(
 					<div class="wc-admin-field">
 						<label for="waitcast-issuer-<?php echo esc_attr( CaptureSettings::NOTICE_KEY ); ?>"><?php esc_html_e( 'Purpose notice', 'waitcast' ); ?></label>
 						<textarea id="waitcast-issuer-<?php echo esc_attr( CaptureSettings::NOTICE_KEY ); ?>" name="<?php echo esc_attr( CaptureSettings::NOTICE_KEY ); ?>" rows="3" maxlength="<?php echo esc_attr( (string) CaptureSettings::NOTICE_MAX ); ?>" <?php echo $waitcast_invalid( CaptureSettings::NOTICE_KEY ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>><?php echo esc_textarea( $values['access_notice'] ); ?></textarea>
-						<p class="description"><?php esc_html_e( 'Shown before the person types: why the data is asked for and how long it is kept. Filling in the form declares the person is 18 or over; the screen says so.', 'waitcast' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Shown on the last step, before the person confirms: why the data is asked for and how long it is kept. Filling in the form declares the person is 18 or over; the screen says so.', 'waitcast' ); ?></p>
 						<?php $waitcast_reason( CaptureSettings::NOTICE_KEY ); ?>
 					</div>
 					<div class="wc-admin-field">

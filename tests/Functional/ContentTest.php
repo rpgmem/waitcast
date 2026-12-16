@@ -452,14 +452,45 @@ final class ContentTest extends WP_UnitTestCase {
 		}
 		$others = array(
 			array( 'kind' => 'video', 'attachment_id' => $this->video, 'caption_place' => 'top' ),
-			array( 'kind' => 'video', 'attachment_id' => $this->video, 'image_fit' => 'cover' ),
+			array( 'kind' => 'image', 'attachment_id' => $this->image, 'image_fit' => 'blur' ),
 			array( 'kind' => 'page', 'url' => 'https://example.org/', 'caption_place' => 'top' ),
+			array( 'kind' => 'page', 'url' => 'https://example.org/', 'image_fit' => 'cover' ),
 		);
 		foreach ( $others as $case ) {
 			$error = ContentItems::insert( array( 'location_id' => $this->location ) + $case );
-			self::assertWPError( $error, 'Only an image fits and places them: ' . wp_json_encode( $case ) );
+			self::assertWPError( $error, 'Only an image places its text, a video alone takes the blur, and other kinds fit whole: ' . wp_json_encode( $case ) );
 			self::assertSame( 'image_fit', $error->get_error_data()['column'] ?? '' );
 		}
+	}
+
+	public function test_a_video_fits_over_its_blurred_copy_by_default_whole_or_cropped(): void {
+		$video = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video ) );
+		self::assertSame( 'blur', ContentItems::find( $video )['image_fit'] ?? null, 'A new video plays over its blurred copy (#494).' );
+		$image = $this->item( array( 'kind' => 'image', 'attachment_id' => $this->image ) );
+		self::assertSame( 'contain', ContentItems::find( $image )['image_fit'] ?? null, 'An image keeps the whole picture.' );
+
+		$device = (array) Devices::find( $this->panel );
+		$fits   = static function () use ( $device, $video ): ?string {
+			foreach ( Schedule::manifest( $device, self::MONDAY )['items'] as $entry ) {
+				if ( $video === $entry['id'] ) {
+					return $entry['fit'] ?? null;
+				}
+			}
+			return null;
+		};
+		self::assertSame( 'blur', $fits() );
+		foreach ( array( 'contain', 'cover', 'frame', 'blur' ) as $fit ) {
+			self::assertTrue( ContentItems::update( $video, array( 'image_fit' => $fit ) ) );
+			self::assertSame( $fit, $fits(), 'The panel receives the video\'s fit.' );
+		}
+		self::assertWPError( ContentItems::update( $video, array( 'image_fit' => 'stretch' ) ) );
+
+		$chosen = $this->item( array( 'kind' => 'video', 'attachment_id' => $this->video, 'image_fit' => 'contain' ) );
+		self::assertSame( 'contain', ContentItems::find( $chosen )['image_fit'] ?? null, 'A fit named on insert is kept.' );
+		self::assertSame( array( 'blur', 'frame', 'contain', 'cover' ), ContentItems::fits( ContentItems::KIND_VIDEO ) );
+		self::assertSame( array( 'contain', 'cover' ), ContentItems::fits( ContentItems::KIND_IMAGE ) );
+		self::assertWPError( ContentItems::update( $image, array( 'image_fit' => 'frame' ) ), 'An image has no video\'s background.' );
+		self::assertSame( array( 'contain' ), ContentItems::fits( ContentItems::KIND_PAGE ) );
 	}
 
 	public function test_a_manager_names_an_image_by_its_caption_through_the_route(): void {

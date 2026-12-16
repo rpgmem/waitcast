@@ -39,9 +39,11 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_alert_recent' );
 	delete_option( 'waitcast_panel_diagnostics' );
 	delete_option( 'waitcast_panel_sound_tests' );
+	delete_option( 'waitcast_panel_wakes' );
 	delete_option( 'waitcast_holidays' );
 	delete_option( 'waitcast_call_order' );
 	delete_option( 'waitcast_call_order_mixed' );
+	delete_option( 'waitcast_priority_tiers' );
 	// The visitors' photos (#377): encrypted, but personal data all the same.
 	$waitcast_uploads = wp_upload_dir( null, false );
 	$waitcast_access  = trailingslashit( (string) $waitcast_uploads['basedir'] ) . 'waitcast-access';
@@ -111,6 +113,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_agenda_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_agenda_' ) . '%' ) );
 	delete_option( 'waitcast_agenda_changed' );
 	wp_clear_scheduled_hook( 'waitcast_daily' );
+	wp_clear_scheduled_hook( 'waitcast_turnover' );
 	wp_clear_scheduled_hook( 'waitcast_device_alert' );
 	delete_option( 'waitcast_device_alerts' );
 	wp_clear_scheduled_hook( 'waitcast_weather_refresh' );

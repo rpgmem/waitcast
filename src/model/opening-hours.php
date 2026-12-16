@@ -88,6 +88,23 @@ final class OpeningHours extends TableRepository {
 	}
 
 	/**
+	 * When a location stops issuing today, while it issues (#520): today's
+	 * `last_issue`. Null when it does not issue now, and for a location with
+	 * no hours, which never stops.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 * @return int|null Unix UTC seconds, or null.
+	 */
+	public static function issuingUntil( int $location, int $now ): ?int {
+		if ( ! self::issuing( $location, $now ) ) {
+			return null;
+		}
+		$day = self::today( $location, $now );
+		return null === $day ? null : $day['last_issue'];
+	}
+
+	/**
 	 * When a location next starts issuing after a moment, within two weeks.
 	 *
 	 * Skips its closed days, the holidays, the days without hours and an

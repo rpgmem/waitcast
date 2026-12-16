@@ -3,13 +3,18 @@
  * forward, mark absent and issue, all through `waitcast/v1/console`.
  *
  * The Absent button shows only where the location lets operators mark a
- * ticket absent (#365). Where it does (#346), the Absent list holds the
+ * ticket absent (#365). Where it does (#346), the Absent tab holds the
  * day's absent tickets the desk could serve, with Return to queue where the
  * location's call order has a Returned block, disabled while the ticket may
  * not go back and once its window has passed (#367); marking absent a ticket
  * with no return left asks first, inline, because that absence is final. In
  * the queue, a returned ticket says the place it took ("returned · back
  * 2nd").
+ *
+ * Next and Absent are two tabs of one card (#510), each with its count;
+ * Next is the default, a call goes back to it and a return stays on
+ * Absent. Return to queue is held like Close the day, so a slip returns
+ * nobody, and the list waits to redraw until the hold ends.
  *
  * Every route answers the console's whole state, so the screen redraws from
  * each answer and holds nothing of its own. The state is asked again every
@@ -29,16 +34,43 @@
  * more slowly, and shows a notification through `SitePwa.notify()` when a
  * ticket arrives at a desk whose queue was empty. The notice carries the
  * code and the service, never a name, because it shows on a locked screen.
+ *
+ * With a desk, the state carries its location's change signal (#518): the
+ * screen reads that small file every SIGNAL_EVERY and asks the route only
+ * when it moved or its heartbeat is due, and during a pause only at the
+ * heartbeat. Without a desk or a signal it asks every `config.poll` seconds,
+ * as before.
+ *
+ * The state's `wake` is the new-ticket alert of a panel that shows the
+ * desk's queues (#547): with the desk free, the panel's card in the free
+ * card's status's place, Call next kept under it (#551), with the panel's own
+ * two rising notes (WAKE_NOTES, the panel's, drawn), for WAKE_FOR or until a
+ * ticket is called. While the desk serves a ticket only the notes play, so no
+ * action leaves the screen mid-service. An alert already there when the
+ * console opens is not shown, and each shows once. The notes play only once
+ * the operator has touched the page, because a browser keeps sound off until
+ * then.
  */
 ( function ( root ) {
 	'use strict';
 
 	var TICK_EVERY = 1000;
 	var HIDDEN_POLL = 30000;
+	var SIGNAL_EVERY = 2000;
+	var SIGNAL_TIMEOUT = 5000;
 	var HOLD_MS = 4000;
+	var TAB_NEXT = 'next';
+	var TAB_ABSENT = 'absent';
 	var SETTLE_ASK = 2;
 	var MODE_CARRY = 'carry';
 	var MODE_DISCARD = 'discard';
+	var WAKE_FOR = 10000;
+	// The panel's alert notes (panel-voice.js), at the chime's default level.
+	var WAKE_NOTES = [
+		{ at: 0, frequency: 587.33 },
+		{ at: 0.35, frequency: 783.99 },
+	];
+	var WAKE_PEAK = 0.6;
 
 	/**
 	 * Why Close the day is refused, by the refusal's code (#349).
@@ -57,6 +89,12 @@
 		};
 		return reasons[ code ] || '';
 	}
+
+	/**
+	 * A level's colour slug as the server sends it (#504): anything else
+	 * never reaches a class name.
+	 */
+	var TIER_COLOR = /^[a-z]{1,12}$/;
 
 	/**
 	 * A count in words: none, one or many.
@@ -157,6 +195,7 @@
 	 * @param {Object}   env.config   The page's data.
 	 * @param {Function} env.fetch    The window's fetch.
 	 * @param {Function} env.now      Milliseconds now.
+	 * @param {Function} [env.audio]  The page's audio context once sound is allowed, or null.
 	 * @param {Object}   env.location Where End shift goes (`assign()`).
 	 * @return {Object} The console's actions, for the tests.
 	 */
@@ -175,8 +214,20 @@
 		var closeOpener = null;
 		var holdTimer = null;
 		var holding = false;
+		var tab = TAB_NEXT;
+		// The page each list shows (#534), sent with every request so an
+		// action or a poll answers with the same page.
+		var pages = { next: 1, absent: 1 };
+		var returnHold = null;
+		var reclassifyFor = 0;
+		var absentStale = false;
 		var undoUntil = 0;
 		var settleAsked = 0;
+		var asked = 0;
+		var signalLast = null;
+		var signalUrl = null;
+		var wakeSeen = null;
+		var wakeTimer = null;
 
 		function part( name ) {
 			return rootEl.querySelector( '[data-wc-console="' + name + '"]' );
@@ -203,6 +254,25 @@
 				holder.appendChild( svg );
 			}
 			figure.hidden = ! svg;
+		}
+
+		/**
+		 * Clear the issued notice and its QR once the operator has moved on
+		 * (#516): the person it was issued for has been dealt with, and the
+		 * QR would only invite someone else to scan it. Only an action the
+		 * site took clears it, so a refused call or a stray tap does not.
+		 *
+		 * @param {Promise<Object|null>} done The action's answer.
+		 * @return {Promise<Object|null>} The same answer.
+		 */
+		function movedOn( done ) {
+			return done.then( function ( data ) {
+				if ( data ) {
+					part( 'issued' ).hidden = true;
+					follow( '' );
+				}
+				return data;
+			} );
 		}
 
 		function field( scope, name ) {
@@ -259,7 +329,19 @@
 				options.headers[ 'Content-Type' ] = 'application/json';
 				options.body = JSON.stringify( body );
 			}
-			return env.fetch( config.root + path, options ).then( function ( response ) {
+			// A list past its first page names it; the first is the default.
+			var address = config.root + path;
+			var query = [];
+			if ( pages.next > 1 ) {
+				query.push( 'next_page=' + pages.next );
+			}
+			if ( pages.absent > 1 ) {
+				query.push( 'absent_page=' + pages.absent );
+			}
+			if ( query.length ) {
+				address += ( -1 === address.indexOf( '?' ) ? '?' : '&' ) + query.join( '&' );
+			}
+			return env.fetch( address, options ).then( function ( response ) {
 				return response.json().catch( function () {
 					return {};
 				} ).then( function ( data ) {
@@ -299,9 +381,81 @@
 			} );
 		}
 
+		/**
+		 * Play the alert's notes, where the page holds a running audio context.
+		 *
+		 * @return {boolean} Whether they played.
+		 */
+		function wakeTones() {
+			var ctx = env.audio ? env.audio() : null;
+			if ( ! ctx || 'running' !== ctx.state ) {
+				return false;
+			}
+			WAKE_NOTES.forEach( function ( note ) {
+				var start = ctx.currentTime + note.at;
+				var oscillator = ctx.createOscillator();
+				var gain = ctx.createGain();
+				oscillator.type = 'sine';
+				oscillator.frequency.value = note.frequency;
+				gain.gain.setValueAtTime( 0.0001, start );
+				gain.gain.exponentialRampToValueAtTime( WAKE_PEAK, start + 0.08 );
+				gain.gain.exponentialRampToValueAtTime( 0.0001, start + 0.9 );
+				oscillator.connect( gain );
+				gain.connect( ctx.destination );
+				oscillator.start( start );
+				oscillator.stop( start + 1 );
+			} );
+			return true;
+		}
+
+		function hideWake() {
+			if ( wakeTimer ) {
+				clearTimeout( wakeTimer );
+				wakeTimer = null;
+			}
+			part( 'wake' ).hidden = true;
+			rootEl.querySelector( '[data-wc-state="free"]' ).classList.remove( 'is-wake' );
+		}
+
+		/**
+		 * Show a new alert once: the first answer only learns what is there.
+		 *
+		 * @param {Object} data The new state.
+		 */
+		function wake( data ) {
+			var id = data.wake ? data.wake.id : '';
+			if ( data.serving ) {
+				// A call took the desk: the card leaves with the free card.
+				hideWake();
+			}
+			if ( null === wakeSeen ) {
+				wakeSeen = id;
+				return;
+			}
+			if ( '' === id || id === wakeSeen ) {
+				return;
+			}
+			wakeSeen = id;
+			wakeTones();
+			if ( data.serving ) {
+				// Serving another queue's ticket: the notes, and no card (#551).
+				return;
+			}
+			part( 'wake-text' ).textContent = data.wake.text;
+			rootEl.querySelector( '[data-wc-state="free"]' ).classList.add( 'is-wake' );
+			part( 'wake' ).hidden = false;
+			if ( wakeTimer ) {
+				clearTimeout( wakeTimer );
+			}
+			wakeTimer = setTimeout( hideWake, WAKE_FOR );
+		}
+
 		function apply( data ) {
 			announce( state, data );
+			wake( data );
 			state = data;
+			pages.next = data.queue_page ? data.queue_page.page : 1;
+			pages.absent = data.absent && data.absent.page ? data.absent.page.page : 1;
 			offset = data.now * 1000 - env.now();
 			notice( '' );
 			render();
@@ -317,13 +471,20 @@
 			return null;
 		}
 
-		function act( method, path, body ) {
+		/**
+		 * @param {string}   method   The HTTP method.
+		 * @param {string}   path     The route under the console's root.
+		 * @param {Object}   [body]   What to send.
+		 * @param {Function} [failed] Where a refusal goes in place of the notice at the top.
+		 * @return {Promise<Object|null>} The answer, or null on failure.
+		 */
+		function act( method, path, body, failed ) {
 			if ( busy ) {
 				return Promise.resolve( null );
 			}
 			setBusy( true );
 			acted++;
-			return request( method, path, body ).then( apply, fail ).then( function ( result ) {
+			return request( method, path, body ).then( apply, failed || fail ).then( function ( result ) {
 				setBusy( false );
 				render();
 				return result;
@@ -345,6 +506,7 @@
 				return Promise.resolve( null );
 			}
 			polling = true;
+			asked = env.now();
 			var since = acted;
 			return request( 'GET', '' ).then( function ( data ) {
 				polling = false;
@@ -382,15 +544,45 @@
 		function code( el, ticket ) {
 			el.textContent = ticket.code;
 			if ( ticket.priority ) {
-				var icon = part( 'priority-icon' );
-				if ( icon && icon.content && icon.content.firstElementChild ) {
-					el.appendChild( icon.content.firstElementChild.cloneNode( true ) );
+				// One mark per priority ticket, on its level's colour: "80+"
+				// for that level, the priority icon for the others. The
+				// level's name is what a screen reader says and a long press
+				// shows.
+				var mark = doc.createElement( 'span' );
+				mark.className = 'wc-console-level';
+				if ( TIER_COLOR.test( String( ticket.level_color || '' ) ) ) {
+					mark.classList.add( 'is-tier-' + ticket.level_color );
 				}
-				var label = doc.createElement( 'span' );
-				label.className = 'screen-reader-text';
-				label.textContent = strings.priority;
-				el.appendChild( label );
+				mark.setAttribute( 'role', 'img' );
+				mark.setAttribute( 'aria-label', ticket.level || strings.priority );
+				mark.title = ticket.level || strings.priority;
+				if ( ticket.level_mark ) {
+					mark.textContent = ticket.level_mark;
+				} else {
+					var icon = part( 'priority-icon' );
+					if ( icon && icon.content && icon.content.firstElementChild ) {
+						mark.appendChild( icon.content.firstElementChild.cloneNode( true ) );
+					}
+				}
+				el.appendChild( mark );
 			}
+		}
+
+		/**
+		 * The waiting counts: the general tickets, then each priority level
+		 * in calling order, a level with nobody waiting included (#504).
+		 *
+		 * @param {Object} waiting `{ total, priority, tiers }`.
+		 * @param {Array}  tiers   The levels, `{ id, name }`, in calling order.
+		 * @return {string} The line.
+		 */
+		function counts( waiting, tiers ) {
+			var parts = [ format( strings.countsGeneral, [ waiting.total - waiting.priority ] ) ];
+			var byTier = waiting.tiers || {};
+			( tiers || [] ).forEach( function ( tier ) {
+				parts.push( format( strings.countsLevel, [ Number( byTier[ tier.id ] ) || 0, tier.name ] ) );
+			} );
+			return parts.join( ' · ' );
 		}
 
 		function show( name ) {
@@ -489,6 +681,15 @@
 			// A location that does not let operators mark absent draws no Absent
 			// button; the server refuses it too, for a console drawn before (#365).
 			rootEl.querySelector( '[data-wc-action="absent"]' ).hidden = 'off' === ( state.absent || { mode: 'off' } ).mode;
+			// Reclassifying is for the ticket being served, once, never a
+			// booking's (#514): the server says whether this one may.
+			rootEl.querySelector( '[data-wc-action="reclassify-open"]' ).hidden = ! serving || ! serving.reclassify;
+			if ( ! serving || ! serving.reclassify || serving.id !== reclassifyFor ) {
+				closeReclassify();
+			}
+			if ( serving ) {
+				moved( '' );
+			}
 			if ( serving ) {
 				code( field( card, 'code' ), serving );
 				setText( card, 'name', serving.name );
@@ -500,7 +701,13 @@
 				setText( free, 'last', last ? format( last.absent ? strings.lastAbsent : strings.lastFinished, [ last.code, timeOf( last.finished_at || last.called_at || state.now, config ) ] ) : '' );
 				var next = state.next;
 				part( 'next' ).hidden = ! next;
-				part( 'empty' ).hidden = !! next;
+				// Nobody waiting turns the button neutral (#516). It still
+				// calls: the poll can lag behind a ticket just issued.
+				var call = part( 'call' );
+				call.classList.toggle( 'wc-btn-primary', !! next );
+				call.classList.toggle( 'wc-btn-neutral', ! next );
+				field( call, 'call-ready' ).hidden = ! next;
+				field( call, 'call-idle' ).hidden = !! next;
 				if ( next ) {
 					code( field( free, 'next-code' ), next );
 					setText( free, 'next-text', [ next.name, next.service ].filter( Boolean ).join( ' · ' ) );
@@ -514,7 +721,8 @@
 			setText( rootEl, 'service-mean', null === figures.service_mean ? strings.none : duration( figures.service_mean, strings ) );
 
 			var waiting = state.waiting;
-			setText( rootEl, 'counts', format( strings.counts, [ waiting.total - waiting.priority, waiting.priority ] ) );
+			setText( rootEl, 'counts', counts( waiting, state.tiers ) );
+			setText( rootEl, 'next-count', String( waiting ? waiting.total : 0 ) );
 			setText( rootEl, 'open-desks', [ rule( state.rule, strings ), format( strings.openDesks, [ state.open_desks ] ) ].filter( Boolean ).join( ' · ' ) );
 
 			var list = part( 'queue' );
@@ -530,9 +738,14 @@
 					back.textContent = ticket.back ? format( strings.returnedBack, [ ordinal( ticket.back ) ] ) : '';
 					back.hidden = ! ticket.back;
 				}
+				var mark = field( item, 'reclassified' );
+				if ( mark ) {
+					mark.hidden = ! ticket.reclassified;
+				}
 				item.setAttribute( 'data-wc-issued', String( ticket.issued_at ) );
 				list.appendChild( item );
 			} );
+			pager( TAB_NEXT, state.queue_page );
 			options( part( 'issue-service' ), state.services, 0 );
 			renderAbsent();
 			tick();
@@ -556,7 +769,7 @@
 			var parts = [ item.absent_at ? format( strings.absentAt, [ timeOf( item.absent_at, config ) ] ) : '' ];
 			if ( 'return' === state.absent.mode ) {
 				if ( item.returns_left <= 0 ) {
-					parts.push( strings.noReturnLeft );
+					parts.push( strings.returnedMax );
 				} else {
 					parts.push( 1 === item.returns_left ? strings.oneReturn : format( strings.returnsLeft, [ item.returns_left ] ) );
 				}
@@ -565,12 +778,20 @@
 		}
 
 		function renderAbsent() {
-			var box = part( 'absent' );
 			var absent = state.absent || { mode: 'off', list: [] };
-			box.hidden = 'off' === absent.mode;
-			if ( box.hidden ) {
+			var tabButton = rootEl.querySelector( '[data-wc-tab="' + TAB_ABSENT + '"]' );
+			tabButton.hidden = 'off' === absent.mode;
+			if ( tabButton.hidden ) {
+				showTab( TAB_NEXT );
 				return;
 			}
+			showTab( tab );
+			// A redraw would take the held button from under the finger.
+			if ( returnHold ) {
+				absentStale = true;
+				return;
+			}
+			absentStale = false;
 			var list = part( 'absent-list' );
 			var template = part( 'absent-template' );
 			list.textContent = '';
@@ -602,8 +823,207 @@
 				}
 				list.appendChild( row );
 			} );
-			setText( rootEl, 'absent-count', format( strings.absentCount, [ marked ] ) );
+			setText( rootEl, 'absent-count', String( 'number' === typeof absent.absent ? absent.absent : marked ) );
 			part( 'absent-empty' ).hidden = absent.list.length > 0;
+			pager( TAB_ABSENT, absent.page );
+		}
+
+		/**
+		 * Move a list a page (#534) and ask for it at once. It counts as an
+		 * action, so a poll already on its way, which asked for the old page,
+		 * is dropped.
+		 *
+		 * @param {string} list `next` or `absent`.
+		 * @param {number} step -1 or 1.
+		 */
+		function turn( list, step ) {
+			if ( busy || ! Object.prototype.hasOwnProperty.call( pages, list ) ) {
+				return null;
+			}
+			pages[ list ] = Math.max( 1, pages[ list ] + ( step < 0 ? -1 : 1 ) );
+			return act( 'GET', '' );
+		}
+
+		/**
+		 * Draw a list's pager (#534): hidden while the list fits one page,
+		 * otherwise the range shown and the two steps, the one at an edge
+		 * disabled.
+		 *
+		 * @param {string}      list `next` or `absent`.
+		 * @param {Object|null} view The state's page of that list.
+		 */
+		function pager( list, view ) {
+			var nav = rootEl.querySelector( '[data-wc-pager="' + list + '"]' );
+			if ( ! nav ) {
+				return;
+			}
+			var size = view && view.size ? view.size : 1;
+			var last = view ? Math.max( 1, Math.ceil( view.total / size ) ) : 1;
+			nav.hidden = last <= 1;
+			if ( nav.hidden ) {
+				return;
+			}
+			var from = ( view.page - 1 ) * size + 1;
+			setText( nav, 'range', format( strings.pageRange, [ from, Math.min( view.total, from + size - 1 ), view.total ] ) );
+			nav.querySelectorAll( '[data-wc-page]' ).forEach( function ( button ) {
+				var step = Number( button.getAttribute( 'data-wc-step' ) );
+				button.setAttribute( 'data-wc-edge', ( step < 0 ? view.page <= 1 : view.page >= last ) ? '1' : '0' );
+				button.disabled = busy || '1' === button.getAttribute( 'data-wc-edge' );
+			} );
+		}
+
+		/**
+		 * Show one of the two tabs (#510); Absent only while its tab is
+		 * offered, Next otherwise.
+		 *
+		 * @param {string}  name  `next` or `absent`.
+		 * @param {boolean} focus Whether to move the focus to the tab.
+		 */
+		function showTab( name, focus ) {
+			var absentTab = rootEl.querySelector( '[data-wc-tab="' + TAB_ABSENT + '"]' );
+			tab = TAB_ABSENT === name && absentTab && ! absentTab.hidden ? TAB_ABSENT : TAB_NEXT;
+			rootEl.querySelectorAll( '[data-wc-tab]' ).forEach( function ( button ) {
+				var on = button.getAttribute( 'data-wc-tab' ) === tab;
+				button.setAttribute( 'aria-selected', on ? 'true' : 'false' );
+				button.tabIndex = on ? 0 : -1;
+				button.classList.toggle( 'is-active', on );
+				if ( on && focus ) {
+					button.focus();
+				}
+			} );
+			rootEl.querySelectorAll( '[data-wc-panel]' ).forEach( function ( panel ) {
+				panel.hidden = panel.getAttribute( 'data-wc-panel' ) !== tab;
+			} );
+		}
+
+		/**
+		 * Begin holding a held button: Return to queue on one absent ticket
+		 * (#510) or Hold to reclassify (#514). It acts only when held to the end.
+		 *
+		 * @param {Element} button The ticket's Return button.
+		 */
+		function returnStart( button ) {
+			if ( returnHold || busy || button.disabled || button.hidden ) {
+				return;
+			}
+			button.classList.add( 'is-holding' );
+			returnHold = {
+				button: button,
+				timer: setTimeout( function () {
+					returnDone( button );
+				}, holdMs ),
+			};
+		}
+
+		function returnStop() {
+			if ( ! returnHold ) {
+				return;
+			}
+			clearTimeout( returnHold.timer );
+			returnHold.button.classList.remove( 'is-holding' );
+			returnHold = null;
+			if ( absentStale && state ) {
+				renderAbsent();
+			}
+		}
+
+		function returnDone( button ) {
+			var allowed = ! button.disabled;
+			returnStop();
+			if ( ! allowed ) {
+				return Promise.resolve( null );
+			}
+			if ( button.hasAttribute( 'data-wc-reclassify' ) ) {
+				return actions.reclassify();
+			}
+			return actions.giveBack( Number( button.getAttribute( 'data-wc-return' ) ) );
+		}
+
+		/**
+		 * The kinds the served ticket can be reclassified as (#514): general,
+		 * then each level in calling order, the current one marked so it is
+		 * drawn but cannot be picked.
+		 *
+		 * @param {Object} serving The served ticket.
+		 * @return {Array} `{ type, tier, name, current }` per kind.
+		 */
+		function kinds( serving ) {
+			var list = [ { type: 'general', tier: '', name: strings.kindGeneral } ];
+			( state.tiers || [] ).forEach( function ( tier ) {
+				list.push( { type: 'priority', tier: tier.id, name: tier.name } );
+			} );
+			return list.map( function ( kind ) {
+				kind.current = serving.priority ? 'priority' === kind.type && kind.tier === serving.tier : 'general' === kind.type;
+				return kind;
+			} );
+		}
+
+		function reclassifyHold() {
+			return part( 'reclassify' ).querySelector( '[data-wc-reclassify]' );
+		}
+
+		/**
+		 * Open the reclassify panel for the served ticket, with no kind
+		 * chosen: the hold stays off until one is.
+		 *
+		 * @param {Object} serving The served ticket.
+		 */
+		function openReclassify( serving ) {
+			var box = part( 'reclassify-options' );
+			box.textContent = '';
+			kinds( serving ).forEach( function ( kind ) {
+				var label = doc.createElement( 'label' );
+				label.className = 'wc-console-option' + ( kind.current ? ' is-current' : '' );
+				var input = doc.createElement( 'input' );
+				input.type = 'radio';
+				input.name = 'wc-console-reclassify-kind';
+				input.value = kind.type + ':' + kind.tier;
+				input.disabled = kind.current;
+				input.setAttribute( 'data-wc-name', kind.name );
+				var text = doc.createElement( 'span' );
+				text.textContent = kind.current ? format( strings.kindCurrent, [ kind.name ] ) : kind.name;
+				label.appendChild( input );
+				label.appendChild( text );
+				box.appendChild( label );
+			} );
+			setText( part( 'reclassify' ), 'reclassify-hint', format( strings.reclassifyHint, [ timeOf( serving.issued_at, config ) ] ) );
+			reclassifyHold().disabled = true;
+			reclassifyFor = serving.id;
+			toggle( 'forward', 'forward-open', false );
+			toggle( 'reclassify', 'reclassify-open', true );
+			// The panel takes the buttons' place, so Finish is not under the
+			// thumb while a kind is chosen and held.
+			servingActions( false );
+		}
+
+		function servingActions( shown ) {
+			var row = part( 'serving-actions' );
+			if ( row ) {
+				row.hidden = ! shown;
+			}
+		}
+
+		function closeReclassify() {
+			if ( returnHold && returnHold.button === reclassifyHold() ) {
+				returnStop();
+			}
+			reclassifyFor = 0;
+			toggle( 'reclassify', 'reclassify-open', false );
+			servingActions( true );
+		}
+
+		/**
+		 * Say where a reclassified ticket went (#514), on the free desk's
+		 * card, until the next ticket is called.
+		 *
+		 * @param {string} text The line, or '' to clear it.
+		 */
+		function moved( text ) {
+			var line = part( 'moved' );
+			if ( line ) {
+				line.textContent = text;
+				line.hidden = ! text;
+			}
 		}
 
 		/**
@@ -764,7 +1184,7 @@
 		function holdDone() {
 			var mode = closeMode;
 			holdStop();
-			return act( 'POST', '/close', { mode: mode } ).then( function ( data ) {
+			return movedOn( act( 'POST', '/close', { mode: mode } ) ).then( function ( data ) {
 				// A refusal shows in the notice, which the dialog would cover.
 				closeDialog();
 				return data;
@@ -916,6 +1336,29 @@
 			return format( strings[ key ] || strings.ordinalOther || '%d', [ place ] );
 		}
 
+		/**
+		 * Say why a ticket was not issued inside the form, beside the button
+		 * the operator just pressed (#516): the notice at the top is out of
+		 * sight on a phone, and the form stays open to try again. A session
+		 * that ended still goes to the top, with its sign-in link.
+		 *
+		 * @param {Object} error The refusal.
+		 * @return {null} Nothing was issued.
+		 */
+		function issueFailed( error ) {
+			if ( error && ( 401 === error.status || 403 === error.status ) ) {
+				return fail( error );
+			}
+			issueError( error && error.status ? error.message : strings.failed );
+			return null;
+		}
+
+		function issueError( text ) {
+			var line = part( 'issue-error' );
+			line.textContent = text;
+			line.hidden = '' === text;
+		}
+
 		function issue( form ) {
 			var type = form.querySelector( 'input[name="type"]:checked' );
 			var body = {
@@ -923,7 +1366,13 @@
 				type: type ? type.value : 'general',
 				name: form.querySelector( 'input[name="name"]' ).value,
 			};
-			return act( 'POST', '/tickets', body ).then( function ( data ) {
+			// A priority choice names its level (#504).
+			var tier = type ? type.getAttribute( 'data-wc-tier' ) : null;
+			if ( tier ) {
+				body.tier = tier;
+			}
+			issueError( '' );
+			return act( 'POST', '/tickets', body, issueFailed ).then( function ( data ) {
 				var issued = part( 'issued' );
 				if ( data && data.issued ) {
 					form.reset();
@@ -950,7 +1399,13 @@
 
 		var actions = {
 			call: function () {
-				return act( 'POST', '/call' );
+				showTab( TAB_NEXT );
+				return movedOn( act( 'POST', '/call' ) ).then( function ( data ) {
+					if ( data ) {
+						hideWake();
+					}
+					return data;
+				} );
 			},
 			recall: function () {
 				return act( 'POST', '/recall', { ticket: ticketId() } );
@@ -986,8 +1441,40 @@
 				} );
 			},
 			'forward-open': function () {
-				toggle( 'forward', 'forward-open', part( 'forward' ).hidden );
+				var open = part( 'forward' ).hidden;
+				if ( open ) {
+					closeReclassify();
+				}
+				toggle( 'forward', 'forward-open', open );
 				return Promise.resolve( null );
+			},
+			'reclassify-open': function () {
+				if ( ! part( 'reclassify' ).hidden ) {
+					closeReclassify();
+				} else if ( state && state.serving && state.serving.reclassify ) {
+					openReclassify( state.serving );
+				}
+				return Promise.resolve( null );
+			},
+			'reclassify-close': function () {
+				closeReclassify();
+				return Promise.resolve( null );
+			},
+			reclassify: function () {
+				var serving = state && state.serving;
+				var chosen = part( 'reclassify-options' ).querySelector( 'input:checked' );
+				if ( ! serving || ! chosen ) {
+					return Promise.resolve( null );
+				}
+				var kind = chosen.value.split( ':' );
+				var said = format( strings.reclassified, [ serving.code, chosen.getAttribute( 'data-wc-name' ), timeOf( serving.issued_at, config ) ] );
+				return act( 'POST', '/reclassify', { ticket: serving.id, type: kind[ 0 ], tier: kind[ 1 ] || '' } ).then( function ( data ) {
+					if ( data ) {
+						closeReclassify();
+						moved( said );
+					}
+					return data;
+				} );
 			},
 			'forward-close': function () {
 				toggle( 'forward', 'forward-open', false );
@@ -1011,6 +1498,7 @@
 				return act( 'POST', '/resume' );
 			},
 			'issue-close': function () {
+				issueError( '' );
 				toggle( 'issue', 'issue-open', false );
 				return Promise.resolve( null );
 			},
@@ -1026,7 +1514,7 @@
 				return act( 'POST', '/close/undo' );
 			},
 			end: function () {
-				return act( 'POST', '/release' ).then( function ( data ) {
+				return movedOn( act( 'POST', '/release' ) ).then( function ( data ) {
 					// Inside the app the sign-in stays: the desk is released and
 					// the console offers the desks again.
 					if ( data && config.logout ) {
@@ -1038,16 +1526,25 @@
 		};
 
 		rootEl.addEventListener( 'click', function ( event ) {
-			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason], [data-wc-return]' );
+			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason], [data-wc-return], [data-wc-tab], [data-wc-page]' );
 			if ( ! target || target.disabled ) {
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-return' ) ) {
-				actions.giveBack( Number( target.getAttribute( 'data-wc-return' ) ) );
+				// A tap returns nobody: only the hold does (#510).
+				event.preventDefault();
+				return;
+			}
+			if ( target.hasAttribute( 'data-wc-tab' ) ) {
+				showTab( target.getAttribute( 'data-wc-tab' ) );
+				return;
+			}
+			if ( target.hasAttribute( 'data-wc-page' ) ) {
+				turn( target.getAttribute( 'data-wc-page' ), Number( target.getAttribute( 'data-wc-step' ) ) );
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-reason' ) ) {
-				act( 'POST', '/pause', { reason: target.getAttribute( 'data-wc-reason' ) } );
+				movedOn( act( 'POST', '/pause', { reason: target.getAttribute( 'data-wc-reason' ) } ) );
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-desk' ) ) {
@@ -1066,6 +1563,10 @@
 		} );
 
 		wireDialog();
+		wireHolds( part( 'absent-list' ), '[data-wc-return]' );
+		wireHolds( part( 'reclassify' ), '[data-wc-reclassify]' );
+		wireReclassifyChoice();
+		wireTabs();
 
 		/**
 		 * The dialog's keys and the hold's pointer and keyboard (#349).
@@ -1136,6 +1637,111 @@
 		}
 
 		/**
+		 * Choosing a kind turns the hold on (#514); choosing another while it
+		 * runs lets it go, so what is held is always what is chosen.
+		 */
+		function wireReclassifyChoice() {
+			var box = part( 'reclassify-options' );
+			if ( ! box ) {
+				return;
+			}
+			box.addEventListener( 'change', function () {
+				var hold = reclassifyHold();
+				if ( returnHold && returnHold.button === hold ) {
+					returnStop();
+				}
+				hold.disabled = ! box.querySelector( 'input:checked' );
+			} );
+		}
+
+		/**
+		 * The pointer and keyboard of a held button (#510, #514): Return to
+		 * queue on the absent list, whose rows are drawn again on every
+		 * answer, and Hold to reclassify.
+		 *
+		 * @param {Element|null} list     The element that holds the buttons.
+		 * @param {string}       selector The held buttons.
+		 */
+		function wireHolds( list, selector ) {
+			if ( ! list ) {
+				return;
+			}
+			var held = function ( event ) {
+				return ' ' === event.key || 'Enter' === event.key;
+			};
+			var returnOf = function ( event ) {
+				return event.target && event.target.closest ? event.target.closest( selector ) : null;
+			};
+			list.addEventListener( 'pointerdown', function ( event ) {
+				var button = returnOf( event );
+				if ( ! button || ( 'number' === typeof event.button && event.button > 0 ) ) {
+					return;
+				}
+				event.preventDefault();
+				button.focus();
+				returnStart( button );
+			} );
+			[ 'pointerup', 'pointercancel' ].forEach( function ( type ) {
+				list.addEventListener( type, returnStop );
+			} );
+			// Leaving the held button, by the pointer or the focus, lets it go.
+			list.addEventListener( 'pointerout', function ( event ) {
+				if ( returnHold && returnOf( event ) === returnHold.button && ! returnHold.button.contains( event.relatedTarget ) ) {
+					returnStop();
+				}
+			} );
+			list.addEventListener( 'focusout', function ( event ) {
+				if ( returnHold && returnOf( event ) === returnHold.button ) {
+					returnStop();
+				}
+			} );
+			list.addEventListener( 'keydown', function ( event ) {
+				var button = returnOf( event );
+				if ( button && held( event ) ) {
+					// A key repeat finds the hold already running: returnStart() ignores it.
+					event.preventDefault();
+					returnStart( button );
+				}
+			} );
+			list.addEventListener( 'keyup', function ( event ) {
+				if ( returnOf( event ) && held( event ) ) {
+					event.preventDefault();
+					returnStop();
+				}
+			} );
+			list.addEventListener( 'contextmenu', function ( event ) {
+				if ( returnOf( event ) ) {
+					event.preventDefault();
+				}
+			} );
+		}
+
+		/**
+		 * The tab list's arrow keys, as a tab list's are (#510).
+		 */
+		function wireTabs() {
+			var list = rootEl.querySelector( '[role="tablist"]' );
+			if ( ! list ) {
+				return;
+			}
+			list.addEventListener( 'keydown', function ( event ) {
+				if ( 'ArrowRight' !== event.key && 'ArrowLeft' !== event.key && 'Home' !== event.key && 'End' !== event.key ) {
+					return;
+				}
+				var tabs = Array.prototype.filter.call( list.querySelectorAll( '[data-wc-tab]' ), function ( button ) {
+					return ! button.hidden;
+				} );
+				var at = tabs.indexOf( doc.activeElement );
+				if ( at < 0 ) {
+					return;
+				}
+				event.preventDefault();
+				var next = 'Home' === event.key ? 0 : 'End' === event.key ? tabs.length - 1 : ( at + ( 'ArrowRight' === event.key ? 1 : tabs.length - 1 ) ) % tabs.length;
+				showTab( tabs[ next ].getAttribute( 'data-wc-tab' ), true );
+			} );
+		}
+
+		/**
 		 * Keep Tab inside the dialog where the browser does not.
 		 *
 		 * @param {KeyboardEvent} event The Tab.
@@ -1158,8 +1764,80 @@
 			}
 		}
 
+		/**
+		 * The state's change signal, or null.
+		 *
+		 * @return {Object|null} `url` and `heartbeat`.
+		 */
+		function signal() {
+			var value = state && state.signal;
+			return value && value.url && Number( value.heartbeat ) > 0 ? value : null;
+		}
+
+		/**
+		 * Read the signal file, never from a cache.
+		 *
+		 * @param {string} url The file's address.
+		 * @return {Promise<string|null>} What it says, null when it could not be read.
+		 */
+		function readSignal( url ) {
+			var win = doc.defaultView;
+			var controller = win && 'function' === typeof win.AbortController ? new win.AbortController() : null;
+			var guard = setTimeout( function () {
+				if ( controller ) {
+					controller.abort();
+				}
+			}, SIGNAL_TIMEOUT );
+			var address = url + ( -1 === url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + env.now();
+			return env.fetch( address, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ).then( function ( response ) {
+				return response.ok ? response.text() : null;
+			} ).then( function ( body ) {
+				clearTimeout( guard );
+				var value = null === body ? '' : String( body ).trim();
+				return /^\d+$/.test( value ) ? value : null;
+			}, function () {
+				clearTimeout( guard );
+				return null;
+			} );
+		}
+
+		/**
+		 * One step of the signal loop (#518): the route at the heartbeat;
+		 * during a pause nothing else; otherwise the signal, and the route
+		 * only when it moved or could not be read.
+		 *
+		 * @return {Promise<*>} Settles when the step is done.
+		 */
+		function beat() {
+			var current = signal();
+			if ( ! current ) {
+				return Promise.resolve( null );
+			}
+			if ( current.url !== signalUrl ) {
+				signalUrl = current.url;
+				signalLast = null;
+			}
+			if ( env.now() - asked >= current.heartbeat * 1000 ) {
+				return refresh();
+			}
+			if ( state.pause || busy || polling ) {
+				return Promise.resolve( null );
+			}
+			return readSignal( current.url ).then( function ( value ) {
+				if ( null !== value && value === signalLast ) {
+					return null;
+				}
+				signalLast = value;
+				return refresh();
+			} );
+		}
+
 		return {
 			refresh: refresh,
+			beat: beat,
+			signalled: function () {
+				return null !== signal();
+			},
 			tick: tick,
 			actions: actions,
 			issue: function () {
@@ -1171,6 +1849,13 @@
 			hold: {
 				start: holdStart,
 				stop: holdStop,
+			},
+			returnHold: {
+				start: returnStart,
+				stop: returnStop,
+			},
+			tab: function () {
+				return tab;
 			},
 			notifies: function () {
 				return !! ( env.device && 'function' === typeof env.device.supports && env.device.supports( 'notify' ) && state && state.desk );
@@ -1190,6 +1875,20 @@
 			return null;
 		}
 		var config = win.waitcastConsole || {};
+		// A browser starts sound only after a gesture, so the context is made
+		// or resumed on the operator's first touch.
+		var AudioCtor = win.AudioContext || win.webkitAudioContext;
+		var sound = null;
+		var unlock = function () {
+			if ( ! sound && AudioCtor ) {
+				sound = new AudioCtor();
+			}
+			if ( sound && 'suspended' === sound.state ) {
+				sound.resume();
+			}
+		};
+		win.document.addEventListener( 'pointerdown', unlock );
+		win.document.addEventListener( 'keydown', unlock );
 		var app = createConsole( {
 			root: el,
 			config: config,
@@ -1205,13 +1904,21 @@
 			hidden: function () {
 				return !! win.document.hidden;
 			},
+			audio: function () {
+				return sound;
+			},
 		} );
 		app.refresh();
 		win.setInterval( function () {
-			if ( ! win.document.hidden ) {
+			if ( ! win.document.hidden && ! app.signalled() ) {
 				app.refresh();
 			}
 		}, Math.max( 5, Number( config.poll ) || 10 ) * 1000 );
+		win.setInterval( function () {
+			if ( ! win.document.hidden ) {
+				app.beat();
+			}
+		}, SIGNAL_EVERY );
 		win.setInterval( function () {
 			if ( win.document.hidden && app.notifies() ) {
 				app.refresh();
@@ -1226,7 +1933,7 @@
 		return app;
 	}
 
-	var api = { format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
+	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;

@@ -15,6 +15,7 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Plugin;
 use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\Tickets;
 
@@ -99,12 +100,21 @@ final class CallOrderPage {
 
 		$composed = self::compose( CallOrder::general(), $post );
 		CallOrder::saveGeneral( $composed['order'] );
+		// The levels share the form: their own operations win the notice.
+		$tiers = PriorityTiers::compose( PriorityTiers::all(), $post, PriorityTiers::locked( PriorityTiers::lock() ) );
+		PriorityTiers::save( $tiers['tiers'] );
 
-		$args = array( 'done' => $composed['done'] );
-		if ( $composed['kept'] ) {
+		$args = array( 'done' => '' === $tiers['done'] ? $composed['done'] : $tiers['done'] );
+		if ( $composed['kept'] || $tiers['kept'] ) {
 			$args['kept'] = 1;
 		}
+		if ( $tiers['refused'] ) {
+			$args['refused'] = 1;
+		}
 		$url = Menu::url( Menu::CALL_ORDER, $args );
+		if ( '' !== $tiers['tier'] ) {
+			return $url . '#waitcast-tier-' . $tiers['tier'];
+		}
 		return '' === $composed['block'] ? $url : $url . '#waitcast-block-' . $composed['block'];
 	}
 
@@ -243,22 +253,26 @@ final class CallOrderPage {
 			wp_die( esc_html__( 'You do not have permission to change the call order.', 'waitcast' ), '', array( 'response' => 403 ) );
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- the message of a redirect and the desk to simulate; nothing is written.
-		$done = sanitize_key( (string) wp_unslash( $_GET['done'] ?? '' ) );
-		$kept = ! empty( $_GET['kept'] );
-		$desk = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['desk'] ?? '' ) ) );
+		$done    = sanitize_key( (string) wp_unslash( $_GET['done'] ?? '' ) );
+		$kept    = ! empty( $_GET['kept'] );
+		$refused = ! empty( $_GET['refused'] );
+		$desk    = LocationsPage::int( sanitize_key( (string) wp_unslash( $_GET['desk'] ?? '' ) ) );
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		$notice    = self::notice( $done );
-		$errors    = $kept ? array( 'form' => __( 'A value out of its range kept its saved setting. Check the order below.', 'waitcast' ) ) : array();
-		$order     = CallOrder::general();
-		$labels    = self::labels();
-		$warnings  = self::warnings( $order, null );
-		$summary   = self::summary( $order );
-		$strip     = self::strip( $order );
-		$desks     = self::desks();
-		$simulated = $desk > 0 ? self::simulate( $desk, time() ) : null;
-		$own       = self::ownOrders();
-		$mixed     = self::mixedLocations();
+		$notice       = self::notice( $done );
+		$errors       = $kept ? array( 'form' => __( 'A value out of its range kept its saved setting. Check the order below.', 'waitcast' ) ) : array();
+		$tier_refused = ! $refused ? '' : __( 'A level\'s letter, order or removal kept its saved setting: they are locked while a desk is open or a ticket is pending.', 'waitcast' );
+		$tiers        = PriorityTiers::all();
+		$tier_lock    = PriorityTiers::lock();
+		$order        = CallOrder::general();
+		$labels       = self::labels();
+		$warnings     = self::warnings( $order, null );
+		$summary      = self::summary( $order );
+		$strip        = self::strip( $order );
+		$desks        = self::desks();
+		$simulated    = $desk > 0 ? self::simulate( $desk, time() ) : null;
+		$own          = self::ownOrders();
+		$mixed        = self::mixedLocations();
 		require Plugin::dir() . 'templates/admin/call-order.php';
 	}
 
@@ -783,6 +797,9 @@ final class CallOrderPage {
 			'moved'   => __( 'Block moved and the call order saved.', 'waitcast' ),
 			'removed' => __( 'Block removed and the call order saved. Its settings are kept for when you add it back.', 'waitcast' ),
 			'added'   => __( 'Block added before Normal queue, with its earlier settings, and the call order saved.', 'waitcast' ),
+			'tier-moved'   => __( 'Priority level moved and the call order saved.', 'waitcast' ),
+			'tier-removed' => __( 'Priority level removed and the call order saved.', 'waitcast' ),
+			'tier-added'   => __( 'Priority level added at the end. Name it, give it its letter and groups, and save.', 'waitcast' ),
 			default   => '',
 		};
 	}

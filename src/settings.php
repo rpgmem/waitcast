@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string, console_wake: bool}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -94,6 +94,13 @@ final class Settings {
 	public const WAIT_TARGET_DEFAULT = 15;
 
 	/**
+	 * The follow page's accent (#518): the head of a ticket whose service has
+	 * no colour, and of the card a link that no longer follows shows. One for
+	 * the site, because that card no longer knows its location.
+	 */
+	public const FOLLOW_ACCENT_DEFAULT = '#8a5a00';
+
+	/**
 	 * Bounds and default of the minutes a panel's weather is kept before the
 	 * site asks Open-Meteo again (#225).
 	 */
@@ -134,6 +141,7 @@ final class Settings {
 			'panel_names'     => false,
 			'call_desk'       => '',
 			'call_alone'      => '',
+			'wake_text'       => '',
 			'chime'           => '',
 			'post_image'      => 0,
 			'dark_mode'       => 'off',
@@ -146,6 +154,8 @@ final class Settings {
 			'call_volume'     => self::CHIME_VOLUME_DEFAULT,
 			'content_volume'  => self::CONTENT_VOLUME_DEFAULT,
 			'loading_logo'    => false,
+			'follow_accent'   => self::FOLLOW_ACCENT_DEFAULT,
+			'console_wake'    => false,
 		);
 	}
 
@@ -216,6 +226,7 @@ final class Settings {
 			'panel_names'     => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
 			'call_desk'       => Voice::phrase( $values['call_desk'] ?? '' ),
 			'call_alone'      => Voice::phrase( $values['call_alone'] ?? '' ),
+			'wake_text'       => Voice::text( $values['wake_text'] ?? '' ),
 			'chime'           => Voice::local( $values['chime'] ?? '' ),
 			'post_image'      => self::image( $values['post_image'] ?? 0 ),
 			'dark_mode'       => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
@@ -228,6 +239,8 @@ final class Settings {
 			'call_volume'     => $chime,
 			'content_volume'  => min( self::contentCap( $chime ), self::clamp( $values['content_volume'] ?? null, self::CONTENT_VOLUME_MIN, self::CONTENT_VOLUME_MAX, $defaults['content_volume'] ) ),
 			'loading_logo'    => isset( $values['loading_logo'] ) ? in_array( $values['loading_logo'], array( true, 1, '1', 'on' ), true ) : $defaults['loading_logo'],
+			'follow_accent'   => is_string( $values['follow_accent'] ?? null ) && 1 === preg_match( '/^#[0-9a-f]{6}$/', strtolower( trim( $values['follow_accent'] ) ) ) ? strtolower( trim( $values['follow_accent'] ) ) : $defaults['follow_accent'],
+			'console_wake'    => isset( $values['console_wake'] ) ? in_array( $values['console_wake'], array( true, 1, '1', 'on' ), true ) : $defaults['console_wake'],
 		);
 	}
 
@@ -321,11 +334,26 @@ final class Settings {
 	}
 
 	/**
+	 * Whether an operator's console shows the new-ticket alert of a panel
+	 * that shows the desk's queues (#547). Off until a manager turns it on.
+	 */
+	public static function consoleWake(): bool {
+		return self::all()['console_wake'];
+	}
+
+	/**
 	 * Whether the follow page asks for a satisfaction score (#221). Off until
 	 * a manager turns it on.
 	 */
 	public static function survey(): bool {
 		return self::all()['survey'];
+	}
+
+	/**
+	 * The follow page's accent, `#rrggbb` (#518).
+	 */
+	public static function followAccent(): string {
+		return self::all()['follow_accent'];
 	}
 
 	/**
@@ -392,6 +420,14 @@ final class Settings {
 	 */
 	public static function callAlone(): string {
 		return self::all()['call_alone'];
+	}
+
+	/**
+	 * What a panel shows and says for the new-ticket alert (#545), or empty
+	 * for the default.
+	 */
+	public static function wakeText(): string {
+		return self::all()['wake_text'];
 	}
 
 	/**

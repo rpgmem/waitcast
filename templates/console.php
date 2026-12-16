@@ -15,12 +15,34 @@ use WaitCast\Console\Shortcode;
 use WaitCast\Icons;
 use WaitCast\Model\Locations;
 use WaitCast\Queue\DayClose;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * The pager under a list (#534): shown by the script only while the list
+ * holds more than a page.
+ *
+ * @param string $waitcast_list The list, `next` or `absent`.
+ */
+$waitcast_pager = static function ( string $waitcast_list ): void {
+	?>
+	<nav class="wc-console-pager" data-wc-pager="<?php echo esc_attr( $waitcast_list ); ?>" aria-label="<?php esc_attr_e( 'Pages', 'waitcast' ); ?>" hidden>
+		<button type="button" class="wc-btn wc-btn-neutral" data-wc-page="<?php echo esc_attr( $waitcast_list ); ?>" data-wc-step="-1" aria-label="<?php echo esc_attr_x( 'Previous', 'the previous page of a list', 'waitcast' ); ?>">
+			<?php echo Icons::svg( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-console-pager-label"><?php echo esc_html_x( 'Previous', 'the previous page of a list', 'waitcast' ); ?></span>
+		</button>
+		<span class="wc-console-pager-range" data-wc-field="range" aria-live="polite"></span>
+		<button type="button" class="wc-btn wc-btn-neutral" data-wc-page="<?php echo esc_attr( $waitcast_list ); ?>" data-wc-step="1" aria-label="<?php echo esc_attr_x( 'Next', 'the next page of a list', 'waitcast' ); ?>">
+			<span class="wc-console-pager-label"><?php echo esc_html_x( 'Next', 'the next page of a list', 'waitcast' ); ?></span>
+			<?php echo Icons::svg( 'chevron-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		</button>
+	</nav>
+	<?php
+};
 ?>
 <div class="waitcast-console" data-wc-console="root">
 	<div class="wc-console-notice" data-wc-console="notice" role="alert" hidden>
@@ -119,13 +141,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 				</div>
 
 				<div class="wc-console-card" data-wc-state="free" hidden>
+					<?php // The panel's new-ticket alert (#547, #551) takes the status's place; Call next stays under it. ?>
+					<div class="wc-console-wake" data-wc-console="wake" role="status" hidden>
+						<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<strong><?php echo esc_html_x( 'Attention', 'the title of the new-ticket alert on a panel', 'waitcast' ); ?></strong>
+						<span data-wc-console="wake-text"></span>
+					</div>
 					<div class="wc-console-status">
 						<span class="wc-console-badge is-free"><?php esc_html_e( 'Desk free', 'waitcast' ); ?></span>
 						<span class="wc-console-muted" data-wc-field="last"></span>
 					</div>
-					<button type="button" class="wc-btn wc-btn-primary wc-console-call" data-wc-action="call">
-						<?php echo Icons::svg( 'user-call' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Call next', 'waitcast' ); ?></span>
+					<p class="wc-console-moved" data-wc-console="moved" role="status" hidden></p>
+					<?php // With nobody waiting the button turns neutral and says so, but still calls (#516). ?>
+					<button type="button" class="wc-btn wc-btn-primary wc-console-call" data-wc-action="call" data-wc-console="call">
+						<span class="wc-console-call-face" data-wc-field="call-ready">
+							<?php echo Icons::svg( 'user-call' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Call next', 'waitcast' ); ?></span>
+						</span>
+						<span class="wc-console-call-face" data-wc-field="call-idle" hidden>
+							<?php echo Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php echo esc_html_x( 'No ticket waiting', 'call button with an empty queue', 'waitcast' ); ?></span>
+						</span>
 					</button>
 					<div class="wc-console-next" data-wc-console="next" hidden>
 						<span class="wc-console-label"><?php esc_html_e( 'Next', 'waitcast' ); ?></span>
@@ -133,8 +169,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<span data-wc-field="next-text"></span>
 						<span class="wc-console-muted wc-console-end-text" data-wc-field="next-wait"></span>
 					</div>
-					<p class="wc-console-muted" data-wc-console="empty" hidden><?php esc_html_e( 'No ticket waiting.', 'waitcast' ); ?></p>
-					<p class="wc-console-muted"><?php esc_html_e( 'Once you call, the button turns into Finish. The next ticket follows the queue\'s rule and the desk\'s role.', 'waitcast' ); ?></p>
+					<p class="wc-console-muted"><?php esc_html_e( 'The next ticket follows the queue\'s rule and the desk\'s role.', 'waitcast' ); ?></p>
 				</div>
 
 				<div class="wc-console-card" data-wc-state="serving" hidden>
@@ -149,29 +184,51 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<span class="wc-console-muted" data-wc-field="detail"></span>
 						</div>
 					</div>
-					<div class="wc-console-actions">
+					<?php // Ending the ticket sits apart from the buttons a slip could reach (#510): Finish last, alone. ?>
+					<div class="wc-console-actions wc-console-serving-actions" data-wc-console="serving-actions">
+						<button type="button" class="wc-btn wc-btn-neutral wc-console-recall" data-wc-action="recall">
+							<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Call again', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-caution wc-console-mark-absent" data-wc-action="absent">
+							<?php echo Icons::svg( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Absent', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-neutral wc-console-reclassify-open" data-wc-action="reclassify-open" aria-expanded="false" hidden>
+							<?php echo Icons::svg( 'tag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Reclassify…', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-neutral wc-console-forward-open" data-wc-action="forward-open" aria-expanded="false">
+							<?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Forward…', 'waitcast' ); ?></span>
+						</button>
 						<button type="button" class="wc-btn wc-btn-primary wc-console-finish" data-wc-action="finish">
 							<?php echo Icons::svg( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Finish', 'waitcast' ); ?></span>
 						</button>
-						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="recall">
-							<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Call again', 'waitcast' ); ?></span>
-						</button>
-						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="forward-open" aria-expanded="false">
-							<?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Forward…', 'waitcast' ); ?></span>
-						</button>
-						<button type="button" class="wc-btn wc-btn-caution" data-wc-action="absent">
-							<?php echo Icons::svg( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-							<span><?php esc_html_e( 'Absent', 'waitcast' ); ?></span>
-						</button>
 					</div>
 					<div class="wc-console-forward" data-wc-console="forward" hidden>
+						<p class="wc-console-muted wc-console-forward-hint"><?php esc_html_e( 'The ticket becomes the next one of the chosen service.', 'waitcast' ); ?></p>
 						<label for="wc-console-forward-to"><?php esc_html_e( 'Forward to', 'waitcast' ); ?></label>
 						<select id="wc-console-forward-to" data-wc-console="forward-to"></select>
 						<button type="button" class="wc-btn wc-btn-primary" data-wc-action="forward"><?php esc_html_e( 'Forward', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="forward-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
+					</div>
+					<?php // Reclassifying (#514) is held to the end, as returning an absent ticket is (#510). ?>
+					<div class="wc-console-reclassify" data-wc-console="reclassify" hidden>
+						<fieldset class="wc-console-reclassify-kinds">
+							<legend><?php esc_html_e( 'Reclassify as', 'waitcast' ); ?></legend>
+							<p class="wc-console-muted wc-console-forward-hint" data-wc-field="reclassify-hint"></p>
+							<div class="wc-console-reclassify-options" data-wc-console="reclassify-options"></div>
+						</fieldset>
+						<div class="wc-console-actions">
+							<button type="button" class="wc-btn wc-btn-caution wc-console-hold" data-wc-reclassify disabled>
+								<?php echo Icons::svg( 'tag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Hold to reclassify', 'waitcast' ); ?></span>
+								<span class="wc-console-hold-bar" aria-hidden="true"><span class="wc-console-hold-fill"></span></span>
+							</button>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="reclassify-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
+						</div>
 					</div>
 					<div class="wc-console-confirm" data-wc-console="absent-confirm" role="alertdialog" aria-labelledby="wc-console-absent-confirm-text" hidden>
 						<p id="wc-console-absent-confirm-text"><?php esc_html_e( 'This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one.', 'waitcast' ); ?></p>
@@ -183,7 +240,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="absent-cancel"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
 						</div>
 					</div>
-					<p class="wc-console-muted"><?php esc_html_e( 'Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent list.', 'waitcast' ); ?></p>
 				</div>
 
 				<div class="wc-console-figures">
@@ -205,10 +261,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<fieldset>
 						<legend><?php esc_html_e( 'Service type', 'waitcast' ); ?></legend>
 						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_GENERAL ); ?>" checked> <?php esc_html_e( 'General', 'waitcast' ); ?></label>
-						<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_PRIORITY ); ?>"> <?php esc_html_e( 'Priority', 'waitcast' ); ?></label>
+						<?php foreach ( PriorityTiers::all() as $waitcast_tier ) : ?>
+							<label><input type="radio" name="type" value="<?php echo esc_attr( TicketService::TYPE_PRIORITY ); ?>" data-wc-tier="<?php echo esc_attr( $waitcast_tier['id'] ); ?>"> <?php echo esc_html( $waitcast_tier['name'] ); ?></label>
+						<?php endforeach; ?>
 					</fieldset>
 					<label for="wc-console-issue-name"><?php esc_html_e( 'Full name', 'waitcast' ); ?></label>
 					<input id="wc-console-issue-name" type="text" name="name" required maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off">
+					<?php // Why a ticket was not issued, beside the button just pressed (#516). ?>
+					<p class="wc-console-issue-error" data-wc-console="issue-error" role="alert" hidden></p>
 					<div class="wc-console-actions">
 						<button type="submit" class="wc-btn wc-btn-primary"><?php esc_html_e( 'Issue', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="issue-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
@@ -220,22 +280,29 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<figcaption><?php esc_html_e( 'The person can scan this to follow the ticket on their phone.', 'waitcast' ); ?></figcaption>
 				</figure>
 
-				<div class="wc-console-card wc-console-queue">
-					<div class="wc-console-queue-head">
-						<h3><?php esc_html_e( 'Queue', 'waitcast' ); ?></h3>
-						<span class="wc-console-muted" data-wc-field="counts"></span>
+				<?php // Next and Absent are two tabs of one card (#510): the absent list never crowds the queue. ?>
+				<div class="wc-console-card wc-console-lists">
+					<div class="wc-console-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Tickets', 'waitcast' ); ?>">
+						<button type="button" class="wc-console-tab" role="tab" id="wc-console-tab-next" aria-controls="wc-console-panel-next" aria-selected="true" data-wc-tab="next">
+							<span><?php echo esc_html_x( 'Next', 'the console tab of the tickets waiting', 'waitcast' ); ?></span>
+							<span class="wc-console-tab-count" data-wc-field="next-count"></span>
+						</button>
+						<button type="button" class="wc-console-tab" role="tab" id="wc-console-tab-absent" aria-controls="wc-console-panel-absent" aria-selected="false" tabindex="-1" data-wc-tab="absent" hidden>
+							<span><?php echo esc_html_x( 'Absent', 'the console tab of the absent tickets', 'waitcast' ); ?></span>
+							<span class="wc-console-tab-count" data-wc-field="absent-count"></span>
+						</button>
 					</div>
-					<ol class="wc-console-list" data-wc-console="queue"></ol>
-					<p class="wc-console-muted" data-wc-field="open-desks"></p>
-				</div>
-
-				<div class="wc-console-card wc-console-absent" data-wc-console="absent" hidden>
-					<div class="wc-console-queue-head">
-						<h3><?php esc_html_e( 'Absent', 'waitcast' ); ?></h3>
-						<span class="wc-console-muted" data-wc-field="absent-count"></span>
+					<div class="wc-console-queue" role="tabpanel" id="wc-console-panel-next" aria-labelledby="wc-console-tab-next" data-wc-panel="next">
+						<p class="wc-console-muted" data-wc-field="counts"></p>
+						<ol class="wc-console-list" data-wc-console="queue"></ol>
+						<?php $waitcast_pager( 'next' ); ?>
+						<p class="wc-console-muted" data-wc-field="open-desks"></p>
 					</div>
-					<ol class="wc-console-list" data-wc-console="absent-list"></ol>
-					<p class="wc-console-muted" data-wc-console="absent-empty" hidden><?php esc_html_e( 'No ticket marked absent today.', 'waitcast' ); ?></p>
+					<div class="wc-console-absent" role="tabpanel" id="wc-console-panel-absent" aria-labelledby="wc-console-tab-absent" data-wc-panel="absent" data-wc-console="absent" hidden>
+						<ol class="wc-console-list" data-wc-console="absent-list"></ol>
+						<p class="wc-console-muted" data-wc-console="absent-empty" hidden><?php esc_html_e( 'No absent ticket right now.', 'waitcast' ); ?></p>
+						<?php $waitcast_pager( 'absent' ); ?>
+					</div>
 				</div>
 			</aside>
 		</div>
@@ -343,6 +410,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-console-item-service" data-wc-field="service"></span>
 				<span class="wc-console-muted" data-wc-field="name"></span>
 				<span class="wc-console-muted" data-wc-field="returned" hidden></span>
+				<span class="wc-console-muted" data-wc-field="reclassified" hidden><?php esc_html_e( 'reclassified', 'waitcast' ); ?></span>
 			</span>
 			<span class="wc-console-muted wc-console-end-text" data-wc-field="wait"></span>
 		</li>
@@ -356,9 +424,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-console-muted" data-wc-field="when"></span>
 				<span class="wc-console-muted" data-wc-field="why" hidden></span>
 			</span>
-			<button type="button" class="wc-btn wc-btn-create wc-console-return" data-wc-return hidden>
+			<button type="button" class="wc-btn wc-btn-create wc-console-return wc-console-hold" data-wc-return hidden>
 				<?php echo Icons::svg( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Return to queue', 'waitcast' ); ?></span>
+				<span><?php esc_html_e( 'Hold to return to queue', 'waitcast' ); ?></span>
+				<span class="wc-console-hold-bar" aria-hidden="true"><span class="wc-console-hold-fill"></span></span>
 			</button>
 		</li>
 	</template>

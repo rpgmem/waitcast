@@ -16,8 +16,10 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Panel\Config;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 
@@ -32,7 +34,12 @@ use WaitCast\Queue\TicketService;
  * queue after it was marked absent (#346). `carried` says the ticket was
  * carried from the day it was issued on to a later one (#349); `day` is that
  * later day, as the site writes a date, while it has not begun, with the
- * people ahead then and no estimate.
+ * people ahead then and no estimate. `reclassified` says a waiting ticket
+ * was given another kind at a desk (#514): `general`, or the name of its
+ * priority level; '' otherwise. `color` and `ink` are the service's card
+ * colour and the text colour that reads on it, '' for both when the service
+ * has none (#518), as the issuer paints the ticket; `level`, `level_color`
+ * and `level_mark` name a priority ticket's level as the console marks it.
  *
  * The token is the credential: 256 random bits, stored only as its SHA-256,
  * valid on the ticket's day alone. A token that matches nothing and one of
@@ -40,7 +47,7 @@ use WaitCast\Queue\TicketService;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type Calling array{queue: string, code: string, counter: string}
- * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool, carried: bool, day: string}
+ * @phpstan-type FollowView array{code: string, service: string, type: string, status: string, ahead: int|null, minutes: int|null, counter: string, key: string, location: string, calling: list<Calling>, survey: string, display: array{ahead: bool, estimate: bool}, returned: bool, carried: bool, day: string, reclassified: string, color: string, ink: string, level: string, level_color: string, level_mark: string}
  */
 final class View {
 
@@ -147,28 +154,49 @@ final class View {
 		$shown = Display::forTicket( $ticket['device_id'] );
 		$wait  = Display::filter( $wait, $shown[ Display::FOLLOW_AHEAD ], $shown[ Display::FOLLOW_ESTIMATE ] );
 		$desk  = self::STATE_CALLED === $state && null !== $ticket['desk_id'] ? Desks::find( $ticket['desk_id'] ) : null;
+		$color = self::color( $service );
+		$level = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] ) : null;
 		return array(
-			'code'     => $ticket['code'],
-			'service'  => null === $service ? '' : (string) $service['name'],
-			'type'     => $ticket['type'],
-			'status'   => $state,
-			'ahead'    => $wait['ahead'],
-			'minutes'  => $wait['minutes'],
-			'counter'  => null === $desk ? '' : (string) $desk['label'],
+			'code'         => $ticket['code'],
+			'service'      => null === $service ? '' : (string) $service['name'],
+			'type'         => $ticket['type'],
+			'status'       => $state,
+			'ahead'        => $wait['ahead'],
+			'minutes'      => $wait['minutes'],
+			'counter'      => null === $desk ? '' : (string) $desk['label'],
 			// Changes on every call and call again, so the page alerts once per call.
-			'key'      => self::STATE_CALLED === $state ? $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) : '',
-			'location' => (string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
-			'calling'  => self::calling( $ticket['location_id'], $ticket['day'] ),
-			'survey'   => Survey::state( $ticket ),
+			'key'          => self::STATE_CALLED === $state ? $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) : '',
+			'location'     => (string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
+			'calling'      => self::calling( $ticket['location_id'], $ticket['day'] ),
+			'survey'       => Survey::state( $ticket ),
 			// So the page tells a figure turned off from one not known yet.
-			'display'  => array(
+			'display'      => array(
 				'ahead'    => $shown[ Display::FOLLOW_AHEAD ],
 				'estimate' => $shown[ Display::FOLLOW_ESTIMATE ],
 			),
-			'returned' => self::STATE_WAITING === $state && null !== $ticket['returned_at'],
-			'carried'  => null !== $ticket['carried_from'],
-			'day'      => $early ? self::date( $ticket['day'] ) : '',
+			'returned'     => self::STATE_WAITING === $state && null !== $ticket['returned_at'],
+			'carried'      => null !== $ticket['carried_from'],
+			'day'          => $early ? self::date( $ticket['day'] ) : '',
+			'reclassified' => self::STATE_WAITING === $state && $ticket['reclassified']
+				? ( TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] )['name'] : TicketService::TYPE_GENERAL )
+				: '',
+			'color'        => $color,
+			'ink'          => '' === $color ? '' : Config::ink( $color ),
+			'level'        => null === $level ? '' : $level['name'],
+			'level_color'  => null === $level ? '' : $level['color'],
+			'level_mark'   => null === $level ? '' : PriorityTiers::mark( $level ),
 		);
+	}
+
+	/**
+	 * A service's card colour, '' when it has none or one that is not
+	 * `#rrggbb`.
+	 *
+	 * @param array<string, mixed>|null $service The service's row.
+	 */
+	private static function color( ?array $service ): string {
+		$color = strtolower( (string) ( $service['card_color'] ?? '' ) );
+		return 1 === preg_match( '/^#[0-9a-f]{6}$/', $color ) ? $color : '';
 	}
 
 	/**
@@ -184,7 +212,8 @@ final class View {
 	 * The tag of the answer: it changes when any ticket of the location
 	 * changes today, as the panel's does, with the location's name, and with
 	 * the survey's state, which a manager turning it on or an answer moves,
-	 * and with what the issuing device lets the page show (#332).
+	 * and with what the issuing device lets the page show (#332), and with the
+	 * service's colour (#518).
 	 *
 	 * A desk opening or closing moves the estimate without touching a ticket;
 	 * the next call or issue refreshes it, as it does on the issuer.
@@ -200,6 +229,7 @@ final class View {
 			(string) ( Locations::find( $ticket['location_id'] )['name'] ?? '' ),
 			Survey::state( $ticket ),
 			(string) wp_json_encode( Display::forTicket( $ticket['device_id'] ) ),
+			self::color( Services::find( $ticket['service_id'] ) ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

@@ -1,6 +1,6 @@
 # Ticket events
 
-Another plugin can react when a ticket moves (#487): issued, called, called again, marked absent, returned to the queue, forwarded, finished, carried to the next day or left unattended. WaitCast fires one action after the write succeeded, once per move. A move that was refused, or that another desk won first, fires nothing.
+Another plugin can react when a ticket moves (#487): issued, called, called again, marked absent, returned to the queue, forwarded, reclassified, finished, carried to the next day or left unattended. WaitCast fires one action after the write succeeded, once per move. A move that was refused, or that another desk won first, fires nothing.
 
 This is an in-process WordPress action, not a webhook. A service outside WordPress still uses the routes in `docs/api.md`.
 
@@ -19,9 +19,9 @@ add_action(
 );
 ```
 
-- **`$ticket`** is the ticket as it stands after the move: `id`, `location_id`, `queue_id`, `service_id`, `day`, `code`, `type`, `status`, `source`, `source_ref`, `desk_id`, the instants (`issued_at`, `called_at`, `finished_at`, …) and the counters. It only gains fields.
-- **`$action`** is one of `issue`, `call`, `recall`, `finish`, `absent`, `return`, `forward`, `carry` or `unattended`.
-- **`$from`** is the status the ticket left: `issued`, `called` or `absent`, and empty for `issue`. `recall` leaves `called` and stays there.
+- **`$ticket`** is the ticket as it stands after the move: `id`, `location_id`, `queue_id`, `service_id`, `day`, `code`, `type`, `tier` (a priority ticket's level id, #503; '' for a general one), `status`, `source`, `source_ref`, `desk_id`, the instants (`issued_at`, `called_at`, `finished_at`, …) and the counters. It only gains fields.
+- **`$action`** is one of `issue`, `call`, `recall`, `finish`, `absent`, `return`, `forward`, `reclassified`, `carry` or `unattended`.
+- **`$from`** is the status the ticket left: `issued`, `called` or `absent`, and empty for `issue`. `recall` leaves `called` and stays there. `reclassified` (#514) leaves `called` for `issued` with a new `type` and `tier`, the same `code` and `issued_at`, and `reclassified` set.
 
 ## What a listener never gets
 

@@ -12,7 +12,9 @@
 
 declare(strict_types=1);
 
+use WaitCast\Admin\SettingsPage;
 use WaitCast\Icons;
+use WaitCast\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -27,6 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $users
  * @var string $locations
  * @var string $docs
+ * @var bool   $wake Whether consoles show the new-ticket alert (#547).
+ * @var bool   $can_save Whether this account may change it (`options.php` asks `manage_options`).
  */
 $waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_copy    = static function ( string $text ) use ( $waitcast_icon ): void {
@@ -127,5 +131,36 @@ $waitcast_address = static function ( string $title, string $url, string $note, 
 		<?php if ( '' !== $docs ) : ?>
 			<p><a href="<?php echo esc_url( $docs . '#waitcast-doc-console' ); ?>"><?php esc_html_e( 'Read more about the console', 'waitcast' ); ?></a></p>
 		<?php endif; ?>
+	</section>
+
+	<section class="wc-admin-card" aria-labelledby="waitcast-console-wake">
+		<h2 id="waitcast-console-wake">
+			<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></span>
+		</h2>
+		<p><?php esc_html_e( 'When a panel shows its new-ticket alert, the consoles of the desks that serve the ticket\'s queue can show it too, with the same sound, for 10 seconds or until a ticket is called. The operator who forwarded the ticket is not told.', 'waitcast' ); ?></p>
+		<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
+			<?php
+			if ( $can_save ) {
+				settings_fields( SettingsPage::GROUP );
+			}
+			?>
+			<input type="hidden" name="<?php echo esc_attr( Settings::OPTION ); ?>[console_wake]" value="0">
+			<label class="wc-toggle" for="waitcast-console-wake-on">
+				<input id="waitcast-console-wake-on" type="checkbox" name="<?php echo esc_attr( Settings::OPTION ); ?>[console_wake]" value="1" <?php checked( $wake ); ?> <?php disabled( ! $can_save ); ?>>
+				<span class="wc-toggle-track" aria-hidden="true"></span>
+				<span class="wc-toggle-label"><?php esc_html_e( 'Show the new-ticket alert on consoles', 'waitcast' ); ?></span>
+			</label>
+			<?php if ( $can_save ) : ?>
+				<p>
+					<button type="submit" class="wc-btn wc-btn-primary wc-btn-inline">
+						<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Save changes', 'waitcast' ); ?></span>
+					</button>
+				</p>
+			<?php else : ?>
+				<p class="description"><?php esc_html_e( 'Only an administrator can change this.', 'waitcast' ); ?></p>
+			<?php endif; ?>
+		</form>
 	</section>
 </div>

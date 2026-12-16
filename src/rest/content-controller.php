@@ -12,6 +12,7 @@ namespace WaitCast\Rest;
 use WaitCast\Access\Roles;
 use WaitCast\Content\Capture;
 use WaitCast\Content\Frame;
+use WaitCast\Content\LocationCopy;
 use WaitCast\Content\Media;
 use WaitCast\Content\PagePreview;
 use WaitCast\Content\PrivateMedia;
@@ -92,6 +93,35 @@ final class ContentController {
 						'type'     => 'array',
 						'items'    => array( 'type' => 'integer' ),
 						'required' => true,
+					),
+				),
+			)
+		);
+		register_rest_route(
+			DevicesController::NAMESPACE,
+			'/content/copy',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( self::class, 'copy' ),
+				'permission_callback' => array( self::class, 'canManage' ),
+				'args'                => array(
+					'location_id' => $location,
+					'to'          => array(
+						'type'     => 'array',
+						'items'    => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'required' => true,
+					),
+					'mode'        => array(
+						'type'    => 'string',
+						'enum'    => LocationCopy::MODES,
+						'default' => LocationCopy::MODE_ADD,
+					),
+					'orders'      => array(
+						'type'    => 'boolean',
+						'default' => false,
 					),
 				),
 			)
@@ -414,6 +444,33 @@ final class ContentController {
 			return DevicesController::badRequest( $done );
 		}
 		return DevicesController::private( array_column( ContentItems::forLocation( $location ), 'id' ) );
+	}
+
+	/**
+	 * Copy a location's items to other locations (#500), adding to or
+	 * replacing what they have; answers how many items each one received.
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function copy( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		$done = LocationCopy::copy(
+			(int) $request['location_id'],
+			array_values( array_map( 'intval', (array) $request['to'] ) ),
+			(string) $request['mode'],
+			true === $request['orders']
+		);
+		if ( $done instanceof WP_Error ) {
+			return $done;
+		}
+		$copied = array();
+		foreach ( $done as $location => $count ) {
+			$copied[] = array(
+				'location_id' => $location,
+				'items'       => $count,
+			);
+		}
+		return DevicesController::private( array( 'copied' => $copied ) );
 	}
 
 	/**

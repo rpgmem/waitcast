@@ -24,8 +24,11 @@ use WaitCast\Model\Desks;
  * its queue's type; within a block, across the queues, the oldest such
  * ticket wins (a returned ticket ranked by its return). So "priority first"
  * is absolute: a general ticket in an earlier block never passes a priority
- * ticket waiting in a later one. The desk's narrowing (priority only, one
- * service) holds in every block, before the order.
+ * ticket waiting in a later one. A priority call takes the highest priority
+ * level waiting for the desk in the queue, in any block ({@see PriorityTiers},
+ * #502): a lower level only once every level above it is empty, and the
+ * blocks then choose among the tickets of that level. The desk's narrowing
+ * (priority only, one service) holds in every block, before the order.
  *
  * The blocks: Forwarded (tickets forwarded to the queue), Returned (tickets
  * back from absent whose place has come), Desk's service (the tickets of
@@ -83,9 +86,11 @@ final class CallSequence {
 	 * @param int|null                  $desk     The desk calling, or null for any desk.
 	 * @param array                     $closed   The desks of the location that are not open.
 	 * @param int|null                  $prefer   The service the desk takes first, or null.
+	 * @param string[]                  $tiers    The priority level ids, in calling order.
 	 * @phpstan-param Rule $rule
 	 * @phpstan-param list<Waiting> $waiting
 	 * @phpstan-param list<int> $closed
+	 * @phpstan-param list<string> $tiers
 	 */
 	public function __construct(
 		private array $blocks,
@@ -95,7 +100,8 @@ final class CallSequence {
 		private array $filter = array(),
 		private ?int $desk = null,
 		private array $closed = array(),
-		private ?int $prefer = null
+		private ?int $prefer = null,
+		private array $tiers = array()
 	) {
 		foreach ( $waiting as $ticket ) {
 			$this->waiting[ $ticket['id'] ] = $ticket;
@@ -124,7 +130,8 @@ final class CallSequence {
 			Desks::filter( $desk ),
 			(int) $desk['id'],
 			$closed,
-			Desks::preferred( $desk )
+			Desks::preferred( $desk ),
+			PriorityTiers::ids()
 		);
 	}
 
@@ -142,7 +149,23 @@ final class CallSequence {
 		if ( null !== $extra ) {
 			$waiting[] = $extra;
 		}
-		return new self( CallOrder::forLocation( $location ), CallOrder::rule( $location ), $waiting, Tickets::generalCallsSincePriority( array( $queue ), $day ) );
+		return new self( CallOrder::forLocation( $location ), CallOrder::rule( $location ), $waiting, Tickets::generalCallsSincePriority( array( $queue ), $day ), array(), null, array(), null, PriorityTiers::ids() );
+	}
+
+	/**
+	 * The sequence of a panel's queues for any desk (#508): the order of the
+	 * location over every queue the panel shows, with no desk's narrowing,
+	 * preferred service or closed desk. Where desks narrow or prefer, it is
+	 * the best guess of the next calls, not a promise, because which desk
+	 * calls next is not known.
+	 *
+	 * @param int    $location Location id.
+	 * @param int[]  $queues   Queue ids of that location.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @phpstan-param list<int> $queues
+	 */
+	public static function board( int $location, array $queues, string $day ): self {
+		return new self( CallOrder::forLocation( $location ), CallOrder::rule( $location ), Tickets::waitingIn( $queues, $day ), Tickets::generalCallsSincePriority( $queues, $day ), array(), null, array(), null, PriorityTiers::ids() );
 	}
 
 	/**
@@ -170,12 +193,13 @@ final class CallSequence {
 			$pools[ $id ] = $pool;
 		}
 
-		$types = $this->types( $pools );
+		$types  = $this->types( $pools );
+		$levels = $this->levels( $pools );
 		foreach ( $pools as $id => $pool ) {
 			$best     = null;
 			$returned = CallOrder::RETURNED === $id;
 			foreach ( $pool as $ticket ) {
-				if ( $ticket['type'] === $types[ $ticket['queue_id'] ] && ( null === $best || $this->rank( $ticket, $returned ) < $this->rank( $best, $returned ) ) ) {
+				if ( $this->wanted( $ticket, $types, $levels ) && ( null === $best || $this->rank( $ticket, $returned ) < $this->rank( $best, $returned ) ) ) {
 					$best = $ticket;
 				}
 			}
@@ -220,6 +244,52 @@ final class CallSequence {
 	}
 
 	/**
+	 * The priority level each queue calls when it makes a priority call: the
+	 * highest offered in any block.
+	 *
+	 * @param array<string, array<int, Waiting>> $pools Block => the tickets it offers.
+	 * @return array<int, int> Queue id => the level's rank.
+	 */
+	private function levels( array $pools ): array {
+		$levels = array();
+		foreach ( $pools as $pool ) {
+			foreach ( $pool as $ticket ) {
+				if ( TicketService::TYPE_PRIORITY === $ticket['type'] ) {
+					$rank                          = $this->level( $ticket );
+					$levels[ $ticket['queue_id'] ] = min( $rank, $levels[ $ticket['queue_id'] ] ?? $rank );
+				}
+			}
+		}
+		return $levels;
+	}
+
+	/**
+	 * A ticket's priority level, as a rank: 0 is called first.
+	 *
+	 * @param array $ticket The ticket.
+	 * @phpstan-param Waiting $ticket
+	 */
+	private function level( array $ticket ): int {
+		return PriorityTiers::rank( $this->tiers, $ticket['tier'] ?? '' );
+	}
+
+	/**
+	 * Whether a ticket is of the type its queue calls now and, for a
+	 * priority call, of the level it calls.
+	 *
+	 * @param array              $ticket The ticket.
+	 * @param array<int, string> $types  Queue id => the type it calls.
+	 * @param array<int, int>    $levels Queue id => the level it calls.
+	 * @phpstan-param Waiting $ticket
+	 */
+	private function wanted( array $ticket, array $types, array $levels ): bool {
+		if ( $ticket['type'] !== $types[ $ticket['queue_id'] ] ) {
+			return false;
+		}
+		return TicketService::TYPE_PRIORITY !== $ticket['type'] || $this->level( $ticket ) === ( $levels[ $ticket['queue_id'] ] ?? 0 );
+	}
+
+	/**
 	 * Record a call: the ticket leaves, and its queue's counter moves.
 	 *
 	 * @param array $pick What {@see self::pick()} chose.
@@ -240,12 +310,45 @@ final class CallSequence {
 	 * @return list<int> Ticket ids.
 	 */
 	public function order(): array {
+		return $this->first( PHP_INT_MAX );
+	}
+
+	/**
+	 * The first tickets of {@see self::order()}: what a list on screen shows
+	 * (#508), without playing the rest of the queue forward. Written to
+	 * nothing.
+	 *
+	 * @param int $count How many, at most.
+	 * @return list<int> Ticket ids.
+	 */
+	public function first( int $count ): array {
 		$ids = array();
-		for ( $pick = $this->pick(); null !== $pick; $pick = $this->pick() ) {
+		for ( $taken = 0; $taken < $count; $taken++ ) {
+			$pick = $this->pick();
+			if ( null === $pick ) {
+				break;
+			}
 			$ids[] = $pick['ticket']['id'];
 			$this->take( $pick );
 		}
 		return $ids;
+	}
+
+	/**
+	 * How many tickets {@see self::order()} holds, without playing it
+	 * forward (#536): every ticket the desk's narrowing lets it call, except
+	 * a returned ticket the Returned block keeps for another desk. The
+	 * console's Next list counts this, never the queue's whole wait.
+	 */
+	public function count(): int {
+		$returns = isset( $this->blocks[ CallOrder::RETURNED ] );
+		$count   = 0;
+		foreach ( $this->waiting as $ticket ) {
+			if ( $this->eligible( $ticket ) && ( ! $returns || null === $ticket['returned_at'] || $this->callable( $ticket ) ) ) {
+				++$count;
+			}
+		}
+		return $count;
 	}
 
 	/**

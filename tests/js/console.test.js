@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createConsole, format, rule, duration, timeOf, boot, closeRefusal, counted } = require( '../../assets/js/console.js' );
+const { createConsole, format, rule, duration, timeOf, boot, closeRefusal, counted, SIGNAL_EVERY, WAKE_FOR, WAKE_NOTES } = require( '../../assets/js/console.js' );
+const panelVoice = require( '../../assets/js/panel-voice.js' );
 
 const STRINGS = {
 	calledAt: 'Called at %s',
@@ -11,7 +12,8 @@ const STRINGS = {
 	waitingFor: 'waiting %s',
 	lastFinished: 'Last: %1$s finished at %2$s',
 	lastAbsent: 'Last: %1$s absent at %2$s',
-	counts: '%1$d general · %2$d priority',
+	countsGeneral: '%d general',
+	countsLevel: '%1$d %2$s',
 	openDesks: 'Open desks: %d',
 	ruleAlways: 'Rule: priority first',
 	ruleRatio: 'Rule: one priority after every %d general',
@@ -34,13 +36,12 @@ const STRINGS = {
 	pausedSince: 'Since %1$s (%2$s)',
 	pausedDesk: 'Left %s free',
 	absentAt: 'Absent at %s',
-	noReturnLeft: 'No return left',
+	returnedMax: 'Already returned the maximum allowed',
 	oneReturn: '1 return left',
 	returnsLeft: '%d returns left',
 	backNext: 'Back in the queue: next',
 	backOne: 'Back in the queue: 1 ticket ahead',
 	backAfter: 'Back in the queue: %d tickets ahead',
-	absentCount: '%d today',
 	closeOff: 'Not allowed at this location',
 	closeDesks: 'Other desks are still open',
 	closeServing: 'A desk is serving a ticket',
@@ -59,9 +60,19 @@ const STRINGS = {
 	ordinalTwo: '%dnd',
 	ordinalFew: '%drd',
 	ordinalOther: '%dth',
+	kindGeneral: 'General service',
+	kindCurrent: '%s (current kind)',
+	reclassifyHint: 'The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays.',
+	reclassified: '%1$s went back to the queue as %2$s, in its place from %3$s.',
+	pageRange: '%1$d–%2$d of %3$d',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', logout: 'https://example.test/logout', locale: 'pt-BR', timezone: 'UTC', poll: 10, strings: STRINGS };
+
+// A list's pager, as templates/console.php prints it (#534).
+function pagerMarkup( list ) {
+	return `<nav data-wc-pager="${ list }" hidden><button type="button" data-wc-page="${ list }" data-wc-step="-1">Previous</button><span data-wc-field="range"></span><button type="button" data-wc-page="${ list }" data-wc-step="1">Next</button></nav>`;
+}
 
 // The parts of templates/console.php the script reads.
 const MARKUP = `
@@ -82,34 +93,42 @@ const MARKUP = `
 		<div data-wc-console="close-pending" hidden><span data-wc-field="close-left"></span><button type="button" data-wc-action="close-undo" hidden>Undo</button></div>
 		<div data-wc-state="closed" hidden>The day is closed at this location</div>
 		<div data-wc-state="free" hidden>
+			<div data-wc-console="wake" hidden><strong>Attention</strong><span data-wc-console="wake-text"></span></div>
 			<span data-wc-field="last"></span>
-			<button type="button" data-wc-action="call">Call next</button>
+			<p data-wc-console="moved" hidden></p>
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-action="call" data-wc-console="call"><span data-wc-field="call-ready">Call next</span><span data-wc-field="call-idle" hidden>No ticket waiting</span></button>
 			<div data-wc-console="next" hidden><span data-wc-field="next-code"></span><span data-wc-field="next-text"></span><span data-wc-field="next-wait"></span></div>
-			<p data-wc-console="empty" hidden></p>
 		</div>
 		<div data-wc-state="serving" hidden>
 			<span data-wc-field="called"></span>
 			<span data-wc-field="code"></span><span data-wc-field="name"></span><span data-wc-field="detail"></span>
-			<button type="button" data-wc-action="finish">Finish</button>
+			<div data-wc-console="serving-actions"><button type="button" data-wc-action="finish">Finish</button>
 			<button type="button" data-wc-action="recall">Call again</button>
+			<button type="button" data-wc-action="reclassify-open" aria-expanded="false" hidden>Reclassify…</button>
 			<button type="button" data-wc-action="forward-open" aria-expanded="false">Forward…</button>
-			<button type="button" data-wc-action="absent">Absent</button>
+			<button type="button" data-wc-action="absent">Absent</button></div>
 			<div data-wc-console="forward" hidden><select data-wc-console="forward-to"></select><button type="button" data-wc-action="forward">Forward</button><button type="button" data-wc-action="forward-close">Cancel</button></div>
+			<div data-wc-console="reclassify" hidden><p data-wc-field="reclassify-hint"></p><div data-wc-console="reclassify-options"></div><button type="button" data-wc-reclassify disabled><span>Hold to reclassify</span></button><button type="button" data-wc-action="reclassify-close">Cancel</button></div>
 			<div data-wc-console="absent-confirm" hidden><button type="button" data-wc-action="absent-confirm">Mark absent</button><button type="button" data-wc-action="absent-cancel">Cancel</button></div>
 		</div>
 		<strong data-wc-field="finished"></strong><strong data-wc-field="absent"></strong><strong data-wc-field="wait-mean"></strong><strong data-wc-field="service-mean"></strong>
 		<button type="button" data-wc-action="issue-open" aria-expanded="false">Issue ticket</button>
 		<form data-wc-console="issue" hidden>
 			<select name="service" data-wc-console="issue-service"></select>
-			<input type="radio" name="type" value="general" checked><input type="radio" name="type" value="priority">
+			<input type="radio" name="type" value="general" checked><input type="radio" name="type" value="priority" data-wc-tier="t1"><input type="radio" name="type" value="priority" data-wc-tier="t2">
 			<input type="text" name="name">
+			<p data-wc-console="issue-error" hidden></p>
 			<button type="submit">Issue</button>
 			<button type="button" data-wc-action="issue-close">Cancel</button>
 		</form>
 		<p data-wc-console="issued" hidden></p>
 		<figure data-wc-console="follow" hidden><div data-wc-console="follow-code"></div></figure>
-		<span data-wc-field="counts"></span><ol data-wc-console="queue"></ol><p data-wc-field="open-desks"></p>
-		<div data-wc-console="absent" hidden><span data-wc-field="absent-count"></span><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p></div>
+		<div role="tablist">
+			<button type="button" role="tab" aria-selected="true" data-wc-tab="next">Next <span data-wc-field="next-count"></span></button>
+			<button type="button" role="tab" aria-selected="false" tabindex="-1" data-wc-tab="absent" hidden>Absent <span data-wc-field="absent-count"></span></button>
+		</div>
+		<div role="tabpanel" data-wc-panel="next"><span data-wc-field="counts"></span><ol data-wc-console="queue"></ol>${ pagerMarkup( 'next' ) }<p data-wc-field="open-desks"></p></div>
+		<div role="tabpanel" data-wc-panel="absent" data-wc-console="absent" hidden><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p>${ pagerMarkup( 'absent' ) }</div>
 	</section>
 	<dialog data-wc-console="close-dialog">
 		<p data-wc-field="close-counts"></p>
@@ -119,8 +138,8 @@ const MARKUP = `
 		<button type="button" data-wc-action="close-cancel">Cancel</button>
 	</dialog>
 	<template data-wc-console="desk-template"><button type="button"><span data-wc-field="label"></span><span data-wc-field="where"></span></button></template>
-	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span><span data-wc-field="returned" hidden></span></li></template>
-	<template data-wc-console="absent-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="when"></span><span data-wc-field="why" hidden></span><button type="button" data-wc-return hidden>Return to queue</button></li></template>
+	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span><span data-wc-field="returned" hidden></span><span data-wc-field="reclassified" hidden>reclassified</span></li></template>
+	<template data-wc-console="absent-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="when"></span><span data-wc-field="why" hidden></span><button type="button" data-wc-return hidden><span>Hold to return to queue</span></button></li></template>
 	<template data-wc-console="priority-icon"><svg class="wc-console-priority"></svg></template>
 </div>`;
 
@@ -138,9 +157,10 @@ function state( extra = {} ) {
 		desks: [],
 		serving: null,
 		next: ticket(),
-		queue: [ ticket(), ticket( { id: 8, code: 'P002', priority: true, name: '', issued_at: NOW - 120 } ) ],
+		queue: [ ticket(), ticket( { id: 8, code: 'P002', priority: true, level: 'Priority service', level_color: 'gold', name: '', issued_at: NOW - 120 } ) ],
 		last: { code: 'G003', absent: false, called_at: NOW - 600, finished_at: NOW - 300 },
-		waiting: { total: 7, priority: 2 },
+		waiting: { total: 7, priority: 2, tiers: { t1: 0, t2: 2 } },
+		tiers: [ { id: 't1', name: 'Priority 80+' }, { id: 't2', name: 'Priority service' } ],
 		figures: { finished: 12, absent: 1, wait_mean: 420, service_mean: null },
 		open_desks: 2,
 		rule: { order: 'always', ratio: 0 },
@@ -224,17 +244,28 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="next-code"]' ).textContent ).toBe( 'G004' );
 		expect( el( '[data-wc-field="next-text"]' ).textContent ).toBe( 'Maria S. O. · Enrolment' );
 		expect( el( '[data-wc-field="next-wait"]' ).textContent ).toBe( 'waiting 15 min' );
-		expect( el( '[data-wc-console="empty"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-console="call"]' ).classList.contains( 'wc-btn-primary' ) ).toBe( true );
+		expect( el( '[data-wc-console="call"]' ).classList.contains( 'wc-btn-neutral' ) ).toBe( false );
+		expect( el( '[data-wc-field="call-ready"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="call-idle"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-field="finished"]' ).textContent ).toBe( '12' );
 		expect( el( '[data-wc-field="wait-mean"]' ).textContent ).toBe( '7 min' );
 		expect( el( '[data-wc-field="service-mean"]' ).textContent ).toBe( '—' );
-		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '5 general · 2 priority' );
+		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '5 general · 0 Priority 80+ · 2 Priority service' );
 		expect( el( '[data-wc-field="open-desks"]' ).textContent ).toBe( 'Rule: priority first · Open desks: 2' );
 
 		const items = root.querySelectorAll( '[data-wc-console="queue"] li' );
 		expect( items ).toHaveLength( 2 );
-		expect( items[ 1 ].querySelector( '.wc-console-priority' ) ).not.toBeNull();
-		expect( items[ 1 ].querySelector( '.screen-reader-text' ).textContent ).toBe( 'Priority' );
+		// One mark (#512): the icon inside the level's pill, the name its label.
+		const mark = items[ 1 ].querySelector( '.wc-console-level' );
+		expect( items[ 1 ].querySelectorAll( '.wc-console-level' ) ).toHaveLength( 1 );
+		expect( mark.querySelector( '.wc-console-priority' ) ).not.toBeNull();
+		expect( mark.textContent ).toBe( '' );
+		expect( mark.getAttribute( 'role' ) ).toBe( 'img' );
+		expect( mark.getAttribute( 'aria-label' ) ).toBe( 'Priority service' );
+		expect( mark.title ).toBe( 'Priority service' );
+		expect( mark.classList.contains( 'is-tier-gold' ) ).toBe( true );
+		expect( items[ 0 ].querySelector( '.wc-console-level' ) ).toBeNull();
 		expect( items[ 1 ].querySelector( '[data-wc-field="wait"]' ).textContent ).toBe( '2 min' );
 		expect( root.querySelectorAll( '[data-wc-console="issue-service"] option' ) ).toHaveLength( 2 );
 	} );
@@ -260,12 +291,25 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="next-wait"]' ).textContent ).toBe( 'waiting 17 min' );
 	} );
 
-	it( 'draws an empty queue', async () => {
-		start( [ reply( 200, state( { next: null, queue: [], last: { code: 'G003', absent: true, called_at: NOW - 60, finished_at: null } } ) ) ] );
+	it( 'draws an empty queue: a neutral button that still calls (#516)', async () => {
+		start( [ reply( 200, state( { next: null, queue: [], last: { code: 'G003', absent: true, called_at: NOW - 60, finished_at: null } } ) ), reply( 200, state() ) ] );
 		await app.refresh();
+		const call = el( '[data-wc-console="call"]' );
 		expect( el( '[data-wc-console="next"]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-console="empty"]' ).hidden ).toBe( false );
+		expect( call.classList.contains( 'wc-btn-neutral' ) ).toBe( true );
+		expect( call.classList.contains( 'wc-btn-primary' ) ).toBe( false );
+		expect( el( '[data-wc-field="call-idle"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="call-ready"]' ).hidden ).toBe( true );
+		expect( call.disabled ).toBe( false );
 		expect( el( '[data-wc-field="last"]' ).textContent ).toMatch( /^Last: G003 absent at/ );
+
+		// A ticket that arrived since the last poll is still called.
+		call.click();
+		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/call' ) );
+		await vi.waitFor( () => expect( call.classList.contains( 'wc-btn-primary' ) ).toBe( true ) );
+		expect( call.classList.contains( 'wc-btn-neutral' ) ).toBe( false );
+		expect( el( '[data-wc-field="call-ready"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="call-idle"]' ).hidden ).toBe( true );
 	} );
 
 	it( 'offers the desks, the taken ones disabled, and takes the chosen one', async () => {
@@ -319,13 +363,16 @@ describe( 'the console', () => {
 	} );
 
 	it( 'draws the ticket being served and acts on it', async () => {
-		const serving = ticket( { priority: true, forwarded: true, called_at: NOW - 300, service: 'Documents' } );
+		const serving = ticket( { priority: true, level: 'Priority 80+', level_color: 'red', level_mark: '80+', forwarded: true, called_at: NOW - 300, service: 'Documents' } );
 		start( [ reply( 200, state( { serving } ) ) ] );
 		await app.refresh();
 		expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-field="code"]' ).textContent ).toBe( 'G004Priority' );
-		expect( el( '[data-wc-field="code"] svg' ) ).not.toBeNull();
+		// The 80+ level wears "80+" alone (#512): no icon beside it.
+		expect( el( '[data-wc-field="code"]' ).textContent ).toBe( 'G00480+' );
+		expect( el( '[data-wc-field="code"]' ).querySelector( 'svg' ) ).toBeNull();
+		expect( el( '[data-wc-field="code"] .wc-console-level' ).getAttribute( 'aria-label' ) ).toBe( 'Priority 80+' );
+		expect( el( '[data-wc-field="code"] .wc-console-level' ).classList.contains( 'is-tier-red' ) ).toBe( true );
 		expect( el( '[data-wc-field="detail"]' ).textContent ).toBe( 'Forwarded · Documents' );
 		expect( el( '[data-wc-field="called"]' ).textContent ).toMatch( /^Called at \d{2}:\d{2} · 5 min in service · issued at \d{2}:\d{2} \(waited 10 min\)$/ );
 		const choices = [ ...root.querySelectorAll( '[data-wc-console="forward-to"] option' ) ].map( ( o ) => o.textContent );
@@ -337,6 +384,149 @@ describe( 'the console', () => {
 			expect( lastCall().options.method ).toBe( 'POST' );
 			expect( lastCall().body ).toEqual( { ticket: 7 } );
 		}
+	} );
+
+	describe( 'reclassifying the ticket being served (#514)', () => {
+		function pointer( target, type, extra = {} ) {
+			const event = new Event( type, { bubbles: true, cancelable: true } );
+			Object.assign( event, extra );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		function hold() {
+			return el( '[data-wc-reclassify]' );
+		}
+
+		function options() {
+			return [ ...root.querySelectorAll( '[data-wc-console="reclassify-options"] input' ) ];
+		}
+
+		function choose( value ) {
+			const input = options().find( ( option ) => option.value === value );
+			input.checked = true;
+			input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		}
+
+		const served = ( extra = {} ) => ticket( { id: 9, code: 'SA001', priority: true, tier: 't1', level: 'Priority 80+', called_at: NOW - 30, issued_at: NOW - 3600, reclassify: true, ...extra } );
+
+		beforeEach( () => {
+			vi.useFakeTimers();
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		it( 'shows the button only for a ticket the server lets be reclassified', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ), reply( 200, state( { serving: served( { reclassify: false } ) } ) ), reply( 200, state() ) ] );
+			await app.refresh();
+			const open = el( '[data-wc-action="reclassify-open"]' );
+			expect( open.hidden ).toBe( false );
+			await app.refresh();
+			expect( open.hidden ).toBe( true, 'Once only, and never a booking\'s ticket.' );
+			await app.refresh();
+			expect( open.hidden ).toBe( true );
+		} );
+
+		it( 'offers general and every level, the current kind drawn but not chosen', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ) ] );
+			await app.refresh();
+			el( '[data-wc-action="forward-open"]' ).click();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="forward"]' ).hidden ).toBe( true, 'One panel at a time.' );
+			expect( el( '[data-wc-action="reclassify-open"]' ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+			expect( options().map( ( option ) => [ option.value, option.disabled, option.nextElementSibling.textContent ] ) ).toEqual( [
+				[ 'general:', false, 'General service' ],
+				[ 'priority:t1', true, 'Priority 80+ (current kind)' ],
+				[ 'priority:t2', false, 'Priority service' ],
+			] );
+			expect( el( '[data-wc-field="reclassify-hint"]' ).textContent ).toMatch( /in its place from \d\d:\d\d\. Its code stays\.$/ );
+			expect( hold().disabled ).toBe( true, 'Nothing is held before a kind is chosen.' );
+			expect( el( '[data-wc-console="serving-actions"]' ).hidden ).toBe( true, 'The panel takes the buttons\' place.' );
+
+			el( '[data-wc-action="forward-open"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true );
+		} );
+
+		it( 'marks a general ticket\'s general option as current', async () => {
+			start( [ reply( 200, state( { serving: served( { priority: false, tier: '' } ) } ) ) ] );
+			await app.refresh();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( options().map( ( option ) => option.disabled ) ).toEqual( [ true, false, false ] );
+		} );
+
+		it( 'reclassifies only when held to the end, and says where the ticket went', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ), reply( 200, state( { queue: [ ticket( { id: 9, code: 'SA001', reclassified: true } ), ticket( { id: 12, code: 'G005', reclassified: false } ) ] } ) ), reply( 200, state( { serving: served( { id: 10 } ) } ) ) ] );
+			await app.refresh();
+			const calls = fetch.mock.calls.length;
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			choose( 'general:' );
+			expect( hold().disabled ).toBe( false );
+
+			pointer( hold(), 'pointerdown', { button: 0 } );
+			vi.advanceTimersByTime( 3000 );
+			choose( 'priority:t2' );
+			expect( hold().classList.contains( 'is-holding' ) ).toBe( false, 'Another choice lets the hold go.' );
+			vi.advanceTimersByTime( 4000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			choose( 'general:' );
+			pointer( hold(), 'pointerdown', { button: 0 } );
+			vi.advanceTimersByTime( 4000 );
+			await vi.waitFor( () => expect( fetch.mock.calls.length ).toBe( calls + 1 ) );
+			expect( lastCall().url ).toBe( CONFIG.root + '/reclassify' );
+			expect( lastCall().body ).toEqual( { ticket: 9, type: 'general', tier: '' } );
+			await vi.waitFor( () => expect( el( '[data-wc-console="moved"]' ).hidden ).toBe( false ) );
+			expect( el( '[data-wc-console="moved"]' ).textContent ).toMatch( /^SA001 went back to the queue as General service, in its place from \d\d:\d\d\.$/ );
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true );
+			const marks = [ ...root.querySelectorAll( '[data-wc-console="queue"] [data-wc-field="reclassified"]' ) ].map( ( mark ) => mark.hidden );
+			expect( marks ).toEqual( [ false, true ], 'The queue marks it, and only it.' );
+
+			await app.refresh();
+			expect( el( '[data-wc-console="moved"]' ).hidden ).toBe( true, 'The next call clears the line.' );
+		} );
+
+		it( 'sends a level with its id, and keeps the panel on a refused answer', async () => {
+			start( [ reply( 200, state( { serving: served( { priority: false, tier: '' } ) } ) ), reply( 409, { code: 'waitcast_reclassify_again', message: 'This ticket was already reclassified.' } ) ] );
+			await app.refresh();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			choose( 'priority:t1' );
+			await app.actions.reclassify();
+			expect( lastCall().body ).toEqual( { ticket: 9, type: 'priority', tier: 't1' } );
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="moved"]' ).hidden ).toBe( true );
+		} );
+
+		it( 'sends nothing without a choice, and Cancel or a new ticket closes the panel', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ), reply( 200, state( { serving: served( { id: 11 } ) } ) ) ] );
+			await app.refresh();
+			const calls = fetch.mock.calls.length;
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( await app.actions.reclassify() ).toBe( null );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			choose( 'general:' );
+			el( '[data-wc-action="reclassify-close"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="serving-actions"]' ).hidden ).toBe( false, 'Cancel brings the buttons back.' );
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( hold().disabled ).toBe( true, 'Opened again, nothing is chosen and nothing can be held.' );
+			el( '[data-wc-action="reclassify-close"]' ).click();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true, 'The button toggles it.' );
+
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			choose( 'general:' );
+			pointer( hold(), 'pointerdown', { button: 0 } );
+			await app.refresh();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true, 'Another ticket served closes it.' );
+			expect( hold().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls + 1 );
+		} );
 	} );
 
 	it( 'opens the forward panel and forwards to the chosen service', async () => {
@@ -477,18 +667,77 @@ describe( 'the console', () => {
 		}
 	} );
 
+	describe( 'moving on clears the issued ticket (#516)', () => {
+		const shown = () => {
+			el( '[data-wc-console="issued"]' ).hidden = false;
+			el( '[data-wc-console="follow"]' ).hidden = false;
+			el( '[data-wc-console="follow-code"]' ).appendChild( document.createElement( 'span' ) );
+		};
+		const cleared = () => {
+			expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="follow"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="follow-code"]' ).childNodes ).toHaveLength( 0 );
+		};
+		const kept = () => {
+			expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="follow"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="follow-code"]' ).childNodes ).toHaveLength( 1 );
+		};
+
+		it( 'on a call', async () => {
+			start( [ reply( 200, state() ), reply( 200, state( { serving: ticket( { called_at: NOW } ), next: null } ) ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-action="call"]' ).click();
+			await vi.waitFor( () => expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( false ) );
+			cleared();
+		} );
+
+		it( 'not on a refused call, nor on a tap that does nothing at the site', async () => {
+			start( [ reply( 200, state() ), reply( 409, { code: 'waitcast_queue_empty', message: 'Nobody waiting.' } ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-tab="absent"]' ).click();
+			el( '[data-wc-action="pause-open"]' ).click();
+			el( '[data-wc-action="pause-close"]' ).click();
+			kept();
+			el( '[data-wc-action="call"]' ).click();
+			await vi.waitFor( () => expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'Nobody waiting.' ) );
+			kept();
+		} );
+
+		it( 'on a pause', async () => {
+			start( [ reply( 200, state() ), reply( 200, state( { desk: null, pause: { reason: 'break', label: 'Break', since: NOW, desk: 'Desk 1', back: true } } ) ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-action="pause-open"]' ).click();
+			root.querySelector( '[data-wc-reason]' ).click();
+			await vi.waitFor( () => expect( el( '[data-wc-screen="paused"]' ).hidden ).toBe( false ) );
+			cleared();
+		} );
+
+		it( 'on the end of the shift', async () => {
+			start( [ reply( 200, state() ), reply( 200, state( { desk: null } ) ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-action="end"]' ).click();
+			await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/release' ) );
+			await vi.waitFor( cleared );
+		} );
+	} );
+
 	it( 'issues a ticket from the form and says its code', async () => {
 		start( [ reply( 200, state() ), reply( 201, { ...state(), issued: { code: 'P009' } } ) ] );
 		await app.refresh();
 		el( '[data-wc-action="issue-open"]' ).click();
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( false );
 		el( '[data-wc-console="issue-service"]' ).value = '2';
-		root.querySelector( 'input[value="priority"]' ).checked = true;
+		root.querySelector( 'input[data-wc-tier="t2"]' ).checked = true;
 		root.querySelector( 'input[name="name"]' ).value = 'Ana Souza';
 		el( '[data-wc-console="issue"]' ).dispatchEvent( new Event( 'submit', { cancelable: true } ) );
 		await vi.waitFor( () => expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( false ) );
 		expect( lastCall().url ).toBe( CONFIG.root + '/tickets' );
-		expect( lastCall().body ).toEqual( { service: 2, type: 'priority', name: 'Ana Souza' } );
+		expect( lastCall().body ).toEqual( { service: 2, type: 'priority', name: 'Ana Souza', tier: 't2' } );
 		expect( el( '[data-wc-console="issued"]' ).textContent ).toBe( 'Ticket P009 issued.' );
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( true );
 		expect( root.querySelector( 'input[name="name"]' ).value ).toBe( '' );
@@ -499,15 +748,58 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( true );
 	} );
 
-	it( 'keeps the form open and shows the reason when issuing is refused', async () => {
-		start( [ reply( 200, state() ), reply( 409, { code: 'waitcast_duplicate', message: 'Already issued.' } ) ] );
+	it( 'sends no level for a general ticket, and names a level the board lacks as Priority (#504)', async () => {
+		const odd = ticket( { id: 9, code: 'P003', priority: true, level: '', level_color: 'Not a slug', name: '' } );
+		start( [ reply( 200, state( { queue: [ odd ], waiting: { total: 1, priority: 1 } } ) ), reply( 201, { ...state(), issued: { code: 'G010' } } ) ] );
+		await app.refresh();
+		const label = root.querySelector( '[data-wc-console="queue"] li .wc-console-level' );
+		expect( label.getAttribute( 'aria-label' ) ).toBe( 'Priority' );
+		expect( label.title ).toBe( 'Priority' );
+		expect( label.className ).toBe( 'wc-console-level' );
+		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '0 general · 0 Priority 80+ · 0 Priority service' );
+
+		el( '[data-wc-action="issue-open"]' ).click();
+		el( '[data-wc-console="issue-service"]' ).value = '1';
+		root.querySelector( 'input[name="name"]' ).value = 'Ana Souza';
+		el( '[data-wc-console="issue"]' ).dispatchEvent( new Event( 'submit', { cancelable: true } ) );
+		await vi.waitFor( () => expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( false ) );
+		expect( lastCall().body ).toEqual( { service: 1, type: 'general', name: 'Ana Souza' } );
+	} );
+
+	it( 'keeps the form open and shows the reason inside it, beside Issue, when issuing is refused (#516)', async () => {
+		const closed = 'Ticket not issued: the location is outside its issuing hours. Issuing resumes at 08:00.';
+		start( [ reply( 200, state() ), reply( 409, { code: 'waitcast_closed', message: closed } ), Promise.reject( new Error( 'offline' ) ), reply( 201, { ...state(), issued: { code: 'G010' } } ) ] );
 		await app.refresh();
 		el( '[data-wc-action="issue-open"]' ).click();
 		expect( await app.issue() ).toBeNull();
-		expect( el( '[data-wc-console="notice"]' ).hidden ).toBe( false );
-		expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'Already issued.' );
-		expect( el( '[data-wc-console="notice-link"]' ).hidden ).toBe( true );
+		const error = el( '[data-wc-console="issue-error"]' );
+		expect( error.hidden ).toBe( false );
+		expect( error.textContent ).toBe( closed );
+		expect( el( '[data-wc-console="notice"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( false );
+
+		// No answer at all says so in the same place.
+		expect( await app.issue() ).toBeNull();
+		expect( error.textContent ).toBe( 'The site did not answer.' );
+		expect( el( '[data-wc-console="notice"]' ).hidden ).toBe( true );
+
+		// Trying again clears it; so does Cancel.
+		await app.issue();
+		expect( error.hidden ).toBe( true );
+		expect( error.textContent ).toBe( '' );
+		error.textContent = 'stale';
+		error.hidden = false;
+		el( '[data-wc-action="issue-close"]' ).click();
+		expect( error.hidden ).toBe( true );
+	} );
+
+	it( 'still sends an ended session to the notice at the top, with its link', async () => {
+		start( [ reply( 200, state() ), reply( 401, { code: 'rest_not_logged_in', message: 'Not signed in.' } ) ] );
+		await app.refresh();
+		el( '[data-wc-action="issue-open"]' ).click();
+		expect( await app.issue() ).toBeNull();
+		expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'Your session has ended.' );
+		expect( el( '[data-wc-console="issue-error"]' ).hidden ).toBe( true );
 	} );
 
 	it( 'says the session ended on a 401 or 403, with a way back', async () => {
@@ -568,10 +860,13 @@ describe( 'absent tickets (#346)', () => {
 		return { id: 21, code: 'G002', priority: false, name: 'Ana S.', service: 'Enrolment', state: 'absent', absent_at: NOW - 300, returns_left: 1, ahead: 0, can_return: true, reason: '', ...extra };
 	}
 
-	it( 'shows no Absent list while the location keeps it off', async () => {
+	it( 'shows no Absent tab while the location keeps it off', async () => {
 		start( [ reply( 200, state() ) ] );
 		await app.refresh();
+		expect( el( '[data-wc-tab="absent"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-panel="next"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="next-count"]' ).textContent ).toBe( '7', 'The Next tab counts every waiting ticket, not only the ones listed.' );
 	} );
 
 	it( 'draws the Absent button only where the location lets operators mark absent (#365)', async () => {
@@ -588,24 +883,28 @@ describe( 'absent tickets (#346)', () => {
 	it( 'lists the day\'s absent tickets read only in See mode', async () => {
 		start( [ reply( 200, state( { absent: { mode: 'see', list: [ item( { can_return: false, returns_left: 0 } ) ] } } ) ) ] );
 		await app.refresh();
+		expect( el( '[data-wc-tab="absent"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true, 'Next is the default tab (#510).' );
+		el( '[data-wc-tab="absent"]' ).click();
 		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-panel="next"]' ).hidden ).toBe( true );
 		const row = el( '[data-wc-console="absent-list"] li' );
 		expect( row.querySelector( '[data-wc-field="code"]' ).textContent ).toBe( 'G002' );
 		expect( row.querySelector( '[data-wc-field="name"]' ).textContent ).toBe( 'Ana S.' );
 		expect( row.querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( /^Absent at \d{2}:\d{2}$/ );
 		expect( row.querySelector( '[data-wc-return]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '1 today' );
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '1' );
 		expect( el( '[data-wc-console="absent-empty"]' ).hidden ).toBe( true );
 	} );
 
 	it( 'returns a ticket to the queue and says where it went back', async () => {
 		const returned = [ item( { state: 'returned', ahead: 1, can_return: false } ), item( { id: 22, code: 'G003', state: 'returned', ahead: 0, can_return: false } ), item( { id: 23, code: 'G005', state: 'returned', ahead: 3, can_return: false } ) ];
-		start( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { returns_left: 2 } ), item( { id: 24, returns_left: 0, can_return: false, reason: 'This ticket has no return left.' } ), item( { id: 25, can_return: false, reason: 'The time to return this ticket is over.' } ) ] } } ) ), reply( 200, state( { absent: { mode: 'return', list: returned } } ) ) ] );
+		start( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { returns_left: 2 } ), item( { id: 24, returns_left: 0, can_return: false, reason: 'This ticket has no return left.' } ), item( { id: 25, can_return: false, reason: 'The time to return this ticket is over.' } ) ] } } ) ), reply( 200, state( { absent: { mode: 'return', list: returned } } ) ) ], { hold: 5 } );
 		await app.refresh();
 		const rows = root.querySelectorAll( '[data-wc-console="absent-list"] li' );
 		expect( rows[ 0 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · 2 returns left$/ );
-		expect( rows[ 1 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · No return left$/ );
-		expect( rows[ 1 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( true, 'No return left already says it.' );
+		expect( rows[ 1 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · Already returned the maximum allowed$/ );
+		expect( rows[ 1 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( true, 'The line already says it.' );
 		expect( rows[ 2 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · 1 return left$/ );
 		expect( rows[ 2 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( false );
 		expect( rows[ 2 ].querySelector( '[data-wc-return]' ).hidden ).toBe( false, 'A refused return stays in view, disabled, beside its reason (#367).' );
@@ -613,7 +912,15 @@ describe( 'absent tickets (#346)', () => {
 
 		const button = rows[ 0 ].querySelector( '[data-wc-return]' );
 		expect( button.hidden ).toBe( false );
-		button.click();
+		el( '[data-wc-tab="absent"]' ).click();
+		const calls = fetch.mock.calls.length;
+		const tap = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
+		button.dispatchEvent( tap );
+		expect( tap.defaultPrevented ).toBe( true );
+		expect( fetch.mock.calls.length ).toBe( calls, 'A tap returns nobody (#510).' );
+		app.returnHold.start( button );
+		app.returnHold.stop();
+		app.returnHold.start( button );
 		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/return' ) );
 		expect( lastCall().options.method ).toBe( 'POST' );
 		expect( lastCall().body ).toEqual( { ticket: 21 } );
@@ -621,7 +928,186 @@ describe( 'absent tickets (#346)', () => {
 		await vi.waitFor( () => expect( el( '[data-wc-console="absent-list"] li [data-wc-field="when"]' ).textContent ).toBe( 'Back in the queue: 1 ticket ahead' ) );
 		const texts = [ ...root.querySelectorAll( '[data-wc-console="absent-list"] [data-wc-field="when"]' ) ].map( ( when ) => when.textContent );
 		expect( texts ).toEqual( [ 'Back in the queue: 1 ticket ahead', 'Back in the queue: next', 'Back in the queue: 3 tickets ahead' ] );
-		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '0 today' );
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '0' );
+		expect( app.tab() ).toBe( 'absent', 'A return stays on the Absent tab.' );
+		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( false );
+	} );
+
+	describe( 'Return to queue is held (#510)', () => {
+		function key( target, type, name, extra = {} ) {
+			const event = new KeyboardEvent( type, { key: name, bubbles: true, cancelable: true, ...extra } );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		function pointer( target, type, extra = {} ) {
+			const event = new Event( type, { bubbles: true, cancelable: true } );
+			Object.assign( event, extra );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		function returnButton() {
+			return el( '[data-wc-console="absent-list"] [data-wc-return]' );
+		}
+
+		async function listed( answers = [] ) {
+			start( [ reply( 200, state( { absent: { mode: 'return', list: [ item() ] } } ) ), ...answers ] );
+			await app.refresh();
+			el( '[data-wc-tab="absent"]' ).click();
+			return fetch.mock.calls.length;
+		}
+
+		beforeEach( () => {
+			vi.useFakeTimers();
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		it( 'returns only after 4 s held with the pointer, never on an early release or a secondary button', async () => {
+			const calls = await listed( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { state: 'returned', can_return: false } ) ] } } ) ) ] );
+			pointer( returnButton(), 'pointerdown', { button: 2 } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+
+			pointer( returnButton(), 'pointerdown', { button: 0 } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( true );
+			vi.advanceTimersByTime( 3900 );
+			pointer( returnButton(), 'pointerup' );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			// Leaving the button lets go, as a release does; its own label does not.
+			pointer( returnButton(), 'pointerdown', { button: 0 } );
+			pointer( returnButton(), 'pointerout', { relatedTarget: returnButton().querySelector( 'span' ) } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( true );
+			pointer( returnButton(), 'pointerout', { relatedTarget: document.body } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			pointer( returnButton(), 'pointerdown', { button: 0 } );
+			vi.advanceTimersByTime( 4000 );
+			await vi.waitFor( () => expect( fetch.mock.calls.length ).toBe( calls + 1 ) );
+			expect( lastCall().url ).toBe( CONFIG.root + '/return' );
+			expect( lastCall().body ).toEqual( { ticket: 21 } );
+		} );
+
+		it( 'holds from the keyboard: Space or Enter held 4 s, never a key repeat or an early key up', async () => {
+			const calls = await listed();
+			expect( key( returnButton(), 'keydown', 'Enter' ).defaultPrevented ).toBe( true );
+			vi.advanceTimersByTime( 2000 );
+			key( returnButton(), 'keyup', 'Enter' );
+			vi.advanceTimersByTime( 4000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			key( returnButton(), 'keydown', ' ' );
+			vi.advanceTimersByTime( 1000 );
+			key( returnButton(), 'keydown', ' ', { repeat: true } );
+			key( returnButton(), 'keydown', 'a' );
+			vi.advanceTimersByTime( 3000 );
+			await vi.waitFor( () => expect( fetch.mock.calls.length ).toBe( calls + 1 ) );
+			expect( lastCall().url ).toBe( CONFIG.root + '/return' );
+		} );
+
+		it( 'lets go when the button loses the focus', async () => {
+			const calls = await listed();
+			key( returnButton(), 'keydown', 'Enter' );
+			returnButton().dispatchEvent( new FocusEvent( 'focusout', { bubbles: true } ) );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+		} );
+
+		it( 'keeps the held button through a redraw, and redraws once it is let go', async () => {
+			const calls = await listed( [ reply( 200, state( { absent: { mode: 'return', list: [ item(), item( { id: 22, code: 'G009' } ) ] } } ) ) ] );
+			const held = returnButton();
+			pointer( held, 'pointerdown', { button: 0 } );
+			await app.refresh();
+			expect( returnButton() ).toBe( held, 'The poll waits while the operator holds.' );
+			expect( held.classList.contains( 'is-holding' ) ).toBe( true );
+			pointer( held, 'pointerup' );
+			expect( root.querySelectorAll( '[data-wc-console="absent-list"] li' ) ).toHaveLength( 2 );
+			expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '2' );
+			expect( fetch.mock.calls.length ).toBe( calls + 1 );
+		} );
+
+		it( 'starts on no disabled or hidden button, and sends nothing once the button went disabled under the hold', async () => {
+			const calls = await listed();
+			returnButton().disabled = true;
+			app.returnHold.start( returnButton() );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			returnButton().disabled = false;
+			app.returnHold.start( returnButton() );
+			returnButton().disabled = true;
+			vi.advanceTimersByTime( 4000 );
+			await Promise.resolve();
+			expect( fetch.mock.calls.length ).toBe( calls );
+		} );
+
+		it( 'ignores what is not a Return button', async () => {
+			await listed();
+			const row = el( '[data-wc-console="absent-list"] li' );
+			pointer( row, 'pointerdown', { button: 0 } );
+			key( row, 'keydown', 'Enter' );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			const menu = pointer( returnButton(), 'contextmenu' );
+			expect( menu.defaultPrevented ).toBe( true, 'A long press opens no menu.' );
+			expect( pointer( row, 'contextmenu' ).defaultPrevented ).toBe( false );
+		} );
+	} );
+
+	describe( 'the Next and Absent tabs (#510)', () => {
+		function key( target, name ) {
+			const event = new KeyboardEvent( 'keydown', { key: name, bubbles: true, cancelable: true } );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		it( 'goes back to Next on a call and on an Absent tab no longer offered', async () => {
+			const seen = () => reply( 200, state( { absent: { mode: 'see', list: [ item() ] } } ) );
+			start( [ seen(), seen(), seen(), reply( 200, state() ) ] );
+			await app.refresh();
+			el( '[data-wc-tab="absent"]' ).click();
+			expect( el( '[data-wc-tab="absent"]' ).getAttribute( 'aria-selected' ) ).toBe( 'true' );
+			expect( el( '[data-wc-tab="next"]' ).tabIndex ).toBe( -1 );
+			await app.refresh();
+			expect( app.tab() ).toBe( 'absent', 'A poll keeps the tab.' );
+			await app.actions.call();
+			expect( app.tab() ).toBe( 'next' );
+			expect( el( '[data-wc-panel="next"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
+
+			el( '[data-wc-tab="absent"]' ).click();
+			await app.refresh();
+			expect( app.tab() ).toBe( 'next', 'Absent turned off: back to Next.' );
+			expect( el( '[data-wc-tab="absent"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
+		} );
+
+		it( 'moves between the tabs with the arrow keys, Home and End', async () => {
+			start( [ reply( 200, state( { absent: { mode: 'see', list: [] } } ) ) ] );
+			await app.refresh();
+			const next = el( '[data-wc-tab="next"]' );
+			const absent = el( '[data-wc-tab="absent"]' );
+			next.focus();
+			expect( key( next, 'ArrowRight' ).defaultPrevented ).toBe( true );
+			expect( document.activeElement ).toBe( absent );
+			expect( app.tab() ).toBe( 'absent' );
+			key( absent, 'ArrowRight' );
+			expect( app.tab() ).toBe( 'next' );
+			key( next, 'ArrowLeft' );
+			expect( app.tab() ).toBe( 'absent' );
+			key( absent, 'Home' );
+			expect( app.tab() ).toBe( 'next' );
+			key( next, 'End' );
+			expect( app.tab() ).toBe( 'absent' );
+			expect( key( absent, 'a' ).defaultPrevented ).toBe( false );
+			absent.blur();
+			expect( key( el( '[role="tablist"]' ), 'ArrowRight' ).defaultPrevented ).toBe( false, 'Only from a tab.' );
+		} );
 	} );
 
 	it( 'says when nothing was marked absent', async () => {
@@ -874,9 +1360,12 @@ describe( 'closing the day (#349)', () => {
 			expect( hold().classList.contains( 'is-holding' ) ).toBe( false );
 
 			el( 'input[value="discard"]' ).click();
+			// Closing the day clears the ticket just issued (#516).
+			el( '[data-wc-console="issued"]' ).hidden = false;
 			pointer( hold(), 'pointerdown', { button: 0 } );
 			vi.advanceTimersByTime( 4000 );
 			await vi.waitFor( () => expect( dialog().hasAttribute( 'open' ) ).toBe( false ) );
+			expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( true );
 			const { url, options, body } = lastCall();
 			expect( url ).toBe( CONFIG.root + '/close' );
 			expect( options.method ).toBe( 'POST' );
@@ -1025,6 +1514,251 @@ describe( 'boot', () => {
 	} );
 } );
 
+describe( 'the new-ticket alert (#547)', () => {
+	const ALERT = { id: '9-1700000000', text: 'New ticket in the queue.' };
+
+	// A fake audio context that records the notes it is asked to play.
+	function audio( running ) {
+		const notes = [];
+		const param = () => ( { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() } );
+		return {
+			notes,
+			ctx: {
+				state: running ? 'running' : 'suspended',
+				currentTime: 0,
+				destination: {},
+				createGain: () => ( { gain: param(), connect: vi.fn() } ),
+				createOscillator: () => {
+					const oscillator = { frequency: param(), connect: vi.fn(), start: ( at ) => notes.push( { at, frequency: oscillator.frequency.value } ), stop: vi.fn() };
+					return oscillator;
+				},
+			},
+		};
+	}
+
+	function wakeConsole( answers, sound ) {
+		fetch = vi.fn( () => answers.length > 1 ? answers.shift() : answers[ 0 ] );
+		app = createConsole( { root, config: CONFIG, fetch, now: () => clock, location, audio: () => ( sound ? sound.ctx : null ) } );
+		return app;
+	}
+
+	const band = () => el( '[data-wc-console="wake"]' );
+	const takesStatus = () => el( '[data-wc-state="free"]' ).classList.contains( 'is-wake' );
+
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
+
+	it( 'plays the panel\'s own notes', () => {
+		expect( WAKE_NOTES ).toEqual( panelVoice.WAKE_NOTES );
+	} );
+
+	it( 'shows a new alert once, with its notes, and hides it after its time', async () => {
+		vi.useFakeTimers();
+		const sound = audio( true );
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: ALERT, open_desks: 4 } ) ) ], sound );
+		await app.refresh();
+		expect( band().hidden ).toBe( true );
+
+		await app.refresh();
+		expect( band().hidden ).toBe( false );
+		expect( takesStatus() ).toBe( true );
+		expect( el( '[data-wc-console="wake-text"]' ).textContent ).toBe( ALERT.text );
+		expect( sound.notes.map( ( note ) => note.frequency ) ).toEqual( WAKE_NOTES.map( ( note ) => note.frequency ) );
+
+		// The same alert in a later answer neither plays nor keeps the band.
+		await app.refresh();
+		expect( sound.notes ).toHaveLength( 2 );
+		await vi.advanceTimersByTimeAsync( WAKE_FOR - 1 );
+		expect( band().hidden ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( band().hidden ).toBe( true );
+		expect( takesStatus() ).toBe( false );
+	} );
+
+	it( 'only plays the notes while the desk serves a ticket (#551)', async () => {
+		const sound = audio( true );
+		const serving = ticket( { called_at: NOW } );
+		wakeConsole( [ reply( 200, state( { wake: null, serving, next: null } ) ), reply( 200, state( { wake: ALERT, serving, next: null, open_desks: 3 } ) ) ], sound );
+		await app.refresh();
+		await app.refresh();
+		expect( sound.notes ).toHaveLength( WAKE_NOTES.length );
+		expect( band().hidden ).toBe( true );
+		expect( takesStatus() ).toBe( false );
+		expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'leaves when the desk starts serving, whoever called (#551)', async () => {
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: ALERT, serving: ticket( { called_at: NOW } ), next: null, open_desks: 4 } ) ) ], null );
+		await app.refresh();
+		await app.refresh();
+		expect( takesStatus() ).toBe( true );
+		await app.refresh();
+		expect( band().hidden ).toBe( true );
+		expect( takesStatus() ).toBe( false );
+	} );
+
+	it( 'does not show an alert already there when the console opens', async () => {
+		const sound = audio( true );
+		wakeConsole( [ reply( 200, state( { wake: ALERT } ) ) ], sound );
+		await app.refresh();
+		expect( band().hidden ).toBe( true );
+		expect( sound.notes ).toHaveLength( 0 );
+	} );
+
+	it( 'shows the next alert after one ends, and stays silent until sound is allowed', async () => {
+		const sound = audio( false );
+		const later = { id: '10-1700000100', text: 'Another.' };
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: null, open_desks: 4 } ) ), reply( 200, state( { wake: later, open_desks: 5 } ) ) ], sound );
+		await app.refresh();
+		await app.refresh();
+		expect( band().hidden ).toBe( false );
+		expect( sound.notes ).toHaveLength( 0 );
+		await app.refresh();
+		await app.refresh();
+		expect( el( '[data-wc-console="wake-text"]' ).textContent ).toBe( 'Another.' );
+	} );
+
+	it( 'leaves when this operator calls a ticket', async () => {
+		vi.useFakeTimers();
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: ALERT, serving: ticket( { called_at: NOW } ), next: null } ) ) ], null );
+		await app.refresh();
+		await app.refresh();
+		expect( band().hidden ).toBe( false );
+		el( '[data-wc-action="call"]' ).click();
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( lastCall().url ).toBe( CONFIG.root + '/call' );
+		expect( band().hidden ).toBe( true );
+	} );
+
+	it( 'keeps the card when the call is refused', async () => {
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 409, { code: 'x', message: 'Taken' } ) ], null );
+		await app.refresh();
+		await app.refresh();
+		await app.actions.call();
+		expect( band().hidden ).toBe( false );
+	} );
+} );
+
+describe( 'sound on the console (#547)', () => {
+	it( 'makes the audio context on the first touch and resumes it after', () => {
+		const made = [];
+		const win = {
+			document,
+			location,
+			waitcastConsole: CONFIG,
+			fetch: vi.fn( () => new Promise( () => {} ) ),
+			setInterval: vi.fn(),
+			AudioContext: function () {
+				this.state = 'suspended';
+				this.resume = vi.fn();
+				made.push( this );
+			},
+		};
+		boot( win );
+		expect( made ).toHaveLength( 0 );
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		expect( made ).toHaveLength( 1 );
+		expect( made[ 0 ].resume ).toHaveBeenCalledTimes( 1 );
+		document.dispatchEvent( new Event( 'keydown' ) );
+		expect( made ).toHaveLength( 1 );
+		expect( made[ 0 ].resume ).toHaveBeenCalledTimes( 2 );
+	} );
+} );
+
+describe( 'the change signal (#518)', () => {
+	const SIGNAL = { url: 'https://example.test/wp-content/uploads/waitcast-signal/x.txt', heartbeat: 30 };
+
+	function text( value ) {
+		return Promise.resolve( { ok: true, status: 200, text: () => Promise.resolve( value ) } );
+	}
+
+	function withSignal( extra ) {
+		const routes = [];
+		const reads = [];
+		let signal = '100';
+		fetch = vi.fn( ( url ) => {
+			if ( url.startsWith( SIGNAL.url ) ) {
+				reads.push( url );
+				return text( signal );
+			}
+			routes.push( url );
+			return reply( 200, state( { signal: SIGNAL, ...( extra || {} ) } ) );
+		} );
+		app = createConsole( { root, config: CONFIG, fetch, now: () => clock, location } );
+		return { routes, reads, move: ( value ) => {
+			signal = value;
+		} };
+	}
+
+	it( 'asks the route only when the signal moves', async () => {
+		const loop = withSignal();
+		await app.refresh();
+		expect( app.signalled() ).toBe( true );
+		await app.beat();
+		expect( loop.reads ).toHaveLength( 1 );
+		expect( loop.reads[ 0 ] ).toMatch( /\?v=\d+$/ );
+		expect( loop.routes ).toHaveLength( 2 );
+		await app.beat();
+		await app.beat();
+		expect( loop.reads ).toHaveLength( 3 );
+		expect( loop.routes ).toHaveLength( 2 );
+		loop.move( '200' );
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 3 );
+	} );
+
+	it( 'asks the route at the heartbeat, and only then during a pause', async () => {
+		const loop = withSignal( { pause: { reason: 'break', label: 'Break', since: NOW, desk: 'Desk 1', back: true } } );
+		await app.refresh();
+		await app.beat();
+		expect( loop.reads ).toHaveLength( 0 );
+		expect( loop.routes ).toHaveLength( 1 );
+		clock += 29_000;
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 1 );
+		clock += 1_000;
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 2 );
+	} );
+
+	it( 'falls back to the route when the signal cannot be read', async () => {
+		const loop = withSignal();
+		await app.refresh();
+		loop.move( 'oops' );
+		await app.beat();
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 3 );
+	} );
+
+	it( 'does nothing without a signal, which leaves the poll to boot', async () => {
+		start( [ reply( 200, state() ) ] );
+		await app.refresh();
+		expect( app.signalled() ).toBe( false );
+		await app.beat();
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'boots with the signal loop in place of the poll', async () => {
+		vi.useFakeTimers();
+		const win = {
+			document,
+			location,
+			waitcastConsole: { ...CONFIG, poll: 5 },
+			fetch: vi.fn( ( url ) => ( url.startsWith( SIGNAL.url ) ? text( '100' ) : reply( 200, state( { signal: SIGNAL } ) ) ) ),
+			setInterval: ( fn, ms ) => setInterval( fn, ms ),
+		};
+		boot( win );
+		await vi.advanceTimersByTimeAsync( 0 );
+		const routes = () => win.fetch.mock.calls.filter( ( call ) => ! call[ 0 ].startsWith( SIGNAL.url ) ).length;
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( routes() ).toBe( 2 );
+		await vi.advanceTimersByTimeAsync( 20_000 );
+		expect( routes() ).toBe( 2 );
+		vi.useRealTimers();
+	} );
+} );
+
 describe( 'notification out of sight (#74)', () => {
 	function withDevice( hidden, answers ) {
 		const device = { notify: vi.fn( () => Promise.resolve( { ok: true } ) ), supports: vi.fn( () => true ) };
@@ -1114,5 +1848,92 @@ describe( 'the calling rule', () => {
 		expect( rule( { order: 'ratio', ratio: 3 }, STRINGS ) ).toBe( 'Rule: one priority after every 3 general' );
 		expect( rule( { order: 'mixed', ratio: 0 }, STRINGS ) ).toBe( 'Rule: set per queue' );
 		expect( rule( null, STRINGS ) ).toBe( '' );
+	} );
+} );
+
+describe( 'the pages of the lists (#534)', () => {
+	const page = ( number, total ) => ( { page: number, total, size: 10 } );
+
+	it( 'hides the pager while a list fits one page', async () => {
+		start( [ reply( 200, state( { queue_page: page( 1, 7 ) } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-pager="next"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-pager="absent"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'turns the Next list a page and keeps it on every poll and action', async () => {
+		start( [
+			reply( 200, state( { queue_page: page( 1, 25 ) } ) ),
+			reply( 200, state( { queue_page: page( 2, 25 ) } ) ),
+			reply( 200, state( { queue_page: page( 2, 25 ) } ) ),
+			reply( 200, state( { queue_page: page( 2, 24 ) } ) ),
+		] );
+		await app.refresh();
+		const nav = el( '[data-wc-pager="next"]' );
+		const back = nav.querySelector( '[data-wc-step="-1"]' );
+		const forth = nav.querySelector( '[data-wc-step="1"]' );
+		expect( nav.hidden ).toBe( false );
+		expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '1–10 of 25' );
+		expect( back.disabled ).toBe( true );
+		expect( forth.disabled ).toBe( false );
+		expect( lastCall().url ).toBe( CONFIG.root );
+
+		forth.click();
+		await vi.waitFor( () => expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–20 of 25' ) );
+		expect( lastCall().url ).toBe( CONFIG.root + '?next_page=2' );
+		expect( back.disabled ).toBe( false );
+
+		await app.refresh();
+		expect( lastCall().url ).toBe( CONFIG.root + '?next_page=2' );
+
+		el( '[data-wc-action="call"]' ).click();
+		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/call?next_page=2' ) );
+	} );
+
+	it( 'turns the page even while a poll is on its way, and drops that poll', async () => {
+		let answer;
+		const slow = new Promise( ( resolve ) => {
+			answer = resolve;
+		} );
+		start( [
+			reply( 200, state( { queue_page: page( 1, 25 ) } ) ),
+			slow,
+			reply( 200, state( { queue_page: page( 2, 25 ) } ) ),
+		] );
+		await app.refresh();
+		const polled = app.refresh();
+		const nav = el( '[data-wc-pager="next"]' );
+		nav.querySelector( '[data-wc-step="1"]' ).click();
+		await vi.waitFor( () => expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–20 of 25' ) );
+		answer( { ok: true, status: 200, json: () => Promise.resolve( state( { queue_page: page( 1, 25 ) } ) ) } );
+		await polled;
+		expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–20 of 25' );
+	} );
+
+	it( 'follows the page the site answers, the last one past the end', async () => {
+		start( [ reply( 200, state( { queue_page: page( 3, 25 ) } ) ), reply( 200, state( { queue_page: page( 1, 5 ) } ) ) ] );
+		await app.refresh();
+		const nav = el( '[data-wc-pager="next"]' );
+		expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '21–25 of 25' );
+		expect( nav.querySelector( '[data-wc-step="1"]' ).disabled ).toBe( true );
+		await app.refresh();
+		expect( lastCall().url ).toBe( CONFIG.root + '?next_page=3' );
+		expect( nav.hidden ).toBe( true );
+		await app.refresh();
+		expect( lastCall().url ).toBe( CONFIG.root );
+	} );
+
+	it( 'pages the Absent list on its own and counts every absent ticket on its tab', async () => {
+		const item = ( id, extra = {} ) => ( { id, code: 'G0' + id, priority: false, name: '', service: 'Enrolment', state: 'absent', absent_at: NOW - 60, returns_left: 1, ahead: 0, can_return: true, reason: '', return_until: null, ...extra } );
+		const absent = ( number ) => ( { mode: 'return', list: [ item( 11 ), item( 12, { state: 'returned' } ) ], page: page( number, 13 ), absent: 12 } );
+		start( [ reply( 200, state( { absent: absent( 1 ) } ) ), reply( 200, state( { absent: absent( 2 ) } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '12' );
+		const nav = el( '[data-wc-pager="absent"]' );
+		expect( nav.hidden ).toBe( false );
+		nav.querySelector( '[data-wc-step="1"]' ).click();
+		await vi.waitFor( () => expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–13 of 13' ) );
+		expect( lastCall().url ).toBe( CONFIG.root + '?absent_page=2' );
+		expect( el( '[data-wc-pager="next"]' ).hidden ).toBe( true );
 	} );
 } );

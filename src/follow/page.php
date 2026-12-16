@@ -10,9 +10,11 @@ declare(strict_types=1);
 namespace WaitCast\Follow;
 
 use WaitCast\Devices\Page as DevicePage;
+use WaitCast\Panel\Config;
 use WaitCast\Plugin;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Rest\FollowController;
+use WaitCast\Settings;
 
 /**
  * `/waitcast/follow/#<token>`: where a person follows their ticket in any
@@ -111,9 +113,13 @@ final class Page {
 			'waitcast-follow',
 			'waitcastFollow',
 			array(
-				'rest'   => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow' ) ),
-				'rating' => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow/rating' ) ),
-				'header' => FollowController::HEADER,
+				'rest'       => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow' ) ),
+				'rating'     => esc_url_raw( rest_url( DevicesController::NAMESPACE . '/follow/rating' ) ),
+				'header'     => FollowController::HEADER,
+				// The site's accent (#518), for a ticket whose service has no
+				// colour and for the card of a link that no longer follows.
+				'accent'     => Settings::followAccent(),
+				'accent_ink' => Config::ink( Settings::followAccent() ),
 			)
 		);
 		ob_start();

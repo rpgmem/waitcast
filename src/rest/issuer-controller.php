@@ -81,6 +81,11 @@ final class IssuerController {
 						'maxLength' => 200,
 						'required'  => true,
 					),
+					'tier'    => array(
+						'type'      => 'string',
+						'maxLength' => 10,
+						'default'   => '',
+					),
 				) + $capture,
 			)
 		);
@@ -272,7 +277,7 @@ final class IssuerController {
 		if ( $auth instanceof WP_Error ) {
 			return $auth;
 		}
-		$ticket = Issuer::issue( $auth['device'], (int) $request['service'], (string) $request['type'], (string) $request['name'], time(), self::capture( $request ) );
+		$ticket = Issuer::issue( $auth['device'], (int) $request['service'], (string) $request['type'], (string) $request['name'], time(), self::capture( $request ), (string) $request['tier'] );
 		if ( $ticket instanceof WP_Error ) {
 			return $ticket;
 		}

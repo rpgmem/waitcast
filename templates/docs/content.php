@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 use WaitCast\Admin\DocMarkup;
 use WaitCast\Content\Media;
 use WaitCast\Content\Schedule;
+use WaitCast\Content\Subtitles;
+use WaitCast\Model\ContentItems;
 
 $waitcast_sections = array(
 	'add'    => __( 'Adding content', 'waitcast' ),
@@ -30,21 +32,46 @@ $waitcast_sections = array(
 	'when'   => __( 'When an item plays', 'waitcast' ),
 	'order'  => __( 'Play order', 'waitcast' ),
 	'files'  => __( 'Panels-only files and storage', 'waitcast' ),
+	'copy'   => __( 'Copying to other locations', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, web pages and posts, and a **music list**, each in its own order.', 'waitcast' ) );
+DocMarkup::lead( __( 'Sets what a location\'s panels play: a **screen list** of images, videos, web pages, posts and cards of your own, a **music list**, each in its own order, and a headlines ticker.', 'waitcast' ) );
 DocMarkup::toc( 'content', $waitcast_sections );
 
 DocMarkup::heading( 'content', 'add', 'plus', $waitcast_sections['add'] );
 DocMarkup::steps(
 	array(
 		__( 'Pick the location in **Location**, at the top. With a single location, its lists show at once.', 'waitcast' ),
-		__( 'Under the screen list, open **Add** and pick **Images or videos** (the Media Library opens), **Web page**, **The latest posts** or **One post or page**. Music has its own **Add music** button.', 'waitcast' ),
+		__( 'Under the screen list, open **Add** and pick **Images or videos** (the Media Library opens), **Web page**, **The latest posts**, **One post or page**, **Link card**, **Today\'s figures**, **Countdown**, **Text only** or **Agenda**. Music has its own **Add music** button, and the ticker **Add a ticker**.', 'waitcast' ),
 		__( 'The new item shows at the end of the list with only its own fields: its **Add** saves it and **Cancel** drops it.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'With more than one location nothing is read or saved before one is picked, so content never lands on a location nobody chose.', 'waitcast' ), 'tip' );
 DocMarkup::para( __( 'The accepted file types are listed under **Accepted formats**.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		sprintf(
+			/* translators: 1: the largest video file, such as "50 MB", 2: its longest duration in seconds, 3: its largest side in pixels. */
+			__( 'A video is an MP4 in H.264, up to %1$s, %2$d seconds and %3$d pixels on its longer side; any other codec is refused when added.', 'waitcast' ),
+			size_format( Media::VIDEO_BYTES ),
+			Media::VIDEO_SECONDS,
+			Media::VIDEO_SIDE
+		),
+		sprintf(
+			/* translators: %s: the largest music file, such as "20 MB". */
+			__( 'A piece of music is an MP3 or M4A, up to %s.', 'waitcast' ),
+			size_format( Media::MUSIC_BYTES )
+		),
+		sprintf(
+			/* translators: 1: an image's seconds on screen, 2: a web page's, 3: every other item's, 4: the most seconds. */
+			__( '**Seconds on screen** starts at %1$d for an image, %2$d for a web page and %3$d for the rest, and takes from 1 to %4$d.', 'waitcast' ),
+			Media::IMAGE_SECONDS,
+			Media::PAGE_SECONDS,
+			Media::POST_SECONDS,
+			ContentItems::DURATION_MAX
+		),
+	)
+);
 
 DocMarkup::heading( 'content', 'images', 'image-plus', $waitcast_sections['images'] );
 DocMarkup::items(
@@ -89,6 +116,8 @@ DocMarkup::items(
 		__( 'A card\'s picture is copied to this site, so a panel keeps it offline. A page that declares none shows the **Default post image** of Settings.', 'waitcast' ),
 		__( 'When the page cannot be reached, the last answer stands; a page never reached plays as a page.', 'waitcast' ),
 		__( 'For an embedded page only the address of that one frame is kept, never the site\'s own code; a page whose embed also refuses keeps its card.', 'waitcast' ),
+		__( '**Reload every** reloads a page that stays long on screen; 0 never reloads it.', 'waitcast' ),
+		__( 'A panel offline skips a page shown as itself, which needs the connection, and keeps playing a page\'s card.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'A page of this site', 'waitcast' ) );
@@ -109,8 +138,8 @@ DocMarkup::para( __( 'A post of this site plays as a card: the featured image, t
 DocMarkup::options(
 	array(
 		__( 'The latest posts', 'waitcast' )   => __( 'Set **How many** (up to 10) and the **Categories** (none ticked is every category).', 'waitcast' ),
-		__( 'Skip the newest', 'waitcast' )    => __( 'Starts further down: with 2 the item plays from the third post, so a second latest-posts item later in the list follows on from the first instead of repeating it.', 'waitcast' ),
-		__( 'Only the last days', 'waitcast' ) => __( 'With 30, only posts of the last 30 days play; when none is that recent the item plays nothing and the panel moves on. 0 is any age.', 'waitcast' ),
+		__( 'Skip the newest', 'waitcast' )    => __( 'From 0 to 30. Starts further down: with 2 the item plays from the third post, so a second latest-posts item later in the list follows on from the first instead of repeating it.', 'waitcast' ),
+		__( 'Only the last days', 'waitcast' ) => __( 'Up to 365. With 30, only posts of the last 30 days play; when none is that recent the item plays nothing and the panel moves on. 0 is any age.', 'waitcast' ),
 		__( 'One post or page', 'waitcast' )   => __( 'Found with **Search posts and pages**.', 'waitcast' ),
 		__( 'The card shows', 'waitcast' )     => __( 'The excerpt is on by default; the date and the category are off.', 'waitcast' ),
 	)
@@ -130,7 +159,7 @@ DocMarkup::options(
 		__( 'Over the image', 'waitcast' )   => __( 'The picture fills the card, with the title, the text and the QR code on a dark gradient at its foot.', 'waitcast' ),
 	)
 );
-DocMarkup::para( __( 'A card with no picture of its own keeps its **Plain card** look, or lies over the **Default image**, the default post image chosen in Settings. On a short strip, such as layout C lying down, every card keeps only the title, the QR code and the address; over the image, the gradient then runs from the side.', 'waitcast' ) );
+DocMarkup::para( __( '**Without an image of its own**, a card keeps its **Plain card** look, or lies over the **Default image**, the default post image chosen in Settings. On a short strip, such as layout C lying down, every card keeps only the title, the QR code and the address; over the image, the gradient then runs from the side.', 'waitcast' ) );
 DocMarkup::subheading( __( 'A post plays once', 'waitcast' ) );
 DocMarkup::items(
 	array(
@@ -146,7 +175,7 @@ DocMarkup::options(
 	array(
 		__( 'Link card', 'waitcast' )        => __( 'Points people to any address (a survey, a form, the Wi-Fi page): an **Address for the QR code**, a **Title** and an optional short **Text**, drawn like a post\'s card. Its rules add a **Card picture**; without one it shows the text and the QR code alone.', 'waitcast' ),
 		__( 'Today\'s figures', 'waitcast' ) => __( 'The tickets served today at the panel\'s location and the average wait, from issue to call, as "about N min". Live with the calls, never a name. The average shows once three tickets were called; the item is skipped until the first is served, or while the panel is offline. Its **Title** defaults to "Today at this reception".', 'waitcast' ),
-		__( 'Countdown', 'waitcast' )        => __( 'Its **Title**, the time left until **Count down to** (on the site\'s clock) and an optional **Text**, over a **Background image** veiled in the panel\'s colour when one is chosen.', 'waitcast' ),
+		__( 'Countdown', 'waitcast' )        => __( 'Its **Title**, the time left until **Count down to** (on the site\'s clock) and an optional **Text under the count**, over a **Background image** veiled in the panel\'s colour when one is chosen.', 'waitcast' ),
 		__( 'Text only', 'waitcast' )        => __( 'A **Title** and an optional **Text** on the panel\'s colours, centred and sized to the screen. No file to download, so it plays offline too. On a wide strip only the title shows.', 'waitcast' ),
 	)
 );
@@ -166,7 +195,7 @@ DocMarkup::items(
 	array(
 		__( '**Add a ticker** sets **How many** (up to 10), **Skip the newest**, **Only the last days** and the **Categories**, as for the latest posts.', 'waitcast' ),
 		__( 'Its rules narrow it by date, weekday, time, **Play when** and panel like any item. It has no seconds on screen and no **Frequency**, because it runs beside the list.', 'waitcast' ),
-		__( 'It steps aside while a post plays (the post shows its own title) and stays off when no post matches.', 'waitcast' ),
+		__( 'It steps aside while a post, a link card or a page\'s card plays (the card shows its own title) and stays off when no post matches.', 'waitcast' ),
 		__( 'When several tickers can play, the first in their list shows: order them with ↑ and ↓.', 'waitcast' ),
 		__( 'On layout C it runs above the band, and the content above it leaves it room.', 'waitcast' ),
 	)
@@ -206,6 +235,24 @@ DocMarkup::items(
 		__( 'Where the browser has not been allowed to play sound yet, the video plays muted and the music goes on.', 'waitcast' ),
 	)
 );
+DocMarkup::subheading( __( 'Fit', 'waitcast' ) );
+DocMarkup::para( __( 'A video shaped unlike the screen, such as one recorded upright on a phone, plays as **Fit** says, under **On screen**: **Show it whole** keeps all of it, and **Fill the screen** fills the screen and crops its edges.', 'waitcast' ) );
+DocMarkup::para( __( 'Shown whole, the room the video leaves takes the **Blurred background** chosen for that video:', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'In motion', 'waitcast' ) => __( 'The default. A blurred and darkened copy of the video fills the screen and plays in step with it, never heard. The panel decodes the video twice.', 'waitcast' ),
+		__( 'Light', 'waitcast' )     => __( 'A blurred still of the video fills the screen and is renewed about once a second. The panel decodes the video once: choose it for a weak panel, or where In motion stutters.', 'waitcast' ),
+		__( 'Off', 'waitcast' )       => __( 'Bars in the panel\'s background colour.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A video shaped like the screen fills it either way, and the panel then leaves the blurred background out.', 'waitcast' ),
+		__( 'Shown whole, the video keeps its title, text and subtitles on its own picture; filling the screen, on the screen\'s edges.', 'waitcast' ),
+		__( 'Where the device asks for less motion, or shows forced colours, a blurred background is left out and the bars show instead.', 'waitcast' ),
+		__( 'The videos saved before the blurred background existed moved to **In motion** on the update; set it **Off** where the bars were wanted.', 'waitcast' ),
+	)
+);
 DocMarkup::subheading( __( 'Title and text', 'waitcast' ) );
 DocMarkup::para( __( 'A video can carry a title and a text under **On screen**, both empty for none. **Show the text** says when:', 'waitcast' ) );
 DocMarkup::options(
@@ -222,6 +269,11 @@ DocMarkup::items(
 		__( 'From an `.srt` or `.vtt` file uploaded to the Media Library; an `.srt`, or a file saved in Latin-1, is kept as UTF-8 WebVTT.', 'waitcast' ),
 		__( 'When a video is added, the subtitle file named as it is (`class.srt` for `class.mp4`) is chosen by itself, and its rules say it was found by the name. **Choose a subtitle file** and **Remove the subtitles** change it by hand.', 'waitcast' ),
 		__( 'A panels-only video has a random name, so its subtitles are chosen by hand.', 'waitcast' ),
+		sprintf(
+			/* translators: %s: the largest subtitle file, such as "512 KB". */
+			__( 'A subtitle file can be up to %s.', 'waitcast' ),
+			size_format( Subtitles::MAX_BYTES )
+		),
 		__( 'A cue shows at most two lines, at the bottom, or at the top while the video\'s title and text are on screen. The panel keeps them for when it is offline.', 'waitcast' ),
 	)
 );
@@ -246,7 +298,7 @@ DocMarkup::note( __( 'A browser plays sound only after someone touches the scree
 DocMarkup::subheading( __( 'Volume', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'The music and the videos with sound play at the **Content volume** set in Settings → Panels → Sound, always at least 20 points below the call, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
+		__( 'The music and the videos with sound play at the **Content volume (music and videos with sound)** set in Settings → Panels → Sound, always at least 20 points below the chime, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
 		__( 'iPhones and iPads do not let a page change the volume: there the content plays at the device\'s volume and tracks change without the fade, still without a pause.', 'waitcast' ),
 	)
 );
@@ -262,7 +314,8 @@ DocMarkup::items(
 );
 
 DocMarkup::heading( 'content', 'when', 'clock', $waitcast_sections['when'] );
-DocMarkup::para( __( 'With no rule, an item plays every day on every panel of its location. Its rules narrow it to a range of dates, a time of day, some weekdays or some panels.', 'waitcast' ) );
+DocMarkup::para( __( 'With no rule, an item plays every day on every panel of its location. Its rules narrow it to a range of dates, a time of day, some weekdays or some panels; the list marks such an item **With rules**.', 'waitcast' ) );
+DocMarkup::para( __( 'A time window plays from **From the time** up to, not including, **Until the time**, and never crosses midnight: for an evening and a morning, add the item twice.', 'waitcast' ) );
 DocMarkup::note( __( 'An item kept to some panels shows a bar at its side and **Only on**, followed by their names. An item with no panel ticked carries no mark, because it plays on all of them.', 'waitcast' ), 'tip' );
 DocMarkup::subheading( __( '**Play when**, which ties an item, music included, to the opening hours', 'waitcast' ) );
 DocMarkup::table(
@@ -270,7 +323,7 @@ DocMarkup::table(
 	array(
 		array( __( '**Always**', 'waitcast' ), __( 'At any time (the default).', 'waitcast' ) ),
 		array( __( '**During opening hours**', 'waitcast' ), __( 'While the location issues tickets. Two choices narrow it by the queue: nobody waiting, or at least N waiting (N from 1 to 99).', 'waitcast' ) ),
-		array( __( '**Before opening**', 'waitcast' ), __( 'In the hour before the location opens.', 'waitcast' ) ),
+		array( __( '**Before opening (the hour before)**', 'waitcast' ), __( 'In the hour before the location opens.', 'waitcast' ) ),
 		array( __( '**After closing**', 'waitcast' ), __( 'From its last ticket until an hour after it closes.', 'waitcast' ) ),
 		array( __( '**Outside opening hours**', 'waitcast' ), __( 'Whenever it issues no tickets.', 'waitcast' ) ),
 	)
@@ -287,7 +340,7 @@ DocMarkup::note( __( 'A location with no opening hours is always open, so the th
 DocMarkup::subheading( __( '**Frequency**, how often a screen item comes round', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Once a round', 'waitcast' )              => __( 'The default.', 'waitcast' ),
+		__( 'Once a round (normal)', 'waitcast' )     => __( 'The default.', 'waitcast' ),
 		__( 'More often, every N items', 'waitcast' ) => __( 'Brings the item back after every N other items (N from 2 to 20), outside the round\'s order and never twice in a row.', 'waitcast' ),
 		__( 'Less often, once every N rounds', 'waitcast' ) => __( 'Plays it in one round out of N (N from 2 to 10), each item starting from its own round so they do not all land together.', 'waitcast' ),
 	)
@@ -338,5 +391,23 @@ DocMarkup::items(
 			size_format( Schedule::LIMIT_BYTES )
 		),
 		__( 'Videos and music are downloaded as they are, because WordPress makes no smaller versions of them.', 'waitcast' ),
+	)
+);
+
+DocMarkup::heading( 'content', 'copy', 'copy', $waitcast_sections['copy'] );
+DocMarkup::para( __( 'With several locations, the **Copy to other locations** card beside the lists repeats the chosen location\'s content in others, so a reception set up once is set up everywhere.', 'waitcast' ) );
+DocMarkup::steps(
+	array(
+		__( 'Tick the locations under **Copy to**.', 'waitcast' ),
+		__( 'Choose **Add to what they have**, which puts the copies after their own items, or **Replace what they have**, which removes their items first and asks you to confirm.', 'waitcast' ),
+		__( 'Turn on **Also copy how the lists play** to give them this location\'s **Play order** for the screen and the music.', 'waitcast' ),
+		__( 'Press **Copy**. A location with no content has nothing to copy, and the copy is refused.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'Every item goes with its rules, its schedule and its place in the list. The files are the same in the Media Library, so nothing is uploaded again and a panels-only file stays panels only.', 'waitcast' ),
+		__( 'An item narrowed to some panels plays on every panel of the other location, because those panels belong to this one. Narrow it again there if needed.', 'waitcast' ),
+		__( 'A copy is independent: changing or removing it later does not touch the original, and the other way round.', 'waitcast' ),
 	)
 );

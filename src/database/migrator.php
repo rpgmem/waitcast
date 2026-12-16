@@ -47,9 +47,16 @@ final class Migrator {
 	 * the revision. Also the activation hook.
 	 */
 	public static function install(): void {
+		$from = (int) get_option( self::REVISION_OPTION, 0 );
+		// Revision 41 (#502): the keys dbDelta cannot change go first.
+		PriorityTiersMigration::before();
 		Schema::install();
 		// Revision 30 (#365): the call order leaves the queues and locations.
 		CallOrderMigration::run();
+		// Revision 40 (#494): the videos move onto the blurred background.
+		VideoFitMigration::run( $from );
+		// Revision 41 (#502): one letter per service, waiting tickets on the last level.
+		PriorityTiersMigration::run( $from );
 		update_option( self::REVISION_OPTION, Schema::REVISION, true );
 	}
 }

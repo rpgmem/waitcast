@@ -124,6 +124,8 @@ const MARKUP = `
 				<select name="countdown_show"><option value="d">Days</option><option value="dhm">Days, hours and minutes</option></select><input type="text" name="countdown_caption_text"></fieldset>
 			<fieldset data-wc-for="video"><input type="checkbox" name="video_sound" value="1"></fieldset>
 			<fieldset data-wc-for="video">
+				<input type="radio" name="video_fit" value="whole"><input type="radio" name="video_fit" value="cover">
+				<div data-wc-video-blur><input type="radio" name="video_blur" value="contain"><input type="radio" name="video_blur" value="frame"><input type="radio" name="video_blur" value="blur"></div>
 				<input type="radio" name="video_show" value="start"><input type="radio" name="video_show" value="whole"><input type="radio" name="video_show" value="card">
 				<div data-wc-video-ground><input type="radio" name="video_ground" value="band"><input type="radio" name="video_ground" value="fade"></div>
 				<input name="video_title"><input name="video_text">
@@ -768,10 +770,13 @@ describe( 'an item', () => {
 	} );
 
 	it( 'edits a video\'s text and when it shows, asking for its ground only over the playing video (#473)', async () => {
-		const VIDEO = item( 1, 'video', { caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_ground: 'fade', caption_show: 'whole' } );
+		const VIDEO = item( 1, 'video', { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_ground: 'fade', caption_show: 'whole' } );
 		const { screen, fetch } = setup( { list: [ VIDEO, item( 2, 'image' ) ] } );
 		await startAt( screen );
 		const [ video, image ] = rows( 'screen' ).map( ( row ) => row.querySelector( '[data-wc-rules]' ) );
+		// Its fit is its own field, apart from an image's (#494).
+		expect( video.elements.namedItem( 'video_fit' ).value ).toBe( 'cover' );
+		expect( image.elements.namedItem( 'video_fit' ).value ).toBe( '' );
 		expect( video.elements.namedItem( 'video_title' ).value ).toBe( 'Enrolment' );
 		expect( video.elements.namedItem( 'video_text' ).value ).toBe( 'Until Friday.' );
 		expect( video.elements.namedItem( 'video_show' ).value ).toBe( 'whole' );
@@ -787,8 +792,35 @@ describe( 'an item', () => {
 		expect( ground.hidden ).toBe( true );
 		expect( ground.querySelector( 'input' ).disabled ).toBe( true );
 		await screen.save( VIDEO, video );
-		expect( fetch.body( 1 ) ).toMatchObject( { caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_show: 'card', caption_ground: 'band' } );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover', caption_title: 'Enrolment', caption_text: 'Until Friday.', caption_show: 'card', caption_ground: 'band' } );
 		expect( rules( image, 'image' ) ).not.toHaveProperty( 'caption_show' );
+	} );
+
+	it( 'splits a video\'s fit from its blurred background, off, light or in motion, asked only for a whole video (#496)', async () => {
+		const LIGHT = item( 1, 'video', { image_fit: 'frame' } );
+		const { screen, fetch } = setup( { list: [ LIGHT, item( 2, 'video', { image_fit: 'cover' } ), item( 3, 'video', { image_fit: 'contain' } ), item( 4, 'video' ) ] } );
+		await startAt( screen );
+		const [ light, cover, off, plain ] = rows( 'screen' ).map( ( row ) => row.querySelector( '[data-wc-rules]' ) );
+		expect( [ light, cover, off, plain ].map( ( form ) => form.elements.namedItem( 'video_fit' ).value ) ).toEqual( [ 'whole', 'cover', 'whole', 'whole' ] );
+		expect( [ light, off, plain ].map( ( form ) => form.elements.namedItem( 'video_blur' ).value ) ).toEqual( [ 'frame', 'contain', 'blur' ] );
+		const blur = light.querySelector( '[data-wc-video-blur]' );
+		expect( blur.hidden ).toBe( false );
+		expect( cover.querySelector( '[data-wc-video-blur]' ).hidden ).toBe( true );
+		expect( rules( light, 'video' ).image_fit ).toBe( 'frame' );
+		expect( rules( cover, 'video' ).image_fit ).toBe( 'cover' );
+		expect( rules( off, 'video' ).image_fit ).toBe( 'contain' );
+
+		const fill = light.querySelector( '[name="video_fit"][value="cover"]' );
+		fill.checked = true;
+		fill.dispatchEvent( new Event( 'change' ) );
+		expect( blur.hidden ).toBe( true );
+		await screen.save( LIGHT, light );
+		expect( fetch.body( 1 ) ).toMatchObject( { image_fit: 'cover' } );
+		const whole = light.querySelector( '[name="video_fit"][value="whole"]' );
+		whole.checked = true;
+		whole.dispatchEvent( new Event( 'change' ) );
+		expect( blur.hidden ).toBe( false );
+		expect( rules( light, 'video' ).image_fit ).toBe( 'frame' );
 	} );
 
 	it( 'shows a video\'s subtitle file, says when it was found by the name, and changes it by hand (#474)', async () => {
@@ -912,7 +944,7 @@ describe( 'an item', () => {
 		document.body.innerHTML = MARKUP;
 		const form = q( 'template[data-wc-item]' ).content.querySelector( 'form' ).cloneNode( true );
 		form.elements.namedItem( 'duration' ).value = '';
-		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0, caption_title: '', caption_text: '', caption_show: 'start', caption_ground: 'band', subtitle_id: 0, subtitle_color: 'white', subtitle_size: 'normal', subtitle_when: 'always' } );
+		expect( rules( form, 'video' ) ).toEqual( { starts_on: '', ends_on: '', time_from: '', time_to: '', weekdays: EVERY_DAY, panels: '', play_when: 'always', waiting_min: 0, frequency: 'normal', frequency_every: 0, video_sound: 0, image_fit: 'blur', caption_title: '', caption_text: '', caption_show: 'start', caption_ground: 'band', subtitle_id: 0, subtitle_color: 'white', subtitle_size: 'normal', subtitle_when: 'always' } );
 		expect( rules( form, 'image' ).duration ).toBe( '' );
 		expect( rules( form, 'page' ).reload ).toBe( 0 );
 		expect( rules( form, 'image' ) ).toMatchObject( { image_fit: 'contain', caption_title: '', caption_text: '', caption_place: 'bottom' } );
@@ -1736,5 +1768,109 @@ describe( 'a headlines ticker (#476)', () => {
 		rows( 'ticker' )[ 1 ].querySelector( '[data-wc-move="-1"]' ).click();
 		await flush();
 		expect( fetch.body( 1 ) ).toEqual( { location_id: 1, ids: [ 1, 2, 8, 7, 4 ] } );
+	} );
+} );
+
+describe( 'copy to other locations (#500)', () => {
+	const COPY = `<div data-wc-needs-location data-wc-copy hidden>
+		<fieldset data-wc-copy-targets><legend>Copy to</legend></fieldset>
+		<input type="radio" name="copy_mode" value="add" checked data-wc-copy-mode>
+		<input type="radio" name="copy_mode" value="replace" data-wc-copy-mode>
+		<input type="checkbox" data-wc-copy-orders>
+		<button type="button" data-wc-copy-go>Copy</button>
+		<div data-wc-copy-confirm hidden><button type="button" data-wc-copy-yes>Replace</button><button type="button" data-wc-copy-no>Cancel</button></div>
+	</div>
+	<span hidden data-wc-string="copied">Copied.</span>
+	<span hidden data-wc-string="copy_none">Choose one.</span>`;
+	const places = () => [
+		{ id: 1, name: 'Reception', order: 'random', music: 'random', panels: [] },
+		{ id: 2, name: 'Library <b>', order: 'sequential', music: 'sequential', panels: [] },
+		{ id: 3, name: 'Annex', order: 'sequential', music: 'sequential', panels: [] },
+	];
+
+	beforeEach( () => {
+		q( '[data-wc-content]' ).insertAdjacentHTML( 'beforeend', COPY );
+	} );
+
+	const tick = ( id ) => {
+		q( `[data-wc-copy-targets] input[value="${ id }"]` ).checked = true;
+	};
+
+	it( 'lists the other locations as text, and hides itself with only one', async () => {
+		const { screen } = setup( { config: { locations: places() } } );
+		await startAt( screen );
+		const labels = Array.from( document.querySelectorAll( '[data-wc-copy-targets] label' ) );
+		expect( labels.map( ( label ) => label.textContent.trim() ) ).toEqual( [ 'Library <b>', 'Annex' ] );
+		expect( q( '[data-wc-copy-targets] b' ) ).toBeNull();
+		expect( q( '[data-wc-copy]' ).hidden ).toBe( false );
+
+		await screen.choose( 2 );
+		expect( Array.from( document.querySelectorAll( '[data-wc-copy-targets] input' ) ).map( ( input ) => input.value ) ).toEqual( [ '1', '3' ] );
+
+		document.body.innerHTML = MARKUP;
+		q( '[data-wc-content]' ).insertAdjacentHTML( 'beforeend', COPY );
+		const alone = setup( { config: { locations: [ places()[ 0 ] ] } } );
+		await alone.screen.start();
+		expect( q( '[data-wc-copy]' ).hidden ).toBe( true );
+	} );
+
+	it( 'asks for a location, then adds to the ticked ones', async () => {
+		const locations = places();
+		const { screen, fetch } = setup( { config: { locations } } );
+		await startAt( screen );
+		const calls = fetch.mock.calls.length;
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		expect( fetch.mock.calls.length ).toBe( calls );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'Choose one.' );
+
+		tick( 3 );
+		fetch.answers.push( () => ( { status: 200, body: { copied: [ { location_id: 3, items: 5 } ] } } ) );
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		const sent = fetch.mock.calls.length - 1;
+		expect( fetch.mock.calls[ sent ][ 0 ] ).toBe( CONFIG.rest + 'content/copy' );
+		expect( fetch.body( sent ) ).toEqual( { location_id: 1, to: [ 3 ], mode: 'add', orders: false } );
+		expect( q( '[data-wc-status]' ).textContent ).toBe( 'Copied.' );
+		expect( q( '[data-wc-copy-targets] input[value="3"]' ).checked ).toBe( false );
+		expect( locations[ 2 ].order ).toBe( 'sequential' );
+	} );
+
+	it( 'replaces only once confirmed, and carries the play orders when asked', async () => {
+		const locations = places();
+		const { screen, fetch } = setup( { config: { locations } } );
+		await startAt( screen );
+		tick( 2 );
+		q( '[data-wc-copy-mode][value="replace"]' ).checked = true;
+		q( '[data-wc-copy-orders]' ).checked = true;
+		const calls = fetch.mock.calls.length;
+
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		expect( fetch.mock.calls.length ).toBe( calls );
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( false );
+
+		q( '[data-wc-copy-no]' ).click();
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( true );
+		expect( fetch.mock.calls.length ).toBe( calls );
+
+		q( '[data-wc-copy-go]' ).click();
+		fetch.answers.push( () => ( { status: 200, body: { copied: [] } } ) );
+		q( '[data-wc-copy-yes]' ).click();
+		await flush();
+		expect( fetch.body( fetch.mock.calls.length - 1 ) ).toEqual( { location_id: 1, to: [ 2 ], mode: 'replace', orders: true } );
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( true );
+		expect( [ locations[ 1 ].order, locations[ 1 ].music ] ).toEqual( [ 'random', 'random' ] );
+		expect( locations[ 2 ].order ).toBe( 'sequential' );
+	} );
+
+	it( 'keeps the ticks and shows the site\'s message when refused', async () => {
+		const { screen, fetch } = setup( { config: { locations: places() } } );
+		await startAt( screen );
+		tick( 2 );
+		fetch.answers.push( () => ( { status: 400, body: { code: 'waitcast_invalid', message: 'This location has no content to copy.' } } ) );
+		expect( await screen.copy( false ) ).toBe( false );
+		expect( q( '[data-wc-error-text]' ).textContent ).toBe( 'This location has no content to copy.' );
+		expect( q( '[data-wc-copy-targets] input[value="2"]' ).checked ).toBe( true );
 	} );
 } );

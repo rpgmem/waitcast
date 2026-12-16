@@ -28,6 +28,7 @@ $waitcast_sections = array(
 	'manage'     => __( 'Revoke, pair again and clean-up', 'waitcast' ),
 	'panel'      => __( 'Configuring a panel', 'waitcast' ),
 	'protection' => __( 'Screen protection', 'waitcast' ),
+	'wake'       => __( 'New-ticket alert', 'waitcast' ),
 	'sound'      => __( 'Sound after a restart', 'waitcast' ),
 	'updates'    => __( 'Starting, connection and updates', 'waitcast' ),
 	'https'      => __( 'HTTPS only', 'waitcast' ),
@@ -40,7 +41,7 @@ DocMarkup::heading( 'devices', 'pair', 'link', $waitcast_sections['pair'] );
 DocMarkup::steps(
 	array(
 		__( 'Choose the **Kind**: an issuer (a tablet or totem) or a panel (a screen).', 'waitcast' ),
-		__( 'Choose its **Location** and give it a label.', 'waitcast' ),
+		__( 'Choose its **Location** and give it a **Name**, up to 50 characters.', 'waitcast' ),
 		__( 'Press **Make a pairing code**.', 'waitcast' ),
 		__( 'On the device, open the address the screen shows, or scan its QR, and type the code.', 'waitcast' ),
 	)
@@ -137,8 +138,13 @@ DocMarkup::subheading( __( 'How the issuer behaves', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'It starts on a **Loading** screen and offers its queues only once the site says the location is open, so a reload outside the hours never shows them for a moment. It keeps the last closed state it heard, never a name, and shows the closed screen at once on a restart until the next opening.', 'waitcast' ),
+		__( 'Its first step shows **General service** and one card per priority level, in calling order, each with the level\'s colour, name, explanation and the icons of its groups (Settings → **Call order** → **Priority tickets**). The estimated wait on the services is the chosen level\'s, and the issued ticket names its level on the badge.', 'waitcast' ),
+		__( 'After a booking\'s QR code only the last level\'s card stays, because a booking\'s priority ticket always joins the last level.', 'waitcast' ),
 		__( 'It asks for a full name, and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served. That stops a double tap or a retry after a slow answer, and lets a namesake who arrives later through. The person sees **A ticket under this name was just issued. If it is yours, ask the staff.**, never the other ticket\'s code. The console never refuses a name.', 'waitcast' ),
 		__( 'When the site does not answer, it asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer comes. After 30 seconds without an answer, the start or the queues give way to **No connection. The page keeps trying.**; the closed screen and a person halfway through stay as they are.', 'waitcast' ),
+		__( 'Between asks it reads its location\'s change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, a holiday added or removed, the issuer\'s own settings, the priority levels or the call order, reaches it within those 5 seconds; a booking source or the theme\'s logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before.', 'waitcast' ),
+		__( 'A day closed early on the console closes the issuer as if its hours had ended, until the next working day.', 'waitcast' ),
+		__( 'The issued ticket stays on screen 15 seconds; a step left unfinished returns to the start after 45 seconds.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'The **Booking** card', 'waitcast' ) );
@@ -177,7 +183,7 @@ DocMarkup::note( __( 'A record never outlives Free Form Certificate\'s audit of 
 DocMarkup::subheading( __( 'On the issuer', 'waitcast' ) );
 DocMarkup::steps(
 	array(
-		__( 'An **Access** issuer\'s start screen offers **Register your entry**; on a **Queue and access** issuer the steps follow the name, or the kind after a booking is read.', 'waitcast' ),
+		__( 'An **Access** issuer\'s start screen, **Register your entry**, shows one card, **Going in?**, whose **Start** begins the entry; on a **Queue and access** issuer the steps follow the name, or the kind after a booking is read.', 'waitcast' ),
 		__( 'The CPF or RF first, where it is asked; then the full name, the e-mail and the photo. An optional field may be left empty.', 'waitcast' ),
 		__( 'The photo uses the front camera, which is on only while that step shows; **Take again** replaces it.', 'waitcast' ),
 		__( 'The confirmation: **Confirm entry**, or **Confirm and issue ticket**, which sends the entry with the ticket, so a refused field issues nothing and opens the step to fix.', 'waitcast' ),
@@ -205,7 +211,7 @@ DocMarkup::items(
 	array(
 		__( 'the operator and since when;', 'waitcast' ),
 		__( 'what the desk is doing: serving a ticket (shown by its code), free, or on a pause with its reason;', 'waitcast' ),
-		__( 'whether its console is online, that is, heard from in the last three minutes. A console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk.', 'waitcast' ),
+		__( 'whether its console is online, that is, heard from in the last three minutes. A console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk; one in the Site PWA app with notifications on keeps asking every 30 seconds.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( '**Release** frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first, then chooses a desk again on the console.', 'waitcast' ) );
@@ -215,7 +221,7 @@ DocMarkup::options(
 	array(
 		__( 'Revoke', 'waitcast' )                => __( 'For a device lost or replaced: its token stops working at once, and pairing it again takes a new code.', 'waitcast' ),
 		__( 'Pair again', 'waitcast' )            => __( 'Makes a code for that same device, when its browser lost its key, the device was replaced or it was revoked. It keeps its name, location and panel settings and comes back active; once the code is used, its old key stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing.', 'waitcast' ),
-		__( 'Revoked automatically', 'waitcast' ) => __( 'A device that has not reached the site for the days set in **Devices and issuing** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here.', 'waitcast' ),
+		__( 'Revoked automatically', 'waitcast' ) => __( 'A device that has not reached the site for the days set in **Revoke a device not seen for (days)**, under Settings → **Devices and issuing** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'Before a long closure, such as a school break, raise that number of days, or pair the devices again afterwards.', 'waitcast' ) );
@@ -239,7 +245,7 @@ DocMarkup::items(
 		__( 'which queues it calls; none ticked means every queue;', 'waitcast' ),
 		__( 'which of the playing track\'s name, artist and album show (name and artist by default), and **"Now playing" before the track**, beside its note (off by default);', 'waitcast' ),
 		__( 'the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;', 'waitcast' ),
-		__( '**Priority badge**, on by default: a badge with the priority icon and the word **Priority** on a priority call, dark on white so it reads on any service colour, and the icon beside a priority ticket in the next and previous lists.', 'waitcast' ),
+		__( '**Priority badge**, on by default: one mark on a priority call and beside a priority ticket in the next and previous lists, white on the level\'s colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. A screen reader says the level\'s name.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( '**Apply to other panels**, at the end of **Configure**, copies the saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied, and the queues shown reach only panels of the same location. The screen then names the panels updated and any left as they were.', 'waitcast' ) );
@@ -249,7 +255,9 @@ DocMarkup::items(
 	array(
 		__( 'The weather of its location beside the clock: an icon, the temperature and today\'s highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. It needs the location\'s coordinates (Locations → General → **Weather**); **The weather, where the location has its coordinates**, in **Configure**, turns it off on one panel, and **Keep the weather for (minutes)**, in WaitCast → Panels, says how often the site asks for a forecast.', 'waitcast' ),
 		__( 'The kind of each call (priority or general) beside its service, and under the next tickets how many wait, general and priority apart.', 'waitcast' ),
+		__( 'The next tickets in the order the location\'s call order will call them across the queues the panel shows, priority rule included. Where desks serve priority only or prefer a service, which desk calls next is not known, so the list is the best guess of the next calls, not a promise.', 'waitcast' ),
 		__( 'When no desk is serving a ticket of its queues, the ticket moves to **Previous** and the call\'s place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings it back.', 'waitcast' ),
+		__( 'Calls made close together, even within the same second, are announced one after another in the order they were made: each stays on screen until two seconds after its voice ends, and **Previous** shows the call before it. A ticket called again while it still waits there is announced once.', 'waitcast' ),
 		__( 'It follows the opening hours by the issuer\'s rule. Outside them, a panel with nobody waiting says **Service closed** and when it reopens; while people still wait, it keeps asking them to wait to be called. A location with no hours set is always open.', 'waitcast' ),
 	)
 );
@@ -282,6 +290,21 @@ DocMarkup::items(
 	)
 );
 DocMarkup::note( __( 'The page keeps the screen awake so the panel is ready at opening; a browser cannot switch a TV off. For a real power-off, use the TV\'s own timer or a smart plug. On an OLED TV, also turn on its own protections, often called pixel shift and logo luminance.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'devices', 'wake', 'bell', $waitcast_sections['wake'] );
+DocMarkup::para( __( 'When a panel\'s queues have been still for a while, the desks may stop looking at the screen. **New-ticket alert**, in **Configure**, draws their attention to the next ticket that arrives:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Alert when a ticket arrives after the queues were idle**, on by default. Idle means nobody waiting or being served in the queues the panel shows, and no ticket moving in them for **Minutes without movement** (10 by default, from 10 to 120, in steps of 5).', 'waitcast' ),
+		__( 'Issuing, returning, forwarding, calling, finishing and marking absent are movement. Only a ticket from the issuer, a booking or a forward from a queue the panel does not show raises the alert; a ticket an operator creates in the console counts as movement and raises nothing.', 'waitcast' ),
+		__( '**Alert the day\'s first ticket too**, off by default: the first ticket of the day in the panel\'s queues alerts as well.', 'waitcast' ),
+		__( 'Never outside the issuing hours, during an emergency notice, on a content-only panel or for a ticket carried from the day before. Two tickets close together alert once, and an alert a panel has not shown within a minute is dropped.', 'waitcast' ),
+		__( 'The text is the same on every panel: **New-ticket alert** in **Settings** → **Panels**.', 'waitcast' ),
+		__( 'On the panel the alert takes the call\'s place: an outline with a bell, **Attention** and the text, never a ticket. Two soft rising notes play, the voice reads the text once and the notes play again; the card leaves 2 seconds after the sound, and the music and videos behave as for a call.', 'waitcast' ),
+		__( 'A call takes the card\'s place at once, and one that arrives before the card shows drops it; a message on screen makes it wait.', 'waitcast' ),
+		__( 'The consoles of the desks that serve the ticket\'s queue can show the alert too, when **Show the new-ticket alert on consoles** is on in **Operator console**.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'devices', 'sound', 'music', $waitcast_sections['sound'] );
 DocMarkup::para( __( 'A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome:', 'waitcast' ) );
@@ -338,6 +361,6 @@ DocMarkup::items(
 	array(
 		__( 'On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so.', 'waitcast' ),
 		__( 'Once HTTPS is on, the devices connect again by themselves, without being paired again.', 'waitcast' ),
-		__( 'A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https.', 'waitcast' ),
+		__( 'A site behind a proxy that ends HTTPS counts as secure when its **Site Address (URL)**, in WordPress\'s Settings → General, starts with https.', 'waitcast' ),
 	)
 );

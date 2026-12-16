@@ -179,7 +179,10 @@ final class AccessAuditTest extends WP_UnitTestCase {
 		self::assertStringContainsString( '***.***-*', $html );
 		self::assertStringContainsString( '***@***', $html );
 		self::assertStringNotContainsString( 'Maria Silva', $html );
-		self::assertStringNotContainsString( '529', $html );
+		// The whole number, bare and formatted: a fragment such as its first
+		// three digits also turns up by chance in a nonce or an id.
+		self::assertStringNotContainsString( self::CPF, $html );
+		self::assertStringNotContainsString( '529.982.247-25', $html );
 		self::assertStringNotContainsString( 'maria@example.org', $html );
 		self::assertStringContainsString( '2 entries', $html );
 

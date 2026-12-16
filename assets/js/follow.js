@@ -3,11 +3,25 @@
  *
  * The token is the address's fragment, which the browser never sends, so it
  * reaches the site only in the `X-WaitCast-Ticket` header of `GET follow`.
- * The page asks every POLL_EVERY while it is visible, at once when it comes
- * back into sight, and sends the last ETag, so a 304 changes nothing. A 404
- * means the token names no ticket of today, and the page stops asking.
- * After OFFLINE_AFTER failures in a row it says it has no connection, and
- * keeps the last state on screen.
+ * The page sends the last ETag, so a 304 changes nothing, and asks at once
+ * when it comes back into sight. Between asks it reads the location's change
+ * signal every POLL_EVERY (#518), whose address and heartbeat come in the
+ * route's headers: it asks the route only when the signal moved, when its
+ * heartbeat is due, or when the signal cannot be read, and every POLL_EVERY
+ * while the answer carries no signal. A 404 means the token names no ticket
+ * of today, and the page stops asking; so does a finished ticket, whose
+ * state no longer changes. A ticket closed as absent keeps asking, because
+ * it can be returned to the queue (#346).
+ *
+ * The page keeps the last state on screen when it cannot ask, dims the
+ * figures and says why: the device is offline (the browser's `offline`
+ * event, at once, and a new ask on `online`), or the site did not answer
+ * OFFLINE_AFTER times in a row.
+ *
+ * The card's head takes the service's colour and its ink (#518), or the
+ * site's follow accent from the configuration, as the issuer paints the
+ * ticket; a priority ticket shows its level's mark, "80+" or the priority
+ * icon, as the console does.
  *
  * A new call (a new `key`, which a call again also gives) vibrates the
  * phone: through Site PWA's `SitePwa.vibrate()` when the page has its device
@@ -29,6 +43,33 @@
 	var POLL_EVERY = 5 * 1000;
 	var OFFLINE_AFTER = 3;
 	var VIBRATION = [ 300, 150, 300, 150, 600 ];
+
+	// The change signal (#518), as the panel reads it (#450).
+	var SIGNAL_HEADER = 'X-WaitCast-Signal';
+	var HEARTBEAT_HEADER = 'X-WaitCast-Heartbeat';
+	var SIGNAL_TIMEOUT = 5 * 1000;
+
+	// The level colours a priority ticket may carry; any other is dropped.
+	var TIERS = [ 'gold', 'red', 'orange', 'purple', 'blue', 'teal', 'green', 'pink' ];
+	var HEX = /^#[0-9a-f]{6}$/i;
+
+	/**
+	 * Set or clear a colour property, only for a `#rrggbb` value.
+	 *
+	 * @param {Object} node  The element.
+	 * @param {string} name  The custom property.
+	 * @param {string} value The colour.
+	 */
+	function paint( node, name, value ) {
+		if ( ! node || ! node.style ) {
+			return;
+		}
+		if ( HEX.test( String( value || '' ) ) ) {
+			node.style.setProperty( name, value );
+		} else {
+			node.style.removeProperty( name );
+		}
+	}
 
 	/**
 	 * A format string with its one placeholder replaced.
@@ -63,7 +104,7 @@
 	 * @param {Object} env              What it runs against.
 	 * @param {Object} env.document     The document.
 	 * @param {Object} env.window       The window, for the timers, `fetch` and `SitePwa`.
-	 * @param {Object} env.config       `waitcastFollow`: `rest`, `rating` and `header`.
+	 * @param {Object} env.config       `waitcastFollow`: `rest`, `rating`, `header`, `accent` and `accent_ink`.
 	 * @return {Object} Its controls, for the tests.
 	 */
 	function createFollow( env ) {
@@ -78,6 +119,7 @@
 		var stopped = false;
 		var sent = false;
 		var sending = false;
+		var signal = { url: null, heartbeat: 0, last: null, polled: 0 };
 
 		function part( name ) {
 			return doc.querySelector( '[data-wc-follow="' + name + '"]' );
@@ -97,7 +139,62 @@
 			show( 'ticket', false );
 			show( 'calling', false );
 			show( 'offline', false );
+			show( 'unreachable', false );
+			show( 'stale', false );
 			show( 'gone', true );
+		}
+
+		/**
+		 * Say why the page cannot ask, and dim the figures while it cannot:
+		 * the device first, because then the site cannot be judged.
+		 */
+		function connection() {
+			var nav = win.navigator;
+			var offline = !! ( nav && false === nav.onLine );
+			var unreachable = ! offline && failures >= OFFLINE_AFTER;
+			var stale = ! stopped && ( offline || unreachable );
+			show( 'offline', ! stopped && offline );
+			show( 'unreachable', ! stopped && unreachable );
+			show( 'stale', stale );
+			var root = part( 'root' );
+			if ( root ) {
+				root.classList.toggle( 'is-stale', stale );
+			}
+		}
+
+		/**
+		 * Draw a priority ticket's level, "80+" or the priority icon, in its
+		 * colour, and the kind and service under the code.
+		 *
+		 * @param {Object} state The answer.
+		 */
+		function level( state ) {
+			var level = part( 'level' );
+			var name = state.level || '';
+			if ( level ) {
+				level.className = 'wc-follow-level' + ( -1 === TIERS.indexOf( state.level_color ) ? '' : ' is-tier-' + state.level_color );
+				level.textContent = '';
+				if ( state.level_mark ) {
+					level.textContent = state.level_mark;
+				} else {
+					var icon = part( 'priority-icon' );
+					if ( icon ) {
+						level.appendChild( doc.importNode( icon.content, true ) );
+					}
+				}
+				level.setAttribute( 'aria-label', name );
+				level.setAttribute( 'title', name );
+				level.hidden = '' === name;
+			}
+			var service = part( 'service' );
+			if ( service ) {
+				var label = name || ( 'priority' === state.type ? service.dataset.priority : service.dataset.general ) || '';
+				service.textContent = [ label, state.service || '' ].filter( Boolean ).join( ' · ' );
+			}
+			var head = part( 'head' );
+			var ok = HEX.test( String( state.color || '' ) ) && HEX.test( String( state.ink || '' ) );
+			paint( head, '--wc-f-head', ok ? state.color : '' );
+			paint( head, '--wc-f-head-ink', ok ? state.ink : '' );
 		}
 
 		function vibrate() {
@@ -130,7 +227,7 @@
 			show( 'ticket', true );
 			text( 'location', state.location || '' );
 			text( 'code', state.code || '' );
-			text( 'service', state.service || '' );
+			level( state );
 			doc.querySelectorAll( '[data-wc-state]' ).forEach( function ( node ) {
 				node.hidden = node.getAttribute( 'data-wc-state' ) !== state.status;
 			} );
@@ -162,6 +259,13 @@
 			if ( returned ) {
 				returned.hidden = ! state.returned;
 			}
+			// A ticket given another kind at a desk says so (#514).
+			var moved = part( 'reclassified' );
+			if ( moved ) {
+				var kind = state.reclassified || '';
+				moved.textContent = '' === kind ? '' : ( 'general' === kind ? moved.dataset.general : format( moved.dataset.level, kind ) );
+				moved.hidden = '' === kind;
+			}
 			var counter = part( 'counter' );
 			if ( counter ) {
 				counter.textContent = state.counter ? format( counter.dataset.at, state.counter ) : counter.dataset.none;
@@ -179,7 +283,15 @@
 			}
 			lastKey = state.key || '';
 
-			var calls = state.calling || [];
+			// A finished ticket no longer changes: the page stops asking,
+			// and the calls of others are no longer its concern.
+			var done = 'done' === state.status;
+			if ( done ) {
+				stopped = true;
+				clearTimeout( timer );
+				connection();
+			}
+			var calls = done ? [] : ( state.calling || [] );
 			var list = part( 'calls' );
 			var row = part( 'call' );
 			show( 'calling', calls.length > 0 );
@@ -273,15 +385,77 @@
 		function schedule() {
 			clearTimeout( timer );
 			if ( ! stopped && 'hidden' !== doc.visibilityState ) {
-				timer = setTimeout( poll, POLL_EVERY );
+				timer = setTimeout( beat, POLL_EVERY );
 			}
 		}
 
 		function failed() {
 			failures += 1;
-			if ( failures >= OFFLINE_AFTER ) {
-				show( 'offline', true );
+			connection();
+		}
+
+		/**
+		 * Keep the signal's address and heartbeat from the route's answer;
+		 * an answer without them turns the signal off.
+		 *
+		 * @param {Object} headers The answer's headers.
+		 */
+		function follow( headers ) {
+			var url = ( headers && headers.get( SIGNAL_HEADER ) ) || null;
+			var seconds = Number( headers && headers.get( HEARTBEAT_HEADER ) ) || 0;
+			if ( url !== signal.url ) {
+				signal.last = null;
 			}
+			signal.url = url && seconds > 0 ? url : null;
+			signal.heartbeat = seconds * 1000;
+		}
+
+		/**
+		 * Read the signal file, never from a cache.
+		 *
+		 * @return {Promise<string|null>} What it says, null when it could not be read.
+		 */
+		function readSignal() {
+			var controller = 'function' === typeof win.AbortController ? new win.AbortController() : null;
+			var guard = setTimeout( function () {
+				if ( controller ) {
+					controller.abort();
+				}
+			}, SIGNAL_TIMEOUT );
+			var url = signal.url + ( -1 === signal.url.indexOf( '?' ) ? '?' : '&' ) + 'v=' + Date.now();
+			return win.fetch( url, { cache: 'no-store', credentials: 'omit', signal: controller ? controller.signal : undefined } ).then( function ( response ) {
+				return response.ok ? response.text() : null;
+			} ).then( function ( body ) {
+				clearTimeout( guard );
+				var value = null === body ? '' : String( body ).trim();
+				return /^\d+$/.test( value ) ? value : null;
+			}, function () {
+				clearTimeout( guard );
+				return null;
+			} );
+		}
+
+		/**
+		 * One step of the loop: the route while the signal is off, failing
+		 * or due its heartbeat; otherwise the signal, and the route only when
+		 * it moved. A signal that cannot be read falls back to the route.
+		 *
+		 * @return {Promise<void>} Settles when the step is done.
+		 */
+		function beat() {
+			if ( stopped ) {
+				return Promise.resolve();
+			}
+			if ( ! signal.url || failures > 0 || Date.now() - signal.polled >= signal.heartbeat ) {
+				return poll();
+			}
+			return readSignal().then( function ( value ) {
+				if ( null === value || value !== signal.last ) {
+					signal.last = value;
+					return poll();
+				}
+				return schedule();
+			} );
 		}
 
 		function poll() {
@@ -293,6 +467,7 @@
 			if ( etag ) {
 				headers[ 'If-None-Match' ] = etag;
 			}
+			signal.polled = Date.now();
 			return win.fetch( config.rest, { headers: headers, credentials: 'omit', cache: 'no-store' } ).then( function ( response ) {
 				if ( 404 === response.status ) {
 					gone();
@@ -300,7 +475,8 @@
 				}
 				if ( 304 === response.status ) {
 					failures = 0;
-					show( 'offline', false );
+					follow( response.headers );
+					connection();
 					return null;
 				}
 				if ( ! response.ok ) {
@@ -308,13 +484,19 @@
 					return null;
 				}
 				failures = 0;
-				show( 'offline', false );
+				follow( response.headers );
+				connection();
 				etag = response.headers.get( 'ETag' ) || '';
 				return response.json().then( draw );
 			} ).catch( failed ).then( schedule );
 		}
 
 		function start() {
+			// The site's accent, which the gone card's head takes too.
+			var html = doc.documentElement;
+			var accent = HEX.test( String( config.accent || '' ) ) && HEX.test( String( config.accent_ink || '' ) );
+			paint( html, '--wc-f-head', accent ? config.accent : '' );
+			paint( html, '--wc-f-head-ink', accent ? config.accent_ink : '' );
 			if ( ! token || ! config.rest ) {
 				gone();
 				return Promise.resolve();
@@ -323,6 +505,15 @@
 			if ( form ) {
 				form.addEventListener( 'submit', rate );
 			}
+			if ( 'function' === typeof win.addEventListener ) {
+				win.addEventListener( 'offline', connection );
+				win.addEventListener( 'online', function () {
+					connection();
+					clearTimeout( timer );
+					poll();
+				} );
+			}
+			connection();
 			doc.addEventListener( 'visibilitychange', function () {
 				if ( 'visible' === doc.visibilityState ) {
 					clearTimeout( timer );
@@ -335,13 +526,14 @@
 		return {
 			start: start,
 			poll: poll,
+			beat: beat,
 			draw: draw,
 			rate: rate,
 		};
 	}
 
 	if ( 'undefined' !== typeof module && module.exports ) {
-		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, POLL_EVERY: POLL_EVERY, OFFLINE_AFTER: OFFLINE_AFTER };
+		module.exports = { createFollow: createFollow, tokenOf: tokenOf, format: format, POLL_EVERY: POLL_EVERY, OFFLINE_AFTER: OFFLINE_AFTER, SIGNAL_HEADER: SIGNAL_HEADER, HEARTBEAT_HEADER: HEARTBEAT_HEADER, SIGNAL_TIMEOUT: SIGNAL_TIMEOUT };
 	}
 	if ( root && root.document && root.waitcastFollow ) {
 		createFollow( { document: root.document, window: root, config: root.waitcastFollow } ).start();

@@ -13,6 +13,7 @@
 
 declare(strict_types=1);
 
+use WaitCast\Content\LocationCopy;
 use WaitCast\Content\Media;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
@@ -392,6 +393,41 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p><?php esc_html_e( 'This is more than a panel keeps. The files past the limit will not play: remove some, or narrow them by panel or date.', 'waitcast' ); ?></p>
 				</div>
 			</div>
+			<div class="wc-admin-card" data-wc-needs-location data-wc-copy hidden>
+				<h2>
+					<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Copy to other locations', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'Repeats this location\'s content, with its rules and schedules, in other locations. The files are the same; a narrowing to some panels does not travel, so the copies play on every panel there.', 'waitcast' ); ?></p>
+				<fieldset class="wc-content-choices" data-wc-copy-targets>
+					<legend><?php esc_html_e( 'Copy to', 'waitcast' ); ?></legend>
+				</fieldset>
+				<div class="wc-segmented">
+					<label class="wc-segmented-option">
+						<input type="radio" name="copy_mode" value="<?php echo esc_attr( LocationCopy::MODE_ADD ); ?>" checked data-wc-copy-mode>
+						<span class="wc-segmented-label"><?php esc_html_e( 'Add to what they have', 'waitcast' ); ?></span>
+					</label>
+					<label class="wc-segmented-option">
+						<input type="radio" name="copy_mode" value="<?php echo esc_attr( LocationCopy::MODE_REPLACE ); ?>" data-wc-copy-mode>
+						<span class="wc-segmented-label"><?php esc_html_e( 'Replace what they have', 'waitcast' ); ?></span>
+					</label>
+				</div>
+				<label class="wc-toggle"><input type="checkbox" data-wc-copy-orders><span class="wc-toggle-track" aria-hidden="true"></span><span class="wc-toggle-label"><?php esc_html_e( 'Also copy how the lists play', 'waitcast' ); ?></span></label>
+				<div class="wc-admin-actions">
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-copy-go>
+						<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Copy', 'waitcast' ); ?></span>
+					</button>
+				</div>
+				<div class="wc-admin-state is-warning" data-wc-copy-confirm hidden>
+					<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<p><?php esc_html_e( 'Replace removes everything the chosen locations play now and puts this location\'s content in its place.', 'waitcast' ); ?></p>
+					<p>
+						<button type="button" class="wc-btn wc-btn-danger wc-btn-inline" data-wc-copy-yes><?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Replace', 'waitcast' ); ?></span></button>
+						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-copy-no><?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span></button>
+					</p>
+				</div>
+			</div>
 		</aside>
 	</div>
 
@@ -404,6 +440,8 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 	<span hidden data-wc-string="captured"><?php esc_html_e( 'Captured. Save the rules to use it.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="capture_failed"><?php esc_html_e( 'The capture did not work. Try again, or choose an image.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="protected"><?php esc_html_e( 'The file is now for panels only. Its old address no longer works.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="copied"><?php esc_html_e( 'Copied. The other locations\' panels pick it up on their next check.', 'waitcast' ); ?></span>
+	<span hidden data-wc-string="copy_none"><?php esc_html_e( 'Choose at least one location to copy to.', 'waitcast' ); ?></span>
 	<span hidden data-wc-string="failed"><?php esc_html_e( 'The site did not answer. Try again.', 'waitcast' ); ?></span>
 
 	<template data-wc-draft-template="page">
@@ -768,6 +806,21 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<legend><?php esc_html_e( 'On screen', 'waitcast' ); ?></legend>
 					<div class="wc-content-grid">
 						<div class="wc-content-setting">
+							<span class="wc-content-label"><?php esc_html_e( 'Fit', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="video_fit" value="whole"><span class="wc-segmented-label"><?php esc_html_e( 'Show it whole', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_fit" value="cover"><span class="wc-segmented-label"><?php esc_html_e( 'Fill the screen', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting" data-wc-video-blur>
+							<span class="wc-content-label"><?php esc_html_e( 'Blurred background', 'waitcast' ); ?></span>
+							<div class="wc-segmented">
+								<label class="wc-segmented-option"><input type="radio" name="video_blur" value="contain"><span class="wc-segmented-label"><?php esc_html_e( 'Off', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_blur" value="frame"><span class="wc-segmented-label"><?php esc_html_e( 'Light', 'waitcast' ); ?></span></label>
+								<label class="wc-segmented-option"><input type="radio" name="video_blur" value="blur"><span class="wc-segmented-label"><?php esc_html_e( 'In motion', 'waitcast' ); ?></span></label>
+							</div>
+						</div>
+						<div class="wc-content-setting">
 							<span class="wc-content-label"><?php esc_html_e( 'Show the text', 'waitcast' ); ?></span>
 							<div class="wc-segmented">
 								<label class="wc-segmented-option"><input type="radio" name="video_show" value="start"><span class="wc-segmented-label"><?php esc_html_e( 'First seconds', 'waitcast' ); ?></span></label>
@@ -792,6 +845,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 						</label>
 					</div>
 					<p class="description"><?php esc_html_e( 'Empty for none. First seconds shows the text at the bottom for 8 seconds, then it fades; Whole video keeps it there. Opening card shows it for 5 seconds over the video\'s first frame, still, and then the video plays: those seconds add to the video\'s time.', 'waitcast' ); ?></p>
+					<p class="description"><?php esc_html_e( 'For a video shaped unlike the screen, such as one recorded upright on a phone: Show it whole keeps all of it and Fill the screen crops it. Shown whole, the room left around it takes a blurred background: In motion plays a blurred copy of the video, Light shows a blurred still of it renewed every second, lighter for a weak panel, and Off leaves bars in the panel\'s background colour. A video shaped like the screen fills it either way.', 'waitcast' ); ?></p>
 				</fieldset>
 				<fieldset class="wc-content-choices wc-content-subtitles" data-wc-for="video" data-wc-subtitles>
 					<legend><?php esc_html_e( 'Subtitles', 'waitcast' ); ?></legend>

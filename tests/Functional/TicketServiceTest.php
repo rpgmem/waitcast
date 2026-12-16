@@ -114,11 +114,11 @@ final class TicketServiceTest extends WP_UnitTestCase {
 	}
 
 	public function test_numbering_is_shared_by_the_location_and_restarts_each_day(): void {
-		$second = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'B', 'prefix_priority' => 'Q' ) );
+		$second = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'B' ) );
 
 		self::assertSame( 'A001', $this->issued( 'One' )['code'] );
-		self::assertSame( 'Q002', $this->issued( 'Two', TicketService::TYPE_PRIORITY, 1, $second )['code'] );
-		self::assertSame( 'P003', $this->issued( 'Three', TicketService::TYPE_PRIORITY, 2 )['code'] );
+		self::assertSame( 'PB002', $this->issued( 'Two', TicketService::TYPE_PRIORITY, 1, $second )['code'] );
+		self::assertSame( 'PA003', $this->issued( 'Three', TicketService::TYPE_PRIORITY, 2 )['code'] );
 		self::assertSame( 'A001', $this->issued( 'Four', TicketService::TYPE_GENERAL, DAY_IN_SECONDS )['code'], 'The next day starts again.' );
 
 		$other = (int) Locations::insert( array( 'name' => 'Annex' ) );
@@ -229,13 +229,28 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_closed', $this->errorCode( 'Ana' ) );
 	}
 
+	public function test_an_issue_outside_the_hours_says_why_and_when_it_resumes(): void {
+		update_option( 'time_format', 'H:i' );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:30' ) );
+		$at    = static fn( string $day, string $time ): int => (int) strtotime( $day . ' ' . $time . ' UTC' );
+		$issue = fn( int $now ): string => TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana', TicketService::SOURCE_CONSOLE, array(), $now )->get_error_message();
+
+		self::assertSame( 'Ticket not issued: the location is outside its issuing hours. Issuing resumes at 08:00.', $issue( $at( '2026-12-07', '07:00:00' ) ), 'Before opening, the same day.' );
+		self::assertSame( 'Ticket not issued: the location is outside its issuing hours. Issuing resumes Monday at 08:00.', $issue( $at( '2026-12-07', '16:45:00' ) ), 'After the last issue: next Monday.' );
+
+		// Two Mondays closed leave nothing within the two weeks ahead.
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-07' ) );
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-14' ) );
+		self::assertSame( 'Ticket not issued: the location is outside its issuing hours.', $issue( $at( '2026-12-07', '10:00:00' ) ) );
+	}
+
 	public function test_a_call_takes_priority_first_by_default_then_the_oldest(): void {
 		$this->issued( 'G1', TicketService::TYPE_GENERAL, 0 );
 		$this->issued( 'G2', TicketService::TYPE_GENERAL, 1 );
 		$this->issued( 'P1', TicketService::TYPE_PRIORITY, 2 );
 		$this->issued( 'P2', TicketService::TYPE_PRIORITY, 3 );
 
-		self::assertSame( array( 'P003', 'P004', 'A001', 'A002' ), $this->callAll( $this->desk ) );
+		self::assertSame( array( 'PA003', 'PA004', 'A001', 'A002' ), $this->callAll( $this->desk ) );
 	}
 
 	public function test_a_ratio_calls_one_priority_after_n_general(): void {
@@ -246,11 +261,11 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		$this->issued( 'P1', TicketService::TYPE_PRIORITY, 10 );
 		$this->issued( 'P2', TicketService::TYPE_PRIORITY, 11 );
 
-		self::assertSame( array( 'A001', 'A002', 'P006', 'A003', 'A004', 'P007', 'A005' ), $this->callAll( $this->desk ) );
+		self::assertSame( array( 'A001', 'A002', 'PA006', 'A003', 'A004', 'PA007', 'A005' ), $this->callAll( $this->desk ) );
 	}
 
 	public function test_a_narrowed_desk_calls_only_what_it_serves(): void {
-		$second   = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'B', 'prefix_priority' => 'Q' ) );
+		$second   = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'B' ) );
 		$priority = $this->openDesk( array( 'serves' => Desks::SERVES_PRIORITY ) );
 		$records  = $this->openDesk( array( 'serves' => Desks::SERVES_SERVICE, 'service_id' => $second ) );
 		$this->issued( 'G1', TicketService::TYPE_GENERAL, 0 );
@@ -258,8 +273,8 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		$this->issued( 'P1', TicketService::TYPE_PRIORITY, 2 );
 		$this->issued( 'Q1', TicketService::TYPE_PRIORITY, 3, $second );
 
-		self::assertSame( array( 'Q004', 'B002' ), $this->callAll( $records ) );
-		self::assertSame( array( 'P003' ), $this->callAll( $priority ) );
+		self::assertSame( array( 'PB004', 'B002' ), $this->callAll( $records ) );
+		self::assertSame( array( 'PA003' ), $this->callAll( $priority ) );
 		self::assertSame( array( 'A001' ), $this->callAll( $this->desk ) );
 	}
 
@@ -362,7 +377,7 @@ final class TicketServiceTest extends WP_UnitTestCase {
 
 		$called = TicketService::callNext( $this->desk, 1, self::NOW + 10 );
 		self::assertIsArray( $called );
-		self::assertSame( 'P003', $called['code'] );
+		self::assertSame( 'PA003', $called['code'] );
 		TicketService::finish( $called['id'], $this->desk, self::NOW + 20 );
 		$called = TicketService::callNext( $this->desk, 1, self::NOW + 30 );
 		self::assertIsArray( $called );

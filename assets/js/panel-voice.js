@@ -30,6 +30,12 @@
  * cuts what was left of a call, the console still calls, and the panel
  * neither chimes nor speaks a call. Without the tones the chime stands in.
  *
+ * A new-ticket alert (`waitcast:wake`, #546) plays its own sound, two soft
+ * rising notes drawn here (never the call's chime nor the chime file), then
+ * says its text once, then the two notes again, at the chime's volume. Like
+ * a call it says `waitcast:speaking`, a newer call cuts it, and an emergency
+ * that keeps calls quiet keeps it quiet too.
+ *
  * A test from the Sound card (`waitcast:sound-test`, #321) plays one sound
  * once: the voice's phrase with `config.test` as its ticket, the chime at
  * the level the test names, or the red emergency tone; the content's test
@@ -61,7 +67,28 @@
 		{ at: 0.3, frequency: 659.25 },
 	];
 
+	// The new-ticket alert's sound (#546): two soft notes rising a fourth,
+	// so it reads as "look up", never as a call's falling chime.
+	var WAKE_NOTES = [
+		{ at: 0, frequency: 587.33 },
+		{ at: 0.35, frequency: 783.99 },
+	];
+	var WAKE_PEAK = 0.6;
+	var WAKE_LENGTH = 1300;
+
 	var TOKEN = /\{\{\s*([a-z]+)\s*\}\}/g;
+
+	/**
+	 * A ticket's code as it is spoken (#504): one character at a time, so
+	 * a level's letter and the service's (`SA001`) are never read as a word
+	 * and the digits never as one number.
+	 *
+	 * @param {string} code The code.
+	 * @return {string} The characters, spaced.
+	 */
+	function spell( code ) {
+		return String( code ).replace( /\s+/g, '' ).split( '' ).join( ' ' );
+	}
 
 	/**
 	 * The words a call is spoken with.
@@ -72,7 +99,7 @@
 	 */
 	function phrase( phrases, call ) {
 		var values = {
-			ticket: call.code || '',
+			ticket: spell( call.code || '' ),
 			counter: call.counter || '',
 			service: call.service || '',
 		};
@@ -221,6 +248,69 @@
 				oscillator.start( start );
 				oscillator.stop( start + 0.85 );
 			} );
+		}
+
+		/**
+		 * Play the new-ticket alert's two notes (#546).
+		 *
+		 * @return {Promise<boolean>} False when the browser blocked sound.
+		 */
+		function wakeTones() {
+			var ctx = context();
+			if ( ! ctx ) {
+				return Promise.resolve( true );
+			}
+			return running( ctx ).then( function ( ok ) {
+				if ( ! ok ) {
+					return false;
+				}
+				WAKE_NOTES.forEach( function ( note ) {
+					var start = ctx.currentTime + note.at;
+					var oscillator = ctx.createOscillator();
+					var gain = ctx.createGain();
+					oscillator.type = 'sine';
+					oscillator.frequency.value = note.frequency;
+					gain.gain.setValueAtTime( 0.0001, start );
+					gain.gain.exponentialRampToValueAtTime( WAKE_PEAK * level, start + 0.08 );
+					gain.gain.exponentialRampToValueAtTime( 0.0001, start + 0.9 );
+					oscillator.connect( gain );
+					gain.connect( ctx.destination );
+					oscillator.start( start );
+					oscillator.stop( start + 0.95 );
+				} );
+				return later( WAKE_LENGTH ).then( function () {
+					return true;
+				} );
+			} );
+		}
+
+		/**
+		 * The new-ticket alert (#546): its notes, its text once, its notes
+		 * again, cutting what was left of a call.
+		 *
+		 * @param {?Object} alert `{ id, text }`.
+		 * @return {Promise} Settles when it is done.
+		 */
+		function wake( alert ) {
+			if ( ! alert || hushed || offline ) {
+				return Promise.resolve();
+			}
+			cancel();
+			var run = generation;
+			return speaking( wakeTones().then( function ( played ) {
+				if ( ! played ) {
+					blocked( null );
+					return false;
+				}
+				// A newer call cancels the notes' timer, so this runs only
+				// while the alert is still the latest.
+				return words( String( alert.text || '' ), 1 );
+			} ).then( function ( spoken ) {
+				if ( false === spoken ) {
+					return null;
+				}
+				return run === generation ? wakeTones() : null;
+			} ) );
 		}
 
 		/**
@@ -670,6 +760,9 @@
 			doc.addEventListener( 'waitcast:emergency', function ( event ) {
 				emergency( event.detail );
 			} );
+			doc.addEventListener( 'waitcast:wake', function ( event ) {
+				wake( event.detail );
+			} );
 			doc.addEventListener( 'waitcast:sound-test', function ( event ) {
 				test( event.detail );
 			} );
@@ -684,6 +777,7 @@
 			announce: announce,
 			notice: notice,
 			emergency: emergency,
+			wake: wake,
 			test: test,
 			unlock: unlock,
 			offline: setOffline,
@@ -707,6 +801,9 @@
 		RESUME_WAIT: RESUME_WAIT,
 		EMERGENCY_EVERY: EMERGENCY_EVERY,
 		TEST_LEVEL: TEST_LEVEL,
+		WAKE_NOTES: WAKE_NOTES,
+		WAKE_PEAK: WAKE_PEAK,
+		WAKE_LENGTH: WAKE_LENGTH,
 	};
 
 	if ( typeof module === 'object' && module.exports ) {

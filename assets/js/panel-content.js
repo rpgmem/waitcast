@@ -106,6 +106,15 @@
 	// fixed, by decision; the card adds to the video's time.
 	var VIDEO_TEXT_FOR = 8 * 1000;
 	var VIDEO_CARD_FOR = 5 * 1000;
+	// A video's blurred copy (#494) is left out when the video's shape is
+	// within this share of the stage's, and is put back on the video's
+	// time when it drifts further than this, in seconds.
+	var BLUR_MATCH = 0.04;
+	var BLUR_DRIFT = 0.3;
+	// The light blurred background (#496) draws the video's frame this
+	// often, at this width: the blur hides the low resolution.
+	var FRAME_EVERY = 1000;
+	var FRAME_WIDTH = 160;
 	// How fast the headlines ticker scrolls (#476): seconds per character
 	// of one pass, never under the floor, so a short list does not race.
 	var TICKER_PER_CHAR = 0.22;
@@ -612,7 +621,7 @@
 		var tracks = [];
 		var last = null;
 		var random = 'function' === typeof env.random ? env.random : Math.random;
-		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null, caption: null, card: null };
+		var timers = { manifest: null, item: null, watch: null, reload: null, music: null, hold: null, tick: null, fade: null, caption: null, card: null, frame: null };
 		var audio = null;
 		// The two players the music alternates between, the next track made
 		// ready in the one not playing, and the crossfade under way.
@@ -1326,7 +1335,7 @@
 		 * @return {?HTMLVideoElement} The video, or null.
 		 */
 		function voicedVideo() {
-			return voiced && media ? media.querySelector( 'video' ) : null;
+			return voiced && media ? media.querySelector( 'video.wc-panel-video' ) : null;
 		}
 
 		/**
@@ -1649,7 +1658,7 @@
 					var sound = true === entry.sound;
 					// An opening card holds the first frame still (#473).
 					var card = !! ( entry.caption && 'card' === entry.caption.show && ( entry.caption.title || entry.caption.text ) );
-					video.className = 'wc-panel-video';
+					video.className = 'cover' === entry.fit ? 'wc-panel-video is-cover' : 'wc-panel-video';
 					video.muted = ! sound;
 					video.volume = MUSIC_VOLUME;
 					video.autoplay = ! sound && ! card;
@@ -1674,6 +1683,7 @@
 							return;
 						}
 						place( video, url );
+						backdrop( video, entry );
 						onScreen = screenKey( entry );
 						var lead = videoText( video, entry );
 						subtitles( video, entry );
@@ -1719,7 +1729,7 @@
 			}
 			var key = entry.kind + '|' + keyOf( entry );
 			if ( 'video' === entry.kind ) {
-				return key + '|' + ( true === entry.sound ) + '|' + JSON.stringify( entry.caption || null ) + '|' + JSON.stringify( entry.subtitles || null );
+				return key + '|' + ( true === entry.sound ) + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null ) + '|' + JSON.stringify( entry.subtitles || null );
 			}
 			return key + '|' + ( entry.fit || '' ) + '|' + JSON.stringify( entry.caption || null );
 		}
@@ -1842,6 +1852,178 @@
 				video.addEventListener( 'loadeddata', done, { once: true } );
 				video.addEventListener( 'error', done, { once: true } );
 			} );
+		}
+
+		/**
+		 * Whether the device asks for a still screen or draws in forced
+		 * colours, where a video plays whole with bars (#494).
+		 *
+		 * @return {boolean} Whether to leave the blurred copy out.
+		 */
+		function calm() {
+			if ( 'function' !== typeof win.matchMedia ) {
+				return false;
+			}
+			return win.matchMedia( '(prefers-reduced-motion: reduce)' ).matches || win.matchMedia( '(forced-colors: active)' ).matches;
+		}
+
+		/**
+		 * Lay a video's shape over the stage: the room its picture leaves
+		 * at the sides and at the top and bottom when it plays whole, which
+		 * its text and subtitles keep inside (#494); none when it is cropped.
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @param {Object}           entry The video's entry.
+		 * @return {?{x: number, y: number}} The room in pixels, or null while unknown.
+		 */
+		function videoArea( video, entry ) {
+			var width = Number( video.videoWidth ) || 0;
+			var height = Number( video.videoHeight ) || 0;
+			var stageWidth = media.clientWidth || 0;
+			var stageHeight = media.clientHeight || 0;
+			if ( 'cover' === entry.fit || ! width || ! height || ! stageWidth || ! stageHeight ) {
+				return null;
+			}
+			var scale = Math.min( stageWidth / width, stageHeight / height );
+			return {
+				x: Math.max( 0, Math.round( ( stageWidth - ( width * scale ) ) / 2 ) ),
+				y: Math.max( 0, Math.round( ( stageHeight - ( height * scale ) ) / 2 ) ),
+			};
+		}
+
+		/**
+		 * Keep a video's text and subtitles on its picture, and lay a muted
+		 * blurred copy of it behind, filling the stage, when it plays with
+		 * a blurred background (#494). The copy follows the video's start,
+		 * pause and time, and is left out when the video already has the
+		 * stage's shape, on a still screen and in forced colours. The light
+		 * blurred background draws the video's frame instead (#496).
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @param {Object}           entry The video's entry.
+		 * @return {?Element} The copy, or null for none.
+		 */
+		function backdrop( video, entry ) {
+			var shape = function () {
+				var area = videoArea( video, entry );
+				media.style.setProperty( '--wc-video-x', ( area ? area.x : 0 ) + 'px' );
+				media.style.setProperty( '--wc-video-y', ( area ? area.y : 0 ) + 'px' );
+				return area;
+			};
+			// The stage's shape already, within BLUR_MATCH: no room to fill.
+			var fits = function ( area ) {
+				return !! area && ( area.x * 2 ) / media.clientWidth <= BLUR_MATCH && ( area.y * 2 ) / media.clientHeight <= BLUR_MATCH;
+			};
+			var copy = null;
+			var area = shape();
+			if ( video.readyState < 1 ) {
+				video.addEventListener( 'loadedmetadata', function () {
+					if ( fits( shape() ) && copy ) {
+						copy.remove();
+						copy.removeAttribute( 'src' );
+						copy = null;
+					}
+				}, { once: true } );
+			}
+			if ( ( 'blur' !== entry.fit && 'frame' !== entry.fit ) || calm() || fits( area ) ) {
+				return null;
+			}
+			if ( 'frame' === entry.fit ) {
+				copy = frameBackdrop( video );
+				return copy;
+			}
+			copy = doc.createElement( 'video' );
+			copy.className = 'wc-panel-backdrop';
+			copy.setAttribute( 'aria-hidden', 'true' );
+			copy.muted = true;
+			copy.setAttribute( 'muted', '' );
+			copy.playsInline = true;
+			copy.setAttribute( 'playsinline', '' );
+			copy.preload = 'auto';
+			copy.src = video.currentSrc || video.src;
+			var follow = function () {
+				var at = Number( video.currentTime ) || 0;
+				if ( copy && Math.abs( ( Number( copy.currentTime ) || 0 ) - at ) > BLUR_DRIFT ) {
+					copy.currentTime = at;
+				}
+			};
+			var play = function () {
+				follow();
+				var started = copy ? copy.play() : null;
+				if ( started && 'function' === typeof started.catch ) {
+					started.catch( function () {} );
+				}
+			};
+			var pause = function () {
+				if ( copy ) {
+					copy.pause();
+				}
+				follow();
+			};
+			video.addEventListener( 'play', play );
+			video.addEventListener( 'pause', pause );
+			video.addEventListener( 'ended', pause );
+			video.addEventListener( 'seeked', follow );
+			video.addEventListener( 'timeupdate', follow );
+			media.insertBefore( copy, video );
+			if ( video.paused ) {
+				follow();
+			} else {
+				play();
+			}
+			return copy;
+		}
+
+		/**
+		 * Lay a video's frame behind it, blurred, in a small canvas that
+		 * fills the stage (#496): drawn about once a second while it plays,
+		 * and again when it seeks or pauses, so the panel decodes the video
+		 * once. The drawing stops when the item leaves the stage.
+		 *
+		 * @param {HTMLVideoElement} video The video on screen.
+		 * @return {?HTMLCanvasElement} The canvas, or null where the browser draws none.
+		 */
+		function frameBackdrop( video ) {
+			var canvas = doc.createElement( 'canvas' );
+			var context = 'function' === typeof canvas.getContext ? canvas.getContext( '2d' ) : null;
+			if ( ! context ) {
+				return null;
+			}
+			canvas.className = 'wc-panel-backdrop';
+			canvas.setAttribute( 'aria-hidden', 'true' );
+			var draw = function () {
+				var width = Number( video.videoWidth ) || 0;
+				var height = Number( video.videoHeight ) || 0;
+				if ( video.readyState < 2 || ! width || ! height ) {
+					return;
+				}
+				var tall = Math.max( 1, Math.round( FRAME_WIDTH * height / width ) );
+				if ( canvas.width !== FRAME_WIDTH || canvas.height !== tall ) {
+					canvas.width = FRAME_WIDTH;
+					canvas.height = tall;
+				}
+				try {
+					context.drawImage( video, 0, 0, canvas.width, canvas.height );
+				} catch {
+					// A frame the browser will not hand over leaves the last one.
+				}
+			};
+			video.addEventListener( 'loadeddata', draw );
+			video.addEventListener( 'seeked', draw );
+			video.addEventListener( 'pause', draw );
+			media.insertBefore( canvas, video );
+			clear( 'frame' );
+			// A paused video keeps the frame its pause drew.
+			timers.frame = win.setInterval( function () {
+				// Gone from the stage: the item has left it.
+				if ( canvas.parentNode !== media ) {
+					clear( 'frame' );
+				} else if ( ! video.paused ) {
+					draw();
+				}
+			}, FRAME_EVERY );
+			draw();
+			return canvas;
 		}
 
 		/**
@@ -2496,6 +2678,10 @@
 			onScreen = '';
 			unroute( el );
 			media.replaceChildren( el );
+			// A video's shape is laid again by its own backdrop() (#494);
+			// its drawn frame stops on the next tick (#496).
+			media.style.removeProperty( '--wc-video-x' );
+			media.style.removeProperty( '--wc-video-y' );
 			mark();
 			media.hidden = false;
 			settled();
@@ -3126,7 +3312,7 @@
 				clear( 'watch' );
 				clear( 'reload' );
 				pauseMusic();
-				var video = media ? media.querySelector( 'video' ) : null;
+				var video = media ? media.querySelector( 'video.wc-panel-video' ) : null;
 				if ( video ) {
 					video.pause();
 				}

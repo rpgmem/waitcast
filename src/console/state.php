@@ -13,11 +13,15 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
+use WaitCast\Panel\Signal;
+use WaitCast\Panel\Wake;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -28,7 +32,8 @@ use WaitCast\Settings;
  *
  * The ticket being served carries its full name, so the operator can confirm
  * whom they called (#204); the next ticket and the queue carry it
- * abbreviated. Each says whether it is priority, which
+ * abbreviated, and the Absent list too unless its location shows absent
+ * names whole (#510). Each says whether it is priority, which
  * the screen draws as the issuer's icon beside the code. `rule` is how the
  * location's call order orders priority tickets against general
  * ones (#82, #365): `always`, or one ratio. `pause` is the
@@ -60,29 +65,34 @@ use WaitCast\Settings;
  * from an earlier day says `carried`, and its `issued_at` is the moment its
  * wait began again.
  *
+ * `signal` is the desk's location's change signal (#518, {@see Signal}):
+ * the file's address and the seconds between asks the screen still makes
+ * while it stands still, or null without a desk or a writable signal, when
+ * the screen asks on its own interval as before.
+ *
+ * `wake` is the new-ticket alert of a panel that shows the desk's queues
+ * (#547, {@see Wake::forConsole()}): its id and text, or null while there is
+ * none or Settings leaves it off.
+ *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
- * @phpstan-type TicketView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, tier: string, name: string, service: string, forwarded: bool, reclassified: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type ServingView array{id: int, code: string, priority: bool, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool}
- * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
- * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int}|null, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
+ * @phpstan-type ServingView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, tier: string, name: string, service: string, forwarded: bool, reclassified: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool, reclassify: bool}
+ * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
+ * @phpstan-type PageView array{page: int, total: int, size: int}
+ * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>, page: PageView, absent: int}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, queue_page: PageView, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null, signal: array{url: string, heartbeat: int}|null, wake: array{id: string, text: string}|null}
  * @phpstan-type CloseView array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
 final class State {
 
 	/**
-	 * How many waiting tickets the console lists.
+	 * How many tickets a page of the Next and the Absent lists holds (#534).
 	 */
-	public const QUEUE_SHOWN = 12;
-
-	/**
-	 * How many absent tickets the console lists (#346).
-	 */
-	public const ABSENT_SHOWN = 30;
+	public const PAGE_SIZE = 10;
 
 	/**
 	 * The console's absent modes (#346, #365): nothing listed, the day's
@@ -93,13 +103,22 @@ final class State {
 	public const ABSENT_RETURN = 'return';
 
 	/**
+	 * The seconds between asks while the signal stands still (#518): what a
+	 * change the signal does not mark, such as the session's end or a pause
+	 * elsewhere, waits at most.
+	 */
+	public const SIGNAL_HEARTBEAT = 30;
+
+	/**
 	 * The console's state for an operator.
 	 *
-	 * @param int $user The operator.
-	 * @param int $now  The moment.
+	 * @param int                $user  The operator.
+	 * @param int                $now   The moment.
+	 * @param array<string, int> $pages The page each list shows, `next` and
+	 *                                  `absent`, from 1; past the end, the last.
 	 * @return View
 	 */
-	public static function forUser( int $user, int $now ): array {
+	public static function forUser( int $user, int $now, array $pages = array() ): array {
 		$locations = array();
 		foreach ( Locations::where( array( 'active' => true ), 'name' ) as $location ) {
 			$locations[ (int) $location['id'] ] = (string) $location['name'];
@@ -140,8 +159,10 @@ final class State {
 				'serving'       => null,
 				'next'          => null,
 				'queue'         => array(),
+				'queue_page'    => self::page( 1, 0 ),
 				'last'          => null,
 				'waiting'       => null,
+				'tiers'         => PriorityTiers::shown(),
 				'figures'       => null,
 				'open_desks'    => 0,
 				'rule'          => null,
@@ -149,11 +170,10 @@ final class State {
 				'session_until' => null,
 				'pause'         => $pause,
 				'reasons'       => $reasons,
-				'absent'        => array(
-					'mode' => self::ABSENT_OFF,
-					'list' => array(),
-				),
+				'absent'        => self::absentOff(),
 				'close'         => null,
+				'signal'        => null,
+				'wake'          => null,
 			);
 		}
 
@@ -169,17 +189,19 @@ final class State {
 				'name' => (string) $service['name'],
 			);
 		}
-		$queues  = Desks::servedQueues( $mine );
-		$filter  = Desks::filter( $mine );
-		$next    = TicketService::next( $mine, $day );
-		$last    = Tickets::lastClosedAt( (int) $mine['id'], $day );
-		$figures = Tickets::dayFigures( (int) $mine['location_id'], $day );
-		$open    = Desks::where(
+		$queues   = Desks::servedQueues( $mine );
+		$filter   = Desks::filter( $mine );
+		$next     = TicketService::next( $mine, $day );
+		$last     = Tickets::lastClosedAt( (int) $mine['id'], $day );
+		$figures  = Tickets::dayFigures( (int) $mine['location_id'], $day );
+		$waiting  = Tickets::waitingFor( $queues, $day, $filter );
+		$open     = Desks::where(
 			array(
 				'location_id' => (int) $mine['location_id'],
 				'is_open'     => true,
 			)
 		);
+		$sequence = self::nextPage( $mine, $day, (int) ( $pages['next'] ?? 1 ) );
 		return array(
 			'now'           => $now,
 			'day'           => $day,
@@ -187,14 +209,16 @@ final class State {
 			'desks'         => $desks,
 			'serving'       => null === $serving ? null : self::serving( $serving ),
 			'next'          => null === $next ? null : self::ticket( $next ),
-			'queue'         => self::queue( Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ), (int) $mine['location_id'] ),
+			'queue'         => self::queue( Tickets::inOrder( $sequence['ids'] ), (int) $mine['location_id'] ),
+			'queue_page'    => $sequence['page'],
 			'last'          => null === $last ? null : array(
 				'code'        => $last['code'],
 				'absent'      => TicketService::STATUS_ABSENT === $last['status'],
 				'called_at'   => $last['called_at'],
 				'finished_at' => $last['finished_at'],
 			),
-			'waiting'       => Tickets::waitingFor( $queues, $day, $filter ),
+			'waiting'       => $waiting,
+			'tiers'         => PriorityTiers::shown(),
 			'figures'       => array(
 				'finished'     => $figures['finished'],
 				'absent'       => $figures['absent'],
@@ -207,13 +231,30 @@ final class State {
 			'session_until' => Session::until( $now ),
 			'pause'         => $pause,
 			'reasons'       => $reasons,
-			'absent'        => self::absent( $mine, $queues, $filter, $user, $now ),
+			'absent'        => self::absent( $mine, $queues, $filter, $user, $now, (int) ( $pages['absent'] ?? 1 ) ),
 			'close'         => DayClose::view( $user, $mine, $now ),
+			'signal'        => self::signal( (int) $mine['location_id'] ),
+			'wake'          => Wake::forConsole( (int) $mine['location_id'], $queues, $user, $now ),
 		);
 	}
 
 	/**
-	 * The ticket being served, with what marking it absent would mean.
+	 * The location's change signal for the screen, or null.
+	 *
+	 * @param int $location The desk's location.
+	 * @return array{url: string, heartbeat: int}|null
+	 */
+	private static function signal( int $location ): ?array {
+		$url = Signal::url( $location );
+		return null === $url ? null : array(
+			'url'       => $url,
+			'heartbeat' => self::SIGNAL_HEARTBEAT,
+		);
+	}
+
+	/**
+	 * The ticket being served, with what marking it absent would mean and
+	 * whether it may be reclassified.
 	 *
 	 * @param array<string, mixed> $ticket The ticket.
 	 * @phpstan-param Ticket $ticket
@@ -226,6 +267,8 @@ final class State {
 		return self::ticket( $ticket, true ) + array(
 			'returns_left'  => $left,
 			'final_absence' => $returns > 0 && $ticket['returns'] > 0 && 0 === $left,
+			// Whether Reclassify is offered (#514): once, never a booking's.
+			'reclassify'    => null === TicketService::reclassifyRefusal( $ticket ),
 		);
 	}
 
@@ -240,35 +283,39 @@ final class State {
 	 * @param array<string, int|string> $filter Its narrowing.
 	 * @param int                       $user   The operator.
 	 * @param int                       $now    The moment.
+	 * @param int                       $page   The page asked for.
 	 * @phpstan-param list<int> $queues
 	 * @return AbsentView
 	 */
-	private static function absent( array $desk, array $queues, array $filter, int $user, int $now ): array {
+	private static function absent( array $desk, array $queues, array $filter, int $user, int $now, int $page ): array {
 		$location = Locations::find( (int) $desk['location_id'] );
 		if ( null === $location || ! $location['absent_marking'] ) {
-			return array(
-				'mode' => self::ABSENT_OFF,
-				'list' => array(),
-			);
+			return self::absentOff();
 		}
 		$block   = CallOrder::returned( (int) $location['id'] );
 		$mode    = null === $block ? self::ABSENT_SEE : self::ABSENT_RETURN;
 		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
 		$window  = null === $block ? 0 : (int) ( $block['window'] ?? 0 ) * MINUTE_IN_SECONDS;
 		$day     = LocationDay::day( (int) $desk['location_id'], $now );
+		$full    = (bool) $location['absent_full_names'];
 		$places  = array();
 		$list    = array();
-		foreach ( Tickets::absentList( $queues, $day, $filter, self::ABSENT_SHOWN ) as $ticket ) {
+		$counts  = Tickets::absentCounts( $queues, $day, $filter );
+		$shown   = self::page( $page, $counts['total'] );
+		foreach ( Tickets::absentList( $queues, $day, $filter, self::PAGE_SIZE, ( $shown['page'] - 1 ) * self::PAGE_SIZE ) as $ticket ) {
 			$waiting = TicketService::STATUS_ISSUED === $ticket['status'];
 			$refusal = $waiting || self::ABSENT_RETURN !== $mode ? null : TicketService::returnRefusal( $ticket, $desk, $user, $now );
 			if ( $waiting && ! isset( $places[ $ticket['queue_id'] ] ) ) {
 				$places[ $ticket['queue_id'] ] = Estimate::places( $ticket['location_id'], $ticket['queue_id'], $ticket['day'] );
 			}
-			$view   = self::ticket( $ticket );
+			$view   = self::ticket( $ticket, $full );
 			$list[] = array(
 				'id'           => $view['id'],
 				'code'         => $view['code'],
 				'priority'     => $view['priority'],
+				'level'        => $view['level'],
+				'level_color'  => $view['level_color'],
+				'level_mark'   => $view['level_mark'],
 				'name'         => $view['name'],
 				'service'      => $view['service'],
 				'state'        => $waiting ? 'returned' : 'absent',
@@ -281,8 +328,63 @@ final class State {
 			);
 		}
 		return array(
-			'mode' => $mode,
-			'list' => $list,
+			'mode'   => $mode,
+			'list'   => $list,
+			'page'   => $shown,
+			'absent' => $counts['absent'],
+		);
+	}
+
+	/**
+	 * The Absent list where operators may not mark absent: none.
+	 *
+	 * @return AbsentView
+	 */
+	private static function absentOff(): array {
+		return array(
+			'mode'   => self::ABSENT_OFF,
+			'list'   => array(),
+			'page'   => self::page( 1, 0 ),
+			'absent' => 0,
+		);
+	}
+
+	/**
+	 * A page of a list of `$total` items: the one asked for, the last past
+	 * the end, the first below it (#534).
+	 *
+	 * @param int $page  The page asked for, from 1.
+	 * @param int $total How many items the list holds.
+	 * @return PageView
+	 */
+	private static function page( int $page, int $total ): array {
+		$last = max( 1, (int) ceil( $total / self::PAGE_SIZE ) );
+		return array(
+			'page'  => min( max( 1, $page ), $last ),
+			'total' => $total,
+			'size'  => self::PAGE_SIZE,
+		);
+	}
+
+	/**
+	 * The page of the Next list asked for, in the order the desk calls
+	 * (#508, #534). The sequence is played only as far as that page, never
+	 * the whole queue, and only the page's tickets are read, so only their
+	 * names are decrypted. The total is what the desk may call, so a
+	 * returned ticket kept for another desk is not counted (#536).
+	 *
+	 * @param array<string, mixed> $desk The operator's desk.
+	 * @param string               $day  The location's day.
+	 * @param int                  $page The page asked for.
+	 * @return array{ids: list<int>, page: PageView}
+	 */
+	private static function nextPage( array $desk, string $day, int $page ): array {
+		$sequence = CallSequence::forDesk( $desk, $day );
+		$shown    = self::page( $page, $sequence->count() );
+		$ids      = $sequence->first( $shown['page'] * self::PAGE_SIZE );
+		return array(
+			'ids'  => array_slice( $ids, ( $shown['page'] - 1 ) * self::PAGE_SIZE, self::PAGE_SIZE ),
+			'page' => $shown,
 		);
 	}
 
@@ -398,22 +500,32 @@ final class State {
 	public static function ticket( array $ticket, bool $full = false ): array {
 		$service = Services::find( $ticket['service_id'] );
 		$name    = '' === $ticket['name_encrypted'] ? null : Encryption::decrypt( $ticket['name_encrypted'] );
+		$level   = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] ) : null;
 		return array(
-			'id'          => $ticket['id'],
-			'code'        => $ticket['code'],
-			'priority'    => TicketService::TYPE_PRIORITY === $ticket['type'],
-			'name'        => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
-			'service'     => null === $service ? '' : (string) $service['name'],
-			'forwarded'   => null !== $ticket['forwarded_from'],
+			'id'           => $ticket['id'],
+			'code'         => $ticket['code'],
+			'priority'     => null !== $level,
+			// The level's name and colour (#504), '' for a general ticket.
+			'level'        => null === $level ? '' : $level['name'],
+			'level_color'  => null === $level ? '' : $level['color'],
+			// The one mark the level wears: "80+", or '' for the icon.
+			'level_mark'   => null === $level ? '' : PriorityTiers::mark( $level ),
+			// The level's id, so Reclassify leaves the current kind out (#514).
+			'tier'         => null === $level ? '' : $level['id'],
+			'name'         => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
+			'service'      => null === $service ? '' : (string) $service['name'],
+			'forwarded'    => null !== $ticket['forwarded_from'],
+			// Marked in the operator's queue while it waits again (#514).
+			'reclassified' => $ticket['reclassified'],
 			// A carried ticket (#349) waits from the opening of the day it
 			// is served on, not from its issue a day earlier.
-			'issued_at'   => $ticket['carried_at'] ?? $ticket['issued_at'],
-			'called_at'   => $ticket['called_at'],
-			'recalled_at' => $ticket['recalled_at'],
-			'carried'     => null !== $ticket['carried_from'],
+			'issued_at'    => $ticket['carried_at'] ?? $ticket['issued_at'],
+			'called_at'    => $ticket['called_at'],
+			'recalled_at'  => $ticket['recalled_at'],
+			'carried'      => null !== $ticket['carried_from'],
 			// The place a returned ticket took when it came back (#367): behind
 			// the tickets its return found ahead of it.
-			'back'        => null === $ticket['returned_at'] ? null : count( array_filter( explode( ',', (string) $ticket['return_behind'] ) ) ) + 1,
+			'back'         => null === $ticket['returned_at'] ? null : count( array_filter( explode( ',', (string) $ticket['return_behind'] ) ) ) + 1,
 		);
 	}
 }

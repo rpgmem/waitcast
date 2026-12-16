@@ -45,6 +45,12 @@ final class InlineStyleTest extends TestCase {
 				'.style.x =: .style.width = Math.min( 100, limit ? ( data.bytes / limit ) * 10' => 1,
 			),
 		),
+		'assets/js/follow.js'           => array(
+			'reason' => 'the follow page\'s head takes the service\'s colour and its ink from the ticket\'s answer, or the follow accent from the settings, each checked as #rrggbb before it is set (#518)',
+			'found'  => array(
+				'.style.setProperty: .style.setProperty( name, value' => 1,
+			),
+		),
 		'assets/js/issuer.js'           => array(
 			'reason' => 'the accent the location configured, read from the issuer\'s board',
 			'found'  => array(
@@ -53,13 +59,15 @@ final class InlineStyleTest extends TestCase {
 			),
 		),
 		'assets/js/panel-content.js'    => array(
-			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, the ticker\'s speed follows the length of its headlines, and an agenda\'s audience dot takes the colour Free Form Certificate gives the audience',
+			'reason' => 'a post card and the headlines ticker clear the header and the band, whose heights are measured at run time, the ticker\'s speed follows the length of its headlines, an agenda\'s audience dot takes the colour Free Form Certificate gives the audience, and a video shown whole keeps its text on its picture, whose size is known only once the video is read (#494)',
 			'found'  => array(
 				".style.setProperty: .style.setProperty( '--wc-ticker-bottom', ( band ? band.offsetHeight :" => 1,
 				".style.setProperty: .style.setProperty( '--wc-ticker-seconds', Math.max( TICKER_MIN, Math." => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-bottom', ( band ? band.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-post-top', ( head ? head.offsetHeight : 0" => 1,
 				".style.setProperty: .style.setProperty( '--wc-agenda-dot', audience.color" => 1,
+				".style.setProperty: .style.setProperty( '--wc-video-x', ( area ? area.x : 0" => 1,
+				".style.setProperty: .style.setProperty( '--wc-video-y', ( area ? area.y : 0" => 1,
 			),
 		),
 		'assets/js/panel.js'            => array(

@@ -14,10 +14,14 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Panel\Config;
+use WaitCast\Panel\Signal;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Rest\FollowController;
+use WaitCast\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
@@ -30,6 +34,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Follow\Page
  * @covers \WaitCast\Rest\FollowController
  * @covers \WaitCast\Queue\Tickets
+ * @covers \WaitCast\Settings
  */
 final class FollowTest extends WP_UnitTestCase {
 
@@ -99,6 +104,7 @@ final class FollowTest extends WP_UnitTestCase {
 		self::assertSame( '', $data['counter'] );
 		self::assertSame( '', $data['key'] );
 		self::assertSame( array(), $data['calling'] );
+		self::assertSame( '', $data['reclassified'], 'A ticket never reclassified carries no note (#514).' );
 
 		$json = (string) wp_json_encode( $data );
 		self::assertStringNotContainsString( 'Maria', $json );
@@ -274,5 +280,68 @@ final class FollowTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'data-on="It will be served on %s."', $html );
 		self::assertStringNotContainsString( 'Maria', $html );
 		self::assertStringNotContainsString( 'A001', $html, 'The page itself names no ticket.' );
+	}
+
+	public function test_the_route_names_the_location_s_signal_and_a_five_minute_heartbeat(): void {
+		$mine     = $this->issue();
+		$response = $this->follow( $mine['token'] );
+		$headers  = $response->get_headers();
+		self::assertSame( Signal::url( $this->location ), $headers[ Signal::HEADER ] );
+		self::assertSame( '300', $headers[ Signal::HEARTBEAT_HEADER ], 'Five minutes, a decision (#518).' );
+
+		$etag = $headers['ETag'];
+		$same = $this->follow( $mine['token'], $etag );
+		self::assertSame( 304, $same->get_status() );
+		self::assertSame( Signal::url( $this->location ), $same->get_headers()[ Signal::HEADER ], 'A 304 keeps the signal too.' );
+
+		self::assertArrayNotHasKey( Signal::HEADER, $this->follow( str_repeat( 'a', 43 ) )->get_headers(), 'An unknown token learns no address.' );
+	}
+
+	public function test_the_service_colour_and_its_ink_reach_the_page_and_move_its_etag(): void {
+		$mine = $this->issue();
+		$data = $this->follow( $mine['token'] )->get_data();
+		self::assertSame( '', $data['color'], 'A service without a colour leaves the head to the accent.' );
+		self::assertSame( '', $data['ink'] );
+		self::assertSame( '', $data['level'] );
+		$etag = $this->follow( $mine['token'] )->get_headers()['ETag'];
+
+		self::assertTrue( Services::update( $this->service, array( 'card_color' => '#1d4ed8' ) ) );
+		$response = $this->follow( $mine['token'], $etag );
+		self::assertSame( 200, $response->get_status(), 'A new colour moves the ETag.' );
+		self::assertSame( '#1d4ed8', $response->get_data()['color'] );
+		self::assertSame( Config::ink( '#1d4ed8' ), $response->get_data()['ink'] );
+	}
+
+	public function test_a_priority_ticket_carries_its_level_as_the_console_marks_it(): void {
+		$elder = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Ana Souza', TicketService::SOURCE_ISSUER, array( 'tier' => 't1' ) );
+		$other = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Jo Lima', TicketService::SOURCE_ISSUER, array( 'tier' => 't2' ) );
+		self::assertIsArray( $elder );
+		self::assertIsArray( $other );
+		$t1 = PriorityTiers::resolve( 't1' );
+		$t2 = PriorityTiers::resolve( 't2' );
+
+		$data = $this->follow( $elder['token'] )->get_data();
+		self::assertSame( $t1['name'], $data['level'] );
+		self::assertSame( $t1['color'], $data['level_color'] );
+		self::assertSame( PriorityTiers::mark( $t1 ), $data['level_mark'] );
+
+		$data = $this->follow( $other['token'] )->get_data();
+		self::assertSame( $t2['name'], $data['level'] );
+		self::assertSame( '', $data['level_mark'], 'Any other level wears the priority icon.' );
+	}
+
+	public function test_the_follow_accent_is_a_colour_or_the_default(): void {
+		self::assertSame( Settings::FOLLOW_ACCENT_DEFAULT, Settings::followAccent() );
+		self::assertSame( '#123abc', Settings::sanitize( array( 'follow_accent' => '#123ABC' ) )['follow_accent'] );
+		foreach ( array( 'red', '#12345', 'url(x)', '' ) as $refused ) {
+			self::assertSame( Settings::FOLLOW_ACCENT_DEFAULT, Settings::sanitize( array( 'follow_accent' => $refused ) )['follow_accent'], $refused );
+		}
+
+		update_option( Settings::OPTION, array( 'follow_accent' => '#ffeeaa' ) );
+		wp_scripts()->queue = array();
+		wp_scripts()->done  = array();
+		$html = Page::document();
+		self::assertStringContainsString( '"accent":"#ffeeaa"', $html );
+		self::assertStringContainsString( '"accent_ink":"' . Config::ink( '#ffeeaa' ) . '"', $html );
 	}
 }

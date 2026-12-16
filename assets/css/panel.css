@@ -112,8 +112,37 @@
 }
 
 /* An image that fills the screen, cropped, instead of showing whole (#176). */
-.wc-panel-image.is-cover {
+.wc-panel-image.is-cover,
+.wc-panel-video.is-cover {
 	object-fit: cover;
+}
+
+/*
+ * A video over a blurred copy of itself (#494): the copy fills the stage,
+ * cropped, blurred and darkened, behind the video shown whole, and is never
+ * heard. Its edges are pushed out of sight, where the blur would fade them.
+ * The player leaves it out on a still screen and in forced colours; these
+ * rules do too, should the preference change while it plays.
+ */
+.wc-panel-video {
+	position: relative;
+}
+
+.wc-panel-backdrop {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	transform: scale(1.12);
+	filter: blur(max(24px, 3cqmin)) brightness(0.55) saturate(1.2);
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+	.wc-panel-backdrop {
+		display: none;
+	}
 }
 
 /*
@@ -123,8 +152,8 @@
  */
 .wc-panel-caption {
 	position: absolute;
-	right: var(--wc-p-gap);
-	left: var(--wc-p-gap);
+	right: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
+	left: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
 	padding: calc(var(--wc-p-unit) * 1.2) calc(var(--wc-p-unit) * 2);
 	border-radius: calc(var(--wc-p-unit) * 0.8);
 	background: var(--wc-p-bg);
@@ -138,17 +167,24 @@
 	top: calc(var(--wc-p-gap) + var(--wc-post-top, 0px));
 }
 
+/*
+ * A video's text and subtitles keep to its picture (#494): while it plays
+ * whole, the player sets the room it leaves at the sides and at the top and
+ * bottom as --wc-video-x and --wc-video-y, and a layout's own bars count
+ * only where they reach past it.
+ */
+
 .wc-panel-caption.is-middle {
 	top: 50%;
 	transform: translateY(-50%);
 }
 
 .wc-panel-caption.is-bottom {
-	bottom: calc(var(--wc-p-gap) + var(--wc-post-bottom, 0px));
+	bottom: calc(var(--wc-p-gap) + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
 }
 
 .has-dots .wc-panel-caption.is-bottom {
-	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + var(--wc-post-bottom, 0px));
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
 }
 
 .wc-panel-caption-title {
@@ -174,8 +210,8 @@
  * aligned to the start, as a video's lower third reads.
  */
 .wc-panel-caption.is-fade {
-	right: 0;
-	left: 0;
+	right: var(--wc-video-x, 0px);
+	left: var(--wc-video-x, 0px);
 	padding: calc(var(--wc-p-unit) * 6) calc(var(--wc-p-unit) * 3) calc(var(--wc-p-unit) * 2.5);
 	border-radius: 0;
 	background: linear-gradient(to top, var(--wc-p-scrim) 0%, var(--wc-p-scrim-mid) 40%, var(--wc-p-scrim-none) 100%);
@@ -197,7 +233,7 @@
 }
 
 .wc-panel-caption.is-fade.is-bottom {
-	bottom: var(--wc-post-bottom, 0px);
+	bottom: max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px));
 }
 
 .has-dots .wc-panel-caption.is-fade.is-bottom {
@@ -216,7 +252,7 @@
 
 .wc-panel-caption.is-opening {
 	display: flex;
-	inset: var(--wc-post-top, 0px) 0 var(--wc-post-bottom, 0px);
+	inset: max(var(--wc-post-top, 0px), var(--wc-video-y, 0px)) var(--wc-video-x, 0px) max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px));
 	flex-direction: column;
 	justify-content: flex-end;
 	padding: calc(var(--wc-p-unit) * 4) calc(var(--wc-p-unit) * 5);
@@ -242,9 +278,9 @@
 .wc-panel-subtitle {
 	display: flex;
 	position: absolute;
-	right: var(--wc-p-gap);
-	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-post-bottom, 0px));
-	left: var(--wc-p-gap);
+	right: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
+	bottom: calc(var(--wc-p-gap) * 2 + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
+	left: calc(var(--wc-p-gap) + var(--wc-video-x, 0px));
 	justify-content: center;
 	pointer-events: none;
 }
@@ -254,11 +290,11 @@
 }
 
 .has-dots .wc-panel-subtitle {
-	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + var(--wc-post-bottom, 0px));
+	bottom: calc(var(--wc-p-gap) * 2 + var(--wc-p-unit) * 2.4 + max(var(--wc-post-bottom, 0px), var(--wc-video-y, 0px)));
 }
 
 .wc-panel-subtitle.is-top {
-	top: calc(var(--wc-p-gap) * 2 + var(--wc-post-top, 0px));
+	top: calc(var(--wc-p-gap) * 2 + max(var(--wc-post-top, 0px), var(--wc-video-y, 0px)));
 	bottom: auto;
 }
 
@@ -1482,6 +1518,30 @@
 	font-weight: 700;
 }
 
+/*
+ * A new-ticket alert (#546) takes the call's place as an outline in the
+ * accent, like the idle block, and its text reads as the message.
+ */
+
+.wc-panel-call.is-wake .wc-panel-idle-state {
+	gap: min(calc(var(--wc-p-unit) * 0.6), 3cqh);
+}
+
+.wc-panel-call.is-wake svg {
+	width: min(calc(var(--wc-p-unit) * 5), 26cqh);
+	height: min(calc(var(--wc-p-unit) * 5), 26cqh);
+}
+
+.wc-panel-call.is-wake .wc-panel-idle-title {
+	font-size: min(calc(var(--wc-p-unit) * 3), 13cqh);
+}
+
+.wc-panel-call.is-wake .wc-panel-idle-text {
+	font-size: min(calc(var(--wc-p-unit) * 3.2), 17cqh);
+	line-height: 1.15;
+	opacity: 1;
+}
+
 /* What stays on screen all day is dimmed slightly (#239). */
 
 .wc-panel-logo,
@@ -1525,14 +1585,14 @@
 /* The next tickets: outlined in a dashed box. */
 
 .wc-panel-next {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(calc(var(--wc-p-unit) * 15.5), 1fr));
 	gap: calc(var(--wc-p-unit) * 0.8);
 }
 
-.wc-panel-next .wc-panel-label {
-	flex-basis: 100%;
+.wc-panel-next .wc-panel-label,
+.wc-panel-count {
+	grid-column: 1 / -1;
 }
 
 .wc-panel-next-list {
@@ -1542,12 +1602,32 @@
 	list-style: none;
 }
 
+/*
+ * Every box is the same size whatever its code (#512): the grid's columns
+ * are equal and at least wide enough for a priority mark and five
+ * characters, so the row reads as one set. A long service name ends in an
+ * ellipsis instead of widening its box.
+ */
 .wc-panel-next-item {
 	display: flex;
 	flex-direction: column;
-	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 1.2);
+	box-sizing: border-box;
+	min-width: 0;
+	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 0.8);
 	border: 2px dashed color-mix(in srgb, currentcolor 70%, transparent);
 	border-radius: calc(var(--wc-p-unit) * 1);
+}
+
+.wc-panel-next-ticket {
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+}
+
+.wc-panel-next-service {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .wc-panel-next-ticket {
@@ -1561,12 +1641,14 @@
 }
 
 .wc-panel-count {
-	flex-basis: 100%;
 	font-size: 0.85em;
 	opacity: 0.85;
 }
 
 .wc-panel-more {
+	align-self: center;
+	justify-self: start;
+	white-space: nowrap;
 	padding: calc(var(--wc-p-unit) * 0.4) calc(var(--wc-p-unit) * 1);
 	border-radius: 999px;
 	background: var(--wc-p-accent);
@@ -2301,7 +2383,7 @@
 	align-items: center;
 	align-self: center;
 	gap: calc(var(--wc-p-unit) * 0.5);
-	padding: calc(var(--wc-p-unit) * 0.3) calc(var(--wc-p-unit) * 1.1) calc(var(--wc-p-unit) * 0.3) calc(var(--wc-p-unit) * 0.6);
+	padding: calc(var(--wc-p-unit) * 0.3) calc(var(--wc-p-unit) * 0.8);
 	border: 2px solid var(--wc-p-badge-ink);
 	border-radius: 999px;
 	background: var(--wc-p-badge);
@@ -2321,10 +2403,12 @@
 	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 1.1em;
+	box-sizing: border-box;
+	min-width: 1.1em;
 	height: 1.1em;
 	margin-right: 0.25em;
-	border-radius: 50%;
+	padding: 0 0.15em;
+	border-radius: 999px;
 	background: var(--wc-p-badge);
 	color: var(--wc-p-badge-ink);
 	vertical-align: -0.12em;
@@ -2334,6 +2418,45 @@
 	width: 0.8em;
 	height: 0.8em;
 }
+
+/*
+ * One mark per priority ticket (#512): "80+" for that level, the icon for
+ * the others, never the level's name beside it.
+ */
+.wc-panel .wc-priority-badge > span,
+.wc-panel .wc-priority-mark > span {
+	display: inline-flex;
+	align-items: center;
+}
+
+.wc-panel .wc-priority-badge > [hidden],
+.wc-panel .wc-priority-mark > [hidden] {
+	display: none;
+}
+
+.wc-panel .wc-priority-mark .wc-priority-text {
+	font-size: 0.5em;
+	font-weight: 800;
+	line-height: 1;
+	letter-spacing: 0;
+}
+
+/*
+ * A priority level's colour (#504) on the badge and the mark, white on each,
+ * so the level reads apart from the service colour around it.
+ */
+.wc-panel [data-waitcast-tier][class*="is-tier-"] {
+	--wc-p-badge-ink: #fff;
+}
+
+.wc-panel .is-tier-gold { --wc-p-badge: #8a5a12; }
+.wc-panel .is-tier-red { --wc-p-badge: #b42318; }
+.wc-panel .is-tier-orange { --wc-p-badge: #b2390b; }
+.wc-panel .is-tier-purple { --wc-p-badge: #7e22ce; }
+.wc-panel .is-tier-blue { --wc-p-badge: #1d4ed8; }
+.wc-panel .is-tier-teal { --wc-p-badge: #0f766e; }
+.wc-panel .is-tier-green { --wc-p-badge: #15803d; }
+.wc-panel .is-tier-pink { --wc-p-badge: #be185d; }
 
 /* ==========================================================================
    HIGH CONTRAST (forced-colors)

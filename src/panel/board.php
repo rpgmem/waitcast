@@ -16,8 +16,10 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 
 /**
@@ -27,17 +29,21 @@ use WaitCast\Queue\Tickets;
  * The call is the ticket called or called again last; `key` changes with
  * every call, so the panel knows to announce it again. A name shows only
  * where the panel's configuration allows it, and abbreviated. A content-only
- * panel carries no tickets at all. The next tickets are the order of
- * arrival, forwarded ones first, as the console lists them: the order of
- * call also weighs priority and which desk asks. `waiting` counts every
+ * panel carries no tickets at all. The next tickets are the call order
+ * played forward over the panel's queues for any desk
+ * ({@see CallSequence::board()}, #508): priority and the rule included,
+ * but not which desk asks, which is unknown. `waiting` counts every
  * ticket still waiting, general and priority apart, and a call names its
  * kind, as the panel prints them (#81). `message` is the announcement the
  * panel shows now (#88), with the seconds it has left, on every layout;
  * `emergency` is the location's emergency notice (#215), in the same shape,
- * which the panel shows over the whole screen.
+ * which the panel shows over the whole screen. `wake` is the new-ticket
+ * alert after the panel's queues were idle (#545), for `Wake::FRESH`
+ * seconds after it was raised.
  * While no desk serves a ticket of its queues there is no call: the last
  * one is the previous, and the panel asks people to wait or to take a
- * ticket (#144). `issuing` says whether the location issues tickets now,
+ * ticket (#144). `calls` lists the calls of the last RECENT_CALLS seconds,
+ * oldest first, which the panel announces one after another (#543). `issuing` says whether the location issues tickets now,
  * by the issuer's own rule, and `opens` when it next does, as the panel
  * prints it, so an empty queue reads "Service closed" outside the hours
  * instead of asking for a ticket the issuer refuses (#184); `phase` tells
@@ -53,12 +59,25 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type CardView from Diagnostics
  * @phpstan-import-type CommandView from SoundTest
  * @phpstan-import-type NoticeView from Emergency
+ * @phpstan-import-type WakeView from Wake
  * @phpstan-import-type View from Weather as WeatherView
- * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, priority: bool, service: string, color: string, ink: string, name: string|null}
- * @phpstan-type NextView array{code: string, service: string, priority: bool}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, name: string|null}
+ * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string, level_mark: string}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
+
+	/**
+	 * How far back, in seconds, a call still reaches the panel's `calls`
+	 * (#543): long enough for a poll or two missed, short enough that a
+	 * panel back from a minute offline does not call out what is over.
+	 */
+	public const RECENT_CALLS = 60;
+
+	/**
+	 * The most calls `calls` carries (#543).
+	 */
+	public const CALLS_MAX = 5;
 
 	/**
 	 * The panel's answer.
@@ -83,6 +102,7 @@ final class Board {
 			),
 			'current'    => null,
 			'previous'   => null,
+			'calls'      => array(),
 			'next'       => array(),
 			'more'       => 0,
 			'waiting'    => array(
@@ -92,6 +112,7 @@ final class Board {
 			),
 			'message'    => Messages::current( (int) $device['id'], time() ),
 			'emergency'  => Emergency::current( (int) $device['location_id'], time(), (int) $device['id'] ),
+			'wake'       => Wake::current( (int) $device['id'], time() ),
 			'weather'    => Weather::forLocation( (int) $device['location_id'], time() ),
 			'diagnostic' => Diagnostics::current( (int) $device['id'], time() ),
 			'sound_test' => SoundTest::current( (int) $device['id'], time() ),
@@ -107,15 +128,18 @@ final class Board {
 			'total'    => $waiting['total'],
 			'general'  => $waiting['total'] - $waiting['priority'],
 			'priority' => $waiting['priority'],
+			'tiers'    => $waiting['tiers'],
 		);
 		if ( Config::LAYOUT_CONTENT_ONLY === $config['layout'] ) {
 			// No tickets on screen, but the count still decides what plays (#189).
 			return $view;
 		}
 
-		$names = Config::showsName( $config );
-		$badge = $config['priority_badge'];
-		$calls = Tickets::latestCalls( $queues, $day, 2 );
+		$names         = Config::showsName( $config );
+		$badge         = $config['priority_badge'];
+		$latest        = Tickets::latestCalls( $queues, $day, self::CALLS_MAX );
+		$view['calls'] = self::recent( $latest, time(), $names, $badge );
+		$calls         = array_slice( $latest, 0, 2 );
 		if ( isset( $calls[0] ) && 0 === Tickets::serving( $queues, $day ) ) {
 			// Nobody is being served: the last call is over, so it moves to
 			// Previous and the call's place says what to do (#144).
@@ -128,19 +152,40 @@ final class Board {
 			$view['previous'] = self::call( $calls[1], $names, $badge );
 		}
 		if ( $config['next_count'] > 0 ) {
-			foreach ( Tickets::waitingList( $queues, $day, array(), $config['next_count'] ) as $ticket ) {
+			foreach ( Tickets::inOrder( CallSequence::board( (int) $device['location_id'], $queues, $day )->first( $config['next_count'] ) ) as $ticket ) {
 				// The next tickets stay neutral (#428): only a call wears its
 				// service's colour, so the list names the service and marks
 				// a priority ticket, nothing more.
 				$view['next'][] = array(
-					'code'     => $ticket['code'],
-					'service'  => self::service( $ticket['service_id'] )['service'],
-					'priority' => $badge && TicketService::TYPE_PRIORITY === $ticket['type'],
-				);
+					'code'    => $ticket['code'],
+					'service' => self::service( $ticket['service_id'] )['service'],
+				) + self::level( $ticket, $badge );
 			}
 		}
 		$view['more'] = max( 0, $waiting['total'] - count( $view['next'] ) );
 		return $view;
+	}
+
+	/**
+	 * The calls of the last RECENT_CALLS seconds, oldest first (#543), so a
+	 * panel announces in turn the calls made within one poll instead of the
+	 * newest alone. A call again counts at its new time.
+	 *
+	 * @param list<array<string, mixed>> $latest The latest calls, newest first.
+	 * @param int                        $now    The moment, Unix UTC seconds.
+	 * @param bool                       $names  Whether the name may show.
+	 * @param bool                       $badge  Whether a priority ticket carries the badge.
+	 * @phpstan-param list<Ticket> $latest
+	 * @return list<CallView>
+	 */
+	private static function recent( array $latest, int $now, bool $names, bool $badge ): array {
+		$recent = array();
+		foreach ( $latest as $ticket ) {
+			if ( max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) >= $now - self::RECENT_CALLS ) {
+				$recent[] = self::call( $ticket, $names, $badge );
+			}
+		}
+		return array_reverse( $recent );
 	}
 
 	/**
@@ -226,12 +271,39 @@ final class Board {
 			$name  = null === $plain ? null : Names::abbreviate( $plain );
 		}
 		return array(
-			'key'      => $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ),
-			'code'     => $ticket['code'],
-			'counter'  => null === $desk ? '' : (string) $desk['label'],
-			'kind'     => self::kind( $ticket['type'] ),
-			'priority' => $badge && TicketService::TYPE_PRIORITY === $ticket['type'],
-		) + self::service( $ticket['service_id'] ) + array( 'name' => $name );
+			'key'     => $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ),
+			'code'    => $ticket['code'],
+			'counter' => null === $desk ? '' : (string) $desk['label'],
+			'kind'    => self::kind( $ticket['type'] ),
+		) + self::level( $ticket, $badge ) + self::service( $ticket['service_id'] ) + array( 'name' => $name );
+	}
+
+	/**
+	 * Whether a ticket wears the priority badge, and its level's name, colour
+	 * (#504) and mark, which the badge prints; '' when the badge is off or the
+	 * ticket is general.
+	 *
+	 * @param array $ticket The ticket.
+	 * @param bool  $badge  Whether the panel shows the badge.
+	 * @phpstan-param array{type: string, tier: string} $ticket
+	 * @return array{priority: bool, level: string, level_color: string, level_mark: string}
+	 */
+	private static function level( array $ticket, bool $badge ): array {
+		if ( ! $badge || TicketService::TYPE_PRIORITY !== $ticket['type'] ) {
+			return array(
+				'priority'    => false,
+				'level'       => '',
+				'level_color' => '',
+				'level_mark'  => '',
+			);
+		}
+		$level = PriorityTiers::resolve( $ticket['tier'] );
+		return array(
+			'priority'    => true,
+			'level'       => $level['name'],
+			'level_color' => $level['color'],
+			'level_mark'  => PriorityTiers::mark( $level ),
+		);
 	}
 
 	/**
