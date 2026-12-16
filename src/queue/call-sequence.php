@@ -323,7 +323,7 @@ final class CallSequence {
 	 */
 	public function first( int $count ): array {
 		$ids = array();
-		while ( count( $ids ) < $count ) {
+		for ( $taken = 0; $taken < $count; $taken++ ) {
 			$pick = $this->pick();
 			if ( null === $pick ) {
 				break;

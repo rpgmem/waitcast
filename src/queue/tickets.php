@@ -328,7 +328,7 @@ final class Tickets {
 		}
 		$sql = 'SELECT * FROM %i WHERE id IN (' . implode( ', ', array_fill( 0, count( $ids ), '%d' ) ) . ')';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table() ), $ids ) ), ARRAY_A );
+		$rows  = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table() ), $ids ) ), ARRAY_A );
 		$found = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$found[ (int) $row['id'] ] = self::typed( $row );
