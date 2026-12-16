@@ -33,6 +33,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The console and the panel list the tickets in the order they will be called** (#508). The console's queue follows its desk's call order, so it opens with the ticket Call next takes; a panel's next tickets follow the location's order over its queues, priority rule and levels included, instead of issue order.
 - **A location that turns over after midnight has its day closed right after the turnover** (#522). The daily job ran only at 00:15, so such a day closed a night late and carried its leftovers onto a day already ending; a single event now runs it five minutes after the next late turnover.
 - **A holiday added or removed reaches the panels at once, and the dead carried notice is gone** (#526). A change to the holidays, WaitCast's own or Free Form Certificate's, now moves every location's change signal instead of waiting for the panel's slow refresh; the notice for a carried ticket could never be sent, since only a booking's ticket has an account and it is never carried.
+- **Saving the call order reaches panels and issuers at once** (#532). The general call order was read by both but did not move the change signal, so the next tickets kept the old order until something else did. A functional guard now records every option the device routes read and fails on one the signal does not watch.
 
 ## [1.7.0] (2026-12-15) — `9e01bab`
 
