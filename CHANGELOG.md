@@ -15,6 +15,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One issuer card per priority level** (#503). The issuer shows each level in its colour, with its name, explanation and group icons, sends the level chosen and names it on the ticket's badge; the issuer and console routes take an optional `tier`, an unknown one refused. A booking's priority ticket joins the last level.
 - **The console and the panel name the priority level** (#504). The console issues a ticket at a chosen level, counts the waiting per level and marks each priority ticket with its level's name and colour; the panel's badge shows the level in its colour. The voice now spells a code one character at a time (`S A 0 0 1`).
 
+### Fixed
+
+- **The console and the panel list the tickets in the order they will be called** (#508). The console's queue follows its desk's call order, so it opens with the ticket Call next takes; a panel's next tickets follow the location's order over its queues, priority rule and levels included, instead of issue order.
+
 ## [1.7.0] (2026-12-15) — `9e01bab`
 
 ### Added

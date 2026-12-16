@@ -16,6 +16,7 @@ use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
@@ -189,7 +190,7 @@ final class State {
 			'desks'         => $desks,
 			'serving'       => null === $serving ? null : self::serving( $serving ),
 			'next'          => null === $next ? null : self::ticket( $next ),
-			'queue'         => self::queue( Tickets::waitingList( $queues, $day, $filter, self::QUEUE_SHOWN ), (int) $mine['location_id'] ),
+			'queue'         => self::queue( Tickets::inOrder( CallSequence::forDesk( $mine, $day )->first( self::QUEUE_SHOWN ) ), (int) $mine['location_id'] ),
 			'last'          => null === $last ? null : array(
 				'code'        => $last['code'],
 				'absent'      => TicketService::STATUS_ABSENT === $last['status'],

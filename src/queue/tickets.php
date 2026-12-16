@@ -313,34 +313,33 @@ final class Tickets {
 	}
 
 	/**
-	 * The tickets waiting in a desk's queues, forwarded ones first, then the
-	 * oldest: the console's list. It is the order of arrival, not a promise of
-	 * the order of call, which also weighs priority.
+	 * Tickets by id, in the order the ids are given: a list the call order
+	 * already ranked ({@see CallSequence::first()}). An id that is gone is
+	 * left out.
 	 *
-	 * @param int[]                     $queues Queue ids.
-	 * @param string                    $day    The day, `Y-m-d`.
-	 * @param array<string, int|string> $filter `type` or `service_id` to match.
-	 * @param int                       $limit  How many.
-	 * @phpstan-param list<int> $queues
+	 * @param int[] $ids Ticket ids, in the order wanted.
+	 * @phpstan-param list<int> $ids
 	 * @return list<Ticket>
 	 */
-	public static function waitingList( array $queues, string $day, array $filter, int $limit ): array {
+	public static function inOrder( array $ids ): array {
 		global $wpdb;
-		if ( ! $queues ) {
+		if ( ! $ids ) {
 			return array();
 		}
-		$sql  = "SELECT * FROM %i WHERE day = %s AND status = 'issued' AND queue_id IN (" . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
-		$args = array_merge( array( self::table(), $day ), $queues );
-		foreach ( array_intersect_key( $filter, array_flip( array( 'type', 'service_id' ) ) ) as $column => $value ) {
-			$sql   .= ' AND %i = ' . ( is_int( $value ) ? '%d' : '%s' );
-			$args[] = $column;
-			$args[] = $value;
-		}
-		$sql   .= ' ORDER BY forwarded DESC, issued_at, id LIMIT %d';
-		$args[] = $limit;
+		$sql = 'SELECT * FROM %i WHERE id IN (' . implode( ', ', array_fill( 0, count( $ids ), '%d' ) ) . ')';
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, $args ), ARRAY_A );
-		return array_values( array_map( array( self::class, 'typed' ), is_array( $rows ) ? $rows : array() ) );
+		$rows  = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( array( self::table() ), $ids ) ), ARRAY_A );
+		$found = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$found[ (int) $row['id'] ] = self::typed( $row );
+		}
+		$out = array();
+		foreach ( $ids as $id ) {
+			if ( isset( $found[ $id ] ) ) {
+				$out[] = $found[ $id ];
+			}
+		}
+		return $out;
 	}
 
 	/**

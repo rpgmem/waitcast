@@ -471,6 +471,26 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertNull( $absent['list'][0]['return_until'] );
 	}
 
+	public function test_the_queue_is_the_order_the_desk_will_call_in(): void {
+		wp_set_current_user( $this->operator );
+		$this->waiting( 'Ana Souza' );
+		$this->waiting( 'Bruno Lima' );
+		$late = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Maria Silva Oliveira', TicketService::SOURCE_ISSUER );
+		self::assertIsArray( $late );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+
+		$state = $this->call( 'GET', '' )->get_data();
+		self::assertSame( $late['ticket']['code'], $state['queue'][0]['code'], 'Priority always first (#508): the list leads with the ticket Call takes.' );
+		self::assertSame( $state['next']['code'], $state['queue'][0]['code'], 'The list and the next ticket agree.' );
+		self::assertSame( array( 'A001', 'A002' ), array_slice( array_column( $state['queue'], 'code' ), 1 ) );
+		self::assertSame( array( $late['ticket']['code'] ), array_column( Tickets::inOrder( array( PHP_INT_MAX, (int) $late['ticket']['id'] ) ), 'code' ), 'An id that is gone is left out.' );
+
+		for ( $i = 0; $i < State::QUEUE_SHOWN; $i++ ) {
+			$this->waiting( 'Carla Dias ' . chr( 65 + $i ) );
+		}
+		self::assertCount( State::QUEUE_SHOWN, $this->call( 'GET', '' )->get_data()['queue'], 'Only the first tickets are listed.' );
+	}
+
 	public function test_a_returned_ticket_says_where_it_went_back_in_the_queue(): void {
 		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
 		wp_set_current_user( $this->operator );
@@ -488,8 +508,8 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		}
 		self::assertSame(
 			array(
-				'A001' => 2,
 				'A002' => null,
+				'A001' => 2,
 				'A003' => null,
 			),
 			$back,
