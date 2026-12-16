@@ -41,7 +41,7 @@ Every push to `develop` goes to the testes site: `.github/workflows/deploy-devel
 `Update\GithubUpdater` (ported from Site PWA) feeds WordPress's own update check from `releases/latest`:
 
 - **The asset.** It picks the `waitcast-*.zip` asset and verifies its SHA-256 digest, which GitHub records, before WordPress installs it.
-- **"View details".** The tabs come from the offered release's `readme.txt` (or `languages/readme-pt_BR.txt` for a pt_BR administrator), with the banner and icon under `assets/img/brand/` (`PluginDetailsAssetsTest`, `PluginIconAssetsTest`). The icon's PNGs are drawn from `icon.svg`. A screenshot joins `docs/screenshots/`, `GithubUpdater::SCREENSHOTS` and a caption in both readmes together.
+- **"View details".** The tabs come from the offered release's `readme.txt` (or `languages/readme-pt_BR.txt` for a pt_BR administrator), with the banner and icon under `assets/img/brand/` (`PluginDetailsAssetsTest`, `PluginIconAssetsTest`). The icon's PNGs are drawn from `icon.svg`. A screenshot joins `docs/screenshots/`, `GithubUpdater::SCREENSHOTS` and a caption in both readmes together. The pictures are taken by `.github/scripts/screenshots/capture.mjs` from a throwaway site that `seed.php` fills with invented people and a day of tickets, never from a real one; the header of each script says how to run it.
 - **The release's own metadata.** `Requires at least`, `Tested up to`, `Requires PHP` and the Upgrade Notice come from the offered release's own `readme.txt`.
 - **Caching.** It caches in the `waitcast_github_update` site transient, with ETag requests. `uninstall.php` deletes it.
 - **Registration.** It is registered outside `is_admin()`, because WordPress also scans from cron.
