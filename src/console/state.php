@@ -14,6 +14,7 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Signal;
+use WaitCast\Panel\Wake;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallOrder;
@@ -69,6 +70,10 @@ use WaitCast\Settings;
  * while it stands still, or null without a desk or a writable signal, when
  * the screen asks on its own interval as before.
  *
+ * `wake` is the new-ticket alert of a panel that shows the desk's queues
+ * (#547, {@see Wake::forConsole()}): its id and text, or null while there is
+ * none or Settings leaves it off.
+ *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
  * @phpstan-type TicketView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, tier: string, name: string, service: string, forwarded: bool, reclassified: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
@@ -78,7 +83,7 @@ use WaitCast\Settings;
  * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
  * @phpstan-type PageView array{page: int, total: int, size: int}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>, page: PageView, absent: int}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, queue_page: PageView, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null, signal: array{url: string, heartbeat: int}|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, queue_page: PageView, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null, signal: array{url: string, heartbeat: int}|null, wake: array{id: string, text: string}|null}
  * @phpstan-type CloseView array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
@@ -168,6 +173,7 @@ final class State {
 				'absent'        => self::absentOff(),
 				'close'         => null,
 				'signal'        => null,
+				'wake'          => null,
 			);
 		}
 
@@ -228,6 +234,7 @@ final class State {
 			'absent'        => self::absent( $mine, $queues, $filter, $user, $now, (int) ( $pages['absent'] ?? 1 ) ),
 			'close'         => DayClose::view( $user, $mine, $now ),
 			'signal'        => self::signal( (int) $mine['location_id'] ),
+			'wake'          => Wake::forConsole( (int) $mine['location_id'], $queues, $user, $now ),
 		);
 	}
 

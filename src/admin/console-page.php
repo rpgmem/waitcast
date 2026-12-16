@@ -15,6 +15,7 @@ use WaitCast\Console\Shortcode;
 use WaitCast\Devices\Page;
 use WaitCast\Follow\Qr;
 use WaitCast\Plugin;
+use WaitCast\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -54,6 +55,8 @@ final class ConsolePage {
 		$users     = current_user_can( 'list_users' ) ? admin_url( 'users.php' ) : '';
 		$locations = Menu::can( Menu::LOCATIONS ) ? Menu::url( Menu::LOCATIONS ) : '';
 		$docs      = Documentation::link( Menu::DOCS );
+		$wake      = Settings::consoleWake();
+		$can_save  = current_user_can( 'manage_options' );
 		require Plugin::dir() . 'templates/admin/console.php';
 	}
 

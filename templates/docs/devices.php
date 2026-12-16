@@ -302,6 +302,7 @@ DocMarkup::items(
 		__( 'The text is the same on every panel: **New-ticket alert** in **Settings** → **Panels**.', 'waitcast' ),
 		__( 'On the panel the alert takes the call\'s place: an outline with a bell, **Attention** and the text, never a ticket. Two soft rising notes play, the voice reads the text once and the notes play again; the card leaves 2 seconds after the sound, and the music and videos behave as for a call.', 'waitcast' ),
 		__( 'A call takes the card\'s place at once, and one that arrives before the card shows drops it; a message on screen makes it wait.', 'waitcast' ),
+		__( 'The consoles of the desks that serve the ticket\'s queue can show the alert too, when **Show the new-ticket alert on consoles** is on in **Operator console**.', 'waitcast' ),
 	)
 );
 

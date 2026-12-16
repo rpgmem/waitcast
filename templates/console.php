@@ -51,6 +51,12 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 		<a data-wc-console="notice-link" href="" hidden><?php esc_html_e( 'Sign in again', 'waitcast' ); ?></a>
 	</div>
 
+	<div class="wc-console-wake" data-wc-console="wake" role="status" hidden>
+		<?php echo Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<strong><?php echo esc_html_x( 'Attention', 'the title of the new-ticket alert on a panel', 'waitcast' ); ?></strong>
+		<span data-wc-console="wake-text"></span>
+	</div>
+
 	<p class="wc-console-loading" data-wc-screen="loading"><?php esc_html_e( 'Loading the console…', 'waitcast' ); ?></p>
 
 	<section class="wc-console-choose" data-wc-screen="choose" hidden>

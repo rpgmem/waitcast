@@ -162,6 +162,30 @@
 	font-weight: 600;
 }
 
+/*
+ * The new-ticket alert of a panel that shows the desk's queues (#547): a
+ * band under the notice, for 10 seconds or until a ticket is called.
+ */
+
+.wc-console-wake {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 16px;
+	padding: 12px 16px;
+	border: 1px solid var(--wc-c-serving-ink);
+	border-radius: var(--wc-c-radius);
+	background: var(--wc-c-serving);
+	color: var(--wc-c-serving-ink);
+}
+
+.wc-console-wake svg {
+	width: 20px;
+	height: 20px;
+	flex: none;
+}
+
 /* Choosing the desk */
 
 .wc-console-choose {

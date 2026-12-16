@@ -15,6 +15,7 @@ use WaitCast\Model\Services;
 use WaitCast\Queue\TicketEvents;
 use WaitCast\Queue\TicketService;
 use WaitCast\Queue\Tickets;
+use WaitCast\Settings;
 
 /**
  * Raises a panel's new-ticket alert (#545): when a ticket reaches the
@@ -36,8 +37,12 @@ use WaitCast\Queue\Tickets;
  * the board carries it for FRESH seconds, so a panel that was offline
  * longer never announces an alert that is over.
  *
+ * An operator's console shows the same alert (#547) where Settings turns
+ * it on and the desk serves the ticket's queue, never to the operator who
+ * moved the ticket: {@see self::forConsole()}.
+ *
  * @phpstan-import-type Values from Config
- * @phpstan-type Raised array{id: string, at: int}
+ * @phpstan-type Raised array{id: string, at: int, location: int, queue: int, ticket: int, by: int}
  * @phpstan-type WakeView array{id: string, text: string}
  */
 final class Wake {
@@ -116,8 +121,13 @@ final class Wake {
 			$all = self::stored();
 			foreach ( $alerted as $panel ) {
 				$all[ $panel ] = array(
-					'id' => bin2hex( random_bytes( 8 ) ),
-					'at' => $now,
+					'id'       => bin2hex( random_bytes( 8 ) ),
+					'at'       => $now,
+					'location' => $location,
+					'queue'    => $queue,
+					'ticket'   => $id,
+					// Who moved the ticket: an operator's forward, or 0 for an issuer.
+					'by'       => get_current_user_id(),
 				);
 			}
 			update_option( self::OPTION, array_filter( $all, static fn( array $raised ): bool => $raised['at'] > $now - self::FRESH ), false );
@@ -170,7 +180,41 @@ final class Wake {
 	}
 
 	/**
-	 * The option, read leniently: an entry out of shape is left out.
+	 * The alert an operator's console shows now (#547): the newest one a
+	 * panel of the desk's location raised for a queue the desk serves, while
+	 * Settings turns it on. The operator who forwarded the ticket is not
+	 * told; a ticket made in the console raises none at all. Every panel the
+	 * ticket alerted shares one console alert, named by the ticket.
+	 *
+	 * @param int   $location The desk's location.
+	 * @param int[] $queues   The queues the desk serves.
+	 * @param int   $user     The operator.
+	 * @param int   $now      Unix UTC timestamp.
+	 * @phpstan-param list<int> $queues
+	 * @return WakeView|null
+	 */
+	public static function forConsole( int $location, array $queues, int $user, int $now ): ?array {
+		if ( ! Settings::consoleWake() ) {
+			return null;
+		}
+		$found = null;
+		foreach ( self::stored() as $raised ) {
+			if ( $raised['location'] !== $location || $raised['by'] === $user || $raised['at'] <= $now - self::FRESH || ! in_array( $raised['queue'], $queues, true ) ) {
+				continue;
+			}
+			if ( null === $found || $raised['at'] > $found['at'] ) {
+				$found = $raised;
+			}
+		}
+		return null === $found ? null : array(
+			'id'   => $found['ticket'] . '-' . $found['at'],
+			'text' => Voice::wakeText(),
+		);
+	}
+
+	/**
+	 * The option, read leniently: an entry out of shape is left out, and one
+	 * saved before #547 names no location, so no console reads it.
 	 *
 	 * @return array<int, Raised>
 	 */
@@ -180,8 +224,12 @@ final class Wake {
 		foreach ( is_array( $raw ) ? $raw : array() as $panel => $raised ) {
 			if ( is_int( $panel ) && is_array( $raised ) && is_string( $raised['id'] ?? null ) && is_int( $raised['at'] ?? null ) ) {
 				$all[ $panel ] = array(
-					'id' => $raised['id'],
-					'at' => $raised['at'],
+					'id'       => $raised['id'],
+					'at'       => $raised['at'],
+					'location' => (int) ( $raised['location'] ?? 0 ),
+					'queue'    => (int) ( $raised['queue'] ?? 0 ),
+					'ticket'   => (int) ( $raised['ticket'] ?? 0 ),
+					'by'       => (int) ( $raised['by'] ?? 0 ),
 				);
 			}
 		}

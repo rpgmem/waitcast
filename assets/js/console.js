@@ -40,6 +40,13 @@
  * when it moved or its heartbeat is due, and during a pause only at the
  * heartbeat. Without a desk or a signal it asks every `config.poll` seconds,
  * as before.
+ *
+ * The state's `wake` is the new-ticket alert of a panel that shows the
+ * desk's queues (#547): a band under the notice with the panel's own two
+ * rising notes (WAKE_NOTES, the panel's, drawn), for WAKE_FOR or until this
+ * operator calls a ticket. An alert already there when the console opens is
+ * not shown, and each shows once. The notes play only once the operator has
+ * touched the page, because a browser keeps sound off until then.
  */
 ( function ( root ) {
 	'use strict';
@@ -54,6 +61,13 @@
 	var SETTLE_ASK = 2;
 	var MODE_CARRY = 'carry';
 	var MODE_DISCARD = 'discard';
+	var WAKE_FOR = 10000;
+	// The panel's alert notes (panel-voice.js), at the chime's default level.
+	var WAKE_NOTES = [
+		{ at: 0, frequency: 587.33 },
+		{ at: 0.35, frequency: 783.99 },
+	];
+	var WAKE_PEAK = 0.6;
 
 	/**
 	 * Why Close the day is refused, by the refusal's code (#349).
@@ -178,6 +192,7 @@
 	 * @param {Object}   env.config   The page's data.
 	 * @param {Function} env.fetch    The window's fetch.
 	 * @param {Function} env.now      Milliseconds now.
+	 * @param {Function} [env.audio]  The page's audio context once sound is allowed, or null.
 	 * @param {Object}   env.location Where End shift goes (`assign()`).
 	 * @return {Object} The console's actions, for the tests.
 	 */
@@ -208,6 +223,8 @@
 		var asked = 0;
 		var signalLast = null;
 		var signalUrl = null;
+		var wakeSeen = null;
+		var wakeTimer = null;
 
 		function part( name ) {
 			return rootEl.querySelector( '[data-wc-console="' + name + '"]' );
@@ -361,8 +378,68 @@
 			} );
 		}
 
+		/**
+		 * Play the alert's notes, where the page holds a running audio context.
+		 *
+		 * @return {boolean} Whether they played.
+		 */
+		function wakeTones() {
+			var ctx = env.audio ? env.audio() : null;
+			if ( ! ctx || 'running' !== ctx.state ) {
+				return false;
+			}
+			WAKE_NOTES.forEach( function ( note ) {
+				var start = ctx.currentTime + note.at;
+				var oscillator = ctx.createOscillator();
+				var gain = ctx.createGain();
+				oscillator.type = 'sine';
+				oscillator.frequency.value = note.frequency;
+				gain.gain.setValueAtTime( 0.0001, start );
+				gain.gain.exponentialRampToValueAtTime( WAKE_PEAK, start + 0.08 );
+				gain.gain.exponentialRampToValueAtTime( 0.0001, start + 0.9 );
+				oscillator.connect( gain );
+				gain.connect( ctx.destination );
+				oscillator.start( start );
+				oscillator.stop( start + 1 );
+			} );
+			return true;
+		}
+
+		function hideWake() {
+			if ( wakeTimer ) {
+				clearTimeout( wakeTimer );
+				wakeTimer = null;
+			}
+			part( 'wake' ).hidden = true;
+		}
+
+		/**
+		 * Show a new alert once: the first answer only learns what is there.
+		 *
+		 * @param {Object} data The new state.
+		 */
+		function wake( data ) {
+			var id = data.wake ? data.wake.id : '';
+			if ( null === wakeSeen ) {
+				wakeSeen = id;
+				return;
+			}
+			if ( '' === id || id === wakeSeen ) {
+				return;
+			}
+			wakeSeen = id;
+			part( 'wake-text' ).textContent = data.wake.text;
+			part( 'wake' ).hidden = false;
+			if ( wakeTimer ) {
+				clearTimeout( wakeTimer );
+			}
+			wakeTimer = setTimeout( hideWake, WAKE_FOR );
+			wakeTones();
+		}
+
 		function apply( data ) {
 			announce( state, data );
+			wake( data );
 			state = data;
 			pages.next = data.queue_page ? data.queue_page.page : 1;
 			pages.absent = data.absent && data.absent.page ? data.absent.page.page : 1;
@@ -1310,7 +1387,12 @@
 		var actions = {
 			call: function () {
 				showTab( TAB_NEXT );
-				return movedOn( act( 'POST', '/call' ) );
+				return movedOn( act( 'POST', '/call' ) ).then( function ( data ) {
+					if ( data ) {
+						hideWake();
+					}
+					return data;
+				} );
 			},
 			recall: function () {
 				return act( 'POST', '/recall', { ticket: ticketId() } );
@@ -1780,6 +1862,20 @@
 			return null;
 		}
 		var config = win.waitcastConsole || {};
+		// A browser starts sound only after a gesture, so the context is made
+		// or resumed on the operator's first touch.
+		var AudioCtor = win.AudioContext || win.webkitAudioContext;
+		var sound = null;
+		var unlock = function () {
+			if ( ! sound && AudioCtor ) {
+				sound = new AudioCtor();
+			}
+			if ( sound && 'suspended' === sound.state ) {
+				sound.resume();
+			}
+		};
+		win.document.addEventListener( 'pointerdown', unlock );
+		win.document.addEventListener( 'keydown', unlock );
 		var app = createConsole( {
 			root: el,
 			config: config,
@@ -1794,6 +1890,9 @@
 			},
 			hidden: function () {
 				return !! win.document.hidden;
+			},
+			audio: function () {
+				return sound;
 			},
 		} );
 		app.refresh();
@@ -1821,7 +1920,7 @@
 		return app;
 	}
 
-	var api = { SIGNAL_EVERY: SIGNAL_EVERY, format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
+	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;
