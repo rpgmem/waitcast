@@ -41,5 +41,5 @@ Veja o `CHANGELOG.md` no repositório do plugin.
 
 == Upgrade Notice ==
 
-= 1.7.0 =
-Novos conteúdos nos painéis: só texto, faixa de manchetes e agenda dos eventos do Free Form Certificate (requer o FFC 7.6.0). Cards com texto sobre a imagem; vídeos com título e legendas. Agendamento sem comparecimento é informado à origem. Detalhes no CHANGELOG.md.
+= 1.8.0 =
+Níveis de prioridade com uma letra por serviço, um card por nível no emissor e a marca do nível no controle e no painel. A senha em atendimento pode ser reclassificada. Painéis e controle avisam a primeira senha após a ociosidade. Detalhes no CHANGELOG.md.
