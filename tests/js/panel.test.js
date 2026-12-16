@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, AFTER_SOUND, SHOW_CAP, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable, SIGNAL_TIMEOUT } = require( '../../assets/js/panel.js' );
+const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER, CALL_HOLD, AFTER_SOUND, SHOW_CAP, WAKE_STALE, FAILURES_FOR, ORBIT_EVERY, ORBIT_MIN, ORBIT_KEY, SOUND_TEST_KEY, ORBIT_REACH, DARK_MOVE, orbit, orbitPixels, darkSpot, highlightFor, HIGHLIGHT_MIN, HIGHLIGHT_MAX, HIGHLIGHT_DEFAULT, LOADING_MIN, CONNECTING_AT, LOADING_GIVE_UP, BOOT_RETRY, BOARD_KEY, keepable, SIGNAL_TIMEOUT } = require( '../../assets/js/panel.js' );
 
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
@@ -13,7 +13,7 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
-	<span class="w" data-waitcast-unless="ticket"><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open">Take a ticket</span></span>
+	<span class="w" data-waitcast-unless="ticket"><span class="wk" data-waitcast-if="wake">Attention <span class="wt">{{wake}}</span></span><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open">Take a ticket</span></span>
 </section>`;
 const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span data-waitcast-unless="last">Previous</span><span data-waitcast-if="last">Last call</span><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
@@ -1026,6 +1026,24 @@ describe( 'the panel', () => {
 			document.removeEventListener( 'waitcast:call', voice );
 		} );
 
+		it( 'ignores a call again of a ticket still waiting to be announced', async () => {
+			device.answers.push( ok( board( { current: A, calls: [ A ] } ) ) );
+			await panel.start();
+
+			panel.draw( board( { current: C, calls: [ A, B, C ] } ) );
+			expect( heard ).toEqual( [ 'A002' ] );
+			const recalled = { ...C, key: '3-25' };
+			panel.draw( board( { current: recalled, calls: [ A, B, recalled ] } ) );
+			expect( panel.state().queued ).toBe( 1, 'A003 waits once.' );
+			vi.advanceTimersByTime( 3 * AFTER_SOUND );
+			expect( heard ).toEqual( [ 'A002', 'A003' ] );
+
+			// Once announced, a call again is a new call.
+			const again = { ...C, key: '3-40' };
+			panel.draw( board( { current: again, calls: [ A, B, again ] } ) );
+			expect( heard ).toEqual( [ 'A002', 'A003', 'A003' ] );
+		} );
+
 		it( 'announces a call again, and a call already over, then shows the board', async () => {
 			device.answers.push( ok( board( { current: A, calls: [ A ] } ) ) );
 			await panel.start();
@@ -1042,6 +1060,121 @@ describe( 'the panel', () => {
 			vi.advanceTimersByTime( AFTER_SOUND );
 			expect( q( '[data-waitcast-panel="call"]' ).classList.contains( 'is-idle' ) ).toBe( true, 'Its time over, the board shows nobody served.' );
 			expect( before() ).toBe( 'A002' );
+		} );
+	} );
+
+	describe( 'the new-ticket alert (#546)', () => {
+		const A = { key: '1-10', code: 'A001', counter: 'Guichê 1', kind: 'General', service: 'Matrícula', name: null };
+		const B = { key: '2-20', code: 'A002', counter: 'Guichê 2', kind: 'General', service: 'Matrícula', name: null };
+		const wake = ( id ) => ( { id, text: 'Nova senha na fila. Aguarde ser chamado.' } );
+		const callEl = () => q( '[data-waitcast-panel="call"]' );
+		let woke;
+		let called;
+
+		beforeEach( () => {
+			woke = [];
+			called = [];
+			document.addEventListener( 'waitcast:wake', hearWake );
+			document.addEventListener( 'waitcast:call', hearCall );
+		} );
+
+		afterEach( () => {
+			document.removeEventListener( 'waitcast:wake', hearWake );
+			document.removeEventListener( 'waitcast:call', hearCall );
+		} );
+
+		function hearWake( event ) {
+			woke.push( event.detail.id );
+		}
+
+		function hearCall( event ) {
+			called.push( event.detail.code );
+		}
+
+		it( 'shows once in the call\'s place, hands its text to the voice and leaves AFTER_SOUND past it', async () => {
+			expect( WAKE_STALE ).toBe( 60 * 1000 );
+			device.answers.push( ok( board( { current: A, calls: [ A ], wake: wake( 'w0' ) } ) ) );
+			await panel.start();
+			expect( woke ).toEqual( [], 'An alert raised before a load is not played again.' );
+			panel.draw( board( { current: A, calls: [ A ], wake: wake( 'w0' ) } ) );
+			expect( woke ).toEqual( [], 'Nor on the boards after it.' );
+
+			panel.draw( board( { current: A, calls: [ A ], wake: wake( 'w1' ) } ) );
+			expect( woke ).toEqual( [ 'w1' ] );
+			expect( callEl().classList.contains( 'is-wake' ) ).toBe( true );
+			expect( callEl().classList.contains( 'is-idle' ) ).toBe( true, 'Option A: the outline, not the solid block.' );
+			expect( q( '.wt' ).textContent ).toBe( 'Nova senha na fila. Aguarde ser chamado.' );
+			expect( q( '.wk' ).hidden ).toBe( false );
+			expect( q( '[data-waitcast-panel="call"] .t' ).hidden ).toBe( true, 'No ticket on the card.' );
+			expect( q( '[data-waitcast-panel="previous"] .t' ).textContent ).toBe( 'A001', 'The last call stays readable.' );
+			expect( root().classList.contains( 'is-calling' ) ).toBe( true, 'Music and video behave as for a call.' );
+			expect( panel.state().showing ).toBe( 'wake:w1' );
+
+			panel.speaking( true );
+			vi.advanceTimersByTime( SHOW_CAP / 2 );
+			expect( callEl().classList.contains( 'is-wake' ) ).toBe( true );
+			panel.speaking( false );
+			vi.advanceTimersByTime( AFTER_SOUND - 1 );
+			expect( callEl().classList.contains( 'is-wake' ) ).toBe( true );
+			vi.advanceTimersByTime( 1 );
+			expect( callEl().classList.contains( 'is-wake' ) ).toBe( false );
+			expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A001', 'The board shows again.' );
+
+			panel.draw( board( { current: A, calls: [ A ], wake: wake( 'w1' ) } ) );
+			expect( woke ).toEqual( [ 'w1' ], 'The same alert plays once.' );
+		} );
+
+		it( 'gives way to a call that arrives before it shows or while it shows', async () => {
+			device.answers.push( ok( board( { current: A, calls: [ A ] } ) ) );
+			await panel.start();
+
+			panel.draw( board( { current: B, calls: [ A, B ], wake: wake( 'w1' ) } ) );
+			expect( called ).toEqual( [ 'A002' ] );
+			vi.advanceTimersByTime( AFTER_SOUND );
+			expect( woke ).toEqual( [], 'A call on the same board drops the alert.' );
+
+			panel.draw( board( { current: B, calls: [ A, B ], wake: wake( 'w2' ) } ) );
+			expect( woke ).toEqual( [ 'w2' ] );
+			const C = { ...A, key: '3-30', code: 'A003' };
+			panel.draw( board( { current: C, calls: [ A, B, C ], wake: wake( 'w2' ) } ) );
+			expect( called ).toEqual( [ 'A002', 'A003' ], 'A call takes the alert\'s place at once.' );
+			expect( callEl().classList.contains( 'is-wake' ) ).toBe( false );
+			expect( q( '[data-waitcast-panel="call"] .t' ).textContent ).toBe( 'A003' );
+		} );
+
+		it( 'waits behind a call and a message, and is dropped when stale or under an emergency', async () => {
+			device.answers.push( ok( board( { current: A, calls: [ A ] } ) ) );
+			await panel.start();
+
+			const again = { ...A, key: '1-11' };
+			panel.draw( board( { current: again, calls: [ again ] } ) );
+			panel.draw( board( { current: again, calls: [ again ], wake: wake( 'w1' ) } ) );
+			expect( woke ).toEqual( [], 'Behind the call on screen.' );
+			vi.advanceTimersByTime( AFTER_SOUND );
+			expect( woke ).toEqual( [ 'w1' ], 'Then it shows.' );
+			vi.advanceTimersByTime( AFTER_SOUND );
+
+			const later = { ...A, key: '1-12' };
+			const last = { ...A, key: '1-13' };
+			panel.draw( board( { current: later, calls: [ later ] } ) );
+			panel.draw( board( { current: later, calls: [ later ], wake: wake( 'w1b' ) } ) );
+			panel.draw( board( { current: last, calls: [ later, last ], wake: wake( 'w1b' ) } ) );
+			vi.advanceTimersByTime( 3 * AFTER_SOUND );
+			expect( woke ).toEqual( [ 'w1' ], 'A call that arrives while it waits drops it.' );
+
+			panel.draw( board( { current: last, calls: [ later, last ], wake: wake( 'w2' ), message: { id: 'm1', title: 'Hi', body: '', seconds: 10 } } ) );
+			expect( woke ).toEqual( [ 'w1' ], 'A message on screen keeps it back.' );
+			vi.advanceTimersByTime( 10 * 1000 );
+			expect( woke ).toEqual( [ 'w1', 'w2' ], 'It goes when the message leaves.' );
+			vi.advanceTimersByTime( AFTER_SOUND );
+
+			panel.draw( board( { current: last, calls: [ later, last ], wake: wake( 'w3' ), message: { id: 'm2', title: 'Long', body: '', seconds: 90 } } ) );
+			vi.advanceTimersByTime( 90 * 1000 );
+			expect( woke ).toEqual( [ 'w1', 'w2' ], 'Kept back past WAKE_STALE, it is old news.' );
+			expect( panel.state().queued ).toBe( 0 );
+
+			panel.draw( board( { current: last, calls: [ later, last ], wake: wake( 'w4' ), emergency: { id: 'e1', title: 'Leave', body: '', seconds: 30, level: 'red', label: 'Red' } } ) );
+			expect( woke ).toEqual( [ 'w1', 'w2' ], 'Never during an emergency.' );
 		} );
 	} );
 

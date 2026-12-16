@@ -5,7 +5,7 @@ import { runInThisContext } from 'node:vm';
 
 const require = createRequire( import.meta.url );
 const path = require.resolve( '../../assets/js/panel-voice.js' );
-const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL } = require( path );
+const { createVoice, phrase, repeats, volume, CHIME_VOLUME, REPEAT_MAX, REPEAT_GAP, CHIME_LENGTH, CHIME_TIMEOUT, CHIME_PEAK, RESUME_WAIT, EMERGENCY_EVERY, TEST_LEVEL, WAKE_NOTES, WAKE_PEAK, WAKE_LENGTH } = require( path );
 
 const tones = require( '../../assets/js/alert-tones.js' );
 
@@ -840,5 +840,73 @@ describe( 'wiring', () => {
 		expect( listen.mock.calls.map( ( call ) => call[ 0 ] ) ).not.toContain( 'waitcast:call' );
 		listen.mockRestore();
 		delete window.WaitCast;
+	} );
+} );
+
+describe( 'the new-ticket alert (#546)', () => {
+	const ALERT = { id: 'w1', text: 'Nova senha na fila. Aguarde ser chamado.' };
+
+	it( 'plays its own rising notes, says its text once, then the notes again', async () => {
+		const heard = [];
+		const listener = ( event ) => heard.push( event.detail );
+		document.addEventListener( 'waitcast:speaking', listener );
+		const { voice, ctx, site } = setup( { config: { volume: 0.6, chime: 'https://example.org/bell.mp3' } } );
+		const done = voice.wake( ALERT );
+		expect( heard ).toEqual( [ true ] );
+		await vi.advanceTimersByTimeAsync( 0 );
+		const [ low, high ] = WAKE_NOTES.map( ( note ) => note.frequency );
+		expect( high ).toBeGreaterThan( low, 'Rising, never the call\'s falling chime.' );
+		expect( ctx.tones ).toEqual( [ low, high ], 'Drawn, never the site\'s chime file.' );
+		expect( ctx.peaks.filter( ( value ) => value > 0.01 ) ).toEqual( [ WAKE_PEAK * 0.6, WAKE_PEAK * 0.6 ], 'At the chime\'s volume.' );
+		expect( site.speak ).not.toHaveBeenCalled();
+
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH );
+		expect( site.speak ).toHaveBeenCalledWith( ALERT.text, { interrupt: true, volume: 1 } );
+		await vi.advanceTimersByTimeAsync( WAKE_LENGTH );
+		await done;
+		expect( ctx.tones ).toEqual( [ low, high, low, high ] );
+		expect( site.speak ).toHaveBeenCalledTimes( 1 );
+		expect( heard ).toEqual( [ true, false ] );
+		document.removeEventListener( 'waitcast:speaking', listener );
+	} );
+
+	it( 'hears the panel\'s event', async () => {
+		const { voice, ctx } = setup();
+		voice.start();
+		const before = voice.state().generation;
+		document.dispatchEvent( new CustomEvent( 'waitcast:wake', { detail: ALERT } ) );
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( voice.state().generation ).toBe( before + 1, 'This voice took the alert.' );
+		expect( ctx.tones ).toContain( WAKE_NOTES[ 0 ].frequency );
+	} );
+
+	it( 'gives way to a call, and stays quiet offline or under a quiet emergency', async () => {
+		const { voice, ctx, site } = setup();
+		voice.wake( ALERT );
+		await vi.advanceTimersByTimeAsync( 0 );
+		voice.announce( CALL );
+		await vi.advanceTimersByTimeAsync( 3 * WAKE_LENGTH );
+		expect( site.speak.mock.calls.map( ( call ) => call[ 0 ] ) ).toEqual( [ 'Senha A 0 2 3, Guichê 2' ], 'The call cut the alert before its words.' );
+
+		const before = ctx.tones.length;
+		voice.offline( true );
+		await voice.wake( ALERT );
+		voice.offline( false );
+		await voice.emergency( { id: 'e1', repeat: false, quiet: true, fresh: false } );
+		await voice.wake( ALERT );
+		expect( ctx.tones ).toHaveLength( before );
+		await voice.wake( null );
+		expect( ctx.tones ).toHaveLength( before );
+		await voice.emergency( null );
+	} );
+
+	it( 'asks for a tap when the browser blocks it, and says nothing', async () => {
+		const ctx = audioContext( 'suspended' );
+		const { voice, site } = setup( { ctx } );
+		const done = voice.wake( ALERT );
+		await vi.advanceTimersByTimeAsync( RESUME_WAIT );
+		await done;
+		expect( button().hidden ).toBe( false );
+		expect( site.speak ).not.toHaveBeenCalled();
 	} );
 } );
