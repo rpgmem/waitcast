@@ -74,7 +74,7 @@ DocMarkup::para( __( 'The buttons of the ticket being served keep **Finish** apa
 DocMarkup::items(
 	array(
 		__( 'Under the queue, the console says the priority rule of the location\'s call order (priority first, or one priority after every so many general tickets) and how many desks are open.', 'waitcast' ),
-		__( 'It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries its level\'s name on the level\'s colour.', 'waitcast' ),
+		__( 'It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries one mark on its level\'s colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. Hold or point at the mark to read the level\'s name.', 'waitcast' ),
 		__( 'The queue lists the tickets in the order this desk will call them: the call order\'s blocks, its priority rule and the desk\'s own narrowing, so the first ticket is the one **Call next** takes. A ticket issued meanwhile, or called by another desk, changes it.', 'waitcast' ),
 		__( 'The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person\'s full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level.', 'waitcast' ),
 		__( 'The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**.', 'waitcast' ),

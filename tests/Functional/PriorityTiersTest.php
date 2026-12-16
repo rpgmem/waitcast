@@ -93,6 +93,16 @@ final class PriorityTiersTest extends WP_UnitTestCase {
 		self::assertSame( 't1', PriorityTiers::resolve( 't1' )['id'] );
 	}
 
+	public function test_a_level_wears_80_plus_only_when_it_holds_the_80_group_alone(): void {
+		$tiers = PriorityTiers::defaults();
+		self::assertSame( '80+', PriorityTiers::mark( $tiers[0] ) );
+		self::assertSame( '', PriorityTiers::mark( $tiers[1] ), 'A level of several groups wears the icon.' );
+		$tiers[0]['groups'] = array( 'elderly-80', 'pregnant' );
+		self::assertSame( '', PriorityTiers::mark( $tiers[0] ), 'Another group beside 80+ makes it the icon.' );
+		$tiers[0]['groups'] = array( 'elderly' );
+		self::assertSame( '', PriorityTiers::mark( $tiers[0] ), 'Aged 60 or over alone is not 80+.' );
+	}
+
 	public function test_sanitize_keeps_letters_and_groups_unique_and_never_empty(): void {
 		$clean = PriorityTiers::sanitize(
 			array(

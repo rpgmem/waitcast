@@ -244,6 +244,13 @@
 				el.classList.add( 'is-tier-' + values.tier );
 			} );
 		}
+		// The level's name on its one mark, for a screen reader (#512): the
+		// mark shows "80+" or the icon, never the name beside it.
+		if ( present( values.level ) ) {
+			node.querySelectorAll( '[data-waitcast-tier]' ).forEach( function ( el ) {
+				el.setAttribute( 'aria-label', String( values.level ) );
+			} );
+		}
 	}
 
 	/**
@@ -273,6 +280,7 @@
 			// 1 or 0: `present()` counts false as a value.
 			priority: call.priority ? 1 : 0,
 			level: call.level || '',
+			mark: call.level_mark || '',
 			tier: call.level_color || '',
 			service: call.service,
 			name: call.name,
@@ -737,7 +745,14 @@
 						var copy = item.cloneNode( true );
 						// The next tickets stay neutral (#428): only the call
 						// wears its service's colour.
-						apply( copy, { ticket: ticket.code, service: ticket.service, priority: ticket.priority ? 1 : 0, tier: ticket.level_color || '' } );
+						apply( copy, {
+							ticket: ticket.code,
+							service: ticket.service,
+							priority: ticket.priority ? 1 : 0,
+							level: ticket.level || '',
+							mark: ticket.level_mark || '',
+							tier: ticket.level_color || '',
+						} );
 						list.appendChild( copy );
 					}
 				} );

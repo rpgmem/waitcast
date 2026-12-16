@@ -221,7 +221,7 @@ final class PanelTest extends WP_UnitTestCase {
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertSame( 'Reception', $view['location'] );
 		self::assertNull( $view['current'] );
-		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'priority' => false, 'level' => '', 'level_color' => '' ) ), $view['next'] );
+		self::assertSame( array( array( 'code' => $first['code'], 'service' => 'Enrolment', 'priority' => false, 'level' => '', 'level_color' => '', 'level_mark' => '' ) ), $view['next'] );
 		self::assertSame( 3, $view['more'] );
 		self::assertSame( '#000000', $view['config']['accent_ink'] );
 		self::assertFalse( $view['config']['show_name'] );
@@ -371,12 +371,14 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( array( 't1' => 1, 't2' => 1 ), $view['waiting']['tiers'] );
 		self::assertSame( array( 'Priority 80+', 'Priority service', '' ), array_column( $view['next'], 'level' ), 'The list is the call order (#508): the higher level first, though issued later.' );
 		self::assertSame( array( 'red', 'gold', '' ), array_column( $view['next'], 'level_color' ) );
+		self::assertSame( array( '80+', '', '' ), array_column( $view['next'], 'level_mark' ), 'One mark per ticket (#512): "80+" for that level, the icon (\'\') for the others.' );
 
 		TicketService::callNext( $this->desk, $this->operator, time() );
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertSame( $top['ticket']['code'], $view['current']['code'] );
 		self::assertSame( 'Priority 80+', $view['current']['level'] );
 		self::assertSame( 'red', $view['current']['level_color'] );
+		self::assertSame( '80+', $view['current']['level_mark'] );
 		self::assertSame( array( 't1' => 0, 't2' => 1 ), $view['waiting']['tiers'] );
 
 		// A level removed later: its waiting ticket counts, and is named, with the last level.
@@ -458,9 +460,9 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( '#ffffff', $view['current']['ink'] );
 		self::assertSame(
 			array(
-				array( 'code' => $second['code'], 'service' => 'Enrolment', 'priority' => false, 'level' => '', 'level_color' => '' ),
-				array( 'code' => $issued['ticket']['code'], 'service' => 'Documents', 'priority' => false, 'level' => '', 'level_color' => '' ),
-				array( 'code' => $view['next'][2]['code'], 'service' => 'Plain', 'priority' => false, 'level' => '', 'level_color' => '' ),
+				array( 'code' => $second['code'], 'service' => 'Enrolment', 'priority' => false, 'level' => '', 'level_color' => '', 'level_mark' => '' ),
+				array( 'code' => $issued['ticket']['code'], 'service' => 'Documents', 'priority' => false, 'level' => '', 'level_color' => '', 'level_mark' => '' ),
+				array( 'code' => $view['next'][2]['code'], 'service' => 'Plain', 'priority' => false, 'level' => '', 'level_color' => '', 'level_mark' => '' ),
 			),
 			$view['next'],
 			'The next tickets stay neutral: only the call wears a colour (#428).'

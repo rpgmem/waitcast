@@ -20,9 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 ?>
 <section class="wc-panel-call" data-waitcast-panel="call" aria-live="polite">
 	<span class="wc-panel-label" data-waitcast-if="ticket"><?php esc_html_e( 'Now calling', 'waitcast' ); ?></span>
-	<span class="wc-priority-badge" data-waitcast-if="priority" data-waitcast-tier>
-		<?php echo WaitCast\Icons::svg( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-		<span>{{level}}</span>
+	<span class="wc-priority-badge" data-waitcast-if="priority" data-waitcast-tier role="img" aria-label="<?php echo esc_attr_x( 'Priority', "a ticket's kind on a panel", 'waitcast' ); ?>">
+		<span data-waitcast-unless="mark"><?php echo WaitCast\Icons::svg( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?></span>
+		<span class="wc-priority-text" data-waitcast-if="mark">{{mark}}</span>
 	</span>
 	<span class="wc-panel-ticket" data-waitcast-if="ticket">{{ticket}}</span>
 	<span class="wc-panel-name" data-waitcast-if="name">{{name}}</span>
