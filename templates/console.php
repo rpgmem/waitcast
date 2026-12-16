@@ -240,6 +240,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</fieldset>
 					<label for="wc-console-issue-name"><?php esc_html_e( 'Full name', 'waitcast' ); ?></label>
 					<input id="wc-console-issue-name" type="text" name="name" required maxlength="<?php echo esc_attr( (string) TicketService::NAME_MAX ); ?>" autocomplete="off">
+					<?php // Why a ticket was not issued, beside the button just pressed (#516). ?>
+					<p class="wc-console-issue-error" data-wc-console="issue-error" role="alert" hidden></p>
 					<div class="wc-console-actions">
 						<button type="submit" class="wc-btn wc-btn-primary"><?php esc_html_e( 'Issue', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="issue-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>

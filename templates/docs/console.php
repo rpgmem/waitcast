@@ -86,6 +86,7 @@ DocMarkup::items(
 		__( 'The queue lists the tickets in the order this desk will call them: the call order\'s blocks, its priority rule and the desk\'s own narrowing, so the first ticket is the one **Call next** takes. A ticket issued meanwhile, or called by another desk, changes it.', 'waitcast' ),
 		__( 'The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person\'s full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level.', 'waitcast' ),
 		__( 'The issued notice and its QR stay until the operator moves on: calling a ticket, pausing, ending the shift or closing the day clears them, and issuing another ticket replaces them.', 'waitcast' ),
+		__( 'When a ticket cannot be issued, the reason shows inside the form, just above Issue, and the form stays open: outside the location\'s issuing hours it says so and when issuing resumes.', 'waitcast' ),
 		__( 'The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**.', 'waitcast' ),
 		__( 'The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there.', 'waitcast' ),
 	)

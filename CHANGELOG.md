@@ -20,7 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- **The console steps out of the way between tickets** (#516). With nobody waiting, Call next turns grey and reads "No ticket waiting", still calling; upright, Pause and End shift close the page instead of floating; the issued notice and QR clear once the operator calls, pauses or ends the shift or the day.
+- **The console steps out of the way between tickets** (#516). With nobody waiting, Call next turns grey and reads "No ticket waiting", still calling; upright, Pause and End shift close the page instead of floating; the issued notice and QR clear once the operator calls, pauses or ends the shift or the day; a refused issue says why beside Issue.
 
 ### Fixed
 

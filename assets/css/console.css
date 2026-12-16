@@ -662,6 +662,16 @@
 	margin-bottom: 4px;
 }
 
+.wc-console-issue-error {
+	margin: 0;
+	padding: 10px 14px;
+	border: 1px solid var(--wc-c-caution-ink);
+	border-radius: var(--wc-c-control-radius);
+	background: var(--wc-c-caution);
+	color: var(--wc-c-caution-ink);
+	font-weight: 600;
+}
+
 .wc-console-issued {
 	margin: 0;
 	padding: 10px 14px;

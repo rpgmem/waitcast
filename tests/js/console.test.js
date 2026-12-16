@@ -109,6 +109,7 @@ const MARKUP = `
 			<select name="service" data-wc-console="issue-service"></select>
 			<input type="radio" name="type" value="general" checked><input type="radio" name="type" value="priority" data-wc-tier="t1"><input type="radio" name="type" value="priority" data-wc-tier="t2">
 			<input type="text" name="name">
+			<p data-wc-console="issue-error" hidden></p>
 			<button type="submit">Issue</button>
 			<button type="button" data-wc-action="issue-close">Cancel</button>
 		</form>
@@ -757,15 +758,40 @@ describe( 'the console', () => {
 		expect( lastCall().body ).toEqual( { service: 1, type: 'general', name: 'Ana Souza' } );
 	} );
 
-	it( 'keeps the form open and shows the reason when issuing is refused', async () => {
-		start( [ reply( 200, state() ), reply( 409, { code: 'waitcast_duplicate', message: 'Already issued.' } ) ] );
+	it( 'keeps the form open and shows the reason inside it, beside Issue, when issuing is refused (#516)', async () => {
+		const closed = 'Ticket not issued: the location is outside its issuing hours. Issuing resumes at 08:00.';
+		start( [ reply( 200, state() ), reply( 409, { code: 'waitcast_closed', message: closed } ), Promise.reject( new Error( 'offline' ) ), reply( 201, { ...state(), issued: { code: 'G010' } } ) ] );
 		await app.refresh();
 		el( '[data-wc-action="issue-open"]' ).click();
 		expect( await app.issue() ).toBeNull();
-		expect( el( '[data-wc-console="notice"]' ).hidden ).toBe( false );
-		expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'Already issued.' );
-		expect( el( '[data-wc-console="notice-link"]' ).hidden ).toBe( true );
+		const error = el( '[data-wc-console="issue-error"]' );
+		expect( error.hidden ).toBe( false );
+		expect( error.textContent ).toBe( closed );
+		expect( el( '[data-wc-console="notice"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-console="issue"]' ).hidden ).toBe( false );
+
+		// No answer at all says so in the same place.
+		expect( await app.issue() ).toBeNull();
+		expect( error.textContent ).toBe( 'The site did not answer.' );
+		expect( el( '[data-wc-console="notice"]' ).hidden ).toBe( true );
+
+		// Trying again clears it; so does Cancel.
+		await app.issue();
+		expect( error.hidden ).toBe( true );
+		expect( error.textContent ).toBe( '' );
+		error.textContent = 'stale';
+		error.hidden = false;
+		el( '[data-wc-action="issue-close"]' ).click();
+		expect( error.hidden ).toBe( true );
+	} );
+
+	it( 'still sends an ended session to the notice at the top, with its link', async () => {
+		start( [ reply( 200, state() ), reply( 401, { code: 'rest_not_logged_in', message: 'Not signed in.' } ) ] );
+		await app.refresh();
+		el( '[data-wc-action="issue-open"]' ).click();
+		expect( await app.issue() ).toBeNull();
+		expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'Your session has ended.' );
+		expect( el( '[data-wc-console="issue-error"]' ).hidden ).toBe( true );
 	} );
 
 	it( 'says the session ended on a 401 or 403, with a way back', async () => {

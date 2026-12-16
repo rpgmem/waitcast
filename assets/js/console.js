@@ -353,13 +353,20 @@
 			return null;
 		}
 
-		function act( method, path, body ) {
+		/**
+		 * @param {string}   method   The HTTP method.
+		 * @param {string}   path     The route under the console's root.
+		 * @param {Object}   [body]   What to send.
+		 * @param {Function} [failed] Where a refusal goes in place of the notice at the top.
+		 * @return {Promise<Object|null>} The answer, or null on failure.
+		 */
+		function act( method, path, body, failed ) {
 			if ( busy ) {
 				return Promise.resolve( null );
 			}
 			setBusy( true );
 			acted++;
-			return request( method, path, body ).then( apply, fail ).then( function ( result ) {
+			return request( method, path, body ).then( apply, failed || fail ).then( function ( result ) {
 				setBusy( false );
 				render();
 				return result;
@@ -1164,6 +1171,29 @@
 			return format( strings[ key ] || strings.ordinalOther || '%d', [ place ] );
 		}
 
+		/**
+		 * Say why a ticket was not issued inside the form, beside the button
+		 * the operator just pressed (#516): the notice at the top is out of
+		 * sight on a phone, and the form stays open to try again. A session
+		 * that ended still goes to the top, with its sign-in link.
+		 *
+		 * @param {Object} error The refusal.
+		 * @return {null} Nothing was issued.
+		 */
+		function issueFailed( error ) {
+			if ( error && ( 401 === error.status || 403 === error.status ) ) {
+				return fail( error );
+			}
+			issueError( error && error.status ? error.message : strings.failed );
+			return null;
+		}
+
+		function issueError( text ) {
+			var line = part( 'issue-error' );
+			line.textContent = text;
+			line.hidden = '' === text;
+		}
+
 		function issue( form ) {
 			var type = form.querySelector( 'input[name="type"]:checked' );
 			var body = {
@@ -1176,7 +1206,8 @@
 			if ( tier ) {
 				body.tier = tier;
 			}
-			return act( 'POST', '/tickets', body ).then( function ( data ) {
+			issueError( '' );
+			return act( 'POST', '/tickets', body, issueFailed ).then( function ( data ) {
 				var issued = part( 'issued' );
 				if ( data && data.issued ) {
 					form.reset();
@@ -1297,6 +1328,7 @@
 				return act( 'POST', '/resume' );
 			},
 			'issue-close': function () {
+				issueError( '' );
 				toggle( 'issue', 'issue-open', false );
 				return Promise.resolve( null );
 			},
