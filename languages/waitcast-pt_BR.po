@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 00:38+0000\n"
+"POT-Creation-Date: 2026-12-16 01:41+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -42,17 +42,17 @@ msgstr "Uma conta precisa do nome e do e-mail do registro, e este registro não 
 
 #: src/access/capture-settings.php:67 src/access/personal-data.php:183
 #: templates/admin/access.php:75 templates/admin/access.php:115
-#: templates/console.php:262
+#: templates/console.php:268
 msgid "CPF or RF"
 msgstr "CPF ou RF"
 
 #: src/access/capture-settings.php:68 src/access/personal-data.php:184
-#: templates/admin/access.php:116 templates/console.php:266
+#: templates/admin/access.php:116 templates/console.php:272
 msgid "E-mail"
 msgstr "E-mail"
 
 #: src/access/capture-settings.php:69 templates/admin/access.php:117
-#: templates/console.php:271
+#: templates/console.php:277
 msgid "Photo"
 msgstr "Foto"
 
@@ -162,7 +162,7 @@ msgstr "Não foi possível registrar a entrada. Tente de novo."
 
 #: src/access/entry-report.php:127 src/admin/reports-page.php:198
 #: src/admin/reports-page.php:489 src/privacy/personal-data.php:104
-#: templates/admin/access.php:223 templates/admin/location.php:278
+#: templates/admin/access.php:223 templates/admin/location.php:289
 #: templates/admin/reports.php:40 templates/admin/tickets.php:56
 #: templates/docs/tickets.php:32
 msgid "Day"
@@ -218,7 +218,7 @@ msgstr "Entradas no prédio"
 
 #: src/access/personal-data.php:182 src/privacy/personal-data.php:107
 #: templates/admin/access.php:114 templates/admin/content.php:786
-#: templates/admin/devices.php:395 templates/admin/location.php:128
+#: templates/admin/devices.php:395 templates/admin/location.php:130
 #: templates/admin/location/queues.php:123
 #: templates/admin/location/queues.php:266
 #: templates/admin/location/queues.php:294 templates/admin/locations.php:183
@@ -817,7 +817,8 @@ msgstr "Visão geral"
 
 #: src/admin/documentation.php:57 src/admin/menu.php:137 src/issuer/mode.php:56
 #: templates/admin/panel.php:155 templates/admin/tickets.php:45
-#: templates/docs/devices.php:114 templates/docs/privacy.php:32
+#: templates/console.php:229 templates/docs/devices.php:114
+#: templates/docs/privacy.php:32
 msgid "Tickets"
 msgstr "Senhas"
 
@@ -1122,107 +1123,107 @@ msgstr "Escolha de qual guichê um operador pode encerrar o dia."
 msgid "Choose a time from 00:00 to 12:00, in steps of 15 minutes."
 msgstr "Escolha um horário de 00:00 a 12:00, em intervalos de 15 minutos."
 
-#: src/admin/locations-page.php:549
+#: src/admin/locations-page.php:556
 msgid "This day is already closed."
 msgstr "Este dia já está fechado."
 
-#: src/admin/locations-page.php:562 src/admin/locations-page.php:603
+#: src/admin/locations-page.php:569 src/admin/locations-page.php:610
 msgid "Use up to 100 characters."
 msgstr "Use até 100 caracteres."
 
-#: src/admin/locations-page.php:564 src/admin/locations-page.php:604
+#: src/admin/locations-page.php:571 src/admin/locations-page.php:611
 msgid "Choose a date."
 msgstr "Escolha uma data."
 
-#: src/admin/locations-page.php:600 src/admin/locations-page.php:618
+#: src/admin/locations-page.php:607 src/admin/locations-page.php:625
 msgid "The holidays are kept in Free Form Certificate while it is active."
 msgstr "Os feriados ficam no Free Form Certificate enquanto ele estiver ativo."
 
-#: src/admin/locations-page.php:601
+#: src/admin/locations-page.php:608
 msgid "This day is already a holiday."
 msgstr "Este dia já é feriado."
 
-#: src/admin/locations-page.php:602
+#: src/admin/locations-page.php:609
 msgid "Choose a holiday or an optional holiday."
 msgstr "Escolha feriado ou ponto facultativo."
 
-#: src/admin/locations-page.php:634
+#: src/admin/locations-page.php:641
 msgid "The last issue must come after opening and no later than closing."
 msgstr "A última emissão deve vir depois da abertura e não depois do fechamento."
 
-#: src/admin/locations-page.php:635
+#: src/admin/locations-page.php:642
 msgid "Use times such as 08:00."
 msgstr "Use horários como 08:00."
 
-#: src/admin/locations-page.php:645
+#: src/admin/locations-page.php:652
 msgid "Location added, with one queue. Set its hours next."
 msgstr "Local adicionado, com uma fila. Agora defina o horário."
 
-#: src/admin/locations-page.php:646
+#: src/admin/locations-page.php:653
 msgid "Location saved."
 msgstr "Local salvo."
 
-#: src/admin/locations-page.php:647
+#: src/admin/locations-page.php:654
 msgid "Location deleted. Its figures stay in the reports."
 msgstr "Local excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:648
+#: src/admin/locations-page.php:655
 msgid "Opening hours saved."
 msgstr "Horário de funcionamento salvo."
 
-#: src/admin/locations-page.php:649
+#: src/admin/locations-page.php:656
 msgid "Closed day added."
 msgstr "Dia fechado adicionado."
 
-#: src/admin/locations-page.php:650
+#: src/admin/locations-page.php:657
 msgid "Closed day removed."
 msgstr "Dia fechado removido."
 
-#: src/admin/locations-page.php:651
+#: src/admin/locations-page.php:658
 msgid "Holiday added. Every location is closed that day."
 msgstr "Feriado adicionado. Todos os locais ficam fechados nesse dia."
 
-#: src/admin/locations-page.php:652
+#: src/admin/locations-page.php:659
 msgid "Holiday removed."
 msgstr "Feriado removido."
 
-#: src/admin/locations-page.php:653
+#: src/admin/locations-page.php:660
 msgid "Queues and services saved."
 msgstr "Filas e serviços salvos."
 
-#: src/admin/locations-page.php:654
+#: src/admin/locations-page.php:661
 msgid "Queue added."
 msgstr "Fila adicionada."
 
-#: src/admin/locations-page.php:655
+#: src/admin/locations-page.php:662
 msgid "Queue deleted."
 msgstr "Fila excluída."
 
-#: src/admin/locations-page.php:656
+#: src/admin/locations-page.php:663
 msgid "Service added. The issuer offers it at once."
 msgstr "Serviço adicionado. O emissor já o oferece."
 
-#: src/admin/locations-page.php:657
+#: src/admin/locations-page.php:664
 msgid "Service deleted. Its figures stay in the reports."
 msgstr "Serviço excluído. Seus números continuam nos relatórios."
 
-#: src/admin/locations-page.php:658
+#: src/admin/locations-page.php:665
 msgid "Desks saved."
 msgstr "Guichês salvos."
 
-#: src/admin/locations-page.php:659
+#: src/admin/locations-page.php:666
 msgid "Desk added. An operator can choose it on the console."
 msgstr "Guichê adicionado. Um operador já pode escolhê-lo no controle."
 
-#: src/admin/locations-page.php:660
+#: src/admin/locations-page.php:667
 msgid "Desk deleted."
 msgstr "Guichê excluído."
 
-#: src/admin/locations-page.php:661
+#: src/admin/locations-page.php:668
 msgid "Operators saved."
 msgstr "Operadores salvos."
 
-#: src/admin/locations-page.php:662
+#: src/admin/locations-page.php:669
 msgid "Numbering saved."
 msgstr "Numeração salva."
 
@@ -1272,8 +1273,8 @@ msgstr "Operação"
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:143
 #: templates/admin/location/queues.php:164 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:73
-#: templates/admin/tickets.php:133 templates/console.php:204
-#: templates/docs/locations.php:150
+#: templates/admin/tickets.php:133 templates/console.php:205
+#: templates/docs/locations.php:151
 msgid "Service"
 msgstr "Serviço"
 
@@ -1296,8 +1297,8 @@ msgid "Devices"
 msgstr "Aparelhos"
 
 #: src/admin/menu.php:193 src/admin/tickets-page.php:151
-#: src/devices/page.php:372 templates/admin/location.php:75
-#: templates/admin/location.php:125 templates/console.php:208
+#: src/devices/page.php:372 templates/admin/location.php:77
+#: templates/admin/location.php:127 templates/console.php:209
 #: templates/docs/settings.php:20
 msgid "General"
 msgstr "Geral"
@@ -1438,7 +1439,7 @@ msgid "Unattended"
 msgstr "Não atendidas"
 
 #: src/admin/reports-page.php:208 src/admin/reports-page.php:274
-#: templates/admin/overview/today.php:44 templates/console.php:193
+#: templates/admin/overview/today.php:44 templates/console.php:194
 msgid "Mean wait"
 msgstr "Espera média"
 
@@ -1447,7 +1448,7 @@ msgid "Mean wait (seconds)"
 msgstr "Espera média (segundos)"
 
 #: src/admin/reports-page.php:209 src/admin/reports-page.php:312
-#: src/admin/reports-page.php:357 templates/console.php:194
+#: src/admin/reports-page.php:357 templates/console.php:195
 msgid "Mean service"
 msgstr "Atendimento médio"
 
@@ -1513,7 +1514,7 @@ msgstr "Sem guichê"
 #: src/admin/reports-page.php:492 templates/admin/devices.php:280
 #: templates/admin/location/desks.php:73 templates/admin/location/desks.php:89
 #: templates/admin/overview/today.php:172 templates/admin/reports.php:45
-#: templates/admin/tickets.php:139 templates/docs/locations.php:151
+#: templates/admin/tickets.php:139 templates/docs/locations.php:152
 msgid "Desk"
 msgstr "Guichê"
 
@@ -1661,8 +1662,8 @@ msgid "Finished"
 msgstr "Finalizada"
 
 #: src/admin/tickets-page.php:130 templates/admin/overview/today.php:43
-#: templates/console.php:168 templates/console.php:192
-#: templates/console.php:237 templates/docs/console.php:69
+#: templates/console.php:161 templates/console.php:193
+#: templates/docs/console.php:69
 msgid "Absent"
 msgstr "Ausente"
 
@@ -1918,8 +1919,8 @@ msgid "Absent at %s"
 msgstr "Ausente às %s"
 
 #: src/console/shortcode.php:190
-msgid "No return left"
-msgstr "Sem retornos restantes"
+msgid "Already returned the maximum allowed"
+msgstr "Já devolvida o máximo permitido"
 
 #: src/console/shortcode.php:191
 msgid "1 return left"
@@ -1945,108 +1946,102 @@ msgstr "De volta à fila: 1 senha à frente"
 msgid "Back in the queue: %d tickets ahead"
 msgstr "De volta à fila: %d senhas à frente"
 
-#. translators: %d: how many tickets were marked absent today.
-#: src/console/shortcode.php:199
-#, php-format
-msgid "%d today"
-msgstr "%d hoje"
-
-#: src/console/shortcode.php:200 src/queue/ticket-service.php:381
+#: src/console/shortcode.php:198 src/queue/ticket-service.php:381
 msgid "The time to return this ticket is over."
 msgstr "O prazo para retornar esta senha acabou."
 
 #. translators: %s: the place the ticket took in the queue when it came back, such as "2nd".
-#: src/console/shortcode.php:202
+#: src/console/shortcode.php:200
 #, php-format
 msgid "returned · back %s"
 msgstr "devolvida · voltou em %s"
 
 #. translators: %d: a place in the queue whose ordinal ends like "1st" (21st, 31st…); write the ordinal as your language does.
-#: src/console/shortcode.php:205
+#: src/console/shortcode.php:203
 #, php-format
 msgctxt "ordinal"
 msgid "%dst"
 msgstr "%dº"
 
 #. translators: %d: a place in the queue whose ordinal ends like "2nd" (22nd…); write the ordinal as your language does.
-#: src/console/shortcode.php:207
+#: src/console/shortcode.php:205
 #, php-format
 msgctxt "ordinal"
 msgid "%dnd"
 msgstr "%dº"
 
 #. translators: %d: a place in the queue whose ordinal ends like "3rd" (23rd…); write the ordinal as your language does.
-#: src/console/shortcode.php:209
+#: src/console/shortcode.php:207
 #, php-format
 msgctxt "ordinal"
 msgid "%drd"
 msgstr "%dº"
 
 #. translators: %d: any other place in the queue, such as "4th"; write the ordinal as your language does.
-#: src/console/shortcode.php:211
+#: src/console/shortcode.php:209
 #, php-format
 msgctxt "ordinal"
 msgid "%dth"
 msgstr "%dº"
 
-#: src/console/shortcode.php:213
+#: src/console/shortcode.php:211
 msgid "Not allowed at this location"
 msgstr "Não permitido neste local"
 
-#: src/console/shortcode.php:214
+#: src/console/shortcode.php:212
 msgid "Other desks are still open"
 msgstr "Outros guichês ainda estão abertos"
 
-#: src/console/shortcode.php:215
+#: src/console/shortcode.php:213
 msgid "A desk is serving a ticket"
 msgstr "Um guichê está atendendo uma senha"
 
-#: src/console/shortcode.php:216
+#: src/console/shortcode.php:214
 msgid "The day is already closed"
 msgstr "O dia já foi encerrado"
 
-#: src/console/shortcode.php:217
+#: src/console/shortcode.php:215
 msgid "Choose a desk first"
 msgstr "Escolha um guichê primeiro"
 
-#: src/console/shortcode.php:219
+#: src/console/shortcode.php:217
 msgid "Entry recorded."
 msgstr "Entrada registrada."
 
-#: src/console/shortcode.php:220
+#: src/console/shortcode.php:218
 msgid "This photo could not be read. Take it again."
 msgstr "Não foi possível ler esta foto. Tire outra."
 
-#: src/console/shortcode.php:221
+#: src/console/shortcode.php:219
 msgid "No ticket waiting"
 msgstr "Nenhuma senha em espera"
 
-#: src/console/shortcode.php:222
+#: src/console/shortcode.php:220
 msgid "1 ticket waiting"
 msgstr "1 senha em espera"
 
 #. translators: %d: how many tickets are waiting, two or more.
-#: src/console/shortcode.php:224
+#: src/console/shortcode.php:222
 #, php-format
 msgid "%d tickets waiting"
 msgstr "%d senhas em espera"
 
-#: src/console/shortcode.php:225
+#: src/console/shortcode.php:223
 msgid "No other desk open"
 msgstr "Nenhum outro guichê aberto"
 
-#: src/console/shortcode.php:226
+#: src/console/shortcode.php:224
 msgid "1 desk still open"
 msgstr "1 guichê ainda aberto"
 
 #. translators: %d: how many other desks are open, two or more.
-#: src/console/shortcode.php:228
+#: src/console/shortcode.php:226
 #, php-format
 msgid "%d desks still open"
 msgstr "%d guichês ainda abertos"
 
 #. translators: %d: seconds left to undo closing the day.
-#: src/console/shortcode.php:230
+#: src/console/shortcode.php:228
 #, php-format
 msgid "%d s left to undo"
 msgstr "%d s para desfazer"
@@ -2081,7 +2076,7 @@ msgid "%1$s, until %2$s"
 msgstr "%1$s, até %2$s"
 
 #: src/content/agenda.php:344 templates/admin/devices.php:283
-#: templates/admin/location.php:383 templates/panel/part-agenda.php:20
+#: templates/admin/location.php:394 templates/panel/part-agenda.php:20
 msgid "Now"
 msgstr "Agora"
 
@@ -2598,7 +2593,7 @@ msgid "This booking already has a ticket today."
 msgstr "Este agendamento já tem uma senha hoje."
 
 #: src/issuer/mode.php:57 templates/docs/devices.php:115
-#: templates/docs/locations.php:31 templates/docs/locations.php:211
+#: templates/docs/locations.php:31 templates/docs/locations.php:212
 msgid "Bookings"
 msgstr "Agendamentos"
 
@@ -2613,8 +2608,8 @@ msgstr "Este emissor não oferece isto."
 #: src/issuer/purpose.php:60 templates/admin/location/queues.php:145
 #: templates/admin/location/queues.php:167
 #: templates/admin/location/queues.php:298
-#: templates/admin/overview/today.php:138 templates/console.php:228
-#: templates/docs/devices.php:163 templates/docs/locations.php:149
+#: templates/admin/overview/today.php:138 templates/docs/devices.php:163
+#: templates/docs/locations.php:150
 msgid "Queue"
 msgstr "Fila"
 
@@ -3426,7 +3421,7 @@ msgid "Filter"
 msgstr "Filtro"
 
 #: templates/admin/access.php:68 templates/admin/access.php:191
-#: templates/admin/location.php:101 templates/admin/locations.php:61
+#: templates/admin/location.php:103 templates/admin/locations.php:61
 #: templates/admin/reports.php:82 templates/admin/tickets.php:66
 msgid "All locations"
 msgstr "Todos os locais"
@@ -3680,7 +3675,7 @@ msgid "Delete"
 msgstr "Apagar"
 
 #: templates/admin/call-order.php:68 templates/admin/call-order.php:88
-#: templates/admin/location.php:376 templates/admin/location/call-order.php:47
+#: templates/admin/location.php:387 templates/admin/location/call-order.php:47
 msgid "Save changes"
 msgstr "Salvar alterações"
 
@@ -3943,7 +3938,7 @@ msgstr "Espaço"
 msgid "Excerpt"
 msgstr "Resumo"
 
-#: templates/admin/content.php:168 templates/admin/location.php:347
+#: templates/admin/content.php:168 templates/admin/location.php:358
 #: templates/admin/locations.php:147
 msgid "Date"
 msgstr "Data"
@@ -4149,9 +4144,9 @@ msgstr "Substituir"
 #: templates/admin/content.php:562 templates/admin/content.php:586
 #: templates/admin/content.php:612 templates/admin/content.php:648
 #: templates/admin/content.php:711 templates/admin/content.php:778
-#: templates/console.php:108 templates/console.php:175
-#: templates/console.php:184 templates/console.php:217
-#: templates/console.php:284 templates/console.php:323
+#: templates/console.php:108 templates/console.php:177
+#: templates/console.php:186 templates/console.php:218
+#: templates/console.php:290 templates/console.php:329
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -4343,7 +4338,7 @@ msgstr "Dados e regras"
 msgid "Make panels only"
 msgstr "Tornar só para painéis"
 
-#: templates/admin/content.php:766 templates/admin/location.php:335
+#: templates/admin/content.php:766 templates/admin/location.php:346
 #: templates/admin/locations.php:134
 #: templates/admin/partials/call-order-blocks.php:152
 msgid "Remove"
@@ -5123,229 +5118,237 @@ msgstr "Mostrar um botão que troca para a outra câmera do aparelho durante a l
 msgid "Save issuer"
 msgstr "Salvar emissor"
 
-#: templates/admin/location.php:69
+#: templates/admin/location.php:71
 msgid "Only from the last open desk"
 msgstr "Só do último guichê aberto"
 
-#: templates/admin/location.php:70
+#: templates/admin/location.php:72
 msgid "From any desk"
 msgstr "De qualquer guichê"
 
-#: templates/admin/location.php:76
+#: templates/admin/location.php:78
 msgid "Hours and holidays"
 msgstr "Horário e feriados"
 
-#: templates/admin/location.php:77
+#: templates/admin/location.php:79
 msgid "Queues and services"
 msgstr "Filas e serviços"
 
-#: templates/admin/location.php:78 templates/admin/location/desks.php:62
+#: templates/admin/location.php:80 templates/admin/location/desks.php:62
 #: templates/admin/locations.php:73
 msgid "Desks"
 msgstr "Guichês"
 
-#: templates/admin/location.php:79 templates/docs/locations.php:231
+#: templates/admin/location.php:81 templates/docs/locations.php:232
 msgid "Manual tickets"
 msgstr "Senhas manuais"
 
 #. translators: %s: the location's name.
-#: templates/admin/location.php:95
+#: templates/admin/location.php:97
 #, php-format
 msgid "Edit location: %s"
 msgstr "Editar local: %s"
 
-#: templates/admin/location.php:107
+#: templates/admin/location.php:109
 msgid "Location sections"
 msgstr "Seções do local"
 
-#: templates/admin/location.php:131
+#: templates/admin/location.php:133
 msgid "Shown on the panels, the issuer and the page that follows a ticket."
 msgstr "Aparece nos painéis, no emissor e na página que acompanha a senha."
 
-#: templates/admin/location.php:137 templates/admin/locations.php:81
+#: templates/admin/location.php:139 templates/admin/locations.php:81
 msgid "Active"
 msgstr "Ativo"
 
-#: templates/admin/location.php:139
+#: templates/admin/location.php:141
 msgid "Off, the location keeps its settings and its figures but issues no ticket."
 msgstr "Desligado, o local mantém suas configurações e seus números, mas não emite senhas."
 
-#: templates/admin/location.php:142
+#: templates/admin/location.php:144
 msgid "Day turnover"
 msgstr "Virada do dia"
 
-#: templates/admin/location.php:145
+#: templates/admin/location.php:147
 msgid "When the location's day ends: from 00:00 to 12:00, in steps of 15 minutes. With 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the waiting tickets stay in the queue until 04:00. At 00:00 the day ends at midnight."
 msgstr "Quando o dia do local termina: de 00:00 a 12:00, em intervalos de 15 minutos. Com 04:00, uma senha emitida à 01:30 entra no dia anterior, com a sua numeração, e as senhas em espera continuam na fila até as 04:00. Com 00:00, o dia termina à meia-noite."
 
-#: templates/admin/location.php:152
+#: templates/admin/location.php:154
 msgid "Weather"
 msgstr "Clima"
 
-#: templates/admin/location.php:154
+#: templates/admin/location.php:156
 msgid "Panels show the weather at these coordinates beside the clock. Search the city or neighbourhood and pick it: the latitude and longitude fill in, and you can still change them. Left empty, the panels show no weather."
 msgstr "Os painéis mostram o clima destas coordenadas ao lado do relógio. Busque a cidade ou o bairro e escolha: a latitude e a longitude se preenchem, e você ainda pode alterá-las. Vazias, os painéis não mostram clima."
 
-#: templates/admin/location.php:156
+#: templates/admin/location.php:158
 msgid "Search a place"
 msgstr "Buscar um lugar"
 
-#: templates/admin/location.php:161
+#: templates/admin/location.php:163
 msgid "Search"
 msgstr "Buscar"
 
-#: templates/admin/location.php:165
+#: templates/admin/location.php:167
 msgid "Searching…"
 msgstr "Buscando…"
 
-#: templates/admin/location.php:166
+#: templates/admin/location.php:168
 msgid "No place by that name. Try the city alone, or type the coordinates below."
 msgstr "Nenhum lugar com esse nome. Tente só a cidade, ou digite as coordenadas abaixo."
 
-#: templates/admin/location.php:167
+#: templates/admin/location.php:169
 msgid "The search did not answer. Try again in a moment, or type the coordinates below."
 msgstr "A busca não respondeu. Tente de novo em instantes, ou digite as coordenadas abaixo."
 
-#: templates/admin/location.php:168
+#: templates/admin/location.php:170
 msgid "Filled in. Save changes to keep it."
 msgstr "Preenchido. Salve as alterações para manter."
 
-#: templates/admin/location.php:172
+#: templates/admin/location.php:174
 msgid "Place"
 msgstr "Lugar"
 
-#: templates/admin/location.php:175
+#: templates/admin/location.php:177
 msgid "Only to remind you which place these coordinates are."
 msgstr "Só para lembrar a que lugar estas coordenadas correspondem."
 
-#: templates/admin/location.php:179
+#: templates/admin/location.php:181
 msgid "Latitude"
 msgstr "Latitude"
 
-#: templates/admin/location.php:184
+#: templates/admin/location.php:186
 msgid "Longitude"
 msgstr "Longitude"
 
-#: templates/admin/location.php:189
+#: templates/admin/location.php:191
 msgid "The forecast comes from Open-Meteo, which receives these coordinates and nothing else."
 msgstr "A previsão vem do Open-Meteo, que recebe estas coordenadas e nada mais."
 
-#: templates/admin/location.php:195 templates/docs/console.php:24
+#: templates/admin/location.php:197 templates/docs/console.php:24
 msgid "Absent tickets"
 msgstr "Senhas ausentes"
 
-#: templates/admin/location.php:202
+#: templates/admin/location.php:204
 msgid "Operator may mark absent"
 msgstr "O operador pode marcar ausente"
 
-#: templates/admin/location.php:204
+#: templates/admin/location.php:206
 msgid "On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the location's call order, below."
 msgstr "Ligado, o Controle tem o botão Ausente; marcada como ausente, a senha sai da fila e aparece entre as senhas ausentes do Controle pelo resto do dia. Desligado, o Controle não tem o botão Ausente. Se ela pode voltar à fila, em que posição, quantas vezes, por quanto tempo e a partir de qual guichê é o bloco Devolvidas da ordem de chamada do local, abaixo."
 
-#: templates/admin/location.php:211 templates/console.php:81
-#: templates/console.php:293 templates/docs/console.php:26
+#: templates/admin/location.php:213
+msgid "Full names in the console's Absent tab"
+msgstr "Nomes completos na aba Ausentes do Controle"
+
+#: templates/admin/location.php:215
+msgid "On, the operator sees each absent person's whole name, to call them out loud. Off, the name is abbreviated, as in the queue. The ticket being served always shows the whole name; panels and the follow page are not affected."
+msgstr "Ligado, o operador vê o nome completo de cada pessoa ausente, para chamá-la em voz alta. Desligado, o nome aparece abreviado, como na fila. A senha em atendimento sempre mostra o nome completo; os painéis e a página de acompanhamento não mudam."
+
+#: templates/admin/location.php:222 templates/console.php:81
+#: templates/console.php:299 templates/docs/console.php:26
 msgid "Close the day"
 msgstr "Encerrar o dia"
 
-#: templates/admin/location.php:218 templates/docs/locations.php:97
+#: templates/admin/location.php:229 templates/docs/locations.php:98
 msgid "Operators may close the day"
 msgstr "Operadores podem encerrar o dia"
 
-#: templates/admin/location.php:220
+#: templates/admin/location.php:231
 msgid "Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day."
 msgstr "Encerrar o dia no Controle interrompe a emissão e as chamadas neste local até o próximo dia dele. Gestores e administradores sempre podem encerrá-lo; desligado, os operadores não veem Encerrar o dia."
 
-#: templates/admin/location.php:223 templates/docs/locations.php:98
+#: templates/admin/location.php:234 templates/docs/locations.php:99
 msgid "An operator closes the day"
 msgstr "Um operador encerra o dia"
 
-#: templates/admin/location.php:233
+#: templates/admin/location.php:244
 msgid "Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served."
 msgstr "Só do último guichê aberto espera que todos os outros guichês do local tenham fechado. Ninguém pode encerrar o dia enquanto uma senha estiver em atendimento."
 
-#: templates/admin/location.php:235
+#: templates/admin/location.php:246
 msgid "What closing the day does with the tickets still waiting by default, and what happens to them at the end of a day nobody closed, is the Normal queue block of the location's call order, below."
 msgstr "O que encerrar o dia faz por padrão com as senhas ainda aguardando, e o que acontece com elas ao fim de um dia que ninguém encerrou, é o bloco Fila normal da ordem de chamada do local, abaixo."
 
-#: templates/admin/location.php:248
+#: templates/admin/location.php:259
 msgid "Delete this location"
 msgstr "Excluir este local"
 
-#: templates/admin/location.php:251
+#: templates/admin/location.php:262
 msgid "What goes with it"
 msgstr "O que é excluído junto"
 
-#: templates/admin/location.php:252
+#: templates/admin/location.php:263
 msgid "Its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports. This cannot be undone."
 msgstr "Seu horário, dias fechados, filas, serviços, guichês, painéis e emissores pareados, e o conteúdo que seus painéis exibem. As senhas dos últimos 30 dias ficam até expirarem, e os números diários continuam nos relatórios. Isso não pode ser desfeito."
 
-#: templates/admin/location.php:255
+#: templates/admin/location.php:266
 msgid "I understand that this cannot be undone."
 msgstr "Entendo que isso não pode ser desfeito."
 
-#: templates/admin/location.php:260
+#: templates/admin/location.php:271
 msgid "Delete location"
 msgstr "Excluir local"
 
-#: templates/admin/location.php:272 templates/admin/locations.php:71
+#: templates/admin/location.php:283 templates/admin/locations.php:71
 msgid "Opening hours"
 msgstr "Horário de funcionamento"
 
-#: templates/admin/location.php:274
+#: templates/admin/location.php:285
 msgid "Tickets are issued from opening until the last issue; the time up to closing lets the queue empty. With no day open, the location issues at any time."
 msgstr "As senhas são emitidas da abertura até a última emissão; o tempo até o fechamento permite esvaziar a fila. Sem nenhum dia aberto, o local emite a qualquer hora."
 
-#: templates/admin/location.php:279 templates/docs/locations.php:132
+#: templates/admin/location.php:290 templates/docs/locations.php:133
 msgid "Opens"
 msgstr "Abre"
 
-#: templates/admin/location.php:280 templates/docs/locations.php:133
+#: templates/admin/location.php:291 templates/docs/locations.php:134
 msgid "Last issue"
 msgstr "Última emissão"
 
-#: templates/admin/location.php:281 templates/docs/locations.php:134
+#: templates/admin/location.php:292 templates/docs/locations.php:135
 msgid "Closes"
 msgstr "Fecha"
 
-#: templates/admin/location.php:317
+#: templates/admin/location.php:328
 msgid "Closed days"
 msgstr "Dias fechados"
 
-#: templates/admin/location.php:319
+#: templates/admin/location.php:330
 msgid "Any other day this location issues no ticket, whatever its hours say. The holidays close every location and are kept on the list of locations."
 msgstr "Qualquer outro dia em que este local não emite senha, seja qual for o horário. Os feriados fecham todos os locais e ficam na lista de locais."
 
-#: templates/admin/location.php:319
+#: templates/admin/location.php:330
 msgid "See the holidays"
 msgstr "Ver os feriados"
 
-#: templates/admin/location.php:321
+#: templates/admin/location.php:332
 msgid "No closed day ahead."
 msgstr "Nenhum dia fechado à frente."
 
-#: templates/admin/location.php:351
+#: templates/admin/location.php:362
 msgid "Reason (optional)"
 msgstr "Motivo (opcional)"
 
-#: templates/admin/location.php:356
+#: templates/admin/location.php:367
 msgid "Add closed day"
 msgstr "Adicionar dia fechado"
 
-#: templates/admin/location.php:386
+#: templates/admin/location.php:397
 msgid "Off: issuing no ticket."
 msgstr "Desligado: não emite senhas."
 
-#: templates/admin/location.php:388
+#: templates/admin/location.php:399
 msgid "Issuing tickets."
 msgstr "Emitindo senhas."
 
 #. translators: %s: the date and time the location next opens.
-#: templates/admin/location.php:393
+#: templates/admin/location.php:404
 #, php-format
 msgid "Closed. Opens %s."
 msgstr "Fechado. Abre %s."
 
-#: templates/admin/location.php:397
+#: templates/admin/location.php:408
 msgid "Closed, and no opening in the next two weeks."
 msgstr "Fechado, e sem abertura nas próximas duas semanas."
 
@@ -5598,11 +5601,11 @@ msgstr "Calendário de agendamento"
 
 #: templates/admin/location/queues.php:149
 #: templates/admin/location/queues.php:183 templates/admin/settings.php:189
-#: templates/docs/locations.php:166
+#: templates/docs/locations.php:167
 msgid "Wait target (minutes)"
 msgstr "Meta de espera (minutos)"
 
-#: templates/admin/location/queues.php:150 templates/docs/locations.php:167
+#: templates/admin/location/queues.php:150 templates/docs/locations.php:168
 msgid "Card colour"
 msgstr "Cor do cartão"
 
@@ -5667,11 +5670,11 @@ msgstr "Adicionar serviço"
 msgid "Ticket numbering"
 msgstr "Numeração das senhas"
 
-#: templates/admin/location/queues.php:342 templates/docs/locations.php:158
+#: templates/admin/location/queues.php:342 templates/docs/locations.php:159
 msgid "Single"
 msgstr "Única"
 
-#: templates/admin/location/queues.php:346 templates/docs/locations.php:159
+#: templates/admin/location/queues.php:346 templates/docs/locations.php:160
 msgid "Separate"
 msgstr "Separada"
 
@@ -6116,12 +6119,12 @@ msgid "Any desk serving the queue"
 msgstr "Qualquer guichê que atenda a fila"
 
 #: templates/admin/partials/call-order-blocks.php:57
-#: templates/docs/locations.php:113
+#: templates/docs/locations.php:114
 msgid "Mark them unattended"
 msgstr "Marcar como não atendidas"
 
 #: templates/admin/partials/call-order-blocks.php:58
-#: templates/docs/locations.php:114
+#: templates/docs/locations.php:115
 msgid "Carry them to the next day"
 msgstr "Transferir para o próximo dia"
 
@@ -6710,8 +6713,8 @@ msgstr "Situação"
 msgid "All"
 msgstr "Todas"
 
-#: templates/admin/tickets.php:97 templates/console.php:213
-#: templates/console.php:259 templates/docs/tickets.php:34
+#: templates/admin/tickets.php:97 templates/console.php:214
+#: templates/console.php:265 templates/docs/tickets.php:34
 msgid "Full name"
 msgstr "Nome completo"
 
@@ -6813,122 +6816,132 @@ msgstr "Nenhuma senha esperando."
 msgid "Once you call, the button turns into Finish. The next ticket follows the queue's rule and the desk's role."
 msgstr "Ao chamar, o botão vira Finalizar. A próxima senha segue a regra da fila e o papel do guichê."
 
-#: templates/console.php:156 templates/docs/console.php:68
-msgid "Finish"
-msgstr "Finalizar"
-
-#: templates/console.php:160 templates/docs/console.php:67
+#: templates/console.php:157 templates/docs/console.php:67
 msgid "Call again"
 msgstr "Chamar de novo"
 
-#: templates/console.php:164
+#: templates/console.php:165
 msgid "Forward…"
 msgstr "Encaminhar…"
 
-#: templates/console.php:172
+#: templates/console.php:169 templates/docs/console.php:68
+msgid "Finish"
+msgstr "Finalizar"
+
+#: templates/console.php:173
+msgid "The ticket becomes the next one of the chosen service."
+msgstr "A senha passa a ser a próxima do serviço escolhido."
+
+#: templates/console.php:174
 msgid "Forward to"
 msgstr "Encaminhar para"
 
-#: templates/console.php:174 templates/docs/console.php:70
+#: templates/console.php:176 templates/docs/console.php:70
 msgid "Forward"
 msgstr "Encaminhar"
 
-#: templates/console.php:178
+#: templates/console.php:180
 msgid "This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one."
 msgstr "Esta senha não tem mais retornos. Marcada como ausente agora, não pode voltar à fila: a pessoa emite uma nova."
 
-#: templates/console.php:182
+#: templates/console.php:184
 msgid "Mark absent"
 msgstr "Marcar ausente"
 
-#: templates/console.php:187
-msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent list."
-msgstr "Encaminhar torna a senha a próxima do serviço escolhido. Ausente encerra a senha; onde o local permite, uma senha ausente pode ser retornada à fila pela lista Ausentes."
-
-#: templates/console.php:191
+#: templates/console.php:192
 msgid "Served today"
 msgstr "Atendidos hoje"
 
-#: templates/console.php:201 templates/issuer.php:148
+#: templates/console.php:202 templates/issuer.php:148
 msgid "Issue ticket"
 msgstr "Emitir senha"
 
-#: templates/console.php:207
+#: templates/console.php:208
 msgid "Service type"
 msgstr "Tipo de atendimento"
 
-#: templates/console.php:216
+#: templates/console.php:217
 msgid "Issue"
 msgstr "Emitir"
 
-#: templates/console.php:223
+#: templates/console.php:224
 msgid "The person can scan this to follow the ticket on their phone."
 msgstr "A pessoa pode ler este código para acompanhar a senha no celular."
 
-#: templates/console.php:241
+#: templates/console.php:231
+msgctxt "the console tab of the tickets waiting"
+msgid "Next"
+msgstr "Próximas"
+
+#: templates/console.php:235
+msgctxt "the console tab of the absent tickets"
+msgid "Absent"
+msgstr "Ausentes"
+
+#: templates/console.php:246
 msgid "No ticket marked absent today."
 msgstr "Nenhuma senha marcada como ausente hoje."
 
-#: templates/console.php:250 templates/console.php:253
+#: templates/console.php:256 templates/console.php:259
 #: templates/docs/console.php:27
 msgid "Register entry"
 msgstr "Registrar entrada"
 
-#: templates/console.php:255
+#: templates/console.php:261
 msgid "Entrance"
 msgstr "Entrada"
 
-#: templates/console.php:273
+#: templates/console.php:279
 msgid "The photo taken"
 msgstr "A foto tirada"
 
-#: templates/console.php:277
+#: templates/console.php:283
 msgid "Confirming declares that the person is 18 or over."
 msgstr "Ao confirmar, você declara que a pessoa tem 18 anos ou mais."
 
-#: templates/console.php:282 templates/issuer.php:377
+#: templates/console.php:288 templates/issuer.php:377
 msgid "Confirm entry"
 msgstr "Confirmar entrada"
 
 #. translators: %d: seconds.
-#: templates/console.php:300
+#: templates/console.php:306
 #, php-format
 msgid "Issuing and calling stop at once at this location. For %d seconds you can undo it."
 msgstr "A emissão e a chamada param na hora neste local. Por %d segundos é possível desfazer."
 
-#: templates/console.php:306
+#: templates/console.php:312
 msgid "Tickets still waiting"
 msgstr "Senhas ainda em espera"
 
-#: templates/console.php:309
+#: templates/console.php:315
 msgid "Discard"
 msgstr "Descartar"
 
-#: templates/console.php:309
+#: templates/console.php:315
 msgid "They are marked unattended."
 msgstr "Elas são marcadas como não atendidas."
 
-#: templates/console.php:313
+#: templates/console.php:319
 msgid "Carry to the next open day"
 msgstr "Transferir para o próximo dia aberto"
 
-#: templates/console.php:313
+#: templates/console.php:319
 msgid "They keep their code and are called first that day."
 msgstr "Elas mantêm o código e são chamadas primeiro nesse dia."
 
-#: templates/console.php:320
+#: templates/console.php:326
 msgid "Hold to close the day"
 msgstr "Segure para encerrar o dia"
 
 #. translators: %d: seconds.
-#: templates/console.php:329
+#: templates/console.php:335
 #, php-format
 msgid "Press and hold for %d seconds, with the pointer or the Space or Enter key. Letting go early starts again."
 msgstr "Pressione e segure por %d segundos, com o ponteiro ou com a tecla Espaço ou Enter. Soltar antes recomeça."
 
-#: templates/console.php:364
-msgid "Return to queue"
-msgstr "Retornar à fila"
+#: templates/console.php:370
+msgid "Hold to return to queue"
+msgstr "Segure para devolver à fila"
 
 #: templates/device.php:29
 msgid "WaitCast device"
@@ -7762,159 +7775,167 @@ msgstr "Só aparece onde o local permite que os operadores marquem ausência. En
 msgid "Makes it the next ticket of another service."
 msgstr "Torna a senha a próxima de outro serviço."
 
-#: templates/docs/console.php:75
+#: templates/docs/console.php:73
+msgid "The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart."
+msgstr "Os botões da senha em atendimento deixam **Finalizar** separado dos demais, para que um toque errado não encerre a senha: na vertical, **Chamar de novo** e **Ausente** lado a lado, **Encaminhar** abaixo deles e **Finalizar** sozinho em toda a largura; na horizontal, uma linha com **Finalizar** por último, mais largo e afastado."
+
+#: templates/docs/console.php:76
 msgid "Under the queue, the console says the priority rule of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
 msgstr "Abaixo da fila, o Controle informa a regra de prioridade da ordem de chamada do local (prioritárias primeiro, ou uma prioritária a cada tantas gerais) e quantos guichês estão abertos."
 
-#: templates/docs/console.php:76
+#: templates/docs/console.php:77
 msgid "It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries its level's name on the level's colour."
 msgstr "Ele conta as senhas em espera como gerais e depois por nível de prioridade, na ordem de chamada, e cada senha prioritária traz o nome do seu nível na cor do nível."
 
-#: templates/docs/console.php:77
+#: templates/docs/console.php:78
 msgid "The queue lists the tickets in the order this desk will call them: the call order's blocks, its priority rule and the desk's own narrowing, so the first ticket is the one **Call next** takes. A ticket issued meanwhile, or called by another desk, changes it."
 msgstr "A fila lista as senhas na ordem em que este guichê vai chamá-las: os blocos da ordem de chamada, a regra de prioridade e a restrição do próprio guichê, de modo que a primeira senha é a que **Chamar próxima** vai chamar. Uma senha emitida nesse meio-tempo, ou chamada por outro guichê, muda a lista."
 
-#: templates/docs/console.php:78
+#: templates/docs/console.php:79
 msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level."
 msgstr "O Controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la. Ele pede o nome completo da pessoa, ao menos nome e sobrenome, como o Emissor, e oferece **Geral** ou uma opção por nível de prioridade."
 
-#: templates/docs/console.php:79
-msgid "The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
-msgstr "A senha em atendimento mostra o nome completo, para o operador confirmar quem chamou; a próxima senha e a fila o mostram abreviado."
+#: templates/docs/console.php:80
+msgid "The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**."
+msgstr "A fila é a aba **Próximas**, com o número de senhas aguardando; onde o local permite marcar ausente, a aba **Ausentes** ao lado reúne as senhas ausentes, com o seu número. Chamar a próxima senha volta para **Próximas**."
 
-#: templates/docs/console.php:84
-msgid "Where the location lets operators mark absent, the console lists under **Absent** the day's absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left."
-msgstr "Onde o local permite que os operadores marquem ausência, o Controle lista em **Ausente** as senhas ausentes do dia que o guichê poderia atender: o código, o nome abreviado, o serviço, quando foi marcada como ausente e os retornos que restam."
+#: templates/docs/console.php:81
+msgid "The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there."
+msgstr "A senha em atendimento mostra o nome completo, para o operador confirmar quem chamou; a próxima senha e a fila o mostram abreviado, assim como a aba Ausentes, a menos que o local mostre ali os nomes completos."
 
-#: templates/docs/console.php:87
-msgid "Where the call order has a **Returned** block, **Return to queue** puts a ticket back in its queue. The list shows it waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to."
-msgstr "Onde a ordem de chamada tem o bloco **Devolvidas**, **Retornar à fila** devolve a senha à sua fila. A lista a mostra aguardando com quantas senhas ainda estão à frente dela (**De volta à fila: 1 senha à frente**), e a fila a mostra como devolvida · voltou em 2º, o lugar para onde voltou."
+#: templates/docs/console.php:86
+msgid "Where the location lets operators mark absent, the console's **Absent** tab lists the day's absent tickets the desk could serve: the code, the name, the service, when it was marked absent and the returns left. The name is shortened unless the location turns on **Full names in the console's Absent tab**, so the operator can call the person out loud."
+msgstr "Onde o local permite marcar ausente, a aba **Ausentes** do Controle lista as senhas ausentes do dia que o guichê poderia atender: o código, o nome, o serviço, quando foi marcada ausente e as devoluções restantes. O nome aparece abreviado, a menos que o local ligue **Nomes completos na aba Ausentes do Controle**, para o operador chamar a pessoa em voz alta."
 
-#: templates/docs/console.php:88
+#: templates/docs/console.php:89
+msgid "Where the call order has a **Returned** block, **Hold to return to queue** puts a ticket back in its queue when held until its bar fills, with the pointer or with Space or Enter; a tap does nothing. The tab stays on Absent and shows the ticket waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to."
+msgstr "Onde a ordem de chamada tem o bloco **Devolvidas**, **Segure para devolver à fila** devolve a senha à sua fila quando mantido pressionado até a barra se encher, com o ponteiro ou com a tecla Espaço ou Enter; um toque não faz nada. A aba continua em Ausentes e mostra a senha aguardando, com quantas senhas ainda estão à frente dela (**De volta à fila: 1 senha à frente**), e a fila a mostra como devolvida · volta em 2º, o lugar para onde voltou."
+
+#: templates/docs/console.php:90
 msgid "Without a Returned block there is no Return to queue."
 msgstr "Sem o bloco Devolvidas não há Retornar à fila."
 
-#: templates/docs/console.php:89
-msgid "Once the block's minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **No return left**."
-msgstr "Passados os minutos do bloco desde a ausência, o botão fica desativado com o motivo, **O prazo para retornar esta senha acabou.**; uma senha sem retornos restantes não tem o botão e diz **Sem retornos restantes**."
+#: templates/docs/console.php:91
+msgid "Once the block's minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **Already returned the maximum allowed**."
+msgstr "Passados os minutos do bloco desde a ausência, o botão fica desativado com o motivo, **O prazo para retornar esta senha acabou.**; uma senha sem devolução restante não tem o botão e diz **Já devolvida o máximo permitido**."
 
-#: templates/docs/console.php:90
+#: templates/docs/console.php:92
 msgid "The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
 msgstr "O painel mostra a senha devolvida entre as próximas como qualquer outra; a página de acompanhamento volta a mostrar a espera, e uma senha ligada a uma conta recebe um aviso de que voltou à fila."
 
-#: templates/docs/console.php:95
+#: templates/docs/console.php:97
 msgid "**Pause** takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile."
 msgstr "**Pausar** tira o operador do guichê sem encerrar o turno: ele escolhe um motivo da lista definida em WaitCast → Configurações → Geral, e o guichê fica livre, para outro operador poder assumi-lo nesse meio-tempo."
 
-#: templates/docs/console.php:98
+#: templates/docs/console.php:100
 msgid "The console shows the reason and how long the pause has lasted, with **Resume** and **End shift**."
 msgstr "O Controle mostra o motivo e há quanto tempo dura a pausa, com **Retomar** e **Encerrar turno**."
 
-#: templates/docs/console.php:99
+#: templates/docs/console.php:101
 msgid "**Resume** takes the desk back when it is still free, or offers the desks to choose from when someone took it."
 msgstr "**Retomar** devolve o guichê quando ele ainda está livre, ou oferece os guichês para escolher quando alguém o assumiu."
 
-#: templates/docs/console.php:100
+#: templates/docs/console.php:102
 msgid "Choosing another desk or ending the shift also ends the pause, and one left open ends with the day."
 msgstr "Escolher outro guichê ou encerrar o turno também encerra a pausa, e uma pausa deixada aberta termina com o dia."
 
-#: templates/docs/console.php:103
+#: templates/docs/console.php:105
 msgid "A ticket being served is finished, forwarded or marked absent before a pause."
 msgstr "Uma senha em atendimento é finalizada, encaminhada ou marcada como ausente antes de uma pausa."
 
-#: templates/docs/console.php:106
+#: templates/docs/console.php:108
 msgid "**Close the day**, in the bar beside End shift, ends the location's day early, as the Close the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do."
 msgstr "**Encerrar o dia**, na barra ao lado de Encerrar turno, encerra o dia do local antes da hora, conforme o cartão Encerrar o dia da aba Geral do local permite (veja Locais, filas e guichês). O operador não o vê onde o local não permite que os operadores encerrem o dia; gestores e administradores sempre veem."
 
-#: templates/docs/console.php:107
+#: templates/docs/console.php:109
 msgid "When it may not be used now it is shown disabled with the reason: **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**."
 msgstr "Quando não pode ser usado no momento, aparece desativado com o motivo: **Outros guichês ainda estão abertos**, **Um guichê está atendendo uma senha** ou **O dia já foi encerrado**."
 
-#: templates/docs/console.php:110
+#: templates/docs/console.php:112
 msgid "It opens a window that says how many tickets are waiting and how many other desks are still open."
 msgstr "Ele abre uma janela que diz quantas senhas estão aguardando e quantos outros guichês ainda estão abertos."
 
-#: templates/docs/console.php:111
+#: templates/docs/console.php:113
 msgid "Choose what becomes of the waiting tickets: **Discard** marks them unattended; **Carry to the next open day** moves them to the location's next open day, where they keep their code and go ahead of that day's tickets of their type, priority tickets still first. The choice of the location's call order (its Normal queue block) comes chosen."
 msgstr "Escolha o que acontece com as senhas que aguardam: **Descartar** as marca como não atendidas; **Transferir para o próximo dia aberto** as leva ao próximo dia aberto do local, onde mantêm o código e passam à frente das senhas do mesmo tipo daquele dia, com as prioritárias ainda primeiro. A escolha da ordem de chamada do local (o bloco Fila normal) já vem marcada."
 
 #. translators: %d: seconds the button is held.
-#: templates/docs/console.php:114
+#: templates/docs/console.php:116
 #, php-format
 msgid "Hold **Hold to close the day** for %d seconds, with the pointer or with the Space or Enter key, while the bar along it fills. A tap does nothing, and letting go early starts again."
 msgstr "Mantenha **Segure para encerrar o dia** pressionado por %d segundos, com o ponteiro ou com a tecla Espaço ou Enter, enquanto a barra ao longo dele se enche. Um toque não faz nada, e soltar antes recomeça."
 
-#: templates/docs/console.php:121
+#: templates/docs/console.php:123
 msgid "Issuing and calling stop at once at the location."
 msgstr "A emissão e a chamada param na hora no local."
 
 #. translators: %d: seconds the close can be undone.
-#: templates/docs/console.php:124
+#: templates/docs/console.php:126
 #, php-format
 msgid "For %d seconds the console shows **Day closed** with **Undo**, which the operator who closed it, or a manager, uses to restore everything as it was; nothing moves until then."
 msgstr "Por %d segundos o Controle mostra **Dia encerrado** com **Desfazer**, que o operador que encerrou, ou um gestor, usa para restaurar tudo como estava; nada é movido até lá."
 
-#: templates/docs/console.php:127
+#: templates/docs/console.php:129
 msgid "Afterwards the waiting tickets are marked unattended or carried, and the console reads **The day is closed at this location** in place of Call next until the location's next day."
 msgstr "Depois, as senhas em espera são marcadas como não atendidas ou transferidas, e o Controle mostra **O dia está encerrado neste local** no lugar de Chamar próxima até o próximo dia do local."
 
-#: templates/docs/console.php:132
+#: templates/docs/console.php:134
 msgid "**Register entry**, below the console, records a visitor's entry under the operator's own account, where Free Form Certificate is active and the operator holds the Operator or Manager role."
 msgstr "**Registrar entrada**, abaixo do Controle, registra a entrada de um visitante na conta do próprio operador, onde o Free Form Certificate está ativo e o operador tem o papel de Operador ou Gestor."
 
-#: templates/docs/console.php:135
+#: templates/docs/console.php:137
 msgid "It lists the issuers that record access at the locations the operator may use (see Devices and issuing), and is not shown when there is none; with more than one, **Entrance** chooses which one the entry counts for."
 msgstr "Lista os emissores que registram acesso nos locais que o operador pode usar (veja Aparelhos e emissão) e não aparece quando não há nenhum; com mais de um, **Entrada** escolhe a qual deles a entrada se refere."
 
-#: templates/docs/console.php:136
+#: templates/docs/console.php:138
 msgid "It always asks the full name and the CPF or RF, and the e-mail and the photo as that issuer asks them; the photo is taken with the device's camera."
 msgstr "Pede sempre o nome completo e o CPF ou RF, e o e-mail e a foto conforme esse emissor os pede; a foto é tirada com a câmera do aparelho."
 
-#: templates/docs/console.php:137
+#: templates/docs/console.php:139
 msgid "The issuer's **Purpose notice** is shown above **Confirm entry**, and confirming declares the person is 18 or over."
 msgstr "O **Aviso de finalidade** do emissor aparece acima de **Confirmar entrada**, e confirmar declara que a pessoa tem 18 anos ou mais."
 
-#: templates/docs/console.php:138
+#: templates/docs/console.php:140
 msgid "A refused field says why beside it and nothing is recorded; once recorded, the form forgets what was typed and the photo."
 msgstr "Um campo recusado diz o motivo ao lado e nada é registrado; depois do registro, o formulário esquece o que foi digitado e a foto."
 
-#: templates/docs/console.php:145
+#: templates/docs/console.php:147
 msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
 msgstr "Um turno que ninguém encerrou termina à meia-noite: no dia seguinte o operador escolhe um guichê de novo, a rotina diária fecha o guichê e a estimativa de espera deixa de contá-lo."
 
-#: templates/docs/console.php:146
+#: templates/docs/console.php:148
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and **End shift** signs out."
 msgstr "Enquanto um guichê está ocupado, o login vale até o fim do dia, para a saída forçada de um plugin de segurança não interromper o turno, e **Encerrar turno** faz logout."
 
-#: templates/docs/console.php:151
+#: templates/docs/console.php:153
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named **WaitCast console** under More → Operator, shown only to operators."
 msgstr "Com o plugin Site PWA, o Controle também é uma tela do aplicativo instalado, chamada **Controle WaitCast** em Mais → Operador, mostrada só aos operadores."
 
-#: templates/docs/console.php:152
+#: templates/docs/console.php:154
 msgid "That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out."
 msgstr "É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, ele pode travar com o bloqueio de tela do aparelho, e as sessões dele resistem à saída forçada de um plugin de segurança."
 
-#: templates/docs/console.php:155
+#: templates/docs/console.php:157
 msgid "Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and **End shift** only releases the desk and offers the desks again."
 msgstr "Dentro do aplicativo, o login segue a regra do próprio aplicativo, porque ele reúne mais coisas além do Controle: escolher um guichê não muda quando o login termina, e **Encerrar turno** só libera o guichê e volta a oferecer os guichês."
 
-#: templates/docs/console.php:156
+#: templates/docs/console.php:158
 msgid "The console takes the app's look: its accent colour, its corners and its light or dark scheme."
 msgstr "O Controle segue a aparência do aplicativo: a cor de destaque, os cantos e o tema claro ou escuro."
 
-#: templates/docs/console.php:157
+#: templates/docs/console.php:159
 msgid "On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app's navigation, within reach of the thumb; held sideways they stay at the top, beside the desk."
 msgstr "Com a tela na vertical, no aplicativo ou numa página, Pausar, Encerrar o dia e Encerrar turno ficam na parte de baixo da tela, acima da navegação do aplicativo, ao alcance do polegar; na horizontal ficam no alto, ao lado do guichê."
 
-#: templates/docs/console.php:164
+#: templates/docs/console.php:166
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty."
 msgstr "Com o Site PWA, um Controle fora de vista, com guichê escolhido, continua verificando a cada 30 segundos e mostra uma notificação quando chega uma senha e a fila do guichê estava vazia."
 
-#: templates/docs/console.php:165
+#: templates/docs/console.php:167
 msgid "It carries the ticket and the service, never a name."
 msgstr "Ela traz a senha e o serviço, nunca um nome."
 
-#: templates/docs/console.php:166
+#: templates/docs/console.php:168
 msgid "The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr "O navegador pede permissão na primeira vez, e o operador pode desligá-las em Mais → Preferências → Notificações das telas."
 
@@ -9617,23 +9638,23 @@ msgstr "Quando o dia termina"
 msgid "The General tab"
 msgstr "A aba Geral"
 
-#: templates/docs/locations.php:26 templates/docs/locations.php:74
+#: templates/docs/locations.php:26 templates/docs/locations.php:75
 msgid "The location's call order"
 msgstr "A ordem de chamada do local"
 
-#: templates/docs/locations.php:27 templates/docs/locations.php:93
+#: templates/docs/locations.php:27 templates/docs/locations.php:94
 msgid "Closing the day"
 msgstr "Encerrar o dia"
 
-#: templates/docs/locations.php:28 templates/docs/locations.php:128
+#: templates/docs/locations.php:28 templates/docs/locations.php:129
 msgid "Opening hours and holidays"
 msgstr "Horário de funcionamento e feriados"
 
-#: templates/docs/locations.php:29 templates/docs/locations.php:146
+#: templates/docs/locations.php:29 templates/docs/locations.php:147
 msgid "Queues, services and desks"
 msgstr "Filas, serviços e guichês"
 
-#: templates/docs/locations.php:30 templates/docs/locations.php:187
+#: templates/docs/locations.php:30 templates/docs/locations.php:188
 msgid "Operators of a location"
 msgstr "Operadores de um local"
 
@@ -9709,339 +9730,343 @@ msgstr "O controle não tem o botão **Ausente** nem lista senhas ausentes; o op
 msgid "A console opened before **Operator may mark absent** was turned off cannot mark a ticket absent either."
 msgstr "Um controle aberto antes de **O operador pode marcar ausente** ser desligado também não consegue marcar uma senha como ausente."
 
-#: templates/docs/locations.php:75
+#: templates/docs/locations.php:73
+msgid "**Full names in the console's Absent tab**, shown while operators may mark absent and off by default, shows each absent person's whole name in the console's Absent tab, so the operator can call them out loud. The queue keeps the name abbreviated, the ticket being served always shows it whole, and panels and the follow page are not affected."
+msgstr "**Nomes completos na aba Ausentes do Controle**, exibido enquanto o operador pode marcar ausente e desligado por padrão, mostra o nome completo de cada pessoa ausente na aba Ausentes do Controle, para o operador chamá-la em voz alta. A fila mantém o nome abreviado, a senha em atendimento sempre o mostra completo, e os painéis e a página de acompanhamento não mudam."
+
+#: templates/docs/locations.php:76
 msgid "Which ticket a desk calls next is the call order. The **Call order** card, last on the **General** tab, shows the location's."
 msgstr "A senha que um guichê chama em seguida é decidida pela ordem de chamada. O cartão **Ordem de chamada**, o último da aba **Geral**, mostra a do local."
 
-#: templates/docs/locations.php:78
+#: templates/docs/locations.php:79
 msgid "Follows Settings → Call order (see Call order). The card lists its blocks read only, and a change there reaches the location at once."
 msgstr "Segue Configurações → Ordem de chamada (veja Ordem de chamada). O cartão lista os blocos só para leitura, e uma mudança lá chega ao local na hora."
 
-#: templates/docs/locations.php:78
+#: templates/docs/locations.php:79
 msgid "Use the general order: on (default)"
 msgstr "Usar a ordem geral: ligado (padrão)"
 
-#: templates/docs/locations.php:79
+#: templates/docs/locations.php:80
 msgid "Once saved, the location gets an order of its own, starting as a copy of the general one, edited here with the same block cards: **Move up**, **Move down**, **Remove** and **Add to order**. A change to the general order no longer reaches it."
 msgstr "Depois de salvar, o local passa a ter uma ordem própria, que começa como cópia da geral e é editada aqui com os mesmos cartões de bloco: **Mover para cima**, **Mover para baixo**, **Remover** e **Adicionar à ordem**. Uma mudança na ordem geral não chega mais a ele."
 
-#: templates/docs/locations.php:79
+#: templates/docs/locations.php:80
 msgid "Use the general order: off"
 msgstr "Usar a ordem geral: desligado"
 
-#: templates/docs/locations.php:82
+#: templates/docs/locations.php:83
 msgid "Each block, and the priority rule, says where it differs from the general order, such as **General: 3rd**, **General: not in the order** or **Settings differ from the general order**."
 msgstr "Cada bloco, e a regra de prioridade, diz onde difere da ordem geral, como **Geral: 3º**, **Geral: fora da ordem** ou **Configurações diferentes da ordem geral**."
 
-#: templates/docs/locations.php:83
+#: templates/docs/locations.php:84
 msgid "Going back to the general order"
 msgstr "Voltar à ordem geral"
 
-#: templates/docs/locations.php:86
+#: templates/docs/locations.php:87
 msgid "Turn **Use the general order** back on."
 msgstr "Ligue de novo **Usar a ordem geral**."
 
-#: templates/docs/locations.php:87
+#: templates/docs/locations.php:88
 msgid "Tick that this location's own order is deleted."
 msgstr "Marque que a ordem própria deste local será apagada."
 
-#: templates/docs/locations.php:88
+#: templates/docs/locations.php:89
 msgid "Press **Back to the general order**."
 msgstr "Clique em **Voltar à ordem geral**."
 
-#: templates/docs/locations.php:91
+#: templates/docs/locations.php:92
 msgid "Without the tick nothing changes. With it, the location's own order is deleted and the location follows the general one again."
 msgstr "Sem a marcação, nada muda. Com ela, a ordem própria do local é apagada e o local volta a seguir a geral."
 
-#: templates/docs/locations.php:94
+#: templates/docs/locations.php:95
 msgid "The **Close the day** card on the **General** tab decides who may end the location's day early from the console. A manager, administrators included, always may."
 msgstr "O cartão **Encerrar o dia**, na aba **Geral**, decide quem pode encerrar o dia do local mais cedo pelo controle. Um gestor, administradores incluídos, sempre pode."
 
-#: templates/docs/locations.php:97
+#: templates/docs/locations.php:98
 msgid "Lets operators do it too; off by default. Off, operators do not see **Close the day** on the console."
 msgstr "Deixa os operadores fazerem isso também; desligado por padrão. Desligado, os operadores não veem **Encerrar o dia** no controle."
 
-#: templates/docs/locations.php:98
+#: templates/docs/locations.php:99
 msgid "**Only from the last open desk** (default), once every other desk has closed, or **From any desk**."
 msgstr "**Só do último guichê aberto** (padrão), depois que todos os outros guichês fecharam, ou **De qualquer guichê**."
 
-#: templates/docs/locations.php:103
+#: templates/docs/locations.php:104
 msgid "Nobody may close the day while a ticket is being served."
 msgstr "Ninguém pode encerrar o dia enquanto uma senha está sendo atendida."
 
-#: templates/docs/locations.php:104
+#: templates/docs/locations.php:105
 msgid "The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once."
 msgstr "O dia é encerrado a partir do guichê de quem encerra: a emissão, a chamada e a escolha de guichê param na hora."
 
-#: templates/docs/locations.php:105
+#: templates/docs/locations.php:106
 msgid "For 15 seconds the closer, or a manager, may undo it, which restores everything as it was."
 msgstr "Por 15 segundos, quem encerrou, ou um gestor, pode desfazer, o que devolve tudo como estava."
 
-#: templates/docs/locations.php:106
+#: templates/docs/locations.php:107
 msgid "The location opens again on its next day."
 msgstr "O local abre de novo no próximo dia dele."
 
-#: templates/docs/locations.php:109
+#: templates/docs/locations.php:110
 msgid "The tickets still waiting"
 msgstr "As senhas ainda em espera"
 
-#: templates/docs/locations.php:110
+#: templates/docs/locations.php:111
 msgid "What happens to them is the **Normal queue** block's setting. It is preselected when closing, and the daily job applies it to a day nobody closed."
 msgstr "O que acontece com elas é a configuração do bloco **Fila normal**. Ela vem pré-selecionada ao encerrar, e a rotina diária a aplica a um dia que ninguém encerrou."
 
-#: templates/docs/locations.php:113
+#: templates/docs/locations.php:114
 msgid "Ends them. The default."
 msgstr "Encerra as senhas. É o padrão."
 
-#: templates/docs/locations.php:114
+#: templates/docs/locations.php:115
 msgid "Moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days. With no hours at all, the next calendar day; with no such day, they are marked unattended."
 msgstr "Move cada uma para o próximo dia do local com horário de funcionamento que não seja fechado nem feriado, em até 60 dias. Sem horário nenhum, vai para o dia seguinte do calendário; sem um dia assim, ela é marcada como não atendida."
 
-#: templates/docs/locations.php:117
+#: templates/docs/locations.php:118
 msgid "A carried ticket:"
 msgstr "Uma senha transferida:"
 
-#: templates/docs/locations.php:120
+#: templates/docs/locations.php:121
 msgid "keeps its code, its follow page and its queue;"
 msgstr "mantém o código, a página de acompanhamento e a fila;"
 
-#: templates/docs/locations.php:121
+#: templates/docs/locations.php:122
 msgid "goes ahead of the new tickets of its type in its queue, in the order it was issued, while priority tickets still come first, so a carried general ticket waits for the day's priority ones;"
 msgstr "passa à frente das senhas novas do mesmo tipo na fila, na ordem em que foi emitida, enquanto as prioritárias continuam primeiro, então uma senha geral transferida espera as prioritárias do dia;"
 
-#: templates/docs/locations.php:122
+#: templates/docs/locations.php:123
 msgid "is followed by the numbering, which continues after it;"
 msgstr "é seguida pela numeração, que continua depois dela;"
 
-#: templates/docs/locations.php:123
+#: templates/docs/locations.php:124
 msgid "shows on its follow page that it was carried and how many are ahead, and a ticket tied to an account gets a notice."
 msgstr "mostra na página de acompanhamento que foi transferida e quantas estão na frente, e uma senha ligada a uma conta recebe um aviso."
 
-#: templates/docs/locations.php:126
+#: templates/docs/locations.php:127
 msgid "A ticket is carried once: carried again, it is marked unattended. A booking's ticket is never carried."
 msgstr "Uma senha é transferida uma vez só: transferida de novo, ela é marcada como não atendida. A senha de um agendamento nunca é transferida."
 
-#: templates/docs/locations.php:129
+#: templates/docs/locations.php:130
 msgid "Opening hours are set per weekday:"
 msgstr "O horário de funcionamento é definido por dia da semana:"
 
-#: templates/docs/locations.php:132
+#: templates/docs/locations.php:133
 msgid "When the location opens."
 msgstr "Quando o local abre."
 
-#: templates/docs/locations.php:133
+#: templates/docs/locations.php:134
 msgid "When the last ticket is issued."
 msgstr "Quando a última senha é emitida."
 
-#: templates/docs/locations.php:134
+#: templates/docs/locations.php:135
 msgid "When it closes, which leaves time for the queue to empty."
 msgstr "Quando ele fecha, o que dá tempo para a fila esvaziar."
 
-#: templates/docs/locations.php:139
+#: templates/docs/locations.php:140
 msgid "A location with no hours is always open; once a day has hours, a weekday without them is closed."
 msgstr "Um local sem horário está sempre aberto; quando um dia tem horário, um dia da semana sem horário fica fechado."
 
-#: templates/docs/locations.php:140
+#: templates/docs/locations.php:141
 msgid "A location's **Closed days** take a date on which only it issues no ticket."
 msgstr "Os **Dias fechados** de um local recebem uma data em que só ele não emite senha."
 
-#: templates/docs/locations.php:141
+#: templates/docs/locations.php:142
 msgid "**Holidays**, below the list of locations, close every location at once. Each takes a date, a kind (a holiday or an optional holiday) and an optional name. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed."
 msgstr "**Feriados**, abaixo da lista de locais, fecham todos os locais de uma vez. Cada um tem uma data, um tipo (feriado ou ponto facultativo) e um nome opcional. A lista mostra os dois tipos separados, e os dois fecham a fila: o emissor recusa senhas e os painéis dizem que o atendimento está fechado."
 
-#: templates/docs/locations.php:144
+#: templates/docs/locations.php:145
 msgid "When Free Form Certificate is active, its global holidays are WaitCast's, so a site keeps one list. The **Holidays** card shows them without the add and remove buttons and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast's own list is kept meanwhile and applies again if Free Form Certificate is deactivated."
 msgstr "Quando o Free Form Certificate está ativo, os feriados globais dele são os da WaitCast, então o site mantém uma lista só. O cartão **Feriados** mostra esses feriados sem os botões de adicionar e remover e indica editá-los no Free Form Certificate em Agendamento → Configurações → Geral. A lista própria da WaitCast é mantida enquanto isso e volta a valer se o Free Form Certificate for desativado."
 
-#: templates/docs/locations.php:149
+#: templates/docs/locations.php:150
 msgid "Groups services whose tickets are called in one line, by the call order."
 msgstr "Agrupa serviços cujas senhas são chamadas em uma só fila, pela ordem de chamada."
 
-#: templates/docs/locations.php:150
+#: templates/docs/locations.php:151
 msgid "What a person comes for; its letter, one from A to Z and unique in the location, starts the ticket's code."
 msgstr "O que a pessoa veio buscar; a letra, de A a Z e única no local, abre o código da senha."
 
-#: templates/docs/locations.php:151
+#: templates/docs/locations.php:152
 msgid "Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first."
 msgstr "Atende as filas que recebe: todas as senhas delas, só as prioritárias, um serviço, ou todos os serviços com um primeiro."
 
-#: templates/docs/locations.php:154
+#: templates/docs/locations.php:155
 msgid "**Every service, one first**, on the **Desks** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk's **Desk's service** block of the call order, in the block's place. The service must be one of the location's, and other desks are not affected."
 msgstr "**Todos os serviços, um primeiro**, na aba **Guichês**, deixa um guichê chamar todas as senhas das filas dele, atendendo primeiro o serviço escolhido: esse serviço é o bloco **Serviço do guichê** da ordem de chamada, no lugar do bloco. O serviço precisa ser do local, e os outros guichês não são afetados."
 
-#: templates/docs/locations.php:155
+#: templates/docs/locations.php:156
 msgid "**Numbering**"
 msgstr "**Numeração**"
 
-#: templates/docs/locations.php:158
+#: templates/docs/locations.php:159
 msgid "One count for every ticket of the day, the letters telling them apart: A001, PA002, B003."
 msgstr "Uma contagem para todas as senhas do dia, as letras distinguindo umas das outras: A001, PA002, B003."
 
-#: templates/docs/locations.php:159
+#: templates/docs/locations.php:160
 msgid "One count for general tickets and one for every priority level together: A001, PA001, A002."
 msgstr "Uma contagem para as senhas gerais e outra para todos os níveis de prioridade juntos: A001, PA001, A002."
 
-#: templates/docs/locations.php:162
+#: templates/docs/locations.php:163
 msgid "The choice is locked while a desk of the location is open or a ticket is pending there. Two services sharing a letter, as an update can leave them, are named at the top of the **Queues and services** tab until one changes."
 msgstr "A escolha fica travada enquanto houver guichê aberto ou senha pendente no local. Dois serviços com a mesma letra, como uma atualização pode deixá-los, aparecem no topo da aba **Filas e serviços** até que um deles mude."
 
-#: templates/docs/locations.php:163
+#: templates/docs/locations.php:164
 msgid "A service's settings"
 msgstr "As configurações de um serviço"
 
-#: templates/docs/locations.php:166
+#: templates/docs/locations.php:167
 msgid "How long a ticket may wait for its call and count as within target in the reports; 0 follows the **Wait target** in Settings."
 msgstr "Quanto tempo uma senha pode esperar pela chamada e contar como dentro da meta nos relatórios; 0 segue a **Meta de espera** das Configurações."
 
-#: templates/docs/locations.php:167
+#: templates/docs/locations.php:168
 msgid "Paints the service's tickets: on the issuer, the ticket a person takes; on the panels, the call while it is lit. **Panel colour (default)**, the dashed ring, keeps each panel's own accent; a swatch or **Another colour** gives every panel of the location the same colour for that service."
 msgstr "Pinta as senhas do serviço: no emissor, a senha que a pessoa pega; nos painéis, a chamada enquanto está em destaque. **Cor do painel (padrão)**, o anel tracejado, mantém o destaque próprio de cada painel; uma amostra ou **Outra cor** dá a todos os painéis do local a mesma cor para esse serviço."
 
-#: templates/docs/locations.php:172
+#: templates/docs/locations.php:173
 msgid "On the panels, the next and previous tickets and the resting call keep the panel's look, so only the ticket being called stands out."
 msgstr "Nos painéis, as senhas seguintes e anteriores e a chamada em repouso mantêm o visual do painel, então só a senha chamada se destaca."
 
-#: templates/docs/locations.php:173
+#: templates/docs/locations.php:174
 msgid "The text on the card is black or white, whichever reads better; the sample beside the swatches shows it."
 msgstr "O texto do cartão é preto ou branco, o que for mais legível; o exemplo ao lado das amostras mostra como fica."
 
-#: templates/docs/locations.php:174
+#: templates/docs/locations.php:175
 msgid "A priority ticket keeps its service's colour and carries the priority badge."
 msgstr "Uma senha prioritária mantém a cor do serviço e leva o selo de prioridade."
 
-#: templates/docs/locations.php:177
+#: templates/docs/locations.php:178
 msgid "Order and deletion"
 msgstr "Ordem e exclusão"
 
-#: templates/docs/locations.php:180
+#: templates/docs/locations.php:181
 msgid "The ↑ and ↓ buttons in **Order** move a queue, a service within its queue or a desk one place, and save at once, leaving anything typed and not yet saved on the tab as it was."
 msgstr "Os botões ↑ e ↓ em **Ordem** movem uma fila, um serviço dentro da fila ou um guichê uma posição e salvam na hora, sem mexer no que foi digitado e ainda não salvo na aba."
 
-#: templates/docs/locations.php:181
+#: templates/docs/locations.php:182
 msgid "The console lists the desks in that order, and the issuer offers the services in it."
 msgstr "O controle lista os guichês nessa ordem, e o emissor oferece os serviços nela."
 
-#: templates/docs/locations.php:182
+#: templates/docs/locations.php:183
 msgid "A desk left for a pause reads **Free**, with who is on the pause, why and since when, until someone takes it."
 msgstr "Um guichê deixado para uma pausa aparece como **Livre**, com quem está em pausa, o motivo e desde quando, até alguém assumir."
 
-#: templates/docs/locations.php:185
+#: templates/docs/locations.php:186
 msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today."
 msgstr "Uma exclusão que quebraria o dia é recusada: uma fila com serviços ou senhas em espera, um serviço ao qual um guichê está restrito ou com senhas em espera, e um guichê que um operador ocupa hoje."
 
-#: templates/docs/locations.php:188
+#: templates/docs/locations.php:189
 msgid "The **Desks** tab lists the accounts that may call tickets, under **Operators of this location**."
 msgstr "A aba **Guichês** lista as contas que podem chamar senhas, em **Operadores deste local**."
 
-#: templates/docs/locations.php:191
+#: templates/docs/locations.php:192
 msgid "An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks."
 msgstr "Um operador marcado em um ou mais locais escolhe só entre os guichês deles no controle, então os operadores de uma unidade nunca ocupam os guichês da sede."
 
-#: templates/docs/locations.php:192
+#: templates/docs/locations.php:193
 msgid "An operator ticked at no location chooses anywhere."
 msgstr "Um operador não marcado em nenhum local escolhe em qualquer um."
 
-#: templates/docs/locations.php:193
+#: templates/docs/locations.php:194
 msgid "It narrows the console only, not the managers' screens."
 msgstr "Isso restringe só o controle, não as telas dos gestores."
 
-#: templates/docs/locations.php:194
+#: templates/docs/locations.php:195
 msgid "Each row says where the operator may serve: **Works here**, **Works at another location**, or **No location set: may serve at any location**."
 msgstr "Cada linha diz onde o operador pode atender: **Trabalha aqui**, **Trabalha em outro local** ou **Sem local definido: pode atender em qualquer local**."
 
-#: templates/docs/locations.php:197
+#: templates/docs/locations.php:198
 msgid "**Queues served**"
 msgstr "**Filas atendidas**"
 
-#: templates/docs/locations.php:198
+#: templates/docs/locations.php:199
 msgid "In the same row, it narrows an operator to some of this location's queues, such as one sector's. With none ticked, they serve every queue."
 msgstr "Na mesma linha, restringe um operador a algumas filas deste local, como as de um setor. Sem nenhuma marcada, ele atende todas as filas."
 
-#: templates/docs/locations.php:201
+#: templates/docs/locations.php:202
 msgid "An operator with queues ticked chooses only a desk whose queues are all theirs; any other desk is refused with **This desk serves queues that are not yours**."
 msgstr "Um operador com filas marcadas escolhe só um guichê cujas filas sejam todas suas; qualquer outro guichê é recusado com **Este guichê atende filas que não são suas**."
 
-#: templates/docs/locations.php:202
+#: templates/docs/locations.php:203
 msgid "A desk with no queue calls from every queue, so it is not for them unless every queue is ticked."
 msgstr "Um guichê sem fila chama de todas as filas, então não é para ele, a menos que todas as filas estejam marcadas."
 
-#: templates/docs/locations.php:203
+#: templates/docs/locations.php:204
 msgid "Forwarding a ticket stays open to any queue of the location."
 msgstr "Encaminhar uma senha continua aberto a qualquer fila do local."
 
-#: templates/docs/locations.php:204
+#: templates/docs/locations.php:205
 msgid "Managers and administrators serve every queue."
 msgstr "Gestores e administradores atendem todas as filas."
 
-#: templates/docs/locations.php:205
+#: templates/docs/locations.php:206
 msgid "The ticks are kept while the operator may serve here, and dropped when **Save operators** leaves them working at other locations only, or when the location is deleted."
 msgstr "As marcações ficam guardadas enquanto o operador puder atender aqui, e são descartadas quando **Salvar operadores** o deixa trabalhando só em outros locais, ou quando o local é excluído."
 
-#: templates/docs/locations.php:206
+#: templates/docs/locations.php:207
 msgid "A deleted queue drops out, and an operator left with none serves every queue again."
 msgstr "Uma fila excluída sai da lista, e um operador que fica sem nenhuma volta a atender todas as filas."
 
-#: templates/docs/locations.php:209
+#: templates/docs/locations.php:210
 msgid "While some operator is narrowed to queues, a notice above the list names what is thinly covered: a queue an operator serves but no desk they may open calls from, a queue nobody can serve, and a queue only one person can serve, managers included, since they may call too."
 msgstr "Enquanto algum operador estiver limitado a filas, uma observação acima da lista aponta o que está com pouca cobertura: uma fila que um operador atende mas da qual nenhum guichê que ele pode abrir chama, uma fila que ninguém pode atender e uma fila que só uma pessoa pode atender, gestores incluídos, já que também podem chamar."
 
-#: templates/docs/locations.php:212
+#: templates/docs/locations.php:213
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a **Booking calendar**."
 msgstr "Quando um plugin oferece agendamentos, como os calendários pessoais do Free Form Certificate, cada serviço mostra um **Calendário de agendamento**."
 
-#: templates/docs/locations.php:213
+#: templates/docs/locations.php:214
 msgid "Arriving with a booking"
 msgstr "Chegando com um agendamento"
 
-#: templates/docs/locations.php:216
+#: templates/docs/locations.php:217
 msgid "At the issuer, **I have a booking** reads the code from a handheld reader, or from the device's camera where Site PWA can use it."
 msgstr "No emissor, **Tenho agendamento** lê o código com um leitor de mão, ou com a câmera do aparelho onde o Site PWA puder usá-la."
 
-#: templates/docs/locations.php:217
+#: templates/docs/locations.php:218
 msgid "After choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type. With no service linked, or several, the person chooses one."
 msgstr "Depois de escolher atendimento geral ou prioritário, a pessoa recebe uma senha no nome agendado para o serviço vinculado, sem digitar nome. Sem serviço vinculado, ou com vários, a pessoa escolhe um."
 
-#: templates/docs/locations.php:218
+#: templates/docs/locations.php:219
 msgid "Finishing that ticket at a desk marks the booking attended. **Absent** records nothing at once, so the person may take a ticket again the same day; when the day is closed, a booking none of whose tickets was finished is reported to the plugin as a no-show."
 msgstr "Finalizar essa senha em um guichê marca o agendamento como comparecido. **Ausente** não registra nada na hora, então a pessoa pode tirar outra senha no mesmo dia; quando o dia é encerrado, um agendamento sem nenhuma senha finalizada é informado ao plugin como falta."
 
-#: templates/docs/locations.php:221
+#: templates/docs/locations.php:222
 msgid "**Book another day**"
 msgstr "**Agendar outro dia**"
 
-#: templates/docs/locations.php:224
+#: templates/docs/locations.php:225
 msgid "At an issuer that offers bookings, it lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick."
 msgstr "Em um emissor que oferece agendamentos, lista os serviços cujo calendário ele pode agendar, cada um pelo próprio nome, então vincule cada calendário ao serviço que a pessoa escolheria."
 
-#: templates/docs/locations.php:225
+#: templates/docs/locations.php:226
 msgid "A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, and its tickets join that service's queue."
 msgstr "Um calendário que atende um setor inteiro, e não um serviço, é vinculado a um serviço genérico, como Outro: a pessoa agenda o setor por ele, e as senhas entram na fila desse serviço."
 
-#: templates/docs/locations.php:226
+#: templates/docs/locations.php:227
 msgid "When only one service has a calendar, **Book another day** opens that calendar at once. Two services linked to the same calendar are both listed."
 msgstr "Quando só um serviço tem calendário, **Agendar outro dia** abre esse calendário direto. Dois serviços vinculados ao mesmo calendário aparecem os dois."
 
-#: templates/docs/locations.php:229
+#: templates/docs/locations.php:230
 msgid "A linked calendar the issuers cannot offer is named in a warning at the top of **Queues and services**, with the reason: its source no longer offers it, reads booking codes but does not book, or does not let an issuer book it now (the calendar may be inactive, private or for signed-in people only). The warning also says when a calendar can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its **Configure** screen."
 msgstr "Um calendário vinculado que os emissores não podem oferecer é indicado em um alerta no topo de **Filas e serviços**, com o motivo: a origem não o oferece mais, lê códigos de agendamento mas não agenda, ou não deixa um emissor agendá-lo agora (o calendário pode estar inativo, privado ou ser só para quem entrou na conta). O alerta também diz quando um calendário pode ser agendado mas nenhum emissor do local oferece agendamentos, e um emissor configurado para oferecer agendamentos sem nada para agendar avisa isso na tela **Configurar** dele."
 
-#: templates/docs/locations.php:232
+#: templates/docs/locations.php:233
 msgid "For when the issuer is out, the **Manual tickets** tab of a location prints a sheet of blank tickets for the reception to fill in by pen."
 msgstr "Para quando o emissor estiver fora do ar, a aba **Senhas manuais** de um local imprime uma folha de senhas em branco para a recepção preencher à caneta."
 
-#: templates/docs/locations.php:235
+#: templates/docs/locations.php:236
 msgid "**Download sheet** opens the sheet in a new tab with the print dialog: print it, or choose Save as PDF."
 msgstr "**Baixar folha** abre a folha em uma nova aba com a janela de impressão: imprima-a ou escolha Salvar como PDF."
 
-#: templates/docs/locations.php:236
+#: templates/docs/locations.php:237
 msgid "The sheet is one A4 page of 21 tickets, in 3 columns and 7 rows, cut along the dashed lines. Each ticket has only a **Ticket** box and a **Name** line."
 msgstr "A folha é uma página A4 com 21 senhas, em 3 colunas e 7 linhas, recortadas nas linhas tracejadas. Cada senha tem apenas um quadro de **Senha** e uma linha de **Nome**."
 
-#: templates/docs/locations.php:237
+#: templates/docs/locations.php:238
 msgid "The receptionist writes the code and the person's name, and hands the ticket over."
 msgstr "A recepção escreve o código e o nome da pessoa e entrega a senha."
 
-#: templates/docs/locations.php:240
+#: templates/docs/locations.php:241
 msgid "A ticket written on the sheet does not enter the queue: the panels do not call it, so the reception calls it by voice."
 msgstr "Uma senha escrita na folha não entra na fila: os painéis não a chamam, então a recepção a chama em voz alta."
 
@@ -11024,6 +11049,34 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent tab."
+#~ msgstr "Encaminhar faz da senha a próxima do serviço escolhido. Ausente encerra a senha; onde o local permite, uma senha ausente pode voltar à fila pela aba Ausentes."
+
+#~ msgid "No return left"
+#~ msgstr "Sem retornos restantes"
+
+#, php-format
+#~ msgid "%d today"
+#~ msgstr "%d hoje"
+
+#~ msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent list."
+#~ msgstr "Encaminhar torna a senha a próxima do serviço escolhido. Ausente encerra a senha; onde o local permite, uma senha ausente pode ser retornada à fila pela lista Ausentes."
+
+#~ msgid "Return to queue"
+#~ msgstr "Retornar à fila"
+
+#~ msgid "The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated."
+#~ msgstr "A senha em atendimento mostra o nome completo, para o operador confirmar quem chamou; a próxima senha e a fila o mostram abreviado."
+
+#~ msgid "Where the location lets operators mark absent, the console lists under **Absent** the day's absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left."
+#~ msgstr "Onde o local permite que os operadores marquem ausência, o Controle lista em **Ausente** as senhas ausentes do dia que o guichê poderia atender: o código, o nome abreviado, o serviço, quando foi marcada como ausente e os retornos que restam."
+
+#~ msgid "Where the call order has a **Returned** block, **Return to queue** puts a ticket back in its queue. The list shows it waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to."
+#~ msgstr "Onde a ordem de chamada tem o bloco **Devolvidas**, **Retornar à fila** devolve a senha à sua fila. A lista a mostra aguardando com quantas senhas ainda estão à frente dela (**De volta à fila: 1 senha à frente**), e a fila a mostra como devolvida · voltou em 2º, o lugar para onde voltou."
+
+#~ msgid "Once the block's minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **No return left**."
+#~ msgstr "Passados os minutos do bloco desde a ausência, o botão fica desativado com o motivo, **O prazo para retornar esta senha acabou.**; uma senha sem retornos restantes não tem o botão e diz **Sem retornos restantes**."
 
 #~ msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does."
 #~ msgstr "O Controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la. Ele pede o nome completo da pessoa, ao menos nome e sobrenome, como o Emissor."

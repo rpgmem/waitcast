@@ -35,13 +35,12 @@ const STRINGS = {
 	pausedSince: 'Since %1$s (%2$s)',
 	pausedDesk: 'Left %s free',
 	absentAt: 'Absent at %s',
-	noReturnLeft: 'No return left',
+	returnedMax: 'Already returned the maximum allowed',
 	oneReturn: '1 return left',
 	returnsLeft: '%d returns left',
 	backNext: 'Back in the queue: next',
 	backOne: 'Back in the queue: 1 ticket ahead',
 	backAfter: 'Back in the queue: %d tickets ahead',
-	absentCount: '%d today',
 	closeOff: 'Not allowed at this location',
 	closeDesks: 'Other desks are still open',
 	closeServing: 'A desk is serving a ticket',
@@ -109,8 +108,12 @@ const MARKUP = `
 		</form>
 		<p data-wc-console="issued" hidden></p>
 		<figure data-wc-console="follow" hidden><div data-wc-console="follow-code"></div></figure>
-		<span data-wc-field="counts"></span><ol data-wc-console="queue"></ol><p data-wc-field="open-desks"></p>
-		<div data-wc-console="absent" hidden><span data-wc-field="absent-count"></span><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p></div>
+		<div role="tablist">
+			<button type="button" role="tab" aria-selected="true" data-wc-tab="next">Next <span data-wc-field="next-count"></span></button>
+			<button type="button" role="tab" aria-selected="false" tabindex="-1" data-wc-tab="absent" hidden>Absent <span data-wc-field="absent-count"></span></button>
+		</div>
+		<div role="tabpanel" data-wc-panel="next"><span data-wc-field="counts"></span><ol data-wc-console="queue"></ol><p data-wc-field="open-desks"></p></div>
+		<div role="tabpanel" data-wc-panel="absent" data-wc-console="absent" hidden><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p></div>
 	</section>
 	<dialog data-wc-console="close-dialog">
 		<p data-wc-field="close-counts"></p>
@@ -121,7 +124,7 @@ const MARKUP = `
 	</dialog>
 	<template data-wc-console="desk-template"><button type="button"><span data-wc-field="label"></span><span data-wc-field="where"></span></button></template>
 	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span><span data-wc-field="returned" hidden></span></li></template>
-	<template data-wc-console="absent-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="when"></span><span data-wc-field="why" hidden></span><button type="button" data-wc-return hidden>Return to queue</button></li></template>
+	<template data-wc-console="absent-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="when"></span><span data-wc-field="why" hidden></span><button type="button" data-wc-return hidden><span>Hold to return to queue</span></button></li></template>
 	<template data-wc-console="priority-icon"><svg class="wc-console-priority"></svg></template>
 </div>`;
 
@@ -589,10 +592,13 @@ describe( 'absent tickets (#346)', () => {
 		return { id: 21, code: 'G002', priority: false, name: 'Ana S.', service: 'Enrolment', state: 'absent', absent_at: NOW - 300, returns_left: 1, ahead: 0, can_return: true, reason: '', ...extra };
 	}
 
-	it( 'shows no Absent list while the location keeps it off', async () => {
+	it( 'shows no Absent tab while the location keeps it off', async () => {
 		start( [ reply( 200, state() ) ] );
 		await app.refresh();
+		expect( el( '[data-wc-tab="absent"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-panel="next"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="next-count"]' ).textContent ).toBe( '7', 'The Next tab counts every waiting ticket, not only the ones listed.' );
 	} );
 
 	it( 'draws the Absent button only where the location lets operators mark absent (#365)', async () => {
@@ -609,24 +615,28 @@ describe( 'absent tickets (#346)', () => {
 	it( 'lists the day\'s absent tickets read only in See mode', async () => {
 		start( [ reply( 200, state( { absent: { mode: 'see', list: [ item( { can_return: false, returns_left: 0 } ) ] } } ) ) ] );
 		await app.refresh();
+		expect( el( '[data-wc-tab="absent"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true, 'Next is the default tab (#510).' );
+		el( '[data-wc-tab="absent"]' ).click();
 		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-panel="next"]' ).hidden ).toBe( true );
 		const row = el( '[data-wc-console="absent-list"] li' );
 		expect( row.querySelector( '[data-wc-field="code"]' ).textContent ).toBe( 'G002' );
 		expect( row.querySelector( '[data-wc-field="name"]' ).textContent ).toBe( 'Ana S.' );
 		expect( row.querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( /^Absent at \d{2}:\d{2}$/ );
 		expect( row.querySelector( '[data-wc-return]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '1 today' );
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '1' );
 		expect( el( '[data-wc-console="absent-empty"]' ).hidden ).toBe( true );
 	} );
 
 	it( 'returns a ticket to the queue and says where it went back', async () => {
 		const returned = [ item( { state: 'returned', ahead: 1, can_return: false } ), item( { id: 22, code: 'G003', state: 'returned', ahead: 0, can_return: false } ), item( { id: 23, code: 'G005', state: 'returned', ahead: 3, can_return: false } ) ];
-		start( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { returns_left: 2 } ), item( { id: 24, returns_left: 0, can_return: false, reason: 'This ticket has no return left.' } ), item( { id: 25, can_return: false, reason: 'The time to return this ticket is over.' } ) ] } } ) ), reply( 200, state( { absent: { mode: 'return', list: returned } } ) ) ] );
+		start( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { returns_left: 2 } ), item( { id: 24, returns_left: 0, can_return: false, reason: 'This ticket has no return left.' } ), item( { id: 25, can_return: false, reason: 'The time to return this ticket is over.' } ) ] } } ) ), reply( 200, state( { absent: { mode: 'return', list: returned } } ) ) ], { hold: 5 } );
 		await app.refresh();
 		const rows = root.querySelectorAll( '[data-wc-console="absent-list"] li' );
 		expect( rows[ 0 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · 2 returns left$/ );
-		expect( rows[ 1 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · No return left$/ );
-		expect( rows[ 1 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( true, 'No return left already says it.' );
+		expect( rows[ 1 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · Already returned the maximum allowed$/ );
+		expect( rows[ 1 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( true, 'The line already says it.' );
 		expect( rows[ 2 ].querySelector( '[data-wc-field="when"]' ).textContent ).toMatch( / · 1 return left$/ );
 		expect( rows[ 2 ].querySelector( '[data-wc-field="why"]' ).hidden ).toBe( false );
 		expect( rows[ 2 ].querySelector( '[data-wc-return]' ).hidden ).toBe( false, 'A refused return stays in view, disabled, beside its reason (#367).' );
@@ -634,7 +644,15 @@ describe( 'absent tickets (#346)', () => {
 
 		const button = rows[ 0 ].querySelector( '[data-wc-return]' );
 		expect( button.hidden ).toBe( false );
-		button.click();
+		el( '[data-wc-tab="absent"]' ).click();
+		const calls = fetch.mock.calls.length;
+		const tap = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
+		button.dispatchEvent( tap );
+		expect( tap.defaultPrevented ).toBe( true );
+		expect( fetch.mock.calls.length ).toBe( calls, 'A tap returns nobody (#510).' );
+		app.returnHold.start( button );
+		app.returnHold.stop();
+		app.returnHold.start( button );
 		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/return' ) );
 		expect( lastCall().options.method ).toBe( 'POST' );
 		expect( lastCall().body ).toEqual( { ticket: 21 } );
@@ -642,7 +660,186 @@ describe( 'absent tickets (#346)', () => {
 		await vi.waitFor( () => expect( el( '[data-wc-console="absent-list"] li [data-wc-field="when"]' ).textContent ).toBe( 'Back in the queue: 1 ticket ahead' ) );
 		const texts = [ ...root.querySelectorAll( '[data-wc-console="absent-list"] [data-wc-field="when"]' ) ].map( ( when ) => when.textContent );
 		expect( texts ).toEqual( [ 'Back in the queue: 1 ticket ahead', 'Back in the queue: next', 'Back in the queue: 3 tickets ahead' ] );
-		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '0 today' );
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '0' );
+		expect( app.tab() ).toBe( 'absent', 'A return stays on the Absent tab.' );
+		expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( false );
+	} );
+
+	describe( 'Return to queue is held (#510)', () => {
+		function key( target, type, name, extra = {} ) {
+			const event = new KeyboardEvent( type, { key: name, bubbles: true, cancelable: true, ...extra } );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		function pointer( target, type, extra = {} ) {
+			const event = new Event( type, { bubbles: true, cancelable: true } );
+			Object.assign( event, extra );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		function returnButton() {
+			return el( '[data-wc-console="absent-list"] [data-wc-return]' );
+		}
+
+		async function listed( answers = [] ) {
+			start( [ reply( 200, state( { absent: { mode: 'return', list: [ item() ] } } ) ), ...answers ] );
+			await app.refresh();
+			el( '[data-wc-tab="absent"]' ).click();
+			return fetch.mock.calls.length;
+		}
+
+		beforeEach( () => {
+			vi.useFakeTimers();
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		it( 'returns only after 4 s held with the pointer, never on an early release or a secondary button', async () => {
+			const calls = await listed( [ reply( 200, state( { absent: { mode: 'return', list: [ item( { state: 'returned', can_return: false } ) ] } } ) ) ] );
+			pointer( returnButton(), 'pointerdown', { button: 2 } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+
+			pointer( returnButton(), 'pointerdown', { button: 0 } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( true );
+			vi.advanceTimersByTime( 3900 );
+			pointer( returnButton(), 'pointerup' );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			// Leaving the button lets go, as a release does; its own label does not.
+			pointer( returnButton(), 'pointerdown', { button: 0 } );
+			pointer( returnButton(), 'pointerout', { relatedTarget: returnButton().querySelector( 'span' ) } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( true );
+			pointer( returnButton(), 'pointerout', { relatedTarget: document.body } );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			pointer( returnButton(), 'pointerdown', { button: 0 } );
+			vi.advanceTimersByTime( 4000 );
+			await vi.waitFor( () => expect( fetch.mock.calls.length ).toBe( calls + 1 ) );
+			expect( lastCall().url ).toBe( CONFIG.root + '/return' );
+			expect( lastCall().body ).toEqual( { ticket: 21 } );
+		} );
+
+		it( 'holds from the keyboard: Space or Enter held 4 s, never a key repeat or an early key up', async () => {
+			const calls = await listed();
+			expect( key( returnButton(), 'keydown', 'Enter' ).defaultPrevented ).toBe( true );
+			vi.advanceTimersByTime( 2000 );
+			key( returnButton(), 'keyup', 'Enter' );
+			vi.advanceTimersByTime( 4000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			key( returnButton(), 'keydown', ' ' );
+			vi.advanceTimersByTime( 1000 );
+			key( returnButton(), 'keydown', ' ', { repeat: true } );
+			key( returnButton(), 'keydown', 'a' );
+			vi.advanceTimersByTime( 3000 );
+			await vi.waitFor( () => expect( fetch.mock.calls.length ).toBe( calls + 1 ) );
+			expect( lastCall().url ).toBe( CONFIG.root + '/return' );
+		} );
+
+		it( 'lets go when the button loses the focus', async () => {
+			const calls = await listed();
+			key( returnButton(), 'keydown', 'Enter' );
+			returnButton().dispatchEvent( new FocusEvent( 'focusout', { bubbles: true } ) );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+		} );
+
+		it( 'keeps the held button through a redraw, and redraws once it is let go', async () => {
+			const calls = await listed( [ reply( 200, state( { absent: { mode: 'return', list: [ item(), item( { id: 22, code: 'G009' } ) ] } } ) ) ] );
+			const held = returnButton();
+			pointer( held, 'pointerdown', { button: 0 } );
+			await app.refresh();
+			expect( returnButton() ).toBe( held, 'The poll waits while the operator holds.' );
+			expect( held.classList.contains( 'is-holding' ) ).toBe( true );
+			pointer( held, 'pointerup' );
+			expect( root.querySelectorAll( '[data-wc-console="absent-list"] li' ) ).toHaveLength( 2 );
+			expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '2' );
+			expect( fetch.mock.calls.length ).toBe( calls + 1 );
+		} );
+
+		it( 'starts on no disabled or hidden button, and sends nothing once the button went disabled under the hold', async () => {
+			const calls = await listed();
+			returnButton().disabled = true;
+			app.returnHold.start( returnButton() );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			returnButton().disabled = false;
+			app.returnHold.start( returnButton() );
+			returnButton().disabled = true;
+			vi.advanceTimersByTime( 4000 );
+			await Promise.resolve();
+			expect( fetch.mock.calls.length ).toBe( calls );
+		} );
+
+		it( 'ignores what is not a Return button', async () => {
+			await listed();
+			const row = el( '[data-wc-console="absent-list"] li' );
+			pointer( row, 'pointerdown', { button: 0 } );
+			key( row, 'keydown', 'Enter' );
+			expect( returnButton().classList.contains( 'is-holding' ) ).toBe( false );
+			const menu = pointer( returnButton(), 'contextmenu' );
+			expect( menu.defaultPrevented ).toBe( true, 'A long press opens no menu.' );
+			expect( pointer( row, 'contextmenu' ).defaultPrevented ).toBe( false );
+		} );
+	} );
+
+	describe( 'the Next and Absent tabs (#510)', () => {
+		function key( target, name ) {
+			const event = new KeyboardEvent( 'keydown', { key: name, bubbles: true, cancelable: true } );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		it( 'goes back to Next on a call and on an Absent tab no longer offered', async () => {
+			const seen = () => reply( 200, state( { absent: { mode: 'see', list: [ item() ] } } ) );
+			start( [ seen(), seen(), seen(), reply( 200, state() ) ] );
+			await app.refresh();
+			el( '[data-wc-tab="absent"]' ).click();
+			expect( el( '[data-wc-tab="absent"]' ).getAttribute( 'aria-selected' ) ).toBe( 'true' );
+			expect( el( '[data-wc-tab="next"]' ).tabIndex ).toBe( -1 );
+			await app.refresh();
+			expect( app.tab() ).toBe( 'absent', 'A poll keeps the tab.' );
+			await app.actions.call();
+			expect( app.tab() ).toBe( 'next' );
+			expect( el( '[data-wc-panel="next"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
+
+			el( '[data-wc-tab="absent"]' ).click();
+			await app.refresh();
+			expect( app.tab() ).toBe( 'next', 'Absent turned off: back to Next.' );
+			expect( el( '[data-wc-tab="absent"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="absent"]' ).hidden ).toBe( true );
+		} );
+
+		it( 'moves between the tabs with the arrow keys, Home and End', async () => {
+			start( [ reply( 200, state( { absent: { mode: 'see', list: [] } } ) ) ] );
+			await app.refresh();
+			const next = el( '[data-wc-tab="next"]' );
+			const absent = el( '[data-wc-tab="absent"]' );
+			next.focus();
+			expect( key( next, 'ArrowRight' ).defaultPrevented ).toBe( true );
+			expect( document.activeElement ).toBe( absent );
+			expect( app.tab() ).toBe( 'absent' );
+			key( absent, 'ArrowRight' );
+			expect( app.tab() ).toBe( 'next' );
+			key( next, 'ArrowLeft' );
+			expect( app.tab() ).toBe( 'absent' );
+			key( absent, 'Home' );
+			expect( app.tab() ).toBe( 'next' );
+			key( next, 'End' );
+			expect( app.tab() ).toBe( 'absent' );
+			expect( key( absent, 'a' ).defaultPrevented ).toBe( false );
+			absent.blur();
+			expect( key( el( '[role="tablist"]' ), 'ArrowRight' ).defaultPrevented ).toBe( false, 'Only from a tab.' );
+		} );
 	} );
 
 	it( 'says when nothing was marked absent', async () => {

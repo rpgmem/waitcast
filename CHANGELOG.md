@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Priority levels, one letter per service and numbering per location** (#502). Settings → Call order splits priority tickets into levels (80+ and the other groups to start), the highest waiting called first; codes become A001 and SA001, and a location counts tickets as one or two sequences. Waiting priority tickets join the last level on update.
 - **One issuer card per priority level** (#503). The issuer shows each level in its colour, with its name, explanation and group icons, sends the level chosen and names it on the ticket's badge; the issuer and console routes take an optional `tier`, an unknown one refused. A booking's priority ticket joins the last level.
 - **The console and the panel name the priority level** (#504). The console issues a ticket at a chosen level, counts the waiting per level and marks each priority ticket with its level's name and colour; the panel's badge shows the level in its colour. The voice now spells a code one character at a time (`S A 0 0 1`).
+- **The console's buttons and lists are laid out against slips** (#510). Finish sits apart, alone across the width upright and last in the row sideways; Next and Absent become two tabs with counts; Return to queue is held 4 s; a location can show whole names in the Absent tab.
 
 ### Fixed
 

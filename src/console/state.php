@@ -30,7 +30,8 @@ use WaitCast\Settings;
  *
  * The ticket being served carries its full name, so the operator can confirm
  * whom they called (#204); the next ticket and the queue carry it
- * abbreviated. Each says whether it is priority, which
+ * abbreviated, and the Absent list too unless its location shows absent
+ * names whole (#510). Each says whether it is priority, which
  * the screen draws as the issuer's icon beside the code. `rule` is how the
  * location's call order orders priority tickets against general
  * ones (#82, #365): `always`, or one ratio. `pause` is the
@@ -260,6 +261,7 @@ final class State {
 		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
 		$window  = null === $block ? 0 : (int) ( $block['window'] ?? 0 ) * MINUTE_IN_SECONDS;
 		$day     = LocationDay::day( (int) $desk['location_id'], $now );
+		$full    = (bool) $location['absent_full_names'];
 		$places  = array();
 		$list    = array();
 		foreach ( Tickets::absentList( $queues, $day, $filter, self::ABSENT_SHOWN ) as $ticket ) {
@@ -268,7 +270,7 @@ final class State {
 			if ( $waiting && ! isset( $places[ $ticket['queue_id'] ] ) ) {
 				$places[ $ticket['queue_id'] ] = Estimate::places( $ticket['location_id'], $ticket['queue_id'], $ticket['day'] );
 			}
-			$view   = self::ticket( $ticket );
+			$view   = self::ticket( $ticket, $full );
 			$list[] = array(
 				'id'           => $view['id'],
 				'code'         => $view['code'],

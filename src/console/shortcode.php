@@ -187,7 +187,7 @@ final class Shortcode {
 			'pausedDesk'        => __( 'Left %s free', 'waitcast' ),
 			/* translators: %s: a time of day. */
 			'absentAt'          => __( 'Absent at %s', 'waitcast' ),
-			'noReturnLeft'      => __( 'No return left', 'waitcast' ),
+			'returnedMax'       => __( 'Already returned the maximum allowed', 'waitcast' ),
 			'oneReturn'         => __( '1 return left', 'waitcast' ),
 			/* translators: %d: how many times the ticket can still be returned to the queue. */
 			'returnsLeft'       => __( '%d returns left', 'waitcast' ),
@@ -195,8 +195,6 @@ final class Shortcode {
 			'backOne'           => __( 'Back in the queue: 1 ticket ahead', 'waitcast' ),
 			/* translators: %d: how many tickets are still ahead of the returned ticket. */
 			'backAfter'         => __( 'Back in the queue: %d tickets ahead', 'waitcast' ),
-			/* translators: %d: how many tickets were marked absent today. */
-			'absentCount'       => __( '%d today', 'waitcast' ),
 			'returnLate'        => __( 'The time to return this ticket is over.', 'waitcast' ),
 			/* translators: %s: the place the ticket took in the queue when it came back, such as "2nd". */
 			'returnedBack'      => __( 'returned · back %s', 'waitcast' ),

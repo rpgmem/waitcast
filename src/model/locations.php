@@ -106,6 +106,12 @@ final class Locations extends TableRepository {
 			'type'    => 'bool',
 			'default' => true,
 		),
+		// Whether the console's Absent tab shows whole names (#510), so the
+		// operator can call a person out loud; every other list abbreviates.
+		'absent_full_names'  => array(
+			'type'    => 'bool',
+			'default' => false,
+		),
 		// When the location's day ends (#348), a wall-clock time checked
 		// against LocationDay's range and step in check().
 		'day_turnover'       => array(
