@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 04:17+0000\n"
+"POT-Creation-Date: 2026-12-16 04:22+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -1753,9 +1753,9 @@ msgstr "Você já está em pausa."
 msgid "Finish the current ticket first."
 msgstr "Finalize a senha atual primeiro."
 
-#: src/console/shift.php:270 src/queue/day-close.php:113
-#: src/queue/day-close.php:118 src/queue/day-close.php:148
-#: src/queue/day-close.php:172
+#: src/console/shift.php:270 src/queue/day-close.php:112
+#: src/queue/day-close.php:117 src/queue/day-close.php:147
+#: src/queue/day-close.php:171
 msgid "Choose your desk first."
 msgstr "Escolha seu guichê primeiro."
 
@@ -3045,123 +3045,103 @@ msgstr "Nota %1$d de %2$d"
 msgid "Low score at %s"
 msgstr "Nota baixa em %s"
 
-#: src/push/reinforcement.php:110
+#: src/push/reinforcement.php:99
 msgid "Your turn is near"
 msgstr "Sua vez está chegando"
 
-#: src/push/reinforcement.php:111
+#: src/push/reinforcement.php:100
 msgid "When two tickets or fewer are ahead of yours."
 msgstr "Quando faltarem duas senhas ou menos antes da sua."
 
-#: src/push/reinforcement.php:115
+#: src/push/reinforcement.php:104
 msgid "Your ticket was called"
 msgstr "Sua senha foi chamada"
 
-#: src/push/reinforcement.php:116
+#: src/push/reinforcement.php:105
 msgid "When a desk calls your ticket."
 msgstr "Quando um guichê chamar a sua senha."
 
-#: src/push/reinforcement.php:120
+#: src/push/reinforcement.php:109
 msgid "Your ticket is back in the queue"
 msgstr "Sua senha voltou à fila"
 
-#: src/push/reinforcement.php:121
+#: src/push/reinforcement.php:110
 msgid "When a ticket marked absent is returned to the queue."
 msgstr "Quando uma senha marcada como ausente é retornada à fila."
 
-#: src/push/reinforcement.php:125
-msgid "Your ticket moves to the next service day"
-msgstr "Sua senha passa para o próximo dia de atendimento"
-
-#: src/push/reinforcement.php:126
-msgid "When the day closes with your ticket still waiting, and it keeps its place for the next day."
-msgstr "Quando o dia é encerrado com a sua senha ainda em espera, e ela mantém o lugar para o dia seguinte."
-
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:160
+#: src/push/reinforcement.php:144
 #, php-format
 msgid "Ticket %s was called"
 msgstr "A senha %s foi chamada"
 
-#: src/push/reinforcement.php:162
+#: src/push/reinforcement.php:146
 msgid "Go to the service desk."
 msgstr "Vá até o atendimento."
 
 #. translators: %s: the desk's name.
-#: src/push/reinforcement.php:164
+#: src/push/reinforcement.php:148
 #, php-format
 msgid "Go to %s."
 msgstr "Vá até %s."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:181
+#: src/push/reinforcement.php:165
 #, php-format
 msgid "Ticket %s is back in the queue"
 msgstr "A senha %s voltou à fila"
 
-#: src/push/reinforcement.php:182
+#: src/push/reinforcement.php:166
 msgid "Your ticket went back to the queue. Stay close to the panel."
 msgstr "Sua senha voltou à fila. Fique perto do painel."
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:201
-#, php-format
-msgid "Ticket %s moves to the next service day"
-msgstr "A senha %s passa para o próximo dia de atendimento"
-
-#. translators: %s: the day the ticket is served on, as the site writes a date.
-#: src/push/reinforcement.php:203
-#, php-format
-msgid "Your ticket moves to the next service day, %s, and keeps its place ahead of new tickets."
-msgstr "Sua senha passa para o próximo dia de atendimento, %s, e mantém o lugar à frente das novas senhas."
-
-#. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:227
+#: src/push/reinforcement.php:190
 #, php-format
 msgid "Ticket %s: your turn is near"
 msgstr "Senha %s: sua vez está chegando"
 
-#: src/push/reinforcement.php:229
+#: src/push/reinforcement.php:192
 msgid "Yours is the next ticket. Stay close to the panel."
 msgstr "A sua é a próxima senha. Fique perto do painel."
 
 #. translators: %d: how many tickets are ahead.
-#: src/push/reinforcement.php:231
+#: src/push/reinforcement.php:194
 #, php-format
 msgid "%d ticket is ahead of yours. Stay close to the panel."
 msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
 msgstr[0] "%d senha antes da sua. Fique perto do painel."
 msgstr[1] "%d senhas antes da sua. Fique perto do painel."
 
-#: src/queue/day-close.php:121 src/queue/day-close.php:156
+#: src/queue/day-close.php:120 src/queue/day-close.php:155
 msgid "The day is already closed."
 msgstr "O dia já foi encerrado."
 
-#: src/queue/day-close.php:125
+#: src/queue/day-close.php:124
 msgid "Only a manager may close the day at this location."
 msgstr "Só um gestor pode encerrar o dia neste local."
 
-#: src/queue/day-close.php:128
+#: src/queue/day-close.php:127
 msgid "A ticket is being served at this location. Finish it first."
 msgstr "Há uma senha em atendimento neste local. Finalize-a antes."
 
-#: src/queue/day-close.php:131
+#: src/queue/day-close.php:130
 msgid "Other desks are still open. The day is closed from the last open desk."
 msgstr "Outros guichês ainda estão abertos. O dia é encerrado pelo último guichê aberto."
 
-#: src/queue/day-close.php:153
+#: src/queue/day-close.php:152
 msgid "Choose what happens to the tickets still waiting."
 msgstr "Escolha o que acontece com as senhas ainda em espera."
 
-#: src/queue/day-close.php:177 src/queue/day-close.php:186
+#: src/queue/day-close.php:176 src/queue/day-close.php:185
 msgid "There is no close to undo."
 msgstr "Não há encerramento para desfazer."
 
-#: src/queue/day-close.php:180
+#: src/queue/day-close.php:179
 msgid "It is too late to undo: the day is closed."
 msgstr "É tarde para desfazer: o dia foi encerrado."
 
-#: src/queue/day-close.php:183
+#: src/queue/day-close.php:182
 msgid "Only whoever closed the day, or a manager, may undo it."
 msgstr "Só quem encerrou o dia, ou um gestor, pode desfazer."
 
@@ -9229,8 +9209,8 @@ msgid "When the site does not answer, it asks again after 5 seconds, then 5 seco
 msgstr "Quando o site não responde, pergunta de novo depois de 5 segundos, e mais 5 segundos a cada falha, até a cada 30 segundos, voltando a 5 segundos quando chega uma resposta. Depois de 30 segundos sem resposta, o início ou as filas dão lugar a **Sem conexão. A página continua tentando.**; a tela de encerramento e uma pessoa no meio do caminho ficam como estão."
 
 #: templates/docs/devices.php:144
-msgid "Between asks it reads its location's change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, the issuer's own settings or the priority levels, reaches it within those 5 seconds; a holiday added or removed, a booking source or the theme's logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before."
-msgstr "Entre as consultas ele lê o arquivo de mudanças do seu local a cada 5 segundos, o mesmo arquivo pequeno que os painéis leem, e consulta o site só quando o arquivo muda, quando o arquivo não pode ser lido, no momento em que a emissão abre ou para, e pelo menos a cada 5 minutos. Uma senha emitida ou chamada, ou uma mudança no local, nos seus serviços, guichês, horários, nas configurações do próprio emissor ou nos níveis de prioridade, chega a ele em até 5 segundos; um feriado incluído ou removido, uma fonte de agendamentos ou o logo do tema, em até 5 minutos. Onde o site não consegue manter o arquivo, ele consulta a cada 30 segundos, como antes."
+msgid "Between asks it reads its location's change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, a holiday added or removed, the issuer's own settings or the priority levels, reaches it within those 5 seconds; a booking source or the theme's logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before."
+msgstr "Entre uma consulta e outra, ele lê a cada 5 segundos o arquivo de mudanças do seu local, o mesmo arquivo pequeno que os painéis leem, e só consulta o site quando o arquivo muda, quando o arquivo não pode ser lido, no momento em que a emissão abre ou encerra e, no mínimo, a cada 5 minutos. Uma senha emitida ou chamada, ou uma mudança no local, nos seus serviços, guichês ou horários, um feriado incluído ou removido, nas configurações do próprio Emissor ou nos níveis de prioridade, chega a ele em até 5 segundos; uma fonte de agendamentos ou o logo do tema, em até 5 minutos. Onde o site não consegue manter o arquivo, ele consulta a cada 30 segundos, como antes."
 
 #: templates/docs/devices.php:145
 msgid "A day closed early on the console closes the issuer as if its hours had ended, until the next working day."
@@ -10045,7 +10025,7 @@ msgstr "é seguida pela numeração, que continua depois dela;"
 
 #: templates/docs/locations.php:126
 msgid "shows on its follow page that it was carried and how many are ahead."
-msgstr "mostra na sua página Acompanhar que foi transferida e quantas estão à frente."
+msgstr "mostra na página de acompanhamento que foi transferida e quantas estão na frente."
 
 #: templates/docs/locations.php:129
 msgid "A ticket is carried once: carried again, it is marked unattended. A booking's ticket is never carried."
@@ -10517,7 +10497,7 @@ msgstr "Um dia aparece quando a rotina diária o fecha, logo depois da meia-noit
 
 #: templates/docs/reports.php:47
 msgid "A location whose **Day turnover** is later than midnight has its day closed by a run five minutes after the turnover: its waiting tickets are then carried or become unattended, and the day is counted. Its tickets issued after midnight count in their hour of the clock."
-msgstr "Um local cuja **Virada do dia** é depois da meia-noite tem o dia fechado por uma execução da rotina diária cinco minutos depois da virada: as senhas que aguardavam são então transferidas ou marcadas como não atendidas, e o dia é contado. As senhas dele emitidas depois da meia-noite contam na hora do relógio em que foram emitidas."
+msgstr "Um local cuja **Virada do dia** é depois da meia-noite tem o dia fechado por uma rodada cinco minutos depois da virada: as senhas que esperavam são então levadas ou viram não atendidas, e o dia é contado. As senhas dele emitidas depois da meia-noite contam na hora do relógio em que foram emitidas."
 
 #: templates/docs/reports.php:52
 msgid "From the issue to the call, over the tickets called. A carried ticket waits from the opening of the day that serves it."
@@ -11347,8 +11327,8 @@ msgstr "Tocando agora:"
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
 
-#~ msgid "A location whose **Day turnover** is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night's run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock."
-#~ msgstr "Um local cuja **Virada do dia** é depois da rotina diária, que roda às 00:15, ainda está com o dia aberto nessa hora: esse dia é fechado, as senhas que esperavam viram não atendidas e ele é contado na rodada da noite seguinte, então aparece nos relatórios um dia depois dos outros. As senhas dele emitidas depois da meia-noite contam na hora do relógio em que foram emitidas."
+#~ msgid "Between asks it reads its location's change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, the issuer's own settings or the priority levels, reaches it within those 5 seconds; a holiday added or removed, a booking source or the theme's logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before."
+#~ msgstr "Entre as consultas ele lê o arquivo de mudanças do seu local a cada 5 segundos, o mesmo arquivo pequeno que os painéis leem, e consulta o site só quando o arquivo muda, quando o arquivo não pode ser lido, no momento em que a emissão abre ou para, e pelo menos a cada 5 minutos. Uma senha emitida ou chamada, ou uma mudança no local, nos seus serviços, guichês, horários, nas configurações do próprio emissor ou nos níveis de prioridade, chega a ele em até 5 segundos; um feriado incluído ou removido, uma fonte de agendamentos ou o logo do tema, em até 5 minutos. Onde o site não consegue manter o arquivo, ele consulta a cada 30 segundos, como antes."
 
 #, php-format
 #~ msgid "Your name is stored encrypted. The operator who calls you sees it abbreviated (first name and initials), and a screen in the waiting room shows it, abbreviated, only where we turned that on; otherwise the screen shows the ticket and the desk alone. Tickets are deleted %d days after their day. We keep only daily totals per service, such as how many people were served and the average wait, which contain no names."
@@ -11534,9 +11514,6 @@ msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, u
 #~ msgid "keeps its code, its follow page and its queue;"
 #~ msgstr "mantém o código, a página de acompanhamento e a fila;"
 
-#~ msgid "shows on its follow page that it was carried and how many are ahead, and a ticket tied to an account gets a notice."
-#~ msgstr "mostra na página de acompanhamento que foi transferida e quantas estão na frente, e uma senha ligada a uma conta recebe um aviso."
-
 #~ msgid "Opening hours are set per weekday:"
 #~ msgstr "O horário de funcionamento é definido por dia da semana:"
 
@@ -11625,6 +11602,26 @@ msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, u
 
 #~ msgid "Finds the name as it was typed, in any case and with or without accents."
 #~ msgstr "Encontra o nome como foi digitado, em maiúsculas ou minúsculas e com ou sem acentos."
+
+#~ msgid "shows on its follow page that it was carried and how many are ahead, and a ticket tied to an account gets a notice."
+#~ msgstr "mostra na página de acompanhamento que foi transferida e quantas estão na frente, e uma senha ligada a uma conta recebe um aviso."
+
+#~ msgid "Your ticket moves to the next service day"
+#~ msgstr "Sua senha passa para o próximo dia de atendimento"
+
+#~ msgid "When the day closes with your ticket still waiting, and it keeps its place for the next day."
+#~ msgstr "Quando o dia é encerrado com a sua senha ainda em espera, e ela mantém o lugar para o dia seguinte."
+
+#, php-format
+#~ msgid "Ticket %s moves to the next service day"
+#~ msgstr "A senha %s passa para o próximo dia de atendimento"
+
+#, php-format
+#~ msgid "Your ticket moves to the next service day, %s, and keeps its place ahead of new tickets."
+#~ msgstr "Sua senha passa para o próximo dia de atendimento, %s, e mantém o lugar à frente das novas senhas."
+
+#~ msgid "A location whose **Day turnover** is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night's run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock."
+#~ msgstr "Um local cuja **Virada do dia** é depois da rotina diária, que roda às 00:15, ainda está com o dia aberto nessa hora: esse dia é fechado, as senhas que esperavam viram não atendidas e ele é contado na rodada da noite seguinte, então aparece nos relatórios um dia depois dos outros. As senhas dele emitidas depois da meia-noite contam na hora do relógio em que foram emitidas."
 
 #~ msgid "Keep this page open: it updates by itself and tells you when you are called."
 #~ msgstr "Mantenha esta página aberta: ela se atualiza sozinha e avisa quando você for chamado."

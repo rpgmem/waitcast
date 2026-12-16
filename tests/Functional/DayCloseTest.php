@@ -17,7 +17,6 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Board;
-use WaitCast\Push\Reinforcement;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
@@ -43,7 +42,6 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Console\Shift
  * @covers \WaitCast\Rest\ConsoleController
  * @covers \WaitCast\Follow\View
- * @covers \WaitCast\Push\Reinforcement
  * @covers \WaitCast\Reports\Consolidation
  */
 final class DayCloseTest extends WP_UnitTestCase {
@@ -401,6 +399,7 @@ final class DayCloseTest extends WP_UnitTestCase {
 		$tickets = $this->issue( array(), 'Ana Silva', 'Bruno Costa' );
 		$tickets = array_merge( $tickets, $this->issue( array( 'user_id' => $account ), 'Carla Dias' ) );
 		$this->closeAndSettle( $this->manager, Locations::LEFTOVER_CARRY );
+		self::assertSame( array(), $this->sent, 'Carrying sends no notice, even to a ticket tied to an account (#526).' );
 
 		foreach ( $tickets as $index => $issued ) {
 			$ticket = $this->now( $issued );
@@ -412,14 +411,6 @@ final class DayCloseTest extends WP_UnitTestCase {
 			self::assertSame( $this->queue, $ticket['queue_id'] );
 			self::assertSame( $issued['ticket']['token_hash'], $ticket['token_hash'], (string) $index );
 		}
-
-		// One notice, to the ticket tied to an account, however often it settles.
-		DayClose::settleDue( $this->clock + 5 );
-		$carried = array_values( array_filter( $this->sent, static fn( array $sent ): bool => Reinforcement::KIND_CARRIED === $sent['kind'] ) );
-		self::assertCount( 1, $carried );
-		self::assertSame( $account, $carried[0]['users'] );
-		self::assertStringContainsString( 'A003', (string) $carried[0]['message']['title'] );
-		self::assertSame( Reinforcement::CARRIED_TTL, $carried[0]['message']['ttl'] );
 
 		// Still Monday: the follow page says the ticket was carried, and who is ahead then.
 		$view = View::ticket( $tickets[1]['token'], $this->clock + 10 );
