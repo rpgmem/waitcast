@@ -162,6 +162,13 @@
 			if ( returned ) {
 				returned.hidden = ! state.returned;
 			}
+			// A ticket given another kind at a desk says so (#514).
+			var moved = part( 'reclassified' );
+			if ( moved ) {
+				var kind = state.reclassified || '';
+				moved.textContent = '' === kind ? '' : ( 'general' === kind ? moved.dataset.general : format( moved.dataset.level, kind ) );
+				moved.hidden = '' === kind;
+			}
 			var counter = part( 'counter' );
 			if ( counter ) {
 				counter.textContent = state.counter ? format( counter.dataset.at, state.counter ) : counter.dataset.none;

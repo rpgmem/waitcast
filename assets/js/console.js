@@ -190,6 +190,7 @@
 		var holding = false;
 		var tab = TAB_NEXT;
 		var returnHold = null;
+		var reclassifyFor = 0;
 		var absentStale = false;
 		var undoUntil = 0;
 		var settleAsked = 0;
@@ -535,6 +536,15 @@
 			// A location that does not let operators mark absent draws no Absent
 			// button; the server refuses it too, for a console drawn before (#365).
 			rootEl.querySelector( '[data-wc-action="absent"]' ).hidden = 'off' === ( state.absent || { mode: 'off' } ).mode;
+			// Reclassifying is for the ticket being served, once, never a
+			// booking's (#514): the server says whether this one may.
+			rootEl.querySelector( '[data-wc-action="reclassify-open"]' ).hidden = ! serving || ! serving.reclassify;
+			if ( ! serving || ! serving.reclassify || serving.id !== reclassifyFor ) {
+				closeReclassify();
+			}
+			if ( serving ) {
+				moved( '' );
+			}
 			if ( serving ) {
 				code( field( card, 'code' ), serving );
 				setText( card, 'name', serving.name );
@@ -576,6 +586,10 @@
 				if ( back ) {
 					back.textContent = ticket.back ? format( strings.returnedBack, [ ordinal( ticket.back ) ] ) : '';
 					back.hidden = ! ticket.back;
+				}
+				var mark = field( item, 'reclassified' );
+				if ( mark ) {
+					mark.hidden = ! ticket.reclassified;
 				}
 				item.setAttribute( 'data-wc-issued', String( ticket.issued_at ) );
 				list.appendChild( item );
@@ -686,8 +700,8 @@
 		}
 
 		/**
-		 * Begin holding Return to queue on one absent ticket (#510): it goes
-		 * back only when held to the end.
+		 * Begin holding a held button: Return to queue on one absent ticket
+		 * (#510) or Hold to reclassify (#514). It acts only when held to the end.
 		 *
 		 * @param {Element} button The ticket's Return button.
 		 */
@@ -717,10 +731,102 @@
 		}
 
 		function returnDone( button ) {
-			var id = Number( button.getAttribute( 'data-wc-return' ) );
 			var allowed = ! button.disabled;
 			returnStop();
-			return allowed ? actions.giveBack( id ) : Promise.resolve( null );
+			if ( ! allowed ) {
+				return Promise.resolve( null );
+			}
+			if ( button.hasAttribute( 'data-wc-reclassify' ) ) {
+				return actions.reclassify();
+			}
+			return actions.giveBack( Number( button.getAttribute( 'data-wc-return' ) ) );
+		}
+
+		/**
+		 * The kinds the served ticket can be reclassified as (#514): general,
+		 * then each level in calling order, the current one marked so it is
+		 * drawn but cannot be picked.
+		 *
+		 * @param {Object} serving The served ticket.
+		 * @return {Array} `{ type, tier, name, current }` per kind.
+		 */
+		function kinds( serving ) {
+			var list = [ { type: 'general', tier: '', name: strings.kindGeneral } ];
+			( state.tiers || [] ).forEach( function ( tier ) {
+				list.push( { type: 'priority', tier: tier.id, name: tier.name } );
+			} );
+			return list.map( function ( kind ) {
+				kind.current = serving.priority ? 'priority' === kind.type && kind.tier === serving.tier : 'general' === kind.type;
+				return kind;
+			} );
+		}
+
+		function reclassifyHold() {
+			return part( 'reclassify' ).querySelector( '[data-wc-reclassify]' );
+		}
+
+		/**
+		 * Open the reclassify panel for the served ticket, with no kind
+		 * chosen: the hold stays off until one is.
+		 *
+		 * @param {Object} serving The served ticket.
+		 */
+		function openReclassify( serving ) {
+			var box = part( 'reclassify-options' );
+			box.textContent = '';
+			kinds( serving ).forEach( function ( kind ) {
+				var label = doc.createElement( 'label' );
+				label.className = 'wc-console-option' + ( kind.current ? ' is-current' : '' );
+				var input = doc.createElement( 'input' );
+				input.type = 'radio';
+				input.name = 'wc-console-reclassify-kind';
+				input.value = kind.type + ':' + kind.tier;
+				input.disabled = kind.current;
+				input.setAttribute( 'data-wc-name', kind.name );
+				var text = doc.createElement( 'span' );
+				text.textContent = kind.current ? format( strings.kindCurrent, [ kind.name ] ) : kind.name;
+				label.appendChild( input );
+				label.appendChild( text );
+				box.appendChild( label );
+			} );
+			setText( part( 'reclassify' ), 'reclassify-hint', format( strings.reclassifyHint, [ timeOf( serving.issued_at, config ) ] ) );
+			reclassifyHold().disabled = true;
+			reclassifyFor = serving.id;
+			toggle( 'forward', 'forward-open', false );
+			toggle( 'reclassify', 'reclassify-open', true );
+			// The panel takes the buttons' place, so Finish is not under the
+			// thumb while a kind is chosen and held.
+			servingActions( false );
+		}
+
+		function servingActions( shown ) {
+			var row = part( 'serving-actions' );
+			if ( row ) {
+				row.hidden = ! shown;
+			}
+		}
+
+		function closeReclassify() {
+			if ( returnHold && returnHold.button === reclassifyHold() ) {
+				returnStop();
+			}
+			reclassifyFor = 0;
+			toggle( 'reclassify', 'reclassify-open', false );
+			servingActions( true );
+		}
+
+		/**
+		 * Say where a reclassified ticket went (#514), on the free desk's
+		 * card, until the next ticket is called.
+		 *
+		 * @param {string} text The line, or '' to clear it.
+		 */
+		function moved( text ) {
+			var line = part( 'moved' );
+			if ( line ) {
+				line.textContent = text;
+				line.hidden = ! text;
+			}
 		}
 
 		/**
@@ -1109,8 +1215,40 @@
 				} );
 			},
 			'forward-open': function () {
-				toggle( 'forward', 'forward-open', part( 'forward' ).hidden );
+				var open = part( 'forward' ).hidden;
+				if ( open ) {
+					closeReclassify();
+				}
+				toggle( 'forward', 'forward-open', open );
 				return Promise.resolve( null );
+			},
+			'reclassify-open': function () {
+				if ( ! part( 'reclassify' ).hidden ) {
+					closeReclassify();
+				} else if ( state && state.serving && state.serving.reclassify ) {
+					openReclassify( state.serving );
+				}
+				return Promise.resolve( null );
+			},
+			'reclassify-close': function () {
+				closeReclassify();
+				return Promise.resolve( null );
+			},
+			reclassify: function () {
+				var serving = state && state.serving;
+				var chosen = part( 'reclassify-options' ).querySelector( 'input:checked' );
+				if ( ! serving || ! chosen ) {
+					return Promise.resolve( null );
+				}
+				var kind = chosen.value.split( ':' );
+				var said = format( strings.reclassified, [ serving.code, chosen.getAttribute( 'data-wc-name' ), timeOf( serving.issued_at, config ) ] );
+				return act( 'POST', '/reclassify', { ticket: serving.id, type: kind[ 0 ], tier: kind[ 1 ] || '' } ).then( function ( data ) {
+					if ( data ) {
+						closeReclassify();
+						moved( said );
+					}
+					return data;
+				} );
 			},
 			'forward-close': function () {
 				toggle( 'forward', 'forward-open', false );
@@ -1194,7 +1332,9 @@
 		} );
 
 		wireDialog();
-		wireReturns();
+		wireHolds( part( 'absent-list' ), '[data-wc-return]' );
+		wireHolds( part( 'reclassify' ), '[data-wc-reclassify]' );
+		wireReclassifyChoice();
 		wireTabs();
 
 		/**
@@ -1266,11 +1406,32 @@
 		}
 
 		/**
-		 * The pointer and keyboard of Return to queue's hold (#510), on the
-		 * list, since its rows are drawn again on every answer.
+		 * Choosing a kind turns the hold on (#514); choosing another while it
+		 * runs lets it go, so what is held is always what is chosen.
 		 */
-		function wireReturns() {
-			var list = part( 'absent-list' );
+		function wireReclassifyChoice() {
+			var box = part( 'reclassify-options' );
+			if ( ! box ) {
+				return;
+			}
+			box.addEventListener( 'change', function () {
+				var hold = reclassifyHold();
+				if ( returnHold && returnHold.button === hold ) {
+					returnStop();
+				}
+				hold.disabled = ! box.querySelector( 'input:checked' );
+			} );
+		}
+
+		/**
+		 * The pointer and keyboard of a held button (#510, #514): Return to
+		 * queue on the absent list, whose rows are drawn again on every
+		 * answer, and Hold to reclassify.
+		 *
+		 * @param {Element|null} list     The element that holds the buttons.
+		 * @param {string}       selector The held buttons.
+		 */
+		function wireHolds( list, selector ) {
 			if ( ! list ) {
 				return;
 			}
@@ -1278,7 +1439,7 @@
 				return ' ' === event.key || 'Enter' === event.key;
 			};
 			var returnOf = function ( event ) {
-				return event.target && event.target.closest ? event.target.closest( '[data-wc-return]' ) : null;
+				return event.target && event.target.closest ? event.target.closest( selector ) : null;
 			};
 			list.addEventListener( 'pointerdown', function ( event ) {
 				var button = returnOf( event );

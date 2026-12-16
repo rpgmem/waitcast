@@ -124,6 +124,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<span class="wc-console-badge is-free"><?php esc_html_e( 'Desk free', 'waitcast' ); ?></span>
 						<span class="wc-console-muted" data-wc-field="last"></span>
 					</div>
+					<p class="wc-console-moved" data-wc-console="moved" role="status" hidden></p>
 					<button type="button" class="wc-btn wc-btn-primary wc-console-call" data-wc-action="call">
 						<?php echo Icons::svg( 'user-call' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php esc_html_e( 'Call next', 'waitcast' ); ?></span>
@@ -151,7 +152,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</div>
 					</div>
 					<?php // Ending the ticket sits apart from the buttons a slip could reach (#510): Finish last, alone. ?>
-					<div class="wc-console-actions wc-console-serving-actions">
+					<div class="wc-console-actions wc-console-serving-actions" data-wc-console="serving-actions">
 						<button type="button" class="wc-btn wc-btn-neutral wc-console-recall" data-wc-action="recall">
 							<?php echo Icons::svg( 'megaphone' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Call again', 'waitcast' ); ?></span>
@@ -159,6 +160,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<button type="button" class="wc-btn wc-btn-caution wc-console-mark-absent" data-wc-action="absent">
 							<?php echo Icons::svg( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 							<span><?php esc_html_e( 'Absent', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-neutral wc-console-reclassify-open" data-wc-action="reclassify-open" aria-expanded="false" hidden>
+							<?php echo Icons::svg( 'tag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Reclassify…', 'waitcast' ); ?></span>
 						</button>
 						<button type="button" class="wc-btn wc-btn-neutral wc-console-forward-open" data-wc-action="forward-open" aria-expanded="false">
 							<?php echo Icons::svg( 'arrow-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -175,6 +180,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<select id="wc-console-forward-to" data-wc-console="forward-to"></select>
 						<button type="button" class="wc-btn wc-btn-primary" data-wc-action="forward"><?php esc_html_e( 'Forward', 'waitcast' ); ?></button>
 						<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="forward-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
+					</div>
+					<?php // Reclassifying (#514) is held to the end, as returning an absent ticket is (#510). ?>
+					<div class="wc-console-reclassify" data-wc-console="reclassify" hidden>
+						<fieldset class="wc-console-reclassify-kinds">
+							<legend><?php esc_html_e( 'Reclassify as', 'waitcast' ); ?></legend>
+							<p class="wc-console-muted wc-console-forward-hint" data-wc-field="reclassify-hint"></p>
+							<div class="wc-console-reclassify-options" data-wc-console="reclassify-options"></div>
+						</fieldset>
+						<div class="wc-console-actions">
+							<button type="button" class="wc-btn wc-btn-caution wc-console-hold" data-wc-reclassify disabled>
+								<?php echo Icons::svg( 'tag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Hold to reclassify', 'waitcast' ); ?></span>
+								<span class="wc-console-hold-bar" aria-hidden="true"><span class="wc-console-hold-fill"></span></span>
+							</button>
+							<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="reclassify-close"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
+						</div>
 					</div>
 					<div class="wc-console-confirm" data-wc-console="absent-confirm" role="alertdialog" aria-labelledby="wc-console-absent-confirm-text" hidden>
 						<p id="wc-console-absent-confirm-text"><?php esc_html_e( 'This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one.', 'waitcast' ); ?></p>
@@ -352,6 +373,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<span class="wc-console-item-service" data-wc-field="service"></span>
 				<span class="wc-console-muted" data-wc-field="name"></span>
 				<span class="wc-console-muted" data-wc-field="returned" hidden></span>
+				<span class="wc-console-muted" data-wc-field="reclassified" hidden><?php esc_html_e( 'reclassified', 'waitcast' ); ?></span>
 			</span>
 			<span class="wc-console-muted wc-console-end-text" data-wc-field="wait"></span>
 		</li>

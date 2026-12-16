@@ -21,12 +21,13 @@ use WaitCast\Push\Reinforcement;
 use WP_Error;
 
 /**
- * Issues, calls, finishes, marks absent and forwards tickets. Every source
+ * Issues, calls, finishes, marks absent, forwards and reclassifies tickets. Every source
  * (the issuer, the console, a booking) goes through it, so the rules hold
  * whoever asks.
  *
- * States: issued → called → finished, or absent; forwarding puts a called
- * ticket back to issued in another service, where the Forwarded block of the
+ * States: issued → called → finished, or absent; reclassifying (#514)
+ * puts a called ticket back to issued with another kind, and forwarding
+ * puts it back to issued in another service, where the Forwarded block of the
  * call order offers it. Where the location's call order has a Returned
  * block, an absent ticket of today returns to issued in the same queue
  * (#346), behind the tickets the order would have called before its place
@@ -429,6 +430,78 @@ final class TicketService {
 			)
 		);
 		return $moved ? self::moved( $ticket, TicketEvents::FORWARD, self::STATUS_CALLED ) : self::notServed();
+	}
+
+	/**
+	 * Give the ticket a desk is serving the kind it should have had (#514):
+	 * general, or a priority level. It goes back to waiting in its queue with
+	 * its code and issue time, so it takes the place it would have had with
+	 * the right kind; a forwarded or returned ticket keeps that condition.
+	 * The call it leaves is no longer a call, so it counts neither in the
+	 * "one priority after N general" counter nor as service. Once per ticket,
+	 * and never a booking's, whose kind the booking gave. No push: only a
+	 * booking's ticket has an account to tell, and the follow page says it.
+	 *
+	 * @param int    $ticket Ticket id.
+	 * @param int    $desk   Desk id.
+	 * @param string $type   `general` or `priority`.
+	 * @param string $tier   The level of a priority ticket.
+	 * @return Ticket|WP_Error
+	 */
+	public static function reclassify( int $ticket, int $desk, string $type, string $tier ): array|WP_Error {
+		$row = self::servedBy( $ticket, $desk );
+		if ( $row instanceof WP_Error ) {
+			return $row;
+		}
+		$refused = self::reclassifyRefusal( $row );
+		if ( null !== $refused ) {
+			return $refused;
+		}
+		if ( ! in_array( $type, array( self::TYPE_GENERAL, self::TYPE_PRIORITY ), true ) ) {
+			return new WP_Error( 'waitcast_invalid', __( 'The ticket request is not valid.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		$level = self::TYPE_PRIORITY === $type ? PriorityTiers::find( $tier ) : null;
+		if ( self::TYPE_PRIORITY === $type && null === $level ) {
+			return new WP_Error( 'waitcast_tier_unknown', __( 'This priority level is not available.', 'waitcast' ), array( 'status' => 400 ) );
+		}
+		$tier = null === $level ? '' : $level['id'];
+		if ( $type === $row['type'] && ( self::TYPE_GENERAL === $type || PriorityTiers::resolve( $row['tier'] )['id'] === $tier ) ) {
+			return new WP_Error( 'waitcast_reclassify_same', __( 'The ticket already has this kind.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		$moved = Tickets::claim(
+			$ticket,
+			self::STATUS_CALLED,
+			array(
+				'status'       => self::STATUS_ISSUED,
+				'type'         => $type,
+				'tier'         => $tier,
+				'reclassified' => 1,
+				'desk_id'      => null,
+				'called_by'    => null,
+				'called_at'    => null,
+				'recalled_at'  => null,
+				'near_sent'    => 0,
+			)
+		);
+		return $moved ? self::moved( $ticket, TicketEvents::RECLASSIFY, self::STATUS_CALLED ) : self::notServed();
+	}
+
+	/**
+	 * Why a ticket cannot be reclassified, or null when it can (#514). The
+	 * console asks it for the ticket it serves, so the button and the
+	 * server never disagree.
+	 *
+	 * @param array<string, mixed> $ticket The ticket.
+	 * @phpstan-param Ticket $ticket
+	 */
+	public static function reclassifyRefusal( array $ticket ): ?WP_Error {
+		if ( self::SOURCE_BOOKING === $ticket['source'] ) {
+			return new WP_Error( 'waitcast_reclassify_booking', __( 'A booking\'s ticket keeps the kind its booking gave it.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		if ( ! empty( $ticket['reclassified'] ) ) {
+			return new WP_Error( 'waitcast_reclassify_again', __( 'This ticket was already reclassified.', 'waitcast' ), array( 'status' => 409 ) );
+		}
+		return null;
 	}
 
 	/**

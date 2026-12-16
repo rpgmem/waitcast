@@ -168,6 +168,11 @@ final class ReportsTest extends WP_UnitTestCase {
 		self::assertSame( array( 6, 4, 1, 1 ), array( $totals['issued'], $totals['served'], $totals['absent'], $totals['unattended'] ) );
 		self::assertSame( 195, $totals['wait'], '780 / 4.' );
 		self::assertSame( 113, $totals['service_time'], '450 / 4, rounded.' );
+		self::assertSame( 0, $totals['reclassified'] );
+		$this->stat( '2026-11-05', $this->records, array( 'issued' => 2, 'served' => 2, 'reclassified' => 2 ) );
+		$this->stat( '2026-11-05', $this->enrolment, array( 'issued' => 1, 'served' => 1, 'reclassified' => 1 ) );
+		self::assertSame( 3, Report::totals( $this->filter() )['reclassified'], 'Reclassified tickets are summed like every count (#514).' );
+		self::assertSame( 2, Report::rows( $this->filter( array( 'group' => Report::GROUP_BOTH, 'service' => $this->records ) ) )[1]['reclassified'] ?? null );
 
 		$none = Report::totals( $this->filter( array( 'from' => '2025-01-01', 'to' => '2025-01-31' ) ) );
 		self::assertSame( array( 0, 0, null, null ), array( $none['issued'], $none['served'], $none['wait'], $none['service_time'] ) );
@@ -197,23 +202,23 @@ final class ReportsTest extends WP_UnitTestCase {
 
 	public function test_the_csv_carries_the_screens_rows_in_seconds_and_runs_no_formula(): void {
 		$this->fixtures();
-		$this->stat( '2026-11-04', $this->records, array( 'issued' => 1, 'absent' => 1, 'returned' => 1 ) );
+		$this->stat( '2026-11-04', $this->records, array( 'issued' => 1, 'absent' => 1, 'returned' => 1, 'reclassified' => 1 ) );
 		Services::update( $this->records, array( 'name' => '=HYPERLINK("https://example.test")' ) );
 
 		$csv = $this->csv( array( 'group' => Report::GROUP_BOTH ) );
 		self::assertStringStartsWith( "\xEF\xBB\xBF", $csv, 'A byte-order mark, so a spreadsheet reads the accents.' );
 		$lines = explode( "\n", trim( substr( $csv, 3 ) ) );
-		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Returned;Carried;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
-		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;0;0;300;150;0;50', $lines[1] );
+		self::assertSame( 'Day;Location;Service;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $lines[0] );
+		self::assertSame( '2026-11-02;Reception;Enrolment;3;2;1;0;0;0;0;300;150;0;50', $lines[1] );
 		self::assertStringContainsString( ";\"'=HYPERLINK(\"\"https://example.test\"\")\";", $lines[2], 'A name that opens like a formula is neutralised.' );
-		self::assertStringEndsWith( ';1;0;1;1;0;0;;;0;', $lines[4], 'A mean or a rate that measured nothing is an empty cell.' );
+		self::assertStringEndsWith( ';1;0;1;1;0;1;0;;;0;', $lines[4], 'A mean or a rate that measured nothing is an empty cell.' );
 
 		$by_day = explode( "\n", trim( substr( $this->csv(), 3 ) ) );
-		self::assertSame( 'Day;Location;Issued;Served;Absent;Returned;Carried;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_day[0] );
-		self::assertSame( '2026-11-02;Reception;5;3;1;0;0;1;220;130;0;33', $by_day[1] );
+		self::assertSame( 'Day;Location;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_day[0] );
+		self::assertSame( '2026-11-02;Reception;5;3;1;0;0;0;1;220;130;0;33', $by_day[1] );
 
 		$by_service = explode( "\n", trim( substr( $this->csv( array( 'group' => Report::GROUP_SERVICE ) ), 3 ) ) );
-		self::assertSame( 'Location;Service;Issued;Served;Absent;Returned;Carried;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_service[0] );
+		self::assertSame( 'Location;Service;Issued;Served;Absent;Returned;Carried;Reclassified;Unattended;"Mean wait (seconds)";"Mean service (seconds)";"Within target (%)";"Absent rate (%)"', $by_service[0] );
 	}
 
 	public function test_a_cell_and_a_duration(): void {

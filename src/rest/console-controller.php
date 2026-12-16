@@ -103,6 +103,22 @@ final class ConsoleController {
 					),
 				),
 			),
+			'/reclassify' => array(
+				WP_REST_Server::CREATABLE,
+				'reclassify',
+				$ticket + array(
+					'type' => array(
+						'type'     => 'string',
+						'enum'     => array( TicketService::TYPE_GENERAL, TicketService::TYPE_PRIORITY ),
+						'required' => true,
+					),
+					'tier' => array(
+						'type'      => 'string',
+						'maxLength' => 10,
+						'default'   => '',
+					),
+				),
+			),
 			'/close'      => array(
 				WP_REST_Server::CREATABLE,
 				'close',
@@ -277,6 +293,16 @@ final class ConsoleController {
 	 */
 	public static function forward( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		return self::atDesk( static fn ( int $desk ) => TicketService::forward( (int) $request['ticket'], $desk, (int) $request['service'] ) );
+	}
+
+	/**
+	 * Give the ticket being served another kind (#514).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
+	 */
+	public static function reclassify( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::atDesk( static fn ( int $desk ) => TicketService::reclassify( (int) $request['ticket'], $desk, (string) $request['type'], (string) $request['tier'] ) );
 	}
 
 	/**

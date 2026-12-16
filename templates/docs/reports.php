@@ -48,6 +48,7 @@ DocMarkup::options(
 		__( 'Absent rate', 'waitcast' )                 => __( 'The share of the tickets called that were marked absent. A ticket marked absent counts as absent even when it was returned to the queue and served later.', 'waitcast' ),
 		_x( 'Returned', 'tickets counted', 'waitcast' ) => __( 'The tickets returned to the queue at least once.', 'waitcast' ),
 		_x( 'Carried', 'tickets counted', 'waitcast' )  => __( 'The tickets carried to the next day when a day closed. Such a ticket counts on the day it is served, not the day it was issued, and its wait, and its hour of issue, start when that day opens.', 'waitcast' ),
+		_x( 'Reclassified', 'tickets counted', 'waitcast' ) => __( 'The tickets an operator reclassified at the desk, from priority to general or the other way. They also count by what became of them: served, absent or unattended.', 'waitcast' ),
 	)
 );
 DocMarkup::items(

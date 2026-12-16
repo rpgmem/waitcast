@@ -67,10 +67,18 @@ DocMarkup::options(
 		__( 'Call again', 'waitcast' ) => __( 'Repeats the call on the panel.', 'waitcast' ),
 		__( 'Finish', 'waitcast' )     => __( 'Closes it as served.', 'waitcast' ),
 		__( 'Absent', 'waitcast' )     => __( 'Shown only where the location lets operators mark absent. Closes the ticket, so the person issues a new one, unless the location returns absent tickets (below).', 'waitcast' ),
+		__( 'Reclassify', 'waitcast' ) => __( 'Puts it back in the queue as general service or another priority level, held until its bar fills.', 'waitcast' ),
 		__( 'Forward', 'waitcast' )    => __( 'Makes it the next ticket of another service.', 'waitcast' ),
 	)
 );
-DocMarkup::para( __( 'The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart.', 'waitcast' ) );
+DocMarkup::para( __( 'The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Reclassify** and **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Reclassify** is for a ticket issued with the wrong kind: a priority ticket whose holder is not in a priority group, or a general one who is. Choose **General service** or a level, then hold **Hold to reclassify** until its bar fills, with the pointer or with Space or Enter. The current kind is listed but cannot be chosen.', 'waitcast' ),
+		__( 'The ticket keeps its code and the time it was issued, so it goes back to the place that time gives it among the tickets of its new kind, and the call it leaves does not count in "one priority after every so many general". The queue marks it as reclassified, and its follow page says it was moved.', 'waitcast' ),
+		__( 'A ticket is reclassified once, and never a booking\'s ticket, which keeps the kind its booking gave it. The panel shows it under its new kind, with no voice or chime.', 'waitcast' ),
+	)
+);
 DocMarkup::items(
 	array(
 		__( 'Under the queue, the console says the priority rule of the location\'s call order (priority first, or one priority after every so many general tickets) and how many desks are open.', 'waitcast' ),

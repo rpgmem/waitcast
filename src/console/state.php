@@ -65,10 +65,10 @@ use WaitCast\Settings;
  *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
- * @phpstan-type TicketView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
+ * @phpstan-type TicketView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, tier: string, name: string, service: string, forwarded: bool, reclassified: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
  * @phpstan-type LastView array{code: string, absent: bool, called_at: int|null, finished_at: int|null}
  * @phpstan-type Figures array{finished: int, absent: int, wait_mean: int|null, service_mean: int|null}
- * @phpstan-type ServingView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, name: string, service: string, forwarded: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool}
+ * @phpstan-type ServingView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, tier: string, name: string, service: string, forwarded: bool, reclassified: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool, reclassify: bool}
  * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
  * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
@@ -218,7 +218,8 @@ final class State {
 	}
 
 	/**
-	 * The ticket being served, with what marking it absent would mean.
+	 * The ticket being served, with what marking it absent would mean and
+	 * whether it may be reclassified.
 	 *
 	 * @param array<string, mixed> $ticket The ticket.
 	 * @phpstan-param Ticket $ticket
@@ -231,6 +232,8 @@ final class State {
 		return self::ticket( $ticket, true ) + array(
 			'returns_left'  => $left,
 			'final_absence' => $returns > 0 && $ticket['returns'] > 0 && 0 === $left,
+			// Whether Reclassify is offered (#514): once, never a booking's.
+			'reclassify'    => null === TicketService::reclassifyRefusal( $ticket ),
 		);
 	}
 
@@ -409,26 +412,30 @@ final class State {
 		$name    = '' === $ticket['name_encrypted'] ? null : Encryption::decrypt( $ticket['name_encrypted'] );
 		$level   = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] ) : null;
 		return array(
-			'id'          => $ticket['id'],
-			'code'        => $ticket['code'],
-			'priority'    => null !== $level,
+			'id'           => $ticket['id'],
+			'code'         => $ticket['code'],
+			'priority'     => null !== $level,
 			// The level's name and colour (#504), '' for a general ticket.
-			'level'       => null === $level ? '' : $level['name'],
-			'level_color' => null === $level ? '' : $level['color'],
+			'level'        => null === $level ? '' : $level['name'],
+			'level_color'  => null === $level ? '' : $level['color'],
 			// The one mark the level wears: "80+", or '' for the icon.
-			'level_mark'  => null === $level ? '' : PriorityTiers::mark( $level ),
-			'name'        => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
-			'service'     => null === $service ? '' : (string) $service['name'],
-			'forwarded'   => null !== $ticket['forwarded_from'],
+			'level_mark'   => null === $level ? '' : PriorityTiers::mark( $level ),
+			// The level's id, so Reclassify leaves the current kind out (#514).
+			'tier'         => null === $level ? '' : $level['id'],
+			'name'         => null === $name ? '' : ( $full ? $name : Names::abbreviate( $name ) ),
+			'service'      => null === $service ? '' : (string) $service['name'],
+			'forwarded'    => null !== $ticket['forwarded_from'],
+			// Marked in the operator's queue while it waits again (#514).
+			'reclassified' => $ticket['reclassified'],
 			// A carried ticket (#349) waits from the opening of the day it
 			// is served on, not from its issue a day earlier.
-			'issued_at'   => $ticket['carried_at'] ?? $ticket['issued_at'],
-			'called_at'   => $ticket['called_at'],
-			'recalled_at' => $ticket['recalled_at'],
-			'carried'     => null !== $ticket['carried_from'],
+			'issued_at'    => $ticket['carried_at'] ?? $ticket['issued_at'],
+			'called_at'    => $ticket['called_at'],
+			'recalled_at'  => $ticket['recalled_at'],
+			'carried'      => null !== $ticket['carried_from'],
 			// The place a returned ticket took when it came back (#367): behind
 			// the tickets its return found ahead of it.
-			'back'        => null === $ticket['returned_at'] ? null : count( array_filter( explode( ',', (string) $ticket['return_behind'] ) ) ) + 1,
+			'back'         => null === $ticket['returned_at'] ? null : count( array_filter( explode( ',', (string) $ticket['return_behind'] ) ) ) + 1,
 		);
 	}
 }

@@ -168,6 +168,13 @@ final class Shortcode {
 			'none'              => __( '—', 'waitcast' ),
 			'priority'          => __( 'Priority', 'waitcast' ),
 			'forwarded'         => __( 'Forwarded', 'waitcast' ),
+			'kindGeneral'       => __( 'General service', 'waitcast' ),
+			/* translators: %s: a ticket's kind, such as "Priority 80+". */
+			'kindCurrent'       => __( '%s (current kind)', 'waitcast' ),
+			/* translators: %s: the time the ticket was issued. */
+			'reclassifyHint'    => __( 'The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays.', 'waitcast' ),
+			/* translators: 1: a ticket's code, 2: its new kind, 3: the time it was issued. */
+			'reclassified'      => __( '%1$s went back to the queue as %2$s, in its place from %3$s.', 'waitcast' ),
 			'taken'             => __( 'In use', 'waitcast' ),
 			'closed'            => __( 'Closed now', 'waitcast' ),
 			/* translators: %s: when the location opens again, such as "tomorrow at 07:00". */

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.7.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 01:52+0000\n"
+"POT-Creation-Date: 2026-12-16 02:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -44,17 +44,17 @@ msgstr ""
 
 #: src/access/capture-settings.php:67 src/access/personal-data.php:183
 #: templates/admin/access.php:75 templates/admin/access.php:115
-#: templates/console.php:268
+#: templates/console.php:289
 msgid "CPF or RF"
 msgstr ""
 
 #: src/access/capture-settings.php:68 src/access/personal-data.php:184
-#: templates/admin/access.php:116 templates/console.php:272
+#: templates/admin/access.php:116 templates/console.php:293
 msgid "E-mail"
 msgstr ""
 
 #: src/access/capture-settings.php:69 templates/admin/access.php:117
-#: templates/console.php:277
+#: templates/console.php:298
 msgid "Photo"
 msgstr ""
 
@@ -163,7 +163,7 @@ msgid "The entry could not be recorded. Try again."
 msgstr ""
 
 #: src/access/entry-report.php:127 src/admin/reports-page.php:198
-#: src/admin/reports-page.php:489 src/privacy/personal-data.php:104
+#: src/admin/reports-page.php:491 src/privacy/personal-data.php:104
 #: templates/admin/access.php:223 templates/admin/location.php:289
 #: templates/admin/reports.php:40 templates/admin/tickets.php:56
 #: templates/docs/tickets.php:32
@@ -175,8 +175,8 @@ msgid "Entries"
 msgstr ""
 
 #: src/access/entry-report.php:127 src/access/personal-data.php:204
-#: src/admin/reports-page.php:199 src/admin/reports-page.php:352
-#: src/admin/reports-page.php:449 src/admin/reports-page.php:490
+#: src/admin/reports-page.php:199 src/admin/reports-page.php:354
+#: src/admin/reports-page.php:451 src/admin/reports-page.php:492
 #: templates/admin/access.php:66 templates/admin/access.php:112
 #: templates/admin/access.php:189 templates/admin/access.php:224
 #: templates/admin/content.php:216 templates/admin/devices.php:117
@@ -819,7 +819,7 @@ msgstr ""
 
 #: src/admin/documentation.php:57 src/admin/menu.php:137 src/issuer/mode.php:56
 #: templates/admin/panel.php:155 templates/admin/tickets.php:45
-#: templates/console.php:229 templates/docs/devices.php:114
+#: templates/console.php:250 templates/docs/devices.php:114
 #: templates/docs/privacy.php:32
 msgid "Tickets"
 msgstr ""
@@ -1271,11 +1271,11 @@ msgid "Operation"
 msgstr ""
 
 #: src/admin/menu.php:113 src/admin/reports-page.php:200
-#: src/admin/reports-page.php:450 src/admin/reports-page.php:491
+#: src/admin/reports-page.php:452 src/admin/reports-page.php:493
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:143
 #: templates/admin/location/queues.php:164 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:73
-#: templates/admin/tickets.php:133 templates/console.php:205
+#: templates/admin/tickets.php:133 templates/console.php:226
 #: templates/docs/locations.php:151
 msgid "Service"
 msgstr ""
@@ -1300,7 +1300,7 @@ msgstr ""
 
 #: src/admin/menu.php:193 src/admin/tickets-page.php:151
 #: src/devices/page.php:372 templates/admin/location.php:77
-#: templates/admin/location.php:127 templates/console.php:209
+#: templates/admin/location.php:127 templates/console.php:230
 #: templates/docs/settings.php:20
 msgid "General"
 msgstr ""
@@ -1407,165 +1407,170 @@ msgstr ""
 msgid "Tick only queues of this panel's location."
 msgstr ""
 
-#: src/admin/reports-page.php:202 src/admin/reports-page.php:269
+#: src/admin/reports-page.php:202 src/admin/reports-page.php:271
 #: src/privacy/personal-data.php:108 templates/admin/tickets.php:136
 msgid "Issued"
 msgstr ""
 
-#: src/admin/reports-page.php:203 src/admin/reports-page.php:270
-#: src/admin/reports-page.php:310 src/admin/reports-page.php:355
+#: src/admin/reports-page.php:203 src/admin/reports-page.php:272
+#: src/admin/reports-page.php:312 src/admin/reports-page.php:357
 #: templates/admin/overview/today.php:42
 msgid "Served"
 msgstr ""
 
-#: src/admin/reports-page.php:204 src/admin/reports-page.php:271
-#: src/admin/reports-page.php:311 src/admin/reports-page.php:356
+#: src/admin/reports-page.php:204 src/admin/reports-page.php:273
+#: src/admin/reports-page.php:313 src/admin/reports-page.php:358
 msgctxt "tickets counted"
 msgid "Absent"
 msgstr ""
 
-#: src/admin/reports-page.php:205 src/admin/reports-page.php:272
+#: src/admin/reports-page.php:205 src/admin/reports-page.php:274
 #: templates/docs/reports.php:49
 msgctxt "tickets counted"
 msgid "Returned"
 msgstr ""
 
-#: src/admin/reports-page.php:206 src/admin/reports-page.php:273
+#: src/admin/reports-page.php:206 src/admin/reports-page.php:275
 #: templates/docs/reports.php:50
 msgctxt "tickets counted"
 msgid "Carried"
 msgstr ""
 
-#: src/admin/reports-page.php:207 src/admin/tickets-page.php:131
+#: src/admin/reports-page.php:207 templates/docs/reports.php:51
+msgctxt "tickets counted"
+msgid "Reclassified"
+msgstr ""
+
+#: src/admin/reports-page.php:208 src/admin/tickets-page.php:131
 msgid "Unattended"
 msgstr ""
 
-#: src/admin/reports-page.php:208 src/admin/reports-page.php:274
-#: templates/admin/overview/today.php:44 templates/console.php:194
+#: src/admin/reports-page.php:209 src/admin/reports-page.php:276
+#: templates/admin/overview/today.php:44 templates/console.php:215
 msgid "Mean wait"
 msgstr ""
 
-#: src/admin/reports-page.php:208 src/admin/reports-page.php:274
+#: src/admin/reports-page.php:209 src/admin/reports-page.php:276
 msgid "Mean wait (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:209 src/admin/reports-page.php:312
-#: src/admin/reports-page.php:357 templates/console.php:195
+#: src/admin/reports-page.php:210 src/admin/reports-page.php:314
+#: src/admin/reports-page.php:359 templates/console.php:216
 msgid "Mean service"
 msgstr ""
 
-#: src/admin/reports-page.php:209 src/admin/reports-page.php:312
-#: src/admin/reports-page.php:357
+#: src/admin/reports-page.php:210 src/admin/reports-page.php:314
+#: src/admin/reports-page.php:359
 msgid "Mean service (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:210 src/admin/reports-page.php:275
+#: src/admin/reports-page.php:211 src/admin/reports-page.php:277
 #: templates/docs/reports.php:47
 msgid "Within target"
 msgstr ""
 
-#: src/admin/reports-page.php:210 src/admin/reports-page.php:275
+#: src/admin/reports-page.php:211 src/admin/reports-page.php:277
 msgid "Within target (%)"
 msgstr ""
 
-#: src/admin/reports-page.php:211 src/admin/reports-page.php:276
-#: src/admin/reports-page.php:313 src/admin/reports-page.php:358
+#: src/admin/reports-page.php:212 src/admin/reports-page.php:278
+#: src/admin/reports-page.php:315 src/admin/reports-page.php:360
 #: templates/docs/reports.php:48
 msgid "Absent rate"
 msgstr ""
 
-#: src/admin/reports-page.php:211 src/admin/reports-page.php:276
-#: src/admin/reports-page.php:313 src/admin/reports-page.php:358
+#: src/admin/reports-page.php:212 src/admin/reports-page.php:278
+#: src/admin/reports-page.php:315 src/admin/reports-page.php:360
 msgid "Absent rate (%)"
 msgstr ""
 
-#: src/admin/reports-page.php:268 templates/admin/reports.php:43
+#: src/admin/reports-page.php:270 templates/admin/reports.php:43
 msgid "Hour of issue"
 msgstr ""
 
-#: src/admin/reports-page.php:308 src/admin/reports-page.php:395
-#: src/admin/reports-page.php:452 templates/admin/devices.php:282
+#: src/admin/reports-page.php:310 src/admin/reports-page.php:397
+#: src/admin/reports-page.php:454 templates/admin/devices.php:282
 #: templates/admin/location/desks.php:217 templates/admin/reports.php:44
 #: templates/admin/tickets.php:140
 msgid "Operator"
 msgstr ""
 
-#: src/admin/reports-page.php:309 src/admin/reports-page.php:354
+#: src/admin/reports-page.php:311 src/admin/reports-page.php:356
 msgctxt "a report column: the tickets called"
 msgid "Called"
 msgstr ""
 
-#: src/admin/reports-page.php:314 src/admin/reports-page.php:397
+#: src/admin/reports-page.php:316 src/admin/reports-page.php:399
 msgid "Pauses"
 msgstr ""
 
-#: src/admin/reports-page.php:315 src/admin/reports-page.php:398
+#: src/admin/reports-page.php:317 src/admin/reports-page.php:400
 msgid "Time paused"
 msgstr ""
 
-#: src/admin/reports-page.php:315 src/admin/reports-page.php:398
+#: src/admin/reports-page.php:317 src/admin/reports-page.php:400
 msgid "Time paused (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:340 src/admin/reports-page.php:437
-#: src/admin/reports-page.php:482
+#: src/admin/reports-page.php:342 src/admin/reports-page.php:439
+#: src/admin/reports-page.php:484
 msgid "No desk"
 msgstr ""
 
-#: src/admin/reports-page.php:353 src/admin/reports-page.php:451
-#: src/admin/reports-page.php:492 templates/admin/devices.php:280
+#: src/admin/reports-page.php:355 src/admin/reports-page.php:453
+#: src/admin/reports-page.php:494 templates/admin/devices.php:280
 #: templates/admin/location/desks.php:73 templates/admin/location/desks.php:89
 #: templates/admin/overview/today.php:172 templates/admin/reports.php:45
 #: templates/admin/tickets.php:139 templates/docs/locations.php:152
 msgid "Desk"
 msgstr ""
 
-#: src/admin/reports-page.php:396
+#: src/admin/reports-page.php:398
 msgid "Reason"
 msgstr ""
 
-#: src/admin/reports-page.php:399
+#: src/admin/reports-page.php:401
 msgid "Mean pause"
 msgstr ""
 
-#: src/admin/reports-page.php:399
+#: src/admin/reports-page.php:401
 msgid "Mean pause (seconds)"
 msgstr ""
 
-#: src/admin/reports-page.php:438
+#: src/admin/reports-page.php:440
 msgid "No operator"
 msgstr ""
 
-#: src/admin/reports-page.php:453
+#: src/admin/reports-page.php:455
 msgid "Answers"
 msgstr ""
 
-#: src/admin/reports-page.php:454 templates/admin/overview/today.php:46
+#: src/admin/reports-page.php:456 templates/admin/overview/today.php:46
 msgid "Mean score"
 msgstr ""
 
 #. translators: 1: a score, 2: what it means, such as "Very bad".
-#: src/admin/reports-page.php:458
+#: src/admin/reports-page.php:460
 #, php-format
 msgid "%1$d · %2$s"
 msgstr ""
 
-#: src/admin/reports-page.php:493
+#: src/admin/reports-page.php:495
 msgid "Comment"
 msgstr ""
 
-#: src/admin/reports-page.php:494
+#: src/admin/reports-page.php:496
 msgid "Score"
 msgstr ""
 
 #. translators: %d: the id of an operator's account that no longer exists.
-#: src/admin/reports-page.php:535
+#: src/admin/reports-page.php:537
 #, php-format
 msgid "Removed operator (#%d)"
 msgstr ""
 
 #. translators: %d: the id of a location or a service that no longer exists.
-#: src/admin/reports-page.php:558
+#: src/admin/reports-page.php:560
 #, php-format
 msgid "Deleted (#%d)"
 msgstr ""
@@ -1664,7 +1669,7 @@ msgid "Finished"
 msgstr ""
 
 #: src/admin/tickets-page.php:130 templates/admin/overview/today.php:43
-#: templates/console.php:161 templates/console.php:193
+#: templates/console.php:162 templates/console.php:214
 #: templates/docs/console.php:69
 msgid "Absent"
 msgstr ""
@@ -1858,192 +1863,215 @@ msgstr ""
 msgid "Forwarded"
 msgstr ""
 
-#: src/console/shortcode.php:171
+#: src/console/shortcode.php:171 src/privacy/personal-data.php:106
+#: templates/issuer.php:58
+msgid "General service"
+msgstr ""
+
+#. translators: %s: a ticket's kind, such as "Priority 80+".
+#: src/console/shortcode.php:173
+#, php-format
+msgid "%s (current kind)"
+msgstr ""
+
+#. translators: %s: the time the ticket was issued.
+#: src/console/shortcode.php:175
+#, php-format
+msgid "The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays."
+msgstr ""
+
+#. translators: 1: a ticket's code, 2: its new kind, 3: the time it was issued.
+#: src/console/shortcode.php:177
+#, php-format
+msgid "%1$s went back to the queue as %2$s, in its place from %3$s."
+msgstr ""
+
+#: src/console/shortcode.php:178
 msgid "In use"
 msgstr ""
 
-#: src/console/shortcode.php:172
+#: src/console/shortcode.php:179
 msgid "Closed now"
 msgstr ""
 
 #. translators: %s: when the location opens again, such as "tomorrow at 07:00".
-#: src/console/shortcode.php:174
+#: src/console/shortcode.php:181
 #, php-format
 msgid "Closed now · reopens %s"
 msgstr ""
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:176
+#: src/console/shortcode.php:183
 #, php-format
 msgid "Session until %s"
 msgstr ""
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:178
+#: src/console/shortcode.php:185
 #, php-format
 msgid "Ticket %s issued."
 msgstr ""
 
-#: src/console/shortcode.php:179
+#: src/console/shortcode.php:186
 msgid "The site did not answer. Check the connection and try again."
 msgstr ""
 
-#: src/console/shortcode.php:180
+#: src/console/shortcode.php:187
 msgid "Your session has ended. Sign in again to go on."
 msgstr ""
 
 #. translators: %s: a ticket's code.
-#: src/console/shortcode.php:182
+#: src/console/shortcode.php:189
 #, php-format
 msgid "Ticket %s is waiting"
 msgstr ""
 
-#: src/console/shortcode.php:183
+#: src/console/shortcode.php:190
 msgid "Paused"
 msgstr ""
 
 #. translators: 1: a time of day, 2: a duration.
-#: src/console/shortcode.php:185
+#: src/console/shortcode.php:192
 #, php-format
 msgid "Since %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: a desk's name.
-#: src/console/shortcode.php:187
+#: src/console/shortcode.php:194
 #, php-format
 msgid "Left %s free"
 msgstr ""
 
 #. translators: %s: a time of day.
-#: src/console/shortcode.php:189
+#: src/console/shortcode.php:196
 #, php-format
 msgid "Absent at %s"
 msgstr ""
 
-#: src/console/shortcode.php:190
+#: src/console/shortcode.php:197
 msgid "Already returned the maximum allowed"
 msgstr ""
 
-#: src/console/shortcode.php:191
+#: src/console/shortcode.php:198
 msgid "1 return left"
 msgstr ""
 
 #. translators: %d: how many times the ticket can still be returned to the queue.
-#: src/console/shortcode.php:193
+#: src/console/shortcode.php:200
 #, php-format
 msgid "%d returns left"
 msgstr ""
 
-#: src/console/shortcode.php:194
+#: src/console/shortcode.php:201
 msgid "Back in the queue: next"
 msgstr ""
 
-#: src/console/shortcode.php:195
+#: src/console/shortcode.php:202
 msgid "Back in the queue: 1 ticket ahead"
 msgstr ""
 
 #. translators: %d: how many tickets are still ahead of the returned ticket.
-#: src/console/shortcode.php:197
+#: src/console/shortcode.php:204
 #, php-format
 msgid "Back in the queue: %d tickets ahead"
 msgstr ""
 
-#: src/console/shortcode.php:198 src/queue/ticket-service.php:381
+#: src/console/shortcode.php:205 src/queue/ticket-service.php:382
 msgid "The time to return this ticket is over."
 msgstr ""
 
 #. translators: %s: the place the ticket took in the queue when it came back, such as "2nd".
-#: src/console/shortcode.php:200
+#: src/console/shortcode.php:207
 #, php-format
 msgid "returned · back %s"
 msgstr ""
 
 #. translators: %d: a place in the queue whose ordinal ends like "1st" (21st, 31st…); write the ordinal as your language does.
-#: src/console/shortcode.php:203
+#: src/console/shortcode.php:210
 #, php-format
 msgctxt "ordinal"
 msgid "%dst"
 msgstr ""
 
 #. translators: %d: a place in the queue whose ordinal ends like "2nd" (22nd…); write the ordinal as your language does.
-#: src/console/shortcode.php:205
+#: src/console/shortcode.php:212
 #, php-format
 msgctxt "ordinal"
 msgid "%dnd"
 msgstr ""
 
 #. translators: %d: a place in the queue whose ordinal ends like "3rd" (23rd…); write the ordinal as your language does.
-#: src/console/shortcode.php:207
+#: src/console/shortcode.php:214
 #, php-format
 msgctxt "ordinal"
 msgid "%drd"
 msgstr ""
 
 #. translators: %d: any other place in the queue, such as "4th"; write the ordinal as your language does.
-#: src/console/shortcode.php:209
+#: src/console/shortcode.php:216
 #, php-format
 msgctxt "ordinal"
 msgid "%dth"
 msgstr ""
 
-#: src/console/shortcode.php:211
+#: src/console/shortcode.php:218
 msgid "Not allowed at this location"
 msgstr ""
 
-#: src/console/shortcode.php:212
+#: src/console/shortcode.php:219
 msgid "Other desks are still open"
 msgstr ""
 
-#: src/console/shortcode.php:213
+#: src/console/shortcode.php:220
 msgid "A desk is serving a ticket"
 msgstr ""
 
-#: src/console/shortcode.php:214
+#: src/console/shortcode.php:221
 msgid "The day is already closed"
 msgstr ""
 
-#: src/console/shortcode.php:215
+#: src/console/shortcode.php:222
 msgid "Choose a desk first"
 msgstr ""
 
-#: src/console/shortcode.php:217
+#: src/console/shortcode.php:224
 msgid "Entry recorded."
 msgstr ""
 
-#: src/console/shortcode.php:218
+#: src/console/shortcode.php:225
 msgid "This photo could not be read. Take it again."
 msgstr ""
 
-#: src/console/shortcode.php:219
+#: src/console/shortcode.php:226
 msgid "No ticket waiting"
 msgstr ""
 
-#: src/console/shortcode.php:220
+#: src/console/shortcode.php:227
 msgid "1 ticket waiting"
 msgstr ""
 
 #. translators: %d: how many tickets are waiting, two or more.
-#: src/console/shortcode.php:222
+#: src/console/shortcode.php:229
 #, php-format
 msgid "%d tickets waiting"
 msgstr ""
 
-#: src/console/shortcode.php:223
+#: src/console/shortcode.php:230
 msgid "No other desk open"
 msgstr ""
 
-#: src/console/shortcode.php:224
+#: src/console/shortcode.php:231
 msgid "1 desk still open"
 msgstr ""
 
 #. translators: %d: how many other desks are open, two or more.
-#: src/console/shortcode.php:226
+#: src/console/shortcode.php:233
 #, php-format
 msgid "%d desks still open"
 msgstr ""
 
 #. translators: %d: seconds left to undo closing the day.
-#: src/console/shortcode.php:228
+#: src/console/shortcode.php:235
 #, php-format
 msgid "%d s left to undo"
 msgstr ""
@@ -2269,7 +2297,7 @@ msgstr ""
 msgid "The value of %s is not valid."
 msgstr ""
 
-#: src/database/table-repository.php:387 src/queue/ticket-service.php:147
+#: src/database/table-repository.php:387 src/queue/ticket-service.php:148
 msgid "The record could not be saved."
 msgstr ""
 
@@ -2321,21 +2349,21 @@ msgid "No wait now"
 msgstr ""
 
 #. translators: %d: minutes.
-#: src/devices/page.php:376 templates/follow.php:69
+#: src/devices/page.php:376 templates/follow.php:73
 #, php-format
 msgid "Estimated wait: about %d min"
 msgstr ""
 
-#: src/devices/page.php:377 templates/follow.php:63
+#: src/devices/page.php:377 templates/follow.php:67
 msgid "You are next"
 msgstr ""
 
-#: src/devices/page.php:378 templates/follow.php:64
+#: src/devices/page.php:378 templates/follow.php:68
 msgid "1 person ahead of you"
 msgstr ""
 
 #. translators: %d: people ahead, two or more.
-#: src/devices/page.php:380 templates/follow.php:66
+#: src/devices/page.php:380 templates/follow.php:70
 #, php-format
 msgid "%d people ahead of you"
 msgstr ""
@@ -2352,7 +2380,7 @@ msgstr ""
 msgid "Tickets are issued again on %s."
 msgstr ""
 
-#: src/devices/page.php:385 src/queue/ticket-service.php:107
+#: src/devices/page.php:385 src/queue/ticket-service.php:108
 msgid "Tickets are not being issued now."
 msgstr ""
 
@@ -2578,7 +2606,7 @@ msgid "Choose a day from tomorrow on."
 msgstr ""
 
 #: src/issuer/issuer.php:191 src/issuer/issuer.php:346
-#: src/queue/ticket-service.php:575 src/rest/console-controller.php:317
+#: src/queue/ticket-service.php:648 src/rest/console-controller.php:343
 msgid "This service is not available."
 msgstr ""
 
@@ -2863,10 +2891,6 @@ msgstr ""
 #: src/privacy/personal-data.php:103 templates/admin/manual-sheet.php:47
 #: templates/admin/tickets.php:131
 msgid "Ticket"
-msgstr ""
-
-#: src/privacy/personal-data.php:106 templates/issuer.php:58
-msgid "General service"
 msgstr ""
 
 #: src/privacy/personal-data.php:106 templates/admin/alerts.php:125
@@ -3200,71 +3224,83 @@ msgstr ""
 msgid "New priority level"
 msgstr ""
 
-#: src/queue/priority-tiers.php:504
+#: src/queue/priority-tiers.php:504 src/queue/ticket-service.php:465
 msgid "This priority level is not available."
 msgstr ""
 
-#: src/queue/ticket-service.php:95
+#: src/queue/ticket-service.php:96 src/queue/ticket-service.php:461
 msgid "The ticket request is not valid."
 msgstr ""
 
-#: src/queue/ticket-service.php:112
+#: src/queue/ticket-service.php:113
 msgid "Type your full name."
 msgstr ""
 
-#: src/queue/ticket-service.php:117
+#: src/queue/ticket-service.php:118
 msgid "A ticket under this name was just issued. If it is yours, ask the staff."
 msgstr ""
 
-#: src/queue/ticket-service.php:173 src/queue/ticket-service.php:387
+#: src/queue/ticket-service.php:174 src/queue/ticket-service.php:388
 msgid "Open the desk before calling a ticket."
 msgstr ""
 
-#: src/queue/ticket-service.php:176
+#: src/queue/ticket-service.php:177
 msgid "Finish the current ticket before calling the next one."
 msgstr ""
 
-#: src/queue/ticket-service.php:212
+#: src/queue/ticket-service.php:213
 msgid "Other desks took the waiting tickets first. Try again."
 msgstr ""
 
-#: src/queue/ticket-service.php:263
+#: src/queue/ticket-service.php:264
 msgid "The ticket was just called. Wait a few seconds before calling it again."
 msgstr ""
 
-#: src/queue/ticket-service.php:291
+#: src/queue/ticket-service.php:292
 msgid "This location does not let operators mark a ticket absent. Finish the ticket instead."
 msgstr ""
 
-#: src/queue/ticket-service.php:326
+#: src/queue/ticket-service.php:327
 msgid "This ticket no longer exists."
 msgstr ""
 
-#: src/queue/ticket-service.php:374
+#: src/queue/ticket-service.php:375
 msgid "This location does not return absent tickets to the queue."
 msgstr ""
 
-#: src/queue/ticket-service.php:377
+#: src/queue/ticket-service.php:378
 msgid "This ticket has no return left."
 msgstr ""
 
-#: src/queue/ticket-service.php:384
+#: src/queue/ticket-service.php:385
 msgid "The location is closed for the day: no ticket returns to the queue."
 msgstr ""
 
-#: src/queue/ticket-service.php:393
+#: src/queue/ticket-service.php:394
 msgid "This desk does not serve this ticket."
 msgstr ""
 
-#: src/queue/ticket-service.php:554
+#: src/queue/ticket-service.php:469
+msgid "The ticket already has this kind."
+msgstr ""
+
+#: src/queue/ticket-service.php:499
+msgid "A booking's ticket keeps the kind its booking gave it."
+msgstr ""
+
+#: src/queue/ticket-service.php:502
+msgid "This ticket was already reclassified."
+msgstr ""
+
+#: src/queue/ticket-service.php:627
 msgid "This ticket is not being served at this desk."
 msgstr ""
 
-#: src/queue/ticket-service.php:561
+#: src/queue/ticket-service.php:634
 msgid "This ticket is not marked absent today."
 msgstr ""
 
-#: src/queue/ticket-service.php:568
+#: src/queue/ticket-service.php:641
 msgid "The location's day is closed. Tickets are issued and called again on its next day."
 msgstr ""
 
@@ -3320,7 +3356,7 @@ msgstr ""
 msgid "This station does not record access, or is not one you may use."
 msgstr ""
 
-#: src/rest/console-controller.php:320
+#: src/rest/console-controller.php:346
 msgid "Type the person's full name, with at least a first and a last name."
 msgstr ""
 
@@ -3509,7 +3545,7 @@ msgid "Page %1$d of %2$d"
 msgstr ""
 
 #: templates/admin/access.php:163 templates/admin/tickets.php:169
-#: templates/console.php:132 templates/issuer.php:149 templates/issuer.php:243
+#: templates/console.php:133 templates/issuer.php:149 templates/issuer.php:243
 #: templates/issuer.php:280 templates/issuer.php:360
 msgid "Next"
 msgstr ""
@@ -4147,9 +4183,10 @@ msgstr ""
 #: templates/admin/content.php:562 templates/admin/content.php:586
 #: templates/admin/content.php:612 templates/admin/content.php:648
 #: templates/admin/content.php:711 templates/admin/content.php:778
-#: templates/console.php:108 templates/console.php:177
-#: templates/console.php:186 templates/console.php:218
-#: templates/console.php:290 templates/console.php:329
+#: templates/console.php:108 templates/console.php:182
+#: templates/console.php:197 templates/console.php:207
+#: templates/console.php:239 templates/console.php:311
+#: templates/console.php:350
 msgid "Cancel"
 msgstr ""
 
@@ -5249,7 +5286,7 @@ msgid "On, the operator sees each absent person's whole name, to call them out l
 msgstr ""
 
 #: templates/admin/location.php:222 templates/console.php:81
-#: templates/console.php:299 templates/docs/console.php:26
+#: templates/console.php:320 templates/docs/console.php:26
 msgid "Close the day"
 msgstr ""
 
@@ -5881,7 +5918,7 @@ msgstr ""
 msgid "No desk yet."
 msgstr ""
 
-#: templates/admin/overview/today.php:174 templates/console.php:143
+#: templates/admin/overview/today.php:174 templates/console.php:144
 msgid "Serving"
 msgstr ""
 
@@ -6319,11 +6356,11 @@ msgstr ""
 msgid "Pauses by reason"
 msgstr ""
 
-#: templates/admin/reports.php:47 templates/docs/reports.php:63
+#: templates/admin/reports.php:47 templates/docs/reports.php:64
 msgid "Satisfaction scores"
 msgstr ""
 
-#: templates/admin/reports.php:48 templates/docs/reports.php:64
+#: templates/admin/reports.php:48 templates/docs/reports.php:65
 msgid "Satisfaction comments"
 msgstr ""
 
@@ -6716,8 +6753,8 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: templates/admin/tickets.php:97 templates/console.php:214
-#: templates/console.php:265 templates/docs/tickets.php:34
+#: templates/admin/tickets.php:97 templates/console.php:235
+#: templates/console.php:286 templates/docs/tickets.php:34
 msgid "Full name"
 msgstr ""
 
@@ -6807,142 +6844,158 @@ msgstr ""
 msgid "Desk free"
 msgstr ""
 
-#: templates/console.php:129 templates/docs/console.php:66
+#: templates/console.php:130 templates/docs/console.php:66
 msgid "Call next"
 msgstr ""
 
-#: templates/console.php:137
+#: templates/console.php:138
 msgid "No ticket waiting."
 msgstr ""
 
-#: templates/console.php:138
+#: templates/console.php:139
 msgid "Once you call, the button turns into Finish. The next ticket follows the queue's rule and the desk's role."
 msgstr ""
 
-#: templates/console.php:157 templates/docs/console.php:67
+#: templates/console.php:158 templates/docs/console.php:67
 msgid "Call again"
 msgstr ""
 
-#: templates/console.php:165
+#: templates/console.php:166
+msgid "Reclassify…"
+msgstr ""
+
+#: templates/console.php:170
 msgid "Forward…"
 msgstr ""
 
-#: templates/console.php:169 templates/docs/console.php:68
+#: templates/console.php:174 templates/docs/console.php:68
 msgid "Finish"
 msgstr ""
 
-#: templates/console.php:173
+#: templates/console.php:178
 msgid "The ticket becomes the next one of the chosen service."
 msgstr ""
 
-#: templates/console.php:174
+#: templates/console.php:179
 msgid "Forward to"
 msgstr ""
 
-#: templates/console.php:176 templates/docs/console.php:70
+#: templates/console.php:181 templates/docs/console.php:71
 msgid "Forward"
 msgstr ""
 
-#: templates/console.php:180
+#: templates/console.php:187
+msgid "Reclassify as"
+msgstr ""
+
+#: templates/console.php:194
+msgid "Hold to reclassify"
+msgstr ""
+
+#: templates/console.php:201
 msgid "This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one."
 msgstr ""
 
-#: templates/console.php:184
+#: templates/console.php:205
 msgid "Mark absent"
 msgstr ""
 
-#: templates/console.php:192
+#: templates/console.php:213
 msgid "Served today"
 msgstr ""
 
-#: templates/console.php:202 templates/issuer.php:148
+#: templates/console.php:223 templates/issuer.php:148
 msgid "Issue ticket"
 msgstr ""
 
-#: templates/console.php:208
+#: templates/console.php:229
 msgid "Service type"
 msgstr ""
 
-#: templates/console.php:217
+#: templates/console.php:238
 msgid "Issue"
 msgstr ""
 
-#: templates/console.php:224
+#: templates/console.php:245
 msgid "The person can scan this to follow the ticket on their phone."
 msgstr ""
 
-#: templates/console.php:231
+#: templates/console.php:252
 msgctxt "the console tab of the tickets waiting"
 msgid "Next"
 msgstr ""
 
-#: templates/console.php:235
+#: templates/console.php:256
 msgctxt "the console tab of the absent tickets"
 msgid "Absent"
 msgstr ""
 
-#: templates/console.php:246
+#: templates/console.php:267
 msgid "No ticket marked absent today."
 msgstr ""
 
-#: templates/console.php:256 templates/console.php:259
+#: templates/console.php:277 templates/console.php:280
 #: templates/docs/console.php:27
 msgid "Register entry"
 msgstr ""
 
-#: templates/console.php:261
+#: templates/console.php:282
 msgid "Entrance"
 msgstr ""
 
-#: templates/console.php:279
+#: templates/console.php:300
 msgid "The photo taken"
 msgstr ""
 
-#: templates/console.php:283
+#: templates/console.php:304
 msgid "Confirming declares that the person is 18 or over."
 msgstr ""
 
-#: templates/console.php:288 templates/issuer.php:377
+#: templates/console.php:309 templates/issuer.php:377
 msgid "Confirm entry"
 msgstr ""
 
 #. translators: %d: seconds.
-#: templates/console.php:306
+#: templates/console.php:327
 #, php-format
 msgid "Issuing and calling stop at once at this location. For %d seconds you can undo it."
 msgstr ""
 
-#: templates/console.php:312
+#: templates/console.php:333
 msgid "Tickets still waiting"
 msgstr ""
 
-#: templates/console.php:315
+#: templates/console.php:336
 msgid "Discard"
 msgstr ""
 
-#: templates/console.php:315
+#: templates/console.php:336
 msgid "They are marked unattended."
 msgstr ""
 
-#: templates/console.php:319
+#: templates/console.php:340
 msgid "Carry to the next open day"
 msgstr ""
 
-#: templates/console.php:319
+#: templates/console.php:340
 msgid "They keep their code and are called first that day."
 msgstr ""
 
-#: templates/console.php:326
+#: templates/console.php:347
 msgid "Hold to close the day"
 msgstr ""
 
 #. translators: %d: seconds.
-#: templates/console.php:335
+#: templates/console.php:356
 #, php-format
 msgid "Press and hold for %d seconds, with the pointer or the Space or Enter key. Letting go early starts again."
 msgstr ""
 
-#: templates/console.php:370
+#: templates/console.php:376
+msgid "reclassified"
+msgstr ""
+
+#: templates/console.php:392
 msgid "Hold to return to queue"
 msgstr ""
 
@@ -7775,170 +7828,190 @@ msgid "Shown only where the location lets operators mark absent. Closes the tick
 msgstr ""
 
 #: templates/docs/console.php:70
+msgid "Puts it back in the queue as general service or another priority level, held until its bar fills."
+msgstr ""
+
+#: templates/docs/console.php:70
+msgid "Reclassify"
+msgstr ""
+
+#: templates/docs/console.php:71
 msgid "Makes it the next ticket of another service."
 msgstr ""
 
-#: templates/docs/console.php:73
-msgid "The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart."
-msgstr ""
-
-#: templates/docs/console.php:76
-msgid "Under the queue, the console says the priority rule of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
+#: templates/docs/console.php:74
+msgid "The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Reclassify** and **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart."
 msgstr ""
 
 #: templates/docs/console.php:77
-msgid "It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries one mark on its level's colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. Hold or point at the mark to read the level's name."
+msgid "**Reclassify** is for a ticket issued with the wrong kind: a priority ticket whose holder is not in a priority group, or a general one who is. Choose **General service** or a level, then hold **Hold to reclassify** until its bar fills, with the pointer or with Space or Enter. The current kind is listed but cannot be chosen."
 msgstr ""
 
 #: templates/docs/console.php:78
-msgid "The queue lists the tickets in the order this desk will call them: the call order's blocks, its priority rule and the desk's own narrowing, so the first ticket is the one **Call next** takes. A ticket issued meanwhile, or called by another desk, changes it."
+msgid "The ticket keeps its code and the time it was issued, so it goes back to the place that time gives it among the tickets of its new kind, and the call it leaves does not count in \"one priority after every so many general\". The queue marks it as reclassified, and its follow page says it was moved."
 msgstr ""
 
 #: templates/docs/console.php:79
-msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level."
+msgid "A ticket is reclassified once, and never a booking's ticket, which keeps the kind its booking gave it. The panel shows it under its new kind, with no voice or chime."
 msgstr ""
 
-#: templates/docs/console.php:80
-msgid "The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**."
+#: templates/docs/console.php:84
+msgid "Under the queue, the console says the priority rule of the location's call order (priority first, or one priority after every so many general tickets) and how many desks are open."
 msgstr ""
 
-#: templates/docs/console.php:81
-msgid "The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there."
+#: templates/docs/console.php:85
+msgid "It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries one mark on its level's colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. Hold or point at the mark to read the level's name."
 msgstr ""
 
 #: templates/docs/console.php:86
-msgid "Where the location lets operators mark absent, the console's **Absent** tab lists the day's absent tickets the desk could serve: the code, the name, the service, when it was marked absent and the returns left. The name is shortened unless the location turns on **Full names in the console's Absent tab**, so the operator can call the person out loud."
+msgid "The queue lists the tickets in the order this desk will call them: the call order's blocks, its priority rule and the desk's own narrowing, so the first ticket is the one **Call next** takes. A ticket issued meanwhile, or called by another desk, changes it."
+msgstr ""
+
+#: templates/docs/console.php:87
+msgid "The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person's full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level."
+msgstr ""
+
+#: templates/docs/console.php:88
+msgid "The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**."
 msgstr ""
 
 #: templates/docs/console.php:89
-msgid "Where the call order has a **Returned** block, **Hold to return to queue** puts a ticket back in its queue when held until its bar fills, with the pointer or with Space or Enter; a tap does nothing. The tab stays on Absent and shows the ticket waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to."
+msgid "The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there."
 msgstr ""
 
-#: templates/docs/console.php:90
-msgid "Without a Returned block there is no Return to queue."
-msgstr ""
-
-#: templates/docs/console.php:91
-msgid "Once the block's minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **Already returned the maximum allowed**."
-msgstr ""
-
-#: templates/docs/console.php:92
-msgid "The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
+#: templates/docs/console.php:94
+msgid "Where the location lets operators mark absent, the console's **Absent** tab lists the day's absent tickets the desk could serve: the code, the name, the service, when it was marked absent and the returns left. The name is shortened unless the location turns on **Full names in the console's Absent tab**, so the operator can call the person out loud."
 msgstr ""
 
 #: templates/docs/console.php:97
-msgid "**Pause** takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile."
+msgid "Where the call order has a **Returned** block, **Hold to return to queue** puts a ticket back in its queue when held until its bar fills, with the pointer or with Space or Enter; a tap does nothing. The tab stays on Absent and shows the ticket waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to."
+msgstr ""
+
+#: templates/docs/console.php:98
+msgid "Without a Returned block there is no Return to queue."
+msgstr ""
+
+#: templates/docs/console.php:99
+msgid "Once the block's minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **Already returned the maximum allowed**."
 msgstr ""
 
 #: templates/docs/console.php:100
-msgid "The console shows the reason and how long the pause has lasted, with **Resume** and **End shift**."
-msgstr ""
-
-#: templates/docs/console.php:101
-msgid "**Resume** takes the desk back when it is still free, or offers the desks to choose from when someone took it."
-msgstr ""
-
-#: templates/docs/console.php:102
-msgid "Choosing another desk or ending the shift also ends the pause, and one left open ends with the day."
+msgid "The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
 msgstr ""
 
 #: templates/docs/console.php:105
-msgid "A ticket being served is finished, forwarded or marked absent before a pause."
+msgid "**Pause** takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile."
 msgstr ""
 
 #: templates/docs/console.php:108
-msgid "**Close the day**, in the bar beside End shift, ends the location's day early, as the Close the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do."
+msgid "The console shows the reason and how long the pause has lasted, with **Resume** and **End shift**."
 msgstr ""
 
 #: templates/docs/console.php:109
-msgid "When it may not be used now it is shown disabled with the reason: **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**."
+msgid "**Resume** takes the desk back when it is still free, or offers the desks to choose from when someone took it."
 msgstr ""
 
-#: templates/docs/console.php:112
-msgid "It opens a window that says how many tickets are waiting and how many other desks are still open."
+#: templates/docs/console.php:110
+msgid "Choosing another desk or ending the shift also ends the pause, and one left open ends with the day."
 msgstr ""
 
 #: templates/docs/console.php:113
+msgid "A ticket being served is finished, forwarded or marked absent before a pause."
+msgstr ""
+
+#: templates/docs/console.php:116
+msgid "**Close the day**, in the bar beside End shift, ends the location's day early, as the Close the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do."
+msgstr ""
+
+#: templates/docs/console.php:117
+msgid "When it may not be used now it is shown disabled with the reason: **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**."
+msgstr ""
+
+#: templates/docs/console.php:120
+msgid "It opens a window that says how many tickets are waiting and how many other desks are still open."
+msgstr ""
+
+#: templates/docs/console.php:121
 msgid "Choose what becomes of the waiting tickets: **Discard** marks them unattended; **Carry to the next open day** moves them to the location's next open day, where they keep their code and go ahead of that day's tickets of their type, priority tickets still first. The choice of the location's call order (its Normal queue block) comes chosen."
 msgstr ""
 
 #. translators: %d: seconds the button is held.
-#: templates/docs/console.php:116
+#: templates/docs/console.php:124
 #, php-format
 msgid "Hold **Hold to close the day** for %d seconds, with the pointer or with the Space or Enter key, while the bar along it fills. A tap does nothing, and letting go early starts again."
 msgstr ""
 
-#: templates/docs/console.php:123
+#: templates/docs/console.php:131
 msgid "Issuing and calling stop at once at the location."
 msgstr ""
 
 #. translators: %d: seconds the close can be undone.
-#: templates/docs/console.php:126
+#: templates/docs/console.php:134
 #, php-format
 msgid "For %d seconds the console shows **Day closed** with **Undo**, which the operator who closed it, or a manager, uses to restore everything as it was; nothing moves until then."
 msgstr ""
 
-#: templates/docs/console.php:129
+#: templates/docs/console.php:137
 msgid "Afterwards the waiting tickets are marked unattended or carried, and the console reads **The day is closed at this location** in place of Call next until the location's next day."
 msgstr ""
 
-#: templates/docs/console.php:134
+#: templates/docs/console.php:142
 msgid "**Register entry**, below the console, records a visitor's entry under the operator's own account, where Free Form Certificate is active and the operator holds the Operator or Manager role."
 msgstr ""
 
-#: templates/docs/console.php:137
+#: templates/docs/console.php:145
 msgid "It lists the issuers that record access at the locations the operator may use (see Devices and issuing), and is not shown when there is none; with more than one, **Entrance** chooses which one the entry counts for."
 msgstr ""
 
-#: templates/docs/console.php:138
+#: templates/docs/console.php:146
 msgid "It always asks the full name and the CPF or RF, and the e-mail and the photo as that issuer asks them; the photo is taken with the device's camera."
 msgstr ""
 
-#: templates/docs/console.php:139
+#: templates/docs/console.php:147
 msgid "The issuer's **Purpose notice** is shown above **Confirm entry**, and confirming declares the person is 18 or over."
 msgstr ""
 
-#: templates/docs/console.php:140
+#: templates/docs/console.php:148
 msgid "A refused field says why beside it and nothing is recorded; once recorded, the form forgets what was typed and the photo."
 msgstr ""
 
-#: templates/docs/console.php:147
+#: templates/docs/console.php:155
 msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
 msgstr ""
 
-#: templates/docs/console.php:148
+#: templates/docs/console.php:156
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and **End shift** signs out."
 msgstr ""
 
-#: templates/docs/console.php:153
+#: templates/docs/console.php:161
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named **WaitCast console** under More → Operator, shown only to operators."
 msgstr ""
 
-#: templates/docs/console.php:154
+#: templates/docs/console.php:162
 msgid "That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out."
 msgstr ""
 
-#: templates/docs/console.php:157
+#: templates/docs/console.php:165
 msgid "Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and **End shift** only releases the desk and offers the desks again."
 msgstr ""
 
-#: templates/docs/console.php:158
+#: templates/docs/console.php:166
 msgid "The console takes the app's look: its accent colour, its corners and its light or dark scheme."
 msgstr ""
 
-#: templates/docs/console.php:159
+#: templates/docs/console.php:167
 msgid "On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app's navigation, within reach of the thumb; held sideways they stay at the top, beside the desk."
 msgstr ""
 
-#: templates/docs/console.php:166
+#: templates/docs/console.php:174
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty."
 msgstr ""
 
-#: templates/docs/console.php:167
+#: templates/docs/console.php:175
 msgid "It carries the ticket and the service, never a name."
 msgstr ""
 
-#: templates/docs/console.php:168
+#: templates/docs/console.php:176
 msgid "The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr ""
 
@@ -10295,37 +10368,41 @@ msgstr ""
 msgid "The tickets carried to the next day when a day closed. Such a ticket counts on the day it is served, not the day it was issued, and its wait, and its hour of issue, start when that day opens."
 msgstr ""
 
-#: templates/docs/reports.php:55
-msgid "An operator whose account was deleted keeps their figures under their account number."
+#: templates/docs/reports.php:51
+msgid "The tickets an operator reclassified at the desk, from priority to general or the other way. They also count by what became of them: served, absent or unattended."
 msgstr ""
 
 #: templates/docs/reports.php:56
+msgid "An operator whose account was deleted keeps their figures under their account number."
+msgstr ""
+
+#: templates/docs/reports.php:57
 msgid "Pauses belong to no service, so the service filter does not narrow them."
 msgstr ""
 
-#: templates/docs/reports.php:63
+#: templates/docs/reports.php:64
 msgid "The answers to the survey on the follow page, by location, service, desk and operator, with the mean score and the share of each score from 1 (**Very bad**) to 5 (**Very good**)."
 msgstr ""
 
 #. translators: %d: how many days a survey comment is kept.
-#: templates/docs/reports.php:66
+#: templates/docs/reports.php:67
 #, php-format
 msgid "The comments still kept, newest first, with their day, service, desk and score. A comment is deleted after %d days and its score stays."
 msgstr ""
 
-#: templates/docs/reports.php:71
+#: templates/docs/reports.php:72
 msgid "Both read the answers as they are given, so today appears once the period holds it; neither carries a name."
 msgstr ""
 
-#: templates/docs/reports.php:76
+#: templates/docs/reports.php:77
 msgid "The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns."
 msgstr ""
 
-#: templates/docs/reports.php:77
+#: templates/docs/reports.php:78
 msgid "The means are in seconds and the shares in percent."
 msgstr ""
 
-#: templates/docs/reports.php:78
+#: templates/docs/reports.php:79
 msgid "The figures keep no name, so they stay after the tickets are deleted."
 msgstr ""
 
@@ -10581,83 +10658,93 @@ msgstr ""
 msgid "Your ticket went back to the queue."
 msgstr ""
 
+#: templates/follow.php:54
+msgid "Your ticket was moved to general service and keeps its place from when it was issued."
+msgstr ""
+
+#. translators: %s: a priority level's name.
 #: templates/follow.php:56
+#, php-format
+msgid "Your ticket was moved to the level %s and keeps its place from when it was issued."
+msgstr ""
+
+#: templates/follow.php:60
 msgid "Your ticket moves to the next service day."
 msgstr ""
 
-#: templates/follow.php:57
+#: templates/follow.php:61
 msgid "Your ticket was carried over from an earlier day."
 msgstr ""
 
 #. translators: %s: a date, as the site writes it.
-#: templates/follow.php:60
+#: templates/follow.php:64
 #, php-format
 msgid "It will be served on %s."
 msgstr ""
 
-#: templates/follow.php:70
+#: templates/follow.php:74
 msgid "There is no estimate yet."
 msgstr ""
 
-#: templates/follow.php:71
+#: templates/follow.php:75
 msgid "Keep this page open: it updates by itself and tells you when you are called."
 msgstr ""
 
-#: templates/follow.php:71
+#: templates/follow.php:75
 msgid "Service may go faster or slower than this."
 msgstr ""
 
-#: templates/follow.php:76
+#: templates/follow.php:80
 msgid "It is your turn"
 msgstr ""
 
 #. translators: %s: the desk's name, such as "Desk 2".
-#: templates/follow.php:79
+#: templates/follow.php:83
 #, php-format
 msgid "Go to %s"
 msgstr ""
 
-#: templates/follow.php:80
+#: templates/follow.php:84
 msgid "Go to the service desk"
 msgstr ""
 
-#: templates/follow.php:84
+#: templates/follow.php:88
 msgid "Your service is finished. Thank you."
 msgstr ""
 
-#: templates/follow.php:88
+#: templates/follow.php:92
 msgid "How was your service?"
 msgstr ""
 
-#: templates/follow.php:97
+#: templates/follow.php:101
 msgid "Anything to add? (optional)"
 msgstr ""
 
-#: templates/follow.php:99
+#: templates/follow.php:103
 msgid "Your answer is anonymous. Please do not write names or personal details."
 msgstr ""
 
-#: templates/follow.php:101
+#: templates/follow.php:105
 msgid "Your answer could not be sent. Try again."
 msgstr ""
 
-#: templates/follow.php:102
+#: templates/follow.php:106
 msgid "Send"
 msgstr ""
 
-#: templates/follow.php:105
+#: templates/follow.php:109
 msgid "Thank you for your answer."
 msgstr ""
 
-#: templates/follow.php:109
+#: templates/follow.php:113
 msgid "This ticket is closed. If you still need service, take a new ticket."
 msgstr ""
 
-#: templates/follow.php:114 templates/panel/part-call.php:22
+#: templates/follow.php:118 templates/panel/part-call.php:22
 msgid "Now calling"
 msgstr ""
 
-#: templates/follow.php:120 templates/issuer.php:436
+#: templates/follow.php:124 templates/issuer.php:436
 msgid "No connection. The page keeps trying."
 msgstr ""
 

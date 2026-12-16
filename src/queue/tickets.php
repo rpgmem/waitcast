@@ -32,13 +32,18 @@ use WaitCast\Panel\Signal;
  * priority rule decides before any age (#361).
  *
  * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, tier?: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, tier: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, tier: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool, reclassified: bool}
  */
 final class Tickets {
 
 	/**
-	 * The columns read back as integers; `forwarded`, `near_sent` and `noshow_sent` read as
-	 * bools and the rest as strings.
+	 * The columns read back as bools; {@see INTS} as integers and the rest
+	 * as strings.
+	 */
+	private const FLAGS = array( 'forwarded', 'near_sent', 'noshow_sent', 'reclassified' );
+
+	/**
+	 * The integer columns.
 	 */
 	private const INTS = array( 'id', 'location_id', 'queue_id', 'service_id', 'number', 'user_id', 'device_id', 'desk_id', 'called_by', 'issued_at', 'called_at', 'finished_at', 'recalled_at', 'forwarded_from', 'changed_at', 'absences', 'returns', 'absent_at', 'absent_desk', 'returned_at', 'carried_at' );
 
@@ -53,7 +58,7 @@ final class Tickets {
 		$row['changed_at'] = self::stamp();
 		$formats           = array();
 		foreach ( $row as $column => $value ) {
-			$formats[] = in_array( $column, self::INTS, true ) || 'forwarded' === $column ? '%d' : '%s';
+			$formats[] = in_array( $column, self::INTS, true ) || in_array( $column, self::FLAGS, true ) ? '%d' : '%s';
 		}
 		$quiet = $wpdb->suppress_errors( true );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the plugin's own table; insert() prepares the values.
@@ -582,7 +587,7 @@ final class Tickets {
 		$set['changed_at'] = self::stamp();
 		$formats           = array();
 		foreach ( $set as $column => $value ) {
-			$formats[] = in_array( $column, self::INTS, true ) || 'forwarded' === $column ? '%d' : '%s';
+			$formats[] = in_array( $column, self::INTS, true ) || in_array( $column, self::FLAGS, true ) ? '%d' : '%s';
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; update() prepares the values.
 		$changed = $wpdb->update(
@@ -820,7 +825,7 @@ final class Tickets {
 	 */
 	private static function typed( array $row ): array {
 		foreach ( $row as $column => $value ) {
-			if ( 'forwarded' === $column || 'near_sent' === $column || 'noshow_sent' === $column ) {
+			if ( in_array( $column, self::FLAGS, true ) ) {
 				$row[ $column ] = (bool) $value;
 			} elseif ( null !== $value && in_array( $column, self::INTS, true ) ) {
 				$row[ $column ] = (int) $value;

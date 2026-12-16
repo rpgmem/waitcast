@@ -59,6 +59,10 @@ const STRINGS = {
 	ordinalTwo: '%dnd',
 	ordinalFew: '%drd',
 	ordinalOther: '%dth',
+	kindGeneral: 'General service',
+	kindCurrent: '%s (current kind)',
+	reclassifyHint: 'The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays.',
+	reclassified: '%1$s went back to the queue as %2$s, in its place from %3$s.',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', logout: 'https://example.test/logout', locale: 'pt-BR', timezone: 'UTC', poll: 10, strings: STRINGS };
@@ -83,6 +87,7 @@ const MARKUP = `
 		<div data-wc-state="closed" hidden>The day is closed at this location</div>
 		<div data-wc-state="free" hidden>
 			<span data-wc-field="last"></span>
+			<p data-wc-console="moved" hidden></p>
 			<button type="button" data-wc-action="call">Call next</button>
 			<div data-wc-console="next" hidden><span data-wc-field="next-code"></span><span data-wc-field="next-text"></span><span data-wc-field="next-wait"></span></div>
 			<p data-wc-console="empty" hidden></p>
@@ -90,11 +95,13 @@ const MARKUP = `
 		<div data-wc-state="serving" hidden>
 			<span data-wc-field="called"></span>
 			<span data-wc-field="code"></span><span data-wc-field="name"></span><span data-wc-field="detail"></span>
-			<button type="button" data-wc-action="finish">Finish</button>
+			<div data-wc-console="serving-actions"><button type="button" data-wc-action="finish">Finish</button>
 			<button type="button" data-wc-action="recall">Call again</button>
+			<button type="button" data-wc-action="reclassify-open" aria-expanded="false" hidden>Reclassify…</button>
 			<button type="button" data-wc-action="forward-open" aria-expanded="false">Forward…</button>
-			<button type="button" data-wc-action="absent">Absent</button>
+			<button type="button" data-wc-action="absent">Absent</button></div>
 			<div data-wc-console="forward" hidden><select data-wc-console="forward-to"></select><button type="button" data-wc-action="forward">Forward</button><button type="button" data-wc-action="forward-close">Cancel</button></div>
+			<div data-wc-console="reclassify" hidden><p data-wc-field="reclassify-hint"></p><div data-wc-console="reclassify-options"></div><button type="button" data-wc-reclassify disabled><span>Hold to reclassify</span></button><button type="button" data-wc-action="reclassify-close">Cancel</button></div>
 			<div data-wc-console="absent-confirm" hidden><button type="button" data-wc-action="absent-confirm">Mark absent</button><button type="button" data-wc-action="absent-cancel">Cancel</button></div>
 		</div>
 		<strong data-wc-field="finished"></strong><strong data-wc-field="absent"></strong><strong data-wc-field="wait-mean"></strong><strong data-wc-field="service-mean"></strong>
@@ -123,7 +130,7 @@ const MARKUP = `
 		<button type="button" data-wc-action="close-cancel">Cancel</button>
 	</dialog>
 	<template data-wc-console="desk-template"><button type="button"><span data-wc-field="label"></span><span data-wc-field="where"></span></button></template>
-	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span><span data-wc-field="returned" hidden></span></li></template>
+	<template data-wc-console="queue-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="wait"></span><span data-wc-field="returned" hidden></span><span data-wc-field="reclassified" hidden>reclassified</span></li></template>
 	<template data-wc-console="absent-template"><li><span data-wc-field="code"></span><span data-wc-field="service"></span><span data-wc-field="name"></span><span data-wc-field="when"></span><span data-wc-field="why" hidden></span><button type="button" data-wc-return hidden><span>Hold to return to queue</span></button></li></template>
 	<template data-wc-console="priority-icon"><svg class="wc-console-priority"></svg></template>
 </div>`;
@@ -353,6 +360,149 @@ describe( 'the console', () => {
 			expect( lastCall().options.method ).toBe( 'POST' );
 			expect( lastCall().body ).toEqual( { ticket: 7 } );
 		}
+	} );
+
+	describe( 'reclassifying the ticket being served (#514)', () => {
+		function pointer( target, type, extra = {} ) {
+			const event = new Event( type, { bubbles: true, cancelable: true } );
+			Object.assign( event, extra );
+			target.dispatchEvent( event );
+			return event;
+		}
+
+		function hold() {
+			return el( '[data-wc-reclassify]' );
+		}
+
+		function options() {
+			return [ ...root.querySelectorAll( '[data-wc-console="reclassify-options"] input' ) ];
+		}
+
+		function choose( value ) {
+			const input = options().find( ( option ) => option.value === value );
+			input.checked = true;
+			input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		}
+
+		const served = ( extra = {} ) => ticket( { id: 9, code: 'SA001', priority: true, tier: 't1', level: 'Priority 80+', called_at: NOW - 30, issued_at: NOW - 3600, reclassify: true, ...extra } );
+
+		beforeEach( () => {
+			vi.useFakeTimers();
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		it( 'shows the button only for a ticket the server lets be reclassified', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ), reply( 200, state( { serving: served( { reclassify: false } ) } ) ), reply( 200, state() ) ] );
+			await app.refresh();
+			const open = el( '[data-wc-action="reclassify-open"]' );
+			expect( open.hidden ).toBe( false );
+			await app.refresh();
+			expect( open.hidden ).toBe( true, 'Once only, and never a booking\'s ticket.' );
+			await app.refresh();
+			expect( open.hidden ).toBe( true );
+		} );
+
+		it( 'offers general and every level, the current kind drawn but not chosen', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ) ] );
+			await app.refresh();
+			el( '[data-wc-action="forward-open"]' ).click();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="forward"]' ).hidden ).toBe( true, 'One panel at a time.' );
+			expect( el( '[data-wc-action="reclassify-open"]' ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
+			expect( options().map( ( option ) => [ option.value, option.disabled, option.nextElementSibling.textContent ] ) ).toEqual( [
+				[ 'general:', false, 'General service' ],
+				[ 'priority:t1', true, 'Priority 80+ (current kind)' ],
+				[ 'priority:t2', false, 'Priority service' ],
+			] );
+			expect( el( '[data-wc-field="reclassify-hint"]' ).textContent ).toMatch( /in its place from \d\d:\d\d\. Its code stays\.$/ );
+			expect( hold().disabled ).toBe( true, 'Nothing is held before a kind is chosen.' );
+			expect( el( '[data-wc-console="serving-actions"]' ).hidden ).toBe( true, 'The panel takes the buttons\' place.' );
+
+			el( '[data-wc-action="forward-open"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true );
+		} );
+
+		it( 'marks a general ticket\'s general option as current', async () => {
+			start( [ reply( 200, state( { serving: served( { priority: false, tier: '' } ) } ) ) ] );
+			await app.refresh();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( options().map( ( option ) => option.disabled ) ).toEqual( [ true, false, false ] );
+		} );
+
+		it( 'reclassifies only when held to the end, and says where the ticket went', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ), reply( 200, state( { queue: [ ticket( { id: 9, code: 'SA001', reclassified: true } ), ticket( { id: 12, code: 'G005', reclassified: false } ) ] } ) ), reply( 200, state( { serving: served( { id: 10 } ) } ) ) ] );
+			await app.refresh();
+			const calls = fetch.mock.calls.length;
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			choose( 'general:' );
+			expect( hold().disabled ).toBe( false );
+
+			pointer( hold(), 'pointerdown', { button: 0 } );
+			vi.advanceTimersByTime( 3000 );
+			choose( 'priority:t2' );
+			expect( hold().classList.contains( 'is-holding' ) ).toBe( false, 'Another choice lets the hold go.' );
+			vi.advanceTimersByTime( 4000 );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			choose( 'general:' );
+			pointer( hold(), 'pointerdown', { button: 0 } );
+			vi.advanceTimersByTime( 4000 );
+			await vi.waitFor( () => expect( fetch.mock.calls.length ).toBe( calls + 1 ) );
+			expect( lastCall().url ).toBe( CONFIG.root + '/reclassify' );
+			expect( lastCall().body ).toEqual( { ticket: 9, type: 'general', tier: '' } );
+			await vi.waitFor( () => expect( el( '[data-wc-console="moved"]' ).hidden ).toBe( false ) );
+			expect( el( '[data-wc-console="moved"]' ).textContent ).toMatch( /^SA001 went back to the queue as General service, in its place from \d\d:\d\d\.$/ );
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true );
+			const marks = [ ...root.querySelectorAll( '[data-wc-console="queue"] [data-wc-field="reclassified"]' ) ].map( ( mark ) => mark.hidden );
+			expect( marks ).toEqual( [ false, true ], 'The queue marks it, and only it.' );
+
+			await app.refresh();
+			expect( el( '[data-wc-console="moved"]' ).hidden ).toBe( true, 'The next call clears the line.' );
+		} );
+
+		it( 'sends a level with its id, and keeps the panel on a refused answer', async () => {
+			start( [ reply( 200, state( { serving: served( { priority: false, tier: '' } ) } ) ), reply( 409, { code: 'waitcast_reclassify_again', message: 'This ticket was already reclassified.' } ) ] );
+			await app.refresh();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			choose( 'priority:t1' );
+			await app.actions.reclassify();
+			expect( lastCall().body ).toEqual( { ticket: 9, type: 'priority', tier: 't1' } );
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="moved"]' ).hidden ).toBe( true );
+		} );
+
+		it( 'sends nothing without a choice, and Cancel or a new ticket closes the panel', async () => {
+			start( [ reply( 200, state( { serving: served() } ) ), reply( 200, state( { serving: served( { id: 11 } ) } ) ) ] );
+			await app.refresh();
+			const calls = fetch.mock.calls.length;
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( await app.actions.reclassify() ).toBe( null );
+			expect( fetch.mock.calls.length ).toBe( calls );
+
+			choose( 'general:' );
+			el( '[data-wc-action="reclassify-close"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="serving-actions"]' ).hidden ).toBe( false, 'Cancel brings the buttons back.' );
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( hold().disabled ).toBe( true, 'Opened again, nothing is chosen and nothing can be held.' );
+			el( '[data-wc-action="reclassify-close"]' ).click();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true, 'The button toggles it.' );
+
+			el( '[data-wc-action="reclassify-open"]' ).click();
+			choose( 'general:' );
+			pointer( hold(), 'pointerdown', { button: 0 } );
+			await app.refresh();
+			expect( el( '[data-wc-console="reclassify"]' ).hidden ).toBe( true, 'Another ticket served closes it.' );
+			expect( hold().classList.contains( 'is-holding' ) ).toBe( false );
+			vi.advanceTimersByTime( 5000 );
+			expect( fetch.mock.calls.length ).toBe( calls + 1 );
+		} );
 	} );
 
 	it( 'opens the forward panel and forwards to the chosen service', async () => {
