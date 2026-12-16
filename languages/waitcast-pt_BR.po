@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 04:13+0000\n"
+"POT-Creation-Date: 2026-12-16 04:17+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -10516,8 +10516,8 @@ msgid "A day appears once the daily job closes it, shortly after midnight, so to
 msgstr "Um dia aparece quando a rotina diária o fecha, logo depois da meia-noite, então hoje nunca aparece."
 
 #: templates/docs/reports.php:47
-msgid "A location whose **Day turnover** is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night's run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock."
-msgstr "Um local cuja **Virada do dia** é depois da rotina diária, que roda às 00:15, ainda está com o dia aberto nessa hora: esse dia é fechado, as senhas que esperavam viram não atendidas e ele é contado na rodada da noite seguinte, então aparece nos relatórios um dia depois dos outros. As senhas dele emitidas depois da meia-noite contam na hora do relógio em que foram emitidas."
+msgid "A location whose **Day turnover** is later than midnight has its day closed by a run five minutes after the turnover: its waiting tickets are then carried or become unattended, and the day is counted. Its tickets issued after midnight count in their hour of the clock."
+msgstr "Um local cuja **Virada do dia** é depois da meia-noite tem o dia fechado por uma execução da rotina diária cinco minutos depois da virada: as senhas que aguardavam são então transferidas ou marcadas como não atendidas, e o dia é contado. As senhas dele emitidas depois da meia-noite contam na hora do relógio em que foram emitidas."
 
 #: templates/docs/reports.php:52
 msgid "From the issue to the call, over the tickets called. A carried ticket waits from the opening of the day that serves it."
@@ -11346,6 +11346,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "A location whose **Day turnover** is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night's run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock."
+#~ msgstr "Um local cuja **Virada do dia** é depois da rotina diária, que roda às 00:15, ainda está com o dia aberto nessa hora: esse dia é fechado, as senhas que esperavam viram não atendidas e ele é contado na rodada da noite seguinte, então aparece nos relatórios um dia depois dos outros. As senhas dele emitidas depois da meia-noite contam na hora do relógio em que foram emitidas."
 
 #, php-format
 #~ msgid "Your name is stored encrypted. The operator who calls you sees it abbreviated (first name and initials), and a screen in the waiting room shows it, abbreviated, only where we turned that on; otherwise the screen shows the ticket and the desk alone. Tickets are deleted %d days after their day. We keep only daily totals per service, such as how many people were served and the average wait, which contain no names."

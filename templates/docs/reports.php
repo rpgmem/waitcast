@@ -44,7 +44,7 @@ DocMarkup::items(
 	)
 );
 DocMarkup::note( __( 'A day appears once the daily job closes it, shortly after midnight, so today is never shown.', 'waitcast' ), 'tip' );
-DocMarkup::para( __( 'A location whose **Day turnover** is later than the daily job, which runs at 00:15, still has its day open then: that day is closed, its waiting tickets become unattended and it is counted on the following night\'s run, so it appears in the reports a day later than the others. Its tickets issued after midnight count in their hour of the clock.', 'waitcast' ) );
+DocMarkup::para( __( 'A location whose **Day turnover** is later than midnight has its day closed by a run five minutes after the turnover: its waiting tickets are then carried or become unattended, and the day is counted. Its tickets issued after midnight count in their hour of the clock.', 'waitcast' ) );
 
 DocMarkup::heading( 'reports', 'figures', 'chart', $waitcast_sections['figures'] );
 DocMarkup::options(
