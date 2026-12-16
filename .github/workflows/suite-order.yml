@@ -1,0 +1,101 @@
+name: Suite order
+
+# Both PHP suites in a random order, as an alarm rather than a gate (#540),
+# as Free Form Certificate's suite-order.yml (rpgmem/ffcertificate#2197).
+#
+# tests.yml runs the suites in their declared order and reversed (the
+# `PHPUnit (PHP 8.4, reverse order)` job). Both orders are fixed, so a test
+# that depends on state another test leaves behind passes forever once those
+# two orders happen to satisfy it. A random order explores a new permutation
+# on every run.
+#
+# It never runs on a pull request, so a dependency it finds cannot redden
+# someone else's change. A failure is triaged into its own issue carrying the
+# seed, and reproduced locally with:
+#   vendor/bin/phpunit --testsuite=unit --order-by=random --random-order-seed=<seed>
+#   vendor/bin/phpunit -c phpunit.functional.xml.dist --order-by=random --random-order-seed=<seed>
+
+on:
+  push:
+    branches: [develop]
+  schedule:
+    # Daily, so the alarm keeps exploring on quiet days. 05:43 UTC keeps it
+    # off the hour and outside business hours in Brazil.
+    - cron: '43 5 * * *'
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: Seed to replay (empty draws one from the run id)
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  random:
+    name: PHPUnit (PHP 8.4, random order)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wp_waitcast_tests
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: mysqli, openssl, mbstring, xml, dom, simplexml
+          tools: composer:v2
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Choose the seed
+        id: seed
+        env:
+          INPUT_SEED: ${{ github.event.inputs.seed }}
+        run: |
+          seed="${INPUT_SEED:-$(( GITHUB_RUN_ID % 2147483647 ))}"
+          case "$seed" in
+            ''|*[!0-9]*) echo "::error::The seed must be a non-negative integer, got '$seed'."; exit 1 ;;
+          esac
+          echo "seed=$seed" >> "$GITHUB_OUTPUT"
+          echo "::notice::Random order seed: $seed (replay with --order-by=random --random-order-seed=$seed)"
+
+      - name: Run the unit suite in random order
+        run: vendor/bin/phpunit --testsuite=unit --order-by=random --random-order-seed=${{ steps.seed.outputs.seed }}
+
+      - name: Wait for MySQL
+        run: |
+          for i in $(seq 1 30); do
+            if mysqladmin ping -h127.0.0.1 -P3306 -uroot -proot --silent 2>/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "MySQL did not become reachable in time." >&2
+          exit 1
+
+      - name: Bootstrap WP test environment
+        run: bash bin/install-wp-tests.sh wp_waitcast_tests root root 127.0.0.1:3306 true latest
+
+      - name: Run the functional suite in random order
+        run: vendor/bin/phpunit -c phpunit.functional.xml.dist --order-by=random --random-order-seed=${{ steps.seed.outputs.seed }}
