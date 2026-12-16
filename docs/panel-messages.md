@@ -50,4 +50,4 @@ Send-now only: a consumer that wants a message at a later time schedules its own
 
 ## What a panel does
 
-The panel's board carries the message with the seconds it has left, and its ETag changes with the message, so a panel shows it within one poll (2 seconds) and takes it off on its own clock. In layout B a call takes the content area for its seconds and the message returns after it.
+The panel's board carries the message with the seconds it has left. Sending or ending one moves that panel's change file, which the panel reads every 2 seconds, so it shows the message within those seconds and takes it off on its own clock. In layout B a call takes the content area for its seconds and the message returns after it.
