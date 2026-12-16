@@ -28,6 +28,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Fixed
 
 - **The console and the panel list the tickets in the order they will be called** (#508). The console's queue follows its desk's call order, so it opens with the ticket Call next takes; a panel's next tickets follow the location's order over its queues, priority rule and levels included, instead of issue order.
+- **A location that turns over after midnight has its day closed right after the turnover** (#522). The daily job ran only at 00:15, so such a day closed a night late and carried its leftovers onto a day already ending; a single event now runs it five minutes after the next late turnover.
 
 ## [1.7.0] (2026-12-15) — `9e01bab`
 

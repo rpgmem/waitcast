@@ -51,7 +51,7 @@ final class UninstallTest extends TestCase {
 
 	public function test_the_scheduled_events_are_cleared(): void {
 		$uninstall = (string) file_get_contents( self::ROOT . '/uninstall.php' );
-		foreach ( array( \WaitCast\Queue\DailyJob::HOOK, \WaitCast\Push\DeviceAlert::HOOK ) as $hook ) {
+		foreach ( array( \WaitCast\Queue\DailyJob::HOOK, \WaitCast\Queue\Turnover::HOOK, \WaitCast\Push\DeviceAlert::HOOK ) as $hook ) {
 			self::assertStringContainsString( "wp_clear_scheduled_hook( '{$hook}' )", $uninstall );
 		}
 		// An event with arguments goes only through wp_unschedule_hook().

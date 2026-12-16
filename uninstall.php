@@ -112,6 +112,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE option_name LIKE %s OR option_name LIKE %s', $wpdb->options, $wpdb->esc_like( '_transient_waitcast_agenda_' ) . '%', $wpdb->esc_like( '_transient_timeout_waitcast_agenda_' ) . '%' ) );
 	delete_option( 'waitcast_agenda_changed' );
 	wp_clear_scheduled_hook( 'waitcast_daily' );
+	wp_clear_scheduled_hook( 'waitcast_turnover' );
 	wp_clear_scheduled_hook( 'waitcast_device_alert' );
 	delete_option( 'waitcast_device_alerts' );
 	wp_clear_scheduled_hook( 'waitcast_weather_refresh' );

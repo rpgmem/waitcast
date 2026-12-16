@@ -63,6 +63,9 @@ final class Plugin {
 		// missing, cleared on deactivation.
 		Queue\DailyJob::register();
 		register_deactivation_hook( $file, array( Queue\DailyJob::class, 'unschedule' ) );
+		// Its run again after a turnover later than midnight (#522).
+		Queue\Turnover::register();
+		register_deactivation_hook( $file, array( Queue\Turnover::class, 'unschedule' ) );
 		register_deactivation_hook( $file, array( Push\DeviceAlert::class, 'unschedule' ) );
 		Queue\DayClose::register();
 		register_deactivation_hook( $file, array( Queue\DayClose::class, 'unschedule' ) );

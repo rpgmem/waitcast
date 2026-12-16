@@ -35,8 +35,9 @@ use WaitCast\Settings;
  * 1. a ticket of a past day still issued or called becomes unattended. A
  *    day is past for a location once its working day turned over
  *    ({@see LocationDay}, #348): a location that turns over after the run's
- *    time keeps its earlier day, its tickets and its counter until the next
- *    night's run, which closes and counts it;
+ *    time keeps its earlier day, its tickets and its counter until a run
+ *    just after its turnover ({@see Turnover}, #522), which closes and
+ *    counts it;
  * 2. an operator's pause left open on a past day ends at the last second of
  *    that day (#202), a desk opened on a past day is closed (#209), and every past day still in the ticket and pause
  *    tables is counted again whole into the report figures
