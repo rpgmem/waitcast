@@ -39,6 +39,21 @@ use WP_REST_Server;
 final class ConsoleController {
 
 	/**
+	 * The request parameter that names each list's page (#534).
+	 */
+	private const PAGES = array(
+		'next'   => 'next_page',
+		'absent' => 'absent_page',
+	);
+
+	/**
+	 * The pages the request being answered asked for.
+	 *
+	 * @var array<string, int>
+	 */
+	private static array $pages = array();
+
+	/**
 	 * Hook the routes on `rest_api_init`, where WordPress expects them;
 	 * default priority.
 	 */
@@ -158,15 +173,33 @@ final class ConsoleController {
 				),
 			),
 		);
+		// Every answer is the console's state, so every route takes the page
+		// each list shows (#534): an action never sends the operator back to
+		// the first page.
+		$pages = array();
+		foreach ( self::PAGES as $list => $param ) {
+			$pages[ $param ] = array(
+				'type'    => 'integer',
+				'minimum' => 1,
+				'default' => 1,
+			);
+		}
 		foreach ( $routes as $path => $route ) {
+			$method = $route[1];
 			register_rest_route(
 				DevicesController::NAMESPACE,
 				'/console' . $path,
 				array(
 					'methods'             => $route[0],
-					'callback'            => array( self::class, $route[1] ),
+					'callback'            => static function ( WP_REST_Request $request ) use ( $method ): WP_REST_Response|WP_Error {
+						self::$pages = array();
+						foreach ( self::PAGES as $list => $param ) {
+							self::$pages[ $list ] = (int) $request[ $param ];
+						}
+						return call_user_func( array( self::class, $method ), $request );
+					},
 					'permission_callback' => array( self::class, 'canCall' ),
-					'args'                => $route[2],
+					'args'                => $route[2] + $pages,
 				)
 			);
 		}
@@ -354,7 +387,7 @@ final class ConsoleController {
 			return self::refused( $issued );
 		}
 		return new WP_REST_Response(
-			State::forUser( get_current_user_id(), $now ) + array(
+			State::forUser( get_current_user_id(), $now, self::$pages ) + array(
 				'issued' => array(
 					'code'   => $issued['ticket']['code'],
 					'follow' => FollowPage::url( $issued['token'] ),
@@ -394,7 +427,7 @@ final class ConsoleController {
 			// The console answered; Devices shows it online from this (#336).
 			Desks::seen( (int) $desk['id'], $user, $now );
 		}
-		return new WP_REST_Response( State::forUser( $user, $now ), 200, array( 'Cache-Control' => 'no-store' ) );
+		return new WP_REST_Response( State::forUser( $user, $now, self::$pages ), 200, array( 'Cache-Control' => 'no-store' ) );
 	}
 
 	/**

@@ -350,8 +350,14 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_absent_off', $this->errorCode( $this->call( 'POST', '/absent', array( 'ticket' => $ticket ) ) ), 'Off, a console drawn before cannot mark absent.' );
 		self::assertSame(
 			array(
-				'mode' => State::ABSENT_OFF,
-				'list' => array(),
+				'mode'   => State::ABSENT_OFF,
+				'list'   => array(),
+				'page'   => array(
+					'page'  => 1,
+					'total' => 0,
+					'size'  => State::PAGE_SIZE,
+				),
+				'absent' => 0,
 			),
 			$this->call( 'GET', '' )->get_data()['absent'],
 			'Off lists nothing, and the console draws no Absent button.'
@@ -504,10 +510,10 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( array( 'A001', 'A002' ), array_slice( array_column( $state['queue'], 'code' ), 1 ) );
 		self::assertSame( array( $late['ticket']['code'] ), array_column( Tickets::inOrder( array( PHP_INT_MAX, (int) $late['ticket']['id'] ) ), 'code' ), 'An id that is gone is left out.' );
 
-		for ( $i = 0; $i < State::QUEUE_SHOWN; $i++ ) {
+		for ( $i = 0; $i < State::PAGE_SIZE; $i++ ) {
 			$this->waiting( 'Carla Dias ' . chr( 65 + $i ) );
 		}
-		self::assertCount( State::QUEUE_SHOWN, $this->call( 'GET', '' )->get_data()['queue'], 'Only the first tickets are listed.' );
+		self::assertCount( State::PAGE_SIZE, $this->call( 'GET', '' )->get_data()['queue'], 'Only the first tickets are listed.' );
 	}
 
 	public function test_a_returned_ticket_says_where_it_went_back_in_the_queue(): void {

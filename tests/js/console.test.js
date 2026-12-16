@@ -63,9 +63,15 @@ const STRINGS = {
 	kindCurrent: '%s (current kind)',
 	reclassifyHint: 'The ticket goes back to the queue with the kind chosen, in its place from %s. Its code stays.',
 	reclassified: '%1$s went back to the queue as %2$s, in its place from %3$s.',
+	pageRange: '%1$d–%2$d of %3$d',
 };
 
 const CONFIG = { root: 'https://example.test/wp-json/waitcast/v1/console', nonce: 'fake-nonce', logout: 'https://example.test/logout', locale: 'pt-BR', timezone: 'UTC', poll: 10, strings: STRINGS };
+
+// A list's pager, as templates/console.php prints it (#534).
+function pagerMarkup( list ) {
+	return `<nav data-wc-pager="${ list }" hidden><button type="button" data-wc-page="${ list }" data-wc-step="-1">Previous</button><span data-wc-field="range"></span><button type="button" data-wc-page="${ list }" data-wc-step="1">Next</button></nav>`;
+}
 
 // The parts of templates/console.php the script reads.
 const MARKUP = `
@@ -119,8 +125,8 @@ const MARKUP = `
 			<button type="button" role="tab" aria-selected="true" data-wc-tab="next">Next <span data-wc-field="next-count"></span></button>
 			<button type="button" role="tab" aria-selected="false" tabindex="-1" data-wc-tab="absent" hidden>Absent <span data-wc-field="absent-count"></span></button>
 		</div>
-		<div role="tabpanel" data-wc-panel="next"><span data-wc-field="counts"></span><ol data-wc-console="queue"></ol><p data-wc-field="open-desks"></p></div>
-		<div role="tabpanel" data-wc-panel="absent" data-wc-console="absent" hidden><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p></div>
+		<div role="tabpanel" data-wc-panel="next"><span data-wc-field="counts"></span><ol data-wc-console="queue"></ol>${ pagerMarkup( 'next' ) }<p data-wc-field="open-desks"></p></div>
+		<div role="tabpanel" data-wc-panel="absent" data-wc-console="absent" hidden><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p>${ pagerMarkup( 'absent' ) }</div>
 	</section>
 	<dialog data-wc-console="close-dialog">
 		<p data-wc-field="close-counts"></p>
@@ -1688,5 +1694,92 @@ describe( 'the calling rule', () => {
 		expect( rule( { order: 'ratio', ratio: 3 }, STRINGS ) ).toBe( 'Rule: one priority after every 3 general' );
 		expect( rule( { order: 'mixed', ratio: 0 }, STRINGS ) ).toBe( 'Rule: set per queue' );
 		expect( rule( null, STRINGS ) ).toBe( '' );
+	} );
+} );
+
+describe( 'the pages of the lists (#534)', () => {
+	const page = ( number, total ) => ( { page: number, total, size: 10 } );
+
+	it( 'hides the pager while a list fits one page', async () => {
+		start( [ reply( 200, state( { queue_page: page( 1, 7 ) } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-pager="next"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-pager="absent"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'turns the Next list a page and keeps it on every poll and action', async () => {
+		start( [
+			reply( 200, state( { queue_page: page( 1, 25 ) } ) ),
+			reply( 200, state( { queue_page: page( 2, 25 ) } ) ),
+			reply( 200, state( { queue_page: page( 2, 25 ) } ) ),
+			reply( 200, state( { queue_page: page( 2, 24 ) } ) ),
+		] );
+		await app.refresh();
+		const nav = el( '[data-wc-pager="next"]' );
+		const back = nav.querySelector( '[data-wc-step="-1"]' );
+		const forth = nav.querySelector( '[data-wc-step="1"]' );
+		expect( nav.hidden ).toBe( false );
+		expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '1–10 of 25' );
+		expect( back.disabled ).toBe( true );
+		expect( forth.disabled ).toBe( false );
+		expect( lastCall().url ).toBe( CONFIG.root );
+
+		forth.click();
+		await vi.waitFor( () => expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–20 of 25' ) );
+		expect( lastCall().url ).toBe( CONFIG.root + '?next_page=2' );
+		expect( back.disabled ).toBe( false );
+
+		await app.refresh();
+		expect( lastCall().url ).toBe( CONFIG.root + '?next_page=2' );
+
+		el( '[data-wc-action="call"]' ).click();
+		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/call?next_page=2' ) );
+	} );
+
+	it( 'turns the page even while a poll is on its way, and drops that poll', async () => {
+		let answer;
+		const slow = new Promise( ( resolve ) => {
+			answer = resolve;
+		} );
+		start( [
+			reply( 200, state( { queue_page: page( 1, 25 ) } ) ),
+			slow,
+			reply( 200, state( { queue_page: page( 2, 25 ) } ) ),
+		] );
+		await app.refresh();
+		const polled = app.refresh();
+		const nav = el( '[data-wc-pager="next"]' );
+		nav.querySelector( '[data-wc-step="1"]' ).click();
+		await vi.waitFor( () => expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–20 of 25' ) );
+		answer( { ok: true, status: 200, json: () => Promise.resolve( state( { queue_page: page( 1, 25 ) } ) ) } );
+		await polled;
+		expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–20 of 25' );
+	} );
+
+	it( 'follows the page the site answers, the last one past the end', async () => {
+		start( [ reply( 200, state( { queue_page: page( 3, 25 ) } ) ), reply( 200, state( { queue_page: page( 1, 5 ) } ) ) ] );
+		await app.refresh();
+		const nav = el( '[data-wc-pager="next"]' );
+		expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '21–25 of 25' );
+		expect( nav.querySelector( '[data-wc-step="1"]' ).disabled ).toBe( true );
+		await app.refresh();
+		expect( lastCall().url ).toBe( CONFIG.root + '?next_page=3' );
+		expect( nav.hidden ).toBe( true );
+		await app.refresh();
+		expect( lastCall().url ).toBe( CONFIG.root );
+	} );
+
+	it( 'pages the Absent list on its own and counts every absent ticket on its tab', async () => {
+		const item = ( id, extra = {} ) => ( { id, code: 'G0' + id, priority: false, name: '', service: 'Enrolment', state: 'absent', absent_at: NOW - 60, returns_left: 1, ahead: 0, can_return: true, reason: '', return_until: null, ...extra } );
+		const absent = ( number ) => ( { mode: 'return', list: [ item( 11 ), item( 12, { state: 'returned' } ) ], page: page( number, 13 ), absent: 12 } );
+		start( [ reply( 200, state( { absent: absent( 1 ) } ) ), reply( 200, state( { absent: absent( 2 ) } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-field="absent-count"]' ).textContent ).toBe( '12' );
+		const nav = el( '[data-wc-pager="absent"]' );
+		expect( nav.hidden ).toBe( false );
+		nav.querySelector( '[data-wc-step="1"]' ).click();
+		await vi.waitFor( () => expect( nav.querySelector( '[data-wc-field="range"]' ).textContent ).toBe( '11–13 of 13' ) );
+		expect( lastCall().url ).toBe( CONFIG.root + '?absent_page=2' );
+		expect( el( '[data-wc-pager="next"]' ).hidden ).toBe( true );
 	} );
 } );
