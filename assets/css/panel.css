@@ -1561,14 +1561,14 @@
 /* The next tickets: outlined in a dashed box. */
 
 .wc-panel-next {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(calc(var(--wc-p-unit) * 15.5), 1fr));
 	gap: calc(var(--wc-p-unit) * 0.8);
 }
 
-.wc-panel-next .wc-panel-label {
-	flex-basis: 100%;
+.wc-panel-next .wc-panel-label,
+.wc-panel-count {
+	grid-column: 1 / -1;
 }
 
 .wc-panel-next-list {
@@ -1578,12 +1578,32 @@
 	list-style: none;
 }
 
+/*
+ * Every box is the same size whatever its code (#512): the grid's columns
+ * are equal and at least wide enough for a priority mark and five
+ * characters, so the row reads as one set. A long service name ends in an
+ * ellipsis instead of widening its box.
+ */
 .wc-panel-next-item {
 	display: flex;
 	flex-direction: column;
-	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 1.2);
+	box-sizing: border-box;
+	min-width: 0;
+	padding: calc(var(--wc-p-unit) * 0.6) calc(var(--wc-p-unit) * 0.8);
 	border: 2px dashed color-mix(in srgb, currentcolor 70%, transparent);
 	border-radius: calc(var(--wc-p-unit) * 1);
+}
+
+.wc-panel-next-ticket {
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+}
+
+.wc-panel-next-service {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .wc-panel-next-ticket {
@@ -1597,12 +1617,14 @@
 }
 
 .wc-panel-count {
-	flex-basis: 100%;
 	font-size: 0.85em;
 	opacity: 0.85;
 }
 
 .wc-panel-more {
+	align-self: center;
+	justify-self: start;
+	white-space: nowrap;
 	padding: calc(var(--wc-p-unit) * 0.4) calc(var(--wc-p-unit) * 1);
 	border-radius: 999px;
 	background: var(--wc-p-accent);
