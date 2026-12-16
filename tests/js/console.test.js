@@ -88,9 +88,8 @@ const MARKUP = `
 		<div data-wc-state="free" hidden>
 			<span data-wc-field="last"></span>
 			<p data-wc-console="moved" hidden></p>
-			<button type="button" data-wc-action="call">Call next</button>
+			<button type="button" class="wc-btn wc-btn-primary" data-wc-action="call" data-wc-console="call"><span data-wc-field="call-ready">Call next</span><span data-wc-field="call-idle" hidden>No ticket waiting</span></button>
 			<div data-wc-console="next" hidden><span data-wc-field="next-code"></span><span data-wc-field="next-text"></span><span data-wc-field="next-wait"></span></div>
-			<p data-wc-console="empty" hidden></p>
 		</div>
 		<div data-wc-state="serving" hidden>
 			<span data-wc-field="called"></span>
@@ -236,7 +235,10 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="next-code"]' ).textContent ).toBe( 'G004' );
 		expect( el( '[data-wc-field="next-text"]' ).textContent ).toBe( 'Maria S. O. · Enrolment' );
 		expect( el( '[data-wc-field="next-wait"]' ).textContent ).toBe( 'waiting 15 min' );
-		expect( el( '[data-wc-console="empty"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-console="call"]' ).classList.contains( 'wc-btn-primary' ) ).toBe( true );
+		expect( el( '[data-wc-console="call"]' ).classList.contains( 'wc-btn-neutral' ) ).toBe( false );
+		expect( el( '[data-wc-field="call-ready"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="call-idle"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-field="finished"]' ).textContent ).toBe( '12' );
 		expect( el( '[data-wc-field="wait-mean"]' ).textContent ).toBe( '7 min' );
 		expect( el( '[data-wc-field="service-mean"]' ).textContent ).toBe( '—' );
@@ -280,12 +282,25 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="next-wait"]' ).textContent ).toBe( 'waiting 17 min' );
 	} );
 
-	it( 'draws an empty queue', async () => {
-		start( [ reply( 200, state( { next: null, queue: [], last: { code: 'G003', absent: true, called_at: NOW - 60, finished_at: null } } ) ) ] );
+	it( 'draws an empty queue: a neutral button that still calls (#516)', async () => {
+		start( [ reply( 200, state( { next: null, queue: [], last: { code: 'G003', absent: true, called_at: NOW - 60, finished_at: null } } ) ), reply( 200, state() ) ] );
 		await app.refresh();
+		const call = el( '[data-wc-console="call"]' );
 		expect( el( '[data-wc-console="next"]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-console="empty"]' ).hidden ).toBe( false );
+		expect( call.classList.contains( 'wc-btn-neutral' ) ).toBe( true );
+		expect( call.classList.contains( 'wc-btn-primary' ) ).toBe( false );
+		expect( el( '[data-wc-field="call-idle"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="call-ready"]' ).hidden ).toBe( true );
+		expect( call.disabled ).toBe( false );
 		expect( el( '[data-wc-field="last"]' ).textContent ).toMatch( /^Last: G003 absent at/ );
+
+		// A ticket that arrived since the last poll is still called.
+		call.click();
+		await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/call' ) );
+		await vi.waitFor( () => expect( call.classList.contains( 'wc-btn-primary' ) ).toBe( true ) );
+		expect( call.classList.contains( 'wc-btn-neutral' ) ).toBe( false );
+		expect( el( '[data-wc-field="call-ready"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="call-idle"]' ).hidden ).toBe( true );
 	} );
 
 	it( 'offers the desks, the taken ones disabled, and takes the chosen one', async () => {
@@ -641,6 +656,65 @@ describe( 'the console', () => {
 		} finally {
 			delete window.WaitCast;
 		}
+	} );
+
+	describe( 'moving on clears the issued ticket (#516)', () => {
+		const shown = () => {
+			el( '[data-wc-console="issued"]' ).hidden = false;
+			el( '[data-wc-console="follow"]' ).hidden = false;
+			el( '[data-wc-console="follow-code"]' ).appendChild( document.createElement( 'span' ) );
+		};
+		const cleared = () => {
+			expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="follow"]' ).hidden ).toBe( true );
+			expect( el( '[data-wc-console="follow-code"]' ).childNodes ).toHaveLength( 0 );
+		};
+		const kept = () => {
+			expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="follow"]' ).hidden ).toBe( false );
+			expect( el( '[data-wc-console="follow-code"]' ).childNodes ).toHaveLength( 1 );
+		};
+
+		it( 'on a call', async () => {
+			start( [ reply( 200, state() ), reply( 200, state( { serving: ticket( { called_at: NOW } ), next: null } ) ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-action="call"]' ).click();
+			await vi.waitFor( () => expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( false ) );
+			cleared();
+		} );
+
+		it( 'not on a refused call, nor on a tap that does nothing at the site', async () => {
+			start( [ reply( 200, state() ), reply( 409, { code: 'waitcast_queue_empty', message: 'Nobody waiting.' } ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-tab="absent"]' ).click();
+			el( '[data-wc-action="pause-open"]' ).click();
+			el( '[data-wc-action="pause-close"]' ).click();
+			kept();
+			el( '[data-wc-action="call"]' ).click();
+			await vi.waitFor( () => expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'Nobody waiting.' ) );
+			kept();
+		} );
+
+		it( 'on a pause', async () => {
+			start( [ reply( 200, state() ), reply( 200, state( { desk: null, pause: { reason: 'break', label: 'Break', since: NOW, desk: 'Desk 1', back: true } } ) ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-action="pause-open"]' ).click();
+			root.querySelector( '[data-wc-reason]' ).click();
+			await vi.waitFor( () => expect( el( '[data-wc-screen="paused"]' ).hidden ).toBe( false ) );
+			cleared();
+		} );
+
+		it( 'on the end of the shift', async () => {
+			start( [ reply( 200, state() ), reply( 200, state( { desk: null } ) ) ] );
+			await app.refresh();
+			shown();
+			el( '[data-wc-action="end"]' ).click();
+			await vi.waitFor( () => expect( lastCall().url ).toBe( CONFIG.root + '/release' ) );
+			await vi.waitFor( cleared );
+		} );
 	} );
 
 	it( 'issues a ticket from the form and says its code', async () => {
@@ -1252,9 +1326,12 @@ describe( 'closing the day (#349)', () => {
 			expect( hold().classList.contains( 'is-holding' ) ).toBe( false );
 
 			el( 'input[value="discard"]' ).click();
+			// Closing the day clears the ticket just issued (#516).
+			el( '[data-wc-console="issued"]' ).hidden = false;
 			pointer( hold(), 'pointerdown', { button: 0 } );
 			vi.advanceTimersByTime( 4000 );
 			await vi.waitFor( () => expect( dialog().hasAttribute( 'open' ) ).toBe( false ) );
+			expect( el( '[data-wc-console="issued"]' ).hidden ).toBe( true );
 			const { url, options, body } = lastCall();
 			expect( url ).toBe( CONFIG.root + '/close' );
 			expect( options.method ).toBe( 'POST' );

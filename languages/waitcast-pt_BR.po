@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 02:18+0000\n"
+"POT-Creation-Date: 2026-12-16 02:34+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -42,17 +42,17 @@ msgstr "Uma conta precisa do nome e do e-mail do registro, e este registro não 
 
 #: src/access/capture-settings.php:67 src/access/personal-data.php:183
 #: templates/admin/access.php:75 templates/admin/access.php:115
-#: templates/console.php:289
+#: templates/console.php:295
 msgid "CPF or RF"
 msgstr "CPF ou RF"
 
 #: src/access/capture-settings.php:68 src/access/personal-data.php:184
-#: templates/admin/access.php:116 templates/console.php:293
+#: templates/admin/access.php:116 templates/console.php:299
 msgid "E-mail"
 msgstr "E-mail"
 
 #: src/access/capture-settings.php:69 templates/admin/access.php:117
-#: templates/console.php:298
+#: templates/console.php:304
 msgid "Photo"
 msgstr "Foto"
 
@@ -817,7 +817,7 @@ msgstr "Visão geral"
 
 #: src/admin/documentation.php:57 src/admin/menu.php:137 src/issuer/mode.php:56
 #: templates/admin/panel.php:155 templates/admin/tickets.php:45
-#: templates/console.php:250 templates/docs/devices.php:114
+#: templates/console.php:256 templates/docs/devices.php:114
 #: templates/docs/privacy.php:32
 msgid "Tickets"
 msgstr "Senhas"
@@ -1273,7 +1273,7 @@ msgstr "Operação"
 #: src/privacy/personal-data.php:105 templates/admin/location/queues.php:143
 #: templates/admin/location/queues.php:164 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:73
-#: templates/admin/tickets.php:133 templates/console.php:226
+#: templates/admin/tickets.php:133 templates/console.php:232
 #: templates/docs/locations.php:151
 msgid "Service"
 msgstr "Serviço"
@@ -1298,7 +1298,7 @@ msgstr "Aparelhos"
 
 #: src/admin/menu.php:193 src/admin/tickets-page.php:151
 #: src/devices/page.php:372 templates/admin/location.php:77
-#: templates/admin/location.php:127 templates/console.php:230
+#: templates/admin/location.php:127 templates/console.php:236
 #: templates/docs/settings.php:20
 msgid "General"
 msgstr "Geral"
@@ -1444,7 +1444,7 @@ msgid "Unattended"
 msgstr "Não atendidas"
 
 #: src/admin/reports-page.php:209 src/admin/reports-page.php:276
-#: templates/admin/overview/today.php:44 templates/console.php:215
+#: templates/admin/overview/today.php:44 templates/console.php:221
 msgid "Mean wait"
 msgstr "Espera média"
 
@@ -1453,7 +1453,7 @@ msgid "Mean wait (seconds)"
 msgstr "Espera média (segundos)"
 
 #: src/admin/reports-page.php:210 src/admin/reports-page.php:314
-#: src/admin/reports-page.php:359 templates/console.php:216
+#: src/admin/reports-page.php:359 templates/console.php:222
 msgid "Mean service"
 msgstr "Atendimento médio"
 
@@ -1667,7 +1667,7 @@ msgid "Finished"
 msgstr "Finalizada"
 
 #: src/admin/tickets-page.php:130 templates/admin/overview/today.php:43
-#: templates/console.php:162 templates/console.php:214
+#: templates/console.php:168 templates/console.php:220
 #: templates/docs/console.php:69
 msgid "Absent"
 msgstr "Ausente"
@@ -3543,7 +3543,7 @@ msgid "Page %1$d of %2$d"
 msgstr "Página %1$d de %2$d"
 
 #: templates/admin/access.php:163 templates/admin/tickets.php:169
-#: templates/console.php:133 templates/issuer.php:149 templates/issuer.php:243
+#: templates/console.php:140 templates/issuer.php:149 templates/issuer.php:243
 #: templates/issuer.php:280 templates/issuer.php:360
 msgid "Next"
 msgstr "Próxima"
@@ -4181,10 +4181,10 @@ msgstr "Substituir"
 #: templates/admin/content.php:562 templates/admin/content.php:586
 #: templates/admin/content.php:612 templates/admin/content.php:648
 #: templates/admin/content.php:711 templates/admin/content.php:778
-#: templates/console.php:108 templates/console.php:182
-#: templates/console.php:197 templates/console.php:207
-#: templates/console.php:239 templates/console.php:311
-#: templates/console.php:350
+#: templates/console.php:108 templates/console.php:188
+#: templates/console.php:203 templates/console.php:213
+#: templates/console.php:245 templates/console.php:317
+#: templates/console.php:356
 msgid "Cancel"
 msgstr "Cancelar"
 
@@ -5284,7 +5284,7 @@ msgid "On, the operator sees each absent person's whole name, to call them out l
 msgstr "Ligado, o operador vê o nome completo de cada pessoa ausente, para chamá-la em voz alta. Desligado, o nome aparece abreviado, como na fila. A senha em atendimento sempre mostra o nome completo; os painéis e a página de acompanhamento não mudam."
 
 #: templates/admin/location.php:222 templates/console.php:81
-#: templates/console.php:320 templates/docs/console.php:26
+#: templates/console.php:326 templates/docs/console.php:26
 msgid "Close the day"
 msgstr "Encerrar o dia"
 
@@ -5916,7 +5916,7 @@ msgstr "Maior espera"
 msgid "No desk yet."
 msgstr "Nenhum guichê ainda."
 
-#: templates/admin/overview/today.php:174 templates/console.php:144
+#: templates/admin/overview/today.php:174 templates/console.php:150
 msgid "Serving"
 msgstr "Atendendo"
 
@@ -6751,8 +6751,8 @@ msgstr "Situação"
 msgid "All"
 msgstr "Todas"
 
-#: templates/admin/tickets.php:97 templates/console.php:235
-#: templates/console.php:286 templates/docs/tickets.php:34
+#: templates/admin/tickets.php:97 templates/console.php:241
+#: templates/console.php:292 templates/docs/tickets.php:34
 msgid "Full name"
 msgstr "Nome completo"
 
@@ -6842,158 +6842,159 @@ msgstr "A chamada e a emissão recomeçam no próximo dia do local."
 msgid "Desk free"
 msgstr "Guichê livre"
 
-#: templates/console.php:130 templates/docs/console.php:66
+#: templates/console.php:132 templates/docs/console.php:66
 msgid "Call next"
 msgstr "Chamar próxima"
 
-#: templates/console.php:138
-msgid "No ticket waiting."
-msgstr "Nenhuma senha esperando."
+#: templates/console.php:136
+msgctxt "call button with an empty queue"
+msgid "No ticket waiting"
+msgstr "Nenhuma senha aguardando"
 
-#: templates/console.php:139
-msgid "Once you call, the button turns into Finish. The next ticket follows the queue's rule and the desk's role."
-msgstr "Ao chamar, o botão vira Finalizar. A próxima senha segue a regra da fila e o papel do guichê."
+#: templates/console.php:145
+msgid "The next ticket follows the queue's rule and the desk's role."
+msgstr "A próxima senha segue a regra da fila e o papel do guichê."
 
-#: templates/console.php:158 templates/docs/console.php:67
+#: templates/console.php:164 templates/docs/console.php:67
 msgid "Call again"
 msgstr "Chamar de novo"
 
-#: templates/console.php:166
+#: templates/console.php:172
 msgid "Reclassify…"
 msgstr "Reclassificar…"
 
-#: templates/console.php:170
+#: templates/console.php:176
 msgid "Forward…"
 msgstr "Encaminhar…"
 
-#: templates/console.php:174 templates/docs/console.php:68
+#: templates/console.php:180 templates/docs/console.php:68
 msgid "Finish"
 msgstr "Finalizar"
 
-#: templates/console.php:178
+#: templates/console.php:184
 msgid "The ticket becomes the next one of the chosen service."
 msgstr "A senha passa a ser a próxima do serviço escolhido."
 
-#: templates/console.php:179
+#: templates/console.php:185
 msgid "Forward to"
 msgstr "Encaminhar para"
 
-#: templates/console.php:181 templates/docs/console.php:71
+#: templates/console.php:187 templates/docs/console.php:71
 msgid "Forward"
 msgstr "Encaminhar"
 
-#: templates/console.php:187
+#: templates/console.php:193
 msgid "Reclassify as"
 msgstr "Reclassificar como"
 
-#: templates/console.php:194
+#: templates/console.php:200
 msgid "Hold to reclassify"
 msgstr "Segure para reclassificar"
 
-#: templates/console.php:201
+#: templates/console.php:207
 msgid "This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one."
 msgstr "Esta senha não tem mais retornos. Marcada como ausente agora, não pode voltar à fila: a pessoa emite uma nova."
 
-#: templates/console.php:205
+#: templates/console.php:211
 msgid "Mark absent"
 msgstr "Marcar ausente"
 
-#: templates/console.php:213
+#: templates/console.php:219
 msgid "Served today"
 msgstr "Atendidos hoje"
 
-#: templates/console.php:223 templates/issuer.php:148
+#: templates/console.php:229 templates/issuer.php:148
 msgid "Issue ticket"
 msgstr "Emitir senha"
 
-#: templates/console.php:229
+#: templates/console.php:235
 msgid "Service type"
 msgstr "Tipo de atendimento"
 
-#: templates/console.php:238
+#: templates/console.php:244
 msgid "Issue"
 msgstr "Emitir"
 
-#: templates/console.php:245
+#: templates/console.php:251
 msgid "The person can scan this to follow the ticket on their phone."
 msgstr "A pessoa pode ler este código para acompanhar a senha no celular."
 
-#: templates/console.php:252
+#: templates/console.php:258
 msgctxt "the console tab of the tickets waiting"
 msgid "Next"
 msgstr "Próximas"
 
-#: templates/console.php:256
+#: templates/console.php:262
 msgctxt "the console tab of the absent tickets"
 msgid "Absent"
 msgstr "Ausentes"
 
-#: templates/console.php:267
-msgid "No ticket marked absent today."
-msgstr "Nenhuma senha marcada como ausente hoje."
+#: templates/console.php:273
+msgid "No absent ticket right now."
+msgstr "Nenhuma senha ausente no momento."
 
-#: templates/console.php:277 templates/console.php:280
+#: templates/console.php:283 templates/console.php:286
 #: templates/docs/console.php:27
 msgid "Register entry"
 msgstr "Registrar entrada"
 
-#: templates/console.php:282
+#: templates/console.php:288
 msgid "Entrance"
 msgstr "Entrada"
 
-#: templates/console.php:300
+#: templates/console.php:306
 msgid "The photo taken"
 msgstr "A foto tirada"
 
-#: templates/console.php:304
+#: templates/console.php:310
 msgid "Confirming declares that the person is 18 or over."
 msgstr "Ao confirmar, você declara que a pessoa tem 18 anos ou mais."
 
-#: templates/console.php:309 templates/issuer.php:377
+#: templates/console.php:315 templates/issuer.php:377
 msgid "Confirm entry"
 msgstr "Confirmar entrada"
 
 #. translators: %d: seconds.
-#: templates/console.php:327
+#: templates/console.php:333
 #, php-format
 msgid "Issuing and calling stop at once at this location. For %d seconds you can undo it."
 msgstr "A emissão e a chamada param na hora neste local. Por %d segundos é possível desfazer."
 
-#: templates/console.php:333
+#: templates/console.php:339
 msgid "Tickets still waiting"
 msgstr "Senhas ainda em espera"
 
-#: templates/console.php:336
+#: templates/console.php:342
 msgid "Discard"
 msgstr "Descartar"
 
-#: templates/console.php:336
+#: templates/console.php:342
 msgid "They are marked unattended."
 msgstr "Elas são marcadas como não atendidas."
 
-#: templates/console.php:340
+#: templates/console.php:346
 msgid "Carry to the next open day"
 msgstr "Transferir para o próximo dia aberto"
 
-#: templates/console.php:340
+#: templates/console.php:346
 msgid "They keep their code and are called first that day."
 msgstr "Elas mantêm o código e são chamadas primeiro nesse dia."
 
-#: templates/console.php:347
+#: templates/console.php:353
 msgid "Hold to close the day"
 msgstr "Segure para encerrar o dia"
 
 #. translators: %d: seconds.
-#: templates/console.php:356
+#: templates/console.php:362
 #, php-format
 msgid "Press and hold for %d seconds, with the pointer or the Space or Enter key. Letting go early starts again."
 msgstr "Pressione e segure por %d segundos, com o ponteiro ou com a tecla Espaço ou Enter. Soltar antes recomeça."
 
-#: templates/console.php:376
+#: templates/console.php:382
 msgid "reclassified"
 msgstr "reclassificada"
 
-#: templates/console.php:392
+#: templates/console.php:398
 msgid "Hold to return to queue"
 msgstr "Segure para devolver à fila"
 
@@ -7810,8 +7811,8 @@ msgid "A location with no opening hours is never closed, and an operator already
 msgstr "Um local sem horário de funcionamento nunca fica fechado, e um operador que já está num guichê o mantém."
 
 #: templates/docs/console.php:66
-msgid "Takes the next ticket the desk may call."
-msgstr "Pega a próxima senha que o guichê pode chamar."
+msgid "Takes the next ticket the desk may call. With nobody waiting it turns grey and reads No ticket waiting; it still calls, in case a ticket arrived since the screen last updated."
+msgstr "Chama a próxima senha que o guichê pode chamar. Sem ninguém aguardando, fica cinza e mostra Nenhuma senha aguardando; continua chamando, caso uma senha tenha chegado desde a última atualização da tela."
 
 #: templates/docs/console.php:67
 msgid "Repeats the call on the panel."
@@ -7870,146 +7871,150 @@ msgid "The console also issues a ticket for someone at the desk, with the QR to 
 msgstr "O Controle também emite uma senha para quem está no guichê, com o QR para acompanhá-la. Ele pede o nome completo da pessoa, ao menos nome e sobrenome, como o Emissor, e oferece **Geral** ou uma opção por nível de prioridade."
 
 #: templates/docs/console.php:88
+msgid "The issued notice and its QR stay until the operator moves on: calling a ticket, pausing, ending the shift or closing the day clears them, and issuing another ticket replaces them."
+msgstr "O aviso da senha emitida e o QR ficam na tela até o operador seguir em frente: chamar uma senha, pausar, encerrar o turno ou encerrar o dia os apaga, e emitir outra senha os substitui."
+
+#: templates/docs/console.php:89
 msgid "The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**."
 msgstr "A fila é a aba **Próximas**, com o número de senhas aguardando; onde o local permite marcar ausente, a aba **Ausentes** ao lado reúne as senhas ausentes, com o seu número. Chamar a próxima senha volta para **Próximas**."
 
-#: templates/docs/console.php:89
+#: templates/docs/console.php:90
 msgid "The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there."
 msgstr "A senha em atendimento mostra o nome completo, para o operador confirmar quem chamou; a próxima senha e a fila o mostram abreviado, assim como a aba Ausentes, a menos que o local mostre ali os nomes completos."
 
-#: templates/docs/console.php:94
+#: templates/docs/console.php:95
 msgid "Where the location lets operators mark absent, the console's **Absent** tab lists the day's absent tickets the desk could serve: the code, the name, the service, when it was marked absent and the returns left. The name is shortened unless the location turns on **Full names in the console's Absent tab**, so the operator can call the person out loud."
 msgstr "Onde o local permite marcar ausente, a aba **Ausentes** do Controle lista as senhas ausentes do dia que o guichê poderia atender: o código, o nome, o serviço, quando foi marcada ausente e as devoluções restantes. O nome aparece abreviado, a menos que o local ligue **Nomes completos na aba Ausentes do Controle**, para o operador chamar a pessoa em voz alta."
 
-#: templates/docs/console.php:97
+#: templates/docs/console.php:98
 msgid "Where the call order has a **Returned** block, **Hold to return to queue** puts a ticket back in its queue when held until its bar fills, with the pointer or with Space or Enter; a tap does nothing. The tab stays on Absent and shows the ticket waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to."
 msgstr "Onde a ordem de chamada tem o bloco **Devolvidas**, **Segure para devolver à fila** devolve a senha à sua fila quando mantido pressionado até a barra se encher, com o ponteiro ou com a tecla Espaço ou Enter; um toque não faz nada. A aba continua em Ausentes e mostra a senha aguardando, com quantas senhas ainda estão à frente dela (**De volta à fila: 1 senha à frente**), e a fila a mostra como devolvida · volta em 2º, o lugar para onde voltou."
 
-#: templates/docs/console.php:98
+#: templates/docs/console.php:99
 msgid "Without a Returned block there is no Return to queue."
 msgstr "Sem o bloco Devolvidas não há Retornar à fila."
 
-#: templates/docs/console.php:99
+#: templates/docs/console.php:100
 msgid "Once the block's minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **Already returned the maximum allowed**."
 msgstr "Passados os minutos do bloco desde a ausência, o botão fica desativado com o motivo, **O prazo para retornar esta senha acabou.**; uma senha sem devolução restante não tem o botão e diz **Já devolvida o máximo permitido**."
 
-#: templates/docs/console.php:100
+#: templates/docs/console.php:101
 msgid "The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue."
 msgstr "O painel mostra a senha devolvida entre as próximas como qualquer outra; a página de acompanhamento volta a mostrar a espera, e uma senha ligada a uma conta recebe um aviso de que voltou à fila."
 
-#: templates/docs/console.php:105
+#: templates/docs/console.php:106
 msgid "**Pause** takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile."
 msgstr "**Pausar** tira o operador do guichê sem encerrar o turno: ele escolhe um motivo da lista definida em WaitCast → Configurações → Geral, e o guichê fica livre, para outro operador poder assumi-lo nesse meio-tempo."
 
-#: templates/docs/console.php:108
+#: templates/docs/console.php:109
 msgid "The console shows the reason and how long the pause has lasted, with **Resume** and **End shift**."
 msgstr "O Controle mostra o motivo e há quanto tempo dura a pausa, com **Retomar** e **Encerrar turno**."
 
-#: templates/docs/console.php:109
+#: templates/docs/console.php:110
 msgid "**Resume** takes the desk back when it is still free, or offers the desks to choose from when someone took it."
 msgstr "**Retomar** devolve o guichê quando ele ainda está livre, ou oferece os guichês para escolher quando alguém o assumiu."
 
-#: templates/docs/console.php:110
+#: templates/docs/console.php:111
 msgid "Choosing another desk or ending the shift also ends the pause, and one left open ends with the day."
 msgstr "Escolher outro guichê ou encerrar o turno também encerra a pausa, e uma pausa deixada aberta termina com o dia."
 
-#: templates/docs/console.php:113
+#: templates/docs/console.php:114
 msgid "A ticket being served is finished, forwarded or marked absent before a pause."
 msgstr "Uma senha em atendimento é finalizada, encaminhada ou marcada como ausente antes de uma pausa."
 
-#: templates/docs/console.php:116
+#: templates/docs/console.php:117
 msgid "**Close the day**, in the bar beside End shift, ends the location's day early, as the Close the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do."
 msgstr "**Encerrar o dia**, na barra ao lado de Encerrar turno, encerra o dia do local antes da hora, conforme o cartão Encerrar o dia da aba Geral do local permite (veja Locais, filas e guichês). O operador não o vê onde o local não permite que os operadores encerrem o dia; gestores e administradores sempre veem."
 
-#: templates/docs/console.php:117
+#: templates/docs/console.php:118
 msgid "When it may not be used now it is shown disabled with the reason: **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**."
 msgstr "Quando não pode ser usado no momento, aparece desativado com o motivo: **Outros guichês ainda estão abertos**, **Um guichê está atendendo uma senha** ou **O dia já foi encerrado**."
 
-#: templates/docs/console.php:120
+#: templates/docs/console.php:121
 msgid "It opens a window that says how many tickets are waiting and how many other desks are still open."
 msgstr "Ele abre uma janela que diz quantas senhas estão aguardando e quantos outros guichês ainda estão abertos."
 
-#: templates/docs/console.php:121
+#: templates/docs/console.php:122
 msgid "Choose what becomes of the waiting tickets: **Discard** marks them unattended; **Carry to the next open day** moves them to the location's next open day, where they keep their code and go ahead of that day's tickets of their type, priority tickets still first. The choice of the location's call order (its Normal queue block) comes chosen."
 msgstr "Escolha o que acontece com as senhas que aguardam: **Descartar** as marca como não atendidas; **Transferir para o próximo dia aberto** as leva ao próximo dia aberto do local, onde mantêm o código e passam à frente das senhas do mesmo tipo daquele dia, com as prioritárias ainda primeiro. A escolha da ordem de chamada do local (o bloco Fila normal) já vem marcada."
 
 #. translators: %d: seconds the button is held.
-#: templates/docs/console.php:124
+#: templates/docs/console.php:125
 #, php-format
 msgid "Hold **Hold to close the day** for %d seconds, with the pointer or with the Space or Enter key, while the bar along it fills. A tap does nothing, and letting go early starts again."
 msgstr "Mantenha **Segure para encerrar o dia** pressionado por %d segundos, com o ponteiro ou com a tecla Espaço ou Enter, enquanto a barra ao longo dele se enche. Um toque não faz nada, e soltar antes recomeça."
 
-#: templates/docs/console.php:131
+#: templates/docs/console.php:132
 msgid "Issuing and calling stop at once at the location."
 msgstr "A emissão e a chamada param na hora no local."
 
 #. translators: %d: seconds the close can be undone.
-#: templates/docs/console.php:134
+#: templates/docs/console.php:135
 #, php-format
 msgid "For %d seconds the console shows **Day closed** with **Undo**, which the operator who closed it, or a manager, uses to restore everything as it was; nothing moves until then."
 msgstr "Por %d segundos o Controle mostra **Dia encerrado** com **Desfazer**, que o operador que encerrou, ou um gestor, usa para restaurar tudo como estava; nada é movido até lá."
 
-#: templates/docs/console.php:137
+#: templates/docs/console.php:138
 msgid "Afterwards the waiting tickets are marked unattended or carried, and the console reads **The day is closed at this location** in place of Call next until the location's next day."
 msgstr "Depois, as senhas em espera são marcadas como não atendidas ou transferidas, e o Controle mostra **O dia está encerrado neste local** no lugar de Chamar próxima até o próximo dia do local."
 
-#: templates/docs/console.php:142
+#: templates/docs/console.php:143
 msgid "**Register entry**, below the console, records a visitor's entry under the operator's own account, where Free Form Certificate is active and the operator holds the Operator or Manager role."
 msgstr "**Registrar entrada**, abaixo do Controle, registra a entrada de um visitante na conta do próprio operador, onde o Free Form Certificate está ativo e o operador tem o papel de Operador ou Gestor."
 
-#: templates/docs/console.php:145
+#: templates/docs/console.php:146
 msgid "It lists the issuers that record access at the locations the operator may use (see Devices and issuing), and is not shown when there is none; with more than one, **Entrance** chooses which one the entry counts for."
 msgstr "Lista os emissores que registram acesso nos locais que o operador pode usar (veja Aparelhos e emissão) e não aparece quando não há nenhum; com mais de um, **Entrada** escolhe a qual deles a entrada se refere."
 
-#: templates/docs/console.php:146
+#: templates/docs/console.php:147
 msgid "It always asks the full name and the CPF or RF, and the e-mail and the photo as that issuer asks them; the photo is taken with the device's camera."
 msgstr "Pede sempre o nome completo e o CPF ou RF, e o e-mail e a foto conforme esse emissor os pede; a foto é tirada com a câmera do aparelho."
 
-#: templates/docs/console.php:147
+#: templates/docs/console.php:148
 msgid "The issuer's **Purpose notice** is shown above **Confirm entry**, and confirming declares the person is 18 or over."
 msgstr "O **Aviso de finalidade** do emissor aparece acima de **Confirmar entrada**, e confirmar declara que a pessoa tem 18 anos ou mais."
 
-#: templates/docs/console.php:148
+#: templates/docs/console.php:149
 msgid "A refused field says why beside it and nothing is recorded; once recorded, the form forgets what was typed and the photo."
 msgstr "Um campo recusado diz o motivo ao lado e nada é registrado; depois do registro, o formulário esquece o que foi digitado e a foto."
 
-#: templates/docs/console.php:155
+#: templates/docs/console.php:156
 msgid "A shift nobody ended lapses at midnight: the next day the operator chooses a desk again, the daily job closes the desk, and the wait estimate stops counting it."
 msgstr "Um turno que ninguém encerrou termina à meia-noite: no dia seguinte o operador escolhe um guichê de novo, a rotina diária fecha o guichê e a estimativa de espera deixa de contá-lo."
 
-#: templates/docs/console.php:156
+#: templates/docs/console.php:157
 msgid "While a desk is held, the sign-in lasts until the end of the day, so a security plugin's forced sign-out does not interrupt the shift, and **End shift** signs out."
 msgstr "Enquanto um guichê está ocupado, o login vale até o fim do dia, para a saída forçada de um plugin de segurança não interromper o turno, e **Encerrar turno** faz logout."
 
-#: templates/docs/console.php:161
+#: templates/docs/console.php:162
 msgid "With the Site PWA plugin, the console is also a screen of the installed app, named **WaitCast console** under More → Operator, shown only to operators."
 msgstr "Com o plugin Site PWA, o Controle também é uma tela do aplicativo instalado, chamada **Controle WaitCast** em Mais → Operador, mostrada só aos operadores."
 
-#: templates/docs/console.php:162
+#: templates/docs/console.php:163
 msgid "That is the recommended way: the app has its own window, so a tab is not closed by mistake, it can lock with the device's screen lock, and its sessions are kept past a security plugin's forced sign-out."
 msgstr "É o jeito recomendado: o aplicativo tem janela própria, então uma aba não é fechada por engano, ele pode travar com o bloqueio de tela do aparelho, e as sessões dele resistem à saída forçada de um plugin de segurança."
 
-#: templates/docs/console.php:165
+#: templates/docs/console.php:166
 msgid "Inside the app the sign-in follows the app's own rule, because the app holds more than the console: choosing a desk does not change when it ends, and **End shift** only releases the desk and offers the desks again."
 msgstr "Dentro do aplicativo, o login segue a regra do próprio aplicativo, porque ele reúne mais coisas além do Controle: escolher um guichê não muda quando o login termina, e **Encerrar turno** só libera o guichê e volta a oferecer os guichês."
 
-#: templates/docs/console.php:166
+#: templates/docs/console.php:167
 msgid "The console takes the app's look: its accent colour, its corners and its light or dark scheme."
 msgstr "O Controle segue a aparência do aplicativo: a cor de destaque, os cantos e o tema claro ou escuro."
 
-#: templates/docs/console.php:167
-msgid "On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app's navigation, within reach of the thumb; held sideways they stay at the top, beside the desk."
-msgstr "Com a tela na vertical, no aplicativo ou numa página, Pausar, Encerrar o dia e Encerrar turno ficam na parte de baixo da tela, acima da navegação do aplicativo, ao alcance do polegar; na horizontal ficam no alto, ao lado do guichê."
+#: templates/docs/console.php:168
+msgid "On a screen held upright, in the app or on a page, Pause, Close the day and End shift sit at the end of the page, after the queue; held sideways they stay at the top, beside the desk."
+msgstr "Com a tela em pé, no aplicativo ou numa página, Pausar, Encerrar o dia e Encerrar turno ficam no fim da página, depois da fila; com a tela deitada, ficam no alto, ao lado do guichê."
 
-#: templates/docs/console.php:174
+#: templates/docs/console.php:175
 msgid "With Site PWA, a console out of sight at a desk keeps checking every 30 seconds and shows a notification when a ticket arrives while the desk's queue was empty."
 msgstr "Com o Site PWA, um Controle fora de vista, com guichê escolhido, continua verificando a cada 30 segundos e mostra uma notificação quando chega uma senha e a fila do guichê estava vazia."
 
-#: templates/docs/console.php:175
+#: templates/docs/console.php:176
 msgid "It carries the ticket and the service, never a name."
 msgstr "Ela traz a senha e o serviço, nunca um nome."
 
-#: templates/docs/console.php:176
+#: templates/docs/console.php:177
 msgid "The browser asks for permission the first time, and the operator can turn these off under More → Preferences → Notifications from screens."
 msgstr "O navegador pede permissão na primeira vez, e o operador pode desligá-las em Mais → Preferências → Notificações das telas."
 
@@ -11137,6 +11142,21 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "No ticket waiting."
+#~ msgstr "Nenhuma senha esperando."
+
+#~ msgid "Once you call, the button turns into Finish. The next ticket follows the queue's rule and the desk's role."
+#~ msgstr "Ao chamar, o botão vira Finalizar. A próxima senha segue a regra da fila e o papel do guichê."
+
+#~ msgid "No ticket marked absent today."
+#~ msgstr "Nenhuma senha marcada como ausente hoje."
+
+#~ msgid "Takes the next ticket the desk may call."
+#~ msgstr "Pega a próxima senha que o guichê pode chamar."
+
+#~ msgid "On a screen held upright, in the app or on a page, Pause, Close the day and End shift stay at the bottom of the screen, above the app's navigation, within reach of the thumb; held sideways they stay at the top, beside the desk."
+#~ msgstr "Com a tela na vertical, no aplicativo ou numa página, Pausar, Encerrar o dia e Encerrar turno ficam na parte de baixo da tela, acima da navegação do aplicativo, ao alcance do polegar; na horizontal ficam no alto, ao lado do guichê."
 
 #~ msgid "The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart."
 #~ msgstr "Os botões da senha em atendimento deixam **Finalizar** separado dos demais, para que um toque errado não encerre a senha: na vertical, **Chamar de novo** e **Ausente** lado a lado, **Encaminhar** abaixo deles e **Finalizar** sozinho em toda a largura; na horizontal, uma linha com **Finalizar** por último, mais largo e afastado."

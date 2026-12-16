@@ -222,6 +222,25 @@
 			figure.hidden = ! svg;
 		}
 
+		/**
+		 * Clear the issued notice and its QR once the operator has moved on
+		 * (#516): the person it was issued for has been dealt with, and the
+		 * QR would only invite someone else to scan it. Only an action the
+		 * site took clears it, so a refused call or a stray tap does not.
+		 *
+		 * @param {Promise<Object|null>} done The action's answer.
+		 * @return {Promise<Object|null>} The same answer.
+		 */
+		function movedOn( done ) {
+			return done.then( function ( data ) {
+				if ( data ) {
+					part( 'issued' ).hidden = true;
+					follow( '' );
+				}
+				return data;
+			} );
+		}
+
 		function field( scope, name ) {
 			return scope.querySelector( '[data-wc-field="' + name + '"]' );
 		}
@@ -556,7 +575,13 @@
 				setText( free, 'last', last ? format( last.absent ? strings.lastAbsent : strings.lastFinished, [ last.code, timeOf( last.finished_at || last.called_at || state.now, config ) ] ) : '' );
 				var next = state.next;
 				part( 'next' ).hidden = ! next;
-				part( 'empty' ).hidden = !! next;
+				// Nobody waiting turns the button neutral (#516). It still
+				// calls: the poll can lag behind a ticket just issued.
+				var call = part( 'call' );
+				call.classList.toggle( 'wc-btn-primary', !! next );
+				call.classList.toggle( 'wc-btn-neutral', ! next );
+				field( call, 'call-ready' ).hidden = ! next;
+				field( call, 'call-idle' ).hidden = !! next;
 				if ( next ) {
 					code( field( free, 'next-code' ), next );
 					setText( free, 'next-text', [ next.name, next.service ].filter( Boolean ).join( ' · ' ) );
@@ -987,7 +1012,7 @@
 		function holdDone() {
 			var mode = closeMode;
 			holdStop();
-			return act( 'POST', '/close', { mode: mode } ).then( function ( data ) {
+			return movedOn( act( 'POST', '/close', { mode: mode } ) ).then( function ( data ) {
 				// A refusal shows in the notice, which the dialog would cover.
 				closeDialog();
 				return data;
@@ -1179,7 +1204,7 @@
 		var actions = {
 			call: function () {
 				showTab( TAB_NEXT );
-				return act( 'POST', '/call' );
+				return movedOn( act( 'POST', '/call' ) );
 			},
 			recall: function () {
 				return act( 'POST', '/recall', { ticket: ticketId() } );
@@ -1287,7 +1312,7 @@
 				return act( 'POST', '/close/undo' );
 			},
 			end: function () {
-				return act( 'POST', '/release' ).then( function ( data ) {
+				return movedOn( act( 'POST', '/release' ) ).then( function ( data ) {
 					// Inside the app the sign-in stays: the desk is released and
 					// the console offers the desks again.
 					if ( data && config.logout ) {
@@ -1313,7 +1338,7 @@
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-reason' ) ) {
-				act( 'POST', '/pause', { reason: target.getAttribute( 'data-wc-reason' ) } );
+				movedOn( act( 'POST', '/pause', { reason: target.getAttribute( 'data-wc-reason' ) } ) );
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-desk' ) ) {

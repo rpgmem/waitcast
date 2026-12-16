@@ -25,7 +25,6 @@
 	--wc-c-radius: 12px;
 	--wc-c-control-radius: 8px;
 	/* Where the portrait action bar sticks: above the app's navigation inside Site PWA (#359). */
-	--wc-c-dock-bottom: 0px;
 	--wc-c-font: Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 	--wc-c-font-code: "Space Grotesk", Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 
@@ -347,6 +346,17 @@
 .waitcast-console .wc-console-call .waitcast-icon {
 	width: 1.5em;
 	height: 1.5em;
+}
+
+/* What the button says: Call next, or nobody waiting (#516). */
+.waitcast-console .wc-console-call-face {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.waitcast-console .wc-console-call-face[hidden] {
+	display: none;
 }
 
 .wc-console-next {
@@ -995,11 +1005,11 @@
 }
 
 /*
- * Upright, the actions dock at the bottom, within the thumb's reach, and
- * stick there while the queue scrolls; the desk and location stay at the
- * top. The pause reasons and the Day closed notice open just above the
- * dock, next to the button that opened them. Landscape keeps one bar at the
- * top (#359).
+ * Upright, the actions close the page (#359); they no longer float over the
+ * queue, which covered the lists and invited a slip on a rare action (#516).
+ * The desk and location stay at the top. The pause reasons and the Day
+ * closed notice open just above the actions, next to the button that opened
+ * them. Landscape keeps one bar at the top.
  */
 
 @media (orientation: portrait) {
@@ -1029,9 +1039,6 @@
 	}
 
 	.waitcast-console .wc-console-bar-actions {
-		position: sticky;
-		bottom: var(--wc-c-dock-bottom);
-		z-index: 5;
 		order: 2;
 		display: grid;
 		grid-auto-columns: minmax(0, 1fr);
@@ -1043,7 +1050,6 @@
 		border: 1px solid var(--wc-c-line);
 		border-radius: var(--wc-c-radius);
 		background: var(--wc-c-surface);
-		box-shadow: 0 0 0 16px var(--wc-c-bg);
 	}
 
 	.waitcast-console .wc-console-bar-actions .wc-btn {
@@ -1137,7 +1143,6 @@
 	--wc-c-radius: var(--site-pwa-radius);
 	--wc-c-control-radius: var(--site-pwa-control-radius);
 	--wc-c-font: inherit;
-	--wc-c-dock-bottom: calc(var(--site-pwa-nav-height) + env(safe-area-inset-bottom, 0px));
 	padding: 0;
 	border-radius: 0;
 	background: transparent;
@@ -1147,11 +1152,6 @@
 .site-pwa-app .waitcast-console input:focus-visible,
 .site-pwa-app .waitcast-console select:focus-visible {
 	outline-color: var(--site-pwa-accent-edge);
-}
-
-/* The app's kiosk hides its navigation, so nothing sits under the dock. */
-.site-pwa-kiosk .site-pwa-app .waitcast-console {
-	--wc-c-dock-bottom: 0px;
 }
 
 /* ==========================================================================

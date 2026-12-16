@@ -125,9 +125,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<span class="wc-console-muted" data-wc-field="last"></span>
 					</div>
 					<p class="wc-console-moved" data-wc-console="moved" role="status" hidden></p>
-					<button type="button" class="wc-btn wc-btn-primary wc-console-call" data-wc-action="call">
-						<?php echo Icons::svg( 'user-call' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Call next', 'waitcast' ); ?></span>
+					<?php // With nobody waiting the button turns neutral and says so, but still calls (#516). ?>
+					<button type="button" class="wc-btn wc-btn-primary wc-console-call" data-wc-action="call" data-wc-console="call">
+						<span class="wc-console-call-face" data-wc-field="call-ready">
+							<?php echo Icons::svg( 'user-call' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Call next', 'waitcast' ); ?></span>
+						</span>
+						<span class="wc-console-call-face" data-wc-field="call-idle" hidden>
+							<?php echo Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php echo esc_html_x( 'No ticket waiting', 'call button with an empty queue', 'waitcast' ); ?></span>
+						</span>
 					</button>
 					<div class="wc-console-next" data-wc-console="next" hidden>
 						<span class="wc-console-label"><?php esc_html_e( 'Next', 'waitcast' ); ?></span>
@@ -135,8 +142,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						<span data-wc-field="next-text"></span>
 						<span class="wc-console-muted wc-console-end-text" data-wc-field="next-wait"></span>
 					</div>
-					<p class="wc-console-muted" data-wc-console="empty" hidden><?php esc_html_e( 'No ticket waiting.', 'waitcast' ); ?></p>
-					<p class="wc-console-muted"><?php esc_html_e( 'Once you call, the button turns into Finish. The next ticket follows the queue\'s rule and the desk\'s role.', 'waitcast' ); ?></p>
+					<p class="wc-console-muted"><?php esc_html_e( 'The next ticket follows the queue\'s rule and the desk\'s role.', 'waitcast' ); ?></p>
 				</div>
 
 				<div class="wc-console-card" data-wc-state="serving" hidden>
@@ -264,7 +270,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 					</div>
 					<div class="wc-console-absent" role="tabpanel" id="wc-console-panel-absent" aria-labelledby="wc-console-tab-absent" data-wc-panel="absent" data-wc-console="absent" hidden>
 						<ol class="wc-console-list" data-wc-console="absent-list"></ol>
-						<p class="wc-console-muted" data-wc-console="absent-empty" hidden><?php esc_html_e( 'No ticket marked absent today.', 'waitcast' ); ?></p>
+						<p class="wc-console-muted" data-wc-console="absent-empty" hidden><?php esc_html_e( 'No absent ticket right now.', 'waitcast' ); ?></p>
 					</div>
 				</div>
 			</aside>
