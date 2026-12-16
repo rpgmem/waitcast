@@ -189,7 +189,7 @@ $waitcast_shows   = array(
 						<span class="wc-toggle-label"><?php esc_html_e( 'Priority badge', 'waitcast' ); ?></span>
 					</label>
 				</fieldset>
-				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call carries a badge with the priority icon and the word "Priority", dark on white so it reads on any service colour, and a priority ticket in the next and previous lists carries the icon. Turned off, a priority ticket is told apart only by its code and the word on the call.', 'waitcast' ); ?></p>
+				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call, and a priority ticket in the next and previous lists, carries one mark in its level\'s colour: "80+" for the level of people aged 80 or over alone, the priority icon for the others. Turned off, a priority ticket is told apart only by its code.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'priority_badge' ); ?>
 				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 					<legend><?php esc_html_e( 'Queues shown', 'waitcast' ); ?></legend>

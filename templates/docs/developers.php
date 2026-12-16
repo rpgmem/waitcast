@@ -21,7 +21,7 @@ DocMarkup::heading( 'developers', 'filters', 'code', __( 'Filters', 'waitcast' )
 DocMarkup::table(
 	array( __( 'Filter', 'waitcast' ), __( 'What it does', 'waitcast' ) ),
 	array(
-		array( '`waitcast_panel_layouts`', __( 'Adds a panel layout: its id => a template file.', 'waitcast' ) ),
+		array( '`waitcast_panel_layouts`', __( 'Adds a panel layout: its id (lower-case letters, digits and hyphens) => a template file. A file that cannot be read is dropped, and layout D always stays as the fallback.', 'waitcast' ) ),
 		array( '`waitcast_call_phrases`', __( 'Changes the phrases a panel speaks.', 'waitcast' ) ),
 		array( '`waitcast_panel_chime`', __( 'Changes the chime\'s address, which must be on this site.', 'waitcast' ) ),
 		array( '`waitcast_panel_message_panels`, `waitcast_send_panel_message`', __( 'Let another plugin list the panels and send them a message, for a user who may manage content. The contract is in `docs/panel-messages.md`, in the plugin\'s repository.', 'waitcast' ) ),
@@ -35,7 +35,7 @@ DocMarkup::heading( 'developers', 'actions', 'zap', __( 'Actions', 'waitcast' ) 
 DocMarkup::table(
 	array( __( 'Action', 'waitcast' ), __( 'What it does', 'waitcast' ) ),
 	array(
-		array( '`waitcast_ticket_changed`', __( 'Runs after a ticket moves: issued, called, called again, absent, returned, forwarded, finished, carried or left unattended. It receives the ticket without the name or the follow token, what happened and the status it left. The contract is in `docs/hooks.md`, in the plugin\'s repository.', 'waitcast' ) ),
+		array( '`waitcast_ticket_changed`', __( 'Runs after a ticket moves: issued, called, called again, absent, returned, forwarded, reclassified, finished, carried or left unattended. It receives the ticket without the name or the follow token, what happened and the status it left. The contract is in `docs/hooks.md`, in the plugin\'s repository.', 'waitcast' ) ),
 		array( '`waitcast_register_booking_sources`', __( 'Registers a plugin\'s bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person\'s account gives the ticket its notices on the app. The contract is in `docs/bookings.md`, in the plugin\'s repository.', 'waitcast' ) ),
 	)
 );
@@ -44,8 +44,9 @@ DocMarkup::heading( 'developers', 'rest', 'api', __( 'REST routes', 'waitcast' )
 DocMarkup::para( __( 'The routes are under `waitcast/v1`. Each kind of client signs in its own way:', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'A device', 'waitcast' )            => __( 'Its token.', 'waitcast' ),
-		__( 'The console and the content screen', 'waitcast' ) => __( 'The WordPress sign-in and the REST nonce.', 'waitcast' ),
+		__( 'A device', 'waitcast' )            => __( 'Its token, in the `X-WaitCast-Device` header, over HTTPS only.', 'waitcast' ),
+		__( 'The console and the admin screens', 'waitcast' ) => __( 'The WordPress sign-in and the REST nonce.', 'waitcast' ),
+		__( 'The follow page', 'waitcast' )     => __( 'The ticket\'s token, in the `X-WaitCast-Ticket` header, never in an address.', 'waitcast' ),
 		__( 'An external service', 'waitcast' ) => __( 'An Application Password, as Integrations explains.', 'waitcast' ),
 	)
 );

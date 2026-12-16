@@ -42,7 +42,7 @@ DocMarkup::options(
 );
 DocMarkup::items(
 	array(
-		__( 'An operator can also register an entry on the console.', 'waitcast' ),
+		__( 'An operator or a manager (the WaitCast - Operator and WaitCast - Manager roles) can also register an entry on the console.', 'waitcast' ),
 		__( 'Confirming an entry is the person\'s declaration of being 18 or over: the last step says so and no separate box is asked. On the console the operator who types the CPF or RF confirms it, and the entry keeps who declared.', 'waitcast' ),
 		__( 'The fields an issuer asks, its purpose notice and how long it keeps its records are set on its **Access record** card in Devices.', 'waitcast' ),
 	)
@@ -131,6 +131,11 @@ DocMarkup::items(
 			/* translators: %d: the longest period the report covers, in days. */
 			__( 'Below the list, it counts the entries each station recorded on each day and how many people they were, for a period of up to %d days, today included.', 'waitcast' ),
 			EntryReport::MAX_DAYS
+		),
+		sprintf(
+			/* translators: %d: how many days the report covers when no date is chosen. */
+			__( 'Without dates it covers the last %d days.', 'waitcast' ),
+			EntryReport::DEFAULT_DAYS
 		),
 		__( 'It names nobody, and neither does its **Download CSV**, which is separated by semicolons for a spreadsheet.', 'waitcast' ),
 	)
