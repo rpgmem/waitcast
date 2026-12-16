@@ -1,5 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { runInThisContext } from 'node:vm';
+import { resolve } from 'node:path';
 
 const require = createRequire( import.meta.url );
 const { init, ink, contrast } = require( '../../assets/js/admin-card-color.js' );
@@ -79,5 +82,44 @@ describe( 'a service\'s card colour (#345)', () => {
 		expect( init( window ) ).toBe( 0 );
 		document.body.innerHTML = '<fieldset data-wc-card-color><input type="radio" value="#1d4ed8" checked></fieldset>';
 		expect( init( window ) ).toBe( 1 );
+	} );
+
+	it( 'hides the sample when no choice is ticked, or Another colour has no colour field', () => {
+		document.body.innerHTML = `<fieldset data-wc-card-color>
+			<input type="radio" value="#1d4ed8"><input type="radio" value="custom">
+			<span data-wc-card-preview>A001</span>
+		</fieldset>`;
+		init( window );
+		expect( preview().hidden ).toBe( true );
+		pick( 'custom' );
+		expect( preview().hidden ).toBe( true );
+		pick( '#1d4ed8' );
+		expect( preview().hidden ).toBe( false );
+	} );
+} );
+
+describe( 'the card colour\'s browser boot', () => {
+	const file = resolve( process.cwd(), 'assets/js/admin-card-color.js' );
+	const run = () => runInThisContext( readFileSync( file, 'utf8' ), { filename: file } );
+
+	beforeEach( () => {
+		document.body.innerHTML = cell( '#1d4ed8' );
+	} );
+
+	afterEach( () => {
+		vi.restoreAllMocks();
+	} );
+
+	it( 'paints the sample at once on a parsed page', () => {
+		run();
+		expect( preview().hidden ).toBe( false );
+	} );
+
+	it( 'waits for the page to be parsed while it is still loading', () => {
+		vi.spyOn( document, 'readyState', 'get' ).mockReturnValue( 'loading' );
+		run();
+		expect( preview().hidden ).toBe( true );
+		document.dispatchEvent( new Event( 'DOMContentLoaded' ) );
+		expect( preview().hidden ).toBe( false );
 	} );
 } );
