@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.7.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 01:36+0000\n"
+"POT-Creation-Date: 2026-12-16 01:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4146,8 +4146,8 @@ msgstr ""
 #: templates/admin/content.php:562 templates/admin/content.php:586
 #: templates/admin/content.php:612 templates/admin/content.php:648
 #: templates/admin/content.php:711 templates/admin/content.php:778
-#: templates/console.php:108 templates/console.php:176
-#: templates/console.php:185 templates/console.php:218
+#: templates/console.php:108 templates/console.php:177
+#: templates/console.php:186 templates/console.php:218
 #: templates/console.php:290 templates/console.php:329
 msgid "Cancel"
 msgstr ""
@@ -6831,23 +6831,23 @@ msgid "Finish"
 msgstr ""
 
 #: templates/console.php:173
+msgid "The ticket becomes the next one of the chosen service."
+msgstr ""
+
+#: templates/console.php:174
 msgid "Forward to"
 msgstr ""
 
-#: templates/console.php:175 templates/docs/console.php:70
+#: templates/console.php:176 templates/docs/console.php:70
 msgid "Forward"
 msgstr ""
 
-#: templates/console.php:179
+#: templates/console.php:180
 msgid "This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one."
 msgstr ""
 
-#: templates/console.php:183
+#: templates/console.php:184
 msgid "Mark absent"
-msgstr ""
-
-#: templates/console.php:188
-msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent tab."
 msgstr ""
 
 #: templates/console.php:192

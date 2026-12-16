@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 01:36+0000\n"
+"POT-Creation-Date: 2026-12-16 01:41+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -4144,8 +4144,8 @@ msgstr "Substituir"
 #: templates/admin/content.php:562 templates/admin/content.php:586
 #: templates/admin/content.php:612 templates/admin/content.php:648
 #: templates/admin/content.php:711 templates/admin/content.php:778
-#: templates/console.php:108 templates/console.php:176
-#: templates/console.php:185 templates/console.php:218
+#: templates/console.php:108 templates/console.php:177
+#: templates/console.php:186 templates/console.php:218
 #: templates/console.php:290 templates/console.php:329
 msgid "Cancel"
 msgstr "Cancelar"
@@ -6829,24 +6829,24 @@ msgid "Finish"
 msgstr "Finalizar"
 
 #: templates/console.php:173
+msgid "The ticket becomes the next one of the chosen service."
+msgstr "A senha passa a ser a próxima do serviço escolhido."
+
+#: templates/console.php:174
 msgid "Forward to"
 msgstr "Encaminhar para"
 
-#: templates/console.php:175 templates/docs/console.php:70
+#: templates/console.php:176 templates/docs/console.php:70
 msgid "Forward"
 msgstr "Encaminhar"
 
-#: templates/console.php:179
+#: templates/console.php:180
 msgid "This ticket has no return left. Marked absent now, it cannot go back to the queue: the person issues a new one."
 msgstr "Esta senha não tem mais retornos. Marcada como ausente agora, não pode voltar à fila: a pessoa emite uma nova."
 
-#: templates/console.php:183
+#: templates/console.php:184
 msgid "Mark absent"
 msgstr "Marcar ausente"
-
-#: templates/console.php:188
-msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent tab."
-msgstr "Encaminhar faz da senha a próxima do serviço escolhido. Ausente encerra a senha; onde o local permite, uma senha ausente pode voltar à fila pela aba Ausentes."
 
 #: templates/console.php:192
 msgid "Served today"
@@ -11049,6 +11049,9 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent tab."
+#~ msgstr "Encaminhar faz da senha a próxima do serviço escolhido. Ausente encerra a senha; onde o local permite, uma senha ausente pode voltar à fila pela aba Ausentes."
 
 #~ msgid "No return left"
 #~ msgstr "Sem retornos restantes"

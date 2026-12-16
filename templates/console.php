@@ -170,6 +170,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 						</button>
 					</div>
 					<div class="wc-console-forward" data-wc-console="forward" hidden>
+						<p class="wc-console-muted wc-console-forward-hint"><?php esc_html_e( 'The ticket becomes the next one of the chosen service.', 'waitcast' ); ?></p>
 						<label for="wc-console-forward-to"><?php esc_html_e( 'Forward to', 'waitcast' ); ?></label>
 						<select id="wc-console-forward-to" data-wc-console="forward-to"></select>
 						<button type="button" class="wc-btn wc-btn-primary" data-wc-action="forward"><?php esc_html_e( 'Forward', 'waitcast' ); ?></button>
@@ -185,7 +186,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 							<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="absent-cancel"><?php esc_html_e( 'Cancel', 'waitcast' ); ?></button>
 						</div>
 					</div>
-					<p class="wc-console-muted"><?php esc_html_e( 'Forward makes the ticket the next one in the chosen service. Absent closes the ticket; where the location allows it, an absent ticket can be returned to the queue from the Absent tab.', 'waitcast' ); ?></p>
 				</div>
 
 				<div class="wc-console-figures">

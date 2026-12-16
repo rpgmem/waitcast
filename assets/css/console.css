@@ -469,9 +469,10 @@
 }
 
 .waitcast-console .wc-console-serving-actions .wc-btn {
-	flex: 1 1 0;
+	flex: 1 1 auto;
 	justify-content: center;
-	min-width: 0;
+	padding: 0 12px;
+	white-space: nowrap;
 }
 
 .waitcast-console .wc-console-serving-actions .wc-console-finish {
@@ -536,6 +537,11 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 10px;
+}
+
+.wc-console-forward-hint {
+	flex-basis: 100%;
+	margin: 0;
 }
 
 .wc-console-forward label {
