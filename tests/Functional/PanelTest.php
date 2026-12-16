@@ -259,6 +259,44 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( array( 'total' => 2, 'general' => 2, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), $content['waiting'], 'A content-only panel counts who waits, for the play rules (#189).' );
 	}
 
+	public function test_the_board_lists_the_recent_calls_oldest_first(): void {
+		$day     = (string) wp_date( 'Y-m-d' );
+		$tickets = array();
+		for ( $i = 0; $i < Board::CALLS_MAX + 2; $i++ ) {
+			$tickets[] = $this->issue( 'Person ' . $i );
+		}
+		$now = time();
+		// The first is called before the window; the rest within it, the
+		// last still being served.
+		$at = array( $now - Board::RECENT_CALLS - 30, $now - 50, $now - 40, $now - 30, $now - 20, $now - 10, $now - 5 );
+		foreach ( $tickets as $i => $ticket ) {
+			TicketService::callNext( $this->desk, $this->operator, $at[ $i ] );
+			if ( $i < count( $tickets ) - 1 ) {
+				TicketService::finish( $ticket['id'], $this->desk );
+			}
+		}
+		$codes = static function ( array $view ): array {
+			return array_column( $view['calls'], 'code' );
+		};
+
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		$want = array_column( array_slice( $tickets, 2 ), 'code' );
+		self::assertSame( $want, $codes( $view ), 'At most CALLS_MAX calls of the window, oldest first (#543).' );
+		self::assertSame( $view['current'], end( $view['calls'] ), 'The newest is the call, in the same shape.' );
+
+		global $wpdb;
+		$wpdb->update( Schema::table( Schema::TICKETS ), array( 'recalled_at' => $now ), array( 'id' => $tickets[3]['id'] ) );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $tickets[3]['code'], end( $view['calls'] )['code'], 'A call again counts at its new time.' );
+
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET called_at = %d, recalled_at = NULL WHERE id <> %d', Schema::table( Schema::TICKETS ), $now - Board::RECENT_CALLS - 1, $tickets[6]['id'] ) );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array( $tickets[6]['code'] ), $codes( $view ), 'A call older than the window is over.' );
+
+		Config::save( $this->panel, array( 'layout' => Config::LAYOUT_CONTENT_ONLY ) );
+		self::assertSame( array(), Board::view( (array) Devices::find( $this->panel ), $day )['calls'] );
+	}
+
 	public function test_the_call_leaves_when_nobody_is_served(): void {
 		$first  = $this->issue( 'Maria Silva Oliveira' );
 		$second = $this->issue( 'João Pedro dos Santos' );

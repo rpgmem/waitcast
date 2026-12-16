@@ -40,7 +40,8 @@ use WaitCast\Queue\Tickets;
  * which the panel shows over the whole screen.
  * While no desk serves a ticket of its queues there is no call: the last
  * one is the previous, and the panel asks people to wait or to take a
- * ticket (#144). `issuing` says whether the location issues tickets now,
+ * ticket (#144). `calls` lists the calls of the last RECENT_CALLS seconds,
+ * oldest first, which the panel announces one after another (#543). `issuing` says whether the location issues tickets now,
  * by the issuer's own rule, and `opens` when it next does, as the panel
  * prints it, so an empty queue reads "Service closed" outside the hours
  * instead of asking for a ticket the issuer refuses (#184); `phase` tells
@@ -59,9 +60,21 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type View from Weather as WeatherView
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, name: string|null}
  * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string, level_mark: string}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
+
+	/**
+	 * How far back, in seconds, a call still reaches the panel's `calls`
+	 * (#543): long enough for a poll or two missed, short enough that a
+	 * panel back from a minute offline does not call out what is over.
+	 */
+	public const RECENT_CALLS = 60;
+
+	/**
+	 * The most calls `calls` carries (#543).
+	 */
+	public const CALLS_MAX = 5;
 
 	/**
 	 * The panel's answer.
@@ -86,6 +99,7 @@ final class Board {
 			),
 			'current'    => null,
 			'previous'   => null,
+			'calls'      => array(),
 			'next'       => array(),
 			'more'       => 0,
 			'waiting'    => array(
@@ -117,9 +131,11 @@ final class Board {
 			return $view;
 		}
 
-		$names = Config::showsName( $config );
-		$badge = $config['priority_badge'];
-		$calls = Tickets::latestCalls( $queues, $day, 2 );
+		$names         = Config::showsName( $config );
+		$badge         = $config['priority_badge'];
+		$latest        = Tickets::latestCalls( $queues, $day, self::CALLS_MAX );
+		$view['calls'] = self::recent( $latest, time(), $names, $badge );
+		$calls         = array_slice( $latest, 0, 2 );
 		if ( isset( $calls[0] ) && 0 === Tickets::serving( $queues, $day ) ) {
 			// Nobody is being served: the last call is over, so it moves to
 			// Previous and the call's place says what to do (#144).
@@ -144,6 +160,28 @@ final class Board {
 		}
 		$view['more'] = max( 0, $waiting['total'] - count( $view['next'] ) );
 		return $view;
+	}
+
+	/**
+	 * The calls of the last RECENT_CALLS seconds, oldest first (#543), so a
+	 * panel announces in turn the calls made within one poll instead of the
+	 * newest alone. A call again counts at its new time.
+	 *
+	 * @param list<array<string, mixed>> $latest The latest calls, newest first.
+	 * @param int                        $now    The moment, Unix UTC seconds.
+	 * @param bool                       $names  Whether the name may show.
+	 * @param bool                       $badge  Whether a priority ticket carries the badge.
+	 * @phpstan-param list<Ticket> $latest
+	 * @return list<CallView>
+	 */
+	private static function recent( array $latest, int $now, bool $names, bool $badge ): array {
+		$recent = array();
+		foreach ( $latest as $ticket ) {
+			if ( max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) >= $now - self::RECENT_CALLS ) {
+				$recent[] = self::call( $ticket, $names, $badge );
+			}
+		}
+		return array_reverse( $recent );
 	}
 
 	/**
