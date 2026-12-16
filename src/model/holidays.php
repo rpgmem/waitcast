@@ -48,6 +48,13 @@ final class Holidays {
 	public const FFC_SERVICE = 'FreeFormCertificate\Scheduling\DateBlockingService';
 
 	/**
+	 * The option that service keeps them in, watched only so a change
+	 * reaches the panels at once ({@see \WaitCast\Panel\Signal}, #526).
+	 * Nothing reads it: the list is always read through the service.
+	 */
+	public const FFC_OPTION = 'ffc_global_holidays';
+
+	/**
 	 * Whether the list is Free Form Certificate's: FFC is active and offers
 	 * its global holidays.
 	 */

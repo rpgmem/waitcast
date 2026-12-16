@@ -15,6 +15,7 @@ use WaitCast\Content\PrivateMedia;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Model\Holidays;
 use WaitCast\Queue\PriorityTiers;
 use WP_Post;
 
@@ -105,10 +106,14 @@ final class Signal {
 	private const EVERY_PANEL = 'waitcast_settings';
 
 	/**
-	 * Options whose every change reaches every location: the settings and
-	 * the priority levels, which panels and issuers show (#520).
+	 * Options whose every change reaches every location: the settings, the
+	 * priority levels, which panels and issuers show (#520), and the
+	 * holidays, which close every location (#526): the plugin's own list and
+	 * Free Form Certificate's global one, which is in force while FFC is
+	 * active. A holiday changes a few times a year, so marking every
+	 * location costs nothing.
 	 */
-	private const EVERY_LOCATION = array( self::EVERY_PANEL, PriorityTiers::OPTION );
+	private const EVERY_LOCATION = array( self::EVERY_PANEL, PriorityTiers::OPTION, Holidays::OPTION, Holidays::FFC_OPTION );
 
 	/**
 	 * The options kept by panel id, each one's change marking that panel's

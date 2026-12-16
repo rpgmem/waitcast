@@ -121,7 +121,7 @@ DocMarkup::items(
 		__( 'keeps its code, its follow page and its queue;', 'waitcast' ),
 		__( 'goes ahead of the new tickets of its type in its queue, in the order it was issued, while priority tickets still come first, so a carried general ticket waits for the day\'s priority ones;', 'waitcast' ),
 		__( 'is followed by the numbering, which continues after it;', 'waitcast' ),
-		__( 'shows on its follow page that it was carried and how many are ahead, and a ticket tied to an account gets a notice.', 'waitcast' ),
+		__( 'shows on its follow page that it was carried and how many are ahead.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'A ticket is carried once: carried again, it is marked unattended. A booking\'s ticket is never carried.', 'waitcast' ) );
