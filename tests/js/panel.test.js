@@ -7,7 +7,7 @@ const { createPanel, fillText, present, POLL_EVERY, POLL_OFFLINE, OFFLINE_AFTER,
 // The shape of templates/panel/*.php: the regions and tokens the script reads.
 const CALL = `<section data-waitcast-panel="call">
 	<span data-waitcast-if="ticket">Now calling</span>
-	<span class="pb" data-waitcast-if="priority" data-waitcast-tier>{{level}}</span>
+	<span class="pb" data-waitcast-if="priority" data-waitcast-tier role="img" aria-label="Priority"><span class="pi" data-waitcast-unless="mark">I</span><span class="px" data-waitcast-if="mark">{{mark}}</span></span>
 	<span class="t" data-waitcast-if="ticket">{{ticket}}</span>
 	<span class="n" data-waitcast-if="name">{{name}}</span>
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
@@ -19,7 +19,7 @@ const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span data-waitcast-unless="last">Previous</span><span data-waitcast-if="last">Last call</span><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
 <section data-waitcast-panel="next">
 	<span>Next</span>
-	<ol data-waitcast-list><li data-waitcast-item><span class="pm" data-waitcast-if="priority" data-waitcast-tier>P</span><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
+	<ol data-waitcast-list><li data-waitcast-item><span class="pm" data-waitcast-if="priority" data-waitcast-tier aria-label="Priority"><span class="pi" data-waitcast-unless="mark">I</span><span class="px" data-waitcast-if="mark">{{mark}}</span></span><span class="t">{{ticket}}</span><span class="s">{{service}}</span></li></ol>
 	<span data-waitcast-panel="more">+{{more}} waiting</span>
 	<span class="count" data-waitcast-if="waiting">Waiting: {{general}} general · {{priority}} priority</span>
 </section>
@@ -806,7 +806,7 @@ describe( 'the panel', () => {
 			config: { ...board().config, highlight: 30 },
 			current: { ...board().current, color: '#1d4ed8', ink: '#ffffff' },
 			previous: { ...board().previous, color: '#b91c1c', ink: '#ffffff' },
-			next: [ { code: 'A024', service: 'Matrícula', priority: false, color: '#facc15', ink: '#000000' }, { code: 'P003', service: 'Declarações', priority: true, level: 'Priority 80+', level_color: 'red' } ],
+			next: [ { code: 'A024', service: 'Matrícula', priority: false, color: '#facc15', ink: '#000000' }, { code: 'P003', service: 'Declarações', priority: true, level: 'Priority 80+', level_color: 'red', level_mark: '80+' } ],
 		} );
 		device.answers.push( ok( colored ) );
 		await panel.start();
@@ -822,6 +822,11 @@ describe( 'the panel', () => {
 		expect( items()[ 1 ].querySelector( '.pm' ).hidden ).toBe( false, 'A priority ticket carries the mark.' );
 		expect( items()[ 1 ].querySelector( '.pm' ).classList.contains( 'is-tier-red' ) ).toBe( true, 'The mark wears its level\'s colour (#504).' );
 		expect( items()[ 0 ].querySelector( '.pm' ).className ).toBe( 'pm' );
+		// One mark (#512): "80+" alone, the level's name its label.
+		expect( items()[ 1 ].querySelector( '.px' ).hidden ).toBe( false );
+		expect( items()[ 1 ].querySelector( '.px' ).textContent ).toBe( '80+' );
+		expect( items()[ 1 ].querySelector( '.pi' ).hidden ).toBe( true );
+		expect( items()[ 1 ].querySelector( '.pm' ).getAttribute( 'aria-label' ) ).toBe( 'Priority 80+' );
 
 		// Resting, the block reads "Wait for your call" in the panel's accent.
 		await vi.advanceTimersByTimeAsync( 30 * 1000 );
@@ -847,18 +852,25 @@ describe( 'the panel', () => {
 		expect( call().style.getPropertyValue( '--wc-p-accent' ) ).toBe( '' );
 	} );
 
-	it( 'shows the priority badge on a priority call only, with its level (#428, #504)', async () => {
+	it( 'shows one priority mark on a priority call only, in its level (#428, #504, #512)', async () => {
 		const badge = () => q( '[data-waitcast-panel="call"] .pb' );
-		device.answers.push( ok( board( { current: { ...board().current, priority: true, level: 'Priority 80+', level_color: 'red', color: '#1d4ed8', ink: '#ffffff' } } ) ) );
+		device.answers.push( ok( board( { current: { ...board().current, priority: true, level: 'Priority 80+', level_color: 'red', level_mark: '80+', color: '#1d4ed8', ink: '#ffffff' } } ) ) );
 		await panel.start();
 		expect( badge().hidden ).toBe( false );
-		expect( badge().textContent ).toBe( 'Priority 80+' );
+		expect( badge().querySelector( '.px' ).hidden ).toBe( false );
+		expect( badge().querySelector( '.px' ).textContent ).toBe( '80+' );
+		expect( badge().querySelector( '.pi' ).hidden ).toBe( true, '80+ never wears the icon beside it.' );
+		expect( badge().getAttribute( 'aria-label' ) ).toBe( 'Priority 80+' );
 		expect( badge().classList.contains( 'is-tier-red' ) ).toBe( true );
 		panel.draw( board( { current: { ...board().current, key: '9-5', priority: true, level: 'Priority service', level_color: 'gold' } } ) );
+		expect( badge().querySelector( '.pi' ).hidden ).toBe( false, 'Every other level wears the icon.' );
+		expect( badge().querySelector( '.px' ).hidden ).toBe( true );
+		expect( badge().getAttribute( 'aria-label' ) ).toBe( 'Priority service' );
 		expect( badge().classList.contains( 'is-tier-red' ) ).toBe( false, 'A new call never keeps the last level\'s colour.' );
 		expect( badge().classList.contains( 'is-tier-gold' ) ).toBe( true );
-		panel.draw( board( { current: { ...board().current, key: '9-6', priority: true, level: 'X', level_color: 'is-x bad' } } ) );
+		panel.draw( board( { current: { ...board().current, key: '9-6', priority: true, level: '', level_color: 'is-x bad' } } ) );
 		expect( badge().className ).toBe( 'pb' );
+		expect( badge().getAttribute( 'aria-label' ) ).toBe( 'Priority', 'With no level name, the mark keeps the template\'s label.' );
 		panel.draw( board( { current: { ...board().current, key: '9-4', priority: false } } ) );
 		expect( badge().hidden ).toBe( true );
 	} );

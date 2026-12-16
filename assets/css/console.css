@@ -388,21 +388,17 @@
 	letter-spacing: -0.02em;
 }
 
-.wc-console-priority {
-	color: var(--wc-c-caution-ink);
-}
-
-.wc-console-code.is-large .wc-console-priority {
-	width: 0.5em;
-	height: 0.5em;
-}
-
 /*
- * A priority ticket's level (#504): its name on its colour, white on each,
- * a pill of its own size wherever the code is drawn.
+ * A priority ticket's one mark (#504, #512): "80+" or the priority icon on
+ * its level's colour, white on each, a pill of its own size wherever the
+ * code is drawn. The level's name is its accessible name, never a second
+ * mark beside it.
  */
 .wc-console-level {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 1.6em;
 	margin-left: 6px;
 	padding: 2px 8px;
 	border-radius: 999px;
@@ -414,6 +410,15 @@
 	letter-spacing: 0;
 	line-height: 1.4;
 	vertical-align: middle;
+}
+
+.wc-console-level .wc-console-priority {
+	width: 1.2em;
+	height: 1.2em;
+}
+
+.wc-console-code.is-large .wc-console-level {
+	font-size: 0.3em;
 }
 
 .wc-console-level[class*="is-tier-"] {

@@ -265,8 +265,8 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( $top['ticket']['code'], $chosen['next']['code'] );
 		$general = array_values( array_filter( $chosen['queue'], static fn( array $ticket ): bool => ! $ticket['priority'] ) );
 		self::assertCount( 1, $general );
-		self::assertSame( array( '', '' ), array( $general[0]['level'], $general[0]['level_color'] ), 'A general ticket names no level.' );
-		self::assertSame( array( 'Priority 80+', 'red' ), array( $chosen['next']['level'], $chosen['next']['level_color'] ) );
+		self::assertSame( array( '', '', '' ), array( $general[0]['level'], $general[0]['level_color'], $general[0]['level_mark'] ), 'A general ticket names no level.' );
+		self::assertSame( array( 'Priority 80+', 'red', '80+' ), array( $chosen['next']['level'], $chosen['next']['level_color'], $chosen['next']['level_mark'] ) );
 		self::assertSame( array( 't1' => 1, 't2' => 0 ), $chosen['waiting']['tiers'] );
 	}
 
@@ -288,6 +288,7 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( PriorityTiers::shown(), $chosen['tiers'] );
 		self::assertSame( 'Priority service', $chosen['next']['level'] );
 		self::assertSame( 'gold', $chosen['next']['level_color'] );
+		self::assertSame( '', $chosen['next']['level_mark'], 'A level of several groups wears the icon (#512).' );
 		self::assertNull( $chosen['last'] );
 		self::assertSame( array( 'finished' => 0, 'absent' => 0, 'wait_mean' => null, 'service_mean' => null ), $chosen['figures'] );
 		self::assertSame( 1, $chosen['open_desks'] );
@@ -326,6 +327,17 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 	public function test_the_hooks_are_registered(): void {
 		ConsoleController::register();
 		self::assertSame( 10, has_action( 'rest_api_init', array( ConsoleController::class, 'routes' ) ) );
+	}
+
+	public function test_an_absent_priority_ticket_wears_its_one_mark(): void {
+		self::assertTrue( Locations::update( $this->location, array( 'absent_marking' => true ) ) );
+		wp_set_current_user( $this->operator );
+		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Rui Costa', TicketService::SOURCE_CONSOLE, array( 'tier' => 't1' ) ) );
+		$this->call( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		$ticket = (int) $this->call( 'POST', '/call' )->get_data()['serving']['id'];
+		self::assertSame( 200, $this->call( 'POST', '/absent', array( 'ticket' => $ticket ) )->get_status() );
+		$item = $this->call( 'GET', '' )->get_data()['absent']['list'][0];
+		self::assertSame( array( 'Priority 80+', 'red', '80+' ), array( $item['level'], $item['level_color'], $item['level_mark'] ), 'The Absent tab draws the same one mark as the queue (#512).' );
 	}
 
 	public function test_the_absent_list_shows_only_when_the_location_lists_them(): void {

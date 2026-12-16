@@ -238,9 +238,15 @@ describe( 'the console', () => {
 
 		const items = root.querySelectorAll( '[data-wc-console="queue"] li' );
 		expect( items ).toHaveLength( 2 );
-		expect( items[ 1 ].querySelector( '.wc-console-priority' ) ).not.toBeNull();
-		expect( items[ 1 ].querySelector( '.wc-console-level' ).textContent ).toBe( 'Priority service' );
-		expect( items[ 1 ].querySelector( '.wc-console-level' ).classList.contains( 'is-tier-gold' ) ).toBe( true );
+		// One mark (#512): the icon inside the level's pill, the name its label.
+		const mark = items[ 1 ].querySelector( '.wc-console-level' );
+		expect( items[ 1 ].querySelectorAll( '.wc-console-level' ) ).toHaveLength( 1 );
+		expect( mark.querySelector( '.wc-console-priority' ) ).not.toBeNull();
+		expect( mark.textContent ).toBe( '' );
+		expect( mark.getAttribute( 'role' ) ).toBe( 'img' );
+		expect( mark.getAttribute( 'aria-label' ) ).toBe( 'Priority service' );
+		expect( mark.title ).toBe( 'Priority service' );
+		expect( mark.classList.contains( 'is-tier-gold' ) ).toBe( true );
 		expect( items[ 0 ].querySelector( '.wc-console-level' ) ).toBeNull();
 		expect( items[ 1 ].querySelector( '[data-wc-field="wait"]' ).textContent ).toBe( '2 min' );
 		expect( root.querySelectorAll( '[data-wc-console="issue-service"] option' ) ).toHaveLength( 2 );
@@ -326,13 +332,16 @@ describe( 'the console', () => {
 	} );
 
 	it( 'draws the ticket being served and acts on it', async () => {
-		const serving = ticket( { priority: true, forwarded: true, called_at: NOW - 300, service: 'Documents' } );
+		const serving = ticket( { priority: true, level: 'Priority 80+', level_color: 'red', level_mark: '80+', forwarded: true, called_at: NOW - 300, service: 'Documents' } );
 		start( [ reply( 200, state( { serving } ) ) ] );
 		await app.refresh();
 		expect( el( '[data-wc-state="serving"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-field="code"]' ).textContent ).toBe( 'G004Priority' );
-		expect( el( '[data-wc-field="code"] svg' ) ).not.toBeNull();
+		// The 80+ level wears "80+" alone (#512): no icon beside it.
+		expect( el( '[data-wc-field="code"]' ).textContent ).toBe( 'G00480+' );
+		expect( el( '[data-wc-field="code"]' ).querySelector( 'svg' ) ).toBeNull();
+		expect( el( '[data-wc-field="code"] .wc-console-level' ).getAttribute( 'aria-label' ) ).toBe( 'Priority 80+' );
+		expect( el( '[data-wc-field="code"] .wc-console-level' ).classList.contains( 'is-tier-red' ) ).toBe( true );
 		expect( el( '[data-wc-field="detail"]' ).textContent ).toBe( 'Forwarded · Documents' );
 		expect( el( '[data-wc-field="called"]' ).textContent ).toMatch( /^Called at \d{2}:\d{2} · 5 min in service · issued at \d{2}:\d{2} \(waited 10 min\)$/ );
 		const choices = [ ...root.querySelectorAll( '[data-wc-console="forward-to"] option' ) ].map( ( o ) => o.textContent );
@@ -511,7 +520,8 @@ describe( 'the console', () => {
 		start( [ reply( 200, state( { queue: [ odd ], waiting: { total: 1, priority: 1 } } ) ), reply( 201, { ...state(), issued: { code: 'G010' } } ) ] );
 		await app.refresh();
 		const label = root.querySelector( '[data-wc-console="queue"] li .wc-console-level' );
-		expect( label.textContent ).toBe( 'Priority' );
+		expect( label.getAttribute( 'aria-label' ) ).toBe( 'Priority' );
+		expect( label.title ).toBe( 'Priority' );
 		expect( label.className ).toBe( 'wc-console-level' );
 		expect( el( '[data-wc-field="counts"]' ).textContent ).toBe( '0 general · 0 Priority 80+ · 0 Priority service' );
 

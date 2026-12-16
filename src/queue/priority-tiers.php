@@ -215,6 +215,21 @@ final class PriorityTiers {
 	}
 
 	/**
+	 * The one mark a level wears on the console and the panel: "80+" for a
+	 * level that holds the people aged 80 or over alone, '' for every other
+	 * level, which then wears the priority icon. Never both: a ticket shows
+	 * one mark, in its level's colour, and the level's name is what a screen
+	 * reader says.
+	 *
+	 * @param array $tier The level.
+	 * @phpstan-param Tier $tier
+	 * @return string The mark's text, or ''.
+	 */
+	public static function mark( array $tier ): string {
+		return array( 'elderly-80' ) === $tier['groups'] ? '80+' : '';
+	}
+
+	/**
 	 * Levels as they may be stored: at most {@see MAX}, each id `t<n>` once,
 	 * a name (a missing one becomes the default name), a letter A–Z not used
 	 * by an earlier level (a clash or a missing one takes the first free

@@ -398,19 +398,27 @@
 		function code( el, ticket ) {
 			el.textContent = ticket.code;
 			if ( ticket.priority ) {
-				var icon = part( 'priority-icon' );
-				if ( icon && icon.content && icon.content.firstElementChild ) {
-					el.appendChild( icon.content.firstElementChild.cloneNode( true ) );
-				}
-				// The level (#504): its name on its colour, read by sight and
-				// by a screen reader alike.
-				var label = doc.createElement( 'span' );
-				label.className = 'wc-console-level';
+				// One mark per priority ticket, on its level's colour: "80+"
+				// for that level, the priority icon for the others. The
+				// level's name is what a screen reader says and a long press
+				// shows.
+				var mark = doc.createElement( 'span' );
+				mark.className = 'wc-console-level';
 				if ( TIER_COLOR.test( String( ticket.level_color || '' ) ) ) {
-					label.classList.add( 'is-tier-' + ticket.level_color );
+					mark.classList.add( 'is-tier-' + ticket.level_color );
 				}
-				label.textContent = ticket.level || strings.priority;
-				el.appendChild( label );
+				mark.setAttribute( 'role', 'img' );
+				mark.setAttribute( 'aria-label', ticket.level || strings.priority );
+				mark.title = ticket.level || strings.priority;
+				if ( ticket.level_mark ) {
+					mark.textContent = ticket.level_mark;
+				} else {
+					var icon = part( 'priority-icon' );
+					if ( icon && icon.content && icon.content.firstElementChild ) {
+						mark.appendChild( icon.content.firstElementChild.cloneNode( true ) );
+					}
+				}
+				el.appendChild( mark );
 			}
 		}
 
