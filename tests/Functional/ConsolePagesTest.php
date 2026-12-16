@@ -24,6 +24,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Console\State
  * @covers \WaitCast\Rest\ConsoleController
  * @covers \WaitCast\Queue\Tickets
+ * @covers \WaitCast\Queue\CallSequence
  */
 final class ConsolePagesTest extends WP_UnitTestCase {
 
@@ -144,7 +145,7 @@ final class ConsolePagesTest extends WP_UnitTestCase {
 		self::assertSame( 12, $back['absent']['absent'], 'It no longer counts as absent.' );
 	}
 
-	public function test_a_returned_ticket_kept_for_another_desk_never_leaves_an_empty_page(): void {
+	public function test_a_returned_ticket_kept_for_another_desk_is_not_counted_in_the_next_list(): void {
 		$order = CallOrder::general();
 		foreach ( $order['blocks'] as $i => $block ) {
 			if ( CallOrder::RETURNED === $block['id'] ) {
@@ -168,9 +169,28 @@ final class ConsolePagesTest extends WP_UnitTestCase {
 
 		$state = $this->state( 'POST', '/desk', array( 'desk' => $this->desk, 'next_page' => 2 ) );
 		self::assertSame( 11, $state['waiting']['total'], 'The returned ticket counts as waiting.' );
-		self::assertSame( 1, $state['queue_page']['page'], 'Desk 2 keeps it, so this desk has one page, not an empty second one.' );
+		self::assertSame( 10, $state['queue_page']['total'], 'Desk 2 keeps it, so this desk\'s list does not count it (#536).' );
+		self::assertSame( 1, $state['queue_page']['page'], 'One page, not an empty second one.' );
 		self::assertCount( State::PAGE_SIZE, $state['queue'] );
 		self::assertNotContains( 'A001', array_column( $state['queue'], 'code' ) );
+
+		Desks::update( $other, array( 'is_open' => 0 ) );
+		$closed = $this->state( 'POST', '/desk', array( 'desk' => $this->desk, 'next_page' => 2 ) );
+		self::assertSame( 11, $closed['queue_page']['total'], 'With Desk 2 closed the ticket is this desk\'s to call.' );
+		self::assertSame( 2, $closed['queue_page']['page'] );
+		self::assertCount( 1, $closed['queue'] );
+	}
+
+	public function test_a_narrowed_desk_counts_only_what_it_may_call(): void {
+		Desks::update( $this->desk, array( 'serves' => Desks::SERVES_PRIORITY ) );
+		$this->issue( 12 );
+		for ( $i = 1; $i <= 3; $i++ ) {
+			self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Q' . $i . ' Souza', TicketService::SOURCE_ISSUER ) );
+		}
+
+		$state = $this->state( 'POST', '/desk', array( 'desk' => $this->desk ) );
+		self::assertSame( 3, $state['queue_page']['total'], 'A priority desk does not count the general tickets.' );
+		self::assertCount( 3, $state['queue'] );
 	}
 
 	public function test_a_page_below_one_is_refused(): void {

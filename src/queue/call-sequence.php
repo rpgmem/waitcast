@@ -335,6 +335,23 @@ final class CallSequence {
 	}
 
 	/**
+	 * How many tickets {@see self::order()} holds, without playing it
+	 * forward (#536): every ticket the desk's narrowing lets it call, except
+	 * a returned ticket the Returned block keeps for another desk. The
+	 * console's Next list counts this, never the queue's whole wait.
+	 */
+	public function count(): int {
+		$returns = isset( $this->blocks[ CallOrder::RETURNED ] );
+		$count   = 0;
+		foreach ( $this->waiting as $ticket ) {
+			if ( $this->eligible( $ticket ) && ( ! $returns || null === $ticket['returned_at'] || $this->callable( $ticket ) ) ) {
+				++$count;
+			}
+		}
+		return $count;
+	}
+
+	/**
 	 * Whether the desk's narrowing lets it call a ticket.
 	 *
 	 * @param array $ticket The ticket.

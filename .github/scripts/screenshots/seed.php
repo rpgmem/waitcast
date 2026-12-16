@@ -182,13 +182,14 @@ for ( $back = 14; $back >= 1; $back-- ) {
 }
 Consolidation::run( $today, LocationDay::start( $location, $today ) );
 
-// This morning: a few served, one being served at each desk, and a queue.
+// This morning: a few served, one being served at each desk, and a queue
+// longer than a page, so the console shows its pager (#536).
 foreach ( $desks as $index => $desk ) {
 	Shift::choose( $operators[ $index ], $desk, $start );
 }
-$morning = array( 'A', 'B', 'A', 'C', 'B', 'C', 'A', 'B', 'A', 'B', 'C', 'A', 'B' );
+$morning = array( 'A', 'B', 'A', 'C', 'B', 'C', 'A', 'B', 'A', 'B', 'C', 'A', 'B', 'A', 'C', 'A', 'B', 'C', 'A' );
 foreach ( $morning as $i => $letter ) {
-	$issue( $letter, $start + $i * 9 * MINUTE_IN_SECONDS );
+	$issue( $letter, $start + $i * 6 * MINUTE_IN_SECONDS );
 }
 $clock = $start + 15 * MINUTE_IN_SECONDS;
 for ( $i = 0; $i < 4; $i++ ) {
