@@ -195,7 +195,7 @@ final class State {
 				'is_open'     => true,
 			)
 		);
-		$sequence = self::nextPage( $mine, $day, (int) ( $pages['next'] ?? 1 ), $waiting['total'] );
+		$sequence = self::nextPage( $mine, $day, (int) ( $pages['next'] ?? 1 ) );
 		return array(
 			'now'           => $now,
 			'day'           => $day,
@@ -363,23 +363,18 @@ final class State {
 	 * The page of the Next list asked for, in the order the desk calls
 	 * (#508, #534). The sequence is played only as far as that page, never
 	 * the whole queue, and only the page's tickets are read, so only their
-	 * names are decrypted. A returned ticket kept to another desk counts in
-	 * the total but is not this desk's to list, so a page that comes out
-	 * empty falls back to the last one that is not.
+	 * names are decrypted. The total is what the desk may call, so a
+	 * returned ticket kept for another desk is not counted (#536).
 	 *
-	 * @param array<string, mixed> $desk  The operator's desk.
-	 * @param string               $day   The location's day.
-	 * @param int                  $page  The page asked for.
-	 * @param int                  $total The tickets the desk sees waiting.
+	 * @param array<string, mixed> $desk The operator's desk.
+	 * @param string               $day  The location's day.
+	 * @param int                  $page The page asked for.
 	 * @return array{ids: list<int>, page: PageView}
 	 */
-	private static function nextPage( array $desk, string $day, int $page, int $total ): array {
-		$shown = self::page( $page, $total );
-		$ids   = CallSequence::forDesk( $desk, $day )->first( $shown['page'] * self::PAGE_SIZE );
-		$have  = max( 1, (int) ceil( count( $ids ) / self::PAGE_SIZE ) );
-		if ( $shown['page'] > $have ) {
-			$shown['page'] = $have;
-		}
+	private static function nextPage( array $desk, string $day, int $page ): array {
+		$sequence = CallSequence::forDesk( $desk, $day );
+		$shown    = self::page( $page, $sequence->count() );
+		$ids      = $sequence->first( $shown['page'] * self::PAGE_SIZE );
 		return array(
 			'ids'  => array_slice( $ids, ( $shown['page'] - 1 ) * self::PAGE_SIZE, self::PAGE_SIZE ),
 			'page' => $shown,
