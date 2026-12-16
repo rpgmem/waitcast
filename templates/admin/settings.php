@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var string $tab
- * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string} $settings
+ * @var array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string} $settings
  * @var array{own: bool, previous: bool, ignored: list<string>}     $status
  * @var list<array{location: string, panels: array<int, string>}> $panels
  */
@@ -405,6 +405,11 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				<div class="wc-admin-field">
 					<label for="waitcast-call-alone"><?php esc_html_e( 'A call without a desk', 'waitcast' ); ?></label>
 					<input id="waitcast-call-alone" class="regular-text" type="text" maxlength="<?php echo esc_attr( (string) Voice::PHRASE_MAX ); ?>" name="<?php echo esc_attr( $waitcast_name ); ?>[call_alone]" value="<?php echo esc_attr( $settings['call_alone'] ); ?>" placeholder="<?php echo esc_attr( $waitcast_voice['alone'] ); ?>">
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-wake-text"><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></label>
+					<input id="waitcast-wake-text" class="regular-text" type="text" maxlength="<?php echo esc_attr( (string) Voice::PHRASE_MAX ); ?>" name="<?php echo esc_attr( $waitcast_name ); ?>[wake_text]" value="<?php echo esc_attr( $settings['wake_text'] ); ?>" placeholder="<?php echo esc_attr( Voice::wakeDefault() ); ?>" aria-describedby="waitcast-wake-text-help">
+					<p id="waitcast-wake-text-help" class="description"><?php esc_html_e( 'What the card shows and the voice reads when a panel\'s idle queues receive a ticket. Empty uses the default.', 'waitcast' ); ?></p>
 				</div>
 				<div class="wc-admin-field">
 					<label for="waitcast-chime"><?php esc_html_e( 'Chime (address of an audio file)', 'waitcast' ); ?></label>

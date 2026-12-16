@@ -86,6 +86,8 @@ final class Plugin {
 		Panel\Signal::register();
 		// The contract another plugin sends a panel message through (#88).
 		Panel\Messages::register();
+		// The new-ticket alert after a panel's queues were idle (#545).
+		Panel\Wake::register();
 		Rest\ContentController::register();
 		Content\Frame::register();
 		Content\PrivateMedia::register();

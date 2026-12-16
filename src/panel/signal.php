@@ -125,6 +125,7 @@ final class Signal {
 		'waitcast_panel_messages',
 		'waitcast_panel_diagnostics',
 		'waitcast_panel_sound_tests',
+		Wake::OPTION,
 	);
 
 	/**

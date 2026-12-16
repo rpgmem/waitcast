@@ -20,6 +20,7 @@ use WaitCast\Panel\SoundTest;
 use WaitCast\Panel\Messages;
 use WaitCast\Panel\Signal;
 use WaitCast\Panel\Weather;
+use WaitCast\Panel\Wake;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Tickets;
 use WaitCast\Settings;
@@ -177,6 +178,7 @@ final class PanelController {
 			(string) ( Weather::forLocation( $device['location_id'], time() )['fetched_at'] ?? '' ),
 			Diagnostics::current( $device['id'], time() )['id'] ?? '',
 			SoundTest::current( $device['id'], time() )['id'] ?? '',
+			Wake::current( $device['id'], time() )['id'] ?? '',
 			Board::servicesVersion( $device['location_id'] ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';

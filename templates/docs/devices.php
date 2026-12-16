@@ -28,6 +28,7 @@ $waitcast_sections = array(
 	'manage'     => __( 'Revoke, pair again and clean-up', 'waitcast' ),
 	'panel'      => __( 'Configuring a panel', 'waitcast' ),
 	'protection' => __( 'Screen protection', 'waitcast' ),
+	'wake'       => __( 'New-ticket alert', 'waitcast' ),
 	'sound'      => __( 'Sound after a restart', 'waitcast' ),
 	'updates'    => __( 'Starting, connection and updates', 'waitcast' ),
 	'https'      => __( 'HTTPS only', 'waitcast' ),
@@ -289,6 +290,18 @@ DocMarkup::items(
 	)
 );
 DocMarkup::note( __( 'The page keeps the screen awake so the panel is ready at opening; a browser cannot switch a TV off. For a real power-off, use the TV\'s own timer or a smart plug. On an OLED TV, also turn on its own protections, often called pixel shift and logo luminance.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'devices', 'wake', 'bell', $waitcast_sections['wake'] );
+DocMarkup::para( __( 'When a panel\'s queues have been still for a while, the desks may stop looking at the screen. **New-ticket alert**, in **Configure**, draws their attention to the next ticket that arrives:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Alert when a ticket arrives after the queues were idle**, on by default. Idle means nobody waiting or being served in the queues the panel shows, and no ticket moving in them for **Minutes without movement** (10 by default, from 10 to 120, in steps of 5).', 'waitcast' ),
+		__( 'Issuing, returning, forwarding, calling, finishing and marking absent are movement. Only a ticket from the issuer, a booking or a forward from a queue the panel does not show raises the alert; a ticket an operator creates in the console counts as movement and raises nothing.', 'waitcast' ),
+		__( '**Alert the day\'s first ticket too**, off by default: the first ticket of the day in the panel\'s queues alerts as well.', 'waitcast' ),
+		__( 'Never outside the issuing hours, during an emergency notice, on a content-only panel or for a ticket carried from the day before. Two tickets close together alert once, and an alert a panel has not shown within a minute is dropped.', 'waitcast' ),
+		__( 'The text is the same on every panel: **New-ticket alert** in **Settings** → **Panels**.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'devices', 'sound', 'music', $waitcast_sections['sound'] );
 DocMarkup::para( __( 'A browser blocks sound on a page nobody has touched, so after a reload, or when the computer starts, a panel in a browser tab shows the sound button and stays silent until someone taps it. In Chrome:', 'waitcast' ) );

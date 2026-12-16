@@ -30,7 +30,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: int, queues: list<int>}
  */
 final class Config {
 
@@ -55,7 +55,7 @@ final class Config {
 	/**
 	 * The yes/no settings.
 	 */
-	public const SWITCHES = array( 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge' );
+	public const SWITCHES = array( 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'wake', 'wake_first' );
 
 	public const NEXT_MAX = 10;
 
@@ -72,6 +72,16 @@ final class Config {
 	public const HIGHLIGHT_MIN = 10;
 
 	public const HIGHLIGHT_MAX = 120;
+
+	/**
+	 * The minutes without movement after which a ticket arriving at the
+	 * panel's queues raises the new-ticket alert (#545), and their step.
+	 */
+	public const WAKE_IDLE_MIN = 10;
+
+	public const WAKE_IDLE_MAX = 120;
+
+	public const WAKE_IDLE_STEP = 5;
 
 	public const ACCENT_DEFAULT = '#f5b942';
 
@@ -112,6 +122,11 @@ final class Config {
 			// A priority call and a priority ticket in the lists carry the
 			// priority badge (#428): on by default.
 			'priority_badge' => true,
+			// The new-ticket alert after the queues were idle (#545): on,
+			// after 10 minutes, but not for the day's first ticket.
+			'wake'           => true,
+			'wake_first'     => false,
+			'wake_idle'      => self::WAKE_IDLE_MIN,
 			'queues'         => array(),
 		);
 	}
@@ -149,6 +164,9 @@ final class Config {
 		}
 		if ( is_int( $stored['highlight'] ?? null ) ) {
 			$values['highlight'] = min( self::HIGHLIGHT_MAX, max( self::HIGHLIGHT_MIN, $stored['highlight'] ) );
+		}
+		if ( is_int( $stored['wake_idle'] ?? null ) ) {
+			$values['wake_idle'] = self::wakeIdle( $stored['wake_idle'] );
 		}
 		foreach ( self::SWITCHES as $key ) {
 			if ( is_bool( $stored[ $key ] ?? null ) ) {
@@ -208,6 +226,9 @@ final class Config {
 		if ( ! is_numeric( $values['highlight'] ) || (int) $values['highlight'] < self::HIGHLIGHT_MIN || (int) $values['highlight'] > self::HIGHLIGHT_MAX ) {
 			return self::invalid( 'highlight' );
 		}
+		if ( ! is_numeric( $values['wake_idle'] ) || self::wakeIdle( (int) $values['wake_idle'] ) !== (int) $values['wake_idle'] ) {
+			return self::invalid( 'wake_idle' );
+		}
 		foreach ( self::SWITCHES as $key ) {
 			if ( ! is_bool( $values[ $key ] ) ) {
 				return self::invalid( $key );
@@ -244,6 +265,9 @@ final class Config {
 			'dots_posts'     => $values['dots_posts'],
 			'dark_closed'    => $values['dark_closed'],
 			'priority_badge' => $values['priority_badge'],
+			'wake'           => $values['wake'],
+			'wake_first'     => $values['wake_first'],
+			'wake_idle'      => (int) $values['wake_idle'],
 			'queues'         => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );
@@ -252,6 +276,16 @@ final class Config {
 		}
 		Signal::mark( $row['location_id'] );
 		return $clean;
+	}
+
+	/**
+	 * Idle minutes held to their range and rounded down to their step.
+	 *
+	 * @param int $minutes The minutes.
+	 */
+	public static function wakeIdle( int $minutes ): int {
+		$minutes = min( self::WAKE_IDLE_MAX, max( self::WAKE_IDLE_MIN, $minutes ) );
+		return $minutes - ( $minutes - self::WAKE_IDLE_MIN ) % self::WAKE_IDLE_STEP;
 	}
 
 	/**
