@@ -13,6 +13,7 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
+use WaitCast\Panel\Signal;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallOrder;
@@ -63,6 +64,11 @@ use WaitCast\Settings;
  * from an earlier day says `carried`, and its `issued_at` is the moment its
  * wait began again.
  *
+ * `signal` is the desk's location's change signal (#518, {@see Signal}):
+ * the file's address and the seconds between asks the screen still makes
+ * while it stands still, or null without a desk or a writable signal, when
+ * the screen asks on its own interval as before.
+ *
  * @phpstan-import-type Ticket from Tickets
  * @phpstan-type DeskView array{id: int, label: string, location_id: int, location: string, open: bool, taken: bool, closed: bool, reopens: string}
  * @phpstan-type TicketView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, tier: string, name: string, service: string, forwarded: bool, reclassified: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null}
@@ -71,7 +77,7 @@ use WaitCast\Settings;
  * @phpstan-type ServingView array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, tier: string, name: string, service: string, forwarded: bool, reclassified: bool, issued_at: int, called_at: int|null, recalled_at: int|null, carried: bool, back: int|null, returns_left: int, final_absence: bool, reclassify: bool}
  * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null, signal: array{url: string, heartbeat: int}|null}
  * @phpstan-type CloseView array{offered: bool, allowed: bool, refusal: string|null, waiting: int, open_desks: int, default_mode: string, pending: array{mode: string, seconds_left: int, by_me: bool, can_undo: bool}|null, closed: bool}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
  */
@@ -94,6 +100,13 @@ final class State {
 	public const ABSENT_OFF    = 'off';
 	public const ABSENT_SEE    = 'see';
 	public const ABSENT_RETURN = 'return';
+
+	/**
+	 * The seconds between asks while the signal stands still (#518): what a
+	 * change the signal does not mark, such as the session's end or a pause
+	 * elsewhere, waits at most.
+	 */
+	public const SIGNAL_HEARTBEAT = 30;
 
 	/**
 	 * The console's state for an operator.
@@ -158,6 +171,7 @@ final class State {
 					'list' => array(),
 				),
 				'close'         => null,
+				'signal'        => null,
 			);
 		}
 
@@ -214,6 +228,21 @@ final class State {
 			'reasons'       => $reasons,
 			'absent'        => self::absent( $mine, $queues, $filter, $user, $now ),
 			'close'         => DayClose::view( $user, $mine, $now ),
+			'signal'        => self::signal( (int) $mine['location_id'] ),
+		);
+	}
+
+	/**
+	 * The location's change signal for the screen, or null.
+	 *
+	 * @param int $location The desk's location.
+	 * @return array{url: string, heartbeat: int}|null
+	 */
+	private static function signal( int $location ): ?array {
+		$url = Signal::url( $location );
+		return null === $url ? null : array(
+			'url'       => $url,
+			'heartbeat' => self::SIGNAL_HEARTBEAT,
 		);
 	}
 

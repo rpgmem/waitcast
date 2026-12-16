@@ -1,6 +1,8 @@
 /*
  * The follow page (#38): one ticket on a phone, read at arm's length in a
- * waiting room. Colours are tokens; the call turns the card the accent.
+ * waiting room. Colours are tokens. The card's head takes the service's
+ * colour, or the site's follow accent, which follow.js sets on the head and
+ * on the root (#518); the call turns the head the call colour.
  */
 
 :root {
@@ -13,6 +15,18 @@
 	--wc-f-call: #f5b942;
 	--wc-f-call-ink: #1a1305;
 	--wc-f-danger: #a4161a;
+	--wc-f-notice: #fdf2f2;
+	--wc-f-head: #8a5a00;
+	--wc-f-head-ink: #fff;
+	--wc-f-pill: #fff;
+	--wc-f-tier-gold: #8a5a12;
+	--wc-f-tier-red: #b42318;
+	--wc-f-tier-orange: #b2390b;
+	--wc-f-tier-purple: #7e22ce;
+	--wc-f-tier-blue: #1d4ed8;
+	--wc-f-tier-teal: #0f766e;
+	--wc-f-tier-green: #15803d;
+	--wc-f-tier-pink: #be185d;
 	--wc-f-radius: 16px;
 	--wc-f-font: Inter, "Segoe UI", Roboto, system-ui, sans-serif;
 	--wc-f-font-display: "Space Grotesk", Inter, "Segoe UI", Roboto, system-ui, sans-serif;
@@ -46,11 +60,67 @@ body.waitcast-follow {
 }
 
 .wc-follow-card {
+	overflow: hidden;
 	padding: 24px;
 	background: var(--wc-f-surface);
 	border: 1px solid var(--wc-f-line);
 	border-radius: var(--wc-f-radius);
 	text-align: center;
+}
+
+/* The card's head: the ticket in its service's colour (#518). */
+.wc-follow-head {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	margin: -24px -24px 0;
+	padding: 20px 24px 16px;
+	background: var(--wc-f-head);
+	color: var(--wc-f-head-ink);
+}
+
+.wc-follow-head .wc-follow-location,
+.wc-follow-head .wc-follow-label,
+.wc-follow-head .wc-follow-service {
+	color: var(--wc-f-head-ink);
+}
+
+.wc-follow-body {
+	padding-top: 16px;
+}
+
+/* A priority ticket's level: "80+" or the priority icon, in its colour. */
+.wc-follow-level {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	margin: 4px 0 8px;
+	padding: 2px 12px;
+	border: 2px solid currentcolor;
+	border-radius: 999px;
+	background: var(--wc-f-pill);
+	color: var(--wc-f-tier-gold);
+	font-family: var(--wc-f-font-display);
+	font-weight: 700;
+}
+
+.wc-follow-level svg {
+	width: 1.5em;
+	height: 1.5em;
+}
+
+.wc-follow-level.is-tier-red { color: var(--wc-f-tier-red); }
+.wc-follow-level.is-tier-orange { color: var(--wc-f-tier-orange); }
+.wc-follow-level.is-tier-purple { color: var(--wc-f-tier-purple); }
+.wc-follow-level.is-tier-blue { color: var(--wc-f-tier-blue); }
+.wc-follow-level.is-tier-teal { color: var(--wc-f-tier-teal); }
+.wc-follow-level.is-tier-green { color: var(--wc-f-tier-green); }
+.wc-follow-level.is-tier-pink { color: var(--wc-f-tier-pink); }
+
+.wc-follow-icon-big {
+	width: 96px;
+	height: 96px;
+	stroke-width: 1.4;
 }
 
 .wc-follow-card p {
@@ -98,10 +168,16 @@ body.waitcast-follow {
 	font-weight: 600;
 }
 
-.wc-follow-state {
-	margin-top: 16px;
-	padding-top: 16px;
-	border-top: 1px solid var(--wc-f-line);
+/* Figures that may be old, while the page cannot reach the site (#518). */
+.wc-follow-stale {
+	color: var(--wc-f-muted);
+	font-size: 0.9rem;
+	font-style: italic;
+}
+
+.wc-follow.is-stale .wc-follow-ahead,
+.wc-follow.is-stale .wc-follow-estimate {
+	color: var(--wc-f-muted);
 }
 
 .wc-follow-ahead,
@@ -128,6 +204,7 @@ body.waitcast-follow {
 	padding: 12px 14px;
 	border: 1px solid var(--wc-f-line);
 	border-radius: 12px;
+	text-align: left;
 }
 
 .wc-follow-carried .wc-follow-icon {
@@ -152,19 +229,18 @@ body.waitcast-follow {
 }
 
 .wc-follow.is-called [data-wc-follow="ticket"] {
-	background: var(--wc-f-call);
 	border-color: var(--wc-f-call);
+}
+
+.wc-follow.is-called .wc-follow-head {
+	background: var(--wc-f-call);
 	color: var(--wc-f-call-ink);
 }
 
-.wc-follow.is-called [data-wc-follow="ticket"] .wc-follow-location,
-.wc-follow.is-called [data-wc-follow="ticket"] .wc-follow-label {
+.wc-follow.is-called .wc-follow-head .wc-follow-location,
+.wc-follow.is-called .wc-follow-head .wc-follow-label,
+.wc-follow.is-called .wc-follow-head .wc-follow-service {
 	color: var(--wc-f-call-ink);
-}
-
-.wc-follow-called .wc-follow-state,
-.wc-follow.is-called .wc-follow-state {
-	border-top-color: var(--wc-f-call-ink);
 }
 
 .wc-follow-counter {
@@ -209,20 +285,25 @@ body.waitcast-follow {
 	font-size: 0.85rem;
 }
 
-.wc-follow-offline {
+/* Why the page cannot reach the site: the device or the site (#518). */
+.wc-follow-notice {
 	display: flex;
-	gap: 8px;
-	align-items: center;
-	justify-content: center;
+	gap: 12px;
+	align-items: flex-start;
 	margin: 0;
-	padding: 12px;
+	padding: 12px 16px;
 	border: 1px solid var(--wc-f-danger);
 	border-radius: var(--wc-f-radius);
+	background: var(--wc-f-notice);
 	color: var(--wc-f-danger);
-	font-weight: 600;
+	text-align: left;
 }
 
-.wc-follow-offline svg {
+.wc-follow-notice strong {
+	display: block;
+}
+
+.wc-follow-notice svg {
 	width: 24px;
 	height: 24px;
 	flex: none;

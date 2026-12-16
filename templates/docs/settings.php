@@ -35,6 +35,7 @@ DocMarkup::options(
 		__( 'Logo', 'waitcast' )                => __( 'The logo panels and issuers show. **The site\'s logo** is the theme\'s logo, or else the site icon; with neither, panels and issuers show no logo. **Custom** shows an image picked with **Choose an image**, a JPG, PNG or WebP from the Media Library.', 'waitcast' ),
 		__( 'Pause reasons', 'waitcast' )       => __( 'The reasons an operator picks on Pause at the console, one per line, in the order the console shows them.', 'waitcast' ),
 		__( 'Wait target', 'waitcast' )         => __( 'How many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location\'s Queues and services tab, where 0 follows this one.', 'waitcast' ),
+		__( 'Accent colour', 'waitcast' )       => __( 'Under **Follow page**. The colour of a ticket whose service has no colour of its own on the follow page, and of the card shown when a link can no longer be followed; the text on it turns white or black, whichever reads better.', 'waitcast' ),
 		__( 'Satisfaction survey', 'waitcast' ) => __( 'Off by default. When on, the follow page of a finished ticket asks, on the day it was issued, for a score from 1 (very bad) to 5 (very good) and an optional comment, once per ticket.', 'waitcast' ),
 	)
 );

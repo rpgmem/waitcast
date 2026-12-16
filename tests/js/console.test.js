@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createConsole, format, rule, duration, timeOf, boot, closeRefusal, counted } = require( '../../assets/js/console.js' );
+const { createConsole, format, rule, duration, timeOf, boot, closeRefusal, counted, SIGNAL_EVERY } = require( '../../assets/js/console.js' );
 
 const STRINGS = {
 	calledAt: 'Called at %s',
@@ -1502,6 +1502,99 @@ describe( 'boot', () => {
 		document.dispatchEvent( new Event( 'visibilitychange' ) );
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
+		vi.useRealTimers();
+	} );
+} );
+
+describe( 'the change signal (#518)', () => {
+	const SIGNAL = { url: 'https://example.test/wp-content/uploads/waitcast-signal/x.txt', heartbeat: 30 };
+
+	function text( value ) {
+		return Promise.resolve( { ok: true, status: 200, text: () => Promise.resolve( value ) } );
+	}
+
+	function withSignal( extra ) {
+		const routes = [];
+		const reads = [];
+		let signal = '100';
+		fetch = vi.fn( ( url ) => {
+			if ( url.startsWith( SIGNAL.url ) ) {
+				reads.push( url );
+				return text( signal );
+			}
+			routes.push( url );
+			return reply( 200, state( { signal: SIGNAL, ...( extra || {} ) } ) );
+		} );
+		app = createConsole( { root, config: CONFIG, fetch, now: () => clock, location } );
+		return { routes, reads, move: ( value ) => {
+			signal = value;
+		} };
+	}
+
+	it( 'asks the route only when the signal moves', async () => {
+		const loop = withSignal();
+		await app.refresh();
+		expect( app.signalled() ).toBe( true );
+		await app.beat();
+		expect( loop.reads ).toHaveLength( 1 );
+		expect( loop.reads[ 0 ] ).toMatch( /\?v=\d+$/ );
+		expect( loop.routes ).toHaveLength( 2 );
+		await app.beat();
+		await app.beat();
+		expect( loop.reads ).toHaveLength( 3 );
+		expect( loop.routes ).toHaveLength( 2 );
+		loop.move( '200' );
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 3 );
+	} );
+
+	it( 'asks the route at the heartbeat, and only then during a pause', async () => {
+		const loop = withSignal( { pause: { reason: 'break', label: 'Break', since: NOW, desk: 'Desk 1', back: true } } );
+		await app.refresh();
+		await app.beat();
+		expect( loop.reads ).toHaveLength( 0 );
+		expect( loop.routes ).toHaveLength( 1 );
+		clock += 29_000;
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 1 );
+		clock += 1_000;
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 2 );
+	} );
+
+	it( 'falls back to the route when the signal cannot be read', async () => {
+		const loop = withSignal();
+		await app.refresh();
+		loop.move( 'oops' );
+		await app.beat();
+		await app.beat();
+		expect( loop.routes ).toHaveLength( 3 );
+	} );
+
+	it( 'does nothing without a signal, which leaves the poll to boot', async () => {
+		start( [ reply( 200, state() ) ] );
+		await app.refresh();
+		expect( app.signalled() ).toBe( false );
+		await app.beat();
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'boots with the signal loop in place of the poll', async () => {
+		vi.useFakeTimers();
+		const win = {
+			document,
+			location,
+			waitcastConsole: { ...CONFIG, poll: 5 },
+			fetch: vi.fn( ( url ) => ( url.startsWith( SIGNAL.url ) ? text( '100' ) : reply( 200, state( { signal: SIGNAL } ) ) ) ),
+			setInterval: ( fn, ms ) => setInterval( fn, ms ),
+		};
+		boot( win );
+		await vi.advanceTimersByTimeAsync( 0 );
+		const routes = () => win.fetch.mock.calls.filter( ( call ) => ! call[ 0 ].startsWith( SIGNAL.url ) ).length;
+		await vi.advanceTimersByTimeAsync( SIGNAL_EVERY );
+		expect( routes() ).toBe( 2 );
+		await vi.advanceTimersByTimeAsync( 20_000 );
+		expect( routes() ).toBe( 2 );
 		vi.useRealTimers();
 	} );
 } );

@@ -13,6 +13,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Panel\Signal;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\CallOrder;
@@ -544,5 +545,20 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		foreach ( $this->call( 'GET', '' )->get_data()['queue'] as $item ) {
 			self::assertNull( $item['back'], 'Without a Returned block it is an ordinary ticket again.' );
 		}
+	}
+
+	public function test_the_state_carries_the_desk_s_location_signal_only_with_a_desk(): void {
+		wp_set_current_user( $this->operator );
+		self::assertNull( $this->call( 'GET', '' )->get_data()['signal'], 'Without a desk the screen polls as before (#518).' );
+
+		$chosen = $this->call( 'POST', '/desk', array( 'desk' => $this->desk ) )->get_data();
+		self::assertSame(
+			array(
+				'url'       => Signal::url( (int) Desks::find( $this->desk )['location_id'] ),
+				'heartbeat' => State::SIGNAL_HEARTBEAT,
+			),
+			$chosen['signal']
+		);
+		self::assertSame( 30, State::SIGNAL_HEARTBEAT, 'Thirty seconds, a decision (#518).' );
 	}
 }

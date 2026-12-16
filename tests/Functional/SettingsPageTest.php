@@ -92,6 +92,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'call_volume'     => Settings::CHIME_VOLUME_DEFAULT,
 				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
 				'loading_logo'    => false,
+				'follow_accent'   => Settings::FOLLOW_ACCENT_DEFAULT,
 			),
 			get_option( Settings::OPTION )
 		);
