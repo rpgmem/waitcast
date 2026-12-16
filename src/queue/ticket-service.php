@@ -105,7 +105,7 @@ final class TicketService {
 			return self::dayClosed();
 		}
 		if ( ! OpeningHours::issuing( (int) $location['id'], $now ) ) {
-			return new WP_Error( 'waitcast_closed', __( 'Tickets are not being issued now.', 'waitcast' ) );
+			return self::outsideHours( (int) $location['id'], $now );
 		}
 
 		$name = self::cleanName( $name );
@@ -632,6 +632,23 @@ final class TicketService {
 	 */
 	private static function notAbsent(): WP_Error {
 		return new WP_Error( 'waitcast_not_absent', __( 'This ticket is not marked absent today.', 'waitcast' ), array( 'status' => 409 ) );
+	}
+
+	/**
+	 * The error for a location outside its issuing hours (#516). It says
+	 * why, and when issuing resumes where the hours give a next opening, so
+	 * the operator who pressed Issue knows what happened.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 */
+	private static function outsideHours( int $location, int $now ): WP_Error {
+		$next    = OpeningHours::nextOpening( $location, $now );
+		$message = null === $next
+			? __( 'Ticket not issued: the location is outside its issuing hours.', 'waitcast' )
+			/* translators: %s: when issuing resumes, such as "at 07:00" or "tomorrow at 07:00". */
+			: sprintf( __( 'Ticket not issued: the location is outside its issuing hours. Issuing resumes %s.', 'waitcast' ), OpeningHours::inWords( $next, $now ) );
+		return new WP_Error( 'waitcast_closed', $message );
 	}
 
 	/**

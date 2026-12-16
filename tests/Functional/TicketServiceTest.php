@@ -229,6 +229,21 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		self::assertSame( 'waitcast_closed', $this->errorCode( 'Ana' ) );
 	}
 
+	public function test_an_issue_outside_the_hours_says_why_and_when_it_resumes(): void {
+		update_option( 'time_format', 'H:i' );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:30' ) );
+		$at    = static fn( string $day, string $time ): int => (int) strtotime( $day . ' ' . $time . ' UTC' );
+		$issue = fn( int $now ): string => TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana', TicketService::SOURCE_CONSOLE, array(), $now )->get_error_message();
+
+		self::assertSame( 'Ticket not issued: the location is outside its issuing hours. Issuing resumes at 08:00.', $issue( $at( '2026-12-07', '07:00:00' ) ), 'Before opening, the same day.' );
+		self::assertSame( 'Ticket not issued: the location is outside its issuing hours. Issuing resumes Monday at 08:00.', $issue( $at( '2026-12-07', '16:45:00' ) ), 'After the last issue: next Monday.' );
+
+		// Two Mondays closed leave nothing within the two weeks ahead.
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-07' ) );
+		Closures::insert( array( 'location_id' => $this->location, 'day' => '2026-12-14' ) );
+		self::assertSame( 'Ticket not issued: the location is outside its issuing hours.', $issue( $at( '2026-12-07', '10:00:00' ) ) );
+	}
+
 	public function test_a_call_takes_priority_first_by_default_then_the_oldest(): void {
 		$this->issued( 'G1', TicketService::TYPE_GENERAL, 0 );
 		$this->issued( 'G2', TicketService::TYPE_GENERAL, 1 );

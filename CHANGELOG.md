@@ -18,6 +18,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **One priority mark per ticket on the console and the panel** (#512). A priority ticket wears one mark in its level's colour: "80+" for the level that holds people aged 80 or over alone, the priority icon for the others; the level's name is its accessible name. The issuer keeps the name written. The next tickets on a panel sit in boxes of one size.
 - **Reclassify the ticket being served** (#514). A ticket issued with the wrong kind goes back to the queue as general or another level, held 4 s, keeping its code and issue time; once per ticket, never a booking's. The queue and the follow page say so, and the reports count Reclassified.
 
+### Changed
+
+- **The console steps out of the way between tickets** (#516). With nobody waiting, Call next turns grey and reads "No ticket waiting", still calling; upright, Pause and End shift close the page instead of floating; the issued notice and QR clear once the operator calls, pauses or ends the shift or the day; a refused issue says why beside Issue.
+
 ### Fixed
 
 - **The console and the panel list the tickets in the order they will be called** (#508). The console's queue follows its desk's call order, so it opens with the ticket Call next takes; a panel's next tickets follow the location's order over its queues, priority rule and levels included, instead of issue order.
