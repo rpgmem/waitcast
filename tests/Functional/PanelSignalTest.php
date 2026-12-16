@@ -15,6 +15,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Issuer\Display;
+use WaitCast\Model\Holidays;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Emergency;
@@ -258,6 +259,26 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		PriorityTiers::save( $tiers );
 		Signal::flush();
 		self::assertNotNull( $this->said( $this->location ), 'The issuer and the panels draw the levels (#520).' );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_a_holiday_added_or_removed_moves_every_location(): void {
+		self::assertTrue( Holidays::add( '2031-01-01', Holidays::KIND_HOLIDAY, 'New Year' ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'A holiday closes every location (#526).' );
+		self::assertNotNull( $this->said( $this->other ) );
+
+		$this->clear();
+		self::assertTrue( Holidays::remove( '2031-01-01' ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ) );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_free_form_certificates_holidays_move_every_location(): void {
+		update_option( Holidays::FFC_OPTION, array( array( 'date' => '2031-01-01', 'description' => 'New Year' ) ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'FFC\'s global holidays are in force while it is active (#526).' );
 		self::assertNotNull( $this->said( $this->other ) );
 	}
 

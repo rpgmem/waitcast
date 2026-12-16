@@ -16,7 +16,6 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Sequences;
-use WaitCast\Push\Reinforcement;
 use WP_Error;
 
 /**
@@ -389,7 +388,6 @@ final class DayClose {
 		$moved = Tickets::find( $ticket['id'] );
 		if ( null !== $moved ) {
 			TicketEvents::fire( $moved, TicketEvents::CARRY, TicketService::STATUS_ISSUED );
-			Reinforcement::carried( $moved );
 		}
 		return true;
 	}

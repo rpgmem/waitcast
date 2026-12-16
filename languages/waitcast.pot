@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.7.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-16 04:18+0000\n"
+"POT-Creation-Date: 2026-12-16 04:22+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1755,9 +1755,9 @@ msgstr ""
 msgid "Finish the current ticket first."
 msgstr ""
 
-#: src/console/shift.php:270 src/queue/day-close.php:113
-#: src/queue/day-close.php:118 src/queue/day-close.php:148
-#: src/queue/day-close.php:172
+#: src/console/shift.php:270 src/queue/day-close.php:112
+#: src/queue/day-close.php:117 src/queue/day-close.php:147
+#: src/queue/day-close.php:171
 msgid "Choose your desk first."
 msgstr ""
 
@@ -3047,123 +3047,103 @@ msgstr ""
 msgid "Low score at %s"
 msgstr ""
 
-#: src/push/reinforcement.php:110
+#: src/push/reinforcement.php:99
 msgid "Your turn is near"
 msgstr ""
 
-#: src/push/reinforcement.php:111
+#: src/push/reinforcement.php:100
 msgid "When two tickets or fewer are ahead of yours."
 msgstr ""
 
-#: src/push/reinforcement.php:115
+#: src/push/reinforcement.php:104
 msgid "Your ticket was called"
 msgstr ""
 
-#: src/push/reinforcement.php:116
+#: src/push/reinforcement.php:105
 msgid "When a desk calls your ticket."
 msgstr ""
 
-#: src/push/reinforcement.php:120
+#: src/push/reinforcement.php:109
 msgid "Your ticket is back in the queue"
 msgstr ""
 
-#: src/push/reinforcement.php:121
+#: src/push/reinforcement.php:110
 msgid "When a ticket marked absent is returned to the queue."
 msgstr ""
 
-#: src/push/reinforcement.php:125
-msgid "Your ticket moves to the next service day"
-msgstr ""
-
-#: src/push/reinforcement.php:126
-msgid "When the day closes with your ticket still waiting, and it keeps its place for the next day."
-msgstr ""
-
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:160
+#: src/push/reinforcement.php:144
 #, php-format
 msgid "Ticket %s was called"
 msgstr ""
 
-#: src/push/reinforcement.php:162
+#: src/push/reinforcement.php:146
 msgid "Go to the service desk."
 msgstr ""
 
 #. translators: %s: the desk's name.
-#: src/push/reinforcement.php:164
+#: src/push/reinforcement.php:148
 #, php-format
 msgid "Go to %s."
 msgstr ""
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:181
+#: src/push/reinforcement.php:165
 #, php-format
 msgid "Ticket %s is back in the queue"
 msgstr ""
 
-#: src/push/reinforcement.php:182
+#: src/push/reinforcement.php:166
 msgid "Your ticket went back to the queue. Stay close to the panel."
 msgstr ""
 
 #. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:201
-#, php-format
-msgid "Ticket %s moves to the next service day"
-msgstr ""
-
-#. translators: %s: the day the ticket is served on, as the site writes a date.
-#: src/push/reinforcement.php:203
-#, php-format
-msgid "Your ticket moves to the next service day, %s, and keeps its place ahead of new tickets."
-msgstr ""
-
-#. translators: %s: the ticket's code.
-#: src/push/reinforcement.php:227
+#: src/push/reinforcement.php:190
 #, php-format
 msgid "Ticket %s: your turn is near"
 msgstr ""
 
-#: src/push/reinforcement.php:229
+#: src/push/reinforcement.php:192
 msgid "Yours is the next ticket. Stay close to the panel."
 msgstr ""
 
 #. translators: %d: how many tickets are ahead.
-#: src/push/reinforcement.php:231
+#: src/push/reinforcement.php:194
 #, php-format
 msgid "%d ticket is ahead of yours. Stay close to the panel."
 msgid_plural "%d tickets are ahead of yours. Stay close to the panel."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/queue/day-close.php:121 src/queue/day-close.php:156
+#: src/queue/day-close.php:120 src/queue/day-close.php:155
 msgid "The day is already closed."
 msgstr ""
 
-#: src/queue/day-close.php:125
+#: src/queue/day-close.php:124
 msgid "Only a manager may close the day at this location."
 msgstr ""
 
-#: src/queue/day-close.php:128
+#: src/queue/day-close.php:127
 msgid "A ticket is being served at this location. Finish it first."
 msgstr ""
 
-#: src/queue/day-close.php:131
+#: src/queue/day-close.php:130
 msgid "Other desks are still open. The day is closed from the last open desk."
 msgstr ""
 
-#: src/queue/day-close.php:153
+#: src/queue/day-close.php:152
 msgid "Choose what happens to the tickets still waiting."
 msgstr ""
 
-#: src/queue/day-close.php:177 src/queue/day-close.php:186
+#: src/queue/day-close.php:176 src/queue/day-close.php:185
 msgid "There is no close to undo."
 msgstr ""
 
-#: src/queue/day-close.php:180
+#: src/queue/day-close.php:179
 msgid "It is too late to undo: the day is closed."
 msgstr ""
 
-#: src/queue/day-close.php:183
+#: src/queue/day-close.php:182
 msgid "Only whoever closed the day, or a manager, may undo it."
 msgstr ""
 
@@ -9231,7 +9211,7 @@ msgid "When the site does not answer, it asks again after 5 seconds, then 5 seco
 msgstr ""
 
 #: templates/docs/devices.php:144
-msgid "Between asks it reads its location's change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, the issuer's own settings or the priority levels, reaches it within those 5 seconds; a holiday added or removed, a booking source or the theme's logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before."
+msgid "Between asks it reads its location's change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, a holiday added or removed, the issuer's own settings or the priority levels, reaches it within those 5 seconds; a booking source or the theme's logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before."
 msgstr ""
 
 #: templates/docs/devices.php:145
