@@ -29,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The Documentation topics match the plugin again** (#524). Every admin topic was checked against the code: limits, defaults, labels, roles and the call order; locations gain a Deleting a location section, and the panel's priority badge help, the issuer's purpose notice and the privacy policy guide say what they do now.
 - **The developer documents and the readmes follow the code** (#528). The REST API lists the text, ticker and agenda kinds and their fields; the booking and panel-message contracts say how priority levels and the change file reach them; the readmes and the issuer screenshot show the current screens.
 - **The screenshots are retaken by a committed script** (#530). `.github/scripts/screenshots/seed.php` fills a throwaway site with invented people and a day of tickets, and `capture.mjs` takes the six pictures; the panel, console, overview, content and reports shots show the current screens.
+- **The devices and the console are checked in a real browser** (#538). A new Browser smoke job seeds a throwaway site and runs Chromium through the panel, an issued ticket, its follow page, the console's pages and a call reaching the panel; any page error or failed WaitCast request fails it.
 
 ### Fixed
 
