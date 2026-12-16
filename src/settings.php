@@ -18,7 +18,7 @@ use WaitCast\Panel\Voice;
  * option. Every value is clamped on the way in and on the way out, so a value
  * written by hand or by an older version cannot reach the code out of range.
  *
- * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string}
+ * @phpstan-type Values array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<Reason>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string}
  * @phpstan-type Reason array{id: string, label: string}
  */
 final class Settings {
@@ -141,6 +141,7 @@ final class Settings {
 			'panel_names'     => false,
 			'call_desk'       => '',
 			'call_alone'      => '',
+			'wake_text'       => '',
 			'chime'           => '',
 			'post_image'      => 0,
 			'dark_mode'       => 'off',
@@ -224,6 +225,7 @@ final class Settings {
 			'panel_names'     => isset( $values['panel_names'] ) ? in_array( $values['panel_names'], array( true, 1, '1', 'on' ), true ) : $defaults['panel_names'],
 			'call_desk'       => Voice::phrase( $values['call_desk'] ?? '' ),
 			'call_alone'      => Voice::phrase( $values['call_alone'] ?? '' ),
+			'wake_text'       => Voice::text( $values['wake_text'] ?? '' ),
 			'chime'           => Voice::local( $values['chime'] ?? '' ),
 			'post_image'      => self::image( $values['post_image'] ?? 0 ),
 			'dark_mode'       => in_array( $values['dark_mode'] ?? null, self::DARK_MODES, true ) ? (string) $values['dark_mode'] : $defaults['dark_mode'],
@@ -408,6 +410,14 @@ final class Settings {
 	 */
 	public static function callAlone(): string {
 		return self::all()['call_alone'];
+	}
+
+	/**
+	 * What a panel shows and says for the new-ticket alert (#545), or empty
+	 * for the default.
+	 */
+	public static function wakeText(): string {
+		return self::all()['wake_text'];
 	}
 
 	/**

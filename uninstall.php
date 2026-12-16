@@ -39,6 +39,7 @@ foreach ( $waitcast_sites as $waitcast_site ) {
 	delete_option( 'waitcast_alert_recent' );
 	delete_option( 'waitcast_panel_diagnostics' );
 	delete_option( 'waitcast_panel_sound_tests' );
+	delete_option( 'waitcast_panel_wakes' );
 	delete_option( 'waitcast_holidays' );
 	delete_option( 'waitcast_call_order' );
 	delete_option( 'waitcast_call_order_mixed' );

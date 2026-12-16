@@ -89,7 +89,7 @@ final class SettingsPage {
 	 * values.
 	 *
 	 * @param mixed $values What the form posted.
-	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string}
+	 * @return array{seen_interval: int, issue_rate: int, book_rate: int, revoke_idle: int, panel_names: bool, call_desk: string, call_alone: string, wake_text: string, chime: string, post_image: int, dark_mode: string, logo: int, logo_source: string, pause_reasons: list<array{id: string, label: string}>, wait_target: int, survey: bool, weather_minutes: int, call_volume: int, content_volume: int, loading_logo: bool, follow_accent: string}
 	 */
 	public static function sanitize( mixed $values ): array {
 		$stored = Settings::all();

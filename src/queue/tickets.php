@@ -244,6 +244,47 @@ final class Tickets {
 	}
 
 	/**
+	 * How many tickets of some queues' day other than one are waiting or
+	 * being served (#545).
+	 *
+	 * @param int[]  $queues Queue ids.
+	 * @param string $day    The day, `Y-m-d`.
+	 * @param int    $except The ticket left out.
+	 * @phpstan-param list<int> $queues
+	 */
+	public static function activeExcept( array $queues, string $day, int $except ): int {
+		global $wpdb;
+		if ( ! $queues ) {
+			return 0;
+		}
+		$sql  = 'SELECT COUNT(*) FROM %i WHERE day = %s AND status IN (%s, %s) AND id <> %d AND queue_id IN (' . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args = array_merge( array( self::table(), $day, TicketService::STATUS_ISSUED, TicketService::STATUS_CALLED, $except ), $queues );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		return (int) $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+	}
+
+	/**
+	 * When a ticket of some queues' day other than one last moved (#545):
+	 * the latest `changed_at`, in milliseconds, or null when none did.
+	 *
+	 * @param int[]  $queues Queue ids.
+	 * @param string $day    The day, `Y-m-d`.
+	 * @param int    $except The ticket left out.
+	 * @phpstan-param list<int> $queues
+	 */
+	public static function lastMovedExcept( array $queues, string $day, int $except ): ?int {
+		global $wpdb;
+		if ( ! $queues ) {
+			return null;
+		}
+		$sql  = 'SELECT MAX(changed_at) FROM %i WHERE day = %s AND id <> %d AND queue_id IN (' . implode( ', ', array_fill( 0, count( $queues ), '%d' ) ) . ')';
+		$args = array_merge( array( self::table(), $day, $except ), $queues );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- the plugin's own table, never cached; $sql holds placeholders only, every value goes through prepare().
+		$last = $wpdb->get_var( $wpdb->prepare( $sql, $args ) );
+		return null === $last ? null : (int) $last;
+	}
+
+	/**
 	 * How many tickets a desk could call now from its queues' day, and how
 	 * many of them are priority, and those per priority level (#504): every
 	 * level, in calling order and with its zero, a ticket whose level is gone

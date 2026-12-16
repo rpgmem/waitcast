@@ -19,6 +19,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Reclassify the ticket being served** (#514). A ticket issued with the wrong kind goes back to the queue as general or another level, held 4 s, keeping its code and issue time; once per ticket, never a booking's. The queue and the follow page say so, and the reports count Reclassified.
 - **The follow page and the console ask the site only when the queue moves** (#518). Both read the location's change signal; the follow page asks at least every 5 minutes, stops once the ticket is finished, says whether the phone or the site is offline, and takes the service's colour or a new follow accent.
 - **The console's Next and Absent lists turn in pages of 10** (#534). Past 10 tickets, Previous and Next under the list turn the page and say which show ("11–20 of 37"); the page stays through polls and actions. The site sends only the page asked for, so it decrypts only those names, and Absent's count covers the whole day. Next counts only what the desk may call, leaving out a returned ticket kept for another desk (#536).
+- **A panel can alert the first ticket after its queues were idle** (#545). Per panel, on by default after 10 minutes without movement (10 to 120), optionally for the day's first ticket; never for a console or carried ticket, outside the issuing hours or during an emergency. The text is set in Settings → Panels.
 
 ### Changed
 

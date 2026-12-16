@@ -115,6 +115,8 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 				'logo'            => '1',
 				'track_title'     => '1',
 				'dots_media'      => '1',
+				'wake'            => '1',
+				'wake_idle'       => '10',
 				'queues'          => array( (string) $this->queue ),
 			),
 			$fields
@@ -240,6 +242,26 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertSame( 'Use a whole number of seconds from 10 to 120.', PanelSettings::reason( 'highlight', $refused ) );
 	}
 
+	public function test_the_new_ticket_alert_saves_both_ways_and_says_its_range(): void {
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="wake_idle" min="10" max="120" step="5" required value="10"/', $html, 'A new panel alerts after 10 idle minutes (#545).' );
+		self::assertMatchesRegularExpression( '/name="wake" value="1"\s+checked/', $html, 'The alert is on by default.' );
+		self::assertDoesNotMatchRegularExpression( '/name="wake_first" value="1"\s+checked/', $html, 'The day\'s first ticket is off by default.' );
+
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'wake_idle' => '45', 'wake_first' => '1' ) ) ) );
+		self::assertSame( 45, $this->stored()['wake_idle'] );
+		self::assertTrue( $this->stored()['wake_first'] );
+		$post = $this->post();
+		unset( $post['wake'] );
+		self::assertNotNull( DevicesPage::process( $post ) );
+		self::assertFalse( $this->stored()['wake'], 'Unticked is off.' );
+		self::assertFalse( $this->stored()['wake_first'] );
+
+		$refused = Config::save( $this->panel, array( 'wake_idle' => 47 ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'Use whole minutes from 10 to 120, in steps of 5.', PanelSettings::reason( 'wake_idle', $refused ) );
+	}
+
 	public function test_no_queue_ticked_means_every_queue(): void {
 		$post = $this->post();
 		unset( $post['queues'] );
@@ -264,6 +286,7 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 			'queues'     => array( 'queues' => array( (string) $queue ) ),
 			'layout'     => array( 'layout' => 'zz' ),
 			'names'      => array( 'names' => 'loud' ),
+			'wake_idle'  => array( 'wake_idle' => '12' ),
 		);
 		foreach ( $cases as $field => $change ) {
 			$this->resetState();

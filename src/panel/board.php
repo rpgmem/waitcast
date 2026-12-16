@@ -37,7 +37,9 @@ use WaitCast\Queue\Tickets;
  * kind, as the panel prints them (#81). `message` is the announcement the
  * panel shows now (#88), with the seconds it has left, on every layout;
  * `emergency` is the location's emergency notice (#215), in the same shape,
- * which the panel shows over the whole screen.
+ * which the panel shows over the whole screen. `wake` is the new-ticket
+ * alert after the panel's queues were idle (#545), for `Wake::FRESH`
+ * seconds after it was raised.
  * While no desk serves a ticket of its queues there is no call: the last
  * one is the previous, and the panel asks people to wait or to take a
  * ticket (#144). `calls` lists the calls of the last RECENT_CALLS seconds,
@@ -57,10 +59,11 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type CardView from Diagnostics
  * @phpstan-import-type CommandView from SoundTest
  * @phpstan-import-type NoticeView from Emergency
+ * @phpstan-import-type WakeView from Wake
  * @phpstan-import-type View from Weather as WeatherView
  * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, name: string|null}
  * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string, level_mark: string}
- * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
+ * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
 final class Board {
 
@@ -109,6 +112,7 @@ final class Board {
 			),
 			'message'    => Messages::current( (int) $device['id'], time() ),
 			'emergency'  => Emergency::current( (int) $device['location_id'], time(), (int) $device['id'] ),
+			'wake'       => Wake::current( (int) $device['id'], time() ),
 			'weather'    => Weather::forLocation( (int) $device['location_id'], time() ),
 			'diagnostic' => Diagnostics::current( (int) $device['id'], time() ),
 			'sound_test' => SoundTest::current( (int) $device['id'], time() ),

@@ -93,6 +93,33 @@ final class Voice {
 	}
 
 	/**
+	 * What the new-ticket alert shows and says (#545): the text set in
+	 * Settings → Panels, or the default.
+	 */
+	public static function wakeText(): string {
+		$text = Settings::wakeText();
+		return '' !== $text ? $text : self::wakeDefault();
+	}
+
+	/**
+	 * The new-ticket alert's default text.
+	 */
+	public static function wakeDefault(): string {
+		/* translators: shown and spoken by a panel when a ticket arrives after its queues were idle. */
+		return __( 'New ticket in the queue. Please wait to be called.', 'waitcast' );
+	}
+
+	/**
+	 * Plain text a panel may show and speak, cut to {@see PHRASE_MAX}
+	 * characters; anything else is empty.
+	 *
+	 * @param mixed $value The text.
+	 */
+	public static function text( mixed $value ): string {
+		return is_string( $value ) ? mb_substr( trim( sanitize_text_field( $value ) ), 0, self::PHRASE_MAX ) : '';
+	}
+
+	/**
 	 * An address on this site, or empty.
 	 *
 	 * @param mixed $value The address.
