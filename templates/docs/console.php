@@ -70,23 +70,25 @@ DocMarkup::options(
 		__( 'Forward', 'waitcast' )    => __( 'Makes it the next ticket of another service.', 'waitcast' ),
 	)
 );
+DocMarkup::para( __( 'The buttons of the ticket being served keep **Finish** apart from the rest, so a slip does not end the wrong ticket: upright, **Call again** and **Absent** side by side, **Forward** under them and **Finish** alone across the width; sideways, one row with **Finish** last, wider and set apart.', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'Under the queue, the console says the priority rule of the location\'s call order (priority first, or one priority after every so many general tickets) and how many desks are open.', 'waitcast' ),
 		__( 'It counts the waiting tickets as general and then per priority level, in calling order, and each priority ticket carries its level\'s name on the level\'s colour.', 'waitcast' ),
 		__( 'The queue lists the tickets in the order this desk will call them: the call order\'s blocks, its priority rule and the desk\'s own narrowing, so the first ticket is the one **Call next** takes. A ticket issued meanwhile, or called by another desk, changes it.', 'waitcast' ),
 		__( 'The console also issues a ticket for someone at the desk, with the QR to follow it. It asks for the person\'s full name, a first and a last name at least, as the issuer does, and offers **General** or one choice per priority level.', 'waitcast' ),
-		__( 'The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated.', 'waitcast' ),
+		__( 'The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**.', 'waitcast' ),
+		__( 'The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there.', 'waitcast' ),
 	)
 );
 
 DocMarkup::heading( 'console', 'absent', 'user-clock', $waitcast_sections['absent'] );
-DocMarkup::para( __( 'Where the location lets operators mark absent, the console lists under **Absent** the day\'s absent tickets the desk could serve: the code, the name shortened, the service, when it was marked absent and the returns left.', 'waitcast' ) );
+DocMarkup::para( __( 'Where the location lets operators mark absent, the console\'s **Absent** tab lists the day\'s absent tickets the desk could serve: the code, the name, the service, when it was marked absent and the returns left. The name is shortened unless the location turns on **Full names in the console\'s Absent tab**, so the operator can call the person out loud.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'Where the call order has a **Returned** block, **Return to queue** puts a ticket back in its queue. The list shows it waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to.', 'waitcast' ),
+		__( 'Where the call order has a **Returned** block, **Hold to return to queue** puts a ticket back in its queue when held until its bar fills, with the pointer or with Space or Enter; a tap does nothing. The tab stays on Absent and shows the ticket waiting with how many tickets are still ahead of it (**Back in the queue: 1 ticket ahead**), and the queue shows it as returned · back 2nd, the place it went back to.', 'waitcast' ),
 		__( 'Without a Returned block there is no Return to queue.', 'waitcast' ),
-		__( 'Once the block\'s minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **No return left**.', 'waitcast' ),
+		__( 'Once the block\'s minutes since the absence have passed, the button is disabled with the reason, **The time to return this ticket is over.**; a ticket with no return left has none and says **Already returned the maximum allowed**.', 'waitcast' ),
 		__( 'The panel shows a returned ticket among the next ones like any other; its follow page shows the wait again, and a ticket tied to an account gets a notice that it is back in the queue.', 'waitcast' ),
 	)
 );

@@ -440,15 +440,22 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Whether operators may mark absent, as a General save posted it (#346,
-	 * #365), only when it was posted; the checkbox posts a hidden 0 before
-	 * itself, so unticking it is a real off.
+	 * Whether operators may mark absent (#346, #365) and whether the Absent
+	 * tab shows whole names (#510), as a General save posted them, each only
+	 * when it was posted; each checkbox posts a hidden 0 before itself, so
+	 * unticking it is a real off.
 	 *
 	 * @param array<string, mixed> $post The post.
 	 * @return array<string, bool>
 	 */
 	private static function absentFields( array $post ): array {
-		return array_key_exists( 'absent_marking', $post ) ? array( 'absent_marking' => '1' === self::text( $post['absent_marking'] ) ) : array();
+		$fields = array();
+		foreach ( array( 'absent_marking', 'absent_full_names' ) as $key ) {
+			if ( array_key_exists( $key, $post ) ) {
+				$fields[ $key ] = '1' === self::text( $post[ $key ] );
+			}
+		}
+		return $fields;
 	}
 
 	/**

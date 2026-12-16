@@ -3,13 +3,18 @@
  * forward, mark absent and issue, all through `waitcast/v1/console`.
  *
  * The Absent button shows only where the location lets operators mark a
- * ticket absent (#365). Where it does (#346), the Absent list holds the
+ * ticket absent (#365). Where it does (#346), the Absent tab holds the
  * day's absent tickets the desk could serve, with Return to queue where the
  * location's call order has a Returned block, disabled while the ticket may
  * not go back and once its window has passed (#367); marking absent a ticket
  * with no return left asks first, inline, because that absence is final. In
  * the queue, a returned ticket says the place it took ("returned · back
  * 2nd").
+ *
+ * Next and Absent are two tabs of one card (#510), each with its count;
+ * Next is the default, a call goes back to it and a return stays on
+ * Absent. Return to queue is held like Close the day, so a slip returns
+ * nobody, and the list waits to redraw until the hold ends.
  *
  * Every route answers the console's whole state, so the screen redraws from
  * each answer and holds nothing of its own. The state is asked again every
@@ -36,6 +41,8 @@
 	var TICK_EVERY = 1000;
 	var HIDDEN_POLL = 30000;
 	var HOLD_MS = 4000;
+	var TAB_NEXT = 'next';
+	var TAB_ABSENT = 'absent';
 	var SETTLE_ASK = 2;
 	var MODE_CARRY = 'carry';
 	var MODE_DISCARD = 'discard';
@@ -181,6 +188,9 @@
 		var closeOpener = null;
 		var holdTimer = null;
 		var holding = false;
+		var tab = TAB_NEXT;
+		var returnHold = null;
+		var absentStale = false;
 		var undoUntil = 0;
 		var settleAsked = 0;
 
@@ -543,6 +553,7 @@
 
 			var waiting = state.waiting;
 			setText( rootEl, 'counts', counts( waiting, state.tiers ) );
+			setText( rootEl, 'next-count', String( waiting ? waiting.total : 0 ) );
 			setText( rootEl, 'open-desks', [ rule( state.rule, strings ), format( strings.openDesks, [ state.open_desks ] ) ].filter( Boolean ).join( ' · ' ) );
 
 			var list = part( 'queue' );
@@ -584,7 +595,7 @@
 			var parts = [ item.absent_at ? format( strings.absentAt, [ timeOf( item.absent_at, config ) ] ) : '' ];
 			if ( 'return' === state.absent.mode ) {
 				if ( item.returns_left <= 0 ) {
-					parts.push( strings.noReturnLeft );
+					parts.push( strings.returnedMax );
 				} else {
 					parts.push( 1 === item.returns_left ? strings.oneReturn : format( strings.returnsLeft, [ item.returns_left ] ) );
 				}
@@ -593,12 +604,20 @@
 		}
 
 		function renderAbsent() {
-			var box = part( 'absent' );
 			var absent = state.absent || { mode: 'off', list: [] };
-			box.hidden = 'off' === absent.mode;
-			if ( box.hidden ) {
+			var tabButton = rootEl.querySelector( '[data-wc-tab="' + TAB_ABSENT + '"]' );
+			tabButton.hidden = 'off' === absent.mode;
+			if ( tabButton.hidden ) {
+				showTab( TAB_NEXT );
 				return;
 			}
+			showTab( tab );
+			// A redraw would take the held button from under the finger.
+			if ( returnHold ) {
+				absentStale = true;
+				return;
+			}
+			absentStale = false;
 			var list = part( 'absent-list' );
 			var template = part( 'absent-template' );
 			list.textContent = '';
@@ -630,8 +649,70 @@
 				}
 				list.appendChild( row );
 			} );
-			setText( rootEl, 'absent-count', format( strings.absentCount, [ marked ] ) );
+			setText( rootEl, 'absent-count', String( marked ) );
 			part( 'absent-empty' ).hidden = absent.list.length > 0;
+		}
+
+		/**
+		 * Show one of the two tabs (#510); Absent only while its tab is
+		 * offered, Next otherwise.
+		 *
+		 * @param {string}  name  `next` or `absent`.
+		 * @param {boolean} focus Whether to move the focus to the tab.
+		 */
+		function showTab( name, focus ) {
+			var absentTab = rootEl.querySelector( '[data-wc-tab="' + TAB_ABSENT + '"]' );
+			tab = TAB_ABSENT === name && absentTab && ! absentTab.hidden ? TAB_ABSENT : TAB_NEXT;
+			rootEl.querySelectorAll( '[data-wc-tab]' ).forEach( function ( button ) {
+				var on = button.getAttribute( 'data-wc-tab' ) === tab;
+				button.setAttribute( 'aria-selected', on ? 'true' : 'false' );
+				button.tabIndex = on ? 0 : -1;
+				button.classList.toggle( 'is-active', on );
+				if ( on && focus ) {
+					button.focus();
+				}
+			} );
+			rootEl.querySelectorAll( '[data-wc-panel]' ).forEach( function ( panel ) {
+				panel.hidden = panel.getAttribute( 'data-wc-panel' ) !== tab;
+			} );
+		}
+
+		/**
+		 * Begin holding Return to queue on one absent ticket (#510): it goes
+		 * back only when held to the end.
+		 *
+		 * @param {Element} button The ticket's Return button.
+		 */
+		function returnStart( button ) {
+			if ( returnHold || busy || button.disabled || button.hidden ) {
+				return;
+			}
+			button.classList.add( 'is-holding' );
+			returnHold = {
+				button: button,
+				timer: setTimeout( function () {
+					returnDone( button );
+				}, holdMs ),
+			};
+		}
+
+		function returnStop() {
+			if ( ! returnHold ) {
+				return;
+			}
+			clearTimeout( returnHold.timer );
+			returnHold.button.classList.remove( 'is-holding' );
+			returnHold = null;
+			if ( absentStale && state ) {
+				renderAbsent();
+			}
+		}
+
+		function returnDone( button ) {
+			var id = Number( button.getAttribute( 'data-wc-return' ) );
+			var allowed = ! button.disabled;
+			returnStop();
+			return allowed ? actions.giveBack( id ) : Promise.resolve( null );
 		}
 
 		/**
@@ -983,6 +1064,7 @@
 
 		var actions = {
 			call: function () {
+				showTab( TAB_NEXT );
 				return act( 'POST', '/call' );
 			},
 			recall: function () {
@@ -1071,12 +1153,17 @@
 		};
 
 		rootEl.addEventListener( 'click', function ( event ) {
-			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason], [data-wc-return]' );
+			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason], [data-wc-return], [data-wc-tab]' );
 			if ( ! target || target.disabled ) {
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-return' ) ) {
-				actions.giveBack( Number( target.getAttribute( 'data-wc-return' ) ) );
+				// A tap returns nobody: only the hold does (#510).
+				event.preventDefault();
+				return;
+			}
+			if ( target.hasAttribute( 'data-wc-tab' ) ) {
+				showTab( target.getAttribute( 'data-wc-tab' ) );
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-reason' ) ) {
@@ -1099,6 +1186,8 @@
 		} );
 
 		wireDialog();
+		wireReturns();
+		wireTabs();
 
 		/**
 		 * The dialog's keys and the hold's pointer and keyboard (#349).
@@ -1169,6 +1258,90 @@
 		}
 
 		/**
+		 * The pointer and keyboard of Return to queue's hold (#510), on the
+		 * list, since its rows are drawn again on every answer.
+		 */
+		function wireReturns() {
+			var list = part( 'absent-list' );
+			if ( ! list ) {
+				return;
+			}
+			var held = function ( event ) {
+				return ' ' === event.key || 'Enter' === event.key;
+			};
+			var returnOf = function ( event ) {
+				return event.target && event.target.closest ? event.target.closest( '[data-wc-return]' ) : null;
+			};
+			list.addEventListener( 'pointerdown', function ( event ) {
+				var button = returnOf( event );
+				if ( ! button || ( 'number' === typeof event.button && event.button > 0 ) ) {
+					return;
+				}
+				event.preventDefault();
+				button.focus();
+				returnStart( button );
+			} );
+			[ 'pointerup', 'pointercancel' ].forEach( function ( type ) {
+				list.addEventListener( type, returnStop );
+			} );
+			// Leaving the held button, by the pointer or the focus, lets it go.
+			list.addEventListener( 'pointerout', function ( event ) {
+				if ( returnHold && returnOf( event ) === returnHold.button && ! returnHold.button.contains( event.relatedTarget ) ) {
+					returnStop();
+				}
+			} );
+			list.addEventListener( 'focusout', function ( event ) {
+				if ( returnHold && returnOf( event ) === returnHold.button ) {
+					returnStop();
+				}
+			} );
+			list.addEventListener( 'keydown', function ( event ) {
+				var button = returnOf( event );
+				if ( button && held( event ) ) {
+					// A key repeat finds the hold already running: returnStart() ignores it.
+					event.preventDefault();
+					returnStart( button );
+				}
+			} );
+			list.addEventListener( 'keyup', function ( event ) {
+				if ( returnOf( event ) && held( event ) ) {
+					event.preventDefault();
+					returnStop();
+				}
+			} );
+			list.addEventListener( 'contextmenu', function ( event ) {
+				if ( returnOf( event ) ) {
+					event.preventDefault();
+				}
+			} );
+		}
+
+		/**
+		 * The tab list's arrow keys, as a tab list's are (#510).
+		 */
+		function wireTabs() {
+			var list = rootEl.querySelector( '[role="tablist"]' );
+			if ( ! list ) {
+				return;
+			}
+			list.addEventListener( 'keydown', function ( event ) {
+				if ( 'ArrowRight' !== event.key && 'ArrowLeft' !== event.key && 'Home' !== event.key && 'End' !== event.key ) {
+					return;
+				}
+				var tabs = Array.prototype.filter.call( list.querySelectorAll( '[data-wc-tab]' ), function ( button ) {
+					return ! button.hidden;
+				} );
+				var at = tabs.indexOf( doc.activeElement );
+				if ( at < 0 ) {
+					return;
+				}
+				event.preventDefault();
+				var next = 'Home' === event.key ? 0 : 'End' === event.key ? tabs.length - 1 : ( at + ( 'ArrowRight' === event.key ? 1 : tabs.length - 1 ) ) % tabs.length;
+				showTab( tabs[ next ].getAttribute( 'data-wc-tab' ), true );
+			} );
+		}
+
+		/**
 		 * Keep Tab inside the dialog where the browser does not.
 		 *
 		 * @param {KeyboardEvent} event The Tab.
@@ -1204,6 +1377,13 @@
 			hold: {
 				start: holdStart,
 				stop: holdStop,
+			},
+			returnHold: {
+				start: returnStart,
+				stop: returnStop,
+			},
+			tab: function () {
+				return tab;
 			},
 			notifies: function () {
 				return !! ( env.device && 'function' === typeof env.device.supports && env.device.supports( 'notify' ) && state && state.desk );

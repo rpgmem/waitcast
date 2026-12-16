@@ -60,6 +60,8 @@ foreach ( array( 'place', 'latitude', 'longitude' ) as $waitcast_key ) {
 }
 // Whether operators may mark absent (#346, #365), what was posted when a save was refused.
 $waitcast_marking = 'save_general' === $waitcast_action && is_string( $old['absent_marking'] ?? null ) ? '1' === $old['absent_marking'] : ! empty( $location['absent_marking'] );
+// Whole names in the console's Absent tab (#510), what was posted when a save was refused.
+$waitcast_full_names = 'save_general' === $waitcast_action && is_string( $old['absent_full_names'] ?? null ) ? '1' === $old['absent_full_names'] : ! empty( $location['absent_full_names'] );
 // Closing the day from the console (#349), what was posted when a save was refused.
 $waitcast_close = array();
 foreach ( array( 'close_by_operators', 'close_desk_rule' ) as $waitcast_key ) {
@@ -202,6 +204,15 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 							<span class="wc-toggle-label"><?php esc_html_e( 'Operator may mark absent', 'waitcast' ); ?></span>
 						</label>
 						<p class="description"><?php esc_html_e( 'On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console\'s absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the location\'s call order, below.', 'waitcast' ); ?></p>
+					</div>
+					<div class="wc-admin-field" data-wc-shown-by="waitcast-location-absent-marking" <?php echo $waitcast_marking ? '' : 'hidden'; ?>>
+						<input type="hidden" name="absent_full_names" value="0" form="waitcast-location-general">
+						<label class="wc-toggle" for="waitcast-location-absent-full-names">
+							<input id="waitcast-location-absent-full-names" type="checkbox" name="absent_full_names" value="1" form="waitcast-location-general" <?php checked( $waitcast_full_names ); ?>>
+							<span class="wc-toggle-track" aria-hidden="true"></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Full names in the console\'s Absent tab', 'waitcast' ); ?></span>
+						</label>
+						<p class="description"><?php esc_html_e( 'On, the operator sees each absent person\'s whole name, to call them out loud. Off, the name is abbreviated, as in the queue. The ticket being served always shows the whole name; panels and the follow page are not affected.', 'waitcast' ); ?></p>
 					</div>
 				</section>
 

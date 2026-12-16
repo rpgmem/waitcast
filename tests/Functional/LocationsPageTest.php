@@ -540,6 +540,29 @@ final class LocationsPageTest extends WP_UnitTestCase {
 		self::assertFalse( Locations::find( $this->location )['absent_marking'] ?? null );
 	}
 
+	public function test_the_general_tab_saves_whole_names_in_the_absent_tab(): void {
+		$general = array(
+			'waitcast_action' => 'save_general',
+			'location'        => (string) $this->location,
+			'name'            => 'Reception',
+			'active'          => '1',
+		);
+		self::assertFalse( Locations::find( $this->location )['absent_full_names'] ?? null, 'Off by default: lists abbreviate (#204).' );
+		$html = $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) );
+		self::assertMatchesRegularExpression( '/name="absent_full_names" value="0" form="waitcast-location-general">/', $html, 'A hidden 0 before the toggle (#510).' );
+		self::assertDoesNotMatchRegularExpression( '/name="absent_full_names" value="1" form="waitcast-location-general"\s*checked/', $html );
+
+		self::assertIsString( LocationsPage::process( $general + array( 'absent_full_names' => '1' ) ) );
+		self::assertTrue( Locations::find( $this->location )['absent_full_names'] ?? null );
+		self::assertMatchesRegularExpression( '/name="absent_full_names" value="1" form="waitcast-location-general"\s*checked/', $this->render( array( 'location' => (string) $this->location, 'tab' => LocationsPage::TAB_GENERAL ) ) );
+
+		self::assertIsString( LocationsPage::process( $general ), 'A form without the field keeps it.' );
+		self::assertTrue( Locations::find( $this->location )['absent_full_names'] ?? null );
+
+		self::assertIsString( LocationsPage::process( $general + array( 'absent_full_names' => '0' ) ), 'The hidden 0 unticks it.' );
+		self::assertFalse( Locations::find( $this->location )['absent_full_names'] ?? null );
+	}
+
 	public function test_the_general_tab_saves_the_day_turnover_and_refuses_one_off_the_step(): void {
 		$general = array(
 			'waitcast_action' => 'save_general',

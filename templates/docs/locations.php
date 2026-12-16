@@ -70,6 +70,7 @@ DocMarkup::options(
 	)
 );
 DocMarkup::note( __( 'A console opened before **Operator may mark absent** was turned off cannot mark a ticket absent either.', 'waitcast' ), 'tip' );
+DocMarkup::para( __( '**Full names in the console\'s Absent tab**, shown while operators may mark absent and off by default, shows each absent person\'s whole name in the console\'s Absent tab, so the operator can call them out loud. The queue keeps the name abbreviated, the ticket being served always shows it whole, and panels and the follow page are not affected.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
 DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** card, last on the **General** tab, shows the location\'s.', 'waitcast' ) );

@@ -362,6 +362,12 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 		self::assertSame( 'absent', $item['state'] );
 		self::assertFalse( $item['can_return'], 'Without the Returned block the list is read only.' );
 
+		self::assertTrue( Locations::update( $this->location, array( 'absent_full_names' => true ) ) );
+		$this->waiting( 'Bruno Lima' );
+		$state = $this->call( 'GET', '' )->get_data();
+		self::assertSame( 'Ana Souza', $state['absent']['list'][0]['name'], 'The location shows absent names whole, so the operator can call them out loud (#510).' );
+		self::assertSame( 'Bruno L.', $state['queue'][0]['name'], 'Only the Absent list: the queue keeps abbreviating.' );
+
 		$refused = $this->call( 'POST', '/return', array( 'ticket' => $ticket ) );
 		self::assertSame( 403, $refused->get_status() );
 		self::assertSame( 'waitcast_return_off', $this->errorCode( $refused ), 'The server refuses what the button hides.' );

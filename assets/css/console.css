@@ -457,6 +457,80 @@
 	min-width: 160px;
 }
 
+/*
+ * The serving card's buttons (#510): sideways, one row with Finish last,
+ * wider and set apart, so ending the ticket is never the slip beside
+ * Absent. Upright, two columns: Call again | Absent, Forward under them,
+ * Finish alone across the width (below).
+ */
+.waitcast-console .wc-console-serving-actions {
+	flex-wrap: nowrap;
+	align-items: stretch;
+}
+
+.waitcast-console .wc-console-serving-actions .wc-btn {
+	flex: 1 1 0;
+	justify-content: center;
+	min-width: 0;
+}
+
+.waitcast-console .wc-console-serving-actions .wc-console-finish {
+	flex-grow: 1.6;
+	margin-left: 22px;
+}
+
+/* Next and Absent (#510): two tabs of one card, each with its count. */
+.wc-console-tabs {
+	display: flex;
+	gap: 4px;
+	margin: -4px 0 12px;
+	border-bottom: 1px solid var(--wc-c-line);
+}
+
+.waitcast-console .wc-console-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 -1px;
+	padding: 10px 14px;
+	border: 0;
+	border-bottom: 3px solid transparent;
+	background: transparent;
+	color: var(--wc-c-muted);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.waitcast-console .wc-console-tab.is-active {
+	border-bottom-color: var(--wc-c-primary);
+	color: var(--wc-c-ink);
+}
+
+.waitcast-console .wc-console-tab:focus-visible {
+	outline: 2px solid var(--wc-c-primary);
+	outline-offset: -2px;
+}
+
+.wc-console-tab-count {
+	min-width: 1.6em;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--wc-c-neutral);
+	color: var(--wc-c-ink);
+	font-size: 0.85rem;
+	text-align: center;
+}
+
+.wc-console-tab.is-active .wc-console-tab-count {
+	background: var(--wc-c-serving);
+	color: var(--wc-c-serving-ink);
+}
+
+.wc-console-queue > .wc-console-muted:first-child {
+	margin: 0 0 4px;
+}
+
 .wc-console-forward {
 	display: flex;
 	flex-wrap: wrap;
@@ -615,8 +689,14 @@
 	color: var(--wc-c-muted);
 }
 
-.wc-console-return {
-	flex-shrink: 0;
+/* The hold to return (#510) takes its own line, so the name keeps the width. */
+.wc-console-absent-item {
+	flex-wrap: wrap;
+}
+
+.waitcast-console .wc-console-return {
+	flex: 1 0 100%;
+	justify-content: center;
 }
 
 /* The question before a final absence, inline under the actions. */
@@ -820,6 +900,21 @@
 
 @media (orientation: portrait) {
 
+	.waitcast-console .wc-console-serving-actions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.waitcast-console .wc-console-serving-actions .wc-console-forward-open,
+	.waitcast-console .wc-console-serving-actions .wc-console-finish {
+		grid-column: 1 / -1;
+	}
+
+	.waitcast-console .wc-console-serving-actions .wc-console-finish {
+		min-height: 56px;
+		margin: 8px 0 0;
+	}
+
 	.waitcast-console .wc-console-work:not([hidden]) {
 		display: flex;
 		flex-direction: column;
@@ -995,9 +1090,14 @@
 		color: GrayText;
 	}
 
+	.waitcast-console .wc-console-tab.is-active {
+		border-bottom-color: Highlight;
+	}
+
 	.wc-console-badge.is-free,
 	.wc-console-badge.is-serving,
-	.wc-console-level {
+	.wc-console-level,
+	.wc-console-tab-count {
 		border: 1px solid CanvasText;
 	}
 }
