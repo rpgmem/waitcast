@@ -153,6 +153,22 @@ final class CallSequence {
 	}
 
 	/**
+	 * The sequence of a panel's queues for any desk (#508): the order of the
+	 * location over every queue the panel shows, with no desk's narrowing,
+	 * preferred service or closed desk. Where desks narrow or prefer, it is
+	 * the best guess of the next calls, not a promise, because which desk
+	 * calls next is not known.
+	 *
+	 * @param int    $location Location id.
+	 * @param int[]  $queues   Queue ids of that location.
+	 * @param string $day      The day, `Y-m-d`.
+	 * @phpstan-param list<int> $queues
+	 */
+	public static function board( int $location, array $queues, string $day ): self {
+		return new self( CallOrder::forLocation( $location ), CallOrder::rule( $location ), Tickets::waitingIn( $queues, $day ), Tickets::generalCallsSincePriority( $queues, $day ), array(), null, array(), null, PriorityTiers::ids() );
+	}
+
+	/**
 	 * The ticket the desk calls now, and the block it comes from, or null
 	 * when nothing waits for it.
 	 *
@@ -294,8 +310,24 @@ final class CallSequence {
 	 * @return list<int> Ticket ids.
 	 */
 	public function order(): array {
+		return $this->first( PHP_INT_MAX );
+	}
+
+	/**
+	 * The first tickets of {@see self::order()}: what a list on screen shows
+	 * (#508), without playing the rest of the queue forward. Written to
+	 * nothing.
+	 *
+	 * @param int $count How many, at most.
+	 * @return list<int> Ticket ids.
+	 */
+	public function first( int $count ): array {
 		$ids = array();
-		for ( $pick = $this->pick(); null !== $pick; $pick = $this->pick() ) {
+		while ( count( $ids ) < $count ) {
+			$pick = $this->pick();
+			if ( null === $pick ) {
+				break;
+			}
 			$ids[] = $pick['ticket']['id'];
 			$this->take( $pick );
 		}

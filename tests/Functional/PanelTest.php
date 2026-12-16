@@ -20,6 +20,7 @@ use WaitCast\Panel\Board;
 use WaitCast\Panel\Config;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\Tickets;
+use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
 use WaitCast\Rest\PanelController;
@@ -330,6 +331,34 @@ final class PanelTest extends WP_UnitTestCase {
 		self::assertSame( array( false ), array_column( $view['next'], 'priority' ) );
 	}
 
+	public function test_the_next_list_is_the_order_the_tickets_will_be_called_in(): void {
+		$day   = (string) wp_date( 'Y-m-d' );
+		$first = $this->issue( 'Ana Souza' );
+		$this->issue( 'Bruno Lima' );
+		$this->issue( 'Carla Dias' );
+		$priority = $this->issue( 'Maria Silva Oliveira', TicketService::TYPE_PRIORITY );
+
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $priority['code'], $view['next'][0]['code'], 'Priority always first (#508): issued last, called first.' );
+		self::assertSame( array( true, false, false ), array_column( $view['next'], 'priority' ) );
+		self::assertSame( 1, $view['more'], 'The rest of the queue is counted, not listed.' );
+
+		// One priority after two general calls: the generals lead, and the
+		// priority ticket takes the third place, ahead of the last general.
+		$order             = CallOrder::defaults();
+		$order['priority'] = CallOrder::PRIORITY_RATIO;
+		$order['ratio']    = 2;
+		CallOrder::saveGeneral( $order );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( $first['code'], $view['next'][0]['code'] );
+		self::assertSame( array( false, false, true ), array_column( $view['next'], 'priority' ), 'The list plays the ratio forward.' );
+
+		self::assertIsArray( Config::save( $this->panel, array( 'next_count' => 0 ) ) );
+		$view = Board::view( (array) Devices::find( $this->panel ), $day );
+		self::assertSame( array(), $view['next'] );
+		self::assertSame( 4, $view['more'] );
+	}
+
 	public function test_a_priority_ticket_names_its_level_on_the_board_and_in_the_counts(): void {
 		$day = (string) wp_date( 'Y-m-d' );
 		$old = TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Ana Souza', TicketService::SOURCE_ISSUER, array( 'tier' => 't2' ) );
@@ -340,8 +369,8 @@ final class PanelTest extends WP_UnitTestCase {
 
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );
 		self::assertSame( array( 't1' => 1, 't2' => 1 ), $view['waiting']['tiers'] );
-		self::assertSame( array( 'Priority service', 'Priority 80+', '' ), array_column( $view['next'], 'level' ), 'The list keeps issue order; each ticket names its level.' );
-		self::assertSame( array( 'gold', 'red', '' ), array_column( $view['next'], 'level_color' ) );
+		self::assertSame( array( 'Priority 80+', 'Priority service', '' ), array_column( $view['next'], 'level' ), 'The list is the call order (#508): the higher level first, though issued later.' );
+		self::assertSame( array( 'red', 'gold', '' ), array_column( $view['next'], 'level_color' ) );
 
 		TicketService::callNext( $this->desk, $this->operator, time() );
 		$view = Board::view( (array) Devices::find( $this->panel ), $day );

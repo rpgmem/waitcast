@@ -16,6 +16,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
 use WaitCast\Queue\PriorityTiers;
@@ -28,9 +29,10 @@ use WaitCast\Queue\Tickets;
  * The call is the ticket called or called again last; `key` changes with
  * every call, so the panel knows to announce it again. A name shows only
  * where the panel's configuration allows it, and abbreviated. A content-only
- * panel carries no tickets at all. The next tickets are the order of
- * arrival, forwarded ones first, as the console lists them: the order of
- * call also weighs priority and which desk asks. `waiting` counts every
+ * panel carries no tickets at all. The next tickets are the call order
+ * played forward over the panel's queues for any desk
+ * ({@see CallSequence::board()}, #508): priority and the rule included,
+ * but not which desk asks, which is unknown. `waiting` counts every
  * ticket still waiting, general and priority apart, and a call names its
  * kind, as the panel prints them (#81). `message` is the announcement the
  * panel shows now (#88), with the seconds it has left, on every layout;
@@ -130,7 +132,7 @@ final class Board {
 			$view['previous'] = self::call( $calls[1], $names, $badge );
 		}
 		if ( $config['next_count'] > 0 ) {
-			foreach ( Tickets::waitingList( $queues, $day, array(), $config['next_count'] ) as $ticket ) {
+			foreach ( Tickets::inOrder( CallSequence::board( (int) $device['location_id'], $queues, $day )->first( $config['next_count'] ) ) as $ticket ) {
 				// The next tickets stay neutral (#428): only a call wears its
 				// service's colour, so the list names the service and marks
 				// a priority ticket, nothing more.
