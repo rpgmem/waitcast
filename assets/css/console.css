@@ -463,10 +463,10 @@
 }
 
 /*
- * The serving card's buttons (#510): sideways, one row with Finish last,
- * wider and set apart, so ending the ticket is never the slip beside
- * Absent. Upright, two columns: Call again | Absent, Reclassify | Forward
- * (#514) under them, Finish alone across the width (below).
+ * The serving card's buttons (#510): on a wide card, one row with Finish
+ * last, wider and set apart, so ending the ticket is never the slip beside
+ * Absent. On a narrow one, two columns: Call again | Absent, Reclassify |
+ * Forward (#514) under them, Finish alone across the width (below).
  */
 .waitcast-console .wc-console-serving-actions {
 	flex-wrap: nowrap;
@@ -483,6 +483,35 @@
 .waitcast-console .wc-console-serving-actions .wc-console-finish {
 	flex-grow: 1.6;
 	margin-left: 22px;
+}
+
+/*
+ * The one row needs about 820px. A card narrower than that, upright or
+ * sideways (a phone on its side, a tablet beside the side column), takes
+ * the two columns instead, so Finish never leaves the card (#514). It asks
+ * the card's width, never the window's, for the reason wc-console does.
+ */
+.wc-console-card[data-wc-state="serving"] {
+	container: wc-serving / inline-size;
+}
+
+@container wc-serving (max-width: 879px) {
+
+	.waitcast-console .wc-console-serving-actions {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	/* Reclassify | Forward share a row (#514); Forward alone takes it whole. */
+	.waitcast-console .wc-console-serving-actions .wc-console-reclassify-open[hidden] + .wc-console-forward-open,
+	.waitcast-console .wc-console-serving-actions .wc-console-finish {
+		grid-column: 1 / -1;
+	}
+
+	.waitcast-console .wc-console-serving-actions .wc-console-finish {
+		min-height: 56px;
+		margin: 8px 0 0;
+	}
 }
 
 /* Next and Absent (#510): two tabs of one card, each with its count. */
@@ -974,22 +1003,6 @@
  */
 
 @media (orientation: portrait) {
-
-	.waitcast-console .wc-console-serving-actions {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	/* Reclassify | Forward share a row (#514); Forward alone takes it whole. */
-	.waitcast-console .wc-console-serving-actions .wc-console-reclassify-open[hidden] + .wc-console-forward-open,
-	.waitcast-console .wc-console-serving-actions .wc-console-finish {
-		grid-column: 1 / -1;
-	}
-
-	.waitcast-console .wc-console-serving-actions .wc-console-finish {
-		min-height: 56px;
-		margin: 8px 0 0;
-	}
 
 	.waitcast-console .wc-console-work:not([hidden]) {
 		display: flex;
