@@ -16,12 +16,23 @@
  * oldest first (#543): the new ones queue and show one at a time, each
  * staying AFTER_SOUND past the end of its sound (`waitcast:speaking`
  * false) before the next, so calls made within one poll are neither lost
- * nor cut, with "Previous" showing the call before the one on screen; layout B uses it to give the call the
+ * nor cut, with "Previous" showing the call before the one on screen; a
+ * call again of a ticket still waiting there is ignored, since it will be
+ * announced anyway; layout B uses it to give the call the
  * content's area, with a bar counting CALL_HOLD down (`--wc-p-hold`), and `waitcast:call` carries it, with the configuration's `repeat`,
  * to the voice. After OFFLINE_AFTER failed polls in a row the `offline`
  * region shows, and the next answer hides it; `waitcast:offline` says each
  * change. The stage's media layer and the playlist go to the content player
  * through `waitcast:stage`.
+ *
+ * A new-ticket alert (#546), the board's `wake`, joins that queue after
+ * the calls: shown once per id in the call's place (`is-wake`, the call
+ * block's outline with "Attention" and its text, the last call under
+ * "Previous"), marking the panel `is-calling` like a call, and handed to the
+ * voice through `waitcast:wake`. A call that arrives before it shows, or
+ * while it shows, takes its place and drops it; a message on screen makes
+ * it wait, and one left waiting WAKE_STALE is dropped. The first board
+ * after a load shows none.
  *
  * A message (#88) fills the stage's `message` region over the media and
  * marks the panel `has-message` for the seconds the board gives it, on the
@@ -86,6 +97,8 @@
 	// than SHOW_CAP when the voice does not say it ended.
 	var AFTER_SOUND = 2 * 1000;
 	var SHOW_CAP = 30 * 1000;
+	// A new-ticket alert (#546) left waiting longer than this is old news.
+	var WAKE_STALE = 60 * 1000;
 	var CLOCK_EVERY = 15 * 1000;
 	var FAILURES_FOR = 60 * 60 * 1000;
 	var ORBIT_EVERY = 30 * 1000;
@@ -351,6 +364,8 @@
 		var pending = [];
 		var showing = null;
 		var lastShown = null;
+		// The last new-ticket alert queued (#546), null before the first board.
+		var wakeSeen = null;
 		var board = null;
 		var failures = 0;
 		var dropped = 0;
@@ -787,6 +802,23 @@
 		 */
 		function drawCall() {
 			var data = board || {};
+			if ( regions.call ) {
+				regions.call.el.classList.toggle( 'is-wake', !! ( showing && showing.wake ) );
+			}
+			if ( showing && showing.wake ) {
+				// The alert in the call's place (#546); the last call reads
+				// under "Previous", as while the block rests.
+				fill( 'call', { wake: showing.wake.text } );
+				if ( regions.call ) {
+					regions.call.el.classList.add( 'is-idle' );
+					regions.call.el.classList.remove( 'is-resting' );
+					tint( regions.call.el, null );
+				}
+				var called = data.current || null;
+				fill( 'previous', Object.assign( callValues( called ), { last: called ? 1 : 0 } ), !! called );
+				rootEl.classList.remove( 'is-resting' );
+				return;
+			}
 			var current = data.current || null;
 			var prior = data.previous;
 			if ( showing && ( ! current || showing.call.key !== current.key ) ) {
@@ -848,7 +880,7 @@
 		 */
 		function setSpeaking( value ) {
 			speaking = true === value;
-			var shown = showing ? showing.call : board && board.current;
+			var shown = showing ? showing.call || null : board && board.current;
 			if ( speaking ) {
 				clear( 'rest' );
 				clear( 'after' );
@@ -896,8 +928,10 @@
 			var keys = list.map( function ( call ) {
 				return call.key;
 			} );
+			var wake = data.wake && data.wake.id ? data.wake : null;
 			if ( null === seen ) {
 				seen = keys;
+				wakeSeen = wake ? String( wake.id ) : '';
 				lastShown = current;
 				// After a load the call shows for a highlight time too (#239).
 				light( current );
@@ -905,8 +939,15 @@
 			}
 			var before = seen;
 			seen = keys;
+			var called = false;
 			list.forEach( function ( call, index ) {
 				if ( -1 === before.indexOf( call.key ) ) {
+					called = true;
+					// A call again of a ticket still waiting to be announced
+					// is ignored: the panel announces it anyway (#543).
+					if ( waits( call.key ) ) {
+						return;
+					}
 					pending.push( {
 						call: call,
 						prior: index > 0 ? list[ index - 1 ] : lastShown || data.previous || null,
@@ -914,14 +955,65 @@
 					} );
 				}
 			} );
+			if ( called ) {
+				// A call outranks an alert that has not finished (#546).
+				pending = pending.filter( function ( entry ) {
+					return ! entry.wake;
+				} );
+			}
+			if ( wake && String( wake.id ) !== wakeSeen ) {
+				wakeSeen = String( wake.id );
+				if ( ! called ) {
+					pending.push( { wake: { id: wakeSeen, text: String( wake.text || '' ) }, at: Date.now() } );
+				}
+			}
 			if ( showing ) {
+				if ( showing.wake && called ) {
+					done();
+				}
 				return;
 			}
-			if ( pending.length ) {
-				show( pending.shift() );
-			} else if ( changed ) {
+			if ( ! advance() && changed ) {
 				light( current );
 			}
+		}
+
+		/**
+		 * Whether a call of this key's ticket still waits in the queue. A
+		 * key is the ticket's id, a dash and the time of its last call.
+		 *
+		 * @param {string} key The call's key.
+		 * @return {boolean} Whether it waits.
+		 */
+		function waits( key ) {
+			var ticket = String( key ).split( '-' )[ 0 ];
+			return pending.some( function ( entry ) {
+				return entry.call && String( entry.call.key ).split( '-' )[ 0 ] === ticket;
+			} );
+		}
+
+		/**
+		 * Show the next queued entry, leaving out an alert that is stale or
+		 * meets an emergency, and keeping one back while a message shows.
+		 *
+		 * @return {boolean} Whether something is on screen now.
+		 */
+		function advance() {
+			while ( pending.length ) {
+				var entry = pending[ 0 ];
+				if ( entry.wake ) {
+					if ( Date.now() - entry.at > WAKE_STALE || rootEl.classList.contains( 'has-emergency' ) ) {
+						pending.shift();
+						continue;
+					}
+					if ( rootEl.classList.contains( 'has-message' ) ) {
+						return false;
+					}
+				}
+				show( pending.shift() );
+				return true;
+			}
+			return false;
 		}
 
 		/**
@@ -932,8 +1024,12 @@
 		 */
 		function show( entry ) {
 			showing = entry;
-			lastShown = entry.call;
-			light( entry.call );
+			if ( entry.wake ) {
+				clear( 'rest' );
+			} else {
+				lastShown = entry.call;
+				light( entry.call );
+			}
 			drawCall();
 			// A call is never kept behind the loading screen (#307).
 			leaveLoading();
@@ -953,7 +1049,11 @@
 			clear( 'after' );
 			clear( 'cap' );
 			timers.cap = win.setTimeout( done, SHOW_CAP );
-			doc.dispatchEvent( new win.CustomEvent( 'waitcast:call', { detail: Object.assign( {}, entry.call, { repeat: entry.repeat } ) } ) );
+			if ( entry.wake ) {
+				doc.dispatchEvent( new win.CustomEvent( 'waitcast:wake', { detail: Object.assign( {}, entry.wake ) } ) );
+			} else {
+				doc.dispatchEvent( new win.CustomEvent( 'waitcast:call', { detail: Object.assign( {}, entry.call, { repeat: entry.repeat } ) } ) );
+			}
 			// The voice says at once whether it speaks; a panel with no
 			// voice keeps the call AFTER_SOUND all the same.
 			if ( ! speaking ) {
@@ -976,12 +1076,15 @@
 		function done() {
 			clear( 'after' );
 			clear( 'cap' );
+			var was = showing;
 			showing = null;
-			if ( pending.length ) {
-				show( pending.shift() );
+			if ( advance() ) {
 				return;
 			}
 			drawCall();
+			if ( was && was.wake && board && board.current ) {
+				light( board.current );
+			}
 		}
 
 		/**
@@ -1008,6 +1111,10 @@
 				timers.message = win.setTimeout( function () {
 					timers.message = null;
 					message( null );
+					// An alert kept back by the message goes now (#546).
+					if ( ! showing ) {
+						advance();
+					}
 				}, current.seconds * 1000 );
 			}
 			doc.dispatchEvent( new win.CustomEvent( 'waitcast:message', { detail: shown ? Object.assign( {}, current, { fresh: drawn } ) : null } ) );
@@ -1547,7 +1654,7 @@
 			},
 			health: health,
 			state: function () {
-				return { queued: pending.length, showing: showing ? showing.call.key : null, loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount, signal: signal.url, heartbeat: signal.heartbeat };
+				return { queued: pending.length, showing: showing ? ( showing.wake ? 'wake:' + showing.wake.id : showing.call.key ) : null, loading: loading, backoff: backoff, layout: layout, etag: etag, failures: failures, dropped: dropped, lost: lost.length, refused: refused.length, media: media, board: board, running: running, message: messageId, emergency: emergencyId, diagnostic: diagnosticId, answered: lastAnswer, playing: playing, dark: dark, resting: resting, orbit: orbitCount, signal: signal.url, heartbeat: signal.heartbeat };
 			},
 		};
 	}
@@ -1564,6 +1671,7 @@
 		CALL_HOLD: CALL_HOLD,
 		AFTER_SOUND: AFTER_SOUND,
 		SHOW_CAP: SHOW_CAP,
+		WAKE_STALE: WAKE_STALE,
 		FAILURES_FOR: FAILURES_FOR,
 		ORBIT_EVERY: ORBIT_EVERY,
 		ORBIT_MIN: ORBIT_MIN,

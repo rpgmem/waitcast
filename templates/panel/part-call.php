@@ -5,8 +5,9 @@
  * return bar while a call holds the content's area. While no desk serves
  * a ticket there is no call, and the place asks people to wait, or to
  * take a ticket when none waits (#144), or says the service is closed
- * when none waits outside the location's hours (#184). A part the layouts
- * include.
+ * when none waits outside the location's hours (#184). A new-ticket alert
+ * (#546) takes the call's place with its text and no ticket. A part the
+ * layouts include.
  *
  * @package WaitCast
  */
@@ -33,6 +34,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<span class="wc-panel-return-track" aria-hidden="true"><span class="wc-panel-return-bar"></span></span>
 	</span>
 	<span class="wc-panel-idle" data-waitcast-unless="ticket">
+		<span class="wc-panel-idle-state" data-waitcast-if="wake">
+			<?php echo WaitCast\Icons::svg( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-panel-idle-title"><?php echo esc_html_x( 'Attention', 'the title of the new-ticket alert on a panel', 'waitcast' ); ?></span>
+			<span class="wc-panel-idle-text">{{wake}}</span>
+		</span>
 		<span class="wc-panel-idle-state" data-waitcast-if="resting">
 			<?php echo WaitCast\Icons::svg( 'clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span class="wc-panel-idle-title"><?php esc_html_e( 'Wait for your call', 'waitcast' ); ?></span>

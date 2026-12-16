@@ -20,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **The follow page and the console ask the site only when the queue moves** (#518). Both read the location's change signal; the follow page asks at least every 5 minutes, stops once the ticket is finished, says whether the phone or the site is offline, and takes the service's colour or a new follow accent.
 - **The console's Next and Absent lists turn in pages of 10** (#534). Past 10 tickets, Previous and Next under the list turn the page and say which show ("11–20 of 37"); the page stays through polls and actions. The site sends only the page asked for, so it decrypts only those names, and Absent's count covers the whole day. Next counts only what the desk may call, leaving out a returned ticket kept for another desk (#536).
 - **A panel can alert the first ticket after its queues were idle** (#545). Per panel, on by default after 10 minutes without movement (10 to 120), optionally for the day's first ticket; never for a console or carried ticket, outside the issuing hours or during an emergency. The text is set in Settings → Panels.
+- **The panel shows and plays the new-ticket alert** (#546). The card takes the call's place as an outline with "Attention" and the text, plays two soft rising notes before and after the voice reads it once, and leaves 2 s after the sound; a call takes its place at once, a message makes it wait.
 
 ### Changed
 
@@ -40,7 +41,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A location that turns over after midnight has its day closed right after the turnover** (#522). The daily job ran only at 00:15, so such a day closed a night late and carried its leftovers onto a day already ending; a single event now runs it five minutes after the next late turnover.
 - **A holiday added or removed reaches the panels at once, and the dead carried notice is gone** (#526). A change to the holidays, WaitCast's own or Free Form Certificate's, now moves every location's change signal instead of waiting for the panel's slow refresh; the notice for a carried ticket could never be sent, since only a booking's ticket has an account and it is never carried.
 - **Saving the call order reaches panels and issuers at once** (#532). The general call order was read by both but did not move the change signal, so the next tickets kept the old order until something else did. A functional guard now records every option the device routes read and fails on one the signal does not watch.
-- **Calls made within one poll are each announced, in order, and none is cut** (#543). A panel announced only the newest call of a poll and a new call cut the voice of the last; the board now lists the last minute's calls and the panel shows them one after another, each until two seconds after its voice ends.
+- **Calls made within one poll are each announced, in order, and none is cut** (#543). A panel announced only the newest call of a poll and a new call cut the voice of the last; the board now lists the last minute's calls and the panel shows them one after another, each until two seconds after its voice ends. A call again of a ticket still waiting there is ignored.
 
 ## [1.7.0] (2026-12-15) — `9e01bab`
 

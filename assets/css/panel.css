@@ -1518,6 +1518,30 @@
 	font-weight: 700;
 }
 
+/*
+ * A new-ticket alert (#546) takes the call's place as an outline in the
+ * accent, like the idle block, and its text reads as the message.
+ */
+
+.wc-panel-call.is-wake .wc-panel-idle-state {
+	gap: min(calc(var(--wc-p-unit) * 0.6), 3cqh);
+}
+
+.wc-panel-call.is-wake svg {
+	width: min(calc(var(--wc-p-unit) * 5), 26cqh);
+	height: min(calc(var(--wc-p-unit) * 5), 26cqh);
+}
+
+.wc-panel-call.is-wake .wc-panel-idle-title {
+	font-size: min(calc(var(--wc-p-unit) * 3), 13cqh);
+}
+
+.wc-panel-call.is-wake .wc-panel-idle-text {
+	font-size: min(calc(var(--wc-p-unit) * 3.2), 17cqh);
+	line-height: 1.15;
+	opacity: 1;
+}
+
 /* What stays on screen all day is dimmed slightly (#239). */
 
 .wc-panel-logo,
