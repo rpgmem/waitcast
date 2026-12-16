@@ -16,6 +16,7 @@ use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Issuer\Display;
 use WaitCast\Model\Holidays;
+use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Emergency;
@@ -279,6 +280,15 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		update_option( Holidays::FFC_OPTION, array( array( 'date' => '2031-01-01', 'description' => 'New Year' ) ) );
 		Signal::flush();
 		self::assertNotNull( $this->said( $this->location ), 'FFC\'s global holidays are in force while it is active (#526).' );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	public function test_the_general_call_order_moves_every_location(): void {
+		$order          = CallOrder::general();
+		$order['ratio'] = 3;
+		CallOrder::saveGeneral( $order );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'The call order sorts a panel\'s next tickets (#532).' );
 		self::assertNotNull( $this->said( $this->other ) );
 	}
 
