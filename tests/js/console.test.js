@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createConsole, format, rule, duration, timeOf, boot, closeRefusal, counted, SIGNAL_EVERY } = require( '../../assets/js/console.js' );
+const { createConsole, format, rule, duration, timeOf, boot, closeRefusal, counted, SIGNAL_EVERY, WAKE_FOR, WAKE_NOTES } = require( '../../assets/js/console.js' );
+const panelVoice = require( '../../assets/js/panel-voice.js' );
 
 const STRINGS = {
 	calledAt: 'Called at %s',
@@ -77,6 +78,7 @@ function pagerMarkup( list ) {
 const MARKUP = `
 <div data-wc-console="root">
 	<div data-wc-console="notice" hidden><span data-wc-console="notice-text"></span><a data-wc-console="notice-link" href="" hidden>Sign in again</a></div>
+	<div data-wc-console="wake" hidden><strong>Attention</strong><span data-wc-console="wake-text"></span></div>
 	<p data-wc-screen="loading">Loading</p>
 	<section data-wc-screen="choose" hidden><div data-wc-console="desks"></div><p data-wc-console="no-desks" hidden>None</p></section>
 	<section data-wc-screen="paused" hidden>
@@ -1509,6 +1511,133 @@ describe( 'boot', () => {
 		await vi.advanceTimersByTimeAsync( 0 );
 		expect( win.fetch ).toHaveBeenCalledTimes( 3 );
 		vi.useRealTimers();
+	} );
+} );
+
+describe( 'the new-ticket alert (#547)', () => {
+	const ALERT = { id: '9-1700000000', text: 'New ticket in the queue.' };
+
+	// A fake audio context that records the notes it is asked to play.
+	function audio( running ) {
+		const notes = [];
+		const param = () => ( { value: 0, setValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() } );
+		return {
+			notes,
+			ctx: {
+				state: running ? 'running' : 'suspended',
+				currentTime: 0,
+				destination: {},
+				createGain: () => ( { gain: param(), connect: vi.fn() } ),
+				createOscillator: () => {
+					const oscillator = { frequency: param(), connect: vi.fn(), start: ( at ) => notes.push( { at, frequency: oscillator.frequency.value } ), stop: vi.fn() };
+					return oscillator;
+				},
+			},
+		};
+	}
+
+	function wakeConsole( answers, sound ) {
+		fetch = vi.fn( () => answers.length > 1 ? answers.shift() : answers[ 0 ] );
+		app = createConsole( { root, config: CONFIG, fetch, now: () => clock, location, audio: () => ( sound ? sound.ctx : null ) } );
+		return app;
+	}
+
+	const band = () => el( '[data-wc-console="wake"]' );
+
+	afterEach( () => {
+		vi.useRealTimers();
+	} );
+
+	it( 'plays the panel\'s own notes', () => {
+		expect( WAKE_NOTES ).toEqual( panelVoice.WAKE_NOTES );
+	} );
+
+	it( 'shows a new alert once, with its notes, and hides it after its time', async () => {
+		vi.useFakeTimers();
+		const sound = audio( true );
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: ALERT, open_desks: 4 } ) ) ], sound );
+		await app.refresh();
+		expect( band().hidden ).toBe( true );
+
+		await app.refresh();
+		expect( band().hidden ).toBe( false );
+		expect( el( '[data-wc-console="wake-text"]' ).textContent ).toBe( ALERT.text );
+		expect( sound.notes.map( ( note ) => note.frequency ) ).toEqual( WAKE_NOTES.map( ( note ) => note.frequency ) );
+
+		// The same alert in a later answer neither plays nor keeps the band.
+		await app.refresh();
+		expect( sound.notes ).toHaveLength( 2 );
+		await vi.advanceTimersByTimeAsync( WAKE_FOR - 1 );
+		expect( band().hidden ).toBe( false );
+		await vi.advanceTimersByTimeAsync( 1 );
+		expect( band().hidden ).toBe( true );
+	} );
+
+	it( 'does not show an alert already there when the console opens', async () => {
+		const sound = audio( true );
+		wakeConsole( [ reply( 200, state( { wake: ALERT } ) ) ], sound );
+		await app.refresh();
+		expect( band().hidden ).toBe( true );
+		expect( sound.notes ).toHaveLength( 0 );
+	} );
+
+	it( 'shows the next alert after one ends, and stays silent until sound is allowed', async () => {
+		const sound = audio( false );
+		const later = { id: '10-1700000100', text: 'Another.' };
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: null, open_desks: 4 } ) ), reply( 200, state( { wake: later, open_desks: 5 } ) ) ], sound );
+		await app.refresh();
+		await app.refresh();
+		expect( band().hidden ).toBe( false );
+		expect( sound.notes ).toHaveLength( 0 );
+		await app.refresh();
+		await app.refresh();
+		expect( el( '[data-wc-console="wake-text"]' ).textContent ).toBe( 'Another.' );
+	} );
+
+	it( 'leaves when this operator calls a ticket', async () => {
+		vi.useFakeTimers();
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 200, state( { wake: ALERT, serving: ticket( { called_at: NOW } ), next: null } ) ) ], null );
+		await app.refresh();
+		await app.refresh();
+		expect( band().hidden ).toBe( false );
+		el( '[data-wc-action="call"]' ).click();
+		await vi.advanceTimersByTimeAsync( 0 );
+		expect( lastCall().url ).toBe( CONFIG.root + '/call' );
+		expect( band().hidden ).toBe( true );
+	} );
+
+	it( 'keeps the band when the call is refused', async () => {
+		wakeConsole( [ reply( 200, state( { wake: null } ) ), reply( 200, state( { wake: ALERT, open_desks: 3 } ) ), reply( 409, { code: 'x', message: 'Taken' } ) ], null );
+		await app.refresh();
+		await app.refresh();
+		await app.actions.call();
+		expect( band().hidden ).toBe( false );
+	} );
+} );
+
+describe( 'sound on the console (#547)', () => {
+	it( 'makes the audio context on the first touch and resumes it after', () => {
+		const made = [];
+		const win = {
+			document,
+			location,
+			waitcastConsole: CONFIG,
+			fetch: vi.fn( () => new Promise( () => {} ) ),
+			setInterval: vi.fn(),
+			AudioContext: function () {
+				this.state = 'suspended';
+				this.resume = vi.fn();
+				made.push( this );
+			},
+		};
+		boot( win );
+		expect( made ).toHaveLength( 0 );
+		document.dispatchEvent( new Event( 'pointerdown' ) );
+		expect( made ).toHaveLength( 1 );
+		expect( made[ 0 ].resume ).toHaveBeenCalledTimes( 1 );
+		document.dispatchEvent( new Event( 'keydown' ) );
+		expect( made ).toHaveLength( 1 );
+		expect( made[ 0 ].resume ).toHaveBeenCalledTimes( 2 );
 	} );
 } );
 

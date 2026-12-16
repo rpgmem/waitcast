@@ -94,6 +94,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 				'content_volume'  => Settings::CONTENT_VOLUME_DEFAULT,
 				'loading_logo'    => false,
 				'follow_accent'   => Settings::FOLLOW_ACCENT_DEFAULT,
+				'console_wake'    => false,
 			),
 			get_option( Settings::OPTION )
 		);
