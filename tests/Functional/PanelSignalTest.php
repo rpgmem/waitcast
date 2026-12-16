@@ -14,6 +14,8 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Issuer\Display;
+use WaitCast\Queue\PriorityTiers;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Emergency;
 use WaitCast\Panel\Messages;
@@ -36,6 +38,7 @@ use WP_UnitTestCase;
  * @covers \WaitCast\Panel\Config
  * @covers \WaitCast\Panel\Weather
  * @covers \WaitCast\Rest\ContentController
+ * @covers \WaitCast\Model\Devices
  */
 final class PanelSignalTest extends WP_UnitTestCase {
 
@@ -210,6 +213,66 @@ final class PanelSignalTest extends WP_UnitTestCase {
 		Devices::seen( $this->panel, time() + DAY_IN_SECONDS, 60 );
 		Signal::flush();
 		self::assertNull( $this->said( $this->location ), 'A device seen every minute would wake every panel.' );
+	}
+
+	public function test_an_issuers_settings_move_its_own_location_only(): void {
+		$issuer = $this->issuer( $this->location );
+		self::assertTrue( Display::save( $issuer, array( Display::BOOKING_CARD => false ), null ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'An issuer sees its settings within a read of the file (#520).' );
+		self::assertNull( $this->said( $this->other ) );
+
+		$this->clear();
+		self::assertTrue( Display::save( $issuer, array( Display::BOOKING_CARD => false ), null ) );
+		Signal::flush();
+		self::assertNull( $this->said( $this->location ), 'A save that changes nothing moves nothing.' );
+	}
+
+	public function test_an_issuer_moved_or_revoked_moves_both_locations(): void {
+		$issuer = $this->issuer( $this->location );
+		self::assertTrue( Devices::update( $issuer, array( 'location_id' => $this->other ) ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'The location it left.' );
+		self::assertNotNull( $this->said( $this->other ), 'The location it is at.' );
+
+		$this->clear();
+		self::assertTrue( Pairing::revoke( $issuer, 1, time() ) );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->other ) );
+		self::assertNull( $this->said( $this->location ) );
+	}
+
+	public function test_a_device_label_health_or_token_moves_nothing(): void {
+		$issuer = $this->issuer( $this->location );
+		self::assertTrue( Devices::update( $issuer, array( 'label' => 'Lobby' ) ) );
+		Devices::report( $issuer, '{}', time() );
+		Devices::offer( $issuer, str_repeat( 'a', 64 ) );
+		Devices::promote( $issuer, str_repeat( 'a', 64 ), time() );
+		Signal::flush();
+		self::assertNull( $this->said( $this->location ), 'What a device writes every few minutes wakes no screen.' );
+	}
+
+	public function test_the_priority_levels_move_every_location(): void {
+		$tiers = PriorityTiers::all();
+		$tiers[0]['name'] = 'Changed';
+		PriorityTiers::save( $tiers );
+		Signal::flush();
+		self::assertNotNull( $this->said( $this->location ), 'The issuer and the panels draw the levels (#520).' );
+		self::assertNotNull( $this->said( $this->other ) );
+	}
+
+	/**
+	 * A paired issuer's id, with this request's marks cleared.
+	 *
+	 * @param int $location Location id.
+	 */
+	private function issuer( int $location ): int {
+		$pairing = Pairing::create( Devices::KIND_ISSUER, $location, 'Entrance', 1, time() );
+		self::assertIsArray( $pairing );
+		$claim = Pairing::claim( $pairing['code'], '', time() );
+		self::assertIsArray( $claim );
+		$this->clear();
+		return (int) $claim['device']['id'];
 	}
 
 	public function test_the_route_names_the_file_and_the_heartbeat(): void {

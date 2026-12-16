@@ -15,6 +15,7 @@ use WaitCast\Content\PrivateMedia;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Queue\PriorityTiers;
 use WP_Post;
 
 /**
@@ -34,6 +35,10 @@ use WP_Post;
  * A write marks the locations it touches; each one's file is written once,
  * at `shutdown`. Nothing depends on the file: where it cannot be written or
  * read, the panel polls the route as it did before.
+ *
+ * The console and the follow page read the same file (#518), and so does
+ * the issuer (#520), whose own settings mark its location in
+ * {@see Devices::update()}.
  */
 final class Signal {
 
@@ -100,6 +105,12 @@ final class Signal {
 	private const EVERY_PANEL = 'waitcast_settings';
 
 	/**
+	 * Options whose every change reaches every location: the settings and
+	 * the priority levels, which panels and issuers show (#520).
+	 */
+	private const EVERY_LOCATION = array( self::EVERY_PANEL, PriorityTiers::OPTION );
+
+	/**
 	 * The options kept by panel id, each one's change marking that panel's
 	 * location only.
 	 */
@@ -136,7 +147,7 @@ final class Signal {
 	 * the last moment of the request, after the answer is out.
 	 */
 	public static function register(): void {
-		foreach ( array( self::EVERY_PANEL, Emergency::OPTION, Weather::OPTION, ...self::BY_PANEL ) as $option ) {
+		foreach ( array( ...self::EVERY_LOCATION, Emergency::OPTION, Weather::OPTION, ...self::BY_PANEL ) as $option ) {
 			add_action( 'add_option_' . $option, array( self::class, 'optionAdded' ), 10, 2 );
 			add_action( 'update_option_' . $option, array( self::class, 'optionUpdated' ), 10, 3 );
 			// A deleted option leaves no value to compare; it happens only on uninstall and in tests.
@@ -242,7 +253,7 @@ final class Signal {
 	 * @param string $option Option name.
 	 */
 	public static function optionUpdated( mixed $old, mixed $value, string $option ): void {
-		if ( self::EVERY_PANEL === $option || ! is_array( $old ) || ! is_array( $value ) ) {
+		if ( in_array( $option, self::EVERY_LOCATION, true ) || ! is_array( $old ) || ! is_array( $value ) ) {
 			self::markAll();
 			return;
 		}

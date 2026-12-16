@@ -19,6 +19,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
+use WaitCast\Panel\Signal;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
@@ -57,6 +58,13 @@ final class Issuer {
 	public const RATE_PREFIX = 'waitcast_issue_';
 
 	/**
+	 * Seconds between two asks of the issuer's route however still its
+	 * signal (#520): what no write marks, such as a booking source or the
+	 * theme's logo, reaches the screen within this.
+	 */
+	public const SIGNAL_HEARTBEAT = 300;
+
+	/**
 	 * What the issuer shows: its location, whether it issues now and, when
 	 * not, when it next does, each active service with the wait for each
 	 * type, and whether a booking's code can be read.
@@ -64,7 +72,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string, signal: array{url: string, heartbeat: int}|null, changes_at: int|null}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -82,10 +90,13 @@ final class Issuer {
 				'camera'        => Display::camera( $device ),
 				'camera_switch' => Display::cameraSwitch( $device ),
 				'closed_title'  => Display::closedTitle( $device ),
+				'signal'        => null,
+				'changes_at'    => null,
 			);
 		}
 		$id       = (int) $location['id'];
 		$issuing  = OpeningHours::issuing( $id, $now );
+		$next     = $issuing ? null : OpeningHours::nextOpening( $id, $now );
 		$display  = self::display( $device );
 		$tiers    = PriorityTiers::ids();
 		$services = array();
@@ -111,7 +122,7 @@ final class Issuer {
 				'name' => (string) $location['name'],
 			),
 			'issuing'       => $issuing,
-			'next_opening'  => $issuing ? null : OpeningHours::nextOpening( $id, $now ),
+			'next_opening'  => $next,
 			'services'      => $services,
 			// The priority levels, one card each, in calling order (#503).
 			'tiers'         => PriorityTiers::shown(),
@@ -132,6 +143,26 @@ final class Issuer {
 			'camera_switch' => Display::cameraSwitch( $device ),
 			// The closed screen's own heading, '' for the default (#342).
 			'closed_title'  => Display::closedTitle( $device ),
+			// The location's change signal (#520): the screen reads that file
+			// and asks this route when it moves, at the heartbeat, or at
+			// `changes_at`, the clock's next turn, which no write marks.
+			'signal'        => self::signal( $id ),
+			'changes_at'    => $issuing ? OpeningHours::issuingUntil( $id, $now ) : $next,
+		);
+	}
+
+	/**
+	 * The location's change signal for the issuer, or null when the file
+	 * cannot be served (#520).
+	 *
+	 * @param int $location Location id.
+	 * @return array{url: string, heartbeat: int}|null
+	 */
+	private static function signal( int $location ): ?array {
+		$url = Signal::url( $location );
+		return null === $url ? null : array(
+			'url'       => $url,
+			'heartbeat' => self::SIGNAL_HEARTBEAT,
 		);
 	}
 

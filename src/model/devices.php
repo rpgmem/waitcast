@@ -11,6 +11,8 @@ namespace WaitCast\Model;
 
 use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
+use WaitCast\Panel\Signal;
+use WP_Error;
 
 /**
  * A kiosk with no account, bound to a location: an issuer or a panel.
@@ -104,6 +106,43 @@ final class Devices extends TableRepository {
 			'default' => null,
 		),
 	);
+
+	/**
+	 * The columns whose change a paired issuer must see at once (#520): its
+	 * settings (what it shows and offers), its location and its revocation.
+	 * Health, contact and token rotation are written apart and never mark,
+	 * because a device writes them every few minutes.
+	 */
+	public const SIGNALLED = array( 'location_id', 'settings', 'revoked_at' );
+
+	/**
+	 * Update some columns, and mark the change signal of the location the
+	 * device left and the one it is at when a {@see self::SIGNALLED} column
+	 * changed.
+	 *
+	 * @param int                  $id   Row id.
+	 * @param array<string, mixed> $data Column => value; undeclared keys are ignored.
+	 * @return true|WP_Error
+	 */
+	public static function update( int $id, array $data ): true|WP_Error {
+		$before = self::find( $id );
+		$done   = parent::update( $id, $data );
+		if ( true !== $done || null === $before || ! array_intersect_key( $data, array_flip( self::SIGNALLED ) ) ) {
+			return $done;
+		}
+		$after = self::find( $id );
+		if ( null === $after ) {
+			return $done;
+		}
+		foreach ( self::SIGNALLED as $column ) {
+			if ( $before[ $column ] !== $after[ $column ] ) {
+				Signal::mark( $before['location_id'] );
+				Signal::mark( $after['location_id'] );
+				break;
+			}
+		}
+		return $done;
+	}
 
 	/**
 	 * Record the next token's hash, unless one is already waiting. The next

@@ -13,6 +13,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
+use WaitCast\Panel\Signal;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
 use WaitCast\Rest\DevicesController;
@@ -317,6 +318,39 @@ final class IssuerTest extends WP_UnitTestCase {
 		$token = $this->token();
 		Locations::update( $this->location, array( 'active' => false ) );
 		$data = $this->call( 'GET', '/issuer', $token )->get_data();
-		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'purpose' => 'queue', 'access' => null, 'mode' => 'tickets', 'display' => array( 'ahead' => true, 'estimate' => true ), 'camera' => 'environment', 'camera_switch' => false, 'closed_title' => '' ), $data );
+		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'purpose' => 'queue', 'access' => null, 'mode' => 'tickets', 'display' => array( 'ahead' => true, 'estimate' => true ), 'camera' => 'environment', 'camera_switch' => false, 'closed_title' => '', 'signal' => null, 'changes_at' => null ), $data );
+	}
+
+	public function test_the_state_names_the_signal_and_when_issuing_turns(): void {
+		$token = $this->token();
+		$data  = $this->call( 'GET', '/issuer', $token )->get_data();
+		self::assertSame( Issuer::SIGNAL_HEARTBEAT, $data['signal']['heartbeat'] );
+		self::assertSame( 300, Issuer::SIGNAL_HEARTBEAT, 'Five minutes: the longest a change no write marks waits (#520).' );
+		self::assertSame( Signal::url( $this->location ), $data['signal']['url'] );
+		self::assertNull( $data['changes_at'], 'No hours: issuing never turns.' );
+
+		$now     = time();
+		$today   = (string) wp_date( 'Y-m-d', $now );
+		$weekday = (int) wp_date( 'w', $now );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => $weekday, 'opens' => '00:00', 'closes' => '23:59:59', 'last_issue' => '23:59:58' ) );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => ( $weekday + 2 ) % 7, 'opens' => '08:30', 'closes' => '17:00', 'last_issue' => '16:00' ) );
+		$data = $this->call( 'GET', '/issuer', $token )->get_data();
+		self::assertTrue( $data['issuing'] );
+		self::assertSame( ( new \DateTimeImmutable( $today . ' 23:59:58', wp_timezone() ) )->getTimestamp(), $data['changes_at'], 'Open: when it stops issuing today.' );
+
+		Closures::insert( array( 'location_id' => $this->location, 'day' => $today ) );
+		$data = $this->call( 'GET', '/issuer', $token )->get_data();
+		self::assertFalse( $data['issuing'] );
+		self::assertSame( $data['next_opening'], $data['changes_at'], 'Closed: when it opens.' );
+		self::assertNotNull( $data['changes_at'] );
+	}
+
+	public function test_issuing_until_is_todays_last_issue_while_it_issues(): void {
+		$monday = (int) strtotime( '2026-12-07 07:00:00 UTC' );
+		self::assertNull( OpeningHours::issuingUntil( $this->location, $monday ), 'No hours: it never stops.' );
+		OpeningHours::insert( array( 'location_id' => $this->location, 'weekday' => 1, 'opens' => '08:00', 'closes' => '17:00', 'last_issue' => '16:30' ) );
+		self::assertNull( OpeningHours::issuingUntil( $this->location, $monday ), 'Before opening it does not issue.' );
+		self::assertSame( (int) strtotime( '2026-12-07 16:30:00 UTC' ), OpeningHours::issuingUntil( $this->location, $monday + 2 * HOUR_IN_SECONDS ) );
+		self::assertNull( OpeningHours::issuingUntil( $this->location, (int) strtotime( '2026-12-07 16:30:00 UTC' ) ), 'At the last issue it has stopped.' );
 	}
 }
