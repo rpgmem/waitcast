@@ -24,14 +24,15 @@ DocMarkup::lead(
 		DailyJob::RETENTION_DAYS
 	)
 );
-DocMarkup::para( __( 'Each ticket shows the full name, the service, the state, the times it was issued, called and finished, the desk and the operator.', 'waitcast' ) );
+DocMarkup::para( __( 'Each ticket shows its code, the full name, the service, the kind (general or priority), the status, the times it was issued, called and finished, the desk, the operator, and where it came from: Issuer, Console or Booking. A name removed by an erasure shows as a dash.', 'waitcast' ) );
 
 DocMarkup::heading( 'tickets', 'search', 'search', __( 'Finding a ticket', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'Day', 'waitcast' )       => __( 'The day to list.', 'waitcast' ),
 		__( 'Location', 'waitcast' )  => __( 'Narrows the list, as **Service** and **Status** do.', 'waitcast' ),
-		__( 'Full name', 'waitcast' ) => __( 'Finds the name as it was typed, in any case and with or without accents.', 'waitcast' ),
+		__( 'Status', 'waitcast' )    => __( 'Waiting, Called, Finished, Absent or Unattended.', 'waitcast' ),
+		__( 'Full name', 'waitcast' ) => __( 'Finds the name as it was typed, in any case and with or without accents. Then press **Show**.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'A part of a name finds nothing, because the stored name is encrypted and only compared whole.', 'waitcast' ) );

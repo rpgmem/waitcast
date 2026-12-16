@@ -25,6 +25,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **The issuer asks the site only when its location changes** (#520). It reads the location's change signal every 5 s, asks at the moment issuing opens or stops and at least every 5 minutes, instead of every 30 s; its own settings, a move or revocation, and the priority levels now mark the signal.
 
+- **The Documentation topics match the plugin again** (#524). Every admin topic was checked against the code: limits, defaults, labels, roles and the call order; locations gain a Deleting a location section, and the panel's priority badge help, the issuer's purpose notice and the privacy policy guide say what they do now.
+
 ### Fixed
 
 - **The console and the panel list the tickets in the order they will be called** (#508). The console's queue follows its desk's call order, so it opens with the ticket Call next takes; a panel's next tickets follow the location's order over its queues, priority rule and levels included, instead of issue order.

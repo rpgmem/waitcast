@@ -20,15 +20,17 @@ DocMarkup::lead( __( 'WaitCast → Locations lists every location with its openi
 DocMarkup::toc(
 	'locations',
 	array(
-		'basics'     => __( 'A location', 'waitcast' ),
-		'turnover'   => __( 'When the day ends', 'waitcast' ),
-		'general'    => __( 'The General tab', 'waitcast' ),
-		'call-order' => __( 'The location\'s call order', 'waitcast' ),
-		'close'      => __( 'Closing the day', 'waitcast' ),
-		'hours'      => __( 'Opening hours and holidays', 'waitcast' ),
-		'queues'     => __( 'Queues, services and desks', 'waitcast' ),
-		'operators'  => __( 'Operators of a location', 'waitcast' ),
-		'bookings'   => __( 'Bookings', 'waitcast' ),
+		'basics'         => __( 'A location', 'waitcast' ),
+		'turnover'       => __( 'When the day ends', 'waitcast' ),
+		'general'        => __( 'The General tab', 'waitcast' ),
+		'call-order'     => __( 'The location\'s call order', 'waitcast' ),
+		'close'          => __( 'Closing the day', 'waitcast' ),
+		'hours'          => __( 'Opening hours and holidays', 'waitcast' ),
+		'queues'         => __( 'Queues, services and desks', 'waitcast' ),
+		'operators'      => __( 'Operators of a location', 'waitcast' ),
+		'bookings'       => __( 'Bookings', 'waitcast' ),
+		'manual-tickets' => __( 'Manual tickets', 'waitcast' ),
+		'delete'         => __( 'Deleting a location', 'waitcast' ),
 	)
 );
 
@@ -48,7 +50,7 @@ DocMarkup::items(
 	array(
 		__( 'a ticket issued at 01:30 joins the day before, with its numbering, and the console, the panels and the follow page keep showing it;', 'waitcast' ),
 		__( 'at 04:00 the new day starts: the numbering restarts and the operators choose their desks again;', 'waitcast' ),
-		__( 'the tickets still waiting leave the queue, to be marked unattended or carried by the daily job, as **Close the day** says (see Reports).', 'waitcast' ),
+		__( 'the tickets still waiting leave the queue, to be marked unattended or carried by a run of the daily job five minutes later, as **Close the day** says (see Reports).', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'The opening hours and the closed days stay on the calendar date.', 'waitcast' ), 'tip' );
@@ -59,7 +61,7 @@ DocMarkup::items(
 	array(
 		__( '**Search a place** takes a city or neighbourhood and lists what Open-Meteo knows by that name; picking one fills **Place**, **Latitude** and **Longitude**, which you can still change.', 'waitcast' ),
 		__( 'Left empty, the location\'s panels show no weather.', 'waitcast' ),
-		__( 'Open-Meteo receives the coordinates and nothing else.', 'waitcast' ),
+		__( 'Open-Meteo receives the place typed in **Search a place** and the coordinates, and nothing else.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( '**Absent tickets**', 'waitcast' ) );
@@ -73,7 +75,7 @@ DocMarkup::note( __( 'A console opened before **Operator may mark absent** was t
 DocMarkup::para( __( '**Full names in the console\'s Absent tab**, shown while operators may mark absent and off by default, shows each absent person\'s whole name in the console\'s Absent tab, so the operator can call them out loud. The queue keeps the name abbreviated, the ticket being served always shows it whole, and panels and the follow page are not affected.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
-DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** card, last on the **General** tab, shows the location\'s.', 'waitcast' ) );
+DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** card, on the **General** tab, shows the location\'s.', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'Use the general order: on (default)', 'waitcast' ) => __( 'Follows Settings → Call order (see Call order). The card lists its blocks read only, and a change there reaches the location at once.', 'waitcast' ),
@@ -112,13 +114,13 @@ DocMarkup::para( __( 'What happens to them is the **Normal queue** block\'s sett
 DocMarkup::options(
 	array(
 		__( 'Mark them unattended', 'waitcast' )       => __( 'Ends them. The default.', 'waitcast' ),
-		__( 'Carry them to the next day', 'waitcast' ) => __( 'Moves each to the location\'s next day with opening hours that is not closed nor a holiday, within 60 days. With no hours at all, the next calendar day; with no such day, they are marked unattended.', 'waitcast' ),
+		__( 'Carry them to the next day', 'waitcast' ) => __( 'Moves each to the location\'s next day with opening hours that is not closed nor a holiday, within 60 days; with no hours at all, the next day that is not closed nor a holiday. With no such day, they are marked unattended.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( 'A carried ticket:', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'keeps its code, its follow page and its queue;', 'waitcast' ),
+		__( 'keeps its follow page and its queue, and its code unless the new day already gave that number away: then it takes the next number;', 'waitcast' ),
 		__( 'goes ahead of the new tickets of its type in its queue, in the order it was issued, while priority tickets still come first, so a carried general ticket waits for the day\'s priority ones;', 'waitcast' ),
 		__( 'is followed by the numbering, which continues after it;', 'waitcast' ),
 		__( 'shows on its follow page that it was carried and how many are ahead.', 'waitcast' ),
@@ -127,7 +129,7 @@ DocMarkup::items(
 DocMarkup::note( __( 'A ticket is carried once: carried again, it is marked unattended. A booking\'s ticket is never carried.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'hours', 'calendar-check', __( 'Opening hours and holidays', 'waitcast' ) );
-DocMarkup::para( __( 'Opening hours are set per weekday:', 'waitcast' ) );
+DocMarkup::para( __( 'Opening hours are set per weekday, on the **Hours and holidays** tab:', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'Opens', 'waitcast' )      => __( 'When the location opens.', 'waitcast' ),
@@ -153,10 +155,10 @@ DocMarkup::options(
 	)
 );
 DocMarkup::para( __( '**Every service, one first**, on the **Desks** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk\'s **Desk\'s service** block of the call order, in the block\'s place. The service must be one of the location\'s, and other desks are not affected.', 'waitcast' ) );
-DocMarkup::subheading( __( '**Numbering**', 'waitcast' ) );
+DocMarkup::subheading( __( '**Ticket numbering**', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Single', 'waitcast' )   => __( 'One count for every ticket of the day, the letters telling them apart: A001, PA002, B003.', 'waitcast' ),
+		__( 'Single', 'waitcast' )   => __( 'The default. One count for every ticket of the day, the letters telling them apart: A001, PA002, B003.', 'waitcast' ),
 		__( 'Separate', 'waitcast' ) => __( 'One count for general tickets and one for every priority level together: A001, PA001, A002.', 'waitcast' ),
 	)
 );
@@ -164,7 +166,8 @@ DocMarkup::para( __( 'The choice is locked while a desk of the location is open 
 DocMarkup::subheading( __( 'A service\'s settings', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Wait target (minutes)', 'waitcast' ) => __( 'How long a ticket may wait for its call and count as within target in the reports; 0 follows the **Wait target** in Settings.', 'waitcast' ),
+		__( 'On', 'waitcast' )                    => __( 'A service switched off is not offered on the issuer and keeps its tickets and figures.', 'waitcast' ),
+		__( 'Wait target (minutes)', 'waitcast' ) => __( 'How long a ticket may wait for its call and count as within target in the reports, from 0 to 240; 0 follows the **Wait target** in Settings.', 'waitcast' ),
 		__( 'Card colour', 'waitcast' )           => __( 'Paints the service\'s tickets: on the issuer, the ticket a person takes; on the panels, the call while it is lit. **Panel colour (default)**, the dashed ring, keeps each panel\'s own accent; a swatch or **Another colour** gives every panel of the location the same colour for that service.', 'waitcast' ),
 	)
 );
@@ -216,7 +219,7 @@ DocMarkup::steps(
 	array(
 		__( 'At the issuer, **I have a booking** reads the code from a handheld reader, or from the device\'s camera where Site PWA can use it.', 'waitcast' ),
 		__( 'After choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type. With no service linked, or several, the person chooses one.', 'waitcast' ),
-		__( 'Finishing that ticket at a desk marks the booking attended. **Absent** records nothing at once, so the person may take a ticket again the same day; when the day is closed, a booking none of whose tickets was finished is reported to the plugin as a no-show.', 'waitcast' ),
+		__( 'Finishing that ticket at a desk marks the booking attended. **Absent** records nothing at once, so the person may take a ticket again the same day; once the day has ended, the daily job reports to the plugin a booking none of whose tickets was finished, as a no-show.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( '**Book another day**', 'waitcast' ) );
@@ -239,3 +242,7 @@ DocMarkup::steps(
 	)
 );
 DocMarkup::note( __( 'A ticket written on the sheet does not enter the queue: the panels do not call it, so the reception calls it by voice.', 'waitcast' ) );
+
+DocMarkup::heading( 'locations', 'delete', 'trash', __( 'Deleting a location', 'waitcast' ) );
+DocMarkup::para( __( 'The **Delete this location** card, last on the **General** tab, deletes its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports.', 'waitcast' ) );
+DocMarkup::note( __( 'It cannot be undone: tick **I understand that this cannot be undone.**, then press **Delete location**.', 'waitcast' ) );
