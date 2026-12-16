@@ -2,8 +2,9 @@
 /**
  * Fills a throwaway WordPress with invented people and data for the
  * screenshots in docs/screenshots/. Never run it on a site that matters: it
- * renames user 1, empties WaitCast's tables, moves the site's time zone and
- * writes the plugin's settings.
+ * renames user 1, empties WaitCast's tables, moves the site's time zone,
+ * writes the plugin's settings and adds a must-use plugin that registers an
+ * invented booking source.
  *
  * Usage: php seed.php /path/to/wp-load.php /path/to/tokens.json
  *
