@@ -197,6 +197,9 @@
 		var holdTimer = null;
 		var holding = false;
 		var tab = TAB_NEXT;
+		// The page each list shows (#534), sent with every request so an
+		// action or a poll answers with the same page.
+		var pages = { next: 1, absent: 1 };
 		var returnHold = null;
 		var reclassifyFor = 0;
 		var absentStale = false;
@@ -306,7 +309,19 @@
 				options.headers[ 'Content-Type' ] = 'application/json';
 				options.body = JSON.stringify( body );
 			}
-			return env.fetch( config.root + path, options ).then( function ( response ) {
+			// A list past its first page names it; the first is the default.
+			var address = config.root + path;
+			var query = [];
+			if ( pages.next > 1 ) {
+				query.push( 'next_page=' + pages.next );
+			}
+			if ( pages.absent > 1 ) {
+				query.push( 'absent_page=' + pages.absent );
+			}
+			if ( query.length ) {
+				address += ( -1 === address.indexOf( '?' ) ? '?' : '&' ) + query.join( '&' );
+			}
+			return env.fetch( address, options ).then( function ( response ) {
 				return response.json().catch( function () {
 					return {};
 				} ).then( function ( data ) {
@@ -349,6 +364,8 @@
 		function apply( data ) {
 			announce( state, data );
 			state = data;
+			pages.next = data.queue_page ? data.queue_page.page : 1;
+			pages.absent = data.absent && data.absent.page ? data.absent.page.page : 1;
 			offset = data.now * 1000 - env.now();
 			notice( '' );
 			render();
@@ -638,6 +655,7 @@
 				item.setAttribute( 'data-wc-issued', String( ticket.issued_at ) );
 				list.appendChild( item );
 			} );
+			pager( TAB_NEXT, state.queue_page );
 			options( part( 'issue-service' ), state.services, 0 );
 			renderAbsent();
 			tick();
@@ -715,8 +733,53 @@
 				}
 				list.appendChild( row );
 			} );
-			setText( rootEl, 'absent-count', String( marked ) );
+			setText( rootEl, 'absent-count', String( 'number' === typeof absent.absent ? absent.absent : marked ) );
 			part( 'absent-empty' ).hidden = absent.list.length > 0;
+			pager( TAB_ABSENT, absent.page );
+		}
+
+		/**
+		 * Move a list a page (#534) and ask for it at once. It counts as an
+		 * action, so a poll already on its way, which asked for the old page,
+		 * is dropped.
+		 *
+		 * @param {string} list `next` or `absent`.
+		 * @param {number} step -1 or 1.
+		 */
+		function turn( list, step ) {
+			if ( busy || ! Object.prototype.hasOwnProperty.call( pages, list ) ) {
+				return null;
+			}
+			pages[ list ] = Math.max( 1, pages[ list ] + ( step < 0 ? -1 : 1 ) );
+			return act( 'GET', '' );
+		}
+
+		/**
+		 * Draw a list's pager (#534): hidden while the list fits one page,
+		 * otherwise the range shown and the two steps, the one at an edge
+		 * disabled.
+		 *
+		 * @param {string}      list `next` or `absent`.
+		 * @param {Object|null} view The state's page of that list.
+		 */
+		function pager( list, view ) {
+			var nav = rootEl.querySelector( '[data-wc-pager="' + list + '"]' );
+			if ( ! nav ) {
+				return;
+			}
+			var size = view && view.size ? view.size : 1;
+			var last = view ? Math.max( 1, Math.ceil( view.total / size ) ) : 1;
+			nav.hidden = last <= 1;
+			if ( nav.hidden ) {
+				return;
+			}
+			var from = ( view.page - 1 ) * size + 1;
+			setText( nav, 'range', format( strings.pageRange, [ from, Math.min( view.total, from + size - 1 ), view.total ] ) );
+			nav.querySelectorAll( '[data-wc-page]' ).forEach( function ( button ) {
+				var step = Number( button.getAttribute( 'data-wc-step' ) );
+				button.setAttribute( 'data-wc-edge', ( step < 0 ? view.page <= 1 : view.page >= last ) ? '1' : '0' );
+				button.disabled = busy || '1' === button.getAttribute( 'data-wc-edge' );
+			} );
 		}
 
 		/**
@@ -1368,7 +1431,7 @@
 		};
 
 		rootEl.addEventListener( 'click', function ( event ) {
-			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason], [data-wc-return], [data-wc-tab]' );
+			var target = event.target.closest( '[data-wc-action], [data-wc-desk], [data-wc-reason], [data-wc-return], [data-wc-tab], [data-wc-page]' );
 			if ( ! target || target.disabled ) {
 				return;
 			}
@@ -1379,6 +1442,10 @@
 			}
 			if ( target.hasAttribute( 'data-wc-tab' ) ) {
 				showTab( target.getAttribute( 'data-wc-tab' ) );
+				return;
+			}
+			if ( target.hasAttribute( 'data-wc-page' ) ) {
+				turn( target.getAttribute( 'data-wc-page' ), Number( target.getAttribute( 'data-wc-step' ) ) );
 				return;
 			}
 			if ( target.hasAttribute( 'data-wc-reason' ) ) {

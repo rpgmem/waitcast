@@ -22,6 +22,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * The pager under a list (#534): shown by the script only while the list
+ * holds more than a page.
+ *
+ * @param string $waitcast_list The list, `next` or `absent`.
+ */
+$waitcast_pager = static function ( string $waitcast_list ): void {
+	?>
+	<nav class="wc-console-pager" data-wc-pager="<?php echo esc_attr( $waitcast_list ); ?>" aria-label="<?php esc_attr_e( 'Pages', 'waitcast' ); ?>" hidden>
+		<button type="button" class="wc-btn wc-btn-neutral" data-wc-page="<?php echo esc_attr( $waitcast_list ); ?>" data-wc-step="-1" aria-label="<?php echo esc_attr_x( 'Previous', 'the previous page of a list', 'waitcast' ); ?>">
+			<?php echo Icons::svg( 'chevron-left' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<span class="wc-console-pager-label"><?php echo esc_html_x( 'Previous', 'the previous page of a list', 'waitcast' ); ?></span>
+		</button>
+		<span class="wc-console-pager-range" data-wc-field="range" aria-live="polite"></span>
+		<button type="button" class="wc-btn wc-btn-neutral" data-wc-page="<?php echo esc_attr( $waitcast_list ); ?>" data-wc-step="1" aria-label="<?php echo esc_attr_x( 'Next', 'the next page of a list', 'waitcast' ); ?>">
+			<span class="wc-console-pager-label"><?php echo esc_html_x( 'Next', 'the next page of a list', 'waitcast' ); ?></span>
+			<?php echo Icons::svg( 'chevron-right' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		</button>
+	</nav>
+	<?php
+};
 ?>
 <div class="waitcast-console" data-wc-console="root">
 	<div class="wc-console-notice" data-wc-console="notice" role="alert" hidden>
@@ -268,11 +289,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<div class="wc-console-queue" role="tabpanel" id="wc-console-panel-next" aria-labelledby="wc-console-tab-next" data-wc-panel="next">
 						<p class="wc-console-muted" data-wc-field="counts"></p>
 						<ol class="wc-console-list" data-wc-console="queue"></ol>
+						<?php $waitcast_pager( 'next' ); ?>
 						<p class="wc-console-muted" data-wc-field="open-desks"></p>
 					</div>
 					<div class="wc-console-absent" role="tabpanel" id="wc-console-panel-absent" aria-labelledby="wc-console-tab-absent" data-wc-panel="absent" data-wc-console="absent" hidden>
 						<ol class="wc-console-list" data-wc-console="absent-list"></ol>
 						<p class="wc-console-muted" data-wc-console="absent-empty" hidden><?php esc_html_e( 'No absent ticket right now.', 'waitcast' ); ?></p>
+						<?php $waitcast_pager( 'absent' ); ?>
 					</div>
 				</div>
 			</aside>

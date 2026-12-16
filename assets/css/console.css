@@ -718,6 +718,35 @@
 	list-style: none;
 }
 
+/* A list's pager (#534): the steps at the ends, the range between them. */
+.wc-console-pager {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid var(--wc-c-line);
+}
+
+.wc-console-pager[hidden] {
+	display: none;
+}
+
+.wc-console-pager-range {
+	color: var(--wc-c-muted);
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+	white-space: nowrap;
+}
+
+/* Narrow, the steps keep their arrow and the button's name (aria-label), so the range fits on one line. */
+@media (max-width: 480px) {
+	.wc-console-pager-label {
+		display: none;
+	}
+}
+
 .wc-console-item {
 	display: flex;
 	align-items: center;

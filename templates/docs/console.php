@@ -92,6 +92,7 @@ DocMarkup::items(
 		__( 'When a ticket cannot be issued, the reason shows inside the form, just above Issue, and the form stays open: outside the location\'s issuing hours it says so and when issuing resumes.', 'waitcast' ),
 		__( 'The queue is the **Next** tab, with the number of waiting tickets; where the location lets operators mark absent, the **Absent** tab beside it holds the absent tickets, with their number. Calling the next ticket goes back to **Next**.', 'waitcast' ),
 		__( 'The ticket being served shows the full name, so the operator can confirm whom they called; the next ticket and the queue show it abbreviated, and so does the Absent tab unless the location shows whole names there.', 'waitcast' ),
+		__( 'Each tab lists 10 tickets a page. Past 10, **Previous** and **Next** under the list turn the page, and the range between them says which tickets show, such as "11–20 of 37". The page stays as the list updates and after each action; when the list shrinks below it, the last page shows.', 'waitcast' ),
 	)
 );
 

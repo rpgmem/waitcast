@@ -203,6 +203,8 @@ final class Shortcode {
 			/* translators: %d: how many tickets are still ahead of the returned ticket. */
 			'backAfter'         => __( 'Back in the queue: %d tickets ahead', 'waitcast' ),
 			'returnLate'        => __( 'The time to return this ticket is over.', 'waitcast' ),
+			/* translators: 1: the first ticket shown, 2: the last ticket shown, 3: how many the list holds, as in "11–20 of 37". */
+			'pageRange'         => __( '%1$d–%2$d of %3$d', 'waitcast' ),
 			/* translators: %s: the place the ticket took in the queue when it came back, such as "2nd". */
 			'returnedBack'      => __( 'returned · back %s', 'waitcast' ),
 			// The place a returned ticket took (#367), by the locale's ordinal category.
