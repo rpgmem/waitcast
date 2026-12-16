@@ -12,6 +12,7 @@
 	--wc-c-line: #d5dce4;
 	--wc-c-primary: #1d4f9c;
 	--wc-c-primary-ink: #fff;
+	--wc-c-accent-edge: #1d4f9c;
 	--wc-c-neutral: #e8ecf1;
 	--wc-c-create: #1e7a4c;
 	--wc-c-create-ink: #fff;
@@ -163,27 +164,44 @@
 }
 
 /*
- * The new-ticket alert of a panel that shows the desk's queues (#547): a
- * band under the notice, for 10 seconds or until a ticket is called.
+ * The new-ticket alert of a panel that shows the desk's queues (#547, #551):
+ * the panel's card, an outline in the accent with no fill, in the free card's
+ * status's place, with Call next kept under it, for 10 seconds or until a
+ * ticket is called.
  */
+
+.wc-console-card.is-wake > :not(.wc-console-wake, .wc-console-call) {
+	display: none;
+}
 
 .wc-console-wake {
 	display: flex;
-	flex-wrap: wrap;
+	flex-direction: column;
 	align-items: center;
-	gap: 8px;
-	margin-bottom: 16px;
-	padding: 12px 16px;
-	border: 1px solid var(--wc-c-serving-ink);
+	justify-content: center;
+	gap: 6px;
+	min-height: 160px;
+	padding: 20px;
+	border: 4px solid var(--wc-c-accent-edge);
 	border-radius: var(--wc-c-radius);
-	background: var(--wc-c-serving);
-	color: var(--wc-c-serving-ink);
+	background: transparent;
+	color: var(--wc-c-ink);
+	text-align: center;
 }
 
-.wc-console-wake svg {
-	width: 20px;
-	height: 20px;
-	flex: none;
+.waitcast-console .wc-console-wake .waitcast-icon {
+	width: 44px;
+	height: 44px;
+	color: var(--wc-c-accent-edge);
+}
+
+.wc-console-wake strong {
+	font-size: max(22px, 1.375rem);
+}
+
+.wc-console-wake span {
+	font-size: max(20px, 1.25rem);
+	line-height: 1.25;
 }
 
 /* Choosing the desk */
@@ -1196,6 +1214,7 @@
 	--wc-c-line: var(--site-pwa-border);
 	--wc-c-primary: var(--site-pwa-accent);
 	--wc-c-primary-ink: var(--site-pwa-on-accent);
+	--wc-c-accent-edge: var(--site-pwa-accent-edge, var(--site-pwa-accent));
 	--wc-c-neutral: var(--site-pwa-neutral-bg);
 	--wc-c-free: var(--site-pwa-success-bg);
 	--wc-c-free-ink: var(--site-pwa-success-text);

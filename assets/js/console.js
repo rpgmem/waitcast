@@ -42,11 +42,14 @@
  * as before.
  *
  * The state's `wake` is the new-ticket alert of a panel that shows the
- * desk's queues (#547): a band under the notice with the panel's own two
- * rising notes (WAKE_NOTES, the panel's, drawn), for WAKE_FOR or until this
- * operator calls a ticket. An alert already there when the console opens is
- * not shown, and each shows once. The notes play only once the operator has
- * touched the page, because a browser keeps sound off until then.
+ * desk's queues (#547): with the desk free, the panel's card in the free
+ * card's status's place, Call next kept under it (#551), with the panel's own
+ * two rising notes (WAKE_NOTES, the panel's, drawn), for WAKE_FOR or until a
+ * ticket is called. While the desk serves a ticket only the notes play, so no
+ * action leaves the screen mid-service. An alert already there when the
+ * console opens is not shown, and each shows once. The notes play only once
+ * the operator has touched the page, because a browser keeps sound off until
+ * then.
  */
 ( function ( root ) {
 	'use strict';
@@ -411,6 +414,7 @@
 				wakeTimer = null;
 			}
 			part( 'wake' ).hidden = true;
+			rootEl.querySelector( '[data-wc-state="free"]' ).classList.remove( 'is-wake' );
 		}
 
 		/**
@@ -420,6 +424,10 @@
 		 */
 		function wake( data ) {
 			var id = data.wake ? data.wake.id : '';
+			if ( data.serving ) {
+				// A call took the desk: the card leaves with the free card.
+				hideWake();
+			}
 			if ( null === wakeSeen ) {
 				wakeSeen = id;
 				return;
@@ -428,13 +436,18 @@
 				return;
 			}
 			wakeSeen = id;
+			wakeTones();
+			if ( data.serving ) {
+				// Serving another queue's ticket: the notes, and no card (#551).
+				return;
+			}
 			part( 'wake-text' ).textContent = data.wake.text;
+			rootEl.querySelector( '[data-wc-state="free"]' ).classList.add( 'is-wake' );
 			part( 'wake' ).hidden = false;
 			if ( wakeTimer ) {
 				clearTimeout( wakeTimer );
 			}
 			wakeTimer = setTimeout( hideWake, WAKE_FOR );
-			wakeTones();
 		}
 
 		function apply( data ) {
