@@ -35,6 +35,11 @@ DocMarkup::items(
 			__( 'Filter by dates, up to %d days, by location and by service.', 'waitcast' ),
 			Report::MAX_DAYS
 		),
+		sprintf(
+			/* translators: %d: how many days the report shows when no date is chosen. */
+			__( 'Without dates, the report covers the last %d days, ending yesterday.', 'waitcast' ),
+			Report::DEFAULT_DAYS
+		),
 		__( 'Group by day, by service or both, by the hour the tickets were issued, by operator, by desk, the pauses by reason, or the satisfaction scores and comments.', 'waitcast' ),
 	)
 );
@@ -44,11 +49,13 @@ DocMarkup::para( __( 'A location whose **Day turnover** is later than midnight h
 DocMarkup::heading( 'reports', 'figures', 'chart', $waitcast_sections['figures'] );
 DocMarkup::options(
 	array(
+		__( 'Mean wait', 'waitcast' )                   => __( 'From the issue to the call, over the tickets called. A carried ticket waits from the opening of the day that serves it.', 'waitcast' ),
+		__( 'Mean service', 'waitcast' )                => __( 'From the call to **Finish**, over the tickets served.', 'waitcast' ),
 		__( 'Within target', 'waitcast' )               => __( 'The share of the tickets issued that were called within their service\'s wait target (set per service under **Queues and services**, with a default under Settings), so a ticket never called counts against it.', 'waitcast' ),
 		__( 'Absent rate', 'waitcast' )                 => __( 'The share of the tickets called that were marked absent. A ticket marked absent counts as absent even when it was returned to the queue and served later.', 'waitcast' ),
 		_x( 'Returned', 'tickets counted', 'waitcast' ) => __( 'The tickets returned to the queue at least once.', 'waitcast' ),
 		_x( 'Carried', 'tickets counted', 'waitcast' )  => __( 'The tickets carried to the next day when a day closed. Such a ticket counts on the day it is served, not the day it was issued, and its wait, and its hour of issue, start when that day opens.', 'waitcast' ),
-		_x( 'Reclassified', 'tickets counted', 'waitcast' ) => __( 'The tickets an operator reclassified at the desk, from priority to general or the other way. They also count by what became of them: served, absent or unattended.', 'waitcast' ),
+		_x( 'Reclassified', 'tickets counted', 'waitcast' ) => __( 'The tickets an operator reclassified at the desk, to general or to a priority level, or between two levels. They also count by what became of them: served, absent or unattended.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
@@ -74,7 +81,8 @@ DocMarkup::para( __( 'Both read the answers as they are given, so today appears 
 DocMarkup::heading( 'reports', 'csv', 'download', $waitcast_sections['csv'] );
 DocMarkup::items(
 	array(
-		__( 'The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns.', 'waitcast' ),
+		__( 'The CSV holds the same table, separated by semicolons, which a spreadsheet set to Portuguese reads as columns. It opens with a byte-order mark, so accents read right.', 'waitcast' ),
+		__( 'A cell that opens like a formula (=, +, - or @) is kept as text, so the spreadsheet never runs it.', 'waitcast' ),
 		__( 'The means are in seconds and the shares in percent.', 'waitcast' ),
 		__( 'The figures keep no name, so they stay after the tickets are deleted.', 'waitcast' ),
 	)

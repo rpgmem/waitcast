@@ -50,12 +50,12 @@ final class Policy {
 			'<p>' . esc_html(
 				sprintf(
 					/* translators: %d: how many days a ticket is kept. */
-					__( 'Your name is stored encrypted. The operator who calls you sees it abbreviated (first name and initials), and a screen in the waiting room shows it, abbreviated, only where we turned that on; otherwise the screen shows the ticket and the desk alone. Tickets are deleted %d days after their day. We keep only daily totals per service, such as how many people were served and the average wait, which contain no names.', 'waitcast' ),
+					__( 'Your name is stored encrypted. The operator who calls you sees it whole while serving you, so they can confirm it is you, and abbreviated (first name and initials) in the list of those waiting; a screen in the waiting room shows it, abbreviated, only where we turned that on; otherwise the screen shows the ticket and the desk alone. Tickets are deleted %d days after their day. We keep only daily totals per service, such as how many people were served and the average wait, which contain no names.', 'waitcast' ),
 					DailyJob::RETENTION_DAYS
 				)
 			) . '</p>',
 			'<p>' . esc_html__( 'The QR code on your ticket opens a page that follows your place in the queue. Its address carries a random code that identifies only the ticket, and the page never shows your name.', 'waitcast' ) . '</p>',
-			'<p>' . esc_html__( 'When a ticket is linked to your account on this site, you may receive a notification when you are called or are next in line. A notification shows the ticket and the desk, never your name. You can ask for a copy of these tickets or for your name to be removed from them through the site\'s privacy request.', 'waitcast' ) . '</p>',
+			'<p>' . esc_html__( 'When a ticket is linked to your account on this site, you may receive a notification when you are next in line, when you are called, and when a ticket marked absent goes back to the queue. A notification shows the ticket and the desk, never your name. You can ask for a copy of these tickets or for your name to be removed from them through the site\'s privacy request.', 'waitcast' ) . '</p>',
 			'<p>' . esc_html(
 				sprintf(
 					/* translators: %d: how many days a survey comment is kept. */

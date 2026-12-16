@@ -24,7 +24,7 @@ $waitcast_sections = array(
 	'key'     => __( 'Encryption key', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'What applies to every location. Only an administrator opens the Settings group of the WaitCast menu: **General**, **Devices and issuing** and **Panels**.', 'waitcast' ) );
+DocMarkup::lead( __( 'What applies to every location. The Settings group of the WaitCast menu holds **General**, **Devices and issuing** and **Panels**, which only an administrator opens, then **Call order**, which a Manager opens too (its own topic), and this **Documentation**.', 'waitcast' ) );
 DocMarkup::toc( 'settings', $waitcast_sections );
 DocMarkup::note( __( '**Save settings**, in the side column, saves the open section and keeps the others as they were.', 'waitcast' ), 'tip' );
 
@@ -33,9 +33,9 @@ DocMarkup::options(
 	array(
 		__( 'Dark Mode', 'waitcast' )           => __( 'Under **Appearance**. **On** turns the WaitCast screens of the WordPress admin dark, **Off** keeps them light, **Auto** follows the device\'s preference. When Free Form Certificate is active, the field says it is controlled by Free Form Certificate and WaitCast follows the Dark Mode set in FFC Settings → General, so both plugins look alike.', 'waitcast' ),
 		__( 'Logo', 'waitcast' )                => __( 'The logo panels and issuers show. **The site\'s logo** is the theme\'s logo, or else the site icon; with neither, panels and issuers show no logo. **Custom** shows an image picked with **Choose an image**, a JPG, PNG or WebP from the Media Library.', 'waitcast' ),
-		__( 'Pause reasons', 'waitcast' )       => __( 'The reasons an operator picks on Pause at the console, one per line, in the order the console shows them.', 'waitcast' ),
-		__( 'Wait target', 'waitcast' )         => __( 'How many minutes a ticket may wait for its call and count as within target in the reports. A service can set its own on its location\'s Queues and services tab, where 0 follows this one.', 'waitcast' ),
-		__( 'Accent colour', 'waitcast' )       => __( 'Under **Follow page**. The colour of a ticket whose service has no colour of its own on the follow page, and of the card shown when a link can no longer be followed; the text on it turns white or black, whichever reads better.', 'waitcast' ),
+		__( 'Pause reasons', 'waitcast' )       => __( 'The reasons an operator picks on Pause at the console, one per line, in the order the console shows them: at most 12, of up to 40 characters each.', 'waitcast' ),
+		__( 'Wait target', 'waitcast' )         => __( 'From 1 to 240 minutes, 15 by default: how long a ticket may wait for its call and count as within target in the reports. A service can set its own on its location\'s Queues and services tab, where 0 follows this one.', 'waitcast' ),
+		__( 'Accent colour', 'waitcast' )       => __( 'Under **Follow page**. The colour of a ticket whose service has no colour of its own on the follow page, and of the card shown when a link can no longer be followed; the text on it turns white or black, whichever reads better. A dark amber by default.', 'waitcast' ),
 		__( 'Satisfaction survey', 'waitcast' ) => __( 'Off by default. When on, the follow page of a finished ticket asks, on the day it was issued, for a score from 1 (very bad) to 5 (very good) and an optional comment, once per ticket.', 'waitcast' ),
 	)
 );
@@ -71,10 +71,10 @@ DocMarkup::items(
 DocMarkup::heading( 'settings', 'devices', 'monitor', $waitcast_sections['devices'] );
 DocMarkup::options(
 	array(
-		__( 'Device health interval (seconds)', 'waitcast' ) => __( 'How often a device\'s visit is recorded; a device is offline after twice that.', 'waitcast' ),
-		__( 'Tickets per minute per issuer', 'waitcast' ) => __( 'How many tickets an issuer may issue a minute.', 'waitcast' ),
+		__( 'Device health interval (seconds)', 'waitcast' ) => __( 'From 60 to 3600, 60 by default: how often a device\'s visit is recorded; a device is offline after twice that.', 'waitcast' ),
+		__( 'Tickets per minute per issuer', 'waitcast' ) => __( 'From 1 to 60, 6 by default: how many tickets an issuer may issue a minute, refused attempts included, so a device cannot try names faster than it could issue.', 'waitcast' ),
 		__( 'Bookings per hour per issuer', 'waitcast' )  => __( 'How many bookings an issuer may make an hour, refused attempts included; 10 by default.', 'waitcast' ),
-		__( 'Revoke a device not seen for (days)', 'waitcast' ) => __( 'After how many days without a visit the daily job revokes a device.', 'waitcast' ),
+		__( 'Revoke a device not seen for (days)', 'waitcast' ) => __( 'From 1 to 30, 7 by default: after how many days without a visit the daily job revokes a device. A revoked device is paired again with a new code.', 'waitcast' ),
 	)
 );
 
@@ -88,12 +88,12 @@ DocMarkup::options(
 );
 
 DocMarkup::heading( 'settings', 'sound', 'music', $waitcast_sections['sound'] );
-DocMarkup::para( __( 'The volumes of every panel, in a fixed order. A panel reads the volumes when it loads, so reload it after a change.', 'waitcast' ) );
+DocMarkup::para( __( 'The volumes of every panel, in the screen\'s order. The content pauses during each call and goes on after it. A panel reads the volumes when it loads, so reload it after a change.', 'waitcast' ) );
 DocMarkup::table(
 	array( __( 'Sound', 'waitcast' ), __( 'Volume', 'waitcast' ) ),
 	array(
-		array( __( 'Voice', 'waitcast' ), __( 'Always 100%: it is the device\'s own and can only be lowered. It is the reference, so set the panel\'s TV or speaker by ear on it.', 'waitcast' ) ),
 		array( __( 'Emergency tones', 'waitcast' ), __( 'Always 100%.', 'waitcast' ) ),
+		array( __( 'Voice', 'waitcast' ), __( 'Always 100%: it is the device\'s own and can only be lowered. It is the reference, so set the panel\'s TV or speaker by ear on it.', 'waitcast' ) ),
 		array( __( '**Chime volume**', 'waitcast' ), __( 'From 50% to 100%, 90% by default.', 'waitcast' ) ),
 		array( __( '**Content volume (music and videos with sound)**', 'waitcast' ), __( 'From 30% to 80%, 70% by default, and never above the chime volume minus 20 points: lowering the chime lowers the content with it, and the screen says so.', 'waitcast' ) ),
 	)
@@ -112,7 +112,7 @@ DocMarkup::subheading( __( 'Phrases and chime', 'waitcast' ) );
 DocMarkup::para(
 	sprintf(
 		/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
-		__( 'The phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase.', 'waitcast' ),
+		__( 'The phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. A phrase without %1$s is refused and the stored one kept.', 'waitcast' ),
 		'`{{ticket}}`',
 		'`{{counter}}`',
 		'`{{service}}`'
@@ -121,7 +121,7 @@ DocMarkup::para(
 DocMarkup::items(
 	array(
 		__( 'The ticket is spoken one character at a time (S A 0 0 1), so a priority level\'s letter and the service\'s are never read as a word.', 'waitcast' ),
-		__( 'The chime is an audio file on this site; empty plays the built-in chime. A panel reads the phrases and the chime when it loads, so reload it after a change.', 'waitcast' ),
+		__( 'The chime is an MP3 or OGG on this site, such as one uploaded to the Media Library; empty plays the built-in chime. A panel reads the phrases and the chime when it loads, so reload it after a change.', 'waitcast' ),
 		__( 'A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad.', 'waitcast' ),
 		__( 'The voice is the device\'s own and cannot be measured: it follows the call volume over the volume of the device\'s voice.', 'waitcast' ),
 	)

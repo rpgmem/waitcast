@@ -40,7 +40,7 @@ DocMarkup::heading( 'devices', 'pair', 'link', $waitcast_sections['pair'] );
 DocMarkup::steps(
 	array(
 		__( 'Choose the **Kind**: an issuer (a tablet or totem) or a panel (a screen).', 'waitcast' ),
-		__( 'Choose its **Location** and give it a label.', 'waitcast' ),
+		__( 'Choose its **Location** and give it a **Name**, up to 50 characters.', 'waitcast' ),
 		__( 'Press **Make a pairing code**.', 'waitcast' ),
 		__( 'On the device, open the address the screen shows, or scan its QR, and type the code.', 'waitcast' ),
 	)
@@ -141,7 +141,9 @@ DocMarkup::items(
 		__( 'After a booking\'s QR code only the last level\'s card stays, because a booking\'s priority ticket always joins the last level.', 'waitcast' ),
 		__( 'It asks for a full name, and refuses a second ticket under the same name for the same service only within 5 minutes of the first, while that one still waits or is being served. That stops a double tap or a retry after a slow answer, and lets a namesake who arrives later through. The person sees **A ticket under this name was just issued. If it is yours, ask the staff.**, never the other ticket\'s code. The console never refuses a name.', 'waitcast' ),
 		__( 'When the site does not answer, it asks again after 5 seconds, then 5 seconds later after each failure, up to every 30 seconds, and from 5 seconds again once an answer comes. After 30 seconds without an answer, the start or the queues give way to **No connection. The page keeps trying.**; the closed screen and a person halfway through stay as they are.', 'waitcast' ),
-		__( 'Between asks it reads its location\'s change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, the issuer\'s own settings or the priority levels, reaches it within those 5 seconds; a booking source or the theme\'s logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before.', 'waitcast' ),
+		__( 'Between asks it reads its location\'s change file every 5 seconds, the same small file the panels read, and asks the site only when the file changes, when the file cannot be read, at the moment issuing opens or stops, and at least every 5 minutes. A ticket issued or called, or a change to the location, its services, its desks, its hours, the issuer\'s own settings or the priority levels, reaches it within those 5 seconds; a holiday added or removed, a booking source or the theme\'s logo, within 5 minutes. Where the site cannot keep the file, it asks every 30 seconds as before.', 'waitcast' ),
+		__( 'A day closed early on the console closes the issuer as if its hours had ended, until the next working day.', 'waitcast' ),
+		__( 'The issued ticket stays on screen 15 seconds; a step left unfinished returns to the start after 45 seconds.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'The **Booking** card', 'waitcast' ) );
@@ -180,7 +182,7 @@ DocMarkup::note( __( 'A record never outlives Free Form Certificate\'s audit of 
 DocMarkup::subheading( __( 'On the issuer', 'waitcast' ) );
 DocMarkup::steps(
 	array(
-		__( 'An **Access** issuer\'s start screen offers **Register your entry**; on a **Queue and access** issuer the steps follow the name, or the kind after a booking is read.', 'waitcast' ),
+		__( 'An **Access** issuer\'s start screen, **Register your entry**, shows one card, **Going in?**, whose **Start** begins the entry; on a **Queue and access** issuer the steps follow the name, or the kind after a booking is read.', 'waitcast' ),
 		__( 'The CPF or RF first, where it is asked; then the full name, the e-mail and the photo. An optional field may be left empty.', 'waitcast' ),
 		__( 'The photo uses the front camera, which is on only while that step shows; **Take again** replaces it.', 'waitcast' ),
 		__( 'The confirmation: **Confirm entry**, or **Confirm and issue ticket**, which sends the entry with the ticket, so a refused field issues nothing and opens the step to fix.', 'waitcast' ),
@@ -208,7 +210,7 @@ DocMarkup::items(
 	array(
 		__( 'the operator and since when;', 'waitcast' ),
 		__( 'what the desk is doing: serving a ticket (shown by its code), free, or on a pause with its reason;', 'waitcast' ),
-		__( 'whether its console is online, that is, heard from in the last three minutes. A console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk.', 'waitcast' ),
+		__( 'whether its console is online, that is, heard from in the last three minutes. A console in a hidden browser tab stops asking, so it may show offline while its operator is still at the desk; one in the Site PWA app with notifications on keeps asking every 30 seconds.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( '**Release** frees a desk its operator left held without ending the shift, which would otherwise keep it until the end of the day. It is refused while a ticket is being served there: the operator finishes it or marks it absent first, then chooses a desk again on the console.', 'waitcast' ) );
@@ -218,7 +220,7 @@ DocMarkup::options(
 	array(
 		__( 'Revoke', 'waitcast' )                => __( 'For a device lost or replaced: its token stops working at once, and pairing it again takes a new code.', 'waitcast' ),
 		__( 'Pair again', 'waitcast' )            => __( 'Makes a code for that same device, when its browser lost its key, the device was replaced or it was revoked. It keeps its name, location and panel settings and comes back active; once the code is used, its old key stops working. On the device, open the address or scan the QR, which carries the code, even while the page still shows the old pairing.', 'waitcast' ),
-		__( 'Revoked automatically', 'waitcast' ) => __( 'A device that has not reached the site for the days set in **Devices and issuing** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here.', 'waitcast' ),
+		__( 'Revoked automatically', 'waitcast' ) => __( 'A device that has not reached the site for the days set in **Revoke a device not seen for (days)**, under Settings → **Devices and issuing** (7 by default, from 1 to 30) is revoked by the daily job. That covers a lost or stolen device that was switched off; one kept on is stopped only by revoking it here.', 'waitcast' ),
 	)
 );
 DocMarkup::note( __( 'Before a long closure, such as a school break, raise that number of days, or pair the devices again afterwards.', 'waitcast' ) );
@@ -342,6 +344,6 @@ DocMarkup::items(
 	array(
 		__( 'On a site without HTTPS, pairing and every device are refused, and Devices and Overview say so.', 'waitcast' ),
 		__( 'Once HTTPS is on, the devices connect again by themselves, without being paired again.', 'waitcast' ),
-		__( 'A site behind a proxy that ends HTTPS counts as secure when its WordPress address starts with https.', 'waitcast' ),
+		__( 'A site behind a proxy that ends HTTPS counts as secure when its **Site Address (URL)**, in WordPress\'s Settings → General, starts with https.', 'waitcast' ),
 	)
 );
