@@ -509,9 +509,9 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 			'A location deleted since is left out.'
 		);
 		$html = $this->render();
-		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $annex, LocationsPage::TAB_GENERAL ) . '#waitcast-location-call-order' ) . '">Annex</a>', $html );
+		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $annex, LocationsPage::TAB_CALL ) . '#waitcast-location-call-order' ) . '">Annex</a>', $html );
 		self::assertStringContainsString( 'data-wc-call-mixed', $html );
-		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL ) . '#waitcast-location-call-order' ) . '">Reception</a>', $html );
+		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $this->location, LocationsPage::TAB_CALL ) . '#waitcast-location-call-order' ) . '">Reception</a>', $html );
 	}
 
 	public function test_the_queues_tab_points_to_the_call_order(): void {
@@ -564,7 +564,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 			'page'     => Menu::SLUG,
 			'section'  => Menu::LOCATIONS,
 			'location' => (string) $this->location,
-			'tab'      => LocationsPage::TAB_GENERAL,
+			'tab'      => LocationsPage::TAB_CALL,
 		);
 		ob_start();
 		LocationsPage::render();

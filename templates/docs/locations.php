@@ -44,7 +44,7 @@ DocMarkup::items(
 );
 
 DocMarkup::heading( 'locations', 'turnover', 'clock', __( 'When the day ends', 'waitcast' ) );
-DocMarkup::para( __( '**Day turnover**, on the **General** tab, is when the location\'s day ends: from 00:00 to 12:00, in steps of 15 minutes. At 00:00 the day ends at midnight.', 'waitcast' ) );
+DocMarkup::para( __( '**Day turnover**, in the **End of the day** card of the **Hours and day** tab, is when the location\'s day ends: from 00:00 to 12:00, in steps of 15 minutes. At 00:00 the day ends at midnight.', 'waitcast' ) );
 DocMarkup::para( __( 'A location that serves past midnight sets a later time. With 04:00:', 'waitcast' ) );
 DocMarkup::items(
 	array(
@@ -64,7 +64,16 @@ DocMarkup::items(
 		__( 'Open-Meteo receives the place typed in **Search a place** and the coordinates, and nothing else.', 'waitcast' ),
 	)
 );
-DocMarkup::subheading( __( '**Absent tickets**', 'waitcast' ) );
+DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
+DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** tab shows the location\'s, with the **Absent and returned** card below it; **Save changes** saves both.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Use the general order: on (default)', 'waitcast' ) => __( 'Follows Settings → Priorities and order (see Priorities and order). The card lists its blocks read only, and a change there reaches the location at once.', 'waitcast' ),
+		__( 'Use the general order: off', 'waitcast' ) => __( 'Once saved, the location gets an order of its own, starting as a copy of the general one, edited here with the same block cards: **Move up**, **Move down**, **Remove** and **Add to order**. A change to the general order no longer reaches it.', 'waitcast' ),
+	)
+);
+DocMarkup::para( __( 'Each block, and the priority rule, says where it differs from the general order, such as **General: 3rd**, **General: not in the order** or **Settings differ from the general order**.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Absent and returned**', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'On (default)', 'waitcast' ) => __( 'The console has an **Absent** button. A ticket marked absent leaves the queue and is listed among the console\'s absent tickets for the rest of the day.', 'waitcast' ),
@@ -73,16 +82,8 @@ DocMarkup::options(
 );
 DocMarkup::note( __( 'A console opened before **Operator may mark absent** was turned off cannot mark a ticket absent either.', 'waitcast' ), 'tip' );
 DocMarkup::para( __( '**Full names in the console\'s Absent tab**, shown while operators may mark absent and off by default, shows each absent person\'s whole name in the console\'s Absent tab, so the operator can call them out loud. The queue keeps the name abbreviated, the ticket being served always shows it whole, and panels and the follow page are not affected.', 'waitcast' ) );
+DocMarkup::para( __( '**Going back to the queue** says, while operators may mark absent, what the call order in force does with an absent ticket: where it goes back, how many times, for how long and from which desk, or that it never does. It is set in that order\'s **Returned** block: the location\'s own, above the card, or the general one.', 'waitcast' ) );
 
-DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s call order', 'waitcast' ) );
-DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** card, on the **General** tab, shows the location\'s.', 'waitcast' ) );
-DocMarkup::options(
-	array(
-		__( 'Use the general order: on (default)', 'waitcast' ) => __( 'Follows Settings → Priorities and order (see Priorities and order). The card lists its blocks read only, and a change there reaches the location at once.', 'waitcast' ),
-		__( 'Use the general order: off', 'waitcast' ) => __( 'Once saved, the location gets an order of its own, starting as a copy of the general one, edited here with the same block cards: **Move up**, **Move down**, **Remove** and **Add to order**. A change to the general order no longer reaches it.', 'waitcast' ),
-	)
-);
-DocMarkup::para( __( 'Each block, and the priority rule, says where it differs from the general order, such as **General: 3rd**, **General: not in the order** or **Settings differ from the general order**.', 'waitcast' ) );
 DocMarkup::subheading( __( 'Going back to the general order', 'waitcast' ) );
 DocMarkup::steps(
 	array(
@@ -94,7 +95,7 @@ DocMarkup::steps(
 DocMarkup::note( __( 'Without the tick nothing changes. With it, the location\'s own order is deleted and the location follows the general one again.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'close', 'clock', __( 'Closing the day', 'waitcast' ) );
-DocMarkup::para( __( 'The **Close the day** card on the **General** tab decides who may end the location\'s day early from the console. A manager, administrators included, always may.', 'waitcast' ) );
+DocMarkup::para( __( 'The **End of the day** card, on the **Hours and day** tab, decides who may end the location\'s day early from the console. A manager, administrators included, always may.', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'Operators may close the day', 'waitcast' ) => __( 'Lets operators do it too; off by default. Off, operators do not see **Close the day** on the console.', 'waitcast' ),
@@ -110,7 +111,7 @@ DocMarkup::items(
 	)
 );
 DocMarkup::subheading( __( 'The tickets still waiting', 'waitcast' ) );
-DocMarkup::para( __( 'What happens to them is the **Normal queue** block\'s setting. It is preselected when closing, and the daily job applies it to a day nobody closed.', 'waitcast' ) );
+DocMarkup::para( __( 'What happens to them is the **Normal queue** block\'s setting, in the call order the location follows; the **End of the day** card shows it, with a link to that order. It is preselected when closing, and the daily job applies it to a day nobody closed.', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'Mark them unattended', 'waitcast' )       => __( 'Ends them. The default.', 'waitcast' ),
@@ -129,7 +130,7 @@ DocMarkup::items(
 DocMarkup::note( __( 'A ticket is carried once: carried again, it is marked unattended. A booking\'s ticket is never carried.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'hours', 'calendar-check', __( 'Opening hours and holidays', 'waitcast' ) );
-DocMarkup::para( __( 'Opening hours are set per weekday, on the **Hours and holidays** tab:', 'waitcast' ) );
+DocMarkup::para( __( 'Opening hours are set per weekday, on the **Hours and day** tab:', 'waitcast' ) );
 DocMarkup::options(
 	array(
 		__( 'Opens', 'waitcast' )      => __( 'When the location opens.', 'waitcast' ),
@@ -154,7 +155,7 @@ DocMarkup::options(
 		__( 'Desk', 'waitcast' )    => __( 'Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first.', 'waitcast' ),
 	)
 );
-DocMarkup::para( __( '**Every service, one first**, on the **Desks** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk\'s **Desk\'s service** block of the call order, in the block\'s place. The service must be one of the location\'s, and other desks are not affected.', 'waitcast' ) );
+DocMarkup::para( __( '**Every service, one first**, on the **Desks and operators** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk\'s **Desk\'s service** block of the call order, in the block\'s place. The service must be one of the location\'s, and other desks are not affected.', 'waitcast' ) );
 DocMarkup::subheading( __( '**Ticket numbering**', 'waitcast' ) );
 DocMarkup::options(
 	array(
@@ -189,7 +190,7 @@ DocMarkup::items(
 DocMarkup::note( __( 'A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'operators', 'users', __( 'Operators of a location', 'waitcast' ) );
-DocMarkup::para( __( 'The **Desks** tab lists the accounts that may call tickets, under **Operators of this location**.', 'waitcast' ) );
+DocMarkup::para( __( 'The **Desks and operators** tab lists the accounts that may call tickets, under **Operators of this location**.', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'An operator ticked at one or more locations chooses only among their desks on the console, so a branch\'s operators never take the head office\'s desks.', 'waitcast' ),

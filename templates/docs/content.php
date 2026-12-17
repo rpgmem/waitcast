@@ -350,7 +350,7 @@ DocMarkup::para( __( 'It works in order and shuffled; the music always plays in 
 DocMarkup::heading( 'content', 'order', 'list', $waitcast_sections['order'] );
 DocMarkup::options(
 	array(
-		__( 'In order', 'waitcast' ) => __( 'Plays the list as arranged. An item\'s ↑ and ↓ move it one place and save at once, as on a location\'s **Queues and services** and **Desks** tabs.', 'waitcast' ),
+		__( 'In order', 'waitcast' ) => __( 'Plays the list as arranged. An item\'s ↑ and ↓ move it one place and save at once, as on a location\'s **Queues and services** and **Desks and operators** tabs.', 'waitcast' ),
 		__( 'Shuffled', 'waitcast' ) => __( 'Draws the list anew each round: nothing plays twice before every item that can play has played once, and a new round never opens with the item that closed the last one.', 'waitcast' ),
 	)
 );

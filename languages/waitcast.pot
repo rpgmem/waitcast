@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 1.8.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-17 23:35+0000\n"
+"POT-Creation-Date: 2026-12-17 23:53+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -164,7 +164,7 @@ msgstr ""
 
 #: src/access/entry-report.php:127 src/admin/reports-page.php:198
 #: src/admin/reports-page.php:491 src/privacy/personal-data.php:104
-#: templates/admin/access.php:223 templates/admin/location.php:289
+#: templates/admin/access.php:223 templates/admin/location.php:228
 #: templates/admin/reports.php:40 templates/admin/tickets.php:56
 #: templates/docs/tickets.php:32
 msgid "Day"
@@ -221,7 +221,7 @@ msgstr ""
 
 #: src/access/personal-data.php:182 src/privacy/personal-data.php:107
 #: templates/admin/access.php:114 templates/admin/content.php:788
-#: templates/admin/devices.php:399 templates/admin/location.php:130
+#: templates/admin/devices.php:399 templates/admin/location.php:134
 #: templates/admin/location/queues.php:123
 #: templates/admin/location/queues.php:266
 #: templates/admin/location/queues.php:294 templates/admin/locations.php:183
@@ -342,7 +342,7 @@ msgstr ""
 msgid "You do not have permission to change the call order."
 msgstr ""
 
-#: src/admin/call-order-page.php:263 src/admin/locations-page.php:188
+#: src/admin/call-order-page.php:263 src/admin/locations-page.php:189
 msgid "A value out of its range kept its saved setting. Check the order below."
 msgstr ""
 
@@ -459,110 +459,118 @@ msgid "Goes back 2nd"
 msgstr ""
 
 #: src/admin/call-order-page.php:445
-msgid "No location that follows this order lets operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent on a location's General tab, or remove the block."
+msgid "No location that follows this order lets operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent on a location's Call order tab, or remove the block."
 msgstr ""
 
 #: src/admin/call-order-page.php:446
-msgid "This location does not let operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent in Absent tickets above, or remove the block."
+msgid "This location does not let operators mark absent, so this block never offers a ticket. Turn on Operator may mark absent in Absent and returned below, or remove the block."
 msgstr ""
 
 #: src/admin/call-order-page.php:450
-msgid "No desk of a location that follows this order takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on a location's Desks tab, or remove the block."
+msgid "No desk of a location that follows this order takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on a location's Desks and operators tab, or remove the block."
 msgstr ""
 
 #: src/admin/call-order-page.php:451
-msgid "No desk of this location takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on the Desks tab, or remove the block."
+msgid "No desk of this location takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on the Desks and operators tab, or remove the block."
 msgstr ""
 
-#: src/admin/call-order-page.php:635
+#: src/admin/call-order-page.php:629
+msgid "Carried to the next day"
+msgstr ""
+
+#: src/admin/call-order-page.php:630
+msgid "Marked unattended"
+msgstr ""
+
+#: src/admin/call-order-page.php:667
 msgid "General: not in the order"
 msgstr ""
 
-#: src/admin/call-order-page.php:642
+#: src/admin/call-order-page.php:674
 msgid "Settings differ from the general order"
 msgstr ""
 
-#: src/admin/call-order-page.php:659
+#: src/admin/call-order-page.php:691
 msgid "General: 1st"
 msgstr ""
 
-#: src/admin/call-order-page.php:660
+#: src/admin/call-order-page.php:692
 msgid "General: 2nd"
 msgstr ""
 
-#: src/admin/call-order-page.php:661
+#: src/admin/call-order-page.php:693
 msgid "General: 3rd"
 msgstr ""
 
 #. translators: %d: a block's place in the general call order.
-#: src/admin/call-order-page.php:663
+#: src/admin/call-order-page.php:695
 #, php-format
 msgid "General: %dth"
 msgstr ""
 
 #. translators: %d: how many general calls come between two priority ones in the general order.
-#: src/admin/call-order-page.php:684
+#: src/admin/call-order-page.php:716
 #, php-format
 msgid "General: 1 every %d general"
 msgstr ""
 
-#: src/admin/call-order-page.php:685
+#: src/admin/call-order-page.php:717
 msgid "General: always first"
 msgstr ""
 
-#: src/admin/call-order-page.php:717
+#: src/admin/call-order-page.php:749
 msgid "Tick the confirmation to go back to the general order: this location's own order is deleted."
 msgstr ""
 
-#: src/admin/call-order-page.php:740
+#: src/admin/call-order-page.php:772
 msgid "This location now has a call order of its own, a copy of the general one. Changes to the general order no longer reach it."
 msgstr ""
 
-#: src/admin/call-order-page.php:741
+#: src/admin/call-order-page.php:773
 msgid "This location follows the general call order."
 msgstr ""
 
-#: src/admin/call-order-page.php:742
+#: src/admin/call-order-page.php:774
 msgid "This location's call order saved. The general order is unchanged."
 msgstr ""
 
-#: src/admin/call-order-page.php:743
+#: src/admin/call-order-page.php:775
 msgid "Block moved and this location's call order saved."
 msgstr ""
 
-#: src/admin/call-order-page.php:744
+#: src/admin/call-order-page.php:776
 msgid "Block removed and this location's call order saved. Its settings are kept for when you add it back."
 msgstr ""
 
-#: src/admin/call-order-page.php:745
+#: src/admin/call-order-page.php:777
 msgid "Block added before Normal queue, with its earlier settings, and this location's call order saved."
 msgstr ""
 
-#: src/admin/call-order-page.php:796
+#: src/admin/call-order-page.php:828
 msgid "Call order saved. Every location that follows it calls by it at once."
 msgstr ""
 
-#: src/admin/call-order-page.php:797
+#: src/admin/call-order-page.php:829
 msgid "Block moved and the call order saved."
 msgstr ""
 
-#: src/admin/call-order-page.php:798
+#: src/admin/call-order-page.php:830
 msgid "Block removed and the call order saved. Its settings are kept for when you add it back."
 msgstr ""
 
-#: src/admin/call-order-page.php:799
+#: src/admin/call-order-page.php:831
 msgid "Block added before Normal queue, with its earlier settings, and the call order saved."
 msgstr ""
 
-#: src/admin/call-order-page.php:800
+#: src/admin/call-order-page.php:832
 msgid "Priority level moved and the call order saved."
 msgstr ""
 
-#: src/admin/call-order-page.php:801
+#: src/admin/call-order-page.php:833
 msgid "Priority level removed and the call order saved."
 msgstr ""
 
-#: src/admin/call-order-page.php:802
+#: src/admin/call-order-page.php:834
 msgid "Priority level added at the end. Name it, give it its letter and groups, and save."
 msgstr ""
 
@@ -1072,161 +1080,161 @@ msgstr ""
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr ""
 
-#: src/admin/locations-page.php:111
+#: src/admin/locations-page.php:112
 msgid "Order saved."
 msgstr ""
 
-#: src/admin/locations-page.php:112
+#: src/admin/locations-page.php:113
 msgid "The order could not be saved. Reload the page and try again."
 msgstr ""
 
-#: src/admin/locations-page.php:141 src/admin/locations-page.php:176
+#: src/admin/locations-page.php:142 src/admin/locations-page.php:177
 #: src/admin/manual-sheet.php:82
 msgid "You do not have permission to manage locations."
 msgstr ""
 
-#: src/admin/locations-page.php:150 src/admin/locations-page.php:200
+#: src/admin/locations-page.php:151 src/admin/locations-page.php:201
 #: src/admin/manual-sheet.php:87
 msgid "This location no longer exists."
 msgstr ""
 
-#: src/admin/locations-page.php:363
+#: src/admin/locations-page.php:366
 msgid "Optional holiday"
 msgstr ""
 
-#: src/admin/locations-page.php:364
+#: src/admin/locations-page.php:367
 msgid "Holiday"
 msgstr ""
 
-#: src/admin/locations-page.php:390 src/admin/locations-page.php:435
+#: src/admin/locations-page.php:393 src/admin/locations-page.php:435
 msgid "Give the location a name, up to 100 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:397
+#: src/admin/locations-page.php:400
 msgid "Main queue"
 msgstr ""
 
-#: src/admin/locations-page.php:425
+#: src/admin/locations-page.php:429
 msgid "Type a latitude between -90 and 90, with a point for the decimals, together with a longitude."
 msgstr ""
 
-#: src/admin/locations-page.php:427
+#: src/admin/locations-page.php:431
 msgid "Type a longitude between -180 and 180, with a point for the decimals, together with a latitude."
 msgstr ""
 
-#: src/admin/locations-page.php:429
+#: src/admin/locations-page.php:433
 msgid "Name the place in up to 150 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:431
+#: src/admin/locations-page.php:477
 msgid "Choose from which desk an operator may close the day."
 msgstr ""
 
-#: src/admin/locations-page.php:433
+#: src/admin/locations-page.php:479
 msgid "Choose a time from 00:00 to 12:00, in steps of 15 minutes."
 msgstr ""
 
-#: src/admin/locations-page.php:556
+#: src/admin/locations-page.php:600
 msgid "This day is already closed."
 msgstr ""
 
-#: src/admin/locations-page.php:569 src/admin/locations-page.php:610
+#: src/admin/locations-page.php:613 src/admin/locations-page.php:654
 msgid "Use up to 100 characters."
 msgstr ""
 
-#: src/admin/locations-page.php:571 src/admin/locations-page.php:611
+#: src/admin/locations-page.php:615 src/admin/locations-page.php:655
 msgid "Choose a date."
 msgstr ""
 
-#: src/admin/locations-page.php:607 src/admin/locations-page.php:625
+#: src/admin/locations-page.php:651 src/admin/locations-page.php:669
 msgid "The holidays are kept in Free Form Certificate while it is active."
 msgstr ""
 
-#: src/admin/locations-page.php:608
+#: src/admin/locations-page.php:652
 msgid "This day is already a holiday."
 msgstr ""
 
-#: src/admin/locations-page.php:609
+#: src/admin/locations-page.php:653
 msgid "Choose a holiday or an optional holiday."
 msgstr ""
 
-#: src/admin/locations-page.php:641
+#: src/admin/locations-page.php:685
 msgid "The last issue must come after opening and no later than closing."
 msgstr ""
 
-#: src/admin/locations-page.php:642
+#: src/admin/locations-page.php:686
 msgid "Use times such as 08:00."
 msgstr ""
 
-#: src/admin/locations-page.php:652
+#: src/admin/locations-page.php:696
 msgid "Location added, with one queue. Set its hours next."
 msgstr ""
 
-#: src/admin/locations-page.php:653
+#: src/admin/locations-page.php:697
 msgid "Location saved."
 msgstr ""
 
-#: src/admin/locations-page.php:654
+#: src/admin/locations-page.php:698
 msgid "Location deleted. Its figures stay in the reports."
 msgstr ""
 
-#: src/admin/locations-page.php:655
+#: src/admin/locations-page.php:699
 msgid "Opening hours saved."
 msgstr ""
 
-#: src/admin/locations-page.php:656
+#: src/admin/locations-page.php:700
 msgid "Closed day added."
 msgstr ""
 
-#: src/admin/locations-page.php:657
+#: src/admin/locations-page.php:701
 msgid "Closed day removed."
 msgstr ""
 
-#: src/admin/locations-page.php:658
+#: src/admin/locations-page.php:702
 msgid "Holiday added. Every location is closed that day."
 msgstr ""
 
-#: src/admin/locations-page.php:659
+#: src/admin/locations-page.php:703
 msgid "Holiday removed."
 msgstr ""
 
-#: src/admin/locations-page.php:660
+#: src/admin/locations-page.php:704
 msgid "Queues and services saved."
 msgstr ""
 
-#: src/admin/locations-page.php:661
+#: src/admin/locations-page.php:705
 msgid "Queue added."
 msgstr ""
 
-#: src/admin/locations-page.php:662
+#: src/admin/locations-page.php:706
 msgid "Queue deleted."
 msgstr ""
 
-#: src/admin/locations-page.php:663
+#: src/admin/locations-page.php:707
 msgid "Service added. The issuer offers it at once."
 msgstr ""
 
-#: src/admin/locations-page.php:664
+#: src/admin/locations-page.php:708
 msgid "Service deleted. Its figures stay in the reports."
 msgstr ""
 
-#: src/admin/locations-page.php:665
+#: src/admin/locations-page.php:709
 msgid "Desks saved."
 msgstr ""
 
-#: src/admin/locations-page.php:666
+#: src/admin/locations-page.php:710
 msgid "Desk added. An operator can choose it on the console."
 msgstr ""
 
-#: src/admin/locations-page.php:667
+#: src/admin/locations-page.php:711
 msgid "Desk deleted."
 msgstr ""
 
-#: src/admin/locations-page.php:668
+#: src/admin/locations-page.php:712
 msgid "Operators saved."
 msgstr ""
 
-#: src/admin/locations-page.php:669
+#: src/admin/locations-page.php:713
 msgid "Numbering saved."
 msgstr ""
 
@@ -1277,7 +1285,7 @@ msgstr ""
 #: templates/admin/location/queues.php:164 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:73
 #: templates/admin/tickets.php:133 templates/console.php:259
-#: templates/docs/locations.php:153
+#: templates/docs/locations.php:154
 msgid "Service"
 msgstr ""
 
@@ -1310,8 +1318,8 @@ msgid "Device rules"
 msgstr ""
 
 #: src/admin/menu.php:210 src/admin/tickets-page.php:151
-#: src/devices/page.php:372 templates/admin/location.php:77
-#: templates/admin/location.php:127 templates/console.php:263
+#: src/devices/page.php:372 templates/admin/location.php:80
+#: templates/admin/location.php:131 templates/console.php:263
 #: templates/docs/settings.php:20
 msgid "General"
 msgstr ""
@@ -1536,7 +1544,7 @@ msgstr ""
 #: src/admin/reports-page.php:494 templates/admin/devices.php:284
 #: templates/admin/location/desks.php:73 templates/admin/location/desks.php:89
 #: templates/admin/overview/today.php:172 templates/admin/reports.php:45
-#: templates/admin/tickets.php:139 templates/docs/locations.php:154
+#: templates/admin/tickets.php:139 templates/docs/locations.php:155
 msgid "Desk"
 msgstr ""
 
@@ -2127,7 +2135,7 @@ msgid "%1$s, until %2$s"
 msgstr ""
 
 #: src/content/agenda.php:344 templates/admin/devices.php:287
-#: templates/admin/location.php:394 templates/panel/part-agenda.php:20
+#: templates/admin/location.php:388 templates/panel/part-agenda.php:20
 msgid "Now"
 msgstr ""
 
@@ -2645,7 +2653,7 @@ msgid "This booking already has a ticket today."
 msgstr ""
 
 #: src/issuer/mode.php:57 templates/docs/devices.php:120
-#: templates/docs/locations.php:31 templates/docs/locations.php:215
+#: templates/docs/locations.php:31 templates/docs/locations.php:216
 #: templates/docs/privacy.php:40
 msgid "Bookings"
 msgstr ""
@@ -2662,7 +2670,7 @@ msgstr ""
 #: templates/admin/location/queues.php:167
 #: templates/admin/location/queues.php:298
 #: templates/admin/overview/today.php:138 templates/docs/devices.php:171
-#: templates/docs/locations.php:152
+#: templates/docs/locations.php:153
 msgid "Queue"
 msgstr ""
 
@@ -3478,7 +3486,7 @@ msgid "Filter"
 msgstr ""
 
 #: templates/admin/access.php:68 templates/admin/access.php:191
-#: templates/admin/location.php:103 templates/admin/locations.php:61
+#: templates/admin/location.php:107 templates/admin/locations.php:61
 #: templates/admin/reports.php:82 templates/admin/tickets.php:66
 msgid "All locations"
 msgstr ""
@@ -3733,8 +3741,8 @@ msgid "Delete"
 msgstr ""
 
 #: templates/admin/call-order.php:68 templates/admin/call-order.php:88
-#: templates/admin/console.php:158 templates/admin/location.php:387
-#: templates/admin/location/call-order.php:47
+#: templates/admin/console.php:158 templates/admin/location.php:381
+#: templates/admin/location/call-order.php:54
 msgid "Save changes"
 msgstr ""
 
@@ -3747,7 +3755,7 @@ msgid "Simulate now"
 msgstr ""
 
 #: templates/admin/call-order.php:101
-msgid "No desk yet. Add one on a location's Desks tab."
+msgid "No desk yet. Add one on a location's Desks and operators tab."
 msgstr ""
 
 #: templates/admin/call-order.php:104
@@ -4015,7 +4023,7 @@ msgstr ""
 msgid "Excerpt"
 msgstr ""
 
-#: templates/admin/content.php:168 templates/admin/location.php:358
+#: templates/admin/content.php:168 templates/admin/location.php:297
 #: templates/admin/locations.php:147
 msgid "Date"
 msgstr ""
@@ -4416,7 +4424,7 @@ msgstr ""
 msgid "Make panels only"
 msgstr ""
 
-#: templates/admin/content.php:768 templates/admin/location.php:346
+#: templates/admin/content.php:768 templates/admin/location.php:285
 #: templates/admin/locations.php:134
 #: templates/admin/partials/call-order-blocks.php:152
 msgid "Remove"
@@ -4475,7 +4483,7 @@ msgstr ""
 
 #: templates/admin/content.php:820 templates/admin/locations.php:81
 #: templates/admin/settings.php:78 templates/docs/content.php:245
-#: templates/docs/locations.php:71
+#: templates/docs/locations.php:80
 msgid "Off"
 msgstr ""
 
@@ -5200,283 +5208,305 @@ msgstr ""
 msgid "Save issuer"
 msgstr ""
 
-#: templates/admin/location.php:71
+#: templates/admin/location.php:74
 msgid "Only from the last open desk"
 msgstr ""
 
-#: templates/admin/location.php:72
+#: templates/admin/location.php:75
 msgid "From any desk"
 msgstr ""
 
-#: templates/admin/location.php:78
-msgid "Hours and holidays"
+#: templates/admin/location.php:81
+msgid "Hours and day"
 msgstr ""
 
-#: templates/admin/location.php:79
+#: templates/admin/location.php:82
 msgid "Queues and services"
 msgstr ""
 
-#: templates/admin/location.php:80 templates/admin/location/desks.php:62
-#: templates/admin/locations.php:73
-msgid "Desks"
+#: templates/admin/location.php:83
+msgid "Desks and operators"
 msgstr ""
 
-#: templates/admin/location.php:81 templates/docs/locations.php:32
-#: templates/docs/locations.php:235
+#: templates/admin/location.php:84 templates/admin/location/call-order.php:59
+msgid "Call order"
+msgstr ""
+
+#: templates/admin/location.php:85 templates/docs/locations.php:32
+#: templates/docs/locations.php:236
 msgid "Manual tickets"
 msgstr ""
 
 #. translators: %s: the location's name.
-#: templates/admin/location.php:97
+#: templates/admin/location.php:101
 #, php-format
 msgid "Edit location: %s"
 msgstr ""
 
-#: templates/admin/location.php:109
+#: templates/admin/location.php:113
 msgid "Location sections"
 msgstr ""
 
-#: templates/admin/location.php:133
+#: templates/admin/location.php:137
 msgid "Shown on the panels, the issuer and the page that follows a ticket."
 msgstr ""
 
-#: templates/admin/location.php:139 templates/admin/locations.php:81
+#: templates/admin/location.php:143 templates/admin/locations.php:81
 msgid "Active"
 msgstr ""
 
-#: templates/admin/location.php:141
+#: templates/admin/location.php:145
 msgid "Off, the location keeps its settings and its figures but issues no ticket."
 msgstr ""
 
-#: templates/admin/location.php:144
-msgid "Day turnover"
-msgstr ""
-
-#: templates/admin/location.php:147
-msgid "When the location's day ends: from 00:00 to 12:00, in steps of 15 minutes. With 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the waiting tickets stay in the queue until 04:00. At 00:00 the day ends at midnight."
-msgstr ""
-
-#: templates/admin/location.php:154
+#: templates/admin/location.php:152
 msgid "Weather"
 msgstr ""
 
-#: templates/admin/location.php:156
+#: templates/admin/location.php:154
 msgid "Panels show the weather at these coordinates beside the clock. Search the city or neighbourhood and pick it: the latitude and longitude fill in, and you can still change them. Left empty, the panels show no weather."
 msgstr ""
 
-#: templates/admin/location.php:158
+#: templates/admin/location.php:156
 msgid "Search a place"
 msgstr ""
 
-#: templates/admin/location.php:163
+#: templates/admin/location.php:161
 msgid "Search"
 msgstr ""
 
-#: templates/admin/location.php:167
+#: templates/admin/location.php:165
 msgid "Searching…"
 msgstr ""
 
-#: templates/admin/location.php:168
+#: templates/admin/location.php:166
 msgid "No place by that name. Try the city alone, or type the coordinates below."
 msgstr ""
 
-#: templates/admin/location.php:169
+#: templates/admin/location.php:167
 msgid "The search did not answer. Try again in a moment, or type the coordinates below."
 msgstr ""
 
-#: templates/admin/location.php:170
+#: templates/admin/location.php:168
 msgid "Filled in. Save changes to keep it."
 msgstr ""
 
-#: templates/admin/location.php:174
+#: templates/admin/location.php:172
 msgid "Place"
 msgstr ""
 
-#: templates/admin/location.php:177
+#: templates/admin/location.php:175
 msgid "Only to remind you which place these coordinates are."
 msgstr ""
 
-#: templates/admin/location.php:181
+#: templates/admin/location.php:179
 msgid "Latitude"
 msgstr ""
 
-#: templates/admin/location.php:186
+#: templates/admin/location.php:184
 msgid "Longitude"
 msgstr ""
 
-#: templates/admin/location.php:191
+#: templates/admin/location.php:189
 msgid "The forecast comes from Open-Meteo, which receives these coordinates and nothing else."
 msgstr ""
 
-#: templates/admin/location.php:197 templates/docs/console.php:24
-msgid "Absent tickets"
-msgstr ""
-
-#: templates/admin/location.php:204
-msgid "Operator may mark absent"
-msgstr ""
-
-#: templates/admin/location.php:206
-msgid "On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may return to the queue, where, how many times, for how long and from which desk is the Returned block of the location's call order, below."
-msgstr ""
-
-#: templates/admin/location.php:213
-msgid "Full names in the console's Absent tab"
-msgstr ""
-
-#: templates/admin/location.php:215
-msgid "On, the operator sees each absent person's whole name, to call them out loud. Off, the name is abbreviated, as in the queue. The ticket being served always shows the whole name; panels and the follow page are not affected."
-msgstr ""
-
-#: templates/admin/location.php:222 templates/console.php:102
-#: templates/console.php:357 templates/docs/console.php:27
-msgid "Close the day"
-msgstr ""
-
-#: templates/admin/location.php:229 templates/docs/locations.php:100
-msgid "Operators may close the day"
-msgstr ""
-
-#: templates/admin/location.php:231
-msgid "Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day."
-msgstr ""
-
-#: templates/admin/location.php:234 templates/docs/locations.php:101
-msgid "An operator closes the day"
-msgstr ""
-
-#: templates/admin/location.php:244
-msgid "Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served."
-msgstr ""
-
-#: templates/admin/location.php:246
-msgid "What closing the day does with the tickets still waiting by default, and what happens to them at the end of a day nobody closed, is the Normal queue block of the location's call order, below."
-msgstr ""
-
-#: templates/admin/location.php:259
+#: templates/admin/location.php:198
 msgid "Delete this location"
 msgstr ""
 
-#: templates/admin/location.php:262
+#: templates/admin/location.php:201
 msgid "What goes with it"
 msgstr ""
 
-#: templates/admin/location.php:263
+#: templates/admin/location.php:202
 msgid "Its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports. This cannot be undone."
 msgstr ""
 
-#: templates/admin/location.php:266
+#: templates/admin/location.php:205
 msgid "I understand that this cannot be undone."
 msgstr ""
 
-#: templates/admin/location.php:271
+#: templates/admin/location.php:210
 msgid "Delete location"
 msgstr ""
 
-#: templates/admin/location.php:283 templates/admin/locations.php:71
+#: templates/admin/location.php:222 templates/admin/locations.php:71
 msgid "Opening hours"
 msgstr ""
 
-#: templates/admin/location.php:285
+#: templates/admin/location.php:224
 msgid "Tickets are issued from opening until the last issue; the time up to closing lets the queue empty. With no day open, the location issues at any time."
 msgstr ""
 
-#: templates/admin/location.php:290 templates/docs/locations.php:135
+#: templates/admin/location.php:229 templates/docs/locations.php:136
 msgid "Opens"
 msgstr ""
 
-#: templates/admin/location.php:291 templates/docs/locations.php:136
+#: templates/admin/location.php:230 templates/docs/locations.php:137
 msgid "Last issue"
 msgstr ""
 
-#: templates/admin/location.php:292 templates/docs/locations.php:137
+#: templates/admin/location.php:231 templates/docs/locations.php:138
 msgid "Closes"
 msgstr ""
 
-#: templates/admin/location.php:328
+#: templates/admin/location.php:267
 msgid "Closed days"
 msgstr ""
 
-#: templates/admin/location.php:330
+#: templates/admin/location.php:269
 msgid "Any other day this location issues no ticket, whatever its hours say. The holidays close every location and are kept on the list of locations."
 msgstr ""
 
-#: templates/admin/location.php:330
+#: templates/admin/location.php:269
 msgid "See the holidays"
 msgstr ""
 
-#: templates/admin/location.php:332
+#: templates/admin/location.php:271
 msgid "No closed day ahead."
 msgstr ""
 
-#: templates/admin/location.php:362
+#: templates/admin/location.php:301
 msgid "Reason (optional)"
 msgstr ""
 
-#: templates/admin/location.php:367
+#: templates/admin/location.php:306
 msgid "Add closed day"
 msgstr ""
 
-#: templates/admin/location.php:397
+#: templates/admin/location.php:316
+msgid "End of the day"
+msgstr ""
+
+#: templates/admin/location.php:319
+msgid "Day turnover"
+msgstr ""
+
+#: templates/admin/location.php:322
+msgid "When the location's day ends: from 00:00 to 12:00, in steps of 15 minutes. With 04:00, a ticket issued at 01:30 joins the day before, with its numbering, and the waiting tickets stay in the queue until 04:00. At 00:00 the day ends at midnight."
+msgstr ""
+
+#: templates/admin/location.php:329 templates/docs/locations.php:101
+msgid "Operators may close the day"
+msgstr ""
+
+#: templates/admin/location.php:331
+msgid "Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day."
+msgstr ""
+
+#: templates/admin/location.php:334 templates/docs/locations.php:102
+msgid "An operator closes the day"
+msgstr ""
+
+#: templates/admin/location.php:344
+msgid "Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served."
+msgstr ""
+
+#: templates/admin/location.php:349
+msgid "Tickets still waiting at the end of the day:"
+msgstr ""
+
+#: templates/admin/location.php:356
+msgid "Also what Close the day offers first. Set in the Normal queue block of this location's own call order."
+msgstr ""
+
+#: templates/admin/location.php:357
+msgid "Also what Close the day offers first. Set in the Normal queue block of the general call order, which this location follows."
+msgstr ""
+
+#: templates/admin/location.php:360 templates/admin/location/queues.php:57
+msgid "Open the call order"
+msgstr ""
+
+#: templates/admin/location.php:391
 msgid "Off: issuing no ticket."
 msgstr ""
 
-#: templates/admin/location.php:399
+#: templates/admin/location.php:393
 msgid "Issuing tickets."
 msgstr ""
 
 #. translators: %s: the date and time the location next opens.
-#: templates/admin/location.php:404
+#: templates/admin/location.php:398
 #, php-format
 msgid "Closed. Opens %s."
 msgstr ""
 
-#: templates/admin/location.php:408
+#: templates/admin/location.php:402
 msgid "Closed, and no opening in the next two weeks."
 msgstr ""
 
-#: templates/admin/location/call-order.php:52
-msgid "Call order"
-msgstr ""
-
-#: templates/admin/location/call-order.php:62
+#: templates/admin/location/call-order.php:69
 msgid "Use the general order"
 msgstr ""
 
-#: templates/admin/location/call-order.php:64
+#: templates/admin/location/call-order.php:71
 msgid "On, this location calls by the general order and follows every change to it at once. Off and saved, it keeps an order of its own, which starts as a copy of the general one; changes to the general order no longer reach it, and editing it never changes the general order."
 msgstr ""
 
-#: templates/admin/location/call-order.php:69
+#: templates/admin/location/call-order.php:76
 msgid "Back to the general order?"
 msgstr ""
 
-#: templates/admin/location/call-order.php:70
+#: templates/admin/location/call-order.php:77
 msgid "This location's own order is deleted, and the location calls by the general order from the next call. This cannot be undone."
 msgstr ""
 
-#: templates/admin/location/call-order.php:73
+#: templates/admin/location/call-order.php:80
 msgid "I understand that this location's own order is deleted."
 msgstr ""
 
-#: templates/admin/location/call-order.php:78
+#: templates/admin/location/call-order.php:85
 msgid "Back to the general order"
 msgstr ""
 
-#: templates/admin/location/call-order.php:85
+#: templates/admin/location/call-order.php:92
 msgid "The general order's blocks, in order"
 msgstr ""
 
-#: templates/admin/location/call-order.php:100
+#: templates/admin/location/call-order.php:107
 msgid "Turn Use the general order off and save to give this location an order of its own, starting from a copy of this one."
 msgstr ""
 
-#: templates/admin/location/call-order.php:106
-msgid "Save call order"
+#: templates/admin/location/call-order.php:113
+msgid "Open the general order"
 msgstr ""
 
-#: templates/admin/location/call-order.php:110
-msgid "Open the general order"
+#: templates/admin/location/call-order.php:138
+msgid "Absent and returned"
+msgstr ""
+
+#: templates/admin/location/call-order.php:145
+msgid "Operator may mark absent"
+msgstr ""
+
+#: templates/admin/location/call-order.php:147
+msgid "On, the console has an Absent button; marked absent, the ticket leaves the queue and is listed among the console's absent tickets for the rest of the day. Off, the console has no Absent button. Whether it may go back to the queue is shown below."
+msgstr ""
+
+#: templates/admin/location/call-order.php:154
+msgid "Full names in the console's Absent tab"
+msgstr ""
+
+#: templates/admin/location/call-order.php:156
+msgid "On, the operator sees each absent person's whole name, to call them out loud. Off, the name is abbreviated, as in the queue. The ticket being served always shows the whole name; panels and the follow page are not affected."
+msgstr ""
+
+#: templates/admin/location/call-order.php:160
+msgid "Going back to the queue:"
+msgstr ""
+
+#: templates/admin/location/call-order.php:161
+msgid "never, the call order leaves Returned out."
+msgstr ""
+
+#: templates/admin/location/call-order.php:167
+msgid "Set in the Returned block of this location's own call order, above."
+msgstr ""
+
+#: templates/admin/location/call-order.php:168
+msgid "Set in the Returned block of the general call order, which this location follows. Turn Use the general order off and save to set it for this location alone."
 msgstr ""
 
 #: templates/admin/location/desks.php:46
@@ -5493,6 +5523,10 @@ msgstr ""
 
 #: templates/admin/location/desks.php:49
 msgid "Every service, one first"
+msgstr ""
+
+#: templates/admin/location/desks.php:62 templates/admin/locations.php:73
+msgid "Desks"
 msgstr ""
 
 #: templates/admin/location/desks.php:64
@@ -5631,10 +5665,6 @@ msgstr ""
 msgid "Which ticket a desk calls first (the priority rule, forwarded and returned tickets) is set for every queue in Settings → Priorities and order."
 msgstr ""
 
-#: templates/admin/location/queues.php:57
-msgid "Open the call order"
-msgstr ""
-
 #: templates/admin/location/queues.php:64
 msgid "Some booking calendars do not show on the issuers"
 msgstr ""
@@ -5688,17 +5718,17 @@ msgstr ""
 
 #: templates/admin/location/queues.php:149
 #: templates/admin/location/queues.php:183 templates/admin/settings.php:199
-#: templates/docs/locations.php:170
+#: templates/docs/locations.php:171
 msgid "Wait target (minutes)"
 msgstr ""
 
-#: templates/admin/location/queues.php:150 templates/docs/locations.php:171
+#: templates/admin/location/queues.php:150 templates/docs/locations.php:172
 msgid "Card colour"
 msgstr ""
 
 #: templates/admin/location/queues.php:152
 #: templates/admin/location/queues.php:217 templates/admin/settings.php:79
-#: templates/docs/locations.php:169
+#: templates/docs/locations.php:170
 msgid "On"
 msgstr ""
 
@@ -5758,11 +5788,11 @@ msgstr ""
 msgid "Ticket numbering"
 msgstr ""
 
-#: templates/admin/location/queues.php:342 templates/docs/locations.php:161
+#: templates/admin/location/queues.php:342 templates/docs/locations.php:162
 msgid "Single"
 msgstr ""
 
-#: templates/admin/location/queues.php:346 templates/docs/locations.php:162
+#: templates/admin/location/queues.php:346 templates/docs/locations.php:163
 msgid "Separate"
 msgstr ""
 
@@ -6251,12 +6281,12 @@ msgid "Any desk serving the queue"
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:57
-#: templates/docs/locations.php:116
+#: templates/docs/locations.php:117
 msgid "Mark them unattended"
 msgstr ""
 
 #: templates/admin/partials/call-order-blocks.php:58
-#: templates/docs/locations.php:117
+#: templates/docs/locations.php:118
 msgid "Carry them to the next day"
 msgstr ""
 
@@ -6933,6 +6963,11 @@ msgstr ""
 
 #: templates/console.php:97 templates/docs/console.php:25
 msgid "Pause"
+msgstr ""
+
+#: templates/console.php:102 templates/console.php:357
+#: templates/docs/console.php:27
+msgid "Close the day"
 msgstr ""
 
 #: templates/console.php:115
@@ -7781,7 +7816,7 @@ msgid "The absent tickets returned to the queue whose place has come."
 msgstr ""
 
 #: templates/docs/call-order.php:89
-msgid "The service a desk takes first (**Every service, one first**, on the location's **Desks** tab)."
+msgid "The service a desk takes first (**Every service, one first**, on the location's **Desks and operators** tab)."
 msgstr ""
 
 #: templates/docs/call-order.php:90
@@ -7849,7 +7884,7 @@ msgid "A block that can never offer a ticket says so on its card:"
 msgstr ""
 
 #: templates/docs/call-order.php:126
-msgid "Returned warns while no location that follows this order lets operators mark absent (**Operator may mark absent**, on the location's **General** tab)."
+msgid "Returned warns while no location that follows this order lets operators mark absent (**Operator may mark absent**, on the location's **Call order** tab)."
 msgstr ""
 
 #: templates/docs/call-order.php:127
@@ -7898,6 +7933,10 @@ msgstr ""
 
 #: templates/docs/console.php:23
 msgid "Calling tickets"
+msgstr ""
+
+#: templates/docs/console.php:24
+msgid "Absent tickets"
 msgstr ""
 
 #: templates/docs/console.php:29
@@ -8103,7 +8142,7 @@ msgid "A browser plays sound only after the page has been touched, so the notes 
 msgstr ""
 
 #: templates/docs/console.php:135
-msgid "**Close the day**, in the bar beside End shift, ends the location's day early, as the Close the day card of the location's General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do."
+msgid "**Close the day**, in the bar beside End shift, ends the location's day early, as the End of the day card of the location's Hours and day tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do."
 msgstr ""
 
 #: templates/docs/console.php:136
@@ -8857,7 +8896,7 @@ msgid "It works in order and shuffled; the music always plays in its own order. 
 msgstr ""
 
 #: templates/docs/content.php:353
-msgid "Plays the list as arranged. An item's ↑ and ↓ move it one place and save at once, as on a location's **Queues and services** and **Desks** tabs."
+msgid "Plays the list as arranged. An item's ↑ and ↓ move it one place and save at once, as on a location's **Queues and services** and **Desks and operators** tabs."
 msgstr ""
 
 #: templates/docs/content.php:354
@@ -10133,27 +10172,27 @@ msgstr ""
 msgid "The General tab"
 msgstr ""
 
-#: templates/docs/locations.php:26 templates/docs/locations.php:77
+#: templates/docs/locations.php:26 templates/docs/locations.php:67
 msgid "The location's call order"
 msgstr ""
 
-#: templates/docs/locations.php:27 templates/docs/locations.php:96
+#: templates/docs/locations.php:27 templates/docs/locations.php:97
 msgid "Closing the day"
 msgstr ""
 
-#: templates/docs/locations.php:28 templates/docs/locations.php:131
+#: templates/docs/locations.php:28 templates/docs/locations.php:132
 msgid "Opening hours and holidays"
 msgstr ""
 
-#: templates/docs/locations.php:29 templates/docs/locations.php:149
+#: templates/docs/locations.php:29 templates/docs/locations.php:150
 msgid "Queues, services and desks"
 msgstr ""
 
-#: templates/docs/locations.php:30 templates/docs/locations.php:191
+#: templates/docs/locations.php:30 templates/docs/locations.php:192
 msgid "Operators of a location"
 msgstr ""
 
-#: templates/docs/locations.php:33 templates/docs/locations.php:246
+#: templates/docs/locations.php:33 templates/docs/locations.php:247
 msgid "Deleting a location"
 msgstr ""
 
@@ -10170,7 +10209,7 @@ msgid "A location switched off keeps its settings and its figures, but issues no
 msgstr ""
 
 #: templates/docs/locations.php:47
-msgid "**Day turnover**, on the **General** tab, is when the location's day ends: from 00:00 to 12:00, in steps of 15 minutes. At 00:00 the day ends at midnight."
+msgid "**Day turnover**, in the **End of the day** card of the **Hours and day** tab, is when the location's day ends: from 00:00 to 12:00, in steps of 15 minutes. At 00:00 the day ends at midnight."
 msgstr ""
 
 #: templates/docs/locations.php:48
@@ -10209,375 +10248,379 @@ msgstr ""
 msgid "Open-Meteo receives the place typed in **Search a place** and the coordinates, and nothing else."
 msgstr ""
 
-#: templates/docs/locations.php:67
-msgid "**Absent tickets**"
-msgstr ""
-
-#: templates/docs/locations.php:70
-msgid "On (default)"
-msgstr ""
-
-#: templates/docs/locations.php:70
-msgid "The console has an **Absent** button. A ticket marked absent leaves the queue and is listed among the console's absent tickets for the rest of the day."
+#: templates/docs/locations.php:68
+msgid "Which ticket a desk calls next is the call order. The **Call order** tab shows the location's, with the **Absent and returned** card below it; **Save changes** saves both."
 msgstr ""
 
 #: templates/docs/locations.php:71
-msgid "The console has no **Absent** button and lists no absent ticket; the operator finishes the ticket instead."
-msgstr ""
-
-#: templates/docs/locations.php:74
-msgid "A console opened before **Operator may mark absent** was turned off cannot mark a ticket absent either."
-msgstr ""
-
-#: templates/docs/locations.php:75
-msgid "**Full names in the console's Absent tab**, shown while operators may mark absent and off by default, shows each absent person's whole name in the console's Absent tab, so the operator can call them out loud. The queue keeps the name abbreviated, the ticket being served always shows it whole, and panels and the follow page are not affected."
-msgstr ""
-
-#: templates/docs/locations.php:78
-msgid "Which ticket a desk calls next is the call order. The **Call order** card, on the **General** tab, shows the location's."
-msgstr ""
-
-#: templates/docs/locations.php:81
 msgid "Follows Settings → Priorities and order (see Priorities and order). The card lists its blocks read only, and a change there reaches the location at once."
 msgstr ""
 
-#: templates/docs/locations.php:81
+#: templates/docs/locations.php:71
 msgid "Use the general order: on (default)"
 msgstr ""
 
-#: templates/docs/locations.php:82
+#: templates/docs/locations.php:72
 msgid "Once saved, the location gets an order of its own, starting as a copy of the general one, edited here with the same block cards: **Move up**, **Move down**, **Remove** and **Add to order**. A change to the general order no longer reaches it."
 msgstr ""
 
-#: templates/docs/locations.php:82
+#: templates/docs/locations.php:72
 msgid "Use the general order: off"
 msgstr ""
 
-#: templates/docs/locations.php:85
+#: templates/docs/locations.php:75
 msgid "Each block, and the priority rule, says where it differs from the general order, such as **General: 3rd**, **General: not in the order** or **Settings differ from the general order**."
 msgstr ""
 
-#: templates/docs/locations.php:86
+#: templates/docs/locations.php:76
+msgid "**Absent and returned**"
+msgstr ""
+
+#: templates/docs/locations.php:79
+msgid "On (default)"
+msgstr ""
+
+#: templates/docs/locations.php:79
+msgid "The console has an **Absent** button. A ticket marked absent leaves the queue and is listed among the console's absent tickets for the rest of the day."
+msgstr ""
+
+#: templates/docs/locations.php:80
+msgid "The console has no **Absent** button and lists no absent ticket; the operator finishes the ticket instead."
+msgstr ""
+
+#: templates/docs/locations.php:83
+msgid "A console opened before **Operator may mark absent** was turned off cannot mark a ticket absent either."
+msgstr ""
+
+#: templates/docs/locations.php:84
+msgid "**Full names in the console's Absent tab**, shown while operators may mark absent and off by default, shows each absent person's whole name in the console's Absent tab, so the operator can call them out loud. The queue keeps the name abbreviated, the ticket being served always shows it whole, and panels and the follow page are not affected."
+msgstr ""
+
+#: templates/docs/locations.php:85
+msgid "**Going back to the queue** says, while operators may mark absent, what the call order in force does with an absent ticket: where it goes back, how many times, for how long and from which desk, or that it never does. It is set in that order's **Returned** block: the location's own, above the card, or the general one."
+msgstr ""
+
+#: templates/docs/locations.php:87
 msgid "Going back to the general order"
 msgstr ""
 
-#: templates/docs/locations.php:89
+#: templates/docs/locations.php:90
 msgid "Turn **Use the general order** back on."
 msgstr ""
 
-#: templates/docs/locations.php:90
+#: templates/docs/locations.php:91
 msgid "Tick that this location's own order is deleted."
 msgstr ""
 
-#: templates/docs/locations.php:91
+#: templates/docs/locations.php:92
 msgid "Press **Back to the general order**."
 msgstr ""
 
-#: templates/docs/locations.php:94
+#: templates/docs/locations.php:95
 msgid "Without the tick nothing changes. With it, the location's own order is deleted and the location follows the general one again."
 msgstr ""
 
-#: templates/docs/locations.php:97
-msgid "The **Close the day** card on the **General** tab decides who may end the location's day early from the console. A manager, administrators included, always may."
-msgstr ""
-
-#: templates/docs/locations.php:100
-msgid "Lets operators do it too; off by default. Off, operators do not see **Close the day** on the console."
+#: templates/docs/locations.php:98
+msgid "The **End of the day** card, on the **Hours and day** tab, decides who may end the location's day early from the console. A manager, administrators included, always may."
 msgstr ""
 
 #: templates/docs/locations.php:101
+msgid "Lets operators do it too; off by default. Off, operators do not see **Close the day** on the console."
+msgstr ""
+
+#: templates/docs/locations.php:102
 msgid "**Only from the last open desk** (default), once every other desk has closed, or **From any desk**."
 msgstr ""
 
-#: templates/docs/locations.php:106
+#: templates/docs/locations.php:107
 msgid "Nobody may close the day while a ticket is being served."
 msgstr ""
 
-#: templates/docs/locations.php:107
+#: templates/docs/locations.php:108
 msgid "The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once."
 msgstr ""
 
-#: templates/docs/locations.php:108
+#: templates/docs/locations.php:109
 msgid "For 15 seconds the closer, or a manager, may undo it, which restores everything as it was."
 msgstr ""
 
-#: templates/docs/locations.php:109
+#: templates/docs/locations.php:110
 msgid "The location opens again on its next day."
 msgstr ""
 
-#: templates/docs/locations.php:112
+#: templates/docs/locations.php:113
 msgid "The tickets still waiting"
 msgstr ""
 
-#: templates/docs/locations.php:113
-msgid "What happens to them is the **Normal queue** block's setting. It is preselected when closing, and the daily job applies it to a day nobody closed."
-msgstr ""
-
-#: templates/docs/locations.php:116
-msgid "Ends them. The default."
+#: templates/docs/locations.php:114
+msgid "What happens to them is the **Normal queue** block's setting, in the call order the location follows; the **End of the day** card shows it, with a link to that order. It is preselected when closing, and the daily job applies it to a day nobody closed."
 msgstr ""
 
 #: templates/docs/locations.php:117
+msgid "Ends them. The default."
+msgstr ""
+
+#: templates/docs/locations.php:118
 msgid "Moves each to the location's next day with opening hours that is not closed nor a holiday, within 60 days; with no hours at all, the next day that is not closed nor a holiday. With no such day, they are marked unattended."
 msgstr ""
 
-#: templates/docs/locations.php:120
+#: templates/docs/locations.php:121
 msgid "A carried ticket:"
 msgstr ""
 
-#: templates/docs/locations.php:123
+#: templates/docs/locations.php:124
 msgid "keeps its follow page and its queue, and its code unless the new day already gave that number away: then it takes the next number;"
 msgstr ""
 
-#: templates/docs/locations.php:124
+#: templates/docs/locations.php:125
 msgid "goes ahead of the new tickets of its type in its queue, in the order it was issued, while priority tickets still come first, so a carried general ticket waits for the day's priority ones;"
 msgstr ""
 
-#: templates/docs/locations.php:125
+#: templates/docs/locations.php:126
 msgid "is followed by the numbering, which continues after it;"
 msgstr ""
 
-#: templates/docs/locations.php:126
+#: templates/docs/locations.php:127
 msgid "shows on its follow page that it was carried and how many are ahead."
 msgstr ""
 
-#: templates/docs/locations.php:129
+#: templates/docs/locations.php:130
 msgid "A ticket is carried once: carried again, it is marked unattended. A booking's ticket is never carried."
 msgstr ""
 
-#: templates/docs/locations.php:132
-msgid "Opening hours are set per weekday, on the **Hours and holidays** tab:"
-msgstr ""
-
-#: templates/docs/locations.php:135
-msgid "When the location opens."
+#: templates/docs/locations.php:133
+msgid "Opening hours are set per weekday, on the **Hours and day** tab:"
 msgstr ""
 
 #: templates/docs/locations.php:136
-msgid "When the last ticket is issued."
+msgid "When the location opens."
 msgstr ""
 
 #: templates/docs/locations.php:137
+msgid "When the last ticket is issued."
+msgstr ""
+
+#: templates/docs/locations.php:138
 msgid "When it closes, which leaves time for the queue to empty."
 msgstr ""
 
-#: templates/docs/locations.php:142
+#: templates/docs/locations.php:143
 msgid "A location with no hours is always open; once a day has hours, a weekday without them is closed."
 msgstr ""
 
-#: templates/docs/locations.php:143
+#: templates/docs/locations.php:144
 msgid "A location's **Closed days** take a date on which only it issues no ticket."
 msgstr ""
 
-#: templates/docs/locations.php:144
+#: templates/docs/locations.php:145
 msgid "**Holidays**, below the list of locations, close every location at once. Each takes a date, a kind (a holiday or an optional holiday) and an optional name. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed."
 msgstr ""
 
-#: templates/docs/locations.php:147
+#: templates/docs/locations.php:148
 msgid "When Free Form Certificate is active, its global holidays are WaitCast's, so a site keeps one list. The **Holidays** card shows them without the add and remove buttons and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast's own list is kept meanwhile and applies again if Free Form Certificate is deactivated."
 msgstr ""
 
-#: templates/docs/locations.php:152
+#: templates/docs/locations.php:153
 msgid "Groups services whose tickets are called in one line, by the call order."
 msgstr ""
 
-#: templates/docs/locations.php:153
+#: templates/docs/locations.php:154
 msgid "What a person comes for; its letter, one from A to Z and unique in the location, starts the ticket's code."
 msgstr ""
 
-#: templates/docs/locations.php:154
+#: templates/docs/locations.php:155
 msgid "Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first."
 msgstr ""
 
-#: templates/docs/locations.php:157
-msgid "**Every service, one first**, on the **Desks** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk's **Desk's service** block of the call order, in the block's place. The service must be one of the location's, and other desks are not affected."
+#: templates/docs/locations.php:158
+msgid "**Every service, one first**, on the **Desks and operators** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk's **Desk's service** block of the call order, in the block's place. The service must be one of the location's, and other desks are not affected."
 msgstr ""
 
-#: templates/docs/locations.php:158
+#: templates/docs/locations.php:159
 msgid "**Ticket numbering**"
 msgstr ""
 
-#: templates/docs/locations.php:161
+#: templates/docs/locations.php:162
 msgid "The default. One count for every ticket of the day, the letters telling them apart: A001, PA002, B003."
 msgstr ""
 
-#: templates/docs/locations.php:162
+#: templates/docs/locations.php:163
 msgid "One count for general tickets and one for every priority level together: A001, PA001, A002."
 msgstr ""
 
-#: templates/docs/locations.php:165
+#: templates/docs/locations.php:166
 msgid "The choice is locked while a desk of the location is open or a ticket is pending there. Two services sharing a letter, as an update can leave them, are named at the top of the **Queues and services** tab until one changes."
 msgstr ""
 
-#: templates/docs/locations.php:166
+#: templates/docs/locations.php:167
 msgid "A service's settings"
 msgstr ""
 
-#: templates/docs/locations.php:169
+#: templates/docs/locations.php:170
 msgid "A service switched off is not offered on the issuer and keeps its tickets and figures."
 msgstr ""
 
-#: templates/docs/locations.php:170
+#: templates/docs/locations.php:171
 msgid "How long a ticket may wait for its call and count as within target in the reports, from 0 to 240; 0 follows the **Wait target** in Settings."
 msgstr ""
 
-#: templates/docs/locations.php:171
+#: templates/docs/locations.php:172
 msgid "Paints the service's tickets: on the issuer, the ticket a person takes; on the panels, the call while it is lit. **Panel colour (default)**, the dashed ring, keeps each panel's own accent; a swatch or **Another colour** gives every panel of the location the same colour for that service."
 msgstr ""
 
-#: templates/docs/locations.php:176
+#: templates/docs/locations.php:177
 msgid "On the panels, the next and previous tickets and the resting call keep the panel's look, so only the ticket being called stands out."
 msgstr ""
 
-#: templates/docs/locations.php:177
+#: templates/docs/locations.php:178
 msgid "The text on the card is black or white, whichever reads better; the sample beside the swatches shows it."
 msgstr ""
 
-#: templates/docs/locations.php:178
+#: templates/docs/locations.php:179
 msgid "A priority ticket keeps its service's colour and carries the priority badge."
 msgstr ""
 
-#: templates/docs/locations.php:181
+#: templates/docs/locations.php:182
 msgid "Order and deletion"
 msgstr ""
 
-#: templates/docs/locations.php:184
+#: templates/docs/locations.php:185
 msgid "The ↑ and ↓ buttons in **Order** move a queue, a service within its queue or a desk one place, and save at once, leaving anything typed and not yet saved on the tab as it was."
 msgstr ""
 
-#: templates/docs/locations.php:185
+#: templates/docs/locations.php:186
 msgid "The console lists the desks in that order, and the issuer offers the services in it."
 msgstr ""
 
-#: templates/docs/locations.php:186
+#: templates/docs/locations.php:187
 msgid "A desk left for a pause reads **Free**, with who is on the pause, why and since when, until someone takes it."
 msgstr ""
 
-#: templates/docs/locations.php:189
+#: templates/docs/locations.php:190
 msgid "A deletion that would break the day is refused: a queue with services or waiting tickets, a service a desk is narrowed to or whose tickets wait, and a desk an operator holds today."
 msgstr ""
 
-#: templates/docs/locations.php:192
-msgid "The **Desks** tab lists the accounts that may call tickets, under **Operators of this location**."
-msgstr ""
-
-#: templates/docs/locations.php:195
-msgid "An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks."
+#: templates/docs/locations.php:193
+msgid "The **Desks and operators** tab lists the accounts that may call tickets, under **Operators of this location**."
 msgstr ""
 
 #: templates/docs/locations.php:196
-msgid "An operator ticked at no location chooses anywhere."
+msgid "An operator ticked at one or more locations chooses only among their desks on the console, so a branch's operators never take the head office's desks."
 msgstr ""
 
 #: templates/docs/locations.php:197
-msgid "It narrows the console only, not the managers' screens."
+msgid "An operator ticked at no location chooses anywhere."
 msgstr ""
 
 #: templates/docs/locations.php:198
+msgid "It narrows the console only, not the managers' screens."
+msgstr ""
+
+#: templates/docs/locations.php:199
 msgid "Each row says where the operator may serve: **Works here**, **Works at another location**, or **No location set: may serve at any location**."
 msgstr ""
 
-#: templates/docs/locations.php:201
+#: templates/docs/locations.php:202
 msgid "**Queues served**"
 msgstr ""
 
-#: templates/docs/locations.php:202
+#: templates/docs/locations.php:203
 msgid "In the same row, it narrows an operator to some of this location's queues, such as one sector's. With none ticked, they serve every queue."
 msgstr ""
 
-#: templates/docs/locations.php:205
+#: templates/docs/locations.php:206
 msgid "An operator with queues ticked chooses only a desk whose queues are all theirs; any other desk is refused with **This desk serves queues that are not yours**."
 msgstr ""
 
-#: templates/docs/locations.php:206
+#: templates/docs/locations.php:207
 msgid "A desk with no queue calls from every queue, so it is not for them unless every queue is ticked."
 msgstr ""
 
-#: templates/docs/locations.php:207
+#: templates/docs/locations.php:208
 msgid "Forwarding a ticket stays open to any queue of the location."
 msgstr ""
 
-#: templates/docs/locations.php:208
+#: templates/docs/locations.php:209
 msgid "Managers and administrators serve every queue."
 msgstr ""
 
-#: templates/docs/locations.php:209
+#: templates/docs/locations.php:210
 msgid "The ticks are kept while the operator may serve here, and dropped when **Save operators** leaves them working at other locations only, or when the location is deleted."
 msgstr ""
 
-#: templates/docs/locations.php:210
+#: templates/docs/locations.php:211
 msgid "A deleted queue drops out, and an operator left with none serves every queue again."
 msgstr ""
 
-#: templates/docs/locations.php:213
+#: templates/docs/locations.php:214
 msgid "While some operator is narrowed to queues, a notice above the list names what is thinly covered: a queue an operator serves but no desk they may open calls from, a queue nobody can serve, and a queue only one person can serve, managers included, since they may call too."
 msgstr ""
 
-#: templates/docs/locations.php:216
+#: templates/docs/locations.php:217
 msgid "When a plugin offers bookings, such as Free Form Certificate's personal calendars, each service shows a **Booking calendar**."
 msgstr ""
 
-#: templates/docs/locations.php:217
+#: templates/docs/locations.php:218
 msgid "Arriving with a booking"
 msgstr ""
 
-#: templates/docs/locations.php:220
+#: templates/docs/locations.php:221
 msgid "At the issuer, **I have a booking** reads the code from a handheld reader, or from the device's camera where Site PWA can use it."
 msgstr ""
 
-#: templates/docs/locations.php:221
+#: templates/docs/locations.php:222
 msgid "After choosing general or priority service, the person gets a ticket under the booked name for the linked service, with no name to type. With no service linked, or several, the person chooses one."
 msgstr ""
 
-#: templates/docs/locations.php:222
+#: templates/docs/locations.php:223
 msgid "Finishing that ticket at a desk marks the booking attended. **Absent** records nothing at once, so the person may take a ticket again the same day; once the day has ended, the daily job reports to the plugin a booking none of whose tickets was finished, as a no-show."
 msgstr ""
 
-#: templates/docs/locations.php:225
+#: templates/docs/locations.php:226
 msgid "**Book another day**"
 msgstr ""
 
-#: templates/docs/locations.php:228
+#: templates/docs/locations.php:229
 msgid "At an issuer that offers bookings, it lists the services whose calendar it can book, each by its own name, so link each calendar to the service a person would pick."
 msgstr ""
 
-#: templates/docs/locations.php:229
+#: templates/docs/locations.php:230
 msgid "A calendar that serves a whole sector rather than one service is linked to a generic service, such as Other: the person books the sector through it, and its tickets join that service's queue."
 msgstr ""
 
-#: templates/docs/locations.php:230
+#: templates/docs/locations.php:231
 msgid "When only one service has a calendar, **Book another day** opens that calendar at once. Two services linked to the same calendar are both listed."
 msgstr ""
 
-#: templates/docs/locations.php:233
+#: templates/docs/locations.php:234
 msgid "A linked calendar the issuers cannot offer is named in a warning at the top of **Queues and services**, with the reason: its source no longer offers it, reads booking codes but does not book, or does not let an issuer book it now (the calendar may be inactive, private or for signed-in people only). The warning also says when a calendar can be booked but no issuer of the location offers bookings, and an issuer set to offer bookings with nothing to book says so on its **Configure** screen."
 msgstr ""
 
-#: templates/docs/locations.php:236
+#: templates/docs/locations.php:237
 msgid "For when the issuer is out, the **Manual tickets** tab of a location prints a sheet of blank tickets for the reception to fill in by pen."
 msgstr ""
 
-#: templates/docs/locations.php:239
+#: templates/docs/locations.php:240
 msgid "**Download sheet** opens the sheet in a new tab with the print dialog: print it, or choose Save as PDF."
 msgstr ""
 
-#: templates/docs/locations.php:240
+#: templates/docs/locations.php:241
 msgid "The sheet is one A4 page of 21 tickets, in 3 columns and 7 rows, cut along the dashed lines. Each ticket has only a **Ticket** box and a **Name** line."
 msgstr ""
 
-#: templates/docs/locations.php:241
+#: templates/docs/locations.php:242
 msgid "The receptionist writes the code and the person's name, and hands the ticket over."
 msgstr ""
 
-#: templates/docs/locations.php:244
+#: templates/docs/locations.php:245
 msgid "A ticket written on the sheet does not enter the queue: the panels do not call it, so the reception calls it by voice."
 msgstr ""
 
-#: templates/docs/locations.php:247
+#: templates/docs/locations.php:248
 msgid "The **Delete this location** card, last on the **General** tab, deletes its hours, closed days, queues, services, desks, paired panels and issuers, and the content its panels play. Its tickets of the last 30 days stay until they expire, and its daily figures stay in the reports."
 msgstr ""
 
-#: templates/docs/locations.php:248
+#: templates/docs/locations.php:249
 msgid "It cannot be undone: tick **I understand that this cannot be undone.**, then press **Delete location**."
 msgstr ""
 

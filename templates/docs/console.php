@@ -132,7 +132,7 @@ DocMarkup::items(
 );
 
 DocMarkup::heading( 'console', 'close', 'flag', $waitcast_sections['close'] );
-DocMarkup::para( __( '**Close the day**, in the bar beside End shift, ends the location\'s day early, as the Close the day card of the location\'s General tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do.', 'waitcast' ) );
+DocMarkup::para( __( '**Close the day**, in the bar beside End shift, ends the location\'s day early, as the End of the day card of the location\'s Hours and day tab allows (see Locations, queues and desks). An operator does not see it where the location does not let operators close the day; managers and administrators always do.', 'waitcast' ) );
 DocMarkup::para( __( 'When it may not be used now it is shown disabled with the reason: **Choose a desk first**, **Other desks are still open**, **A desk is serving a ticket** or **The day is already closed**.', 'waitcast' ) );
 DocMarkup::steps(
 	array(

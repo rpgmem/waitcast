@@ -20,7 +20,7 @@ use WP_Error;
 use WP_UnitTestCase;
 
 /**
- * A location's own call order on its General tab, and a desk that takes one
+ * A location's own call order on its Call order tab (#564), and a desk that takes one
  * service first (#367, phase 3 of #364): inheriting and leaving the general
  * order, editing an own order without touching the general one, Back to the
  * general order, the marks where it differs, its warnings, and the Desk's
@@ -133,14 +133,14 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Print the location's General tab.
+	 * Print the location's Call order tab.
 	 */
 	private function render(): string {
 		$_GET = array(
 			'page'     => Menu::SLUG,
 			'section'  => Menu::LOCATIONS,
 			'location' => (string) $this->location,
-			'tab'      => LocationsPage::TAB_GENERAL,
+			'tab'      => LocationsPage::TAB_CALL,
 		);
 		ob_start();
 		LocationsPage::render();
@@ -197,7 +197,7 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 		self::assertSame( array( 'priority' => CallOrder::PRIORITY_RATIO, 'ratio' => 4 ), CallOrder::rule( $this->location ), 'An inheriting location follows a change at once.' );
 
 		$redirect = $this->post( array( 'op' => 'save' ) );
-		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL, array( 'done' => 'order-own' ) ) . '#waitcast-location-call-order', $redirect );
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_CALL, array( 'done' => 'order-own' ) ) . '#waitcast-location-call-order', $redirect );
 		self::assertSame( CallOrder::general(), CallOrder::own( $this->location ), 'Turning Use the general order off copies the general order.' );
 
 		$this->rule( CallOrder::PRIORITY_ALWAYS );
@@ -242,7 +242,7 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 				'confirm_inherit' => '1',
 			)
 		);
-		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_GENERAL, array( 'done' => 'order-general' ) ) . '#waitcast-location-call-order', $redirect );
+		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_CALL, array( 'done' => 'order-general' ) ) . '#waitcast-location-call-order', $redirect );
 		self::assertNull( CallOrder::own( $this->location ) );
 		self::assertNull( Locations::find( $this->location )['call_order'], 'The own order is NULL again.' );
 
@@ -251,15 +251,15 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 		self::assertNull( CallOrder::own( $this->location ) );
 	}
 
-	public function test_the_general_tab_shows_the_inherited_order_read_only_or_the_editor_with_its_differences(): void {
+	public function test_the_call_order_tab_shows_the_inherited_order_read_only_or_the_editor_with_its_differences(): void {
 		$html = $this->render();
 		self::assertStringContainsString( 'id="waitcast-location-call-order"', $html );
 		self::assertMatchesRegularExpression( '/id="waitcast-location-inherit" type="checkbox" name="inherit" value="1"\s+checked/', $html );
 		self::assertStringContainsString( 'class="wc-call-inherited"', $html );
 		self::assertStringContainsString( esc_url( Menu::url( Menu::CALL_ORDER ) ), $html );
 		self::assertStringNotContainsString( 'wc-call-block', $html, 'No editor while it follows the general order.' );
-		self::assertStringContainsString( '<span>Close the day</span>', $html );
-		self::assertStringContainsString( '<span>Absent tickets</span>', $html );
+		self::assertStringNotContainsString( '<span>End of the day</span>', $html, 'The end of the day is on Hours and day (#564).' );
+		self::assertStringContainsString( '<span>Absent and returned</span>', $html );
 
 		$order           = CallOrder::general();
 		$order['blocks'] = array(
