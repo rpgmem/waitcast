@@ -50,8 +50,9 @@ final class LocationsPage {
 	public const TAB_HOURS   = 'hours';
 	public const TAB_QUEUES  = 'queues';
 	public const TAB_DESKS   = 'desks';
+	public const TAB_CALL    = 'call-order';
 	public const TAB_SHEET   = 'sheet';
-	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS, self::TAB_SHEET );
+	public const TABS        = array( self::TAB_GENERAL, self::TAB_HOURS, self::TAB_QUEUES, self::TAB_DESKS, self::TAB_CALL, self::TAB_SHEET );
 
 	/**
 	 * The forms of the list that belong to no location.
@@ -155,7 +156,7 @@ final class LocationsPage {
 			return LocationStructure::process( $action, $location, $post, self::$errors );
 		}
 		return match ( $action ) {
-			CallOrderPage::LOCATION_ACTION => CallOrderPage::saveLocation( $location, $post, self::$errors ),
+			CallOrderPage::LOCATION_ACTION => self::saveCallOrder( $location, $post ),
 			'add_location'    => self::addLocation( $post ),
 			'save_general'    => self::saveGeneral( $location, $post ),
 			'delete_location' => self::deleteLocation( $location ),
@@ -217,8 +218,10 @@ final class LocationsPage {
 		$calendars     = LocationStructure::calendars( $queues );
 		// Why a linked calendar does not show on the issuers (#436), on the Queues tab only.
 		$calendar_notices = self::TAB_QUEUES === $tab ? LocationStructure::calendarNotices( $id, $queues ) : array();
-		// A location's call order (#367), on its General tab only.
-		$call_order = self::TAB_GENERAL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
+		// A location's call order (#367), on its Call order tab only (#564).
+		$call_order = self::TAB_CALL === $tab ? CallOrderPage::locationView( $id, $old ) : null;
+		// What the order in force does with the day's leftovers and with an absent ticket (#564), on the tabs that show them.
+		$order_notes = in_array( $tab, array( self::TAB_HOURS, self::TAB_CALL ), true ) ? CallOrderPage::locationNotes( $id ) : null;
 		require Plugin::dir() . 'templates/admin/location.php';
 	}
 
@@ -401,8 +404,9 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Save a location's name, whether it is active, when its day turns over
-	 * (#348), who may close its day and what that does (#349), and the place whose weather its panels show (#225).
+	 * Save a location's name, whether it is active and the place whose
+	 * weather its panels show (#225). The end of its day is saved with its
+	 * hours, and its absent tickets with its call order (#564).
 	 *
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
@@ -416,7 +420,7 @@ final class LocationsPage {
 				'place'     => self::text( $post['place'] ?? '' ),
 				'latitude'  => self::coordinate( $post['latitude'] ?? '' ),
 				'longitude' => self::coordinate( $post['longitude'] ?? '' ),
-			) + self::absentFields( $post ) + self::turnoverField( $post ) + self::closeFields( $post )
+			)
 		);
 		if ( $saved instanceof WP_Error ) {
 			$data   = $saved->get_error_data();
@@ -427,10 +431,6 @@ final class LocationsPage {
 				self::$errors['longitude'] = __( 'Type a longitude between -180 and 180, with a point for the decimals, together with a latitude.', 'waitcast' );
 			} elseif ( 'place' === $column ) {
 				self::$errors['place'] = __( 'Name the place in up to 150 characters.', 'waitcast' );
-			} elseif ( 'close_desk_rule' === $column ) {
-				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
-			} elseif ( 'day_turnover' === $column ) {
-				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
 			} else {
 				self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
 			}
@@ -440,8 +440,50 @@ final class LocationsPage {
 	}
 
 	/**
+	 * Save a location's absent tickets (#346, #510) together with its call
+	 * order, the two cards of its Call order tab (#564), then the order
+	 * through {@see CallOrderPage::saveLocation()}. The absent fields are
+	 * on/off, so they save whatever the order then refuses.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveCallOrder( int $location, array $post ): ?string {
+		$fields = self::absentFields( $post );
+		if ( array() !== $fields ) {
+			Locations::update( $location, $fields );
+		}
+		return CallOrderPage::saveLocation( $location, $post, self::$errors );
+	}
+
+	/**
+	 * The end of a location's day as its Hours and day tab posted it (#564):
+	 * when the day turns over (#348) and who may close it (#349). Saved only
+	 * when posted; a refusal sets its field's error.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function saveDayEnd( int $location, array $post ): void {
+		$fields = self::turnoverField( $post ) + self::closeFields( $post );
+		if ( array() === $fields ) {
+			return;
+		}
+		$saved = Locations::update( $location, $fields );
+		if ( $saved instanceof WP_Error ) {
+			$data   = $saved->get_error_data();
+			$column = is_array( $data ) ? (string) ( $data['column'] ?? '' ) : '';
+			if ( 'close_desk_rule' === $column ) {
+				self::$errors['close_desk_rule'] = __( 'Choose from which desk an operator may close the day.', 'waitcast' );
+			} else {
+				self::$errors['day_turnover'] = __( 'Choose a time from 00:00 to 12:00, in steps of 15 minutes.', 'waitcast' );
+			}
+		}
+	}
+
+	/**
 	 * Whether operators may mark absent (#346, #365) and whether the Absent
-	 * tab shows whole names (#510), as a General save posted them, each only
+	 * tab shows whole names (#510), as a Call order save posted them, each only
 	 * when it was posted; each checkbox posts a hidden 0 before itself, so
 	 * unticking it is a real off.
 	 *
@@ -459,7 +501,7 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Closing the day's settings a General save posted (#349), each only when
+	 * Closing the day's settings an Hours and day save posted (#349), each only when
 	 * it was posted; the checkbox posts a hidden 0 before itself, so
 	 * unticking it is a real off.
 	 *
@@ -478,7 +520,7 @@ final class LocationsPage {
 	}
 
 	/**
-	 * The day turnover a General save posted (#348), only when it was posted,
+	 * The day turnover an Hours and day save posted (#348), only when it was posted,
 	 * so a form without it keeps the stored value.
 	 *
 	 * @param array<string, mixed> $post The post.
@@ -499,8 +541,9 @@ final class LocationsPage {
 	}
 
 	/**
-	 * Save each weekday: insert or update an open day, delete a closed one.
-	 * A refused day keeps its error and what was typed; the others are saved.
+	 * Save each weekday: insert or update an open day, delete a closed one,
+	 * then the end of the day ({@see self::saveDayEnd()}). A refused day keeps
+	 * its error and what was typed; the others are saved.
 	 *
 	 * @param int                  $location The location.
 	 * @param array<string, mixed> $post     The post.
@@ -536,6 +579,7 @@ final class LocationsPage {
 				self::$errors[ 'hours.' . $day ] = self::hoursError( $saved );
 			}
 		}
+		self::saveDayEnd( $location, $post );
 		return array() === self::$errors ? self::url( $location, self::TAB_HOURS, array( 'done' => 'hours' ) ) : null;
 	}
 

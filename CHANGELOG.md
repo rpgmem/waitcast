@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Panel defaults and Device rules are tabs of Devices** (#562). The two settings screens leave the Settings group and open beside the device list, for administrators; their addresses and values stay. Call order is now Priorities and order, and every path in the screens and the documentation follows.
+- **A location's end of day and absent tickets each have one place** (#564). Hours and day gains an End of the day card (Day turnover, Close the day, and the leftovers of the order in force); a new Call order tab holds the order with Absent and returned. Desks is now Desks and operators.
 
 ### Fixed
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * WaitCast → Locations → a location → Desks (#46).
+ * WaitCast → Locations → a location → Desks and operators (#46, #564).
  *
  * Included by templates/admin/location.php, which defines `$desks`,
  * `$queues`, `$services`, `$operators`, `$queue_notices`, `$waitcast_id`, `$waitcast_icon`,
