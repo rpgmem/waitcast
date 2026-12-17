@@ -1,6 +1,7 @@
 <?php
 /**
- * WaitCast → the settings' sections (General, Devices and issuing, Panels).
+ * WaitCast → the settings' sections: General, and Panel defaults and Device
+ * rules, which are tabs of Devices (#562).
  * General ends with Privacy and the Encryption key card (#289), outside the
  * settings form: the card posts nothing, and only `manage_options` sees it.
  *
@@ -43,10 +44,19 @@ $waitcast_voice = Voice::phrases();
 $waitcast_form  = SettingsPage::tabs()[ $tab ];
 ?>
 <div class="wc-section">
+	<?php
+	// Panel defaults and Device rules are tabs of Devices (#562): the
+	// title is their parent's.
+	$waitcast_title = Menu::sections()[ Menu::lit( $tab ) ];
+	?>
 	<h2 class="wc-admin-title wc-section-title">
-		<?php echo Icons::svg( Menu::sections()[ $tab ]['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-		<span><?php echo esc_html( Menu::sections()[ $tab ]['label'] ); ?></span>
+		<?php echo Icons::svg( $waitcast_title['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+		<span><?php echo esc_html( $waitcast_title['label'] ); ?></span>
 	</h2>
+	<?php
+	$waitcast_tab_of = $tab;
+	require __DIR__ . '/partials/section-tabs.php';
+	?>
 	<?php
 	// Outside WordPress's Settings menu, the Settings API's notices ("Settings
 	// saved." and the refusals of SettingsPage::sanitize()) are the screen's
@@ -231,7 +241,7 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 			<section class="wc-admin-card">
 				<h2>
 					<?php echo Icons::svg( 'gauge' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Devices and issuing', 'waitcast' ); ?></span>
+					<span><?php esc_html_e( 'Device rules', 'waitcast' ); ?></span>
 				</h2>
 				<div class="wc-admin-field">
 					<label for="waitcast-seen-interval"><?php esc_html_e( 'Device health interval (seconds)', 'waitcast' ); ?></label>
@@ -278,7 +288,7 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 			<section class="wc-admin-card">
 				<h2>
 					<?php echo Icons::svg( 'layout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Panels', 'waitcast' ); ?></span>
+					<span><?php esc_html_e( 'Panel defaults', 'waitcast' ); ?></span>
 				</h2>
 				<div class="wc-admin-field">
 					<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[panel_names]" value="0">

@@ -58,6 +58,10 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 		<?php echo $waitcast_icon( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<span><?php esc_html_e( 'Devices', 'waitcast' ); ?></span>
 	</h2>
+	<?php
+	$waitcast_tab_of = Menu::DEVICES;
+	require __DIR__ . '/partials/section-tabs.php';
+	?>
 
 	<?php require __DIR__ . '/partials/insecure.php'; ?>
 	<?php require __DIR__ . '/partials/notices.php'; ?>
@@ -259,7 +263,7 @@ $waitcast_location = '' !== $waitcast_old( 'location' ) ? (int) $waitcast_old( '
 						echo esc_html( sprintf( _n( 'A revoked device is deleted %d day after it was revoked, with its health report.', 'A revoked device is deleted %d days after it was revoked, with its health report.', DailyJob::REVOKED_DAYS, 'waitcast' ), DailyJob::REVOKED_DAYS ) );
 						echo ' ';
 						/* translators: %d: a number of days. */
-						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (WaitCast → Devices and issuing).', 'A device not seen for %d days is revoked automatically (WaitCast → Devices and issuing).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
+						echo esc_html( sprintf( _n( 'A device not seen for %d day is revoked automatically (Devices → Device rules).', 'A device not seen for %d days is revoked automatically (Devices → Device rules).', Settings::revokeIdle(), 'waitcast' ), Settings::revokeIdle() ) );
 						?>
 					</p>
 				<?php endif; ?>

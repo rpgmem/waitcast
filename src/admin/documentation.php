@@ -82,6 +82,7 @@ final class Documentation {
 				'title'  => __( 'Devices and panels', 'waitcast' ),
 				'icon'   => 'monitor',
 				'screen' => Menu::DEVICES,
+				'also'   => array( Menu::PANELS, Menu::ISSUING ),
 			),
 			'content'      => array(
 				'title'  => __( 'Content', 'waitcast' ),
@@ -97,10 +98,9 @@ final class Documentation {
 				'title'  => __( 'Settings', 'waitcast' ),
 				'icon'   => 'settings',
 				'screen' => Menu::GENERAL,
-				'also'   => array( Menu::ISSUING, Menu::PANELS ),
 			),
 			'call-order'   => array(
-				'title'  => __( 'Call order', 'waitcast' ),
+				'title'  => __( 'Priorities and order', 'waitcast' ),
 				'icon'   => 'priority',
 				'screen' => Menu::CALL_ORDER,
 			),

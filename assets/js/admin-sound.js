@@ -1,5 +1,5 @@
 /**
- * WaitCast → Settings → Panels → Sound (#283): the two volumes and a test
+ * WaitCast → Devices → Panel defaults → Sound (#283): the two volumes and a test
  * beside each sound (#321).
  *
  * The voice is the reference and plays at full volume (#320); the content

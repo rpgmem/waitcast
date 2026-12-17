@@ -4,8 +4,9 @@
  *
  * Printed by Admin\Menu::render(), which hands it `$section` (the open
  * section), `$page` (the class that prints it) and `$groups` (the sections
- * the user may open, by group, in menu order) and `$badges` (section =>
- * a count to show beside it, #286).
+ * the user may open, by group, in menu order, without the tabs of a
+ * section), `$lit` (the entry the open section lights: its parent when it
+ * is a tab, #562) and `$badges` (section => a count to show beside it, #286).
  *
  * @package WaitCast
  */
@@ -25,6 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var string $section
  * @var class-string $page
  * @var array<string, array<string, array{group: string, label: string, icon: string, cap: string|list<string>, page: class-string}>> $groups
+ * @var string $lit
  * @var array<string, int> $badges
  */
 $waitcast_titles = Menu::groups();
@@ -44,7 +46,7 @@ $waitcast_titles = Menu::groups();
 				<?php endif; ?>
 				<p class="wc-admin-menu-group"><?php echo esc_html( $waitcast_title ); ?></p>
 				<?php foreach ( $groups[ $waitcast_group ] as $waitcast_key => $waitcast_entry ) : ?>
-					<a href="<?php echo esc_url( Menu::url( $waitcast_key ) ); ?>" class="<?php echo $section === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $section === $waitcast_key ? 'aria-current="page"' : ''; ?>>
+					<a href="<?php echo esc_url( Menu::url( $waitcast_key ) ); ?>" class="<?php echo $lit === $waitcast_key ? 'is-current' : ''; ?>" <?php echo $lit === $waitcast_key ? 'aria-current="page"' : ''; ?>>
 						<?php echo Icons::svg( $waitcast_entry['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 						<span><?php echo esc_html( $waitcast_entry['label'] ); ?></span>
 						<?php if ( ( $badges[ $waitcast_key ] ?? 0 ) > 0 ) : ?>

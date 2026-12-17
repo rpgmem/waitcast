@@ -72,7 +72,7 @@ A source may also let people book a future day on an issuer (#305). It then regi
 
 On the screen (#306), Book walks the calendar (when there are several), the day, the time, the name, the e-mail, the CPF or RF on a digits keypad (shown only as dots) and the terms, then shows the receipt with the `code` as a QR for 45 seconds. A refusal naming a field opens that step; a 409 reloads the times. The name, the e-mail and the document live in memory only and leave with the receipt, Back or the idle return.
 
-On the issuer, a calendar is offered when a service of the device's location links it and `terms()` answers. Days run from tomorrow to 60 days ahead. Before `book()`, WaitCast asks `slots()` again, so a time taken in between is refused with 409 and the issuer asks for another. Each issuer may book at most the **Bookings per hour per issuer** of Settings → Devices and issuing, refused attempts included.
+On the issuer, a calendar is offered when a service of the device's location links it and `terms()` answers. Days run from tomorrow to 60 days ahead. Before `book()`, WaitCast asks `slots()` again, so a time taken in between is refused with 409 and the issuer asks for another. Each issuer may book at most the **Bookings per hour per issuer** of Devices → Device rules, refused attempts included.
 
 The routes, all with the device's token, answer only an issuer whose mode includes bookings:
 

@@ -248,7 +248,7 @@ $waitcast_shows   = array(
 					<?php echo $waitcast_icon( 'bell' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'After a while with no movement in this panel\'s queues, the next ticket that arrives from the issuer, a booking or a forward to an idle queue lights a card with its own sound and the text set in Settings → Panels, to draw the desks\' attention. A ticket an operator creates in the console counts as movement and lights nothing.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'After a while with no movement in this panel\'s queues, the next ticket that arrives from the issuer, a booking or a forward to an idle queue lights a card with its own sound and the text set in Devices → Panel defaults, to draw the desks\' attention. A ticket an operator creates in the console counts as movement and lights nothing.', 'waitcast' ); ?></p>
 				<fieldset class="wc-panel-choices">
 					<legend class="screen-reader-text"><?php esc_html_e( 'New-ticket alert', 'waitcast' ); ?></legend>
 					<label class="wc-toggle">

@@ -114,10 +114,47 @@ final class MenuTest extends WP_UnitTestCase {
 			}
 			self::assertStringContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
 		}
-		self::assertSame( 1, substr_count( $html, 'aria-current="page"' ) );
+		// Panel defaults is a tab of Devices (#562): the menu lights Devices,
+		// and the tab strip lights the tab.
+		self::assertSame( 2, substr_count( $html, 'aria-current="page"' ) );
+		self::assertMatchesRegularExpression( '/section=devices" class="is-current" aria-current="page">/', $html );
 		self::assertMatchesRegularExpression( '/section=panels" class="is-current" aria-current="page">/', $html );
 		self::assertStringContainsString( 'name="waitcast_settings[panel_names]"', $html, 'The open section prints beside the menu.' );
 		self::assertStringContainsString( Icons::brand(), $html, 'The page title carries the mark.' );
+	}
+
+	public function test_panel_defaults_and_device_rules_are_tabs_of_devices(): void {
+		$this->user( 'administrator' );
+		self::assertSame( Menu::DEVICES, Menu::lit( Menu::PANELS ) );
+		self::assertSame( Menu::DEVICES, Menu::lit( Menu::ISSUING ) );
+		self::assertSame( Menu::GENERAL, Menu::lit( Menu::GENERAL ), 'A section that is no tab lights itself.' );
+		self::assertSame( array( Menu::DEVICES, Menu::PANELS, Menu::ISSUING ), array_keys( Menu::tabs( Menu::ISSUING ) ) );
+		self::assertSame( array(), Menu::tabs( Menu::GENERAL ), 'A section with no tabs prints no strip.' );
+
+		$_GET['section'] = Menu::DEVICES;
+		$html            = $this->page();
+		$menu            = substr( $html, 0, (int) strpos( $html, 'wc-admin-section' ) );
+		self::assertStringNotContainsString( 'section=' . Menu::PANELS . '"', $menu, 'The menu does not list a tab.' );
+		self::assertStringNotContainsString( 'section=' . Menu::ISSUING . '"', $menu );
+		self::assertStringContainsString( '<nav class="wc-admin-subtabs"', $html, 'Devices prints the tab strip.' );
+		self::assertMatchesRegularExpression( '/wc-admin-subtabs.*section=devices" class="is-current".*section=panels" class="".*section=issuing" class=""/s', $html );
+
+		$_GET['section'] = Menu::ISSUING;
+		$html            = $this->page();
+		self::assertMatchesRegularExpression( '/wc-admin-subtabs.*section=issuing" class="is-current"/s', $html );
+		self::assertStringContainsString( 'name="waitcast_settings[revoke_idle]"', $html, 'The tab prints its settings.' );
+	}
+
+	public function test_a_manager_sees_devices_without_the_settings_tabs(): void {
+		$this->user( Roles::MANAGER );
+		self::assertSame( array(), Menu::tabs( Menu::DEVICES ), 'Only Devices is left, so no strip.' );
+		self::assertFalse( Menu::can( Menu::PANELS ) );
+		$_GET['section'] = Menu::PANELS;
+		self::assertSame( Menu::allowed()[0], Menu::current(), 'The tab falls back like any section the user may not open.' );
+		$_GET['section'] = Menu::DEVICES;
+		$html            = $this->page();
+		self::assertStringNotContainsString( 'wc-admin-subtabs', $html );
+		self::assertStringNotContainsString( 'section=' . Menu::PANELS . '"', $html );
 	}
 
 	public function test_a_manager_sees_only_the_groups_with_sections(): void {

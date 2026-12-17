@@ -25,7 +25,7 @@ $waitcast_sections = array(
 	'locations' => __( 'Locations with their own order', 'waitcast' ),
 );
 
-DocMarkup::lead( __( 'Settings → **Call order** holds the general call order, which every location without an order of its own follows at once. Whoever manages locations opens it, and the line under the title says the whole order in one sentence.', 'waitcast' ) );
+DocMarkup::lead( __( 'Settings → **Priorities and order** holds the general call order, which every location without an order of its own follows at once. Whoever manages locations opens it, and the line under the title says the whole order in one sentence.', 'waitcast' ) );
 DocMarkup::toc( 'call-order', $waitcast_sections );
 
 DocMarkup::heading( 'call-order', 'how', 'priority', $waitcast_sections['how'] );

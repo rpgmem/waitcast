@@ -119,9 +119,10 @@ final class Menu {
 	/**
 	 * The sections in menu order: group, label, icon, the capability that
 	 * opens it (or a list of which any one does), and the class that prints
-	 * it.
+	 * it. A section with `under` is a tab of that section (#562): the menu
+	 * does not list it, and lights its parent while it is open.
 	 *
-	 * @return array<string, array{group: string, label: string, icon: string, cap: string|list<string>, page: class-string}>
+	 * @return array<string, array{group: string, label: string, icon: string, cap: string|list<string>, page: class-string, under?: string}>
 	 */
 	public static function sections(): array {
 		return array(
@@ -174,6 +175,22 @@ final class Menu {
 				'cap'   => DevicesPage::CAPABILITY,
 				'page'  => DevicesPage::class,
 			),
+			self::PANELS     => array(
+				'group' => 'screens',
+				'label' => __( 'Panel defaults', 'waitcast' ),
+				'icon'  => 'layout',
+				'cap'   => SettingsPage::CAPABILITY,
+				'page'  => SettingsPage::class,
+				'under' => self::DEVICES,
+			),
+			self::ISSUING    => array(
+				'group' => 'screens',
+				'label' => __( 'Device rules', 'waitcast' ),
+				'icon'  => 'gauge',
+				'cap'   => SettingsPage::CAPABILITY,
+				'page'  => SettingsPage::class,
+				'under' => self::DEVICES,
+			),
 			self::CONTENT    => array(
 				'group' => 'screens',
 				'label' => __( 'Content', 'waitcast' ),
@@ -195,23 +212,9 @@ final class Menu {
 				'cap'   => SettingsPage::CAPABILITY,
 				'page'  => SettingsPage::class,
 			),
-			self::ISSUING    => array(
-				'group' => 'settings',
-				'label' => __( 'Devices and issuing', 'waitcast' ),
-				'icon'  => 'gauge',
-				'cap'   => SettingsPage::CAPABILITY,
-				'page'  => SettingsPage::class,
-			),
-			self::PANELS     => array(
-				'group' => 'settings',
-				'label' => __( 'Panels', 'waitcast' ),
-				'icon'  => 'layout',
-				'cap'   => SettingsPage::CAPABILITY,
-				'page'  => SettingsPage::class,
-			),
 			self::CALL_ORDER => array(
 				'group' => 'settings',
-				'label' => __( 'Call order', 'waitcast' ),
+				'label' => __( 'Priorities and order', 'waitcast' ),
 				'icon'  => 'priority',
 				'cap'   => CallOrderPage::CAPABILITY,
 				'page'  => CallOrderPage::class,
@@ -370,10 +373,45 @@ final class Menu {
 		}
 		$groups = array();
 		foreach ( self::allowed() as $key ) {
-			$groups[ self::sections()[ $key ]['group'] ][ $key ] = self::sections()[ $key ];
+			if ( ! isset( self::sections()[ $key ]['under'] ) ) {
+				$groups[ self::sections()[ $key ]['group'] ][ $key ] = self::sections()[ $key ];
+			}
 		}
+		$lit    = self::lit( $section );
 		$badges = self::can( self::ALERTS ) ? array( self::ALERTS => AlertsPage::count( time() ) ) : array();
 		require Plugin::dir() . 'templates/admin/menu.php';
+	}
+
+	/**
+	 * The menu entry a section lights: its parent when it is a tab of one
+	 * (#562), else itself.
+	 *
+	 * @param string $section The section.
+	 */
+	public static function lit( string $section ): string {
+		return self::sections()[ $section ]['under'] ?? $section;
+	}
+
+	/**
+	 * The tabs of a section that has them (#562), in order, the section
+	 * itself first: the ones the current user may open. Empty when the
+	 * section has no tab or the user may open only one of them.
+	 *
+	 * @param string $section The section, or one of its tabs.
+	 * @return array<string, array{label: string, icon: string}>
+	 */
+	public static function tabs( string $section ): array {
+		$parent = self::lit( $section );
+		$tabs   = array();
+		foreach ( self::sections() as $key => $entry ) {
+			if ( ( $key === $parent || ( $entry['under'] ?? '' ) === $parent ) && self::can( $key ) ) {
+				$tabs[ $key ] = array(
+					'label' => $entry['label'],
+					'icon'  => $entry['icon'],
+				);
+			}
+		}
+		return count( $tabs ) > 1 ? $tabs : array();
 	}
 
 	/**

@@ -1,6 +1,6 @@
 <?php
 /**
- * WaitCast → Settings → Call order (#366).
+ * WaitCast → Settings → Priorities and order (#366).
  *
  * Printed by Admin\CallOrderPage::render(), which hands it `$order` (the
  * general order), `$labels` (block id => name), `$warnings` (block id => why
@@ -56,7 +56,7 @@ $waitcast_url  = Menu::url( Menu::CALL_ORDER );
 <div class="wc-section wc-call-order">
 	<h2 class="wc-admin-title wc-section-title">
 		<?php echo $waitcast_icon( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-		<span><?php esc_html_e( 'Call order', 'waitcast' ); ?></span>
+		<span><?php esc_html_e( 'Priorities and order', 'waitcast' ); ?></span>
 	</h2>
 	<p class="wc-call-summary"><?php echo esc_html( $summary ); ?></p>
 
