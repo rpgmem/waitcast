@@ -113,8 +113,12 @@ final class PanelWakeTest extends WP_UnitTestCase {
 		update_option( Settings::OPTION, array_merge( Settings::all(), array( 'wake_text' => '  <b>Look</b> up  ' ) ) );
 		self::assertSame( 'Look up', Wake::current( $this->panel, time() )['text'] ?? null, 'The set text, plain.' );
 
-		self::assertNull( Wake::current( $this->panel, time() + Wake::FRESH ), 'An alert older than FRESH is over.' );
-		self::assertNotNull( Wake::current( $this->panel, time() + Wake::FRESH - 1 ) );
+		// Read from the raise, not from time(): a second can pass between the two.
+		$raised = array_values( (array) get_option( Wake::OPTION ) );
+		self::assertCount( 1, $raised );
+		$at = (int) $raised[0]['at'];
+		self::assertNull( Wake::current( $this->panel, $at + Wake::FRESH ), 'An alert older than FRESH is over.' );
+		self::assertNotNull( Wake::current( $this->panel, $at + Wake::FRESH - 1 ) );
 	}
 
 	public function test_the_queues_are_not_idle_while_something_waits_moves_or_is_served(): void {
