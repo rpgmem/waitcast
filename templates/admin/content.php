@@ -393,7 +393,7 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					<p><?php esc_html_e( 'This is more than a panel keeps. The files past the limit will not play: remove some, or narrow them by panel or date.', 'waitcast' ); ?></p>
 				</div>
 			</div>
-			<div class="wc-admin-card" data-wc-needs-location data-wc-copy hidden>
+			<div class="wc-admin-card wc-content-copy" data-wc-needs-location data-wc-copy hidden>
 				<h2>
 					<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Copy to other locations', 'waitcast' ); ?></span>
@@ -421,11 +421,13 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 				</div>
 				<div class="wc-admin-state is-warning" data-wc-copy-confirm hidden>
 					<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<p><?php esc_html_e( 'Replace removes everything the chosen locations play now and puts this location\'s content in its place.', 'waitcast' ); ?></p>
-					<p>
-						<button type="button" class="wc-btn wc-btn-danger wc-btn-inline" data-wc-copy-yes><?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Replace', 'waitcast' ); ?></span></button>
-						<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-copy-no><?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span></button>
-					</p>
+					<div>
+						<p><?php esc_html_e( 'Replace removes everything the chosen locations play now and puts this location\'s content in its place.', 'waitcast' ); ?></p>
+						<div class="wc-admin-actions">
+							<button type="button" class="wc-btn wc-btn-danger wc-btn-inline" data-wc-copy-yes><?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Replace', 'waitcast' ); ?></span></button>
+							<button type="button" class="wc-btn wc-btn-neutral wc-btn-inline" data-wc-copy-no><?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span><?php esc_html_e( 'Cancel', 'waitcast' ); ?></span></button>
+						</div>
+					</div>
 				</div>
 			</div>
 		</aside>

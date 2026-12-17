@@ -153,6 +153,7 @@ Guards that read the code rather than test it:
   - `CssTokenReferenceTest` (#312): a colour literal lives only in a `--wc-*` property's value, and every `var(--wc-*)` without a fallback is declared by the sheet or one it is enqueued after. A sheet in core's screens with no WaitCast wrapper (the media modal) declares its tokens on `:root`.
   - `DarkModeCssTest` (#312): the admin's dark block redefines every light colour and colours only; every rule that paints text on an opaque ground, or declares both halves of a `TOKEN_PAIRS` entry (the emergency levels), meets 4.5:1 in each theme.
   - `ForcedColorsContourTest`: every button and badge whose only edge is its background has an `@media (forced-colors: active)` rule giving it a border (`ButtonText` for what is clicked, `CanvasText` for what is read), because the system drops the background there.
+  - `HiddenDisplayTest` (#558): each page's root class hides `[hidden]` with `!important` (`.waitcast-admin`, `-device`, `-console`, `-follow`), and every template is mapped to one, because a class that sets `display` outranks the browser's own rule for `hidden`.
   - `InlineStyleTest`: every `style=`, `<style>`, `wp_add_inline_style()` and script style assignment under `src/`, `bin/`, `templates/` and `assets/js/` is frozen per file with its reason, both ways (the scan is `tests/Support/InlineStyles.php`).
 
 Each guard's scan has a self-check that fails when the scan reads nothing, so an empty result never reads as clean.

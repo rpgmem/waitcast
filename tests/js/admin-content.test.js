@@ -1864,6 +1864,32 @@ describe( 'copy to other locations (#500)', () => {
 		expect( locations[ 2 ].order ).toBe( 'sequential' );
 	} );
 
+	it( 'puts Copy aside while asking, and closes the question when a choice changes (#558)', async () => {
+		const { screen, fetch } = setup( { config: { locations: places() } } );
+		await startAt( screen );
+		tick( 2 );
+		q( '[data-wc-copy-mode][value="replace"]' ).checked = true;
+		const calls = fetch.mock.calls.length;
+
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( false );
+		expect( q( '[data-wc-copy-go]' ).hidden ).toBe( true );
+
+		q( '[data-wc-copy-no]' ).click();
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( true );
+		expect( q( '[data-wc-copy-go]' ).hidden ).toBe( false );
+
+		q( '[data-wc-copy-go]' ).click();
+		await flush();
+		const add = q( '[data-wc-copy-mode][value="add"]' );
+		add.checked = true;
+		add.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		expect( q( '[data-wc-copy-confirm]' ).hidden ).toBe( true );
+		expect( q( '[data-wc-copy-go]' ).hidden ).toBe( false );
+		expect( fetch.mock.calls.length ).toBe( calls );
+	} );
+
 	it( 'keeps the ticks and shows the site\'s message when refused', async () => {
 		const { screen, fetch } = setup( { config: { locations: places() } } );
 		await startAt( screen );

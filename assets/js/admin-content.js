@@ -1551,7 +1551,21 @@
 				box.appendChild( label );
 			} );
 			card.hidden = 0 === others.length;
-			q( '[data-wc-copy-confirm]' ).hidden = true;
+			asking( false );
+		}
+
+		/**
+		 * Show or close the replace question (#558). While it is open its
+		 * two buttons are the card's only actions, so Copy steps aside.
+		 *
+		 * @param {boolean} open Whether the question shows.
+		 */
+		function asking( open ) {
+			q( '[data-wc-copy-confirm]' ).hidden = ! open;
+			var go = q( '[data-wc-copy-go]' );
+			if ( go ) {
+				go.hidden = open;
+			}
 		}
 
 		/**
@@ -1569,18 +1583,17 @@
 			var mode = q( '[data-wc-copy-mode]:checked' );
 			var replace = !! mode && 'replace' === mode.value;
 			var orders = q( '[data-wc-copy-orders]' ).checked;
-			var ask = q( '[data-wc-copy-confirm]' );
 			error( '' );
 			if ( 0 === to.length ) {
 				error( text( 'copy_none' ) );
 				return Promise.resolve( false );
 			}
 			if ( replace && ! confirmed ) {
-				ask.hidden = false;
+				asking( true );
 				q( '[data-wc-copy-yes]' ).focus();
 				return Promise.resolve( false );
 			}
-			ask.hidden = true;
+			asking( false );
 			var body = { location_id: location, to: to, mode: replace ? 'replace' : 'add', orders: orders };
 			return api( 'content/copy', { method: 'POST', body: body } ).then( function ( answer ) {
 				if ( refused( answer, null ) ) {
@@ -1711,8 +1724,12 @@
 					copy( true );
 				} );
 				q( '[data-wc-copy-no]' ).addEventListener( 'click', function () {
-					q( '[data-wc-copy-confirm]' ).hidden = true;
+					asking( false );
 					copyButton.focus();
+				} );
+				// A question asked about other choices is not an answer to these (#558).
+				q( '[data-wc-copy]' ).addEventListener( 'change', function () {
+					asking( false );
 				} );
 			}
 			if ( 1 === locations.length ) {
