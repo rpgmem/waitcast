@@ -20,7 +20,7 @@ use WaitCast\Settings;
 /**
  * Raises a panel's new-ticket alert (#545): when a ticket reaches the
  * queues a panel shows after they were idle, the panel lights a card with
- * its own sound and the text set in Settings → Panels, so whoever serves
+ * its own sound and the text set in Devices → Panel defaults, so whoever serves
  * looks up and the person who just took a ticket knows where to look.
  *
  * Idle means nothing else waiting or being served in those queues, and no

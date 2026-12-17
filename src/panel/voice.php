@@ -94,7 +94,7 @@ final class Voice {
 
 	/**
 	 * What the new-ticket alert shows and says (#545): the text set in
-	 * Settings → Panels, or the default.
+	 * Devices → Panel defaults, or the default.
 	 */
 	public static function wakeText(): string {
 		$text = Settings::wakeText();

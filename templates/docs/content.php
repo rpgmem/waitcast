@@ -146,7 +146,7 @@ DocMarkup::options(
 );
 DocMarkup::items(
 	array(
-		__( 'A post without a featured image shows the **Default post image**, chosen in WaitCast → Panels, under Settings.', 'waitcast' ),
+		__( 'A post without a featured image shows the **Default post image**, chosen in Devices → Panel defaults.', 'waitcast' ),
 		__( 'Only a published post without a password plays; one taken back or deleted leaves the panels at their next poll.', 'waitcast' ),
 		__( 'Each post plays for 15 seconds unless its rules say otherwise. A posts item\'s rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories.', 'waitcast' ),
 	)
@@ -298,7 +298,7 @@ DocMarkup::note( __( 'A browser plays sound only after someone touches the scree
 DocMarkup::subheading( __( 'Volume', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'The music and the videos with sound play at the **Content volume (music and videos with sound)** set in Settings → Panels → Sound, always at least 20 points below the chime, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
+		__( 'The music and the videos with sound play at the **Content volume (music and videos with sound)** set in Devices → Panel defaults → Sound, always at least 20 points below the chime, and the emergency tones at full volume, so a call is heard over the content. Set the device\'s own volume for the room.', 'waitcast' ),
 		__( 'iPhones and iPads do not let a page change the volume: there the content plays at the device\'s volume and tracks change without the fade, still without a pause.', 'waitcast' ),
 	)
 );

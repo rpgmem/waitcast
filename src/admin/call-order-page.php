@@ -1,6 +1,6 @@
 <?php
 /**
- * WaitCast → Settings → Call order.
+ * WaitCast → Settings → Priorities and order.
  *
  * @package WaitCast
  */

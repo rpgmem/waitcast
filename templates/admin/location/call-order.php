@@ -9,7 +9,7 @@
  * A form of its own, posting `save_call_order`. Use the general order on,
  * the location shows the general order read-only, with a link to it; off and
  * saved, the location keeps an order of its own, a copy of the general one,
- * edited with the same block cards as Settings → Call order
+ * edited with the same block cards as Settings → Priorities and order
  * (`partials/call-order-blocks.php`), each block marked where it differs
  * from the general order. Turning the toggle back on shows the confirmation
  * of Back to the general order, which deletes the location's own order; the

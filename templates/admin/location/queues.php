@@ -53,7 +53,7 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 <div class="wc-admin-state is-info wc-admin-notice">
 	<?php echo $waitcast_icon( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 	<p>
-		<?php esc_html_e( 'Which ticket a desk calls first (the priority rule, forwarded and returned tickets) is set for every queue in Settings → Call order.', 'waitcast' ); ?>
+		<?php esc_html_e( 'Which ticket a desk calls first (the priority rule, forwarded and returned tickets) is set for every queue in Settings → Priorities and order.', 'waitcast' ); ?>
 		<a href="<?php echo esc_url( WaitCast\Admin\Menu::url( WaitCast\Admin\Menu::CALL_ORDER ) ); ?>"><?php esc_html_e( 'Open the call order', 'waitcast' ); ?></a>
 	</p>
 </div>
@@ -286,7 +286,7 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 			<p class="description">
 				<?php
 				/* translators: 1: a general code, 2: a priority code, 3: where the levels' letters are set. */
-				echo esc_html( sprintf( __( 'What a person chooses on the issuer. Its letter, one from A to Z, opens its tickets\' codes: %1$s general, %2$s priority, the priority level\'s letter first. The levels are in %3$s.', 'waitcast' ), 'A001', $waitcast_level . 'A001', __( 'Settings → Call order', 'waitcast' ) ) );
+				echo esc_html( sprintf( __( 'What a person chooses on the issuer. Its letter, one from A to Z, opens its tickets\' codes: %1$s general, %2$s priority, the priority level\'s letter first. The levels are in %3$s.', 'waitcast' ), 'A001', $waitcast_level . 'A001', __( 'Settings → Priorities and order', 'waitcast' ) ) );
 				?>
 			</p>
 			<div class="wc-structure-fields">

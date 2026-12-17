@@ -78,7 +78,7 @@ DocMarkup::heading( 'locations', 'call-order', 'priority', __( 'The location\'s 
 DocMarkup::para( __( 'Which ticket a desk calls next is the call order. The **Call order** card, on the **General** tab, shows the location\'s.', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Use the general order: on (default)', 'waitcast' ) => __( 'Follows Settings → Call order (see Call order). The card lists its blocks read only, and a change there reaches the location at once.', 'waitcast' ),
+		__( 'Use the general order: on (default)', 'waitcast' ) => __( 'Follows Settings → Priorities and order (see Priorities and order). The card lists its blocks read only, and a change there reaches the location at once.', 'waitcast' ),
 		__( 'Use the general order: off', 'waitcast' ) => __( 'Once saved, the location gets an order of its own, starting as a copy of the general one, edited here with the same block cards: **Move up**, **Move down**, **Remove** and **Add to order**. A change to the general order no longer reaches it.', 'waitcast' ),
 	)
 );

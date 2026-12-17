@@ -15,7 +15,7 @@ This file holds the admin screens' rules; the class and function docblocks hold 
 
 ## Rules
 
-- **The admin is one page, `admin.php?page=waitcast&section=…`** (`Admin\Menu`, #125). A new screen is a section in `Menu::sections()`, never a submenu; a location's parts are tabs at the top of its card, never a second vertical menu.
+- **The admin is one page, `admin.php?page=waitcast&section=…`** (`Admin\Menu`, #125). A new screen is a section in `Menu::sections()`, never a submenu; a location's parts are tabs at the top of its card, never a second vertical menu. A screen that belongs to another is a section with `under` (#562): the menu does not list it, lights its parent, and both print `partials/section-tabs.php` (Devices, Panel defaults, Device rules).
 - **A management screen posts back to itself** (`Admin\LocationsPage`, #44). Forms are handled on the screen's `load-{hook}`, before anything prints: `process()` checks the capability, then the nonce; a refusal renders the same request with the errors and what was posted, so a refused field keeps what was typed. A multi-row form saves the valid rows and marks the rest (`Admin\LocationStructure`, #46), writing only rows of the location the form names.
 - **The models refuse a deletion that would break today**: `Queues::delete()`, `Services::delete()`, and a desk held today on the screen (`LocationStructure::heldToday()`).
 - **A pairing code is rendered on the answer to the post that made it** (`Admin\DevicesPage`, #48), never through a redirect, a transient or an address, because the code is not stored.
