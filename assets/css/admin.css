@@ -2642,7 +2642,22 @@
 .wc-tier-row {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: flex-end;
 	gap: 12px;
+}
+
+/* The row spaces its fields with its gap; the stacked fields' top margin would drop the second and third (#556). */
+.wc-tier-row > .wc-admin-field {
+	margin-top: 0;
+}
+
+.wc-tier .wc-prefix {
+	width: 4.5em;
+	text-transform: uppercase;
+}
+
+.wc-tier-row + .wc-tier-groups {
+	margin-top: 16px;
 }
 
 .wc-tier-groups {
@@ -2659,13 +2674,21 @@
 	flex-basis: 100%;
 }
 
-.wc-tier-group {
+/* Beats `.wc-admin-field label`, which made each group a bold block with its icon on the text's baseline (#556). */
+.wc-tier-groups .wc-tier-group {
 	display: inline-flex;
 	gap: 6px;
 	align-items: center;
+	margin-bottom: 0;
+	font-weight: 400;
+}
+
+.wc-tier-group input[type="checkbox"] {
+	margin: 0;
 }
 
 .wc-tier-group svg {
+	flex: none;
 	width: 18px;
 	height: 18px;
 }
