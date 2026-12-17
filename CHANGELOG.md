@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The copy card asks before Replace, and only then** (#558). On Content, Copy to other locations showed its replace warning all the time and Cancel did nothing; an element the admin hides now stays hidden. The card's controls sit one per row, and Copy steps aside while the question is open.
+
 ## [1.8.0] (2026-12-16) — `c404741`
 
 ### Added

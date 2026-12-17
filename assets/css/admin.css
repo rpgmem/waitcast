@@ -35,6 +35,15 @@
 	--wc-admin-knob-shadow: 0 1px 2px rgb(0 0 0 / 20%);
 }
 
+/*
+ * A class that sets `display` outranks the browser's own rule for `hidden`,
+ * so an element a script hides stayed on screen (#558); the device, console
+ * and follow sheets hold the same rule. `HiddenDisplayTest` keeps it.
+ */
+.waitcast-admin [hidden] {
+	display: none !important;
+}
+
 .waitcast-admin .waitcast-icon {
 	flex: none;
 	width: 20px;
@@ -580,6 +589,30 @@
 	margin: 0;
 }
 
+/* Copy to other locations: one control per row, so the card reads the same in the narrow side column (#558). */
+.wc-content-copy > .wc-segmented,
+.wc-content-copy > .wc-toggle,
+.wc-content-copy > .wc-admin-state {
+	margin-top: 14px;
+}
+
+.wc-content-copy > .wc-segmented {
+	display: flex;
+}
+
+.wc-content-copy .wc-segmented-option {
+	flex: 1 1 auto;
+}
+
+.wc-content-copy .wc-segmented-label {
+	flex: 1;
+	text-align: center;
+}
+
+.wc-content-copy .wc-admin-state .wc-admin-actions {
+	margin-top: 10px;
+}
+
 .wc-content-choices [data-wc-panels] {
 	display: contents;
 }
@@ -723,9 +756,7 @@
 }
 
 [data-wc-screen][hidden],
-[data-wc-none][hidden],
-[data-wc-error][hidden],
-[data-wc-over][hidden] {
+[data-wc-none][hidden] {
 	display: none;
 }
 
