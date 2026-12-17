@@ -30,7 +30,7 @@ use WP_Error;
  * block is. The text on each colour is black or white, whichever contrasts
  * more, which always reaches {@see TEXT_RATIO}.
  *
- * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: int, queues: list<int>}
+ * @phpstan-type Values array{layout: string, orientation: string, accent: string, background: string, next_count: int, repeat: int, highlight: int, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: int, idle_title: string, idle_text: string, queues: list<int>}
  */
 final class Config {
 
@@ -51,6 +51,16 @@ final class Config {
 	 * never.
 	 */
 	public const NAMES = array( 'inherit', 'show', 'hide' );
+
+	/**
+	 * The texts shown when nobody waits (#560), each with its most characters.
+	 *
+	 * @var array<string, int>
+	 */
+	public const TEXTS = array(
+		'idle_title' => 40,
+		'idle_text'  => 80,
+	);
 
 	/**
 	 * The yes/no settings.
@@ -127,6 +137,10 @@ final class Config {
 			'wake'           => true,
 			'wake_first'     => false,
 			'wake_idle'      => self::WAKE_IDLE_MIN,
+			// The texts shown when nobody waits (#560): empty is the
+			// panel's own translated text.
+			'idle_title'     => '',
+			'idle_text'      => '',
 			'queues'         => array(),
 		);
 	}
@@ -171,6 +185,11 @@ final class Config {
 		foreach ( self::SWITCHES as $key ) {
 			if ( is_bool( $stored[ $key ] ?? null ) ) {
 				$values[ $key ] = $stored[ $key ];
+			}
+		}
+		foreach ( self::TEXTS as $key => $max ) {
+			if ( is_string( $stored[ $key ] ?? null ) ) {
+				$values[ $key ] = mb_substr( self::text( $stored[ $key ] ), 0, $max );
 			}
 		}
 		$values['queues'] = self::ids( $stored['queues'] ?? array() );
@@ -234,6 +253,13 @@ final class Config {
 				return self::invalid( $key );
 			}
 		}
+		$texts = array();
+		foreach ( self::TEXTS as $key => $max ) {
+			if ( ! is_string( $values[ $key ] ) || mb_strlen( self::text( $values[ $key ] ) ) > $max ) {
+				return self::invalid( $key );
+			}
+			$texts[ $key ] = self::text( $values[ $key ] );
+		}
 		$queues = is_array( $values['queues'] ) ? self::ids( $values['queues'] ) : null;
 		if ( null === $queues || count( $queues ) !== count( (array) $values['queues'] ) ) {
 			return self::invalid( 'queues' );
@@ -268,6 +294,8 @@ final class Config {
 			'wake'           => $values['wake'],
 			'wake_first'     => $values['wake_first'],
 			'wake_idle'      => (int) $values['wake_idle'],
+			'idle_title'     => $texts['idle_title'],
+			'idle_text'      => $texts['idle_text'],
 			'queues'         => $queues,
 		);
 		$saved = Devices::update( $device, array( 'settings' => (string) wp_json_encode( $clean ) ) );
@@ -276,6 +304,15 @@ final class Config {
 		}
 		Signal::mark( $row['location_id'] );
 		return $clean;
+	}
+
+	/**
+	 * A text as the panel shows it: plain, on one line, trimmed.
+	 *
+	 * @param string $text The text.
+	 */
+	private static function text( string $text ): string {
+		return trim( sanitize_text_field( $text ) );
 	}
 
 	/**

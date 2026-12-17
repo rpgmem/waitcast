@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- **Each panel says where to take a ticket** (#560). Texts when nobody waits, in a panel's Configure, replaces Take a ticket and at the issuer nearby to be served on that panel; an empty field keeps the standard text, and Apply to other panels copies them.
+
 ### Fixed
 
 - **The priority level cards line up** (#556). On Call order, a level's Letter and Colour sat lower than its Name, the letter field was as wide as the name, and each group's icon sat above its checkbox and text in bold.

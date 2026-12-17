@@ -207,6 +207,24 @@ $waitcast_shows   = array(
 				<?php $waitcast_reason( 'queues' ); ?>
 			</section>
 
+			<section class="wc-admin-card" aria-labelledby="waitcast-panel-idle-title">
+				<h2 id="waitcast-panel-idle-title">
+					<?php echo $waitcast_icon( 'text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Texts when nobody waits', 'waitcast' ); ?></span>
+				</h2>
+				<p class="description"><?php esc_html_e( 'While the location is open and no ticket waits, the call block invites people to take one. Leave a field empty to keep the text shown here in grey.', 'waitcast' ); ?></p>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-idle_title"><?php esc_html_e( 'Title', 'waitcast' ); ?></label>
+					<input id="waitcast-panel-idle_title" class="regular-text" type="text" name="idle_title" maxlength="<?php echo esc_attr( (string) Config::TEXTS['idle_title'] ); ?>" placeholder="<?php esc_attr_e( 'Take a ticket', 'waitcast' ); ?>" value="<?php echo esc_attr( $values['idle_title'] ); ?>" <?php echo $waitcast_invalid( 'idle_title' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<?php $waitcast_reason( 'idle_title' ); ?>
+				</div>
+				<div class="wc-admin-field">
+					<label for="waitcast-panel-idle_text"><?php esc_html_e( 'Where to go', 'waitcast' ); ?></label>
+					<input id="waitcast-panel-idle_text" class="large-text" type="text" name="idle_text" maxlength="<?php echo esc_attr( (string) Config::TEXTS['idle_text'] ); ?>" placeholder="<?php esc_attr_e( 'at the issuer nearby to be served', 'waitcast' ); ?>" value="<?php echo esc_attr( $values['idle_text'] ); ?>" <?php echo $waitcast_invalid( 'idle_text' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+					<?php $waitcast_reason( 'idle_text' ); ?>
+				</div>
+			</section>
+
 			<section class="wc-admin-card" aria-labelledby="waitcast-panel-protection-title">
 				<h2 id="waitcast-panel-protection-title">
 					<?php echo $waitcast_icon( 'shield' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -296,7 +314,7 @@ $waitcast_shows   = array(
 					<?php echo $waitcast_icon( 'copy' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Apply to other panels', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'Copies this panel\'s saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel\'s location; the others keep theirs. Save this panel first if you changed something above.', 'waitcast' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Copies this panel\'s saved configuration to the panels ticked below: layout, orientation, what shows on the screen, colours, tickets, the texts when nobody waits and screen protection. Their names, locations and pairing stay as they are. The queues shown belong to a location, so they are copied only to panels of this panel\'s location; the others keep theirs. Save this panel first if you changed something above.', 'waitcast' ); ?></p>
 				<?php if ( array() === $others ) : ?>
 					<p><?php esc_html_e( 'There is no other active panel yet.', 'waitcast' ); ?></p>
 				<?php else : ?>

@@ -262,6 +262,35 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertSame( 'Use whole minutes from 10 to 120, in steps of 5.', PanelSettings::reason( 'wake_idle', $refused ) );
 	}
 
+	public function test_the_texts_when_nobody_waits_save_plain_and_keep_the_default_when_empty(): void {
+		self::assertSame( '', Config::defaults()['idle_title'] );
+		self::assertSame( '', Config::defaults()['idle_text'] );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="idle_title" maxlength="40" placeholder="Take a ticket" value=""/', $html, 'Empty, the default shows as the placeholder (#560).' );
+		self::assertMatchesRegularExpression( '/name="idle_text" maxlength="80" placeholder="at the issuer nearby to be served" value=""/', $html );
+
+		$title = str_repeat( 'é', 40 );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'idle_title' => $title, 'idle_text' => '  <b>Issuer</b> in room 2  ' ) ) ) );
+		self::assertSame( $title, $this->stored()['idle_title'], 'Forty characters fit, counted as characters, not bytes.' );
+		self::assertSame( 'Issuer in room 2', $this->stored()['idle_text'], 'Plain text, trimmed.' );
+
+		self::assertSame( 'Room 2', Config::save( $this->panel, array( 'idle_title' => " <i>Room</i> 2\n" ) )['idle_title'] ?? null, 'Saved directly, as the REST route does, it is plain too.' );
+		$refused = Config::save( $this->panel, array( 'idle_title' => str_repeat( 'x', 41 ) ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'idle_title', $refused->get_error_data()['key'] ?? null );
+		self::assertSame( 'Use at most 40 characters.', PanelSettings::reason( 'idle_title', $refused ) );
+		$refused = Config::save( $this->panel, array( 'idle_text' => array( 'x' ) ) );
+		self::assertInstanceOf( \WP_Error::class, $refused );
+		self::assertSame( 'Use at most 80 characters.', PanelSettings::reason( 'idle_text', $refused ) );
+
+		Devices::update( $this->panel, array( 'settings' => (string) wp_json_encode( array( 'idle_text' => str_repeat( 'y', 90 ) ) ) ) );
+		self::assertSame( str_repeat( 'y', 80 ), Config::of( (array) Devices::find( $this->panel ) )['idle_text'], 'A stored text too long reads cut.' );
+
+		$this->resetState();
+		self::assertNull( DevicesPage::process( $this->post( array( 'idle_title' => str_repeat( 'z', 41 ) ) ) ) );
+		self::assertStringContainsString( 'value="' . str_repeat( 'z', 41 ) . '"', $this->render( array( 'panel' => (string) $this->panel ) ), 'A refused text keeps what was typed.' );
+	}
+
 	public function test_no_queue_ticked_means_every_queue(): void {
 		$post = $this->post();
 		unset( $post['queues'] );
@@ -287,6 +316,8 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 			'layout'     => array( 'layout' => 'zz' ),
 			'names'      => array( 'names' => 'loud' ),
 			'wake_idle'  => array( 'wake_idle' => '12' ),
+			'idle_title' => array( 'idle_title' => str_repeat( 'x', 41 ) ),
+			'idle_text'  => array( 'idle_text' => str_repeat( 'x', 81 ) ),
 		);
 		foreach ( $cases as $field => $change ) {
 			$this->resetState();

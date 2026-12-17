@@ -13,7 +13,7 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
-	<span class="w" data-waitcast-unless="ticket"><span class="wk" data-waitcast-if="wake">Attention <span class="wt">{{wake}}</span></span><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open">Take a ticket</span></span>
+	<span class="w" data-waitcast-unless="ticket"><span class="wk" data-waitcast-if="wake">Attention <span class="wt">{{wake}}</span></span><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open"><span class="wd" data-waitcast-unless="idle_title">Take a ticket</span><span class="wi" data-waitcast-if="idle_title">{{idle_title}}</span><span class="xd" data-waitcast-unless="idle_text">at the issuer nearby</span><span class="xi" data-waitcast-if="idle_text">{{idle_text}}</span></span></span>
 </section>`;
 const QUEUE = `${ CALL }
 <section data-waitcast-panel="previous"><span data-waitcast-unless="last">Previous</span><span data-waitcast-if="last">Last call</span><span class="t">{{ticket}}</span><span class="c" data-waitcast-if="counter">{{counter}}</span></section>
@@ -285,6 +285,20 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="call"] .t' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="previous"]' ).hidden ).toBe( true );
 		expect( q( '[data-waitcast-panel="next"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'invites with the panel\'s own texts when set, and the template\'s otherwise (#560)', async () => {
+		const idle = { current: null, previous: null, next: [], more: 0, waiting: { total: 0, general: 0, priority: 0 } };
+		device.answers.push( ok( board( Object.assign( { config: Object.assign( options(), { idle_title: 'Pegue <b>senha</b>', idle_text: '' } ) }, idle ) ) ) );
+		await panel.start();
+
+		const call = '[data-waitcast-panel="call"] ';
+		expect( q( call + '.wi' ).hidden ).toBe( false );
+		expect( q( call + '.wi' ).textContent ).toBe( 'Pegue <b>senha</b>', 'Filled as text, never as markup.' );
+		expect( q( call + '.wi b' ) ).toBeNull();
+		expect( q( call + '.wd' ).hidden ).toBe( true );
+		expect( q( call + '.xi' ).hidden ).toBe( true, 'An empty text keeps the template\'s.' );
+		expect( q( call + '.xd' ).hidden ).toBe( false );
 	} );
 
 	it( 'says where the location stands before it hands over the stage (#313)', async () => {

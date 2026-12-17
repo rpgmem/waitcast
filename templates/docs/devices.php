@@ -28,6 +28,7 @@ $waitcast_sections = array(
 	'manage'     => __( 'Revoke, pair again and clean-up', 'waitcast' ),
 	'panel'      => __( 'Configuring a panel', 'waitcast' ),
 	'protection' => __( 'Screen protection', 'waitcast' ),
+	'idle'       => __( 'Texts when nobody waits', 'waitcast' ),
 	'wake'       => __( 'New-ticket alert', 'waitcast' ),
 	'sound'      => __( 'Sound after a restart', 'waitcast' ),
 	'updates'    => __( 'Starting, connection and updates', 'waitcast' ),
@@ -290,6 +291,16 @@ DocMarkup::items(
 	)
 );
 DocMarkup::note( __( 'The page keeps the screen awake so the panel is ready at opening; a browser cannot switch a TV off. For a real power-off, use the TV\'s own timer or a smart plug. On an OLED TV, also turn on its own protections, often called pixel shift and logo luminance.', 'waitcast' ), 'tip' );
+
+DocMarkup::heading( 'devices', 'idle', 'text', $waitcast_sections['idle'] );
+DocMarkup::para( __( 'While the location is open and no ticket waits, the call block shows a ticket, **Take a ticket** and **at the issuer nearby to be served**. **Texts when nobody waits**, in **Configure**, changes them for this panel, such as when the issuer is in another room:', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( '**Title**, up to 40 characters, and **Where to go**, up to 80; plain text, on one line.', 'waitcast' ),
+		__( 'A field left empty keeps the standard text, in the site\'s language.', 'waitcast' ),
+		__( '**Apply to other panels** copies them with the rest of the configuration.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'devices', 'wake', 'bell', $waitcast_sections['wake'] );
 DocMarkup::para( __( 'When a panel\'s queues have been still for a while, the desks may stop looking at the screen. **New-ticket alert**, in **Configure**, draws their attention to the next ticket that arrives:', 'waitcast' ) );

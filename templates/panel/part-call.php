@@ -59,8 +59,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</span>
 		<span class="wc-panel-idle-state" data-waitcast-if="open">
 			<?php echo WaitCast\Icons::svg( 'ticket' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<span class="wc-panel-idle-title"><?php esc_html_e( 'Take a ticket', 'waitcast' ); ?></span>
-			<span class="wc-panel-idle-text"><?php esc_html_e( 'at the issuer nearby to be served', 'waitcast' ); ?></span>
+			<?php // The panel's own texts (#560) take the place of these when set. ?>
+			<span class="wc-panel-idle-title" data-waitcast-unless="idle_title"><?php esc_html_e( 'Take a ticket', 'waitcast' ); ?></span>
+			<span class="wc-panel-idle-title" data-waitcast-if="idle_title">{{idle_title}}</span>
+			<span class="wc-panel-idle-text" data-waitcast-unless="idle_text"><?php esc_html_e( 'at the issuer nearby to be served', 'waitcast' ); ?></span>
+			<span class="wc-panel-idle-text" data-waitcast-if="idle_text">{{idle_text}}</span>
 		</span>
 	</span>
 </section>
