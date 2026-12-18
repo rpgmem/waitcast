@@ -26,6 +26,7 @@ final class RolesTest extends WP_UnitTestCase {
 		Roles::maybeSync();
 		self::assertSame( 'WaitCast - Operator', wp_roles()->role_names[ Roles::OPERATOR ] );
 		self::assertSame( 'WaitCast - Manager', wp_roles()->role_names[ Roles::MANAGER ] );
+		self::assertSame( 'WaitCast - Administrator', wp_roles()->role_names[ Roles::ADMINISTRATOR ] );
 		self::assertSame( Roles::REVISION, (int) get_option( Roles::ROLES_OPTION ) );
 	}
 
@@ -59,6 +60,27 @@ final class RolesTest extends WP_UnitTestCase {
 			self::assertFalse( user_can( $editor, $cap ) );
 		}
 		self::assertFalse( get_role( 'administrator' )?->has_cap( Roles::CALL ) ?? true, 'Nothing is written onto WordPress\'s own roles.' );
+	}
+
+	public function test_the_waitcast_administrator_holds_the_manager_s_capabilities_and_the_audit(): void {
+		remove_role( Roles::ADMINISTRATOR );
+		Roles::sync();
+		$manager = get_role( Roles::MANAGER );
+		$admin   = get_role( Roles::ADMINISTRATOR );
+		self::assertNotNull( $manager );
+		self::assertNotNull( $admin );
+		foreach ( Roles::definitions()[ Roles::MANAGER ]['caps'] as $cap ) {
+			self::assertTrue( $admin->has_cap( $cap ), "The administrator holds the manager's {$cap}." );
+		}
+		self::assertTrue( $admin->has_cap( Roles::VIEW_ACCESS ) );
+		self::assertTrue( $admin->has_cap( Roles::CREATE_ACCESS_USERS ) );
+		self::assertFalse( $manager->has_cap( Roles::VIEW_ACCESS ), 'A manager does not audit.' );
+		self::assertFalse( $manager->has_cap( Roles::CREATE_ACCESS_USERS ) );
+		self::assertSame(
+			array( 'read', Roles::VIEW_ACCESS, Roles::CREATE_ACCESS_USERS ),
+			array_keys( array_filter( get_role( Roles::AUDITOR )?->capabilities ?? array() ) ),
+			'The auditor audits and nothing else.'
+		);
 	}
 
 	public function test_the_hooks_are_registered(): void {

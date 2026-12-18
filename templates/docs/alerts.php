@@ -80,7 +80,7 @@ DocMarkup::items(
 		__( 'At every level the media and the music pause while it shows.', 'waitcast' ),
 	)
 );
-DocMarkup::note( __( 'Only an account with the WaitCast - Manager or WaitCast - Integration - Emergencies role, or an administrator, may send or end an emergency notice. Managing content is not enough, and without that permission the **Emergency** kind does not show.', 'waitcast' ) );
+DocMarkup::note( __( 'Only an account with the WaitCast - Manager, WaitCast - Administrator or WaitCast - Integration - Emergencies role, or a site administrator, may send or end an emergency notice. Managing content is not enough, and without that permission the **Emergency** kind does not show.', 'waitcast' ) );
 
 DocMarkup::heading( 'alerts', 'levels', 'bell', $waitcast_sections['levels'] );
 DocMarkup::para( __( 'Every notice has a **Level** from the Civil Defence colour scale, and the form explains each one. It shows in the colour of its level, with the level\'s name above the title, whatever the panel\'s colours and layout.', 'waitcast' ) );

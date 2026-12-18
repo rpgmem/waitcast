@@ -49,7 +49,7 @@ One name per thing, in the code and in each language (validated with the maintai
 | content, music | Conteúdo, Música | What a panel plays between calls |
 | voice, chime | Voz, Sinal sonoro | What a panel says and plays on a call; "Aviso" is taken by notices |
 | notice | Aviso | A push notification on a phone |
-| Operator, Manager | Operador, Gestor | The roles; never "atendente" |
+| Operator, Manager, Administrator, Auditor | Operador, Gestor, Administrador, Auditor | The roles; never "atendente" |
 | reports | Relatórios | Daily totals, never a name |
 | encryption key | Chave de criptografia | What protects the names, deleted after 30 days |
 
