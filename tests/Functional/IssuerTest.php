@@ -193,7 +193,7 @@ final class IssuerTest extends WP_UnitTestCase {
 		$data = $first->get_data();
 		self::assertMatchesRegularExpression( '~^' . preg_quote( home_url( '/waitcast/follow/#' ), '~' ) . '[A-Za-z0-9_-]{43}$~', $data['follow'], 'The ticket comes with the address that follows it.' );
 		unset( $data['follow'] );
-		self::assertSame( array( 'code' => 'A001', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0, 'level' => '', 'level_color' => '' ), $data, 'A service with no card colour: the ticket keeps the accent.' );
+		self::assertSame( array( 'code' => 'A001', 'sector' => '', 'place' => '', 'type' => 'general', 'service' => 'Enrolment', 'color' => '', 'ink' => '', 'ahead' => 0, 'minutes' => 0, 'level' => '', 'level_color' => '' ), $data, 'A service with no card colour: the ticket keeps the accent.' );
 
 		$second = $this->issue( $token, "Ana D'Ávila-Souza", null, TicketService::TYPE_PRIORITY );
 		self::assertSame( 'PA002', $second->get_data()['code'] );

@@ -81,7 +81,9 @@ body.waitcast-follow {
 
 .wc-follow-head .wc-follow-location,
 .wc-follow-head .wc-follow-label,
-.wc-follow-head .wc-follow-service {
+.wc-follow-head .wc-follow-service,
+.wc-follow-head .wc-follow-sector,
+.wc-follow-head .wc-follow-place {
 	color: var(--wc-f-head-ink);
 }
 
@@ -195,19 +197,62 @@ body.waitcast-follow {
 	font-weight: 600;
 }
 
-/* A ticket carried to a later day (#349): the note, and that day. */
+/* A ticket carried to a later day (#349): that day, then why it moved
+   and when it is called (#591). */
 .wc-follow-carried {
-	display: grid;
-	grid-template-columns: auto 1fr;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+.wc-follow-carried p {
+	margin: 0;
+}
+
+.wc-follow-carried-day {
+	font-size: 1.3rem;
+	font-weight: 700;
+}
+
+/* The ticket's sector and where it is, in the head (#591). */
+.wc-follow-sector {
+	font-size: 1.15rem;
+	font-weight: 700;
+}
+
+.wc-follow-place {
+	display: flex;
 	align-items: center;
-	gap: 4px 12px;
+	justify-content: center;
+	gap: 6px;
+	font-weight: 600;
+}
+
+.wc-follow-place .waitcast-icon {
+	width: 1.2em;
+	height: 1.2em;
+	flex: none;
+}
+
+/* A ticket forwarded from another sector: from where, to where and the
+   new place, below the colour, because the person has to move (#591). */
+.wc-follow-forwarded {
+	margin-bottom: 12px;
 	padding: 12px 14px;
 	border: 1px solid var(--wc-f-line);
 	border-radius: 12px;
-	text-align: left;
 }
 
-.wc-follow-carried .wc-follow-icon {
+.wc-follow-forwarded p {
+	margin: 0 0 4px;
+}
+
+.wc-follow-forwarded-head {
+	font-weight: 700;
+}
+
+.wc-follow-icon {
 	grid-row: span 2;
 	width: 32px;
 	height: 32px;
@@ -239,7 +284,9 @@ body.waitcast-follow {
 
 .wc-follow.is-called .wc-follow-head .wc-follow-location,
 .wc-follow.is-called .wc-follow-head .wc-follow-label,
-.wc-follow.is-called .wc-follow-head .wc-follow-service {
+.wc-follow.is-called .wc-follow-head .wc-follow-service,
+.wc-follow.is-called .wc-follow-head .wc-follow-sector,
+.wc-follow.is-called .wc-follow-head .wc-follow-place {
 	color: var(--wc-f-call-ink);
 }
 

@@ -1,6 +1,7 @@
 /**
- * The sheet of blank tickets (#498): one A4 page of 3 columns by 7 rows,
- * each ticket a Ticket box and a Name line, cut along the dashed lines.
+ * The sheet of blank tickets (#498): one A4 page of 3 columns by 5 rows,
+ * each ticket a Sector and a Where it is line, a Ticket box and a Name
+ * line to fill in by hand (#591), cut along the dashed lines.
  */
 
 .waitcast-sheet {
@@ -24,7 +25,7 @@
 .wc-sheet {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
-	grid-template-rows: repeat(7, minmax(0, 1fr));
+	grid-template-rows: repeat(5, minmax(0, 1fr));
 	box-sizing: border-box;
 	width: 190mm;
 	height: 277mm;
@@ -51,6 +52,22 @@
 	border-radius: 2mm;
 	color: var(--wc-sheet-muted);
 	font-size: 8pt;
+}
+
+.wc-sheet-line {
+	display: flex;
+	align-items: center;
+	gap: 1mm;
+	padding-bottom: 0.5mm;
+	border-bottom: 0.3mm solid var(--wc-sheet-rule);
+	color: var(--wc-sheet-muted);
+	font-size: 8pt;
+}
+
+.wc-sheet-line .waitcast-icon {
+	width: 3.2mm;
+	height: 3.2mm;
+	flex: none;
 }
 
 .wc-sheet-name {

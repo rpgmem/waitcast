@@ -12,6 +12,7 @@ namespace WaitCast\Console;
 use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
 use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Signal;
@@ -91,7 +92,7 @@ use WaitCast\Settings;
  * @phpstan-type AbsentItem array{id: int, code: string, priority: bool, level: string, level_color: string, level_mark: string, name: string, service: string, state: string, absent_at: int|null, returns_left: int, ahead: int, can_return: bool, reason: string, return_until: int|null}
  * @phpstan-type PageView array{page: int, total: int, size: int}
  * @phpstan-type AbsentView array{mode: string, list: list<AbsentItem>, page: PageView, absent: int}
- * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, queue_page: PageView, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null, released: bool, signal: array{url: string, heartbeat: int}|null, wake: array{id: string, text: string}|null}
+ * @phpstan-type View array{now: int, day: string, desk: DeskView|null, desks: list<DeskView>, serving: ServingView|null, next: TicketView|null, queue: list<TicketView>, queue_page: PageView, last: LastView|null, waiting: array{total: int, priority: int, tiers: array<string, int>}|null, tiers: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, figures: Figures|null, open_desks: int, rule: array{order: string, ratio: int}|null, services: list<array{id: int, name: string, queue: int}>, sectors: list<array{id: int, name: string, place: string}>, session_until: int|null, pause: PauseView|null, reasons: list<array{id: string, label: string}>, absent: AbsentView, close: CloseView|null, released: bool, signal: array{url: string, heartbeat: int}|null, wake: array{id: string, text: string}|null}
  * @phpstan-type CloseOffer array{queue: int, name: string, allowed: bool, refusal: string|null, why: string, waiting: int, open_desks: int, default_mode: string}
  * @phpstan-type CloseView array{location: CloseOffer|null, queues: list<CloseOffer>, pending: list<array{queue: int, name: string, mode: string, seconds_left: int, by_me: bool, can_undo: bool}>, closed: bool, closed_queues: list<string>, open_queues: list<string>}
  * @phpstan-type PauseView array{reason: string, label: string, since: int|null, desk: string, back: bool}
@@ -181,6 +182,7 @@ final class State {
 				'open_desks'    => 0,
 				'rule'          => null,
 				'services'      => array(),
+				'sectors'       => array(),
 				'session_until' => null,
 				'pause'         => $pause,
 				'reasons'       => $reasons,
@@ -199,12 +201,16 @@ final class State {
 			'location_id' => (int) $mine['location_id'],
 			'active'      => true,
 		);
+		$forward  = array();
 		foreach ( Services::where( $where, 'position' ) as $service ) {
-			$services[] = array(
-				'id'   => (int) $service['id'],
-				'name' => (string) $service['name'],
+			$services[]                            = array(
+				'id'    => (int) $service['id'],
+				'name'  => (string) $service['name'],
+				'queue' => (int) $service['queue_id'],
 			);
+			$forward[ (int) $service['queue_id'] ] = true;
 		}
+		$forward  = self::sectors( (int) $mine['location_id'], $forward );
 		$queues   = Desks::servedQueues( $mine );
 		$filter   = array( 'modes' => Desks::modes( (int) $mine['id'] ) );
 		$next     = TicketService::next( $mine, $day );
@@ -246,6 +252,7 @@ final class State {
 			'open_desks'    => count( $open ),
 			'rule'          => self::rule( (int) $mine['location_id'] ),
 			'services'      => $services,
+			'sectors'       => $forward,
 			'session_until' => Session::until( $now ),
 			'pause'         => $pause,
 			'reasons'       => $reasons,
@@ -520,6 +527,33 @@ final class State {
 			'closed'      => null !== $reopens && ! $mine,
 			'reopens'     => $mine ? '' : (string) $reopens,
 		);
+	}
+
+	/**
+	 * The sectors a forward offers, in their order, each with where it is
+	 * (#591): the queues of the location with an active service, only
+	 * where more than one has; none elsewhere, where the forward is a plain
+	 * list of services.
+	 *
+	 * @param int              $location Location id.
+	 * @param array<int, true> $active   The queues with an active service.
+	 * @return list<array{id: int, name: string, place: string}>
+	 */
+	private static function sectors( int $location, array $active ): array {
+		if ( count( $active ) < 2 ) {
+			return array();
+		}
+		$sectors = array();
+		foreach ( Queues::where( array( 'location_id' => $location ), 'position' ) as $queue ) {
+			if ( isset( $active[ (int) $queue['id'] ] ) ) {
+				$sectors[] = array(
+					'id'    => (int) $queue['id'],
+					'name'  => (string) $queue['name'],
+					'place' => (string) $queue['place'],
+				);
+			}
+		}
+		return $sectors;
 	}
 
 	/**

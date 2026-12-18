@@ -26,6 +26,7 @@ use WaitCast\Privacy\Names;
 use WaitCast\Queue\Codes;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
+use WaitCast\Queue\Sectors;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
 use WaitCast\Settings;
@@ -268,7 +269,7 @@ final class Issuer {
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
 	 * @phpstan-param AccessInput|array{} $access
 	 * @param string                     $tier    A priority ticket's level (#503), '' for the last.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	public static function issue( array $device, int $service, string $type, string $name, int $now, array $access = array(), string $tier = '' ): array|WP_Error {
 		$refused = Purpose::refusesQueue( $device ) ?? PriorityTiers::refuses( $tier );
@@ -361,7 +362,7 @@ final class Issuer {
 	 * @param array<string, mixed>            $row     The service's row.
 	 * @param array<string, mixed>            $device  The issuer's row.
 	 * @param int                             $now     The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	private static function answerWithAccess( array|WP_Error $issued, ?array $capture, array $row, array $device, int $now ): array|WP_Error {
 		if ( null !== $capture && ! $issued instanceof WP_Error ) {
@@ -429,7 +430,7 @@ final class Issuer {
 	 * @param string                     $type    `general` or `priority`.
 	 * @param int                        $now     The moment, Unix UTC seconds.
 	 * @param array<string, string|bool> $access What else was typed, where the issuer records access (#377).
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	public static function issueBooking( array $device, string $scanned, int $service, string $type, int $now, array $access = array() ): array|WP_Error {
 		$booking = self::readBooking( $device, $scanned, $now );
@@ -510,7 +511,7 @@ final class Issuer {
 	 * @param array<string, mixed>          $row    The service's row.
 	 * @param array<string, mixed>          $device The issuer's row, whose switches decide what is shown (#332).
 	 * @param int                           $now    The moment, Unix UTC seconds.
-	 * @return array{code: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
+	 * @return array{code: string, sector: string, place: string, type: string, service: string, color: string, ink: string, ahead: int|null, minutes: int|null, follow: string, level: string, level_color: string}|WP_Error
 	 */
 	private static function answer( array|WP_Error $issued, array $row, array $device, int $now ): array|WP_Error {
 		if ( $issued instanceof WP_Error ) {
@@ -527,9 +528,17 @@ final class Issuer {
 		// A priority ticket names its level (#503), in the level's colour on
 		// the badge; the card stays the service's.
 		$level = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( (string) ( $ticket['tier'] ?? '' ) ) : null;
+		// Where several queues serve, the ticket says its sector and where
+		// it is, and its code as the panel calls it (#591).
+		$several = Sectors::several( $ticket['location_id'] );
+		$sector  = $several ? Sectors::of( $ticket['queue_id'] ) : array(
+			'name'  => '',
+			'place' => '',
+		);
 		return array(
-			// A new ticket is in its own sector: the short code (#569).
-			'code'        => Codes::shown( $ticket, false ),
+			'code'        => Codes::shown( $ticket, $several ),
+			'sector'      => $sector['name'],
+			'place'       => $sector['place'],
 			'type'        => $ticket['type'],
 			'service'     => (string) $row['name'],
 			'color'       => $color,

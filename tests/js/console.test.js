@@ -24,6 +24,7 @@ const STRINGS = {
 	none: '—',
 	priority: 'Priority',
 	forwarded: 'Forwarded',
+	forwardedTo: '%1$s forwarded to %2$s.',
 	taken: 'In use',
 	closed: 'Closed now',
 	closedUntil: 'Closed now · reopens %s',
@@ -100,7 +101,7 @@ const MARKUP = `
 		<div data-wc-state="free" hidden>
 			<div data-wc-console="wake" hidden><strong>Attention</strong><span data-wc-console="wake-text"></span></div>
 			<span data-wc-field="last"></span>
-			<p data-wc-console="moved" hidden></p>
+			<p data-wc-console="moved" hidden><span data-wc-console="moved-text"></span><span data-wc-console="moved-place-line" hidden><span data-wc-console="moved-place"></span></span></p>
 			<button type="button" class="wc-btn wc-btn-primary" data-wc-action="call" data-wc-console="call"><span data-wc-field="call-ready">Call next</span><span data-wc-field="call-idle" hidden>No ticket waiting</span></button>
 			<div data-wc-console="next" hidden><span data-wc-field="next-code"></span><span data-wc-field="next-text"></span><span data-wc-field="next-wait"></span></div>
 		</div>
@@ -112,7 +113,7 @@ const MARKUP = `
 			<button type="button" data-wc-action="reclassify-open" aria-expanded="false" hidden>Reclassify…</button>
 			<button type="button" data-wc-action="forward-open" aria-expanded="false">Forward…</button>
 			<button type="button" data-wc-action="absent">Absent</button></div>
-			<div data-wc-console="forward" hidden><select data-wc-console="forward-to"></select><button type="button" data-wc-action="forward">Forward</button><button type="button" data-wc-action="forward-close">Cancel</button></div>
+			<div data-wc-console="forward" hidden><div data-wc-console="forward-to"></div><template data-wc-console="forward-place"><span class="wc-console-place"><svg></svg><span data-wc-place></span></span></template><button type="button" data-wc-action="forward" data-wc-console="forward-go" disabled>Forward</button><button type="button" data-wc-action="forward-close">Cancel</button></div>
 			<div data-wc-console="reclassify" hidden><p data-wc-field="reclassify-hint"></p><div data-wc-console="reclassify-options"></div><button type="button" data-wc-reclassify disabled><span>Hold to reclassify</span></button><button type="button" data-wc-action="reclassify-close">Cancel</button></div>
 			<div data-wc-console="absent-confirm" hidden><button type="button" data-wc-action="absent-confirm">Mark absent</button><button type="button" data-wc-action="absent-cancel">Cancel</button></div>
 		</div>
@@ -172,7 +173,7 @@ function state( extra = {} ) {
 		figures: { finished: 12, absent: 1, wait_mean: 420, service_mean: null },
 		open_desks: 2,
 		rule: { order: 'always', ratio: 0 },
-		services: [ { id: 1, name: 'Enrolment' }, { id: 2, name: 'Documents' } ],
+		services: [ { id: 1, name: 'Enrolment', queue: 1 }, { id: 2, name: 'Documents', queue: 1 } ],
 		pause: null,
 		reasons: [ { id: 'break', label: 'Break' }, { id: 'lunch', label: 'Lunch' } ],
 		absent: { mode: 'off', list: [] },
@@ -383,7 +384,7 @@ describe( 'the console', () => {
 		expect( el( '[data-wc-field="code"] .wc-console-level' ).classList.contains( 'is-tier-red' ) ).toBe( true );
 		expect( el( '[data-wc-field="detail"]' ).textContent ).toBe( 'Forwarded · Documents' );
 		expect( el( '[data-wc-field="called"]' ).textContent ).toMatch( /^Called at \d{2}:\d{2} · 5 min in service · issued at \d{2}:\d{2} \(waited 10 min\)$/ );
-		const choices = [ ...root.querySelectorAll( '[data-wc-console="forward-to"] option' ) ].map( ( o ) => o.textContent );
+		const choices = [ ...root.querySelectorAll( '[data-wc-console="forward-to"] label' ) ].map( ( o ) => o.textContent );
 		expect( choices ).toEqual( [ 'Enrolment' ], 'The ticket\'s own service is not a destination.' );
 
 		for ( const [ action, path ] of [ [ 'finish', '/finish' ], [ 'recall', '/recall' ], [ 'absent', '/absent' ] ] ) {
@@ -539,19 +540,53 @@ describe( 'the console', () => {
 
 	it( 'opens the forward panel and forwards to the chosen service', async () => {
 		const serving = ticket( { called_at: NOW - 30 } );
-		start( [ reply( 200, state( { serving } ) ) ] );
+		start( [ reply( 200, state( { serving } ) ), reply( 200, state() ) ] );
 		await app.refresh();
 		el( '[data-wc-action="forward-open"]' ).click();
 		expect( el( '[data-wc-console="forward"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-action="forward-open"]' ).getAttribute( 'aria-expanded' ) ).toBe( 'true' );
-		el( '[data-wc-console="forward-to"]' ).value = '2';
+		expect( el( '[data-wc-console="forward-go"]' ).disabled ).toBe( true, 'Forward waits for a choice.' );
+		const calls = fetch.mock.calls.length;
+		await app.actions.forward();
+		expect( fetch.mock.calls.length ).toBe( calls, 'Nothing is sent without a choice.' );
+		expect( root.querySelector( '.wc-console-forward-group' ) ).toBeNull( 'One queue: no groups.' );
+		const choice = el( '[data-wc-console="forward-to"] input[value="2"]' );
+		choice.checked = true;
+		choice.dispatchEvent( new window.Event( 'change', { bubbles: true } ) );
+		expect( el( '[data-wc-console="forward-go"]' ).disabled ).toBe( false );
 		await app.actions.forward();
 		expect( lastCall().body ).toEqual( { ticket: 7, service: 2 } );
 		expect( el( '[data-wc-console="forward"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-console="moved-text"]' ).textContent ).toBe( 'G004 forwarded to Documents.', 'One queue: the service.' );
+		expect( el( '[data-wc-console="moved-place-line"]' ).hidden ).toBe( true );
 
 		el( '[data-wc-action="forward-open"]' ).click();
 		el( '[data-wc-action="forward-close"]' ).click();
 		expect( el( '[data-wc-console="forward"]' ).hidden ).toBe( true );
+	} );
+
+	it( 'groups the forward by sector, each with where it is, and says where the ticket went (#591)', async () => {
+		const serving = ticket( { code: 'RH 012', called_at: NOW - 30, service: 'Leave' } );
+		const sectors = {
+			services: [ { id: 1, name: 'Leave', queue: 10 }, { id: 2, name: 'Holidays', queue: 10 }, { id: 3, name: 'Payment', queue: 20 }, { id: 4, name: 'General', queue: 30 } ],
+			sectors: [ { id: 10, name: 'Human resources', place: '2nd floor' }, { id: 20, name: 'Finance', place: 'Annex' }, { id: 30, name: 'Protocol', place: '' } ],
+		};
+		start( [ reply( 200, state( { serving, ...sectors } ) ), reply( 200, state( { serving: { ...serving, name: 'Maria S.' }, ...sectors } ) ), reply( 200, state( sectors ) ) ] );
+		await app.refresh();
+		const box = el( '[data-wc-console="forward-to"]' );
+		const drawn = [ ...box.children ].map( ( node ) => node.textContent );
+		expect( drawn ).toEqual( [ 'Human resources2nd floor', 'Holidays', 'FinanceAnnex', 'Payment', 'Protocol', 'General' ] );
+		expect( box.querySelectorAll( '.wc-console-forward-group .wc-console-place' ).length ).toBe( 2, 'A sector with no place has no pin.' );
+		expect( box.querySelector( '.wc-console-forward-group svg' ) ).not.toBeNull();
+		box.querySelector( 'input[value="3"]' ).checked = true;
+		await app.refresh();
+		expect( box.querySelector( 'input[value="3"]' ).checked ).toBe( true, 'A redraw keeps the choice.' );
+		await app.actions.forward();
+		expect( lastCall().body ).toEqual( { ticket: 7, service: 3 } );
+		expect( el( '[data-wc-console="moved-text"]' ).textContent ).toBe( 'RH 012 forwarded to Finance.' );
+		expect( el( '[data-wc-console="moved-place"]' ).textContent ).toBe( 'Annex' );
+		expect( el( '[data-wc-console="moved-place-line"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-console="moved"]' ).hidden ).toBe( false );
 	} );
 
 	it( 'pauses for a chosen reason, resumes and calls the next ticket (#202)', async () => {

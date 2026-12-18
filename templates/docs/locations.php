@@ -192,7 +192,7 @@ DocMarkup::items(
 DocMarkup::subheading( __( '**Ticket code**', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Per sector (recommended)', 'waitcast' ) => __( 'The default for a new location. Each queue counts its tickets from 001, with no limit of services. The person reads 012 on their sector\'s screens; the sector code shows, as RH 012, only on a panel of several queues, at a desk serving several queues, on a ticket forwarded from another sector and on the staff\'s screens. The voice never says the sector code.', 'waitcast' ),
+		__( 'Per sector (recommended)', 'waitcast' ) => __( 'The default for a new location. Each queue counts its tickets from 001, with no limit of services. Where more than one queue has a service on, the issuer, the follow page and every panel of several queues show the sector code with the number, as RH 012, as do a desk serving several queues and the staff\'s screens; a panel or a desk of one queue shows 012, unless the ticket was forwarded from another sector. The voice never says the sector code.', 'waitcast' ),
 		__( 'Per service', 'waitcast' )              => __( 'One letter per service opens every code on the location\'s count, up to 26 services: A012. Locations made before the choice existed stay on it.', 'waitcast' ),
 	)
 );
@@ -285,7 +285,7 @@ DocMarkup::para( __( 'For when the issuer is out, the **Manual tickets** tab of 
 DocMarkup::steps(
 	array(
 		__( '**Download sheet** opens the sheet in a new tab with the print dialog: print it, or choose Save as PDF.', 'waitcast' ),
-		__( 'The sheet is one A4 page of 21 tickets, in 3 columns and 7 rows, cut along the dashed lines. Each ticket has only a **Ticket** box and a **Name** line.', 'waitcast' ),
+		__( 'The sheet is one A4 page of 15 tickets, in 3 columns and 5 rows, cut along the dashed lines. Each ticket has a **Sector** line, a **Where it is** line, a **Ticket** box and a **Name** line, all left blank to fill in by pen.', 'waitcast' ),
 		__( 'The receptionist writes the code and the person\'s name, and hands the ticket over.', 'waitcast' ),
 	)
 );

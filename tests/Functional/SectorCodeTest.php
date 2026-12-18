@@ -286,7 +286,7 @@ final class SectorCodeTest extends WP_UnitTestCase {
 
 		$found = View::ticket( $ticket['token'], time() );
 		self::assertIsArray( $found );
-		self::assertSame( '001', View::of( $found, time() )['code'] ?? null, 'The person reads the short code.' );
+		self::assertSame( 'RH 001', View::of( $found, time() )['code'] ?? null, 'Where several queues serve, the person reads the sector too (#591).' );
 	}
 
 	public function test_the_queues_tab_saves_the_mode_and_the_codes_under_the_lock(): void {

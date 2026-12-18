@@ -61,6 +61,11 @@ wp_styles()->do_items();
 			<span class="wc-follow-level" data-wc-follow="level" role="img" hidden></span>
 			<p class="wc-follow-label"><?php esc_html_e( 'Your ticket', 'waitcast' ); ?></p>
 			<p class="wc-follow-code" data-wc-follow="code"></p>
+			<p class="wc-follow-sector" data-wc-follow="sector" hidden></p>
+			<p class="wc-follow-place" data-wc-follow="place-line" hidden>
+				<?php echo Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+				<span data-wc-follow="place"></span>
+			</p>
 			<p class="wc-follow-service" data-wc-follow="service"
 				data-general="<?php esc_attr_e( 'General service', 'waitcast' ); ?>"
 				data-priority="<?php echo esc_attr_x( 'Priority', "a ticket's kind on a panel", 'waitcast' ); ?>"></p>
@@ -74,17 +79,38 @@ wp_styles()->do_items();
 					data-general="<?php esc_attr_e( 'Your ticket was moved to general service and keeps its place from when it was issued.', 'waitcast' ); ?>"
 					<?php /* translators: %s: a priority level's name. */ ?>
 					data-level="<?php esc_attr_e( 'Your ticket was moved to the level %s and keeps its place from when it was issued.', 'waitcast' ); ?>" hidden></p>
+				<div class="wc-follow-forwarded" data-wc-follow="forwarded" hidden>
+					<p class="wc-follow-forwarded-head"><?php esc_html_e( 'Your ticket was forwarded', 'waitcast' ); ?></p>
+					<?php /* translators: %s: the sector a forwarded ticket left. */ ?>
+					<p data-wc-follow="forwarded-from" data-from="<?php esc_attr_e( 'from %s', 'waitcast' ); ?>"></p>
+					<?php /* translators: %s: the sector a forwarded ticket waits in now. */ ?>
+					<p data-wc-follow="forwarded-to" data-to="<?php esc_attr_e( 'to %s', 'waitcast' ); ?>"></p>
+					<p class="wc-follow-place" data-wc-follow="forwarded-place-line" hidden>
+						<?php echo Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span data-wc-follow="forwarded-place"></span>
+					</p>
+				</div>
 				<div class="wc-follow-carried" data-wc-follow="carried" hidden>
-					<?php echo Icons::svg( 'calendar-check', 'wc-follow-icon' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<p data-wc-follow="carried-note"
-						data-moves="<?php esc_attr_e( 'Your ticket moves to the next service day.', 'waitcast' ); ?>"
-						data-moved="<?php esc_attr_e( 'Your ticket was carried over from an earlier day.', 'waitcast' ); ?>"></p>
 					<p class="wc-follow-carried-day" data-wc-follow="carried-day"
+						data-tomorrow="<?php esc_attr_e( 'Service tomorrow', 'waitcast' ); ?>"
 						<?php /* translators: %s: a date, as the site writes it. */ ?>
-						data-on="<?php esc_attr_e( 'It will be served on %s.', 'waitcast' ); ?>" hidden></p>
+						data-on="<?php esc_attr_e( 'Service on %s', 'waitcast' ); ?>" hidden></p>
+					<p data-wc-follow="carried-note"
+						data-closed="<?php esc_attr_e( 'Today\'s service ended before your turn.', 'waitcast' ); ?>"
+						data-forwarded="<?php esc_attr_e( 'Your ticket was forwarded after today\'s service hours.', 'waitcast' ); ?>"
+						<?php /* translators: %s: the time service opens tomorrow. */ ?>
+						data-tomorrow="<?php esc_attr_e( 'It moved to tomorrow and keeps its place in the queue: it will be called from %s, when service opens.', 'waitcast' ); ?>"
+						<?php /* translators: 1: a date, as the site writes it, 2: the time service opens that day. */ ?>
+						data-on="<?php esc_attr_e( 'It moved to %1$s and keeps its place in the queue: it will be called from %2$s, when service opens.', 'waitcast' ); ?>"
+						data-moved="<?php esc_attr_e( 'Your ticket was carried over from an earlier day.', 'waitcast' ); ?>"></p>
+					<p class="wc-follow-muted" data-wc-follow="carried-pause"
+						<?php /* translators: %s: the time service opens tomorrow. */ ?>
+						data-tomorrow="<?php esc_attr_e( 'This page stops updating now and resumes by itself tomorrow at %s.', 'waitcast' ); ?>"
+						<?php /* translators: 1: a date, as the site writes it, 2: the time service opens that day. */ ?>
+						data-on="<?php esc_attr_e( 'This page stops updating now and resumes by itself on %1$s at %2$s.', 'waitcast' ); ?>" hidden></p>
 				</div>
 				<p class="wc-follow-ahead" data-wc-follow="ahead"
-					data-none="<?php esc_attr_e( 'You are next', 'waitcast' ); ?>"
+					data-none="<?php esc_attr_e( 'Your ticket is next', 'waitcast' ); ?>"
 					data-one="<?php esc_attr_e( '1 person ahead of you', 'waitcast' ); ?>"
 					<?php /* translators: %d: people ahead, two or more. */ ?>
 					data-many="<?php esc_attr_e( '%d people ahead of you', 'waitcast' ); ?>"></p>
@@ -92,7 +118,7 @@ wp_styles()->do_items();
 					<?php /* translators: %d: minutes. */ ?>
 					data-about="<?php esc_attr_e( 'Estimated wait: about %d min', 'waitcast' ); ?>"
 					data-none="<?php esc_attr_e( 'There is no estimate yet.', 'waitcast' ); ?>"></p>
-				<p class="wc-follow-muted"><span data-wc-follow="estimate-note"><?php esc_html_e( 'Service may go faster or slower than this.', 'waitcast' ); ?></span> <?php esc_html_e( 'Keep this page open: it updates by itself when your ticket moves and tells you when you are called.', 'waitcast' ); ?></p>
+				<p class="wc-follow-muted" data-wc-follow="keep"><span data-wc-follow="estimate-note"><?php esc_html_e( 'Service may go faster or slower than this.', 'waitcast' ); ?></span> <?php esc_html_e( 'Keep this page open: it updates by itself when your ticket moves and tells you when you are called.', 'waitcast' ); ?></p>
 			</div>
 
 			<div class="wc-follow-state wc-follow-called" data-wc-state="called" hidden>

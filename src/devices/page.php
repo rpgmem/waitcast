@@ -374,7 +374,7 @@ final class Page {
 					'noWait'           => __( 'No wait now', 'waitcast' ),
 					/* translators: %d: minutes. */
 					'waitAbout'        => __( 'Estimated wait: about %d min', 'waitcast' ),
-					'aheadNone'        => __( 'You are next', 'waitcast' ),
+					'aheadNone'        => __( 'Your ticket is next', 'waitcast' ),
 					'aheadOne'         => __( '1 person ahead of you', 'waitcast' ),
 					/* translators: %d: people ahead, two or more. */
 					'aheadMany'        => __( '%d people ahead of you', 'waitcast' ),
