@@ -98,7 +98,7 @@ DocMarkup::para( __( 'A panel sends all of this with its health report, every fe
 DocMarkup::heading( 'devices', 'notices', 'bell', $waitcast_sections['notices'] );
 DocMarkup::para( __( 'With Site PWA, whoever manages devices receives a notice on the phone when a panel or an issuer stops answering for three times the health interval while its location is open, and another when it answers again. Each notice names the device and its location and opens this list. A device switched off after closing raises nothing.', 'waitcast' ) );
 DocMarkup::note( __( 'Each manager can turn the notice off in the app\'s Preferences, under **A panel or issuer stopped answering**.', 'waitcast' ), 'tip' );
-DocMarkup::para( __( '**Show diagnostics**, on an active panel\'s row or on its **Configure** screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on **Configure**); **Hide diagnostics** takes it off sooner. Only whoever manages devices can show it. The card says what the panel knows about itself:', 'waitcast' ) );
+DocMarkup::para( __( '**Show diagnostics**, on an active panel\'s **Configure** screen, puts a small card in a corner of that panel for a few minutes (3 by default, from 1 to 10 on **Configure**); **Hide diagnostics** takes it off sooner. Only whoever manages devices can show it. The card says what the panel knows about itself:', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'its location and name, its version and page revision, and whether Site PWA is there;', 'waitcast' ),
@@ -122,8 +122,8 @@ DocMarkup::options(
 	)
 );
 DocMarkup::note( __( 'The two booking modes are offered only while a plugin that books is active, such as Free Form Certificate with its personal calendars. The issuer only carries what the person types to that plugin, whose own rules decide the days and times, the approval, the e-mails and the receipt; the booking is listed there like any other.', 'waitcast' ) );
-DocMarkup::subheading( __( 'What the issuer shows', 'waitcast' ) );
-DocMarkup::para( __( 'Each switch is on until it is turned off. What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ) );
+DocMarkup::subheading( __( 'What the person sees', 'waitcast' ) );
+DocMarkup::para( __( 'One card, one row per thing and one column per screen: **On the issuer** and **On the follow page**. A dash marks what never shows on that screen. Each switch is on until it is turned off. What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'On the issuer: how many people are ahead, on the issued ticket; the estimated wait, on the services and the issued ticket; and reading a booking\'s QR code, the **I have a booking** option of the **Booking** card. With reading off, the issuer also refuses a booking\'s code, so a handheld reader cannot reach what the screen no longer offers.', 'waitcast' ),
@@ -245,7 +245,8 @@ DocMarkup::table(
 DocMarkup::items(
 	array(
 		__( 'the orientation and the colours; the accent must contrast with the background, so a ticket reads from afar. A service with a **Card colour**, set on its location\'s **Queues and services** tab, shows its calls in that colour instead;', 'waitcast' ),
-		__( 'how many next tickets show, how often a call is repeated, and whether names show;', 'waitcast' ),
+		__( 'how many next tickets show, how often a call is repeated, and whether names show: **Names on the call** follows Devices → **Panel defaults** unless it says otherwise, and that option says what the default decides now;', 'waitcast' ),
+		__( 'whether the logo shows: the one chosen in Settings → **General**;', 'waitcast' ),
 		__( 'which queues it calls; none ticked means every queue;', 'waitcast' ),
 		__( 'which of the playing track\'s name, artist and album show (name and artist by default), and **"Now playing" before the track**, beside its note (off by default);', 'waitcast' ),
 		__( 'the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;', 'waitcast' ),
@@ -337,7 +338,6 @@ DocMarkup::options(
 	array(
 		__( 'Show names on panels', 'waitcast' )           => __( 'Whether panels show names. A name is shown as the first name and the initials of the surnames, and each panel can say otherwise.', 'waitcast' ),
 		__( 'Keep the weather for (minutes)', 'waitcast' ) => __( 'From 10 to 180, 30 by default: how long the site keeps a location\'s forecast before asking Open-Meteo again, in the background, so a panel never waits for it. A forecast twice as old, and at least three hours old, is no longer shown.', 'waitcast' ),
-		__( 'Default post image', 'waitcast' )             => __( 'The image a post without a featured image shows on a panel. **Choose an image** picks a JPG, PNG or WebP from the Media Library, and **Use the built-in image** goes back to the plugin\'s own; the change reaches the panels when you save. An image deleted from the Media Library is replaced by the built-in one.', 'waitcast' ),
 	)
 );
 

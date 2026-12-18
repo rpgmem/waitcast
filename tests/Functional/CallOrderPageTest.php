@@ -351,7 +351,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 	public function test_the_screen_draws_the_summary_the_rule_the_blocks_and_their_chips(): void {
 		$this->rule( CallOrder::PRIORITY_RATIO, 3 );
 		$html = $this->render();
-		self::assertStringContainsString( 'One priority ticket after every 3 general calls, and each desk takes them from Forwarded, Returned, Desk&#039;s service, and Normal queue, in this order.', $html );
+		self::assertStringContainsString( 'One priority ticket after every 3 general calls, and each desk takes them from Forwarded, Returned, Desk&#039;s service and Normal queue, in this order.', $html );
 		self::assertSame( array( 'G', 'G', 'G', 'P', 'G', 'G', 'G', 'P' ), CallOrderPage::strip( CallOrder::general() ) );
 		self::assertSame( 2, substr_count( $html, '<li class="is-priority">P</li>' ) );
 		self::assertStringContainsString( 'Goes back 2nd', $html );
@@ -525,6 +525,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 		LocationsPage::render();
 		$html = (string) ob_get_clean();
 		self::assertStringContainsString( 'href="' . esc_url( Menu::url( Menu::CALL_ORDER ) ) . '"', $html );
+		self::assertStringContainsString( 'follows the general order', $html );
 		foreach ( array( '[priority]', '[ratio]', 'return_position', 'max_returns' ) as $field ) {
 			self::assertStringNotContainsString( $field, $html, 'The queues carry no call order field.' );
 		}
@@ -574,4 +575,33 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 		self::assertStringNotContainsString( 'name="tiers[', $html );
 	}
 
+	public function test_the_queues_tab_points_to_the_location_s_own_order_when_it_has_one(): void {
+		self::assertTrue( CallOrder::saveOwn( $this->location, CallOrder::general() ) );
+		$_GET = array(
+			'page'     => Menu::SLUG,
+			'section'  => Menu::LOCATIONS,
+			'location' => (string) $this->location,
+			'tab'      => LocationsPage::TAB_QUEUES,
+		);
+		ob_start();
+		LocationsPage::render();
+		$html = (string) ob_get_clean();
+		self::assertStringContainsString( 'follows this location&#039;s own call order', $html );
+		self::assertStringContainsString( 'href="' . esc_url( LocationsPage::url( $this->location, LocationsPage::TAB_CALL ) ) . '"', $html );
+		self::assertStringNotContainsString( 'follows the general order', $html );
+	}
+
+	public function test_a_list_in_a_sentence_reads_in_the_site_s_language(): void {
+		self::assertSame( '', CallOrderPage::listOf( array() ) );
+		self::assertSame( 'A', CallOrderPage::listOf( array( 'A' ) ) );
+		self::assertSame( 'A and B', CallOrderPage::listOf( array( 'A', 'B' ) ) );
+		self::assertSame( 'A, B and C', CallOrderPage::listOf( array( 'A', 'B', 'C' ) ) );
+
+		self::assertTrue( load_textdomain( 'waitcast', dirname( __DIR__, 2 ) . '/languages/waitcast-pt_BR.mo' ) );
+		try {
+			self::assertSame( 'A, B e C', CallOrderPage::listOf( array( 'A', 'B', 'C' ) ) );
+		} finally {
+			unload_textdomain( 'waitcast' );
+		}
+	}
 }

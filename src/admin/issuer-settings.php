@@ -228,21 +228,31 @@ final class IssuerSettings {
 	}
 
 	/**
-	 * The switches in words, in the order the screen shows them, grouped by
-	 * the screen they act on.
+	 * The switches in words, one row per thing a person may see, in the order
+	 * the screen shows them, with the switch that acts on each screen, or
+	 * null where the thing never shows there (#566).
 	 *
-	 * @return array{issuer: array<string, string>, follow: array<string, string>}
+	 * @return list<array{label: string, note: string, issuer: string|null, follow: string|null}>
 	 */
 	public static function labels(): array {
 		return array(
-			'issuer' => array(
-				Display::ISSUER_AHEAD    => __( 'How many people are ahead, on the issued ticket', 'waitcast' ),
-				Display::ISSUER_ESTIMATE => __( 'The estimated wait, on the services and the issued ticket', 'waitcast' ),
-				Display::BOOKING_CARD    => __( 'Reading a booking\'s QR code ("I have a booking"), which turns it into a ticket', 'waitcast' ),
+			array(
+				'label'  => __( 'How many people are ahead', 'waitcast' ),
+				'note'   => __( 'On the issuer, on the issued ticket.', 'waitcast' ),
+				'issuer' => Display::ISSUER_AHEAD,
+				'follow' => Display::FOLLOW_AHEAD,
 			),
-			'follow' => array(
-				Display::FOLLOW_AHEAD    => __( 'How many people are ahead', 'waitcast' ),
-				Display::FOLLOW_ESTIMATE => __( 'The estimated wait', 'waitcast' ),
+			array(
+				'label'  => __( 'The estimated wait', 'waitcast' ),
+				'note'   => __( 'On the issuer, on the services and the issued ticket.', 'waitcast' ),
+				'issuer' => Display::ISSUER_ESTIMATE,
+				'follow' => Display::FOLLOW_ESTIMATE,
+			),
+			array(
+				'label'  => __( 'Reading a booking\'s QR code ("I have a booking"), which turns it into a ticket', 'waitcast' ),
+				'note'   => '',
+				'issuer' => Display::BOOKING_CARD,
+				'follow' => null,
 			),
 		);
 	}

@@ -14,10 +14,13 @@
 declare(strict_types=1);
 
 use WaitCast\Content\LocationCopy;
+use WaitCast\Admin\SettingsPage;
 use WaitCast\Content\Media;
+use WaitCast\Content\Posts;
 use WaitCast\Icons;
 use WaitCast\Model\ContentItems;
 use WaitCast\Model\Locations;
+use WaitCast\Settings;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -30,6 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, label: string, location: string, message: array{title: string, until: int}|null}> $panel_messages
  * @var array{notice: string, error: string} $panel_feedback
  * @var list<array{id: int, name: string}> $categories
+ * @var int  $post_image The default post image's attachment, 0 for the built-in one (#106).
+ * @var bool $can_save   Whether this account may change it (`options.php` asks `manage_options`).
  * @var array{schedules: list<array{id: int, name: string, spaces: list<array{id: int, name: string}>}>, audiences: list<array{id: int, name: string, parent_id: int}>}|null $agenda
  */
 $waitcast_icon             = static fn( string $name ): string => Icons::svg( $name );
@@ -200,6 +205,11 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 		<span><?php esc_html_e( 'Content', 'waitcast' ); ?></span>
 	</h2>
 
+	<?php
+	// The Default post image card saves through the Settings API (#566),
+	// whose notices are the screen's to print outside the Settings menu.
+	settings_errors();
+	?>
 	<div class="wc-admin-state is-warning wc-content-message" data-wc-error role="alert" hidden>
 		<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<p data-wc-error-text></p>
@@ -372,6 +382,54 @@ $waitcast_show_boxes = static function ( bool $defaults ) use ( $waitcast_shows 
 					</button>
 				</div>
 			</section>
+
+			<?php
+			$waitcast_builtin = Posts::builtInUrl();
+			$waitcast_chosen  = $post_image > 0 ? wp_get_attachment_image_url( $post_image, 'medium' ) : false;
+			?>
+			<form method="post" action="<?php echo esc_url( admin_url( 'options.php' ) ); ?>">
+				<?php
+				if ( $can_save ) {
+					settings_fields( SettingsPage::GROUP );
+				}
+				?>
+				<section class="wc-admin-card" id="waitcast-post-image" data-wc-image-field="post_image">
+					<h2>
+						<?php echo $waitcast_icon( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Default post image', 'waitcast' ); ?></span>
+					</h2>
+					<p class="description"><?php esc_html_e( 'A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image.', 'waitcast' ); ?></p>
+					<figure class="wc-admin-image">
+						<img src="<?php echo esc_url( is_string( $waitcast_chosen ) ? $waitcast_chosen : $waitcast_builtin ); ?>" alt="" data-wc-image-preview>
+						<figcaption data-wc-image-caption>
+							<span data-wc-image-label="fallback" <?php echo $post_image > 0 ? 'hidden' : ''; ?>><?php esc_html_e( 'The built-in image', 'waitcast' ); ?></span>
+							<span data-wc-image-label="chosen" <?php echo $post_image > 0 ? '' : 'hidden'; ?>><?php esc_html_e( 'An image from the Media Library', 'waitcast' ); ?></span>
+						</figcaption>
+					</figure>
+					<input type="hidden" name="<?php echo esc_attr( Settings::OPTION ); ?>[post_image]" value="<?php echo esc_attr( (string) $post_image ); ?>" data-wc-image-input>
+					<div class="wc-admin-actions">
+						<button type="button" class="wc-btn wc-btn-neutral" <?php disabled( ! $can_save ); ?> data-wc-image-choose data-wc-frame-title="<?php esc_attr_e( 'Default post image', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Use this image', 'waitcast' ); ?>">
+							<?php echo $waitcast_icon( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Choose an image', 'waitcast' ); ?></span>
+						</button>
+						<button type="button" class="wc-btn wc-btn-caution" <?php disabled( ! $can_save ); ?> data-wc-image-reset <?php echo $post_image > 0 ? '' : 'hidden'; ?>>
+							<?php echo $waitcast_icon( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+							<span><?php esc_html_e( 'Use the built-in image', 'waitcast' ); ?></span>
+						</button>
+					</div>
+					<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. The change reaches the panels when you save.', 'waitcast' ); ?></p>
+					<?php if ( $can_save ) : ?>
+						<div class="wc-admin-actions">
+							<button type="submit" class="wc-btn wc-btn-primary wc-btn-inline">
+								<?php echo $waitcast_icon( 'save' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+								<span><?php esc_html_e( 'Save changes', 'waitcast' ); ?></span>
+							</button>
+						</div>
+					<?php else : ?>
+						<p class="description"><?php esc_html_e( 'Only an administrator can change this.', 'waitcast' ); ?></p>
+					<?php endif; ?>
+				</section>
+			</form>
 		</div>
 
 		<aside class="wc-admin-side">

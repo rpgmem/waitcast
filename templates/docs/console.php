@@ -109,7 +109,7 @@ DocMarkup::items(
 );
 
 DocMarkup::heading( 'console', 'pause', 'clock', $waitcast_sections['pause'] );
-DocMarkup::para( __( '**Pause** takes the operator off the desk without ending the shift: they pick a reason from the list set in WaitCast → Settings → General, and the desk is left free, so another operator may take it meanwhile.', 'waitcast' ) );
+DocMarkup::para( __( '**Pause** takes the operator off the desk without ending the shift: they pick a reason from the list set under **Console settings** → **Pause reasons**, in **Operator console**, and the desk is left free, so another operator may take it meanwhile.', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'The console shows the reason and how long the pause has lasted, with **Resume** and **End shift**.', 'waitcast' ),
@@ -118,12 +118,20 @@ DocMarkup::items(
 	)
 );
 DocMarkup::note( __( 'A ticket being served is finished, forwarded, reclassified or marked absent before a pause.', 'waitcast' ), 'tip' );
+DocMarkup::subheading( __( 'Pause reasons', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'One per line, in the order the console shows them: at most 12, of up to 40 characters each. Only an administrator changes the list; a Manager reads it.', 'waitcast' ),
+		__( 'A pause keeps the reason as it was named when taken, so renaming a line leaves the earlier pauses under the old name.', 'waitcast' ),
+		__( 'An empty list is refused and the previous one kept.', 'waitcast' ),
+	)
+);
 
 DocMarkup::heading( 'console', 'wake', 'bell', $waitcast_sections['wake'] );
 DocMarkup::para( __( 'When a panel shows its new-ticket alert, the console of each desk that serves the ticket\'s queue can show it too, as the panel does: an outline with a bell, **Attention** and the alert\'s text in place of the desk\'s status, with **Call next** under it, and the panel\'s two notes.', 'waitcast' ) );
 DocMarkup::items(
 	array(
-		__( 'It is off until an administrator turns on **Show the new-ticket alert on consoles**, in **Operator console**.', 'waitcast' ),
+		__( 'It is off until an administrator turns on **Show the new-ticket alert on consoles**, in **Operator console** → **Console settings**.', 'waitcast' ),
 		__( 'Only consoles at the panel\'s location whose desk serves the ticket\'s queue show it; the operator who forwarded the ticket is not told.', 'waitcast' ),
 		__( 'The alert leaves when a ticket is called, or after 10 seconds. An alert already raised when the console opens is not shown.', 'waitcast' ),
 		__( 'While the desk is serving a ticket, only the notes play, so no button leaves the screen in the middle of a service.', 'waitcast' ),
