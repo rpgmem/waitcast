@@ -388,13 +388,12 @@ final class CallOrderTest extends WP_UnitTestCase {
 
 	public function test_a_desks_narrowing_holds_in_every_block(): void {
 		list( , $records ) = $this->secondQueue();
-		$narrow = $this->openDesk(
-			array(
-				'label'      => 'Records',
-				'serves'     => Desks::SERVES_SERVICE,
-				'service_id' => $records,
-			)
-		);
+		$narrow = $this->openDesk( array( 'label' => 'Records' ) );
+		$modes = array();
+		foreach ( Services::where( array( 'location_id' => $this->location ) ) as $row ) {
+			$modes[ (int) $row['id'] ] = $records === (int) $row['id'] ? Desks::MODE_ALL : Desks::MODE_NONE;
+		}
+		self::assertTrue( Desks::setModes( $narrow, $modes ) );
 		$other_forwarded = $this->issue( 'Ana Souza' );
 		$other_returned  = $this->issue( 'Bia Lima' );
 		$normal          = $this->issue( 'Caio Reis', TicketService::TYPE_GENERAL, $records );
@@ -420,12 +419,8 @@ final class CallOrderTest extends WP_UnitTestCase {
 
 	public function test_a_return_not_due_is_still_called_when_nothing_else_waits_for_the_desk(): void {
 		$this->block( CallOrder::RETURNED, array( 'position' => CallOrder::RETURN_END ) );
-		$priority_desk = $this->openDesk(
-			array(
-				'label'  => 'Priority',
-				'serves' => Desks::SERVES_PRIORITY,
-			)
-		);
+		$priority_desk = $this->openDesk( array( 'label' => 'Priority' ) );
+		self::assertTrue( Desks::setModes( $priority_desk, array( $this->service => Desks::MODE_PRIORITY ) ) );
 		$p = $this->issue( 'Ana Souza', TicketService::TYPE_PRIORITY );
 		$g = $this->issue( 'Bia Lima' );
 		$this->callAbsent( $priority_desk );

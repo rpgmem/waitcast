@@ -266,8 +266,10 @@ final class TicketServiceTest extends WP_UnitTestCase {
 
 	public function test_a_narrowed_desk_calls_only_what_it_serves(): void {
 		$second   = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'B' ) );
-		$priority = $this->openDesk( array( 'serves' => Desks::SERVES_PRIORITY ) );
-		$records  = $this->openDesk( array( 'serves' => Desks::SERVES_SERVICE, 'service_id' => $second ) );
+		$priority = $this->openDesk( array() );
+		self::assertTrue( Desks::setModes( $priority, array( $this->service => Desks::MODE_PRIORITY, $second => Desks::MODE_PRIORITY ) ) );
+		$records = $this->openDesk( array() );
+		self::assertTrue( Desks::setModes( $records, array( $this->service => Desks::MODE_NONE ) ) );
 		$this->issued( 'G1', TicketService::TYPE_GENERAL, 0 );
 		$this->issued( 'B1', TicketService::TYPE_GENERAL, 1, $second );
 		$this->issued( 'P1', TicketService::TYPE_PRIORITY, 2 );
@@ -373,7 +375,8 @@ final class TicketServiceTest extends WP_UnitTestCase {
 		$first  = $this->issued( 'G1' );
 		$this->issued( 'B1', TicketService::TYPE_GENERAL, 1, $second );
 		$this->issued( 'P1', TicketService::TYPE_PRIORITY, 2 );
-		$records = $this->openDesk( array( 'serves' => Desks::SERVES_SERVICE, 'service_id' => $second ) );
+		$records = $this->openDesk( array() );
+		self::assertTrue( Desks::setModes( $records, array( $this->service => Desks::MODE_NONE ) ) );
 
 		$called = TicketService::callNext( $this->desk, 1, self::NOW + 10 );
 		self::assertIsArray( $called );

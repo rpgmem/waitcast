@@ -61,6 +61,8 @@ final class Migrator {
 		PriorityTiersMigration::run( $from );
 		// Revision 44 (#569): every queue has a sector code.
 		SectorCodeMigration::run();
+		// Revision 47 (#581): a desk serves each service in its own way.
+		DeskServicesMigration::run();
 		update_option( self::REVISION_OPTION, Schema::REVISION, true );
 	}
 }

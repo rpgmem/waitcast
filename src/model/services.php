@@ -121,8 +121,8 @@ final class Services extends TableRepository {
 	}
 
 	/**
-	 * Delete a service no desk is narrowed to and no ticket of which waits
-	 * today. Its daily figures stay; switching it off keeps it from the issuer
+	 * Delete a service that is not the only one a desk serves (#581) and no
+	 * ticket of which waits today. Its daily figures stay; switching it off keeps it from the issuer
 	 * without either condition.
 	 *
 	 * @param int $id Service id.
@@ -133,12 +133,14 @@ final class Services extends TableRepository {
 		if ( null === $row ) {
 			return parent::delete( $id );
 		}
-		if ( Desks::where( array( 'service_id' => $id ) ) ) {
-			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service, or takes it first. Change that desk first, or switch the service off.', 'waitcast' ) );
+		if ( Desks::onlyService( $id ) ) {
+			return new WP_Error( 'waitcast_in_use', __( 'A desk serves only this service. Change that desk first, or switch the service off.', 'waitcast' ) );
 		}
 		if ( Tickets::waitingFor( array( (int) $row['queue_id'] ), LocationDay::day( (int) $row['location_id'], time() ), array( 'service_id' => $id ) )['total'] > 0 ) {
 			return new WP_Error( 'waitcast_in_use', __( 'Tickets of this service still wait today. Switch it off now and delete it tomorrow.', 'waitcast' ) );
 		}
+		// A desk that took it first takes none first; its modes go (#581).
+		Desks::forgetService( $id );
 		return parent::delete( $id );
 	}
 

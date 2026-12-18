@@ -507,11 +507,7 @@ final class CallOrderPage {
 	 * @param int|null $location The location whose own order it is, or null for the general order.
 	 */
 	private static function preferences( ?int $location ): bool {
-		$where = null === $location ? array( 'serves' => Desks::SERVES_PREFER ) : array(
-			'location_id' => $location,
-			'serves'      => Desks::SERVES_PREFER,
-		);
-		foreach ( Desks::where( $where ) as $desk ) {
+		foreach ( Desks::where( null === $location ? array() : array( 'location_id' => $location ) ) as $desk ) {
 			if ( null === Desks::preferred( $desk ) ) {
 				continue;
 			}

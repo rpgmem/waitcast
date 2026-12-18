@@ -398,13 +398,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 
 		// A desk that takes a service first (#367) gives the block something to offer.
 		self::assertTrue(
-			Desks::update(
-				$this->desk,
-				array(
-					'serves'     => Desks::SERVES_PREFER,
-					'service_id' => $this->service,
-				)
-			)
+			Desks::update( $this->desk, array( 'service_id' => $this->service ) )
 		);
 		self::assertArrayNotHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::general() ) );
 		self::assertStringNotContainsString( 'data-wc-call-warning="desk_service"', $this->render() );
@@ -413,13 +407,7 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 		CallOrder::saveOwn( $this->location, CallOrder::defaults() );
 		self::assertArrayHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::general() ) );
 		CallOrder::saveOwn( $this->location, null );
-		Desks::update(
-			$this->desk,
-			array(
-				'serves'     => Desks::SERVES_ALL,
-				'service_id' => null,
-			)
-		);
+		Desks::update( $this->desk, array( 'service_id' => null ) );
 
 		$this->order(
 			array(

@@ -356,24 +356,18 @@ final class LocationStructureTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_service_a_desk_or_a_waiting_ticket_needs_is_not_deleted(): void {
-		$desk = (int) Desks::insert(
+		$records = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'R' ) );
+		$desk    = (int) Desks::insert(
 			array(
 				'location_id' => $this->location,
 				'label'       => 'Desk 1',
-				'serves'      => Desks::SERVES_SERVICE,
-				'service_id'  => $this->service,
 			)
 		);
+		self::assertTrue( Desks::setModes( $desk, array( $records => Desks::MODE_NONE ) ) );
 		self::assertNull( $this->post( 'save_queues', array( 'delete_services' => array( (string) $this->service ) ) ) );
-		self::assertStringContainsString( 'A desk serves only this service, or takes it first.', $this->render( LocationsPage::TAB_QUEUES ) );
+		self::assertStringContainsString( 'A desk serves only this service.', $this->render( LocationsPage::TAB_QUEUES ) );
 
-		Desks::update(
-			$desk,
-			array(
-				'serves'     => Desks::SERVES_ALL,
-				'service_id' => null,
-			)
-		);
+		self::assertTrue( Desks::setModes( $desk, array() ) );
 		self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Maria Silva', TicketService::SOURCE_ISSUER ) );
 		$this->resetState();
 		self::assertNull( $this->post( 'save_queues', array( 'delete_services' => array( (string) $this->service ) ) ) );
@@ -387,8 +381,12 @@ final class LocationStructureTest extends WP_UnitTestCase {
 				'name'        => 'Spare',
 			)
 		);
+		self::assertTrue( Desks::setModes( $desk, array( $spare => Desks::MODE_PRIORITY ) ) );
+		self::assertTrue( Desks::update( $desk, array( 'service_id' => $spare ) ) );
 		self::assertNotNull( $this->post( 'save_queues', array( 'delete_services' => array( (string) $spare ) ) ) );
 		self::assertNull( Services::find( $spare ) );
+		self::assertNull( Desks::find( $desk )['service_id'], 'A desk that took it first takes none first (#581).' );
+		self::assertSame( array(), Desks::modes( $desk ), 'Its modes go with it.' );
 	}
 
 	public function test_a_row_marked_for_deletion_is_not_saved_and_a_refused_one_stays_marked(): void {
@@ -407,7 +405,8 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'class="wc-admin-card wc-queue is-removing"', $html );
 
 		$this->resetState();
-		Desks::insert( array( 'location_id' => $this->location, 'label' => 'Only enrolment', 'serves' => Desks::SERVES_SERVICE, 'service_id' => $this->service ) );
+		$records = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'R' ) );
+		self::assertTrue( Desks::setModes( (int) Desks::insert( array( 'location_id' => $this->location, 'label' => 'Only enrolment' ) ), array( $records => Desks::MODE_NONE ) ) );
 		self::assertNull(
 			$this->post(
 				'save_queues',
@@ -427,7 +426,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 			$this->post(
 				'save_desks',
 				array(
-					'desks'        => array( $held => array( 'label' => 'Renamed', 'serves' => Desks::SERVES_ALL ) ),
+					'desks'        => array( $held => array( 'label' => 'Renamed' ) ),
 					'delete_desks' => array( (string) $held ),
 				)
 			)
@@ -439,7 +438,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$this->post(
 			'save_desks',
 			array(
-				'desks'        => array( $desk => array( 'label' => 'Renamed', 'serves' => Desks::SERVES_ALL ) ),
+				'desks'        => array( $desk => array( 'label' => 'Renamed' ) ),
 				'delete_desks' => array( (string) $desk, 'x' ),
 			)
 		);
@@ -466,21 +465,28 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertNotNull( Desks::find( $desk ) );
 	}
 
-	public function test_desks_are_added_saved_with_their_queues_and_narrowing(): void {
+	public function test_desks_are_added_saved_with_their_queues_and_services(): void {
+		$records = (int) Services::insert( array( 'location_id' => $this->location, 'queue_id' => $this->queue, 'name' => 'Records', 'prefix_general' => 'R' ) );
 		self::assertSame( LocationsPage::url( $this->location, LocationsPage::TAB_DESKS, array( 'done' => 'desks' ) ), $this->post( 'save_desks', array( 'new_desks' => array( 2 => array( 'label' => 'Desk 1' ) ) ) ) );
 		$desk = Desks::where( array( 'location_id' => $this->location ) )[0];
-		self::assertSame( Desks::SERVES_ALL, $desk['serves'] );
+		self::assertSame( array(), Desks::modes( (int) $desk['id'] ), 'A new desk serves every service in full.' );
+		self::assertNull( $desk['service_id'] );
 
 		$redirect = $this->post(
 			'save_desks',
 			array(
 				'desks' => array(
 					$desk['id'] => array(
-						'label'      => 'Desk 2',
-						'serves'     => Desks::SERVES_SERVICE,
-						'service_id' => (string) $this->service,
-						'position'   => '4',
-						'queues'     => array( (string) $this->queue, (string) $this->queue, 'x' ),
+						'label'    => 'Desk 2',
+						'first'    => (string) $this->service,
+						'position' => '4',
+						'queues'   => array( (string) $this->queue, (string) $this->queue, 'x' ),
+						'modes'    => array(
+							$this->service => Desks::MODE_ALL,
+							$records       => Desks::MODE_PRIORITY,
+							'x'            => Desks::MODE_NONE,
+							'7'            => 'sometimes',
+						),
 					),
 				),
 			)
@@ -489,26 +495,44 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$saved = Desks::find( (int) $desk['id'] );
 		self::assertNotNull( $saved );
 		self::assertSame( 'Desk 2', $saved['label'] );
-		self::assertSame( $this->service, $saved['service_id'] );
+		self::assertSame( $this->service, $saved['service_id'], 'First is the service the desk takes first.' );
 		self::assertSame( array( $this->queue ), Desks::queues( (int) $desk['id'] ) );
+		self::assertSame( array( $records => Desks::MODE_PRIORITY ), Desks::modes( (int) $desk['id'] ), 'Only what is not served in full is stored.' );
+
+		$html = $this->render( LocationsPage::TAB_DESKS );
+		self::assertMatchesRegularExpression( '/name="desks\[' . $desk['id'] . '\]\[modes\]\[' . $records . '\]" value="priority"[^>]*checked/', $html );
+		self::assertMatchesRegularExpression( '/name="desks\[' . $desk['id'] . '\]\[first\]" value="' . $this->service . '"[^>]*checked/', $html );
 
 		$this->post(
 			'save_desks',
 			array(
 				'desks' => array(
 					$desk['id'] => array(
-						'label'      => 'Desk 2',
-						'serves'     => Desks::SERVES_PRIORITY,
-						'service_id' => (string) $this->service,
-						'position'   => '4',
+						'label' => 'Desk 2',
+						'first' => (string) $this->service,
+						'modes' => array( $this->service => Desks::MODE_NONE ),
 					),
 				),
 			)
 		);
 		$saved = Desks::find( (int) $desk['id'] );
 		self::assertNotNull( $saved );
-		self::assertNull( $saved['service_id'], 'Only a desk narrowed to one service keeps one.' );
+		self::assertNull( $saved['service_id'], 'A service the desk does not serve is never first.' );
+		self::assertSame( array( $this->service => Desks::MODE_NONE ), Desks::modes( (int) $desk['id'] ) );
 		self::assertSame( array(), Desks::queues( (int) $desk['id'] ), 'No queue ticked is every queue.' );
+
+		$this->post(
+			'save_desks',
+			array(
+				'desks' => array(
+					$desk['id'] => array(
+						'label' => 'Desk 3',
+						'first' => '0',
+					),
+				),
+			)
+		);
+		self::assertSame( array( $this->service => Desks::MODE_NONE ), Desks::modes( (int) $desk['id'] ), 'A form that posts no table leaves the modes alone.' );
 	}
 
 	public function test_a_refused_desk_says_why_and_keeps_what_was_typed(): void {
@@ -525,7 +549,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 					'desks' => array(
 						$desk => array(
 							'label'    => 'Desk 9',
-							'serves'   => Desks::SERVES_SERVICE,
+							'first'    => '999999',
 							'position' => '0',
 						),
 					),
@@ -535,6 +559,27 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		$html = $this->render( LocationsPage::TAB_DESKS );
 		self::assertStringContainsString( 'Choose one of this location&#039;s services.', $html );
 		self::assertStringContainsString( 'value="Desk 9"', $html );
+
+		$this->resetState();
+		self::assertNull(
+			$this->post(
+				'save_desks',
+				array(
+					'desks' => array(
+						$desk => array(
+							'label' => 'Desk 1',
+							'first' => (string) $this->service,
+							'modes' => array( $this->service => Desks::MODE_NONE ),
+						),
+					),
+				)
+			)
+		);
+		$html = $this->render( LocationsPage::TAB_DESKS );
+		self::assertStringContainsString( 'The desk must serve at least one service.', $html );
+		self::assertMatchesRegularExpression( '/name="desks\[' . $desk . '\]\[modes\]\[' . $this->service . '\]" value="none"[^>]*checked/', $html, 'The refused table comes back as posted.' );
+		self::assertSame( array(), Desks::modes( $desk ), 'Nothing of the refused table is stored.' );
+
 		$this->resetState();
 		self::assertNull( $this->post( 'save_desks', array( 'new_desks' => array( 9 => array( 'label' => str_repeat( 'x', 51 ) ) ) ) ) );
 		self::assertStringContainsString( 'value="' . str_repeat( 'x', 51 ) . '"', $this->render( LocationsPage::TAB_DESKS ), 'A refused added desk comes back with what was typed.' );
@@ -613,7 +658,7 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'No desk yet.', $html );
 		self::assertStringContainsString( 'id="waitcast-new-desk"', $html );
 		self::assertSame( 1, substr_count( $html, '<form ' ), 'The tab is one form (#575).' );
-		self::assertSame( array( $this->service => 'Enrol now' ), LocationStructure::serviceNames( $this->location ), 'The model strips tags on write.' );
+		self::assertSame( 'Enrol now', Services::find( $this->service )['name'], 'The model strips tags on write.' );
 	}
 
 	public function test_the_operators_of_a_location_are_ticked_on_its_desks_tab(): void {

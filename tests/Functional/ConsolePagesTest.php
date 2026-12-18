@@ -182,7 +182,7 @@ final class ConsolePagesTest extends WP_UnitTestCase {
 	}
 
 	public function test_a_narrowed_desk_counts_only_what_it_may_call(): void {
-		Desks::update( $this->desk, array( 'serves' => Desks::SERVES_PRIORITY ) );
+		self::assertTrue( Desks::setModes( $this->desk, array( $this->service => Desks::MODE_PRIORITY ) ) );
 		$this->issue( 12 );
 		for ( $i = 1; $i <= 3; $i++ ) {
 			self::assertIsArray( TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Q' . $i . ' Souza', TicketService::SOURCE_ISSUER ) );

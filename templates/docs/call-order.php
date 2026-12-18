@@ -41,7 +41,7 @@ DocMarkup::items(
 	array(
 		__( 'So under priority always first, a general ticket in an earlier block, a forwarded one included, never passes a waiting priority ticket.', 'waitcast' ),
 		__( 'Across several queues each queue picks its candidate by its own count, and the oldest candidate wins.', 'waitcast' ),
-		__( 'A desk that serves priority tickets only, or one service, keeps to it in every block.', 'waitcast' ),
+		__( 'A desk keeps to how it serves each service in every block: a service set to **Not served** is never called there, one set to **Priority only** only for its priority tickets.', 'waitcast' ),
 	)
 );
 
@@ -86,7 +86,7 @@ DocMarkup::options(
 	array(
 		_x( 'Forwarded', 'call order block', 'waitcast' ) => __( 'The tickets forwarded from another service.', 'waitcast' ),
 		_x( 'Returned', 'call order block', 'waitcast' )  => __( 'The absent tickets returned to the queue whose place has come.', 'waitcast' ),
-		_x( 'Desk\'s service', 'call order block', 'waitcast' ) => __( 'The service a desk takes first (**Every service, one first**, on the location\'s **Desks and operators** tab).', 'waitcast' ),
+		_x( 'Desk\'s service', 'call order block', 'waitcast' ) => __( 'The service a desk takes first (**First**, on the location\'s **Desks and operators** tab).', 'waitcast' ),
 		_x( 'Normal queue', 'call order block', 'waitcast' ) => __( 'Every ticket. Always in the order, and always last.', 'waitcast' ),
 	)
 );

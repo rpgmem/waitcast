@@ -441,10 +441,13 @@ final class ConsoleRestTest extends WP_UnitTestCase {
 			array(
 				'location_id' => $this->location,
 				'label'       => 'Desk 2',
-				'serves'      => Desks::SERVES_SERVICE,
-				'service_id'  => $records,
 			)
 		);
+		$modes = array();
+		foreach ( Services::where( array( 'location_id' => $this->location ) ) as $row ) {
+			$modes[ (int) $row['id'] ] = $records === (int) $row['id'] ? Desks::MODE_ALL : Desks::MODE_NONE;
+		}
+		self::assertTrue( Desks::setModes( $narrow, $modes ) );
 		$this->call( 'POST', '/desk', array( 'desk' => $narrow ) );
 		$refused = $this->call( 'POST', '/return', array( 'ticket' => $ticket ) );
 		self::assertSame( 403, $refused->get_status() );

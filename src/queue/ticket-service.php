@@ -401,10 +401,8 @@ final class TicketService {
 		if ( null === $desk || ! $desk['is_open'] || (int) $desk['opened_by'] !== $user || (int) $desk['location_id'] !== $ticket['location_id'] ) {
 			return new WP_Error( 'waitcast_desk_closed', __( 'Open the desk before calling a ticket.', 'waitcast' ), array( 'status' => 409 ) );
 		}
-		$filter = Desks::filter( $desk );
 		if ( ! in_array( $ticket['queue_id'], Desks::servedQueues( $desk ), true )
-			|| ( isset( $filter['type'] ) && $filter['type'] !== $ticket['type'] )
-			|| ( isset( $filter['service_id'] ) && $filter['service_id'] !== $ticket['service_id'] ) ) {
+			|| ! Desks::takes( $desk, $ticket['service_id'], $ticket['type'] ) ) {
 			return new WP_Error( 'waitcast_return_desk', __( 'This desk does not serve this ticket.', 'waitcast' ), array( 'status' => 403 ) );
 		}
 		return null;

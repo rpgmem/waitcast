@@ -1206,17 +1206,20 @@
 	margin: 12px 0 0;
 }
 
-.wc-structure-none td {
+.wc-structure-none td,
+p.wc-structure-none {
 	color: var(--wc-admin-muted);
 }
 
 .wc-new-row > td,
-.wc-structure section.wc-new-row {
+.wc-structure section.wc-new-row,
+.wc-structure article.wc-new-row {
 	background: var(--wc-admin-success-bg);
 }
 
 .wc-structure .is-removing > td,
-.wc-structure section.is-removing {
+.wc-structure section.is-removing,
+.wc-structure article.is-removing {
 	background: var(--wc-admin-danger-bg);
 	color: var(--wc-admin-danger);
 }
@@ -1241,7 +1244,8 @@
 }
 
 .wc-structure .is-removing > td input[type="text"],
-.wc-structure section.is-removing > .wc-structure-fields input[type="text"] {
+.wc-structure section.is-removing > .wc-structure-fields input[type="text"],
+.wc-structure article.is-removing > .wc-desk-head input[type="text"] {
 	text-decoration: line-through;
 }
 
@@ -1298,21 +1302,100 @@
 	margin: 8px 0 0;
 }
 
-.wc-desk-serves {
+/*
+ * A desk is a card (#581): its name, today, move and delete on one line,
+ * the queues it calls from, then how it serves each of their services. A
+ * card wraps instead of widening its tab, so nothing is cut at 1100 px.
+ */
+.wc-desk-list {
+	display: grid;
+	gap: 12px;
+}
+
+.wc-desk-list + .wc-desk-list > :first-child {
+	margin-top: 12px;
+}
+
+.wc-desk-card {
+	padding: 12px;
+	border: 1px solid var(--wc-admin-line);
+	border-radius: 8px;
+}
+
+.wc-desk-head {
 	display: flex;
-	flex-direction: column;
-	gap: 6px;
+	flex-wrap: wrap;
+	gap: 8px 16px;
+	align-items: center;
+}
+
+.wc-desk-head input[type="text"] {
+	flex: 1 1 12rem;
+	max-width: 20rem;
+}
+
+.wc-desk-today {
+	flex: 1 1 6rem;
+	margin: 0;
+}
+
+.wc-desk-remove {
+	margin-left: auto;
 }
 
 .wc-desk-queues {
-	margin: 0;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 16px;
+	margin: 12px 0 0;
 	padding: 0;
 	border: 0;
 }
 
+.wc-desk-queues legend {
+	float: left;
+	margin-right: 8px;
+	font-weight: 600;
+}
+
 .wc-desk-queues label {
-	display: block;
 	white-space: nowrap;
+}
+
+.wc-desk-services {
+	margin-top: 12px;
+	border-collapse: collapse;
+}
+
+.wc-desk-services th,
+.wc-desk-services td {
+	padding: 4px 12px 4px 0;
+	text-align: center;
+}
+
+.wc-desk-services th[scope="row"],
+.wc-desk-services thead th:first-child,
+.wc-desk-queue-row th,
+.wc-desk-no-first td:first-child {
+	text-align: left;
+}
+
+.wc-desk-services th[scope="row"] {
+	font-weight: 400;
+}
+
+.wc-desk-queue-row th {
+	padding-top: 8px;
+	color: var(--wc-admin-muted);
+	font-size: 0.92em;
+}
+
+.wc-desk-no-first td {
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-desk-card .wc-admin-state {
+	margin: 12px 0 0;
 }
 
 /* A location's operators (#210), where each may serve and their queues (#363). */
