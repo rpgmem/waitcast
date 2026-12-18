@@ -21,6 +21,16 @@ use WP_Error;
  * The three times are wall-clock values in the site's timezone. A ticket is
  * issued from `opens` until `last_issue`, which leaves the time up to `closes`
  * for the queue to empty.
+ *
+ * A queue may keep hours of its own (#577): its rows carry its `queue_id`
+ * and count while the queue's `own_hours` is on; every other queue follows
+ * the location's rows, whose `queue_id` is 0. Closed days and holidays stay
+ * the location's. Each question takes the queue it is about; asked with
+ * none, it answers for the location as a whole, the union of its queues'
+ * hours (#568 decision 10): open while any queue is, next opening the
+ * earliest of theirs.
+ *
+ * @phpstan-type Scope array{always: bool, rows: list<array<string, mixed>>}
  */
 final class OpeningHours extends TableRepository {
 
@@ -47,6 +57,10 @@ final class OpeningHours extends TableRepository {
 			'type' => 'int',
 			'ref'  => Locations::class,
 		),
+		'queue_id'    => array(
+			'type'    => 'int',
+			'default' => 0,
+		),
 		'weekday'     => array(
 			'type'  => 'int',
 			'range' => array( 0, 6 ),
@@ -57,68 +71,365 @@ final class OpeningHours extends TableRepository {
 	);
 
 	/**
-	 * Whether a location issues tickets at a moment.
+	 * The rows of a location's own hours, or of a queue's (#577), stored
+	 * whether or not the queue follows them now.
+	 *
+	 * @param int $location Location id.
+	 * @param int $queue    Queue id, 0 for the location's own.
+	 * @return list<array<string, mixed>>
+	 */
+	public static function rows( int $location, int $queue = 0 ): array {
+		return array_values(
+			self::where(
+				array(
+					'location_id' => $location,
+					'queue_id'    => $queue,
+				)
+			)
+		);
+	}
+
+	/**
+	 * Whether a location, or one of its queues, issues tickets at a moment.
 	 *
 	 * A closure or a holiday that day closes it, and so does a working day an
 	 * operator or a manager closed (#349, {@see LocationDay::closed()}). A
 	 * location with no hours configured is always open, so a new one works
 	 * before anyone sets them; once any day has hours, a weekday without a
-	 * row is closed. Inside an open day, a ticket is issued from `opens` up
-	 * to, not including, `last_issue`.
+	 * row is closed. A queue with its own hours and no day open never
+	 * issues. Inside an open day, a ticket is issued from `opens` up to, not
+	 * including, `last_issue`.
 	 *
-	 * @param int $location Location id.
-	 * @param int $now      The moment, Unix UTC seconds.
+	 * @param int            $location Location id.
+	 * @param int            $now      The moment, Unix UTC seconds.
+	 * @param int|int[]|null $queue A queue of it, some of them, or null for any of them.
 	 */
-	public static function issuing( int $location, int $now ): bool {
+	public static function issuing( int $location, int $now, int|array|null $queue = null ): bool {
 		if ( LocationDay::closed( $location, $now ) || self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
 			return false;
 		}
-		$hours = self::where( array( 'location_id' => $location ) );
-		if ( ! $hours ) {
-			return true;
-		}
 		$weekday = (int) wp_date( 'w', $now );
 		$time    = (string) wp_date( 'H:i:s', $now );
-		foreach ( $hours as $row ) {
-			if ( $row['weekday'] === $weekday ) {
-				return $row['opens'] <= $time && $time < $row['last_issue'];
+		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			if ( $scope['always'] ) {
+				return true;
+			}
+			$row = self::weekdayRow( $scope, $weekday );
+			if ( null !== $row && $row['opens'] <= $time && $time < $row['last_issue'] ) {
+				return true;
 			}
 		}
 		return false;
 	}
 
 	/**
-	 * When a location stops issuing today, while it issues (#520): today's
-	 * `last_issue`. Null when it does not issue now, and for a location with
-	 * no hours, which never stops.
+	 * When a location, or one of its queues, stops issuing today, while it
+	 * issues (#520): today's `last_issue`, the latest of the queues issuing
+	 * now. Null when it does not issue now, and while hours that never stop
+	 * (a location with none) are among those issuing.
 	 *
-	 * @param int $location Location id.
-	 * @param int $now      The moment, Unix UTC seconds.
+	 * @param int            $location Location id.
+	 * @param int            $now      The moment, Unix UTC seconds.
+	 * @param int|int[]|null $queue A queue of it, some of them, or null for any of them.
 	 * @return int|null Unix UTC seconds, or null.
 	 */
-	public static function issuingUntil( int $location, int $now ): ?int {
-		if ( ! self::issuing( $location, $now ) ) {
+	public static function issuingUntil( int $location, int $now, int|array|null $queue = null ): ?int {
+		if ( ! self::issuing( $location, $now, $queue ) ) {
 			return null;
 		}
-		$day = self::today( $location, $now );
-		return null === $day ? null : $day['last_issue'];
+		$until = null;
+		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			if ( $scope['always'] ) {
+				return null;
+			}
+			$day = self::today( $location, $scope, $now );
+			if ( null !== $day && $day['opens'] <= $now && $now < $day['last_issue'] ) {
+				$until = max( $until ?? 0, $day['last_issue'] );
+			}
+		}
+		return $until;
 	}
 
 	/**
-	 * When a location next starts issuing after a moment, within two weeks.
+	 * When a location, or one of its queues, next starts issuing after a
+	 * moment, within two weeks: the earliest of its queues'.
 	 *
 	 * Skips its closed days, the holidays, the days without hours and an
 	 * opening inside a working day that was closed (#349); today counts while
-	 * `opens` is still ahead. A location with no hours configured never stops
-	 * issuing, so it has no next opening.
+	 * `opens` is still ahead. Hours that never stop (a location with none)
+	 * have no next opening.
+	 *
+	 * @param int            $location Location id.
+	 * @param int            $now      The moment, Unix UTC seconds.
+	 * @param int|int[]|null $queue A queue of it, some of them, or null for any of them.
+	 * @return int|null Unix UTC seconds, or null when nothing opens in that time.
+	 */
+	public static function nextOpening( int $location, int $now, int|array|null $queue = null ): ?int {
+		$next = null;
+		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			$at = self::scopeNext( $location, $scope, $now );
+			if ( null !== $at ) {
+				$next = min( $next ?? $at, $at );
+			}
+		}
+		return $next;
+	}
+
+	/**
+	 * A next opening in words, in the site's timezone: "at 07:00" today,
+	 * "tomorrow at 07:00", otherwise the weekday.
+	 *
+	 * @param int $at  The opening, Unix UTC seconds.
+	 * @param int $now The moment, Unix UTC seconds.
+	 */
+	public static function inWords( int $at, int $now ): string {
+		$time = (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $at );
+		$day  = (string) wp_date( 'Y-m-d', $at );
+		if ( wp_date( 'Y-m-d', $now ) === $day ) {
+			/* translators: %s: the time a location opens again today. */
+			return sprintf( __( 'at %s', 'waitcast' ), $time );
+		}
+		if ( wp_date( 'Y-m-d', $now + DAY_IN_SECONDS ) === $day ) {
+			/* translators: %s: the time a location opens again tomorrow. */
+			return sprintf( __( 'tomorrow at %s', 'waitcast' ), $time );
+		}
+		/* translators: 1: a weekday's name, 2: the time a location opens again that day. */
+		return sprintf( __( '%1$s at %2$s', 'waitcast' ), (string) wp_date( 'l', $at ), $time );
+	}
+
+	/**
+	 * Where a location, or one of its queues, stands at a moment (#189):
+	 * `open` while it issues tickets, `before` within WINDOW of its next
+	 * opening, `after` from today's last issue until WINDOW past today's
+	 * closing (#338: from the last issue alone, a 16:30 last issue and a
+	 * 17:00 close ended it at 17:30), and `closed` otherwise. Before wins when
+	 * the two windows meet, since the next opening is what people arriving
+	 * want; a closed day has neither, and a location with no hours is open.
+	 * For the location as a whole each phase holds while it holds for any of
+	 * its queues, in that order.
+	 *
+	 * @param int            $location Location id.
+	 * @param int            $now      The moment, Unix UTC seconds.
+	 * @param int|null       $next     Its next opening, when the caller has it.
+	 * @param int|int[]|null $queue A queue of it, some of them, or null for any of them.
+	 */
+	public static function phase( int $location, int $now, ?int $next = null, int|array|null $queue = null ): string {
+		if ( self::issuing( $location, $now, $queue ) ) {
+			return self::PHASE_OPEN;
+		}
+		$next ??= self::nextOpening( $location, $now, $queue );
+		if ( null !== $next && $next - $now <= self::WINDOW ) {
+			return self::PHASE_BEFORE;
+		}
+		// A working day closed early (#349) has no after phase: it is closed.
+		if ( LocationDay::closed( $location, $now ) ) {
+			return self::PHASE_CLOSED;
+		}
+		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			$day = self::today( $location, $scope, $now );
+			if ( null !== $day && $day['last_issue'] <= $now && $now < $day['closes'] + self::WINDOW ) {
+				return self::PHASE_AFTER;
+			}
+		}
+		return self::PHASE_CLOSED;
+	}
+
+	/**
+	 * Whether a queue's day is over at a moment (#577): its location's day
+	 * was closed, the date is a closed day, its hours give no time that
+	 * weekday, or today's closing has passed. Hours that never stop (a
+	 * location with none) are never over. What a forward to the queue asks.
 	 *
 	 * @param int $location Location id.
 	 * @param int $now      The moment, Unix UTC seconds.
-	 * @return int|null Unix UTC seconds, or null when nothing opens in that time.
+	 * @param int $queue    The queue.
 	 */
-	public static function nextOpening( int $location, int $now ): ?int {
+	public static function dayOver( int $location, int $now, int $queue ): bool {
+		if ( LocationDay::closed( $location, $now ) || self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
+			return true;
+		}
+		$scope = self::scope( $location, $queue );
+		if ( $scope['always'] ) {
+			return false;
+		}
+		$day = self::today( $location, $scope, $now );
+		return null === $day || $now >= $day['closes'];
+	}
+
+	/**
+	 * Today's opening, last issue and closing of some hours at a moment, or
+	 * null on a day they do not open.
+	 *
+	 * @param int   $location Location id.
+	 * @param array $scope    The hours ({@see self::scope()}).
+	 * @param int   $now      The moment, Unix UTC seconds.
+	 * @phpstan-param Scope $scope
+	 * @return array{opens: int, last_issue: int, closes: int}|null
+	 */
+	private static function today( int $location, array $scope, int $now ): ?array {
+		$day = (string) wp_date( 'Y-m-d', $now );
+		if ( self::closed( $location, $day ) ) {
+			return null;
+		}
+		$row = self::weekdayRow( $scope, (int) wp_date( 'w', $now ) );
+		if ( null === $row ) {
+			return null;
+		}
+		$start = new DateTimeImmutable( $day, wp_timezone() );
+		$at    = static function ( string $time ) use ( $start ): int {
+			$parts = array_map( 'intval', explode( ':', $time ) );
+			return $start->setTime( $parts[0], $parts[1] ?? 0, $parts[2] ?? 0 )->getTimestamp();
+		};
+		return array(
+			'opens'      => $at( (string) $row['opens'] ),
+			'last_issue' => $at( (string) $row['last_issue'] ),
+			'closes'     => $at( (string) $row['closes'] ),
+		);
+	}
+
+	/**
+	 * Whether a location, or one of its queues, opens on a calendar date
+	 * (#349): not one of the location's closed days nor a holiday, and a
+	 * weekday with hours; with no hours configured at all, every such date
+	 * opens.
+	 *
+	 * @param int            $location Location id.
+	 * @param string         $day      The date, `Y-m-d`.
+	 * @param int|int[]|null $queue A queue of it, some of them, or null for any of them.
+	 */
+	public static function opensOn( int $location, string $day, int|array|null $queue = null ): bool {
+		if ( self::closed( $location, $day ) ) {
+			return false;
+		}
+		$weekday = (int) ( new DateTimeImmutable( $day, wp_timezone() ) )->format( 'w' );
+		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			if ( $scope['always'] || null !== self::weekdayRow( $scope, $weekday ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * The moment a location, or one of its queues, opens on a calendar date
+	 * by its hours (#349): the earliest of its queues', or null when that
+	 * weekday has none. Closed days are not asked here.
+	 *
+	 * @param int            $location Location id.
+	 * @param string         $day      The date, `Y-m-d`.
+	 * @param int|int[]|null $queue A queue of it, some of them, or null for any of them.
+	 * @return int|null Unix UTC seconds.
+	 */
+	public static function opensAt( int $location, string $day, int|array|null $queue = null ): ?int {
+		$date    = new DateTimeImmutable( $day, wp_timezone() );
+		$weekday = (int) $date->format( 'w' );
+		$opens   = null;
+		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			$row = self::weekdayRow( $scope, $weekday );
+			if ( null !== $row ) {
+				$time  = array_map( 'intval', explode( ':', (string) $row['opens'] ) );
+				$at    = $date->setTime( $time[0], $time[1] ?? 0, $time[2] ?? 0 )->getTimestamp();
+				$opens = min( $opens ?? $at, $at );
+			}
+		}
+		return $opens;
+	}
+
+	/**
+	 * Whether a location is closed on a day: its own closure, or a holiday of
+	 * either kind (#200).
+	 *
+	 * @param int    $location Location id.
+	 * @param string $day      The day, `Y-m-d`.
+	 */
+	public static function closed( int $location, string $day ): bool {
+		return Holidays::closes( $day ) || array() !== Closures::where(
+			array(
+				'location_id' => $location,
+				'day'         => $day,
+			)
+		);
+	}
+
+	/**
+	 * The hours a queue follows (#577): its own rows while its `own_hours`
+	 * is on, else its location's. `always` marks a location with no hours,
+	 * which is always open; a queue's own hours never are.
+	 *
+	 * @param int $location Location id.
+	 * @param int $queue    Queue id, 0 for the location's own.
+	 * @phpstan-return Scope
+	 */
+	private static function scope( int $location, int $queue ): array {
+		$row = $queue > 0 ? Queues::find( $queue ) : null;
+		if ( null !== $row && $row['own_hours'] && (int) $row['location_id'] === $location ) {
+			return array(
+				'always' => false,
+				'rows'   => self::rows( $location, $queue ),
+			);
+		}
+		$rows = self::rows( $location );
+		return array(
+			'always' => array() === $rows,
+			'rows'   => $rows,
+		);
+	}
+
+	/**
+	 * The hours a question is about: one queue's, or each distinct set the
+	 * location's queues follow, the location's own once; a location with no
+	 * queue answers by its own.
+	 *
+	 * @param int            $location Location id.
+	 * @param int|int[]|null $queue A queue, some queues, or null for every queue.
+	 * @phpstan-return list<Scope>
+	 */
+	private static function scopes( int $location, int|array|null $queue ): array {
+		if ( is_int( $queue ) ) {
+			return array( self::scope( $location, $queue ) );
+		}
+		$scopes = array();
+		foreach ( Queues::where( array( 'location_id' => $location ) ) as $row ) {
+			if ( is_array( $queue ) && array() !== $queue && ! in_array( (int) $row['id'], $queue, true ) ) {
+				continue;
+			}
+			$key = $row['own_hours'] ? (int) $row['id'] : 0;
+			if ( ! isset( $scopes[ $key ] ) ) {
+				$scopes[ $key ] = self::scope( $location, $key );
+			}
+		}
+		return array() === $scopes ? array( self::scope( $location, 0 ) ) : array_values( $scopes );
+	}
+
+	/**
+	 * Some hours' row for a weekday, or null when they do not open that day.
+	 *
+	 * @param array $scope   The hours.
+	 * @param int   $weekday `date( 'w' )`.
+	 * @phpstan-param Scope $scope
+	 * @return array<string, mixed>|null
+	 */
+	private static function weekdayRow( array $scope, int $weekday ): ?array {
+		foreach ( $scope['rows'] as $row ) {
+			if ( (int) $row['weekday'] === $weekday ) {
+				return $row;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * When some hours next start issuing after a moment, within two weeks,
+	 * or null ({@see self::nextOpening()}).
+	 *
+	 * @param int   $location Location id.
+	 * @param array $scope    The hours.
+	 * @param int   $now      The moment, Unix UTC seconds.
+	 * @phpstan-param Scope $scope
+	 */
+	private static function scopeNext( int $location, array $scope, int $now ): ?int {
 		$hours = array();
-		foreach ( self::where( array( 'location_id' => $location ) ) as $row ) {
+		foreach ( $scope['rows'] as $row ) {
 			$hours[ (int) $row['weekday'] ] = (string) $row['opens'];
 		}
 		if ( ! $hours ) {
@@ -145,139 +456,6 @@ final class OpeningHours extends TableRepository {
 			}
 		}
 		return null;
-	}
-
-	/**
-	 * A next opening in words, in the site's timezone: "at 07:00" today,
-	 * "tomorrow at 07:00", otherwise the weekday.
-	 *
-	 * @param int $at  The opening, Unix UTC seconds.
-	 * @param int $now The moment, Unix UTC seconds.
-	 */
-	public static function inWords( int $at, int $now ): string {
-		$time = (string) wp_date( (string) get_option( 'time_format', 'H:i' ), $at );
-		$day  = (string) wp_date( 'Y-m-d', $at );
-		if ( wp_date( 'Y-m-d', $now ) === $day ) {
-			/* translators: %s: the time a location opens again today. */
-			return sprintf( __( 'at %s', 'waitcast' ), $time );
-		}
-		if ( wp_date( 'Y-m-d', $now + DAY_IN_SECONDS ) === $day ) {
-			/* translators: %s: the time a location opens again tomorrow. */
-			return sprintf( __( 'tomorrow at %s', 'waitcast' ), $time );
-		}
-		/* translators: 1: a weekday's name, 2: the time a location opens again that day. */
-		return sprintf( __( '%1$s at %2$s', 'waitcast' ), (string) wp_date( 'l', $at ), $time );
-	}
-
-	/**
-	 * Where a location stands at a moment (#189): `open` while it issues
-	 * tickets, `before` within WINDOW of its next opening, `after` from
-	 * today's last issue until WINDOW past today's closing (#338: from the
-	 * last issue alone, a 16:30 last issue and a 17:00 close ended it at
-	 * 17:30), and `closed` otherwise. Before wins when
-	 * the two windows meet, since the next opening is what people arriving
-	 * want; a closed day has neither, and a location with no hours is open.
-	 *
-	 * @param int      $location Location id.
-	 * @param int      $now      The moment, Unix UTC seconds.
-	 * @param int|null $next Its next opening, when the caller has it.
-	 */
-	public static function phase( int $location, int $now, ?int $next = null ): string {
-		if ( self::issuing( $location, $now ) ) {
-			return self::PHASE_OPEN;
-		}
-		$next ??= self::nextOpening( $location, $now );
-		if ( null !== $next && $next - $now <= self::WINDOW ) {
-			return self::PHASE_BEFORE;
-		}
-		// A working day closed early (#349) has no after phase: it is closed.
-		$day = LocationDay::closed( $location, $now ) ? null : self::today( $location, $now );
-		if ( null !== $day && $day['last_issue'] <= $now && $now < $day['closes'] + self::WINDOW ) {
-			return self::PHASE_AFTER;
-		}
-		return self::PHASE_CLOSED;
-	}
-
-	/**
-	 * Today's last issue and closing at a moment, or null on a day it does
-	 * not open.
-	 *
-	 * @param int $location Location id.
-	 * @param int $now      The moment, Unix UTC seconds.
-	 * @return array{last_issue: int, closes: int}|null
-	 */
-	private static function today( int $location, int $now ): ?array {
-		$day = (string) wp_date( 'Y-m-d', $now );
-		if ( self::closed( $location, $day ) ) {
-			return null;
-		}
-		$weekday = (int) wp_date( 'w', $now );
-		$start   = new DateTimeImmutable( $day, wp_timezone() );
-		$at      = static function ( string $time ) use ( $start ): int {
-			$parts = array_map( 'intval', explode( ':', $time ) );
-			return $start->setTime( $parts[0], $parts[1] ?? 0, $parts[2] ?? 0 )->getTimestamp();
-		};
-		foreach ( self::where( array( 'location_id' => $location ) ) as $row ) {
-			if ( $row['weekday'] === $weekday ) {
-				return array(
-					'last_issue' => $at( (string) $row['last_issue'] ),
-					'closes'     => $at( (string) $row['closes'] ),
-				);
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * Whether a location opens on a calendar date (#349): not one of its
-	 * closed days nor a holiday, and a weekday with hours; with no hours
-	 * configured at all, every such date opens.
-	 *
-	 * @param int    $location Location id.
-	 * @param string $day      The date, `Y-m-d`.
-	 */
-	public static function opensOn( int $location, string $day ): bool {
-		if ( self::closed( $location, $day ) ) {
-			return false;
-		}
-		$hours = self::where( array( 'location_id' => $location ) );
-		return ! $hours || null !== self::opensAt( $location, $day );
-	}
-
-	/**
-	 * The moment a location opens on a calendar date by its hours (#349), or
-	 * null when that weekday has none. Closed days are not asked here.
-	 *
-	 * @param int    $location Location id.
-	 * @param string $day      The date, `Y-m-d`.
-	 * @return int|null Unix UTC seconds.
-	 */
-	public static function opensAt( int $location, string $day ): ?int {
-		$date    = new DateTimeImmutable( $day, wp_timezone() );
-		$weekday = (int) $date->format( 'w' );
-		foreach ( self::where( array( 'location_id' => $location ) ) as $row ) {
-			if ( $row['weekday'] === $weekday ) {
-				$time = array_map( 'intval', explode( ':', (string) $row['opens'] ) );
-				return $date->setTime( $time[0], $time[1] ?? 0, $time[2] ?? 0 )->getTimestamp();
-			}
-		}
-		return null;
-	}
-
-	/**
-	 * Whether a location is closed on a day: its own closure, or a holiday of
-	 * either kind (#200).
-	 *
-	 * @param int    $location Location id.
-	 * @param string $day      The day, `Y-m-d`.
-	 */
-	public static function closed( int $location, string $day ): bool {
-		return Holidays::closes( $day ) || array() !== Closures::where(
-			array(
-				'location_id' => $location,
-				'day'         => $day,
-			)
-		);
 	}
 
 	/**

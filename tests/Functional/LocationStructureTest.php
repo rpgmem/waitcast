@@ -14,6 +14,7 @@ use WaitCast\Database\Schema;
 use WaitCast\Database\TableRepository;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
+use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Queue\TicketService;
@@ -689,4 +690,102 @@ final class LocationStructureTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Services share a letter', $this->render( LocationsPage::TAB_QUEUES ) );
 	}
 
+	public function test_a_queue_card_saves_its_hours_and_end_of_day(): void {
+		$week = array(
+			1 => array(
+				'open'       => '1',
+				'opens'      => '08:00',
+				'last_issue' => '09:00',
+				'closes'     => '09:30',
+			),
+		);
+		$url  = $this->post(
+			'save_queues',
+			array(
+				'queues'      => array(
+					$this->queue => array(
+						'name'                  => 'Main queue',
+						'day_posted'            => '1',
+						'own_hours'             => '1',
+						'leftover'              => Locations::LEFTOVER_CARRY,
+						'accept_forwarded_late' => '1',
+					),
+				),
+				'queue_hours' => array( $this->queue => $week ),
+			)
+		);
+		self::assertNotNull( $url );
+		$queue = Queues::find( $this->queue );
+		self::assertTrue( $queue['own_hours'] ?? null );
+		self::assertSame( Locations::LEFTOVER_CARRY, $queue['leftover'] ?? null );
+		self::assertTrue( $queue['accept_forwarded_late'] ?? null );
+		$rows = OpeningHours::rows( $this->location, $this->queue );
+		self::assertCount( 1, $rows );
+		self::assertSame( '09:30:00', $rows[0]['closes'] );
+		self::assertSame( array(), OpeningHours::rows( $this->location ), 'The location\'s own hours stay apart.' );
+
+		// A card that posts no day part keeps what is stored.
+		self::assertNotNull( $this->post( 'save_queues', array( 'queues' => array( $this->queue => array( 'name' => 'Main queue' ) ) ) ) );
+		self::assertTrue( Queues::find( $this->queue )['own_hours'] ?? null );
+		self::assertCount( 1, OpeningHours::rows( $this->location, $this->queue ) );
+
+		// Turned off, the rows stay for when it is turned on again.
+		self::assertNotNull(
+			$this->post(
+				'save_queues',
+				array(
+					'queues'      => array( $this->queue => array( 'name' => 'Main queue', 'day_posted' => '1' ) ),
+					'queue_hours' => array( $this->queue => $week ),
+				)
+			)
+		);
+		self::assertFalse( Queues::find( $this->queue )['own_hours'] ?? null );
+		self::assertSame( '', Queues::find( $this->queue )['leftover'] ?? null );
+		self::assertFalse( Queues::find( $this->queue )['accept_forwarded_late'] ?? null );
+		self::assertCount( 1, OpeningHours::rows( $this->location, $this->queue ) );
+
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'name="queue_hours[' . $this->queue . '][1][closes]" value="09:30"', $html );
+	}
+
+	public function test_a_refused_queue_week_keeps_what_was_typed(): void {
+		$url = $this->post(
+			'save_queues',
+			array(
+				'queues'      => array(
+					$this->queue => array(
+						'name'       => 'Main queue',
+						'day_posted' => '1',
+						'own_hours'  => '1',
+					),
+				),
+				'queue_hours' => array(
+					$this->queue => array(
+						2 => array(
+							'open'       => '1',
+							'opens'      => '10:00',
+							'last_issue' => '09:00',
+							'closes'     => '08:00',
+						),
+					),
+				),
+			)
+		);
+		self::assertNull( $url );
+		self::assertSame( array(), OpeningHours::rows( $this->location, $this->queue ) );
+		$html = $this->render( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'name="queue_hours[' . $this->queue . '][2][opens]" value="10:00"', $html );
+		self::assertStringContainsString( 'waitcast-queue-hours-' . $this->queue . '-2-error', $html );
+	}
+
+	public function test_the_now_card_lists_each_queue_when_there_are_several(): void {
+		self::assertSame( array(), LocationsPage::now( $this->location, time() )['queues'], 'One queue: the location says it all.' );
+		$finance = (int) Queues::insert( array( 'location_id' => $this->location, 'name' => 'Finance' ) );
+		self::assertTrue( Queues::update( $finance, array( 'own_hours' => true ) ) );
+		$now = LocationsPage::now( $this->location, time() );
+		self::assertSame( array( 'Main queue', 'Finance' ), array_column( $now['queues'], 'name' ) );
+		self::assertTrue( $now['queues'][0]['issuing'], 'A location with no hours is always open.' );
+		self::assertFalse( $now['queues'][1]['issuing'], 'Own hours with no day are never open.' );
+		self::assertStringContainsString( '<strong>Finance:</strong>', $this->render( LocationsPage::TAB_QUEUES ) );
+	}
 }

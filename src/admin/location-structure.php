@@ -43,7 +43,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * saved, a deletion the model refuses (#46) under `<kind>.<id>.form`. Rows
  * are taken only from the location the form names, whatever ids it posts.
  *
- * @phpstan-type QueueView array{id: int, name: string, services: list<ServiceView>}
+ * @phpstan-type QueueView array{id: int, name: string, code: string, services: list<ServiceView>, own_hours: bool, hours: array<int, array{open: bool, opens: string, last_issue: string, closes: string}>, leftover: string, accept_forwarded_late: bool}
  * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
  * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
@@ -112,11 +112,18 @@ final class LocationStructure {
 		foreach ( self::ordered( Queues::where( array( 'location_id' => $location ) ) ) as $row ) {
 			$id       = (int) $row['id'];
 			$input    = is_array( $posted[ $id ] ?? null ) ? $posted[ $id ] : null;
+			$day      = null !== $input && ! empty( $input['day_posted'] );
+			$week     = $day && is_array( $old['queue_hours'][ $id ] ?? null ) ? $old['queue_hours'][ $id ] : null;
 			$queues[] = array(
-				'id'       => $id,
-				'name'     => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
-				'code'     => null !== $input && isset( $input['code'] ) ? strtoupper( LocationsPage::text( $input['code'] ) ) : (string) $row['code'],
-				'services' => $services[ $id ] ?? array(),
+				'id'                    => $id,
+				'name'                  => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
+				'code'                  => null !== $input && isset( $input['code'] ) ? strtoupper( LocationsPage::text( $input['code'] ) ) : (string) $row['code'],
+				'services'              => $services[ $id ] ?? array(),
+				// Its hours and end of day (#577), as a refused save posted them.
+				'own_hours'             => $day ? ! empty( $input['own_hours'] ) : (bool) $row['own_hours'],
+				'hours'                 => LocationsPage::week( $location, $id, $week ),
+				'leftover'              => $day ? LocationsPage::text( $input['leftover'] ?? '' ) : (string) $row['leftover'],
+				'accept_forwarded_late' => $day ? ! empty( $input['accept_forwarded_late'] ) : (bool) $row['accept_forwarded_late'],
 			);
 		}
 		return $queues;
@@ -392,7 +399,13 @@ final class LocationStructure {
 			}
 			$data = self::queueData( $input, $locked, 'queue.' . (int) $row['id'] . '.code', $errors );
 			if ( null !== $data ) {
-				self::record( 'queue', (int) $row['id'], Queues::update( (int) $row['id'], $data ), $errors );
+				self::record( 'queue', (int) $row['id'], Queues::update( (int) $row['id'], $data + self::queueDay( $input ) ), $errors );
+			}
+			if ( ! empty( $input['day_posted'] ) ) {
+				$week = is_array( $post['queue_hours'][ (int) $row['id'] ] ?? null ) ? $post['queue_hours'][ (int) $row['id'] ] : array();
+				foreach ( LocationsPage::saveWeek( $location, (int) $row['id'], $week ) as $weekday => $error ) {
+					$errors[ 'queue_hours.' . (int) $row['id'] . '.' . $weekday ] = $error;
+				}
 			}
 		}
 		$services = is_array( $post['services'] ?? null ) ? $post['services'] : array();
@@ -424,6 +437,25 @@ final class LocationStructure {
 			self::saveNumbering( $location, $post, $locked, $errors );
 		}
 		return array() === $errors ? LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'queues' ) ) : null;
+	}
+
+	/**
+	 * A queue's hours and end of day as posted (#577), only when its card
+	 * posted them, so a form without them keeps what is stored. The model
+	 * checks the leftover rule against its values.
+	 *
+	 * @param array<mixed> $input The queue's posted fields.
+	 * @return array<string, mixed>
+	 */
+	private static function queueDay( array $input ): array {
+		if ( empty( $input['day_posted'] ) ) {
+			return array();
+		}
+		return array(
+			'own_hours'             => ! empty( $input['own_hours'] ),
+			'leftover'              => LocationsPage::text( $input['leftover'] ?? '' ),
+			'accept_forwarded_late' => ! empty( $input['accept_forwarded_late'] ),
+		);
 	}
 
 	/**

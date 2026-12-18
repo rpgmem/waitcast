@@ -174,7 +174,7 @@ final class PanelController {
 			(string) ( Locations::find( $device['location_id'] )['name'] ?? '' ),
 			Messages::current( $device['id'], time() )['id'] ?? '',
 			Emergency::current( $device['location_id'], time(), $device['id'] )['id'] ?? '',
-			implode( ',', Board::hours( $device['location_id'], time() ) ),
+			implode( ',', Board::hours( $device['location_id'], time(), Board::queues( Config::of( $device ), $device['location_id'] ) ) ),
 			(string) ( Weather::forLocation( $device['location_id'], time() )['fetched_at'] ?? '' ),
 			Diagnostics::current( $device['id'], time() )['id'] ?? '',
 			SoundTest::current( $device['id'], time() )['id'] ?? '',

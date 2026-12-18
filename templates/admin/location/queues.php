@@ -17,6 +17,7 @@ declare(strict_types=1);
 use WaitCast\Admin\LocationsPage;
 use WaitCast\Model\Services;
 use WaitCast\Model\Locations;
+use WaitCast\Model\Queues;
 use WaitCast\Panel\Config;
 use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\PriorityTiers;
@@ -349,6 +350,84 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 						</div>
 					</fieldset>
 				<?php endif; ?>
+
+				<?php
+				// Its hours and end of day (#577).
+				$waitcast_qhid  = 'waitcast-queue-hours-' . $waitcast_qid;
+				$waitcast_qleft = array(
+					Queues::LEFTOVER_LOCATION   => sprintf(
+						/* translators: %s: what the location does with leftovers, as "Marked unattended". */
+						__( 'Follow the location (%s)', 'waitcast' ),
+						Locations::LEFTOVER_CARRY === CallOrder::leftover( $waitcast_id ) ? __( 'Carried to the next day', 'waitcast' ) : __( 'Marked unattended', 'waitcast' )
+					),
+					Locations::LEFTOVER_DISCARD => __( 'Mark as unattended', 'waitcast' ),
+					Locations::LEFTOVER_CARRY   => __( "Carry to the queue's next day", 'waitcast' ),
+				);
+				?>
+				<fieldset class="wc-admin-field wc-queue-day">
+					<legend><?php esc_html_e( 'Hours and end of day', 'waitcast' ); ?></legend>
+					<input type="hidden" name="<?php echo esc_attr( $waitcast_base ); ?>[day_posted]" value="1">
+					<label class="wc-toggle">
+						<input type="checkbox" id="<?php echo esc_attr( $waitcast_qhid ); ?>" name="<?php echo esc_attr( $waitcast_base ); ?>[own_hours]" value="1" <?php checked( $waitcast_queue['own_hours'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Own hours', 'waitcast' ); ?></span>
+					</label>
+					<p class="description"><?php esc_html_e( "Turn it off to follow the location's hours.", 'waitcast' ); ?></p>
+					<div data-wc-shown-by="<?php echo esc_attr( $waitcast_qhid ); ?>">
+						<table class="wc-hours-table">
+							<thead>
+								<tr>
+									<th scope="col"><?php esc_html_e( 'Day', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'Opens', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'Last issue', 'waitcast' ); ?></th>
+									<th scope="col"><?php esc_html_e( 'Closes', 'waitcast' ); ?></th>
+								</tr>
+							</thead>
+							<tbody>
+								<?php foreach ( $weekdays as $waitcast_day_number => $waitcast_day_name ) : ?>
+									<?php
+									$waitcast_hrow  = $waitcast_queue['hours'][ $waitcast_day_number ];
+									$waitcast_hbase = 'queue_hours[' . $waitcast_qid . '][' . $waitcast_day_number . ']';
+									$waitcast_hkey  = 'queue_hours.' . $waitcast_qid . '.' . $waitcast_day_number;
+									$waitcast_herr  = $waitcast_qhid . '-' . $waitcast_day_number . '-error';
+									?>
+									<tr class="<?php echo isset( $errors[ $waitcast_hkey ] ) ? 'has-error' : ''; ?>">
+										<th scope="row">
+											<label class="wc-toggle">
+												<input type="checkbox" name="<?php echo esc_attr( $waitcast_hbase ); ?>[open]" value="1" <?php checked( $waitcast_hrow['open'] ); ?>>
+												<span class="wc-toggle-track" aria-hidden="true"></span>
+												<span class="wc-toggle-label"><?php echo esc_html( $waitcast_day_name ); ?></span>
+											</label>
+										</th>
+										<?php foreach ( array( 'opens', 'last_issue', 'closes' ) as $waitcast_field ) : ?>
+											<td>
+												<input type="time" name="<?php echo esc_attr( $waitcast_hbase . '[' . $waitcast_field . ']' ); ?>" value="<?php echo esc_attr( $waitcast_hrow[ $waitcast_field ] ); ?>" aria-label="<?php echo esc_attr( $waitcast_day_name ); ?>" <?php echo isset( $errors[ $waitcast_hkey ] ) ? 'aria-invalid="true" aria-describedby="' . esc_attr( $waitcast_herr ) . '"' : ''; ?>>
+											</td>
+										<?php endforeach; ?>
+									</tr>
+									<?php if ( isset( $errors[ $waitcast_hkey ] ) ) : ?>
+										<tr class="wc-hours-error"><td colspan="4"><?php $waitcast_error( $waitcast_hkey, $waitcast_herr ); ?></td></tr>
+									<?php endif; ?>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
+						<p class="description"><?php esc_html_e( "Closed days and holidays stay the location's.", 'waitcast' ); ?></p>
+					</div>
+					<label class="wc-admin-field">
+						<span><?php esc_html_e( 'Tickets left at the end of the day', 'waitcast' ); ?></span>
+						<select name="<?php echo esc_attr( $waitcast_base ); ?>[leftover]" <?php echo $waitcast_invalid( $waitcast_key . 'leftover' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+							<?php foreach ( $waitcast_qleft as $waitcast_value => $waitcast_label ) : ?>
+								<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $waitcast_queue['leftover'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+					<label class="wc-toggle">
+						<input type="checkbox" name="<?php echo esc_attr( $waitcast_base ); ?>[accept_forwarded_late]" value="1" <?php checked( $waitcast_queue['accept_forwarded_late'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Accept forwarded tickets after closing, for the next day', 'waitcast' ); ?></span>
+					</label>
+					<p class="description"><?php esc_html_e( "A ticket forwarded to this queue after it closed goes to the queue's next day, keeping its code and its follow page. That is the one time a ticket is carried: a ticket carried before cannot be forwarded here after closing.", 'waitcast' ); ?></p>
+				</fieldset>
 		</section>
 	<?php endforeach; ?>
 	</div>

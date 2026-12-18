@@ -145,6 +145,22 @@ DocMarkup::items(
 		__( '**Holidays**, below the list of locations, close every location at once. Each takes a date, a kind (a holiday or an optional holiday) and an optional name. The list shows the two kinds apart, and both close the queue: the issuer refuses tickets and the panels say the service is closed.', 'waitcast' ),
 	)
 );
+DocMarkup::subheading( __( 'A queue with hours of its own', 'waitcast' ) );
+DocMarkup::para( __( 'Each queue card on the **Queues and services** tab has an **Hours and end of day** section. With **Own hours** on, the queue keeps a week of its own, set like the location\'s; off, it follows the location\'s. Closed days and holidays stay the location\'s.', 'waitcast' ) );
+DocMarkup::items(
+	array(
+		__( 'A closed queue issues no ticket: the issuer leaves its services off the screen, and a booking\'s code for one of them is refused with the closed message.', 'waitcast' ),
+		__( 'A desk whose queues are all closed, with nothing waiting in them, cannot be chosen; an absent ticket returns only while its queue is open.', 'waitcast' ),
+		__( 'The location counts as open while any of its queues is: the panel says the service is closed only when every queue it shows is, and the issuer\'s next opening is the earliest of them. The side column\'s **Now** card lists each queue.', 'waitcast' ),
+	)
+);
+DocMarkup::options(
+	array(
+		__( 'Tickets left at the end of the day', 'waitcast' ) => __( '**Follow the location** uses the leftover setting of the order the location follows; **Mark as unattended** and **Carry to the queue\'s next day** decide it for this queue alone. A carried ticket waits for the queue\'s next open day.', 'waitcast' ),
+		__( 'Accept forwarded tickets after closing, for the next day', 'waitcast' ) => __( 'Off by default. On, a ticket forwarded to this queue once its day is over goes to the queue\'s next day, which counts as its one carry; a ticket carried before, or a booking\'s, is refused. Off, the forward is refused.', 'waitcast' ),
+	)
+);
+
 DocMarkup::note( __( 'When Free Form Certificate is active, its global holidays are WaitCast\'s, so a site keeps one list. The **Holidays** card shows them without the add and remove buttons and says to edit them in Free Form Certificate under Scheduling → Settings → General. WaitCast\'s own list is kept meanwhile and applies again if Free Form Certificate is deactivated.', 'waitcast' ), 'tip' );
 
 DocMarkup::heading( 'locations', 'queues', 'list', __( 'Queues, services and desks', 'waitcast' ) );

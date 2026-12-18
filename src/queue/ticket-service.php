@@ -105,8 +105,10 @@ final class TicketService {
 		if ( LocationDay::closed( (int) $location['id'], $now ) ) {
 			return self::dayClosed();
 		}
-		if ( ! OpeningHours::issuing( (int) $location['id'], $now ) ) {
-			return self::outsideHours( (int) $location['id'], $now );
+		// The service's queue may keep hours of its own (#577): a closed queue
+		// refuses as a closed location does, the booking QR included.
+		if ( ! OpeningHours::issuing( (int) $location['id'], $now, (int) $row['queue_id'] ) ) {
+			return self::outsideHours( (int) $location['id'], $now, (int) $row['queue_id'] );
 		}
 
 		$name = self::cleanName( $name );
@@ -389,7 +391,7 @@ final class TicketService {
 		if ( $window > 0 && $now > (int) $ticket['absent_at'] + $window * MINUTE_IN_SECONDS ) {
 			return new WP_Error( 'waitcast_return_late', __( 'The time to return this ticket is over.', 'waitcast' ), array( 'status' => 409 ) );
 		}
-		if ( LocationDay::closed( $ticket['location_id'], $now ) || OpeningHours::PHASE_CLOSED === OpeningHours::phase( $ticket['location_id'], $now ) ) {
+		if ( LocationDay::closed( $ticket['location_id'], $now ) || OpeningHours::PHASE_CLOSED === OpeningHours::phase( $ticket['location_id'], $now, null, $ticket['queue_id'] ) ) {
 			return new WP_Error( 'waitcast_return_closed', __( 'The location is closed for the day: no ticket returns to the queue.', 'waitcast' ), array( 'status' => 409 ) );
 		}
 		if ( null === $desk || ! $desk['is_open'] || (int) $desk['opened_by'] !== $user || (int) $desk['location_id'] !== $ticket['location_id'] ) {
@@ -409,12 +411,14 @@ final class TicketService {
 	 * where it is the next one called. It keeps its code, so the person keeps
 	 * the number they hold; `forwarded_from` names the service it left.
 	 *
-	 * @param int $ticket  Ticket id.
-	 * @param int $desk    Desk id.
-	 * @param int $service The service it goes to.
+	 * @param int      $ticket  Ticket id.
+	 * @param int      $desk    Desk id.
+	 * @param int      $service The service it goes to.
+	 * @param int|null $now     The moment.
 	 * @return Ticket|WP_Error
 	 */
-	public static function forward( int $ticket, int $desk, int $service ): array|WP_Error {
+	public static function forward( int $ticket, int $desk, int $service, ?int $now = null ): array|WP_Error {
+		$now = $now ?? time();
 		$row = self::servedBy( $ticket, $desk );
 		if ( $row instanceof WP_Error ) {
 			return $row;
@@ -422,6 +426,15 @@ final class TicketService {
 		$target = Services::find( $service );
 		if ( null === $target || ! $target['active'] || $target['location_id'] !== $row['location_id'] || $service === $row['service_id'] ) {
 			return self::unavailable();
+		}
+		// A queue whose day is over takes the ticket only for its next day,
+		// where it opts in, and only as the ticket's one carry (#577).
+		$late = OpeningHours::dayOver( $row['location_id'], $now, (int) $target['queue_id'] );
+		if ( $late ) {
+			$refused = self::lateRefusal( $row, (int) $target['queue_id'], $now );
+			if ( null !== $refused ) {
+				return $refused;
+			}
 		}
 		$moved = Tickets::claim(
 			$ticket,
@@ -437,7 +450,40 @@ final class TicketService {
 				'called_at'      => null,
 			)
 		);
-		return $moved ? self::moved( $ticket, TicketEvents::FORWARD, self::STATUS_CALLED ) : self::notServed();
+		if ( ! $moved ) {
+			return self::notServed();
+		}
+		$answer = self::moved( $ticket, TicketEvents::FORWARD, self::STATUS_CALLED );
+		if ( $late ) {
+			DayClose::carryForwarded( $ticket, $now );
+			$answer = self::reread( $ticket );
+		}
+		return $answer;
+	}
+
+	/**
+	 * Why a ticket cannot go to a queue whose day is over (#577): the queue
+	 * does not take late forwards, the ticket was carried before or is a
+	 * booking's, or the queue opens on no day ahead. Null when it may.
+	 *
+	 * @param array<string, mixed> $ticket The ticket being forwarded.
+	 * @param int                  $queue  The queue it would go to.
+	 * @param int                  $now    The moment.
+	 * @phpstan-param Ticket $ticket
+	 */
+	private static function lateRefusal( array $ticket, int $queue, int $now ): ?WP_Error {
+		$row    = Queues::find( $queue );
+		$moving = $ticket;
+		// The day it would wait for is its new queue's.
+		$moving['queue_id'] = $queue;
+		if ( null === $row || ! $row['accept_forwarded_late'] || null === DayClose::carryDay( $moving, $now ) ) {
+			return new WP_Error(
+				'waitcast_forward_closed',
+				__( 'That service has closed for today and takes no more tickets.', 'waitcast' ),
+				array( 'status' => 409 )
+			);
+		}
+		return null;
 	}
 
 	/**
@@ -649,9 +695,10 @@ final class TicketService {
 	 *
 	 * @param int $location Location id.
 	 * @param int $now      The moment, Unix UTC seconds.
+	 * @param int $queue    The queue whose hours refused it (#577).
 	 */
-	private static function outsideHours( int $location, int $now ): WP_Error {
-		$next    = OpeningHours::nextOpening( $location, $now );
+	private static function outsideHours( int $location, int $now, int $queue ): WP_Error {
+		$next    = OpeningHours::nextOpening( $location, $now, $queue );
 		$message = null === $next
 			? __( 'Ticket not issued: the location is outside its issuing hours.', 'waitcast' )
 			/* translators: %s: when issuing resumes, such as "at 07:00" or "tomorrow at 07:00". */

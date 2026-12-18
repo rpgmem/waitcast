@@ -89,7 +89,7 @@ final class Wake {
 		$queue    = (int) ( $ticket['queue_id'] ?? 0 );
 		$id       = (int) ( $ticket['id'] ?? 0 );
 		$day      = (string) ( $ticket['day'] ?? '' );
-		if ( $location <= 0 || ! OpeningHours::issuing( $location, $now ) ) {
+		if ( $location <= 0 || ! OpeningHours::issuing( $location, $now, $queue ) ) {
 			return array();
 		}
 		// The queue a forwarded ticket left: a panel that shows it was serving it.

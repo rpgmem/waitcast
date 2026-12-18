@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 44;
+	public const REVISION = 45;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -109,12 +109,13 @@ PRIMARY KEY  (id)
 			"CREATE TABLE {$t[self::HOURS]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 location_id bigint(20) unsigned NOT NULL,
+queue_id bigint(20) unsigned NOT NULL DEFAULT 0,
 weekday tinyint(1) unsigned NOT NULL,
 opens time NOT NULL,
 closes time NOT NULL,
 last_issue time NOT NULL,
 PRIMARY KEY  (id),
-UNIQUE KEY location_weekday (location_id,weekday)
+UNIQUE KEY location_queue_weekday (location_id,queue_id,weekday)
 ) $collate;",
 			"CREATE TABLE {$t[self::CLOSURES]} (
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -130,6 +131,9 @@ location_id bigint(20) unsigned NOT NULL,
 name varchar(100) NOT NULL DEFAULT '',
 code varchar(4) NOT NULL DEFAULT '',
 position smallint(5) unsigned NOT NULL DEFAULT 0,
+own_hours tinyint(1) NOT NULL DEFAULT 0,
+leftover varchar(10) NOT NULL DEFAULT '',
+accept_forwarded_late tinyint(1) NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",
