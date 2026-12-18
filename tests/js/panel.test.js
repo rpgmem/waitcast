@@ -11,6 +11,7 @@ const CALL = `<section data-waitcast-panel="call">
 	<span class="t" data-waitcast-if="ticket">{{ticket}}</span>
 	<span class="n" data-waitcast-if="name">{{name}}</span>
 	<span class="c" data-waitcast-if="counter">{{counter}}</span>
+	<span class="p" data-waitcast-if="place">{{place}}</span>
 	<span class="s" data-waitcast-if="kind">{{kind}}<span class="sv" data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="r" data-waitcast-if="ticket">Back</span>
 	<span class="w" data-waitcast-unless="ticket"><span class="wk" data-waitcast-if="wake">Attention <span class="wt">{{wake}}</span></span><span class="wr" data-waitcast-if="resting">Wait for your call</span><span class="wq" data-waitcast-if="queued">Please wait to be called</span><span class="wc" data-waitcast-if="closed">Service closed<span class="wo" data-waitcast-if="opens">Reopens {{opens}}</span></span><span class="we" data-waitcast-if="open"><span class="wd" data-waitcast-unless="idle_title">Take a ticket</span><span class="wi" data-waitcast-if="idle_title">{{idle_title}}</span><span class="xd" data-waitcast-unless="idle_text">at the issuer nearby</span><span class="xi" data-waitcast-if="idle_text">{{idle_text}}</span></span></span>
@@ -200,6 +201,7 @@ describe( 'the panel', () => {
 		expect( call.querySelector( '.n' ).hidden ).toBe( true );
 		expect( call.querySelector( '.w' ).hidden ).toBe( true );
 		expect( call.querySelector( '.s' ).textContent ).toBe( 'Priority · Matrícula' );
+		expect( call.querySelector( '.p' ).hidden ).toBe( true, 'No place: a panel of one queue (#589).' );
 		expect( call.querySelector( '.r' ).hidden ).toBe( false );
 		expect( root().style.getPropertyValue( '--wc-p-hold' ) ).toBe( ( CALL_HOLD / 1000 ) + 's' );
 
@@ -269,6 +271,16 @@ describe( 'the panel', () => {
 		expect( q( '[data-waitcast-panel="call"] b' ) ).toBeNull();
 		expect( q( '[data-waitcast-panel="call"] img' ) ).toBeNull();
 		expect( q( '[data-waitcast-panel="call"] .n' ).hidden ).toBe( false );
+	} );
+
+	it( 'says where a called sector is, as text (#589)', async () => {
+		device.answers.push( ok( board( { current: { key: '1-1', code: 'RH 012', counter: 'Guichê 3', service: '', place: '2º andar <i>204</i>', sector: 'Recursos Humanos', name: null } } ) ) );
+		await panel.start();
+
+		const place = q( '[data-waitcast-panel="call"] .p' );
+		expect( place.hidden ).toBe( false );
+		expect( place.textContent ).toBe( '2º andar <i>204</i>' );
+		expect( place.querySelector( 'i' ) ).toBeNull();
 	} );
 
 	it( 'says it waits for the first call, and hides what is empty', async () => {

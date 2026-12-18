@@ -30,7 +30,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var array<string, mixed> $device
  * @var string $location
- * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
+ * @var array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, queues: list<int>} $values
  * @var array<string, string> $layouts
  * @var array<int, string> $queues
  * @var array{id: string, seconds: int}|null $card
@@ -198,6 +198,23 @@ $waitcast_shows   = array(
 				</fieldset>
 				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call, and a priority ticket in the next and previous lists, carries one mark in its level\'s colour: "80+" for the level of people aged 80 or over alone, the priority icon for the others. Turned off, a priority ticket is told apart only by its code.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'priority_badge' ); ?>
+				<fieldset class="wc-panel-choices">
+					<legend class="screen-reader-text"><?php esc_html_e( 'On the call', 'waitcast' ); ?></legend>
+					<label class="wc-toggle">
+						<input type="checkbox" name="show_service" value="1" aria-describedby="waitcast-panel-show-service-help" <?php checked( $values['show_service'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Service name', 'waitcast' ); ?></span>
+					</label>
+					<label class="wc-toggle">
+						<input type="checkbox" name="show_place" value="1" aria-describedby="waitcast-panel-show-place-help" <?php checked( $values['show_place'] ); ?>>
+						<span class="wc-toggle-track" aria-hidden="true"></span>
+						<span class="wc-toggle-label"><?php esc_html_e( 'Where it is', 'waitcast' ); ?></span>
+					</label>
+				</fieldset>
+				<p id="waitcast-panel-show-service-help" class="description"><?php esc_html_e( 'The service\'s name on the call and in the next tickets. The call keeps its service\'s colour, and the general or priority kind always shows.', 'waitcast' ); ?></p>
+				<p id="waitcast-panel-show-place-help" class="description"><?php esc_html_e( 'On a panel that shows several queues, the call says where the ticket\'s queue is, as written in the queue\'s "Where it is". It is never spoken, and a panel of one queue never shows it.', 'waitcast' ); ?></p>
+				<?php $waitcast_reason( 'show_service' ); ?>
+				<?php $waitcast_reason( 'show_place' ); ?>
 				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 					<legend><?php echo esc_html( $waitcast_term( 'shown' ) ); ?></legend>
 					<p class="description"><?php echo esc_html( $waitcast_term( 'panelAll' ) ); ?></p>

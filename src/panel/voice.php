@@ -16,7 +16,7 @@ use WaitCast\Settings;
  *
  * The voice is the device's own, through Site PWA's `SitePwa.speak()`; this
  * class only gives the panel's script the words and the sound. The phrases are
- * translatable defaults with the `{{ticket}}`, `{{counter}}` and `{{service}}`
+ * translatable defaults with the `{{ticket}}`, `{{counter}}`, `{{service}}` and `{{sector}}`
  * tokens, one for a call with a desk and one without; WaitCast → Settings
  * replaces them (#52), and `waitcast_call_phrases` has the last word. The
  * chime is drawn by the script with Web Audio, so no audio file ships; the

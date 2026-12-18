@@ -91,10 +91,12 @@
 	}
 
 	/**
-	 * The words a call is spoken with.
+	 * The words a call is spoken with. The sector is said by its name, never
+	 * its code (#589): where the phrase has no `{{sector}}`, the name comes
+	 * first ("Human Resources, ticket 1 2, desk 3").
 	 *
-	 * @param {Object} phrases `{ desk, alone }`, with `{{ticket}}`, `{{counter}}` and `{{service}}`.
-	 * @param {Object} call    The call: `code`, `voiced` (the code without its sector, #569), `counter`, `service`.
+	 * @param {Object} phrases `{ desk, alone }`, with `{{ticket}}`, `{{counter}}`, `{{service}}` and `{{sector}}`.
+	 * @param {Object} call    The call: `code`, `voiced` (the code without its sector, #569), `counter`, `service`, `sector` (the sector's name, where the panel says it).
 	 * @return {string} The words.
 	 */
 	function phrase( phrases, call ) {
@@ -102,9 +104,13 @@
 			ticket: spell( call.voiced || call.code || '' ),
 			counter: call.counter || '',
 			service: call.service || '',
+			sector: call.sector || '',
 		};
-		var template = ( values.counter ? phrases.desk : phrases.alone ) || '{{ticket}}';
-		return String( template ).replace( TOKEN, function ( match, key ) {
+		var template = String( ( values.counter ? phrases.desk : phrases.alone ) || '{{ticket}}' );
+		if ( values.sector && ! /\{\{\s*sector\s*\}\}/.test( template ) ) {
+			template = '{{sector}}, ' + template;
+		}
+		return template.replace( TOKEN, function ( match, key ) {
 			return Object.prototype.hasOwnProperty.call( values, key ) ? values[ key ] : '';
 		} ).replace( /\s+/g, ' ' ).trim();
 	}

@@ -305,6 +305,7 @@
 			mark: call.level_mark || '',
 			tier: call.level_color || '',
 			service: call.service,
+			place: call.place || '',
 			name: call.name,
 		} : {};
 	}

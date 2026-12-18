@@ -76,6 +76,15 @@ afterEach( () => {
 const button = () => document.querySelector( '[data-wc-panel="sound"]' );
 
 describe( 'phrase and repeats', () => {
+	it( 'names the sector first, or where the phrase places it, never by its code (#589)', () => {
+		const call = { code: 'RH 012', voiced: '012', counter: 'Guichê 3', sector: 'Recursos Humanos' };
+		expect( phrase( PHRASES, call ) ).toBe( 'Recursos Humanos, Senha 0 1 2, Guichê 3' );
+		expect( phrase( PHRASES, Object.assign( {}, call, { counter: '' } ) ) ).toBe( 'Recursos Humanos, Senha 0 1 2', 'The phrase without a desk too.' );
+		expect( phrase( { desk: 'Senha {{ticket}}, {{ sector }}, {{counter}}' }, call ) ).toBe( 'Senha 0 1 2, Recursos Humanos, Guichê 3', 'Where the token stands, once.' );
+		expect( phrase( { desk: '{{ticket}} {{counter}}' }, Object.assign( {}, call, { sector: '' } ) ) ).toBe( '0 1 2 Guichê 3', 'No sector, nothing added.' );
+		expect( phrase( { desk: '{{sector}} {{ticket}}' }, Object.assign( {}, call, { sector: '' } ) ) ).toBe( '0 1 2', 'An empty token leaves no gap.' );
+	} );
+
 	it( 'fills the phrase with a desk, or the one without', () => {
 		expect( phrase( PHRASES, CALL ) ).toBe( 'Senha A 0 2 3, Guichê 2' );
 		expect( phrase( PHRASES, { code: 'P003', counter: '' } ) ).toBe( 'Senha P 0 0 3' );
