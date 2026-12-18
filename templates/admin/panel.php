@@ -15,6 +15,7 @@
 declare(strict_types=1);
 
 use WaitCast\Admin\DevicesPage;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Diagnostics;
 use WaitCast\Settings;
@@ -38,8 +39,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
  */
-$waitcast_icon    = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_id      = (int) $device['id'];
+$waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id   = (int) $device['id'];
+// What the device's location calls its queues (#583).
+$waitcast_term    = static fn( string $key ): string => QueueTerm::text( QueueTerm::ofLocation( (int) $device['location_id'] ), $key );
 $waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-' . $key . '-error"' : '';
 $waitcast_reason  = static function ( string $key ) use ( $errors ): void {
 	if ( isset( $errors[ $key ] ) ) {
@@ -196,10 +199,10 @@ $waitcast_shows   = array(
 				<p id="waitcast-panel-priority-badge-help" class="description"><?php esc_html_e( 'A priority call, and a priority ticket in the next and previous lists, carries one mark in its level\'s colour: "80+" for the level of people aged 80 or over alone, the priority icon for the others. Turned off, a priority ticket is told apart only by its code.', 'waitcast' ); ?></p>
 				<?php $waitcast_reason( 'priority_badge' ); ?>
 				<fieldset class="wc-panel-choices" <?php echo $waitcast_invalid( 'queues' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
-					<legend><?php esc_html_e( 'Queues shown', 'waitcast' ); ?></legend>
-					<p class="description"><?php esc_html_e( 'With none ticked, the panel shows every queue of its location.', 'waitcast' ); ?></p>
+					<legend><?php echo esc_html( $waitcast_term( 'shown' ) ); ?></legend>
+					<p class="description"><?php echo esc_html( $waitcast_term( 'panelAll' ) ); ?></p>
 					<?php if ( array() === $queues ) : ?>
-						<p><?php esc_html_e( 'This location has no queue yet.', 'waitcast' ); ?></p>
+						<p><?php echo esc_html( $waitcast_term( 'panelNone' ) ); ?></p>
 					<?php endif; ?>
 					<?php foreach ( $queues as $waitcast_queue => $waitcast_name ) : ?>
 						<label>

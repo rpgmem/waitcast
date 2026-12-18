@@ -25,6 +25,7 @@ use WaitCast\Admin\LocationsPage;
 use WaitCast\Admin\ReportsPage;
 use WaitCast\Icons;
 use WaitCast\Model\OpeningHours;
+use WaitCast\Model\QueueTerm;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -54,8 +55,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
  */
-$waitcast_icon   = static fn( string $name ): string => Icons::svg( $name );
-$waitcast_id     = (int) $location['id'];
+$waitcast_icon = static fn( string $name ): string => Icons::svg( $name );
+$waitcast_id   = (int) $location['id'];
+// What this location calls its queues (#583), read by every tab.
+$waitcast_term   = static fn( string $key ): string => QueueTerm::text( QueueTerm::of( $location ), $key );
 $waitcast_action = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
 $waitcast_name   = 'save_general' === $waitcast_action && is_string( $old['name'] ?? null ) ? $old['name'] : (string) $location['name'];
 $waitcast_active = 'save_general' === $waitcast_action ? ! empty( $old['active'] ) : (bool) $location['active'];
@@ -83,7 +86,7 @@ $waitcast_label       = 'add_closure' === $waitcast_action && is_string( $old['l
 $waitcast_tabs        = array(
 	LocationsPage::TAB_GENERAL => array( 'settings', __( 'General', 'waitcast' ) ),
 	LocationsPage::TAB_HOURS   => array( 'clock', __( 'Hours and day', 'waitcast' ) ),
-	LocationsPage::TAB_QUEUES  => array( 'list', __( 'Queues and services', 'waitcast' ) ),
+	LocationsPage::TAB_QUEUES  => array( 'list', $waitcast_term( 'tab' ) ),
 	LocationsPage::TAB_DESKS   => array( 'user-call', __( 'Desks and operators', 'waitcast' ) ),
 	LocationsPage::TAB_CALL    => array( 'priority', __( 'Call order', 'waitcast' ) ),
 	LocationsPage::TAB_SHEET   => array( 'print', __( 'Manual tickets', 'waitcast' ) ),

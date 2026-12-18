@@ -35,6 +35,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var Closure(string): string $waitcast_icon
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
+ * @var Closure(string): string $waitcast_term
  */
 $waitcast_url     = LocationsPage::url( $waitcast_id, LocationsPage::TAB_DESKS );
 $waitcast_invalid = static fn( string $key ): string => isset( $errors[ $key ] ) ? 'aria-invalid="true"' : '';
@@ -211,13 +212,13 @@ foreach ( $waitcast_refused && is_array( $old['new_desks'] ?? null ) ? $old['new
 	<p class="description"><?php esc_html_e( 'A ticked operator chooses only among the desks of the locations they are ticked at. An operator ticked at no location may choose a desk at any location.', 'waitcast' ); ?></p>
 	<p class="description">
 		<?php esc_html_e( 'Which queues each operator serves is set on each queue, on the Queues and services tab.', 'waitcast' ); ?>
-		<a href="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_QUEUES ) ); ?>"><?php esc_html_e( 'Open Queues and services', 'waitcast' ); ?></a>
+		<a href="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_QUEUES ) ); ?>"><?php echo esc_html( $waitcast_term( 'open' ) ); ?></a>
 	</p>
 	<?php if ( array() !== $queue_notices ) : ?>
 		<div class="wc-admin-state is-warning" data-wc-queue-notice>
 			<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<div>
-				<p class="wc-admin-state-title"><?php esc_html_e( 'Some queues are thinly covered', 'waitcast' ); ?></p>
+				<p class="wc-admin-state-title"><?php echo esc_html( $waitcast_term( 'thin' ) ); ?></p>
 				<?php foreach ( $queue_notices as $waitcast_notice ) : ?>
 					<p><?php echo esc_html( $waitcast_notice ); ?></p>
 				<?php endforeach; ?>
