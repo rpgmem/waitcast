@@ -66,7 +66,7 @@ DocMarkup::options(
 	array(
 		__( 'Name', 'waitcast' )                      => __( 'What the issuer prints on the level\'s button, up to 60 characters.', 'waitcast' ),
 		__( 'Letter', 'waitcast' )                    => __( 'Opens the level\'s ticket codes before the service\'s letter: SA001 is the S level of service A.', 'waitcast' ),
-		__( 'Colour on the issuer', 'waitcast' )      => __( 'Paints the level\'s button on the issuer and its badge. The ticket keeps its service\'s colour.', 'waitcast' ),
+		__( 'Colour on the issuer', 'waitcast' )      => __( 'Paints the level\'s button on the issuer and its badge, picked from swatches of the colours themselves. The ticket keeps its service\'s colour.', 'waitcast' ),
 		__( 'Groups', 'waitcast' )                    => __( 'Who the level is for, each group in one level only.', 'waitcast' ),
 		__( 'Explanation on the issuer', 'waitcast' ) => __( 'The text under the level\'s button, up to 300 characters.', 'waitcast' ),
 	)

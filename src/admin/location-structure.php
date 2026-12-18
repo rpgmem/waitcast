@@ -34,11 +34,14 @@ if ( ! defined( 'ABSPATH' ) ) {
  * {@see LocationsPage}, which checks the capability and the nonce and
  * dispatches here.
  *
- * A tab saves its rows in one form: each row is written on its own, so the
- * valid ones stay saved and a refused one keeps what was typed, its reason
- * under `<kind>.<id>.<column>`. Rows are taken only from the location the
- * form names, whatever ids it posts. Adding and deleting are forms of their
- * own; a deletion the model refuses (#46) says why for the whole form.
+ * A tab is one form, saved by the side column's Save changes (#575): each
+ * row is written on its own, so the valid ones stay saved and a refused one
+ * keeps what was typed, its reason under `<kind>.<id>.<column>`. Rows added
+ * in the list post as `new_<kind>s[<key>]` and are inserted at the end, a
+ * refused one under `new_<kind>.<key>.<column>`; rows marked for deletion
+ * post their ids as `delete_<kind>s[]` and are deleted after the others are
+ * saved, a deletion the model refuses (#46) under `<kind>.<id>.form`. Rows
+ * are taken only from the location the form names, whatever ids it posts.
  *
  * @phpstan-type QueueView array{id: int, name: string, services: list<ServiceView>}
  * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
@@ -50,7 +53,13 @@ final class LocationStructure {
 	/**
 	 * The actions this class handles.
 	 */
-	public const ACTIONS = array( 'save_queues', 'add_queue', 'delete_queue', 'add_service', 'delete_service', 'save_desks', 'add_desk', 'delete_desk', 'save_operators', 'save_numbering' );
+	public const ACTIONS = array( 'save_queues', 'save_desks' );
+
+	/**
+	 * The most rows one save may add of a kind, so a crafted post cannot
+	 * insert without end.
+	 */
+	public const NEW_ROWS_MAX = 50;
 
 	/**
 	 * Run one of {@see ACTIONS} for a location that exists.
@@ -63,17 +72,9 @@ final class LocationStructure {
 	 */
 	public static function process( string $action, int $location, array $post, array &$errors ): ?string {
 		return match ( $action ) {
-			'save_queues'    => self::saveQueues( $location, $post, $errors ),
-			'add_queue'      => self::addQueue( $location, $post, $errors ),
-			'delete_queue'   => self::delete( $location, LocationsPage::TAB_QUEUES, Queues::find( LocationsPage::int( $post['queue'] ?? 0 ) ), array( Queues::class, 'delete' ), 'queue-deleted', $errors ),
-			'add_service'    => self::addService( $location, $post, $errors ),
-			'delete_service' => self::delete( $location, LocationsPage::TAB_QUEUES, Services::find( LocationsPage::int( $post['service'] ?? 0 ) ), array( Services::class, 'delete' ), 'service-deleted', $errors ),
-			'save_desks'     => self::saveDesks( $location, $post, $errors ),
-			'add_desk'       => self::addDesk( $location, $post, $errors ),
-			'delete_desk'    => self::deleteDesk( $location, $post, $errors ),
-			'save_operators' => self::saveOperators( $location, $post ),
-			'save_numbering' => self::saveNumbering( $location, $post, $errors ),
-			default          => null,
+			'save_queues' => self::saveQueues( $location, $post, $errors ),
+			'save_desks'  => self::saveDesks( $location, $post, $errors ),
+			default       => null,
 		};
 	}
 
@@ -371,130 +372,213 @@ final class LocationStructure {
 	}
 
 	/**
-	 * Save every queue and service the form posted.
+	 * Save the Queues and services tab: every queue and service the form
+	 * posted, the rows it added, the rows it marked for deletion, the ticket
+	 * code and numbering, and who serves each queue.
 	 *
 	 * @param int                   $location The location.
 	 * @param array<string, mixed>  $post     The post.
 	 * @param array<string, string> $errors   The errors.
 	 */
 	private static function saveQueues( int $location, array $post, array &$errors ): ?string {
-		$queues = is_array( $post['queues'] ?? null ) ? $post['queues'] : array();
-		$locked = PriorityTiers::locked( PriorityTiers::lock( $location ) );
+		$queues          = is_array( $post['queues'] ?? null ) ? $post['queues'] : array();
+		$delete_queues   = self::ids( $post['delete_queues'] ?? array() );
+		$delete_services = self::ids( $post['delete_services'] ?? array() );
+		$locked          = PriorityTiers::locked( PriorityTiers::lock( $location ) );
 		foreach ( Queues::where( array( 'location_id' => $location ) ) as $row ) {
 			$input = $queues[ (int) $row['id'] ] ?? null;
-			if ( ! is_array( $input ) ) {
+			if ( ! is_array( $input ) || in_array( (int) $row['id'], $delete_queues, true ) ) {
 				continue;
 			}
-			$data = array( 'name' => LocationsPage::text( $input['name'] ?? '' ) );
-			// The sector code (#569) changes only while nothing is pending
-			// here, like the numbering; the field is disabled then, so it
-			// posts nothing and the stored code stays.
-			if ( isset( $input['code'] ) && ! $locked ) {
-				$code = strtoupper( LocationsPage::text( $input['code'] ) );
-				if ( 1 !== preg_match( '/^[A-Z]{2,4}$/', $code ) ) {
-					$errors[ 'queue.' . (int) $row['id'] . '.code' ] = __( 'Give the queue a code of 2 to 4 letters.', 'waitcast' );
-					continue;
-				}
-				$data['code'] = $code;
+			$data = self::queueData( $input, $locked, 'queue.' . (int) $row['id'] . '.code', $errors );
+			if ( null !== $data ) {
+				self::record( 'queue', (int) $row['id'], Queues::update( (int) $row['id'], $data ), $errors );
 			}
-			self::record( 'queue', (int) $row['id'], Queues::update( (int) $row['id'], $data ), $errors );
 		}
 		$services = is_array( $post['services'] ?? null ) ? $post['services'] : array();
 		foreach ( Services::where( array( 'location_id' => $location ) ) as $row ) {
 			$input = $services[ (int) $row['id'] ] ?? null;
-			if ( ! is_array( $input ) ) {
+			if ( ! is_array( $input ) || in_array( (int) $row['id'], $delete_services, true ) ) {
 				continue;
 			}
-			$data = array(
-				'name'           => LocationsPage::text( $input['name'] ?? '' ),
-				'queue_id'       => LocationsPage::text( $input['queue_id'] ?? '' ),
-				'prefix_general' => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
-				'active'         => ! empty( $input['active'] ),
-			);
-			// A form printed before the column existed keeps the stored target.
-			if ( isset( $input['wait_target'] ) ) {
-				$data['wait_target'] = LocationsPage::text( $input['wait_target'] );
+			$data = self::serviceData( $input, (string) $row['booking_calendar'], 'service.' . (int) $row['id'] . '.booking_calendar', $errors );
+			if ( null !== $data ) {
+				self::record( 'service', (int) $row['id'], Services::update( (int) $row['id'], $data ), $errors );
 			}
-			// A form printed before the column existed keeps the stored colour.
-			if ( isset( $input['card_color'] ) ) {
-				$data['card_color'] = self::cardColor( $input );
-			}
-			// The select is printed only while a source offers calendars; a
-			// form without it keeps the stored link.
-			if ( isset( $input['booking_calendar'] ) ) {
-				$calendar = LocationsPage::text( $input['booking_calendar'] );
-				if ( '' !== $calendar && $calendar !== $row['booking_calendar'] && ! isset( Sources::calendars()[ $calendar ] ) ) {
-					$errors[ 'service.' . (int) $row['id'] . '.booking_calendar' ] = __( 'Choose one of the listed calendars.', 'waitcast' );
-					continue;
-				}
-				$data['booking_calendar'] = $calendar;
-			}
-			self::record( 'service', (int) $row['id'], Services::update( (int) $row['id'], $data ), $errors );
+		}
+		// Before the queues added now, which every operator ticked on all of
+		// today's queues serves too.
+		if ( ! empty( $post['queue_operators_posted'] ) ) {
+			self::saveQueueOperators( $location, $post, $delete_queues, $errors );
+		}
+		self::addQueues( $location, $post, $locked, $errors );
+		self::addServices( $location, $post, $errors );
+		// Services before queues: a queue is deleted only once it holds none.
+		foreach ( $delete_services as $id ) {
+			self::deleteRow( 'service', $location, Services::find( $id ), array( Services::class, 'delete' ), $errors );
+		}
+		foreach ( $delete_queues as $id ) {
+			self::deleteRow( 'queue', $location, Queues::find( $id ), array( Queues::class, 'delete' ), $errors );
+		}
+		if ( isset( $post['numbering'] ) ) {
+			self::saveNumbering( $location, $post, $locked, $errors );
 		}
 		return array() === $errors ? LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'queues' ) ) : null;
 	}
 
 	/**
-	 * Add a queue at the end.
+	 * A queue's columns as posted, or null when its sector code is refused.
+	 * The sector code (#569) changes only while nothing is pending here,
+	 * like the numbering; the field is disabled then, so it posts nothing
+	 * and the stored code stays.
+	 *
+	 * @param array<mixed>          $input  The queue's posted fields.
+	 * @param bool                  $locked Whether codes are locked now.
+	 * @param string                $key    Where a refused code's reason goes.
+	 * @param array<string, string> $errors The errors.
+	 * @return array<string, string>|null
+	 */
+	private static function queueData( array $input, bool $locked, string $key, array &$errors ): ?array {
+		$data = array( 'name' => LocationsPage::text( $input['name'] ?? '' ) );
+		if ( isset( $input['code'] ) && ! $locked ) {
+			$code = strtoupper( LocationsPage::text( $input['code'] ) );
+			// A queue added with no code takes one suggested from its name.
+			if ( ( '' !== $code || ! str_starts_with( $key, 'new_' ) ) && 1 !== preg_match( '/^[A-Z]{2,4}$/', $code ) ) {
+				$errors[ $key ] = __( 'Give the queue a code of 2 to 4 letters.', 'waitcast' );
+				return null;
+			}
+			$data['code'] = $code;
+		}
+		return $data;
+	}
+
+	/**
+	 * A service's columns as posted, or null when its calendar is refused.
+	 *
+	 * @param array<mixed>          $input  The service's posted fields.
+	 * @param string                $stored The calendar stored on it, '' for a new one.
+	 * @param string                $key    Where a refused calendar's reason goes.
+	 * @param array<string, string> $errors The errors.
+	 * @return array<string, mixed>|null
+	 */
+	private static function serviceData( array $input, string $stored, string $key, array &$errors ): ?array {
+		$data = array(
+			'name'           => LocationsPage::text( $input['name'] ?? '' ),
+			'queue_id'       => LocationsPage::text( $input['queue_id'] ?? '' ),
+			'prefix_general' => strtoupper( LocationsPage::text( $input['prefix_general'] ?? '' ) ),
+			'active'         => ! empty( $input['active'] ),
+		);
+		// A form printed before the column existed keeps the stored target.
+		if ( isset( $input['wait_target'] ) ) {
+			$data['wait_target'] = LocationsPage::text( $input['wait_target'] );
+		}
+		// A form printed before the column existed keeps the stored colour.
+		if ( isset( $input['card_color'] ) ) {
+			$data['card_color'] = self::cardColor( $input );
+		}
+		// The select is printed only while a source offers calendars; a
+		// form without it keeps the stored link.
+		if ( isset( $input['booking_calendar'] ) ) {
+			$calendar = LocationsPage::text( $input['booking_calendar'] );
+			if ( '' !== $calendar && $calendar !== $stored && ! isset( Sources::calendars()[ $calendar ] ) ) {
+				$errors[ $key ] = __( 'Choose one of the listed calendars.', 'waitcast' );
+				return null;
+			}
+			$data['booking_calendar'] = $calendar;
+		}
+		return $data;
+	}
+
+	/**
+	 * Insert the queues added in the list, at the end; a queue added with
+	 * no code takes the one suggested from its name.
+	 *
+	 * @param int                   $location The location.
+	 * @param array<string, mixed>  $post     The post.
+	 * @param bool                  $locked   Whether codes are locked now.
+	 * @param array<string, string> $errors   The errors.
+	 */
+	private static function addQueues( int $location, array $post, bool $locked, array &$errors ): void {
+		foreach ( self::added( $post['new_queues'] ?? null ) as $key => $input ) {
+			$data = self::queueData( $input, $locked, 'new_queue.' . $key . '.code', $errors );
+			if ( null === $data ) {
+				continue;
+			}
+			$id = Queues::insert(
+				$data + array(
+					'location_id' => $location,
+					'position'    => self::nextPosition( Queues::where( array( 'location_id' => $location ) ) ),
+				)
+			);
+			self::record( 'new_queue', $key, $id, $errors );
+		}
+	}
+
+	/**
+	 * Insert the services added in the list, at the end of the location's
+	 * services; one added with no letter takes a free one.
 	 *
 	 * @param int                   $location The location.
 	 * @param array<string, mixed>  $post     The post.
 	 * @param array<string, string> $errors   The errors.
 	 */
-	private static function addQueue( int $location, array $post, array &$errors ): ?string {
-		$id = Queues::insert(
-			array(
-				'location_id' => $location,
-				'name'        => LocationsPage::text( $post['name'] ?? '' ),
-				'position'    => self::nextPosition( Queues::where( array( 'location_id' => $location ) ) ),
-			)
-		);
-		if ( $id instanceof WP_Error ) {
-			$errors['new_queue.name'] = self::reason( $id );
-			return null;
+	private static function addServices( int $location, array $post, array &$errors ): void {
+		foreach ( self::added( $post['new_services'] ?? null ) as $key => $input ) {
+			$data = self::serviceData( $input, '', 'new_service.' . $key . '.booking_calendar', $errors );
+			if ( null === $data ) {
+				continue;
+			}
+			if ( '' === $data['prefix_general'] ) {
+				unset( $data['prefix_general'] );
+			}
+			$id = Services::insert(
+				$data + array(
+					'location_id' => $location,
+					'position'    => self::nextPosition( Services::where( array( 'location_id' => $location ) ) ),
+				)
+			);
+			self::record( 'new_service', $key, $id, $errors );
 		}
-		return LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'queue-added' ) );
 	}
 
 	/**
-	 * Add a service at the end of the location's services.
+	 * The rows a list added, by their key: only arrays with a name typed,
+	 * at most {@see NEW_ROWS_MAX}. A row left empty is dropped, the way an
+	 * empty "add" line is.
 	 *
-	 * @param int                   $location The location.
-	 * @param array<string, mixed>  $post     The post.
-	 * @param array<string, string> $errors   The errors.
+	 * @param mixed $posted The posted `new_<kind>s`.
+	 * @return array<int, array<mixed>>
 	 */
-	private static function addService( int $location, array $post, array &$errors ): ?string {
-		$id = Services::insert(
-			array(
-				'location_id'    => $location,
-				'queue_id'       => LocationsPage::text( $post['queue_id'] ?? '' ),
-				'name'           => LocationsPage::text( $post['name'] ?? '' ),
-				'prefix_general' => strtoupper( LocationsPage::text( $post['prefix_general'] ?? '' ) ),
-				'position'       => self::nextPosition( Services::where( array( 'location_id' => $location ) ) ),
-			)
-		);
-		if ( $id instanceof WP_Error ) {
-			$data                               = $id->get_error_data();
-			$column                             = is_array( $data ) ? (string) ( $data['column'] ?? 'name' ) : 'name';
-			$errors[ 'new_service.' . $column ] = self::reason( $id );
-			return null;
+	private static function added( mixed $posted ): array {
+		$rows = array();
+		foreach ( is_array( $posted ) ? $posted : array() as $key => $input ) {
+			$key = LocationsPage::int( $key );
+			if ( $key > 0 && is_array( $input ) && '' !== LocationsPage::text( $input['name'] ?? $input['label'] ?? '' ) ) {
+				$rows[ $key ] = $input;
+			}
+			if ( count( $rows ) >= self::NEW_ROWS_MAX ) {
+				break;
+			}
 		}
-		return LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'service-added' ) );
+		return $rows;
 	}
 
 	/**
-	 * Save every desk the form posted, and the queues each calls from.
+	 * Save the Desks and operators tab: every desk the form posted and the
+	 * queues each calls from, the desks it added, the desks it marked for
+	 * deletion, and which operators work at the location.
 	 *
 	 * @param int                   $location The location.
 	 * @param array<string, mixed>  $post     The post.
 	 * @param array<string, string> $errors   The errors.
 	 */
 	private static function saveDesks( int $location, array $post, array &$errors ): ?string {
-		$desks = is_array( $post['desks'] ?? null ) ? $post['desks'] : array();
+		$desks  = is_array( $post['desks'] ?? null ) ? $post['desks'] : array();
+		$delete = self::ids( $post['delete_desks'] ?? array() );
 		foreach ( Desks::where( array( 'location_id' => $location ) ) as $row ) {
 			$id    = (int) $row['id'];
 			$input = $desks[ $id ] ?? null;
-			if ( ! is_array( $input ) ) {
+			if ( ! is_array( $input ) || in_array( $id, $delete, true ) ) {
 				continue;
 			}
 			$serves = LocationsPage::text( $input['serves'] ?? '' );
@@ -512,44 +596,50 @@ final class LocationStructure {
 			}
 			self::record( 'desk', $id, $saved, $errors );
 		}
-		return array() === $errors ? LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'desks' ) ) : null;
-	}
-
-	/**
-	 * Add a desk at the end, serving everything from every queue.
-	 *
-	 * @param int                   $location The location.
-	 * @param array<string, mixed>  $post     The post.
-	 * @param array<string, string> $errors   The errors.
-	 */
-	private static function addDesk( int $location, array $post, array &$errors ): ?string {
-		$id = Desks::insert(
-			array(
-				'location_id' => $location,
-				'label'       => LocationsPage::text( $post['label'] ?? '' ),
-				'position'    => self::nextPosition( Desks::where( array( 'location_id' => $location ) ) ),
-			)
-		);
-		if ( $id instanceof WP_Error ) {
-			$errors['new_desk.label'] = self::reason( $id );
-			return null;
+		// A desk added in the list serves everything from every queue.
+		foreach ( self::added( $post['new_desks'] ?? null ) as $key => $input ) {
+			$id = Desks::insert(
+				array(
+					'location_id' => $location,
+					'label'       => LocationsPage::text( $input['label'] ?? '' ),
+					'position'    => self::nextPosition( Desks::where( array( 'location_id' => $location ) ) ),
+				)
+			);
+			self::record( 'new_desk', $key, $id, $errors );
 		}
-		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'desk-added' ) );
+		foreach ( $delete as $id ) {
+			$desk = Desks::find( $id );
+			if ( null !== $desk && $location === (int) $desk['location_id'] && self::heldToday( $desk, time() ) ) {
+				$errors[ 'desk.' . $id . '.form' ] = __( 'An operator holds this desk today. Delete it once the shift ends.', 'waitcast' );
+				continue;
+			}
+			self::deleteRow( 'desk', $location, $desk, array( Desks::class, 'delete' ), $errors );
+		}
+		// The operator list is printed only while some account may call tickets.
+		if ( ! empty( $post['operators_posted'] ) ) {
+			OperatorLocations::assign( $location, is_array( $post['operators'] ?? null ) ? array_values( array_map( array( LocationsPage::class, 'int' ), $post['operators'] ) ) : array() );
+			// After the locations, so an operator who stopped working here
+			// loses this location's queues (#363).
+			OperatorQueues::prune( $location );
+		}
+		return array() === $errors ? LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'desks' ) ) : null;
 	}
 
 	/**
 	 * Save how the location numbers its tickets and what opens their code
 	 * (#569), refused while a desk is open or a ticket is pending there: a
-	 * change of count mid-day would repeat or skip codes.
+	 * change of count mid-day would repeat or skip codes. The fields are
+	 * disabled then, so a form saved while locked posts none of them.
 	 *
 	 * @param int                   $location The location.
 	 * @param array<string, mixed>  $post     The unslashed post.
+	 * @param bool                  $locked   Whether the numbering is locked now.
 	 * @param array<string, string> $errors   Filled on a refusal.
 	 */
-	private static function saveNumbering( int $location, array $post, array &$errors ): ?string {
-		if ( PriorityTiers::locked( PriorityTiers::lock( $location ) ) ) {
+	private static function saveNumbering( int $location, array $post, bool $locked, array &$errors ): void {
+		if ( $locked ) {
 			$errors['numbering'] = __( 'The numbering cannot change while a desk is open or a ticket is pending here.', 'waitcast' );
-			return null;
+			return;
 		}
 		$numbering = Locations::NUMBERING_SEPARATE === ( $post['numbering'] ?? '' ) ? Locations::NUMBERING_SEPARATE : Locations::NUMBERING_SINGLE;
 		$data      = array( 'numbering' => $numbering );
@@ -560,62 +650,82 @@ final class LocationStructure {
 		$saved = Locations::update( $location, $data );
 		if ( $saved instanceof WP_Error ) {
 			$errors['numbering'] = $saved->get_error_message();
-			return null;
 		}
-		return LocationsPage::url( $location, LocationsPage::TAB_QUEUES, array( 'done' => 'numbering' ) );
 	}
 
 	/**
-	 * Save which operators work at the location (#210).
-	 *
-	 * @param int                  $location The location.
-	 * @param array<string, mixed> $post     The post.
-	 */
-	private static function saveOperators( int $location, array $post ): string {
-		$ticked = is_array( $post['operators'] ?? null ) ? array_values( array_map( array( LocationsPage::class, 'int' ), $post['operators'] ) ) : array();
-		OperatorLocations::assign( $location, $ticked );
-		// After the locations, so an operator who stopped working here loses
-		// this location's queues (#363).
-		OperatorQueues::assign( $location, is_array( $post['queues_served'] ?? null ) ? $post['queues_served'] : array() );
-		return LocationsPage::url( $location, LocationsPage::TAB_DESKS, array( 'done' => 'operators' ) );
-	}
-
-	/**
-	 * Delete a desk nobody holds today.
+	 * Save who serves each queue (#363, #575), posted per queue as
+	 * `queue_operators[<queue>][]` and stored per operator: an operator
+	 * ticked on every queue of the location serves every queue, which is
+	 * stored as none so a queue added later is theirs too. An operator
+	 * ticked on none is refused, because none means every queue; to stop
+	 * them working here they are unticked on the Desks tab.
 	 *
 	 * @param int                   $location The location.
 	 * @param array<string, mixed>  $post     The post.
+	 * @param int[]                 $deleting The queues marked for deletion, which count for nobody.
 	 * @param array<string, string> $errors   The errors.
 	 */
-	private static function deleteDesk( int $location, array $post, array &$errors ): ?string {
-		$desk = Desks::find( LocationsPage::int( $post['desk'] ?? 0 ) );
-		if ( null !== $desk && $location === (int) $desk['location_id'] && self::heldToday( $desk, time() ) ) {
-			$errors['form'] = __( 'An operator holds this desk today. Delete it once the shift ends.', 'waitcast' );
-			return null;
+	private static function saveQueueOperators( int $location, array $post, array $deleting, array &$errors ): void {
+		$queues = array_values( array_diff( array_map( static fn( array $row ): int => (int) $row['id'], Queues::where( array( 'location_id' => $location ) ) ), $deleting ) );
+		if ( array() === $queues ) {
+			return;
 		}
-		return self::delete( $location, LocationsPage::TAB_DESKS, $desk, array( Desks::class, 'delete' ), 'desk-deleted', $errors );
+		$posted = is_array( $post['queue_operators'] ?? null ) ? $post['queue_operators'] : array();
+		$ticked = array();
+		foreach ( $queues as $queue ) {
+			foreach ( self::ids( $posted[ $queue ] ?? array() ) as $user ) {
+				$ticked[ $user ][] = $queue;
+			}
+		}
+		foreach ( self::limitable( $location ) as $user => $name ) {
+			$mine = $ticked[ $user ] ?? array();
+			if ( array() === $mine ) {
+				/* translators: %s: an operator's display name. */
+				$errors[ 'operator.' . $user ] = sprintf( __( '%s is ticked on no queue. Tick the queues they serve, or untick them under Operators of this location on the Desks tab so they stop working here.', 'waitcast' ), $name );
+				continue;
+			}
+			OperatorQueues::set( $user, $location, array() === array_diff( $queues, $mine ) ? array() : $mine );
+		}
 	}
 
 	/**
-	 * Delete a row of this location through its model, which may refuse; a
-	 * row of another location, or one already gone, is left alone.
+	 * The operators a queue card lists (#575): those who may serve at the
+	 * location and are limited by queues, id => display name; a manager is
+	 * never limited.
 	 *
-	 * @param int                            $location The location.
-	 * @param string                         $tab      The tab to return to.
-	 * @param array<string, mixed>|null      $row      The row.
-	 * @param callable(int): (true|WP_Error) $delete The model's delete.
-	 * @param string                         $done     The message of the redirect.
-	 * @param array<string, string>          $errors   The errors.
+	 * @param int $location The location.
+	 * @return array<int, string>
 	 */
-	private static function delete( int $location, string $tab, ?array $row, callable $delete, string $done, array &$errors ): ?string {
-		if ( null !== $row && $location === (int) $row['location_id'] ) {
-			$deleted = $delete( (int) $row['id'] );
-			if ( $deleted instanceof WP_Error ) {
-				$errors['form'] = $deleted->get_error_message();
-				return null;
+	public static function limitable( int $location ): array {
+		$operators = array();
+		foreach ( OperatorLocations::operators() as $id => $name ) {
+			if ( ! OperatorQueues::unlimited( $id ) && OperatorLocations::allows( $id, $location ) ) {
+				$operators[ $id ] = $name;
 			}
 		}
-		return LocationsPage::url( $location, $tab, array( 'done' => $done ) );
+		return $operators;
+	}
+
+	/**
+	 * Delete a row of this location through its model, which may refuse,
+	 * the reason kept under `<kind>.<id>.form`; a row of another location,
+	 * or one already gone, is left alone.
+	 *
+	 * @param string                         $kind     `queue`, `service` or `desk`.
+	 * @param int                            $location The location.
+	 * @param array<string, mixed>|null      $row      The row.
+	 * @param callable(int): (true|WP_Error) $delete The model's delete.
+	 * @param array<string, string>          $errors   The errors.
+	 */
+	private static function deleteRow( string $kind, int $location, ?array $row, callable $delete, array &$errors ): void {
+		if ( null === $row || $location !== (int) $row['location_id'] ) {
+			return;
+		}
+		$deleted = $delete( (int) $row['id'] );
+		if ( $deleted instanceof WP_Error ) {
+			$errors[ $kind . '.' . (int) $row['id'] . '.form' ] = $deleted->get_error_message();
+		}
 	}
 
 	/**
@@ -636,12 +746,12 @@ final class LocationStructure {
 	/**
 	 * Keep a row's refusal under `<kind>.<id>.<column>`.
 	 *
-	 * @param string                $kind   `queue`, `service` or `desk`.
-	 * @param int                   $id     The row.
-	 * @param true|WP_Error         $saved  The model's answer.
+	 * @param string                $kind   `queue`, `service` or `desk`, or `new_` and one of them for a row added in the list.
+	 * @param int                   $id     The row, or the added row's key.
+	 * @param int|true|WP_Error     $saved  The model's answer.
 	 * @param array<string, string> $errors The errors.
 	 */
-	private static function record( string $kind, int $id, true|WP_Error $saved, array &$errors ): void {
+	private static function record( string $kind, int $id, int|true|WP_Error $saved, array &$errors ): void {
 		if ( $saved instanceof WP_Error ) {
 			$data                                        = $saved->get_error_data();
 			$column                                      = is_array( $data ) ? (string) ( $data['column'] ?? 'form' ) : 'form';

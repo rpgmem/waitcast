@@ -3,9 +3,11 @@
  * WaitCast → Locations → a location → Queues and services (#46).
  *
  * Included by templates/admin/location.php, which defines `$queues`, `$calendars`, `$calendar_notices`,
- * `$location`, `$waitcast_id`, `$waitcast_icon`, `$errors` and `$old`. One form saves
- * every queue and service; the delete buttons name forms of their own,
- * printed after it, because a form cannot hold another.
+ * `$location`, `$queue_operators`, `$queue_notices`, `$waitcast_id`, `$waitcast_icon`, `$errors`
+ * and `$old`. One form, saved by the side column's Save changes (#575),
+ * holds every queue and service, the rows added in the list, the rows
+ * marked for deletion, who serves each queue, and the ticket code and
+ * numbering.
  *
  * @package WaitCast
  */
@@ -31,6 +33,8 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, name: string, code: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}>}> $queues
  * @var array<string, string> $calendars
  * @var list<string> $calendar_notices
+ * @var array<int, array{name: string, queues: list<int>}> $queue_operators
+ * @var list<string> $queue_notices
  * @var int $waitcast_id
  * @var Closure(string): string $waitcast_icon
  * @var array<string, string> $errors
@@ -45,8 +49,28 @@ $waitcast_reasons = static function ( string $prefix ) use ( $errors ): void {
 		}
 	}
 };
-$waitcast_adding  = is_string( $old['waitcast_action'] ?? null ) ? $old['waitcast_action'] : '';
-$waitcast_new     = static fn( string $action, string $field, string $fallback = '' ): string => $action === $waitcast_adding && is_scalar( $old[ $field ] ?? null ) ? (string) $old[ $field ] : $fallback;
+$waitcast_refused = 'save_queues' === ( $old['waitcast_action'] ?? '' );
+// What a refused save added: only the rows that were refused come back, the others were created.
+$waitcast_added  = static function ( string $kind ) use ( $old, $errors, $waitcast_refused ): array {
+	$rows = array();
+	foreach ( $waitcast_refused && is_array( $old[ 'new_' . $kind . 's' ] ?? null ) ? $old[ 'new_' . $kind . 's' ] : array() as $key => $values ) {
+		$prefix = 'new_' . $kind . '.' . $key . '.';
+		if ( is_array( $values ) && array() !== array_filter( array_keys( $errors ), static fn( string $error ): bool => str_starts_with( $error, $prefix ) ) ) {
+			$rows[ (string) $key ] = $values;
+		}
+	}
+	return $rows;
+};
+$waitcast_marked = static fn( string $name ): array => $waitcast_refused && is_array( $old[ $name ] ?? null ) ? array_map( 'intval', $old[ $name ] ) : array();
+// Who serves each queue: what a refused save posted, else what is stored, where none stored means every queue.
+$waitcast_serves  = static function ( int $user, int $queue ) use ( $old, $waitcast_refused, $queue_operators ): bool {
+	if ( $waitcast_refused && ! empty( $old['queue_operators_posted'] ) ) {
+		$posted = is_array( $old['queue_operators'][ $queue ] ?? null ) ? array_map( 'intval', $old['queue_operators'][ $queue ] ) : array();
+		return in_array( $user, $posted, true );
+	}
+	$mine = $queue_operators[ $user ]['queues'] ?? array();
+	return array() === $mine || in_array( $queue, $mine, true );
+};
 $waitcast_lock    = PriorityTiers::lock( $waitcast_id );
 $waitcast_level   = PriorityTiers::last()['letter'];
 $waitcast_clashes = Services::letterClashes( $waitcast_id );
@@ -93,13 +117,28 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 	</div>
 <?php endif; ?>
 <p class="wc-order-status" data-wc-order-status role="status" aria-live="polite"></p>
-<form id="waitcast-location-queues" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>" data-wc-order="queues" data-wc-order-location="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+<form id="waitcast-location-queues" class="wc-structure" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
 	<?php wp_nonce_field( LocationsPage::NONCE ); ?>
 	<input type="hidden" name="waitcast_action" value="save_queues">
 	<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+	<?php if ( array() !== $queues && array() !== $queue_operators ) : ?>
+		<input type="hidden" name="queue_operators_posted" value="1">
+	<?php endif; ?>
+	<?php $waitcast_reasons( 'operator.' ); ?>
+	<?php if ( array() !== $queue_notices ) : ?>
+		<div class="wc-admin-state is-warning wc-admin-notice" data-wc-queue-notice>
+			<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+			<div>
+				<p class="wc-admin-state-title"><?php esc_html_e( 'Some queues are thinly covered', 'waitcast' ); ?></p>
+				<?php foreach ( $queue_notices as $waitcast_notice ) : ?>
+					<p><?php echo esc_html( $waitcast_notice ); ?></p>
+				<?php endforeach; ?>
+			</div>
+		</div>
+	<?php endif; ?>
 
 	<?php if ( array() === $queues ) : ?>
-		<p class="wc-admin-card"><?php esc_html_e( 'This location has no queue. Add one below; a service waits in a queue.', 'waitcast' ); ?></p>
+		<p class="wc-admin-card" data-wc-none-for="waitcast-new-queues"><?php esc_html_e( 'This location has no queue. Add one below; a service waits in a queue.', 'waitcast' ); ?></p>
 	<?php endif; ?>
 	<?php if ( array() !== $queues ) : ?>
 		<p class="description" id="waitcast-sector-code-help">
@@ -119,15 +158,25 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 			echo esc_html( sprintf( __( 'A service\'s wait target is how many minutes a ticket may wait for its call and count as within target in the reports; 0 follows the target in Settings, now %d minutes.', 'waitcast' ), Settings::waitTarget() ) );
 			?>
 		</p>
+		<p class="description">
+			<?php
+			/* translators: 1: a general code, 2: a priority code, 3: where the levels' letters are set. */
+			echo esc_html( sprintf( __( 'A service is what a person chooses on the issuer. Its letter, one from A to Z, opens its tickets\' codes: %1$s general, %2$s priority, the priority level\'s letter first. The levels are in %3$s. A service added with no letter takes a free one.', 'waitcast' ), 'A001', $waitcast_level . 'A001', __( 'Settings → Priorities and order', 'waitcast' ) ) );
+			?>
+		</p>
+		<?php if ( array() !== $queue_operators ) : ?>
+			<p class="description"><?php esc_html_e( 'Who serves this queue: the operators who may work at this location, ticked on the queues they serve. Ticked on every queue, an operator also serves the queues added later. A limited operator opens only a desk whose queues are all theirs; forwarding a ticket stays open to any queue. Managers and administrators serve every queue and are not listed.', 'waitcast' ); ?></p>
+		<?php endif; ?>
 	<?php endif; ?>
 
+	<div data-wc-order="queues" data-wc-order-location="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 	<?php foreach ( $queues as $waitcast_queue ) : ?>
 		<?php
 		$waitcast_qid  = $waitcast_queue['id'];
 		$waitcast_base = 'queues[' . $waitcast_qid . ']';
 		$waitcast_key  = 'queue.' . $waitcast_qid . '.';
 		?>
-		<section class="wc-admin-card wc-queue" data-wc-order-item="<?php echo esc_attr( (string) $waitcast_qid ); ?>" aria-labelledby="waitcast-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
+		<section class="wc-admin-card wc-queue<?php echo in_array( $waitcast_qid, $waitcast_marked( 'delete_queues' ), true ) ? ' is-removing' : ''; ?>" data-wc-removable data-wc-order-item="<?php echo esc_attr( (string) $waitcast_qid ); ?>" aria-labelledby="waitcast-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
 			<h2 id="waitcast-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
 				<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span>
@@ -149,16 +198,17 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 				<span class="wc-structure-move" role="group" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>">
 					<?php require dirname( __DIR__ ) . '/partials/move.php'; ?>
 				</span>
-				<button type="submit" class="wc-btn wc-btn-danger" form="waitcast-delete-queue-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
-					<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Delete queue', 'waitcast' ); ?></span>
-				</button>
+				<?php
+				$waitcast_remove_name    = 'delete_queues[]';
+				$waitcast_remove_id      = $waitcast_qid;
+				$waitcast_remove_label   = __( 'Delete queue', 'waitcast' );
+				$waitcast_remove_cascade = true;
+				$waitcast_remove_checked = in_array( $waitcast_qid, $waitcast_marked( 'delete_queues' ), true );
+				require dirname( __DIR__ ) . '/partials/remove.php';
+				?>
 			</div>
 			<?php $waitcast_reasons( $waitcast_key ); ?>
 
-			<?php if ( array() === $waitcast_queue['services'] ) : ?>
-				<p class="wc-structure-empty"><?php esc_html_e( 'No service waits in this queue yet.', 'waitcast' ); ?></p>
-			<?php else : ?>
 				<div class="wc-structure-scroll">
 					<table class="wc-structure-table">
 						<thead>
@@ -183,7 +233,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 								$waitcast_sb   = 'services[' . $waitcast_sid . ']';
 								$waitcast_skey = 'service.' . $waitcast_sid . '.';
 								?>
-								<tr data-wc-order-item="<?php echo esc_attr( (string) $waitcast_sid ); ?>">
+								<tr data-wc-removable data-wc-order-item="<?php echo esc_attr( (string) $waitcast_sid ); ?>"<?php echo in_array( $waitcast_sid, $waitcast_marked( 'delete_services' ), true ) ? ' class="is-removing"' : ''; ?>>
 									<td><input type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[name]" required maxlength="100" value="<?php echo esc_attr( $waitcast_service['name'] ); ?>" aria-label="<?php esc_attr_e( 'Service', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td><input class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_sb ); ?>[prefix_general]" required maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_service['prefix_general'] ); ?>" aria-label="<?php esc_attr_e( 'Letter', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_skey . 'prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>></td>
 									<td>
@@ -239,104 +289,90 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 									<td class="wc-structure-move"><?php require dirname( __DIR__ ) . '/partials/move.php'; ?></td>
 									<td><label class="wc-toggle"><input type="checkbox" name="<?php echo esc_attr( $waitcast_sb ); ?>[active]" value="1" aria-label="<?php esc_attr_e( 'On', 'waitcast' ); ?>" <?php checked( $waitcast_service['active'] ); ?>><span class="wc-toggle-track" aria-hidden="true"></span></label></td>
 									<td>
-										<button type="submit" class="wc-btn wc-btn-caution" form="waitcast-delete-service-<?php echo esc_attr( (string) $waitcast_sid ); ?>">
-											<?php echo $waitcast_icon( 'trash' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-											<span><?php esc_html_e( 'Delete', 'waitcast' ); ?></span>
-										</button>
+										<?php
+										$waitcast_remove_name    = 'delete_services[]';
+										$waitcast_remove_id      = $waitcast_sid;
+										$waitcast_remove_label   = __( 'Delete', 'waitcast' );
+										$waitcast_remove_cascade = false;
+										$waitcast_remove_checked = in_array( $waitcast_sid, $waitcast_marked( 'delete_services' ), true );
+										require dirname( __DIR__ ) . '/partials/remove.php';
+										?>
 									</td>
 								</tr>
 								<?php if ( array() !== array_filter( array_keys( $errors ), static fn( string $key ): bool => str_starts_with( $key, $waitcast_skey ) ) ) : ?>
 									<tr class="wc-structure-error"><td colspan="9"><?php $waitcast_reasons( $waitcast_skey ); ?></td></tr>
 								<?php endif; ?>
 							<?php endforeach; ?>
+							<?php if ( array() === $waitcast_queue['services'] ) : ?>
+								<tr class="wc-structure-none" data-wc-none-for="waitcast-services-<?php echo esc_attr( (string) $waitcast_qid ); ?>"><td colspan="9"><?php esc_html_e( 'No service waits in this queue yet.', 'waitcast' ); ?></td></tr>
+							<?php endif; ?>
+						</tbody>
+						<tbody id="waitcast-services-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
+							<?php
+							$waitcast_nqueue = array(
+								'id'   => $waitcast_qid,
+								'name' => $waitcast_queue['name'],
+							);
+							foreach ( $waitcast_added( 'service' ) as $waitcast_nkey => $waitcast_nvalues ) {
+								if ( (int) ( $waitcast_nvalues['queue_id'] ?? 0 ) === $waitcast_qid ) {
+									require __DIR__ . '/new-service.php';
+								}
+							}
+							?>
 						</tbody>
 					</table>
 				</div>
-			<?php endif; ?>
+				<template id="waitcast-new-service-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
+					<?php
+					$waitcast_nkey    = '__KEY__';
+					$waitcast_nvalues = array();
+					require __DIR__ . '/new-service.php';
+					?>
+				</template>
+				<p class="wc-structure-adder">
+					<button type="button" class="wc-btn wc-btn-create wc-btn-inline" data-wc-add="waitcast-new-service-<?php echo esc_attr( (string) $waitcast_qid ); ?>" data-wc-into="waitcast-services-<?php echo esc_attr( (string) $waitcast_qid ); ?>">
+						<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Add a service', 'waitcast' ); ?></span>
+					</button>
+				</p>
+
+				<?php if ( array() !== $queue_operators ) : ?>
+					<fieldset class="wc-admin-field wc-queue-operators">
+						<legend><?php esc_html_e( 'Who serves this queue', 'waitcast' ); ?></legend>
+						<div class="wc-desk-queues">
+							<?php foreach ( $queue_operators as $waitcast_oid => $waitcast_operator ) : ?>
+								<label>
+									<input type="checkbox" name="queue_operators[<?php echo esc_attr( (string) $waitcast_qid ); ?>][]" value="<?php echo esc_attr( (string) $waitcast_oid ); ?>" <?php checked( $waitcast_serves( $waitcast_oid, $waitcast_qid ) ); ?>>
+									<?php echo esc_html( $waitcast_operator['name'] ); ?>
+								</label>
+							<?php endforeach; ?>
+						</div>
+					</fieldset>
+				<?php endif; ?>
 		</section>
 	<?php endforeach; ?>
-</form>
+	</div>
 
-<?php foreach ( $queues as $waitcast_queue ) : ?>
-	<form id="waitcast-delete-queue-<?php echo esc_attr( (string) $waitcast_queue['id'] ); ?>" class="wc-hidden-form" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
-		<?php wp_nonce_field( LocationsPage::NONCE, '_wpnonce', false ); ?>
-		<input type="hidden" name="waitcast_action" value="delete_queue">
-		<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
-		<input type="hidden" name="queue" value="<?php echo esc_attr( (string) $waitcast_queue['id'] ); ?>">
-	</form>
-	<?php foreach ( $waitcast_queue['services'] as $waitcast_service ) : ?>
-		<form id="waitcast-delete-service-<?php echo esc_attr( (string) $waitcast_service['id'] ); ?>" class="wc-hidden-form" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
-			<?php wp_nonce_field( LocationsPage::NONCE, '_wpnonce', false ); ?>
-			<input type="hidden" name="waitcast_action" value="delete_service">
-			<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
-			<input type="hidden" name="service" value="<?php echo esc_attr( (string) $waitcast_service['id'] ); ?>">
-		</form>
-	<?php endforeach; ?>
-<?php endforeach; ?>
-
-<div class="wc-structure-add">
-	<form class="wc-admin-card" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
-		<?php wp_nonce_field( LocationsPage::NONCE, '_wpnonce', false ); ?>
-		<input type="hidden" name="waitcast_action" value="add_queue">
-		<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
-		<h2>
+	<div data-wc-new-queues id="waitcast-new-queues">
+		<?php
+		foreach ( $waitcast_added( 'queue' ) as $waitcast_nkey => $waitcast_nvalues ) {
+			require __DIR__ . '/new-queue.php';
+		}
+		?>
+	</div>
+	<template id="waitcast-new-queue">
+		<?php
+		$waitcast_nkey    = '__KEY__';
+		$waitcast_nvalues = array();
+		require __DIR__ . '/new-queue.php';
+		?>
+	</template>
+	<p class="wc-structure-adder">
+		<button type="button" class="wc-btn wc-btn-create wc-btn-inline" data-wc-add="waitcast-new-queue" data-wc-into="waitcast-new-queues">
 			<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Add a queue', 'waitcast' ); ?></span>
-		</h2>
-		<p class="description"><?php esc_html_e( 'A queue is a line of its own: a desk calls from the queues it serves. Most receptions need one.', 'waitcast' ); ?></p>
-		<div class="wc-structure-fields">
-			<label>
-				<span><?php esc_html_e( 'Name', 'waitcast' ); ?></span>
-				<input type="text" name="name" required maxlength="100" value="<?php echo esc_attr( $waitcast_new( 'add_queue', 'name' ) ); ?>" <?php echo $waitcast_invalid( 'new_queue.name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-			</label>
-			<button type="submit" class="wc-btn wc-btn-create">
-				<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Add queue', 'waitcast' ); ?></span>
-			</button>
-		</div>
-		<?php $waitcast_reasons( 'new_queue.' ); ?>
-	</form>
-
-	<?php if ( array() !== $queues ) : ?>
-		<form class="wc-admin-card" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
-			<?php wp_nonce_field( LocationsPage::NONCE, '_wpnonce', false ); ?>
-			<input type="hidden" name="waitcast_action" value="add_service">
-			<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
-			<h2>
-				<?php echo $waitcast_icon( 'tag' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Add a service', 'waitcast' ); ?></span>
-			</h2>
-			<p class="description">
-				<?php
-				/* translators: 1: a general code, 2: a priority code, 3: where the levels' letters are set. */
-				echo esc_html( sprintf( __( 'What a person chooses on the issuer. Its letter, one from A to Z, opens its tickets\' codes: %1$s general, %2$s priority, the priority level\'s letter first. The levels are in %3$s.', 'waitcast' ), 'A001', $waitcast_level . 'A001', __( 'Settings → Priorities and order', 'waitcast' ) ) );
-				?>
-			</p>
-			<div class="wc-structure-fields">
-				<label>
-					<span><?php esc_html_e( 'Name', 'waitcast' ); ?></span>
-					<input type="text" name="name" required maxlength="100" value="<?php echo esc_attr( $waitcast_new( 'add_service', 'name' ) ); ?>" <?php echo $waitcast_invalid( 'new_service.name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-				</label>
-				<label>
-					<span><?php esc_html_e( 'Queue', 'waitcast' ); ?></span>
-					<select name="queue_id" <?php echo $waitcast_invalid( 'new_service.queue_id' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-						<?php foreach ( $queues as $waitcast_target ) : ?>
-							<option value="<?php echo esc_attr( (string) $waitcast_target['id'] ); ?>" <?php selected( $waitcast_new( 'add_service', 'queue_id' ), (string) $waitcast_target['id'] ); ?>><?php echo esc_html( $waitcast_target['name'] ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</label>
-				<label>
-					<span><?php esc_html_e( 'Letter', 'waitcast' ); ?></span>
-					<input class="wc-prefix" type="text" name="prefix_general" required maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_new( 'add_service', 'prefix_general', Services::freeLetter( $waitcast_id ) ) ); ?>" <?php echo $waitcast_invalid( 'new_service.prefix_general' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
-				</label>
-				<button type="submit" class="wc-btn wc-btn-create">
-					<?php echo $waitcast_icon( 'plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Add service', 'waitcast' ); ?></span>
-				</button>
-			</div>
-			<?php $waitcast_reasons( 'new_service.' ); ?>
-		</form>
-	<?php endif; ?>
+		</button>
+	</p>
 
 	<?php
 	$waitcast_numbering = (string) ( $location['numbering'] ?? Locations::NUMBERING_SINGLE );
@@ -345,10 +381,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 	$waitcast_unit      = array() === $queues || '' === $queues[0]['code'] ? 'RH' : $queues[0]['code'];
 	$waitcast_sample    = array() === $queues || array() === $queues[0]['services'] ? 'A' : $queues[0]['services'][0]['prefix_general'];
 	?>
-	<form id="waitcast-numbering" class="wc-admin-card" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
-		<?php wp_nonce_field( LocationsPage::NONCE, '_wpnonce', false ); ?>
-		<input type="hidden" name="waitcast_action" value="save_numbering">
-		<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+	<section id="waitcast-numbering" class="wc-admin-card">
 		<h2>
 			<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Ticket code and numbering', 'waitcast' ); ?></span>
@@ -416,11 +449,5 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 			?>
 		</p>
 		<?php $waitcast_reasons( 'numbering' ); ?>
-		<div class="wc-admin-actions">
-			<button type="submit" class="wc-btn wc-btn-primary" <?php disabled( $waitcast_locked ); ?>>
-				<?php echo $waitcast_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Save code and numbering', 'waitcast' ); ?></span>
-			</button>
-		</div>
-	</form>
-</div>
+	</section>
+</form>

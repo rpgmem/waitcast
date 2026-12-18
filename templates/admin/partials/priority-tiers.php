@@ -80,14 +80,18 @@ $waitcast_last_tier  = count( $waitcast_levels ) - 1;
 						<label for="<?php echo esc_attr( $waitcast_tier_id . '-letter' ); ?>"><?php esc_html_e( 'Letter', 'waitcast' ); ?></label>
 						<input id="<?php echo esc_attr( $waitcast_tier_id . '-letter' ); ?>" class="wc-prefix" type="text" name="<?php echo esc_attr( $waitcast_tier_base ); ?>[letter]" required maxlength="1" pattern="[A-Za-z]" value="<?php echo esc_attr( $waitcast_tier['letter'] ); ?>" <?php disabled( $waitcast_tier_shut ); ?>>
 					</div>
-					<div class="wc-admin-field">
-						<label for="<?php echo esc_attr( $waitcast_tier_id . '-color' ); ?>"><?php esc_html_e( 'Colour on the issuer', 'waitcast' ); ?></label>
-						<select id="<?php echo esc_attr( $waitcast_tier_id . '-color' ); ?>" name="<?php echo esc_attr( $waitcast_tier_base ); ?>[color]">
+					<fieldset class="wc-admin-field">
+						<legend><?php esc_html_e( 'Colour on the issuer', 'waitcast' ); ?></legend>
+						<div class="wc-card-color">
 							<?php foreach ( $waitcast_color_list as $waitcast_color => $waitcast_color_label ) : ?>
-								<option value="<?php echo esc_attr( $waitcast_color ); ?>" <?php selected( $waitcast_tier['color'], $waitcast_color ); ?>><?php echo esc_html( $waitcast_color_label ); ?></option>
+								<label class="wc-card-swatch is-tier-<?php echo esc_attr( $waitcast_color ); ?>" title="<?php echo esc_attr( $waitcast_color_label ); ?>">
+									<input type="radio" name="<?php echo esc_attr( $waitcast_tier_base ); ?>[color]" value="<?php echo esc_attr( $waitcast_color ); ?>" <?php checked( $waitcast_tier['color'], $waitcast_color ); ?>>
+									<span class="wc-card-dot" aria-hidden="true"></span>
+									<span class="screen-reader-text"><?php echo esc_html( $waitcast_color_label ); ?></span>
+								</label>
 							<?php endforeach; ?>
-						</select>
-					</div>
+						</div>
+					</fieldset>
 				</div>
 				<fieldset class="wc-admin-field wc-tier-groups">
 					<legend><?php esc_html_e( 'Groups', 'waitcast' ); ?></legend>

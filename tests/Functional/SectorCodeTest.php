@@ -294,13 +294,13 @@ final class SectorCodeTest extends WP_UnitTestCase {
 		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
 		$post = fn( string $action, array $fields ): ?string => LocationsPage::process( $fields + array( 'waitcast_action' => $action, 'location' => (string) $this->location ) );
 
-		self::assertIsString( $post( 'save_numbering', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SERVICE ) ) );
+		self::assertIsString( $post( 'save_queues', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SERVICE ) ) );
 		self::assertSame( Locations::CODE_SERVICE, Locations::find( $this->location )['code_mode'] ?? null );
-		self::assertIsString( $post( 'save_numbering', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => 'nonsense' ) ) );
+		self::assertIsString( $post( 'save_queues', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => 'nonsense' ) ) );
 		self::assertSame( Locations::CODE_SERVICE, Locations::find( $this->location )['code_mode'] ?? null, 'Anything else is per service.' );
-		self::assertIsString( $post( 'save_numbering', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SECTOR ) ) );
+		self::assertIsString( $post( 'save_queues', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SECTOR ) ) );
 		self::assertSame( Locations::CODE_SECTOR, Locations::find( $this->location )['code_mode'] ?? null );
-		self::assertIsString( $post( 'save_numbering', array( 'numbering' => Locations::NUMBERING_SEPARATE ) ) );
+		self::assertIsString( $post( 'save_queues', array( 'numbering' => Locations::NUMBERING_SEPARATE ) ) );
 		self::assertSame( Locations::CODE_SECTOR, Locations::find( $this->location )['code_mode'] ?? null, 'A form without the field keeps the mode.' );
 
 		self::assertIsString( $post( 'save_queues', array( 'queues' => array( $this->hr => array( 'name' => 'Recursos Humanos', 'code' => 'rhu' ) ) ) ) );
@@ -321,7 +321,7 @@ final class SectorCodeTest extends WP_UnitTestCase {
 		self::assertIsString( $post( 'save_queues', array( 'queues' => array( $this->hr => array( 'name' => 'People', 'code' => 'PE' ) ) ) ) );
 		self::assertSame( 'People', Queues::find( $this->hr )['name'] ?? null, 'The name still saves.' );
 		self::assertSame( 'RHU', Queues::find( $this->hr )['code'] ?? null, 'The code stays while a desk is open.' );
-		self::assertNull( $post( 'save_numbering', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SERVICE ) ) );
+		self::assertNull( $post( 'save_queues', array( 'numbering' => Locations::NUMBERING_SINGLE, 'code_mode' => Locations::CODE_SERVICE ) ) );
 		self::assertSame( Locations::CODE_SECTOR, Locations::find( $this->location )['code_mode'] ?? null, 'The mode is locked too.' );
 
 		$_GET = array(

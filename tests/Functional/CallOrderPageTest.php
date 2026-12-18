@@ -604,4 +604,14 @@ final class CallOrderPageTest extends WP_UnitTestCase {
 			unload_textdomain( 'waitcast' );
 		}
 	}
+
+	public function test_a_level_s_colour_is_picked_from_swatches_of_the_colour_itself(): void {
+		$html = $this->render();
+		$tier = PriorityTiers::last();
+		foreach ( array_keys( PriorityTiers::COLORS ) as $color ) {
+			self::assertStringContainsString( 'wc-card-swatch is-tier-' . $color . '"', $html );
+		}
+		self::assertMatchesRegularExpression( '/name="tiers\[' . preg_quote( (string) $tier['id'], '/' ) . '\]\[color\]" value="' . $tier['color'] . '"\s+checked/', $html, 'The stored colour is the one ticked.' );
+		self::assertStringNotContainsString( '<select name="tiers[' . $tier['id'] . '][color]"', $html, 'No list of colour names (#575).' );
+	}
 }

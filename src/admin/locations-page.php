@@ -11,6 +11,7 @@ namespace WaitCast\Admin;
 
 use WaitCast\Access\Roles;
 use WaitCast\Console\OperatorLocations;
+use WaitCast\Console\OperatorQueues;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
@@ -103,6 +104,7 @@ final class LocationsPage {
 		wp_enqueue_script( 'waitcast-admin-order', Plugin::asset( 'js/admin-order.js' ), array(), Plugin::assetVersion( 'js/admin-order.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-rows', Plugin::asset( 'js/admin-rows.js' ), array(), Plugin::assetVersion( 'js/admin-rows.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-order',
 			'waitcastOrder',
@@ -212,10 +214,20 @@ final class LocationsPage {
 		$queues    = LocationStructure::queues( $id, $old );
 		$desks     = LocationStructure::desks( $id, $old, time() );
 		$operators = OperatorLocations::forLocation( $id );
-		// What the operators' queue limits leave uncovered (#363), on the Desks tab only.
-		$queue_notices = self::TAB_DESKS === $tab ? LocationStructure::queueNotices( $id ) : array();
-		$services      = LocationStructure::serviceNames( $id );
-		$calendars     = LocationStructure::calendars( $queues );
+		// What the operators' queue limits leave uncovered (#363), on the tabs that set them.
+		$queue_notices = in_array( $tab, array( self::TAB_QUEUES, self::TAB_DESKS ), true ) ? LocationStructure::queueNotices( $id ) : array();
+		// Who serves each queue (#575), on the Queues tab only.
+		$queue_operators = array();
+		if ( self::TAB_QUEUES === $tab ) {
+			foreach ( LocationStructure::limitable( $id ) as $user => $name ) {
+				$queue_operators[ $user ] = array(
+					'name'   => $name,
+					'queues' => OperatorQueues::stored( $user, $id ),
+				);
+			}
+		}
+		$services  = LocationStructure::serviceNames( $id );
+		$calendars = LocationStructure::calendars( $queues );
 		// Why a linked calendar does not show on the issuers (#436), on the Queues tab only.
 		$calendar_notices = self::TAB_QUEUES === $tab ? LocationStructure::calendarNotices( $id, $queues ) : array();
 		// A location's call order (#367), on its Call order tab only (#564).
@@ -709,15 +721,7 @@ final class LocationsPage {
 			'holiday-added'   => __( 'Holiday added. Every location is closed that day.', 'waitcast' ),
 			'holiday-deleted' => __( 'Holiday removed.', 'waitcast' ),
 			'queues'          => __( 'Queues and services saved.', 'waitcast' ),
-			'queue-added'     => __( 'Queue added.', 'waitcast' ),
-			'queue-deleted'   => __( 'Queue deleted.', 'waitcast' ),
-			'service-added'   => __( 'Service added. The issuer offers it at once.', 'waitcast' ),
-			'service-deleted' => __( 'Service deleted. Its figures stay in the reports.', 'waitcast' ),
 			'desks'           => __( 'Desks saved.', 'waitcast' ),
-			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
-			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
-			'operators'       => __( 'Operators saved.', 'waitcast' ),
-			'numbering'       => __( 'Ticket code and numbering saved.', 'waitcast' ),
 			default           => CallOrderPage::locationNotice( $done ),
 		};
 	}

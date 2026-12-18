@@ -18,7 +18,7 @@ use WaitCast\Model\Queues;
  * location limit of {@see OperatorLocations}.
  *
  * Kept on the account in {@see META} as location id => list of queue ids,
- * set from the location's Desks tab, so one meta key holds every location
+ * set from the location's Queues tab (#575), so one meta key holds every location
  * and a location is one entry of it. No queue at a location means every
  * queue of it, which is how a site that never sets it works. A queue that
  * was deleted, or moved out of the location, drops out on read, and an
@@ -127,21 +127,17 @@ final class OperatorQueues {
 	}
 
 	/**
-	 * Save the Queues served of a location's operators from its Desks tab:
-	 * for each operator who may serve there, the queues posted for them; for
-	 * one who no longer may, the location's entry is dropped. A manager is
-	 * left alone, whatever was posted.
+	 * Drop a location's queues from every operator who no longer may serve
+	 * there (#575), once the Desks tab saved who works at the location; the
+	 * others keep theirs, which the Queues tab sets.
 	 *
-	 * @param int                 $location The location.
-	 * @param array<mixed, mixed> $posted  User id => posted queue ids.
+	 * @param int $location The location.
 	 */
-	public static function assign( int $location, array $posted ): void {
+	public static function prune( int $location ): void {
 		foreach ( array_keys( OperatorLocations::operators() ) as $id ) {
-			if ( self::unlimited( $id ) ) {
-				continue;
+			if ( ! self::unlimited( $id ) && ! OperatorLocations::allows( $id, $location ) && array() !== self::stored( $id, $location ) ) {
+				self::set( $id, $location, array() );
 			}
-			$queues = OperatorLocations::allows( $id, $location ) && is_array( $posted[ $id ] ?? null ) ? $posted[ $id ] : array();
-			self::set( $id, $location, array_map( 'intval', array_values( array_filter( $queues, 'is_numeric' ) ) ) );
 		}
 	}
 

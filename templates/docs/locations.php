@@ -186,9 +186,14 @@ DocMarkup::items(
 		__( 'A priority ticket keeps its service\'s colour and carries the priority badge.', 'waitcast' ),
 	)
 );
-DocMarkup::subheading( __( 'Order and deletion', 'waitcast' ) );
+DocMarkup::subheading( __( 'Adding, order and deletion', 'waitcast' ) );
+DocMarkup::para( __( 'Each tab is one form, saved by **Save changes** in the side column: what was typed, added and removed is applied together.', 'waitcast' ) );
 DocMarkup::items(
 	array(
+		__( '**Add a queue**, **Add a service** under each queue and **Add a desk** add a row to the list. It is created on save, at the end of its list; a row left with no name is dropped, and **Remove** takes it out before saving.', 'waitcast' ),
+		__( 'A queue added with no sector code takes one suggested from its name, and a service added with no letter takes a free one.', 'waitcast' ),
+		__( '**Delete** marks a row: it greys out and is deleted on save, and **Undo** keeps it. Deleting a queue marks its services with it.', 'waitcast' ),
+		__( 'When a save refuses a row, the others are saved, and the refused one comes back with what was typed and the reason.', 'waitcast' ),
 		__( 'The ↑ and ↓ buttons in **Order** move a queue, a service within its queue or a desk one place, and save at once, leaving anything typed and not yet saved on the tab as it was.', 'waitcast' ),
 		__( 'The console lists the desks in that order, and the issuer offers the services in it.', 'waitcast' ),
 		__( 'A desk left for a pause reads **Free**, with who is on the pause, why and since when, until someone takes it.', 'waitcast' ),
@@ -206,15 +211,15 @@ DocMarkup::items(
 		__( 'Each row says where the operator may serve: **Works here**, **Works at another location**, or **No location set: may serve at any location**.', 'waitcast' ),
 	)
 );
-DocMarkup::subheading( __( '**Queues served**', 'waitcast' ) );
-DocMarkup::para( __( 'In the same row, it narrows an operator to some of this location\'s queues, such as one sector\'s. With none ticked, they serve every queue.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Who serves this queue**', 'waitcast' ) );
+DocMarkup::para( __( 'On each queue of the **Queues and services** tab, it ticks the operators who serve that queue, which narrows an operator to some of this location\'s queues, such as one sector\'s. An operator ticked on every queue serves every queue, the ones added later included; one ticked on none is refused, since they are taken out of the location under **Operators of this location** instead.', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'An operator with queues ticked chooses only a desk whose queues are all theirs; any other desk is refused with **This desk serves queues that are not yours**.', 'waitcast' ),
 		__( 'A desk with no queue calls from every queue, so it is not for them unless every queue is ticked.', 'waitcast' ),
 		__( 'Forwarding a ticket stays open to any queue of the location.', 'waitcast' ),
-		__( 'Managers and administrators serve every queue.', 'waitcast' ),
-		__( 'The ticks are kept while the operator may serve here, and dropped when **Save operators** leaves them working at other locations only, or when the location is deleted.', 'waitcast' ),
+		__( 'Managers and administrators serve every queue and are not listed.', 'waitcast' ),
+		__( 'The ticks are kept while the operator may serve here, and dropped when saving the **Desks and operators** tab leaves them working at other locations only, or when the location is deleted.', 'waitcast' ),
 		__( 'A deleted queue drops out, and an operator left with none serves every queue again.', 'waitcast' ),
 	)
 );
