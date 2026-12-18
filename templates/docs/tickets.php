@@ -45,6 +45,6 @@ DocMarkup::items(
 		),
 		__( 'The screen has no download: it looks a person up, it does not hand out the list.', 'waitcast' ),
 		__( 'The form posts what was searched, so a name never lands in an address or the browser history.', 'waitcast' ),
-		__( 'It needs the "view tickets" capability, which the **WaitCast - Manager** role holds; the Operator role does not.', 'waitcast' ),
+		__( 'It needs the "view tickets" capability, which the **WaitCast - Manager** and **WaitCast - Administrator** roles hold; the Operator role does not.', 'waitcast' ),
 	)
 );

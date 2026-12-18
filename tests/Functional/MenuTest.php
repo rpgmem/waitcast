@@ -106,12 +106,8 @@ final class MenuTest extends WP_UnitTestCase {
 		foreach ( Menu::groups() as $title ) {
 			self::assertStringContainsString( '<p class="wc-admin-menu-group">' . esc_html( $title ) . '</p>', $html );
 		}
+		// Every section, Access included: the site's administrators audit too (#571).
 		foreach ( array_keys( Menu::sections() ) as $section ) {
-			if ( Menu::ACCESS === $section ) {
-				// Only the Auditor role reads access records, never an administrator (#378).
-				self::assertStringNotContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
-				continue;
-			}
 			self::assertStringContainsString( 'href="' . esc_url( Menu::url( $section ) ) . '"', $html, $section );
 		}
 		// Panel defaults is a tab of Devices (#562): the menu lights Devices,

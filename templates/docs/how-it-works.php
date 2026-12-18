@@ -48,7 +48,7 @@ DocMarkup::heading( 'how-it-works', 'people', 'users', __( 'Devices and people',
 DocMarkup::items(
 	array(
 		__( 'Devices have no WordPress account: each is paired once with a code and keeps a token of its own.', 'waitcast' ),
-		__( 'People sign in to WordPress with **WaitCast - Operator**, which calls tickets and registers entries on the console, or **WaitCast - Manager**, which also manages locations, devices, content, alerts, tickets and reports. **WaitCast - Auditor** alone reads Access records. An administrator can do everything else. The two **Integration** roles are for other systems (see Developers).', 'waitcast' ),
+		__( 'People sign in to WordPress with **WaitCast - Operator**, which calls tickets and registers entries on the console, or **WaitCast - Manager**, which also manages locations, devices, content, alerts, tickets and reports. **WaitCast - Administrator** also reads Access records, and **WaitCast - Auditor** reads them without managing anything. A site administrator can do everything. The two **Integration** roles are for other systems (see Developers).', 'waitcast' ),
 	)
 );
 

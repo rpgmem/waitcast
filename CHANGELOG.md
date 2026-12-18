@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Each panel says where to take a ticket** (#560). Texts when nobody waits, in a panel's Configure, replaces Take a ticket and at the issuer nearby to be served on that panel; an empty field keeps the standard text, and Apply to other panels copies them.
 - **Each sector numbers its tickets under its own code** (#569). A queue has a sector code (RH, FIN), suggested from its name; under Ticket code Per sector, the default for a new location, each queue counts from 001 and the code shows only where sectors meet or once forwarded. The voice never says it.
+- **A WaitCast Administrator role manages and audits** (#571). WaitCast - Administrator holds every Manager capability plus reading Access records and creating accounts from them; site administrators now receive both too, through the same filter, so nothing is written onto WordPress's roles.
 
 ### Changed
 

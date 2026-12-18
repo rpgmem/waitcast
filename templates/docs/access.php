@@ -146,7 +146,7 @@ DocMarkup::heading( 'access', 'who', 'shield', $waitcast_sections['who'] );
 DocMarkup::items(
 	array(
 		__( 'The screen needs the "view access records" capability, and **Create user** the "create access users" one.', 'waitcast' ),
-		__( 'Only the WaitCast - Auditor role holds them. No other role receives them, administrators included: give the role to the people who audit entries, on an account of their own.', 'waitcast' ),
-		__( 'The role cannot create accounts anywhere else, the Users screen included.', 'waitcast' ),
+		__( 'The **WaitCast - Auditor** role holds them, to audit without managing, and so does **WaitCast - Administrator**, which also manages everything a Manager does. The site\'s administrators receive them too. A Manager or an Operator does not.', 'waitcast' ),
+		__( 'Neither role can create accounts anywhere else, the Users screen included.', 'waitcast' ),
 	)
 );

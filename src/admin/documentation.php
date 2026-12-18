@@ -199,7 +199,7 @@ final class Documentation {
 			),
 			'people'   => array(
 				'title'  => __( 'Operators and managers', 'waitcast' ),
-				'help'   => __( 'Give an account the role "WaitCast - Operator" to call tickets, or "WaitCast - Manager" to also run the screens. Administrators already hold every WaitCast permission.', 'waitcast' ),
+				'help'   => __( 'Give an account the role "WaitCast - Operator" to call tickets, "WaitCast - Manager" to also run the screens, or "WaitCast - Administrator" to also audit. Administrators already hold every WaitCast permission.', 'waitcast' ),
 				'done'   => self::staffed(),
 				'screen' => Menu::CONSOLE,
 			),

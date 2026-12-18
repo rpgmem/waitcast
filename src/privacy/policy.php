@@ -99,7 +99,7 @@ final class Policy {
 					(int) ( PhotoVersions::KEEP_PREVIOUS / DAY_IN_SECONDS )
 				)
 			) . '</p>',
-			'<p>' . esc_html__( 'Only staff with the auditor role see the full records, one at a time, and each time it is written to the site\'s activity log. When your CPF, RF or e-mail matches an account on this site, the record is linked to it. You can ask for a copy of your records or for their deletion through the site\'s privacy request, with your e-mail address, even without an account here; deleting them also deletes the photos.', 'waitcast' ) . '</p>',
+			'<p>' . esc_html__( 'Only staff allowed to audit see the full records, one at a time, and each time it is written to the site\'s activity log. When your CPF, RF or e-mail matches an account on this site, the record is linked to it. You can ask for a copy of your records or for their deletion through the site\'s privacy request, with your e-mail address, even without an account here; deleting them also deletes the photos.', 'waitcast' ) . '</p>',
 		);
 	}
 }

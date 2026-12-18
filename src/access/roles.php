@@ -10,10 +10,11 @@ declare(strict_types=1);
 namespace WaitCast\Access;
 
 /**
- * Two roles for people in Free Form Certificate's pattern, each holding the
+ * Three roles for people in Free Form Certificate's pattern, each holding the
  * one below it: "WaitCast - Operator" calls tickets and nothing else,
- * "WaitCast - Manager" also pairs devices and, as its screens arrive,
- * configures. Two more are for an external service signing in with an
+ * "WaitCast - Manager" also pairs devices and configures, and "WaitCast -
+ * Administrator" also audits (#571). "WaitCast - Auditor" audits without
+ * managing. Two more are for an external service signing in with an
  * Application Password (#326): "WaitCast - Integration" reads and changes
  * the content and the panels, and "WaitCast - Integration - Emergencies"
  * may also send an emergency notice, so a leaked password of an ordinary
@@ -73,16 +74,16 @@ final class Roles {
 
 	/**
 	 * Read the access records (#378): the masked list and its Reveal. Held
-	 * by the Auditor role alone; never granted to `manage_options` by
-	 * {@see grant()}, so nobody reads them without being named for it.
+	 * by the Auditor and the Administrator roles, and given to
+	 * `manage_options` by {@see grant()} (#571), so the site's own
+	 * administrators are never locked out of the audit.
 	 */
 	public const VIEW_ACCESS = 'waitcast_view_access';
 
 	/**
 	 * Create a `subscriber` account from one access record (#378), or link the
-	 * record to the account that already holds its e-mail. Held by the Auditor
-	 * alone and, like {@see VIEW_ACCESS}, never granted to `manage_options`.
-	 * WordPress's own `create_users` is not part of it, by decision: an auditor
+	 * record to the account that already holds its e-mail. Held like
+	 * {@see VIEW_ACCESS}. WordPress's own `create_users` is not part of it, by decision: an auditor
 	 * creates accounts only through the record's button, never on the Users
 	 * screen.
 	 */
@@ -95,6 +96,12 @@ final class Roles {
 
 	public const OPERATOR = 'waitcast_operator';
 	public const MANAGER  = 'waitcast_manager';
+
+	/**
+	 * Who manages and audits: the Manager's capabilities and the Auditor's
+	 * (#571).
+	 */
+	public const ADMINISTRATOR = 'waitcast_administrator';
 
 	/**
 	 * An external service's account: content and panels, never tickets,
@@ -112,7 +119,7 @@ final class Roles {
 	 * capability: an update from GitHub runs no activation hook, so the roles
 	 * are synced when the stored revision is behind this one.
 	 */
-	public const REVISION = 10;
+	public const REVISION = 11;
 
 	/**
 	 * The option holding the last {@see REVISION} applied.
@@ -136,7 +143,16 @@ final class Roles {
 	 * @return list<string>
 	 */
 	public static function capabilities(): array {
-		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS );
+		return array( self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS, self::VIEW_ACCESS, self::CREATE_ACCESS_USERS );
+	}
+
+	/**
+	 * What a Manager holds: every WaitCast capability but the audit's.
+	 *
+	 * @return list<string>
+	 */
+	private static function managerCaps(): array {
+		return array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS );
 	}
 
 	/**
@@ -152,7 +168,11 @@ final class Roles {
 			),
 			self::MANAGER               => array(
 				'label' => 'WaitCast - Manager',
-				'caps'  => array( 'read', self::CALL, self::MANAGE_DEVICES, self::MANAGE_CONTENT, self::VIEW_REPORTS, self::MANAGE_LOCATIONS, self::VIEW_TICKETS, self::SEND_EMERGENCY, self::REGISTER_ACCESS ),
+				'caps'  => self::managerCaps(),
+			),
+			self::ADMINISTRATOR         => array(
+				'label' => 'WaitCast - Administrator',
+				'caps'  => array_merge( self::managerCaps(), array( self::VIEW_ACCESS, self::CREATE_ACCESS_USERS ) ),
 			),
 			self::AUDITOR               => array(
 				'label' => 'WaitCast - Auditor',
@@ -212,8 +232,9 @@ final class Roles {
 	}
 
 	/**
-	 * Every WaitCast capability for a user who may manage the site, except
-	 * the access records', which only the Auditor role holds.
+	 * Every WaitCast capability for a user who may manage the site, the
+	 * access records' included (#571). A filter, so nothing is written onto
+	 * WordPress's roles or accounts and uninstall has nothing to take back.
 	 *
 	 * @param array<string, bool> $allcaps The user's capabilities.
 	 * @return array<string, bool>

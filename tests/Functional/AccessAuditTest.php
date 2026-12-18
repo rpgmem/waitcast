@@ -110,7 +110,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	public function test_only_the_auditor_role_reads_access_records(): void {
+	public function test_the_auditor_the_waitcast_administrator_and_the_site_s_administrators_read_access_records(): void {
 		$role = get_role( Roles::AUDITOR );
 		self::assertNotNull( $role );
 		self::assertTrue( $role->has_cap( Roles::VIEW_ACCESS ) );
@@ -119,15 +119,19 @@ final class AccessAuditTest extends WP_UnitTestCase {
 		self::assertFalse( $role->has_cap( 'create_users' ), 'an auditor makes accounts only through the record' );
 
 		$admin = self::factory()->user->create( array( 'role' => 'administrator' ) );
-		self::assertFalse( user_can( $admin, Roles::VIEW_ACCESS ), 'managing the site is not auditing visitors' );
-		self::assertFalse( user_can( $admin, Roles::CREATE_ACCESS_USERS ) );
-		self::assertTrue( user_can( $admin, Roles::CALL ), 'the rest still reaches an administrator' );
+		self::assertTrue( user_can( $admin, Roles::VIEW_ACCESS ), 'the site\'s administrators are never locked out of the audit (#571)' );
+		self::assertTrue( user_can( $admin, Roles::CREATE_ACCESS_USERS ) );
+		self::assertTrue( user_can( $admin, Roles::CALL ) );
 		foreach ( array( 'waitcast_operator', 'waitcast_manager' ) as $slug ) {
 			$other = get_role( $slug );
 			self::assertNotNull( $other );
 			self::assertFalse( $other->has_cap( Roles::VIEW_ACCESS ), $slug );
 		}
 		self::assertTrue( user_can( self::factory()->user->create( array( 'role' => Roles::AUDITOR ) ), Roles::VIEW_ACCESS ) );
+		$waitcast_admin = self::factory()->user->create( array( 'role' => Roles::ADMINISTRATOR ) );
+		self::assertTrue( user_can( $waitcast_admin, Roles::VIEW_ACCESS ) );
+		self::assertTrue( user_can( $waitcast_admin, Roles::CREATE_ACCESS_USERS ) );
+		self::assertFalse( user_can( $waitcast_admin, 'create_users' ), 'it makes accounts only through the record, like the auditor' );
 	}
 
 	public function test_an_entry_is_linked_by_the_document_before_the_email(): void {
@@ -208,7 +212,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Free Form Certificate', $html );
 		self::assertStringNotContainsString( 'Maria S.', $html );
 
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 		$this->expectException( \WPDieException::class );
 		$this->render();
 	}
@@ -299,7 +303,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 
 		wp_set_current_user( 0 );
 		self::assertSame( 401, $this->reveal( $visitor )->get_status() );
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 		self::assertSame( 403, $this->reveal( $visitor )->get_status() );
 		self::assertSame( array(), $this->logged );
 	}
@@ -362,7 +366,7 @@ final class AccessAuditTest extends WP_UnitTestCase {
 
 		wp_set_current_user( 0 );
 		self::assertSame( 401, $this->account( $visitor )->get_status() );
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::MANAGER ) ) );
 		self::assertSame( 403, $this->account( $visitor )->get_status() );
 
 		wp_set_current_user( self::factory()->user->create( array( 'role' => Roles::AUDITOR ) ) );
