@@ -17,6 +17,7 @@ declare(strict_types=1);
 use WaitCast\Admin\DevicesPage;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Diagnostics;
+use WaitCast\Settings;
 use WaitCast\Icons;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -46,12 +47,14 @@ $waitcast_reason  = static function ( string $key ) use ( $errors ): void {
 	}
 };
 $waitcast_names   = array(
-	'inherit' => __( 'As the WaitCast settings say', 'waitcast' ),
+	'inherit' => Settings::all()['panel_names']
+		? __( 'Default (now always, abbreviated)', 'waitcast' )
+		: __( 'Default (now never)', 'waitcast' ),
 	'show'    => __( 'Always, abbreviated', 'waitcast' ),
 	'hide'    => __( 'Never', 'waitcast' ),
 );
 $waitcast_shows   = array(
-	'logo'         => __( 'The site\'s logo', 'waitcast' ),
+	'logo'         => __( 'The logo (Settings → General)', 'waitcast' ),
 	'clock'        => __( 'The clock', 'waitcast' ),
 	'weather'      => __( 'The weather, where the location has its coordinates', 'waitcast' ),
 	'track_title'  => __( 'The playing track\'s name', 'waitcast' ),
@@ -173,11 +176,12 @@ $waitcast_shows   = array(
 					</div>
 					<div class="wc-admin-field">
 						<label for="waitcast-panel-names"><?php esc_html_e( 'Names on the call', 'waitcast' ); ?></label>
-						<select id="waitcast-panel-names" name="names" <?php echo $waitcast_invalid( 'names' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
+						<select id="waitcast-panel-names" name="names" <?php echo isset( $errors['names'] ) ? 'aria-invalid="true" aria-describedby="waitcast-panel-names-help waitcast-panel-names-error"' : 'aria-describedby="waitcast-panel-names-help"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes. ?>>
 							<?php foreach ( $waitcast_names as $waitcast_value => $waitcast_text ) : ?>
 								<option value="<?php echo esc_attr( $waitcast_value ); ?>" <?php selected( $values['names'], $waitcast_value ); ?>><?php echo esc_html( $waitcast_text ); ?></option>
 							<?php endforeach; ?>
 						</select>
+						<p id="waitcast-panel-names-help" class="description"><?php esc_html_e( 'The default is set in Devices → Panel defaults.', 'waitcast' ); ?></p>
 						<?php $waitcast_reason( 'names' ); ?>
 					</div>
 				</div>

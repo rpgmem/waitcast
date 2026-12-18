@@ -13,6 +13,7 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Panel\Config;
+use WaitCast\Settings;
 use WP_UnitTestCase;
 
 /**
@@ -374,5 +375,18 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		Queues::update( $this->queue, array( 'name' => 'Main "A" & B' ) );
 		$html = $this->render( array( 'panel' => (string) $this->panel ) );
 		self::assertStringContainsString( 'Main &quot;A&quot; &amp; B', $html );
+	}
+
+	public function test_the_names_default_and_the_logo_say_where_they_are_set(): void {
+		update_option( Settings::OPTION, array( 'panel_names' => true ) + Settings::all() );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'Default (now always, abbreviated)', $html );
+		self::assertStringContainsString( 'The logo (Settings → General)', $html );
+		self::assertStringContainsString( 'The default is set in Devices → Panel defaults.', $html );
+
+		update_option( Settings::OPTION, array( 'panel_names' => false ) + Settings::all() );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertStringContainsString( 'Default (now never)', $html );
+		self::assertStringNotContainsString( 'now always', $html );
 	}
 }

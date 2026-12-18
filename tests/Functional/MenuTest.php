@@ -194,6 +194,7 @@ final class MenuTest extends WP_UnitTestCase {
 		self::assertTrue( wp_style_is( 'waitcast-admin' ) );
 		self::assertFalse( wp_script_is( 'waitcast-admin-content' ) );
 		self::assertFalse( wp_script_is( 'waitcast-admin-devices' ) );
+		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ), 'The image field loads where its card is.' );
 
 		$_GET['section'] = Menu::CONTENT;
 		Menu::enqueue( Menu::HOOK );
@@ -208,18 +209,18 @@ final class MenuTest extends WP_UnitTestCase {
 		$_GET['section'] = Menu::ISSUING;
 		Menu::enqueue( Menu::HOOK );
 		self::assertFalse( wp_script_is( 'waitcast-admin-key' ), 'The key script loads where the card is.' );
-		self::assertFalse( wp_script_is( SettingsPage::IMAGE_FIELD ) );
 
 		$_GET['section'] = Menu::GENERAL;
 		Menu::enqueue( Menu::HOOK );
 		self::assertTrue( wp_script_is( 'waitcast-admin-key' ) );
 		self::assertStringContainsString( '"constant":"WAITCAST_ENCRYPTION_KEY"', (string) wp_scripts()->get_data( 'waitcast-admin-key', 'data' ) );
 
-		foreach ( array( Menu::GENERAL, Menu::PANELS ) as $section ) {
+		// The logo on General, the default post image on Content (#566).
+		foreach ( array( Menu::PANELS => false, Menu::GENERAL => true, Menu::CONTENT => true ) as $section => $loads ) {
 			wp_dequeue_script( SettingsPage::IMAGE_FIELD );
 			$_GET['section'] = $section;
 			Menu::enqueue( Menu::HOOK );
-			self::assertTrue( wp_script_is( SettingsPage::IMAGE_FIELD ), $section );
+			self::assertSame( $loads, wp_script_is( SettingsPage::IMAGE_FIELD ), $section );
 		}
 		// The floor WordPress escapes the slashes and the latest does not, so read the value.
 		self::assertSame( 1, preg_match( '/waitcastImageFields = (\{.*\});/', (string) wp_scripts()->get_data( SettingsPage::IMAGE_FIELD, 'data' ), $config ) );

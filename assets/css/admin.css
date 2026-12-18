@@ -1456,6 +1456,38 @@
 	font-weight: 600;
 }
 
+/* What an issuer's person sees (#566): one row per thing, one column per screen. */
+.wc-issuer-display {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.wc-issuer-display th,
+.wc-issuer-display td {
+	padding: 8px 12px 8px 0;
+	border-bottom: 1px solid var(--wc-admin-border);
+	text-align: left;
+	vertical-align: middle;
+}
+
+.wc-issuer-display thead th,
+.wc-issuer-display td {
+	width: 9em;
+	text-align: center;
+}
+
+.wc-issuer-display tbody th {
+	font-weight: 400;
+}
+
+.wc-issuer-display tbody th .description {
+	display: block;
+}
+
+.wc-issuer-display .wc-toggle {
+	justify-content: center;
+}
+
 /* The fields of a panel's or an issuer's card sit one under the other, 16px apart. */
 .wc-panel-settings .wc-admin-card > * + *,
 .wc-issuer-settings .wc-admin-card > * + * {

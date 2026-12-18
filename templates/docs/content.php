@@ -113,7 +113,7 @@ DocMarkup::table(
 );
 DocMarkup::items(
 	array(
-		__( 'A card\'s picture is copied to this site, so a panel keeps it offline. A page that declares none shows the **Default post image** of Settings.', 'waitcast' ),
+		__( 'A card\'s picture is copied to this site, so a panel keeps it offline. A page that declares none shows the **Default post image**, at the end of this screen.', 'waitcast' ),
 		__( 'When the page cannot be reached, the last answer stands; a page never reached plays as a page.', 'waitcast' ),
 		__( 'For an embedded page only the address of that one frame is kept, never the site\'s own code; a page whose embed also refuses keeps its card.', 'waitcast' ),
 		__( '**Reload every** reloads a page that stays long on screen; 0 never reloads it.', 'waitcast' ),
@@ -146,7 +146,7 @@ DocMarkup::options(
 );
 DocMarkup::items(
 	array(
-		__( 'A post without a featured image shows the **Default post image**, chosen in Devices → Panel defaults.', 'waitcast' ),
+		__( 'A post without a featured image shows the **Default post image**, at the end of this screen: **Choose an image** picks a JPG, PNG or WebP from the Media Library, and **Use the built-in image** goes back to the plugin\'s own. Only an administrator changes it, and the change reaches the panels when it is saved. An image deleted from the Media Library is replaced by the built-in one.', 'waitcast' ),
 		__( 'Only a published post without a password plays; one taken back or deleted leaves the panels at their next poll.', 'waitcast' ),
 		__( 'Each post plays for 15 seconds unless its rules say otherwise. A posts item\'s rules also change what its card shows and, for the latest posts, how many, how many to skip, how recent and which categories.', 'waitcast' ),
 	)

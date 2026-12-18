@@ -18,7 +18,6 @@ declare(strict_types=1);
 use WaitCast\Admin\Menu;
 use WaitCast\Admin\SettingsPage;
 use WaitCast\Admin\Theme;
-use WaitCast\Content\Posts;
 use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Follow\Survey;
 use WaitCast\Icons;
@@ -166,28 +165,6 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 						<span class="wc-toggle-label"><?php esc_html_e( 'Show this logo on a panel\'s loading screen', 'waitcast' ); ?></span>
 					</label>
 					<p class="description"><?php esc_html_e( 'Off, a panel shows WaitCast\'s mark while it loads.', 'waitcast' ); ?></p>
-				</div>
-			</section>
-			<section class="wc-admin-card">
-				<h2>
-					<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Pause reasons', 'waitcast' ); ?></span>
-				</h2>
-				<div class="wc-admin-field">
-					<label for="waitcast-pause-reasons"><?php esc_html_e( 'Reasons an operator picks on Pause', 'waitcast' ); ?></label>
-					<textarea id="waitcast-pause-reasons" class="large-text" rows="6" required name="<?php echo esc_attr( $waitcast_name ); ?>[pause_reasons]"><?php echo esc_textarea( implode( "\n", array_column( $settings['pause_reasons'], 'label' ) ) ); ?></textarea>
-					<p class="description">
-						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: 1: how many reasons at most, 2: how many characters at most. */
-								__( 'One per line, in the order the console shows them; at most %1$d, of up to %2$d characters each. Each pause keeps the reason as it was named, so renaming a line leaves earlier pauses under the old name.', 'waitcast' ),
-								Settings::PAUSE_REASONS_MAX,
-								Settings::PAUSE_REASON_MAX
-							)
-						);
-						?>
-					</p>
 				</div>
 			</section>
 			<section class="wc-admin-card">
@@ -426,36 +403,6 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 					<input id="waitcast-chime" class="regular-text" type="url" name="<?php echo esc_attr( $waitcast_name ); ?>[chime]" value="<?php echo esc_attr( $settings['chime'] ); ?>" placeholder="<?php echo esc_attr( home_url( '/wp-content/uploads/chime.mp3' ) ); ?>">
 					<p class="description"><?php esc_html_e( 'An MP3 or OGG on this site, such as one uploaded to the Media Library. Empty plays the built-in chime.', 'waitcast' ); ?></p>
 				</div>
-			</section>
-				<?php
-				$waitcast_builtin = Posts::builtInUrl();
-				$waitcast_chosen  = $settings['post_image'] > 0 ? wp_get_attachment_image_url( $settings['post_image'], 'medium' ) : false;
-				?>
-			<section class="wc-admin-card" data-wc-image-field="post_image">
-				<h2>
-					<?php echo Icons::svg( 'news' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'Default post image', 'waitcast' ); ?></span>
-				</h2>
-				<p class="description"><?php esc_html_e( 'A post without a featured image shows this image on a panel. Choose one from the Media Library, or keep the built-in image.', 'waitcast' ); ?></p>
-				<figure class="wc-admin-image">
-					<img src="<?php echo esc_url( is_string( $waitcast_chosen ) ? $waitcast_chosen : $waitcast_builtin ); ?>" alt="" data-wc-image-preview>
-					<figcaption data-wc-image-caption>
-						<span data-wc-image-label="fallback" <?php echo $settings['post_image'] > 0 ? 'hidden' : ''; ?>><?php esc_html_e( 'The built-in image', 'waitcast' ); ?></span>
-						<span data-wc-image-label="chosen" <?php echo $settings['post_image'] > 0 ? '' : 'hidden'; ?>><?php esc_html_e( 'An image from the Media Library', 'waitcast' ); ?></span>
-					</figcaption>
-				</figure>
-				<input type="hidden" name="<?php echo esc_attr( $waitcast_name ); ?>[post_image]" value="<?php echo esc_attr( (string) $settings['post_image'] ); ?>" data-wc-image-input>
-				<div class="wc-admin-actions">
-					<button type="button" class="wc-btn wc-btn-neutral" data-wc-image-choose data-wc-frame-title="<?php esc_attr_e( 'Default post image', 'waitcast' ); ?>" data-wc-frame-button="<?php esc_attr_e( 'Use this image', 'waitcast' ); ?>">
-						<?php echo Icons::svg( 'image-plus' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Choose an image', 'waitcast' ); ?></span>
-					</button>
-					<button type="button" class="wc-btn wc-btn-caution" data-wc-image-reset <?php echo $settings['post_image'] > 0 ? '' : 'hidden'; ?>>
-						<?php echo Icons::svg( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Use the built-in image', 'waitcast' ); ?></span>
-					</button>
-				</div>
-				<p class="description"><?php esc_html_e( 'A JPG, PNG or WebP. The change reaches the panels when you save.', 'waitcast' ); ?></p>
 			</section>
 			<?php endif; ?>
 			<?php if ( $waitcast_form ) : ?>

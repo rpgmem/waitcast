@@ -319,6 +319,31 @@ final class CallOrderPage {
 	}
 
 	/**
+	 * Names as one list in a sentence ("A, B and C"), joined by WaitCast's
+	 * own translated words (#566): `wp_sprintf( '%l' )` takes them from
+	 * WordPress's core catalogue, which a site without its language pack
+	 * lacks, so the list stayed in English inside a translated sentence.
+	 *
+	 * @param array $names The names, in order.
+	 * @phpstan-param list<string> $names
+	 */
+	public static function listOf( array $names ): string {
+		$last = array_pop( $names );
+		if ( null === $last ) {
+			return '';
+		}
+		if ( array() === $names ) {
+			return $last;
+		}
+		return sprintf(
+			/* translators: 1: the names before the last, separated by commas, 2: the last name. */
+			__( '%1$s and %2$s', 'waitcast' ),
+			implode( ', ', $names ),
+			$last
+		);
+	}
+
+	/**
 	 * The order in one sentence.
 	 *
 	 * @param array $order The order.
@@ -332,7 +357,7 @@ final class CallOrderPage {
 				$names[] = $labels[ $block['id'] ];
 			}
 		}
-		$list = wp_sprintf( '%l', $names );
+		$list = self::listOf( $names );
 		if ( CallOrder::PRIORITY_RATIO === $order['priority'] ) {
 			return sprintf(
 				/* translators: 1: how many general calls come between two priority ones, 2: the blocks in order, as a list. */

@@ -13,11 +13,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - **Panel defaults and Device rules are tabs of Devices** (#562). The two settings screens leave the Settings group and open beside the device list, for administrators; their addresses and values stay. Call order is now Priorities and order, and every path in the screens and the documentation follows.
 - **A location's end of day and absent tickets each have one place** (#564). Hours and day gains an End of the day card (Day turnover, Close the day, and the leftovers of the order in force); a new Call order tab holds the order with Absent and returned. Desks is now Desks and operators.
+- **Console settings, the issuer's display and the default post image sit where they act** (#566). Pause reasons join New-ticket alert under Operator console → Console settings; the issuer's two display cards are one grid, What the person sees; the default post image is on Content; diagnostics leave the device list.
 
 ### Fixed
 
 - **The priority level cards line up** (#556). On Call order, a level's Letter and Colour sat lower than its Name, the letter field was as wide as the name, and each group's icon sat above its checkbox and text in bold.
 - **The copy card asks before Replace, and only then** (#558). On Content, Copy to other locations showed its replace warning all the time and Cancel did nothing; an element the admin hides now stays hidden. The card's controls sit one per row, and Copy steps aside while the question is open.
+- **A list inside a sentence reads in the site's language** (#566). The call order's summary and the letter-clash notice joined their names with WordPress's "and", which stays English on a site without WordPress's own language pack; WaitCast now joins them with its own translated words.
 
 ## [1.8.0] (2026-12-16) — `c404741`
 

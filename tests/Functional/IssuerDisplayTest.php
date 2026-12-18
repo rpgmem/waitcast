@@ -312,7 +312,10 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 
 		$values = IssuerSettings::values( (array) Devices::find( $id ), array( 'camera' => 'environment' ) );
 		self::assertSame( 'environment', $values['camera'], 'a refused post shows what was posted' );
-		self::assertCount( 3, IssuerSettings::labels()['issuer'] );
+		$rows = IssuerSettings::labels();
+		self::assertCount( 3, $rows );
+		self::assertSame( array( Display::ISSUER_AHEAD, Display::ISSUER_ESTIMATE, Display::BOOKING_CARD ), array_column( $rows, 'issuer' ) );
+		self::assertSame( array( Display::FOLLOW_AHEAD, Display::FOLLOW_ESTIMATE, null ), array_column( $rows, 'follow' ) );
 	}
 
 	public function test_an_issuer_s_closed_title_saves_as_plain_text_and_empty_means_the_default(): void {
@@ -359,6 +362,15 @@ final class IssuerDisplayTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'name="' . Display::CAMERA_SWITCH . '"', $html );
 		self::assertStringContainsString( 'name="' . Display::CLOSED_TITLE . '"', $html );
 		self::assertStringNotContainsString( 'name="mode"', $html, 'with no source that books, there is no mode to choose' );
+
+		$grid = (string) strstr( (string) strstr( $html, '<table class="wc-issuer-display">' ), '</table>', true );
+		self::assertStringContainsString( 'What the person sees', $html );
+		self::assertSame( 5, substr_count( $grid, 'type="checkbox"' ), 'two rows on both, the booking card on the issuer only' );
+		self::assertSame( 1, substr_count( $grid, 'Not shown there' ) );
+		foreach ( array( Display::ISSUER_AHEAD, Display::FOLLOW_AHEAD, Display::ISSUER_ESTIMATE, Display::FOLLOW_ESTIMATE, Display::BOOKING_CARD ) as $key ) {
+			self::assertStringContainsString( 'name="' . $key . '"', $grid );
+		}
+		self::assertLessThan( strpos( $grid, 'name="' . Display::FOLLOW_AHEAD . '"' ), strpos( $grid, 'name="' . Display::ISSUER_AHEAD . '"' ), 'the issuer column comes first' );
 
 		$_GET['issuer'] = '999999';
 		ob_start();

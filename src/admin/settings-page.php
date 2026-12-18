@@ -60,6 +60,24 @@ final class SettingsPage {
 	public const TAB_PANELS = Menu::PANELS;
 
 	/**
+	 * The image fields' script, for the logo on General (#152) and the
+	 * default post image on Content (#106, #566); the caller enqueues the
+	 * Media Library it opens.
+	 */
+	public static function enqueueImageField(): void {
+		wp_enqueue_script( self::IMAGE_FIELD, Plugin::asset( 'js/admin-image-field.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-image-field.js' ), true );
+		wp_localize_script(
+			self::IMAGE_FIELD,
+			'waitcastImageFields',
+			array(
+				// The logo's custom image has no fallback of its own: the
+				// site's logo shows in the other pane.
+				'post_image' => Posts::builtInUrl(),
+			)
+		);
+	}
+
+	/**
 	 * Register the setting on `admin_init`, where `options.php` looks for it
 	 * when the form posts, at the default priority: nothing there depends on
 	 * another plugin's order.
@@ -144,24 +162,14 @@ final class SettingsPage {
 	}
 
 	/**
-	 * On General the key's script, on General and Panels the Media Library
-	 * for the image fields; {@see Menu::enqueue()} calls it on these sections only.
+	 * On General the key's script and the logo's image field (#152), on
+	 * Panels the Sound card; {@see Menu::enqueue()} calls it on these
+	 * sections only.
 	 */
 	public static function enqueue(): void {
-		if ( in_array( Menu::current(), array( self::TAB_GENERAL, self::TAB_PANELS ), true ) ) {
-			// The image fields' picker, the logo (#152) on General and the
-			// default post image (#106) on Panels, needs the Media Library.
+		if ( self::TAB_GENERAL === Menu::current() ) {
 			wp_enqueue_media();
-			wp_enqueue_script( self::IMAGE_FIELD, Plugin::asset( 'js/admin-image-field.js' ), array( 'media-editor' ), Plugin::assetVersion( 'js/admin-image-field.js' ), true );
-			wp_localize_script(
-				self::IMAGE_FIELD,
-				'waitcastImageFields',
-				array(
-					// The logo's custom image has no fallback of its own: the
-					// site's logo shows in the other pane.
-					'post_image' => Posts::builtInUrl(),
-				)
-			);
+			self::enqueueImageField();
 		}
 		if ( self::TAB_PANELS === Menu::current() ) {
 			// The Sound card (#283): the volumes' live rule and a test call,

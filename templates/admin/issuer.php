@@ -34,7 +34,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<string, string> $purposes
  * @var array<string, string> $modes
  * @var string $booking
- * @var array{issuer: array<string, string>, follow: array<string, string>} $labels
+ * @var list<array{label: string, note: string, issuer: string|null, follow: string|null}> $labels
  * @var string $notice
  * @var array<string, string> $errors
  * @var array<string, mixed> $old
@@ -164,43 +164,55 @@ $waitcast_cameras = array(
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-shows-title">
 				<h2 id="waitcast-issuer-shows-title">
 					<?php echo $waitcast_icon( 'eye' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></span>
+					<span><?php esc_html_e( 'What the person sees', 'waitcast' ); ?></span>
 				</h2>
-				<p class="description"><?php esc_html_e( 'What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ); ?></p>
-				<fieldset class="wc-panel-choices">
-					<legend class="screen-reader-text"><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></legend>
-					<?php foreach ( $labels['issuer'] as $waitcast_key => $waitcast_text ) : ?>
-						<label class="wc-toggle">
-							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
-							<span class="wc-toggle-track" aria-hidden="true"></span>
-							<span class="wc-toggle-label"><?php echo esc_html( $waitcast_text ); ?></span>
-						</label>
-					<?php endforeach; ?>
-				</fieldset>
+				<p class="description"><?php esc_html_e( 'On this issuer, and on the follow page its tickets\' QR code opens on a phone. What is turned off is left out of what the site sends, not only hidden on the screen.', 'waitcast' ); ?></p>
+				<table class="wc-issuer-display">
+					<thead>
+						<tr>
+							<td></td>
+							<th scope="col"><?php esc_html_e( 'On the issuer', 'waitcast' ); ?></th>
+							<th scope="col"><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $labels as $waitcast_row ) : ?>
+							<tr>
+								<th scope="row">
+									<?php echo esc_html( $waitcast_row['label'] ); ?>
+									<?php if ( '' !== $waitcast_row['note'] ) : ?>
+										<span class="description"><?php echo esc_html( $waitcast_row['note'] ); ?></span>
+									<?php endif; ?>
+								</th>
+								<?php
+								foreach ( array(
+									array( $waitcast_row['issuer'], __( 'On the issuer', 'waitcast' ) ),
+									array( $waitcast_row['follow'], __( 'On the follow page', 'waitcast' ) ),
+								) as list( $waitcast_key, $waitcast_where ) ) :
+									?>
+									<td>
+										<?php if ( null === $waitcast_key ) : ?>
+											<span aria-hidden="true">—</span>
+											<span class="screen-reader-text"><?php esc_html_e( 'Not shown there', 'waitcast' ); ?></span>
+										<?php else : ?>
+											<label class="wc-toggle">
+												<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
+												<span class="wc-toggle-track" aria-hidden="true"></span>
+												<span class="wc-toggle-label screen-reader-text"><?php echo esc_html( $waitcast_row['label'] . ' — ' . $waitcast_where ); ?></span>
+											</label>
+										<?php endif; ?>
+									</td>
+								<?php endforeach; ?>
+							</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
 				<div class="wc-admin-field">
 					<label for="waitcast-issuer-closed-title"><?php esc_html_e( 'Closed screen title', 'waitcast' ); ?></label>
 					<input type="text" id="waitcast-issuer-closed-title" class="regular-text" name="<?php echo esc_attr( Display::CLOSED_TITLE ); ?>" maxlength="<?php echo esc_attr( (string) Display::CLOSED_TITLE_MAX ); ?>" value="<?php echo esc_attr( $values['closed_title'] ); ?>" placeholder="<?php esc_attr_e( 'Ticket issuing is closed', 'waitcast' ); ?>" <?php echo $waitcast_invalid( Display::CLOSED_TITLE ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed attributes or nothing. ?>>
 					<p class="description"><?php esc_html_e( 'The heading shown while this issuer cannot issue. Left empty, it reads "Ticket issuing is closed".', 'waitcast' ); ?></p>
 					<?php $waitcast_reason( Display::CLOSED_TITLE ); ?>
 				</div>
-			</section>
-
-			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-follow-title">
-				<h2 id="waitcast-issuer-follow-title">
-					<?php echo $waitcast_icon( 'qr' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></span>
-				</h2>
-				<p class="description"><?php esc_html_e( 'The page the ticket\'s QR code opens on a phone, for the tickets this issuer gives.', 'waitcast' ); ?></p>
-				<fieldset class="wc-panel-choices">
-					<legend class="screen-reader-text"><?php esc_html_e( 'On the follow page', 'waitcast' ); ?></legend>
-					<?php foreach ( $labels['follow'] as $waitcast_key => $waitcast_text ) : ?>
-						<label class="wc-toggle">
-							<input type="checkbox" name="<?php echo esc_attr( $waitcast_key ); ?>" value="1" <?php checked( $values['switches'][ $waitcast_key ] ?? true ); ?>>
-							<span class="wc-toggle-track" aria-hidden="true"></span>
-							<span class="wc-toggle-label"><?php echo esc_html( $waitcast_text ); ?></span>
-						</label>
-					<?php endforeach; ?>
-				</fieldset>
 			</section>
 
 			<section class="wc-admin-card" aria-labelledby="waitcast-issuer-camera-title">

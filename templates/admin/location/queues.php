@@ -16,6 +16,7 @@ use WaitCast\Admin\LocationsPage;
 use WaitCast\Model\Services;
 use WaitCast\Model\Locations;
 use WaitCast\Panel\Config;
+use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Settings;
 
@@ -53,8 +54,13 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 <div class="wc-admin-state is-info wc-admin-notice">
 	<?php echo $waitcast_icon( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 	<p>
-		<?php esc_html_e( 'Which ticket a desk calls first (the priority rule, forwarded and returned tickets) is set for every queue in Settings → Priorities and order.', 'waitcast' ); ?>
-		<a href="<?php echo esc_url( WaitCast\Admin\Menu::url( WaitCast\Admin\Menu::CALL_ORDER ) ); ?>"><?php esc_html_e( 'Open the call order', 'waitcast' ); ?></a>
+		<?php if ( null !== CallOrder::own( $waitcast_id ) ) : ?>
+			<?php esc_html_e( 'Which ticket a desk calls first (the priority rule, forwarded and returned tickets) follows this location\'s own call order, on its Call order tab.', 'waitcast' ); ?>
+			<a href="<?php echo esc_url( LocationsPage::url( $waitcast_id, LocationsPage::TAB_CALL ) ); ?>"><?php esc_html_e( 'Open the call order', 'waitcast' ); ?></a>
+		<?php else : ?>
+			<?php esc_html_e( 'Which ticket a desk calls first (the priority rule, forwarded and returned tickets) follows the general order in Settings → Priorities and order. This location can have its own on its Call order tab.', 'waitcast' ); ?>
+			<a href="<?php echo esc_url( WaitCast\Admin\Menu::url( WaitCast\Admin\Menu::CALL_ORDER ) ); ?>"><?php esc_html_e( 'Open the call order', 'waitcast' ); ?></a>
+		<?php endif; ?>
 	</p>
 </div>
 <?php if ( array() !== $calendar_notices ) : ?>
@@ -77,7 +83,7 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 				<p>
 					<?php
 					/* translators: 1: a letter, 2: the services that use it, as a list. */
-					echo esc_html( sprintf( __( 'The letter %1$s is used by %2$s. Give each service its own letter, or their tickets cannot be told apart.', 'waitcast' ), $waitcast_clash['letter'], wp_sprintf( '%l', $waitcast_clash['names'] ) ) );
+					echo esc_html( sprintf( __( 'The letter %1$s is used by %2$s. Give each service its own letter, or their tickets cannot be told apart.', 'waitcast' ), $waitcast_clash['letter'], WaitCast\Admin\CallOrderPage::listOf( $waitcast_clash['names'] ) ) );
 					?>
 				</p>
 			<?php endforeach; ?>
