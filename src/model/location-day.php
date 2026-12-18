@@ -141,6 +141,42 @@ final class LocationDay {
 	}
 
 	/**
+	 * The working day a queue's day was closed on (#579), pending or
+	 * applied, or null when none is recorded.
+	 *
+	 * @param int $queue Queue id.
+	 */
+	public static function queueClosedDay( int $queue ): ?string {
+		$row = $queue > 0 ? Queues::find( $queue ) : null;
+		$day = null === $row ? '' : (string) ( $row['closed_day'] ?? '' );
+		return '' === $day ? null : $day;
+	}
+
+	/**
+	 * Whether a queue's working day at a moment was closed (#579): its own
+	 * close, or its location's.
+	 *
+	 * @param int $location Location id.
+	 * @param int $queue    Queue id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 */
+	public static function queueClosed( int $location, int $queue, int $now ): bool {
+		return self::queueClosedOn( $location, $queue, self::day( $location, $now ) );
+	}
+
+	/**
+	 * Whether a queue's working day was closed early (#579): its own close,
+	 * or its location's.
+	 *
+	 * @param int    $location Location id.
+	 * @param int    $queue    Queue id.
+	 * @param string $day      The working day, `Y-m-d`.
+	 */
+	public static function queueClosedOn( int $location, int $queue, string $day ): bool {
+		return self::closedDay( $location ) === $day || self::queueClosedDay( $queue ) === $day;
+	}
+
+	/**
 	 * Whether a location's working day at a moment was closed (#349): from
 	 * the close, while its Undo is still possible too, until the day turns
 	 * over.

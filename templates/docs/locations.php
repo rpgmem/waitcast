@@ -95,19 +95,21 @@ DocMarkup::steps(
 DocMarkup::note( __( 'Without the tick nothing changes. With it, the location\'s own order is deleted and the location follows the general one again.', 'waitcast' ) );
 
 DocMarkup::heading( 'locations', 'close', 'clock', __( 'Closing the day', 'waitcast' ) );
-DocMarkup::para( __( 'The **End of the day** card, on the **Hours and day** tab, decides who may end the location\'s day early from the console. A manager, administrators included, always may.', 'waitcast' ) );
+DocMarkup::para( __( 'A day can end early for one queue or for the whole location. The **End of the day** card, on the **Hours and day** tab, decides whether operators may close a queue\'s day from the console; a manager, administrators included, always may close a queue\'s day or the location\'s, from the console or from the **Now** card in the side column.', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Operators may close the day', 'waitcast' ) => __( 'Lets operators do it too; off by default. Off, operators do not see **Close the day** on the console.', 'waitcast' ),
-		__( 'An operator closes the day', 'waitcast' )  => __( '**Only from the last open desk** (default), once every other desk has closed, or **From any desk**.', 'waitcast' ),
+		__( 'Operators may close a queue\'s day', 'waitcast' ) => __( 'Lets operators close the day of a queue their desk serves, once its closing time has passed; off by default. Operators never close the location\'s day.', 'waitcast' ),
+		__( 'An operator closes the day', 'waitcast' ) => __( '**Only from the last open desk** (default), once no other desk serving that queue is open, or **From any desk**.', 'waitcast' ),
 	)
 );
 DocMarkup::items(
 	array(
-		__( 'Nobody may close the day while a ticket is being served.', 'waitcast' ),
-		__( 'The day closes from the desk of whoever closes it: issuing, calling and choosing a desk stop at once.', 'waitcast' ),
-		__( 'For 15 seconds the closer, or a manager, may undo it, which restores everything as it was.', 'waitcast' ),
-		__( 'The location opens again on its next day.', 'waitcast' ),
+		__( 'Nobody may close a day while a ticket of it is being served.', 'waitcast' ),
+		__( 'A location or a queue with no opening hours has no closing time: its day ends at the turnover, and no button closes it.', 'waitcast' ),
+		__( 'Issuing and calling stop at once for what was closed. For 15 seconds the closer, or a manager, may undo it, which restores everything as it was.', 'waitcast' ),
+		__( 'Once settled, a desk left with no open queue is released. What nobody closed ends at the turnover.', 'waitcast' ),
+		__( 'The **Now** card offers **Close the day** for the whole location and, with more than one queue, for each queue, with what becomes of the waiting tickets; after a close it offers **Undo** while the 15 seconds last.', 'waitcast' ),
+		__( 'The queue or the location opens again on its next day.', 'waitcast' ),
 	)
 );
 DocMarkup::subheading( __( 'The tickets still waiting', 'waitcast' ) );

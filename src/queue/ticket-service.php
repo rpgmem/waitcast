@@ -186,11 +186,15 @@ final class TicketService {
 		if ( null !== Tickets::servingAt( $desk ) ) {
 			return new WP_Error( 'waitcast_desk_busy', __( 'Finish the current ticket before calling the next one.', 'waitcast' ) );
 		}
+		$day = LocationDay::day( (int) $row['location_id'], $now );
+		// The location's day, or the day of every queue the desk serves, was
+		// closed early (#349, #579).
 		if ( LocationDay::closed( (int) $row['location_id'], $now ) ) {
 			return self::dayClosed();
 		}
-
-		$day = LocationDay::day( (int) $row['location_id'], $now );
+		if ( array() === Desks::openQueues( $row, $day ) ) {
+			return new WP_Error( 'waitcast_queues_closed', __( 'The day of every queue this desk serves is closed.', 'waitcast' ), array( 'status' => 409 ) );
+		}
 
 		for ( $attempt = 0; $attempt < self::CALL_ATTEMPTS; $attempt++ ) {
 			$best = CallSequence::forDesk( $row, $day )->pick();

@@ -3033,3 +3033,36 @@
 		border: 1px solid CanvasText;
 	}
 }
+
+/* Close the day from the Now card (#579). */
+.wc-admin-now-close {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid var(--wc-admin-line);
+}
+
+.wc-admin-now-close h3 {
+	margin: 0 0 8px;
+	font-size: 14px;
+}
+
+.wc-admin-now-close ul {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin: 0 0 8px;
+}
+
+.wc-admin-now-close li {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	margin: 0;
+}
+
+.wc-admin-now-close-form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}

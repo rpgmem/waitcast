@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createRequire } from 'node:module';
 
 const require = createRequire( import.meta.url );
-const { createConsole, format, rule, duration, timeOf, boot, closeRefusal, counted, SIGNAL_EVERY, WAKE_FOR, WAKE_NOTES } = require( '../../assets/js/console.js' );
+const { createConsole, format, rule, duration, timeOf, boot, counted, SIGNAL_EVERY, WAKE_FOR, WAKE_NOTES } = require( '../../assets/js/console.js' );
 const panelVoice = require( '../../assets/js/panel-voice.js' );
 
 const STRINGS = {
@@ -42,11 +42,14 @@ const STRINGS = {
 	backNext: 'Back in the queue: next',
 	backOne: 'Back in the queue: 1 ticket ahead',
 	backAfter: 'Back in the queue: %d tickets ahead',
-	closeOff: 'Not allowed at this location',
-	closeDesks: 'Other desks are still open',
-	closeServing: 'A desk is serving a ticket',
 	closeDone: 'The day is already closed',
-	closeNoDesk: 'Choose a desk first',
+	closeQueueTitle: 'Close the queue\'s day',
+	closeLocationTitle: 'Close the location\'s day',
+	dayClosed: 'Location\'s day closed',
+	queueClosed: 'Day of the queue %s closed',
+	queuesClosed: 'The day of the queue %s is closed',
+	queuesOpen: 'This desk still calls %s.',
+	queuesNoneOpen: 'Every queue of this desk is closed for the day.',
 	waitingNone: 'No ticket waiting',
 	waitingOne: '1 ticket waiting',
 	waitingMany: '%d tickets waiting',
@@ -79,7 +82,7 @@ const MARKUP = `
 <div data-wc-console="root">
 	<div data-wc-console="notice" hidden><span data-wc-console="notice-text"></span><a data-wc-console="notice-link" href="" hidden>Sign in again</a></div>
 	<p data-wc-screen="loading">Loading</p>
-	<section data-wc-screen="choose" hidden><div data-wc-console="desks"></div><p data-wc-console="no-desks" hidden>None</p></section>
+	<section data-wc-screen="choose" hidden><p data-wc-console="released" hidden></p><div data-wc-console="desks"></div><p data-wc-console="no-desks" hidden>None</p></section>
 	<section data-wc-screen="paused" hidden>
 		<p data-wc-field="pause-reason"></p><p data-wc-field="pause-since"></p><p data-wc-console="pause-taken" hidden></p>
 		<button type="button" data-wc-action="resume">Resume</button>
@@ -88,10 +91,12 @@ const MARKUP = `
 		<span data-wc-field="desk"></span><span data-wc-field="location"></span><span data-wc-field="session" hidden></span>
 		<button type="button" data-wc-action="pause-open" aria-expanded="false">Pause</button>
 		<div data-wc-console="pause" hidden><div data-wc-console="reasons"></div><button type="button" data-wc-action="pause-close">Cancel</button></div>
-		<span data-wc-console="close-entry" hidden><button type="button" data-wc-action="close-open">Close the day</button><span data-wc-field="close-why" hidden></span></span>
+		<span data-wc-console="close-entry" data-wc-close-scope="queue" hidden><button type="button" data-wc-action="close-open" data-wc-close-scope="queue">Close the queue's day</button><span data-wc-field="close-why" hidden></span></span>
+		<span data-wc-console="close-entry" data-wc-close-scope="location" hidden><button type="button" data-wc-action="close-open" data-wc-close-scope="location">Close the location's day</button><span data-wc-field="close-location-why" hidden></span></span>
 		<button type="button" data-wc-action="end">End shift</button>
-		<div data-wc-console="close-pending" hidden><span data-wc-field="close-left"></span><button type="button" data-wc-action="close-undo" hidden>Undo</button></div>
+		<div data-wc-console="close-pending" hidden><span data-wc-field="close-pending-text"></span><span data-wc-field="close-left"></span><button type="button" data-wc-action="close-undo" hidden>Undo</button></div>
 		<div data-wc-state="closed" hidden>The day is closed at this location</div>
+		<div data-wc-state="queues-closed" hidden><span data-wc-field="queues-closed"></span><p data-wc-field="queues-open"></p></div>
 		<div data-wc-state="free" hidden>
 			<div data-wc-console="wake" hidden><strong>Attention</strong><span data-wc-console="wake-text"></span></div>
 			<span data-wc-field="last"></span>
@@ -131,7 +136,10 @@ const MARKUP = `
 		<div role="tabpanel" data-wc-panel="absent" data-wc-console="absent" hidden><ol data-wc-console="absent-list"></ol><p data-wc-console="absent-empty" hidden></p>${ pagerMarkup( 'absent' ) }</div>
 	</section>
 	<dialog data-wc-console="close-dialog">
+		<h2 data-wc-field="close-title"></h2>
+		<fieldset data-wc-console="close-queues" hidden><div data-wc-console="close-queue-list"></div></fieldset>
 		<p data-wc-field="close-counts"></p>
+		<p data-wc-close-for="location">Location</p><p data-wc-close-for="queue">Queue</p>
 		<input type="radio" name="mode" value="discard" data-wc-close-mode><input type="radio" name="mode" value="carry" data-wc-close-mode>
 		<p data-wc-field="close-refused" hidden></p>
 		<button type="button" data-wc-hold>Hold to close the day</button>
@@ -1199,10 +1207,21 @@ describe( 'returned tickets in the queue (#367)', () => {
 	} );
 } );
 
-describe( 'closing the day (#349)', () => {
-	function close( extra = {} ) {
-		return { offered: true, allowed: true, refusal: null, waiting: 5, open_desks: 1, default_mode: 'carry', pending: null, closed: false, ...extra };
+describe( 'closing a queue\'s or the location\'s day (#349, #579)', () => {
+	function offer( extra = {} ) {
+		return { queue: 4, name: 'Finance', allowed: true, refusal: null, why: '', waiting: 5, open_desks: 1, default_mode: 'carry', ...extra };
 	}
+
+	function close( extra = {} ) {
+		return { location: null, queues: [ offer() ], pending: [], closed: false, closed_queues: [], open_queues: [ 'Finance' ], ...extra };
+	}
+
+	function pend( extra = {} ) {
+		return { queue: 0, name: '', mode: 'carry', seconds_left: 15, by_me: true, can_undo: true, ...extra };
+	}
+
+	const entry = ( scope ) => el( `[data-wc-console="close-entry"][data-wc-close-scope="${ scope }"]` );
+	const opener = ( scope ) => el( `[data-wc-action="close-open"][data-wc-close-scope="${ scope }"]` );
 
 	function dialog() {
 		return el( '[data-wc-console="close-dialog"]' );
@@ -1225,19 +1244,13 @@ describe( 'closing the day (#349)', () => {
 		return event;
 	}
 
-	async function opened( extra = {}, answers = [] ) {
+	async function opened( extra = {}, answers = [], scope = 'queue' ) {
 		start( [ reply( 200, state( { close: close( extra ) } ) ), ...answers ] );
 		await app.refresh();
-		el( '[data-wc-action="close-open"]' ).click();
+		opener( scope ).click();
 	}
 
-	it( 'words the refusals and the counts', () => {
-		expect( closeRefusal( 'waitcast_close_off', STRINGS ) ).toBe( 'Not allowed at this location' );
-		expect( closeRefusal( 'waitcast_close_desks_open', STRINGS ) ).toBe( 'Other desks are still open' );
-		expect( closeRefusal( 'waitcast_close_serving', STRINGS ) ).toBe( 'A desk is serving a ticket' );
-		expect( closeRefusal( 'waitcast_close_done', STRINGS ) ).toBe( 'The day is already closed' );
-		expect( closeRefusal( 'waitcast_close_no_desk', STRINGS ) ).toBe( 'Choose a desk first' );
-		expect( closeRefusal( 'something_else', STRINGS ) ).toBe( '' );
+	it( 'words the counts', () => {
 		expect( counted( 0, 'none', 'one', '%d many' ) ).toBe( 'none' );
 		expect( counted( 1, 'none', 'one', '%d many' ) ).toBe( 'one' );
 		expect( counted( 3, 'none', 'one', '%d many' ) ).toBe( '3 many' );
@@ -1246,41 +1259,66 @@ describe( 'closing the day (#349)', () => {
 	it( 'offers no entry without a close in the state', async () => {
 		start( [ reply( 200, state() ) ] );
 		await app.refresh();
-		expect( el( '[data-wc-console="close-entry"]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-action="close-open"]' ).disabled ).toBe( true );
-		el( '[data-wc-action="close-open"]' ).click();
+		expect( entry( 'queue' ).hidden ).toBe( true );
+		expect( entry( 'location' ).hidden ).toBe( true );
+		expect( opener( 'queue' ).disabled ).toBe( true );
+		opener( 'queue' ).click();
 		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
 	} );
 
-	it( 'hides the entry when Close the day is not offered, and keeps the closed day', async () => {
+	it( 'hides an entry with nothing to offer, and keeps the closed day', async () => {
 		start( [
-			reply( 200, state( { close: close( { offered: false, allowed: false, refusal: 'waitcast_close_off' } ) } ) ),
-			reply( 200, state( { close: close( { offered: false, allowed: false, refusal: 'waitcast_close_done', closed: true } ) } ) ),
+			reply( 200, state( { close: close( { queues: [] } ) } ) ),
+			reply( 200, state( { close: close( { queues: [], closed: true } ) } ) ),
 		] );
 		await app.refresh();
-		expect( el( '[data-wc-console="close-entry"]' ).hidden ).toBe( true );
+		expect( entry( 'queue' ).hidden ).toBe( true );
+		expect( entry( 'location' ).hidden ).toBe( true );
+		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( true );
 		await app.refresh();
-		expect( el( '[data-wc-console="close-entry"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( true );
 	} );
 
-	it( 'shows the entry enabled when allowed, and disabled with the reason when refused', async () => {
-		start( [ reply( 200, state( { close: close() } ) ), reply( 200, state( { close: close( { allowed: false, refusal: 'waitcast_close_desks_open' } ) } ) ) ] );
+	it( 'enables the queue entry when one queue may close, and says why when none may', async () => {
+		const refused = offer( { queue: 5, name: 'Front desk', allowed: false, why: 'This queue closes at 17:00.' } );
+		start( [
+			reply( 200, state( { close: close( { queues: [ refused, offer() ] } ) } ) ),
+			reply( 200, state( { close: close( { queues: [ refused, offer( { allowed: false, why: 'Other desks are open.' } ) ] } ) } ) ),
+		] );
 		await app.refresh();
-		expect( el( '[data-wc-console="close-entry"]' ).hidden ).toBe( false );
-		expect( el( '[data-wc-action="close-open"]' ).disabled ).toBe( false );
+		expect( entry( 'queue' ).hidden ).toBe( false );
+		expect( opener( 'queue' ).disabled ).toBe( false );
 		expect( el( '[data-wc-field="close-why"]' ).hidden ).toBe( true );
 		await app.refresh();
-		expect( el( '[data-wc-action="close-open"]' ).disabled ).toBe( true );
+		expect( opener( 'queue' ).disabled ).toBe( true );
 		expect( el( '[data-wc-field="close-why"]' ).hidden ).toBe( false );
-		expect( el( '[data-wc-field="close-why"]' ).textContent ).toBe( 'Other desks are still open' );
-		el( '[data-wc-action="close-open"]' ).click();
+		expect( el( '[data-wc-field="close-why"]' ).textContent ).toBe( 'This queue closes at 17:00.' );
+		opener( 'queue' ).click();
 		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
 	} );
 
-	it( 'opens the dialog with the counts and the location\'s default chosen', async () => {
+	it( 'shows the location entry only when the state offers it, disabled with the reason', async () => {
+		start( [
+			reply( 200, state( { close: close( { location: offer( { queue: 0, name: 'Reception' } ) } ) } ) ),
+			reply( 200, state( { close: close( { location: offer( { queue: 0, name: 'Reception', allowed: false, why: 'A ticket is being served.' } ) } ) } ) ),
+		] );
+		await app.refresh();
+		expect( entry( 'location' ).hidden ).toBe( false );
+		expect( opener( 'location' ).disabled ).toBe( false );
+		await app.refresh();
+		expect( opener( 'location' ).disabled ).toBe( true );
+		expect( el( '[data-wc-field="close-location-why"]' ).textContent ).toBe( 'A ticket is being served.' );
+		expect( el( '[data-wc-field="close-location-why"]' ).hidden ).toBe( false );
+	} );
+
+	it( 'opens the queue dialog with the counts and the queue\'s default chosen', async () => {
 		await opened();
 		expect( dialog().hasAttribute( 'open' ) ).toBe( true );
+		expect( el( '[data-wc-field="close-title"]' ).textContent ).toBe( 'Close the queue\'s day' );
+		expect( el( '[data-wc-close-for="queue"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-close-for="location"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-console="close-queues"]' ).hidden ).toBe( true, 'One queue needs no choice.' );
 		expect( el( '[data-wc-field="close-counts"]' ).textContent ).toBe( '5 tickets waiting · 1 desk still open' );
 		expect( el( 'input[value="carry"]' ).checked ).toBe( true );
 		expect( el( 'input[value="discard"]' ).checked ).toBe( false );
@@ -1290,20 +1328,61 @@ describe( 'closing the day (#349)', () => {
 	} );
 
 	it( 'words one ticket and no other desk, and preselects Discard', async () => {
-		await opened( { waiting: 1, open_desks: 0, default_mode: 'discard' } );
+		await opened( { queues: [ offer( { waiting: 1, open_desks: 0, default_mode: 'discard' } ) ] } );
 		expect( el( '[data-wc-field="close-counts"]' ).textContent ).toBe( '1 ticket waiting · No other desk open' );
 		expect( el( 'input[value="discard"]' ).checked ).toBe( true );
 	} );
 
-	it( 'closes on Esc and on Cancel, and gives the focus back to the entry', async () => {
+	it( 'opens the location dialog from its own entry', async () => {
+		await opened( { location: offer( { queue: 0, name: 'Reception', waiting: 9, open_desks: 2, default_mode: 'discard' } ) }, [], 'location' );
+		expect( el( '[data-wc-field="close-title"]' ).textContent ).toBe( 'Close the location\'s day' );
+		expect( el( '[data-wc-close-for="location"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-close-for="queue"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-field="close-counts"]' ).textContent ).toBe( '9 tickets waiting · 2 desks still open' );
+		expect( el( 'input[value="discard"]' ).checked ).toBe( true );
+	} );
+
+	it( 'never opens a refused location close', async () => {
+		await opened( { location: offer( { queue: 0, allowed: false } ) }, [], 'location' );
+		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
+	} );
+
+	it( 'lets a desk of several queues choose which, a refused one saying why', async () => {
+		const front = offer( { queue: 1, name: 'Front desk', allowed: false, why: 'This queue closes at 17:00.' } );
+		const finance = offer( { queue: 4, name: 'Finance', waiting: 2, open_desks: 0, default_mode: 'discard' } );
+		const archive = offer( { queue: 6, name: 'Archive', waiting: 7, open_desks: 3, default_mode: 'carry' } );
+		await opened( { queues: [ front, finance, archive ] } );
+		expect( el( '[data-wc-console="close-queues"]' ).hidden ).toBe( false );
+		const radios = [ ...root.querySelectorAll( '[data-wc-close-queue]' ) ];
+		expect( radios.map( ( radio ) => radio.value ) ).toEqual( [ '1', '4', '6' ] );
+		expect( radios.map( ( radio ) => radio.disabled ) ).toEqual( [ true, false, false ] );
+		expect( radios.map( ( radio ) => radio.checked ) ).toEqual( [ false, true, false ], 'The first queue that may close is chosen.' );
+		expect( radios[ 0 ].parentElement.textContent ).toBe( 'Front desk · This queue closes at 17:00.' );
+		expect( radios[ 1 ].parentElement.textContent ).toBe( 'Finance' );
+		expect( document.activeElement ).toBe( radios[ 1 ] );
+		expect( el( '[data-wc-field="close-counts"]' ).textContent ).toBe( '2 tickets waiting · No other desk open' );
+		expect( el( 'input[value="discard"]' ).checked ).toBe( true );
+
+		radios[ 2 ].click();
+		expect( el( '[data-wc-field="close-counts"]' ).textContent ).toBe( '7 tickets waiting · 3 desks still open' );
+		expect( el( 'input[value="carry"]' ).checked ).toBe( true );
+		expect( root.querySelector( '[data-wc-close-queue][value="6"]' ).checked ).toBe( true );
+	} );
+
+	it( 'names a refused queue alone when the state gives no reason', async () => {
+		await opened( { queues: [ offer(), offer( { queue: 6, name: 'Archive', allowed: false } ) ] } );
+		expect( root.querySelector( '[data-wc-close-queue][value="6"]' ).parentElement.textContent ).toBe( 'Archive' );
+	} );
+
+	it( 'closes on Esc and on Cancel, and gives the focus back to its entry', async () => {
 		await opened();
 		key( dialog(), 'keydown', 'Escape' );
 		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
-		expect( document.activeElement ).toBe( el( '[data-wc-action="close-open"]' ) );
-		el( '[data-wc-action="close-open"]' ).click();
+		expect( document.activeElement ).toBe( opener( 'queue' ) );
+		opener( 'queue' ).click();
 		el( '[data-wc-action="close-cancel"]' ).click();
 		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
-		el( '[data-wc-action="close-open"]' ).click();
+		opener( 'queue' ).click();
 		dialog().dispatchEvent( new Event( 'cancel', { cancelable: true } ) );
 		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
 	} );
@@ -1340,8 +1419,8 @@ describe( 'closing the day (#349)', () => {
 			vi.useRealTimers();
 		} );
 
-		it( 'does nothing on a tap or an early release, and closes after 4 s with the chosen mode', async () => {
-			await opened( {}, [ reply( 200, state( { close: close( { allowed: false, refusal: 'waitcast_close_done', pending: { mode: 'discard', seconds_left: 15, by_me: true, can_undo: true } } ) } ) ) ] );
+		it( 'does nothing on a tap or an early release, and closes the queue after 4 s with the chosen mode', async () => {
+			await opened( {}, [ reply( 200, state( { close: close( { queues: [], pending: [ pend( { queue: 4, name: 'Finance', mode: 'discard' } ) ] } ) } ) ) ] );
 			const calls = fetch.mock.calls.length;
 			const click = new MouseEvent( 'click', { bubbles: true, cancelable: true } );
 			hold().dispatchEvent( click );
@@ -1369,11 +1448,28 @@ describe( 'closing the day (#349)', () => {
 			const { url, options, body } = lastCall();
 			expect( url ).toBe( CONFIG.root + '/close' );
 			expect( options.method ).toBe( 'POST' );
-			expect( body ).toEqual( { mode: 'discard' } );
+			expect( body ).toEqual( { mode: 'discard', queue: 4 } );
+		} );
+
+		it( 'closes the location with queue 0', async () => {
+			await opened( { location: offer( { queue: 0, name: 'Reception' } ) }, [ reply( 200, state( { close: close( { closed: true } ) } ) ) ], 'location' );
+			app.hold.start();
+			vi.advanceTimersByTime( 4000 );
+			await vi.waitFor( () => expect( dialog().hasAttribute( 'open' ) ).toBe( false ) );
+			expect( lastCall().body ).toEqual( { mode: 'carry', queue: 0 } );
+		} );
+
+		it( 'closes the queue chosen in the dialog', async () => {
+			await opened( { queues: [ offer(), offer( { queue: 6, name: 'Archive' } ) ] }, [ reply( 200, state( { close: close() } ) ) ] );
+			root.querySelector( '[data-wc-close-queue][value="6"]' ).click();
+			app.hold.start();
+			vi.advanceTimersByTime( 4000 );
+			await vi.waitFor( () => expect( dialog().hasAttribute( 'open' ) ).toBe( false ) );
+			expect( lastCall().body ).toEqual( { mode: 'carry', queue: 6 } );
 		} );
 
 		it( 'holds from the keyboard: Space or Enter held 4 s, never a key repeat or an early key up', async () => {
-			await opened( {}, [ reply( 200, state( { close: close( { closed: true, allowed: false, refusal: 'waitcast_close_done' } ) } ) ) ] );
+			await opened( {}, [ reply( 200, state( { close: close( { queues: [], closed: true } ) } ) ) ] );
 			const calls = fetch.mock.calls.length;
 			const down = key( hold(), 'keydown', 'Enter' );
 			expect( down.defaultPrevented ).toBe( true );
@@ -1388,13 +1484,13 @@ describe( 'closing the day (#349)', () => {
 			key( hold(), 'keydown', 'a' );
 			vi.advanceTimersByTime( 3000 );
 			await vi.waitFor( () => expect( fetch.mock.calls.length ).toBe( calls + 1 ) );
-			expect( lastCall().body ).toEqual( { mode: 'carry' } );
+			expect( lastCall().body ).toEqual( { mode: 'carry', queue: 4 } );
 		} );
 
 		it( 'uses the hold the page names', async () => {
 			start( [ reply( 200, state( { close: close() } ) ) ], { hold: 1000 } );
 			await app.refresh();
-			el( '[data-wc-action="close-open"]' ).click();
+			opener( 'queue' ).click();
 			const calls = fetch.mock.calls.length;
 			app.hold.start();
 			vi.advanceTimersByTime( 1000 );
@@ -1402,46 +1498,55 @@ describe( 'closing the day (#349)', () => {
 		} );
 
 		it( 'closes the dialog on a refusal, which the notice says', async () => {
-			await opened( {}, [ reply( 409, { message: 'A ticket is being served at this location. Finish it first.' } ) ] );
+			await opened( {}, [ reply( 409, { message: 'A ticket is being served. Finish it first.' } ) ] );
 			app.hold.start();
 			vi.advanceTimersByTime( 4000 );
 			await vi.waitFor( () => expect( dialog().hasAttribute( 'open' ) ).toBe( false ) );
 			expect( el( '[data-wc-console="notice"]' ).hidden ).toBe( false );
-			expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'A ticket is being served at this location. Finish it first.' );
+			expect( el( '[data-wc-console="notice-text"]' ).textContent ).toBe( 'A ticket is being served. Finish it first.' );
 		} );
 	} );
 
 	it( 'disables the hold and says why when a redraw refuses while open', async () => {
-		await opened( {}, [ reply( 200, state( { close: close( { allowed: false, refusal: 'waitcast_close_serving' } ) } ) ) ] );
+		await opened( {}, [
+			reply( 200, state( { close: close( { queues: [ offer( { allowed: false, why: 'A ticket is being served.' } ) ] } ) } ) ),
+			reply( 200, state( { close: close( { queues: [ offer( { allowed: false } ) ] } ) } ) ),
+		] );
 		app.hold.start();
 		await app.refresh();
 		expect( dialog().hasAttribute( 'open' ) ).toBe( true );
 		expect( hold().disabled ).toBe( true );
 		expect( hold().classList.contains( 'is-holding' ) ).toBe( false );
-		expect( el( '[data-wc-field="close-refused"]' ).textContent ).toBe( 'A desk is serving a ticket' );
+		expect( el( '[data-wc-field="close-refused"]' ).textContent ).toBe( 'A ticket is being served.' );
 		expect( el( '[data-wc-field="close-refused"]' ).hidden ).toBe( false );
 		// A tap on the disabled hold does not start it.
 		app.hold.start();
 		expect( hold().classList.contains( 'is-holding' ) ).toBe( false );
+		// A refusal with no words falls back to the closed day.
+		await app.refresh();
+		expect( el( '[data-wc-field="close-refused"]' ).textContent ).toBe( 'The day is already closed' );
 	} );
 
-	it( 'closes the dialog when the desk is gone', async () => {
+	it( 'closes the dialog when the desk is gone, or its offer is', async () => {
 		await opened( {}, [ reply( 200, state( { desk: null, close: null } ) ) ] );
+		await app.refresh();
+		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
+		await opened( {}, [ reply( 200, state( { close: close( { queues: [] } ) } ) ) ] );
+		expect( dialog().hasAttribute( 'open' ) ).toBe( true );
 		await app.refresh();
 		expect( dialog().hasAttribute( 'open' ) ).toBe( false );
 	} );
 
-	it( 'shows Day closed with Undo while it lasts, counting down, and posts the undo', async () => {
-		const pending = { mode: 'carry', seconds_left: 15, by_me: true, can_undo: true };
-		start( [ reply( 200, state( { close: close( { allowed: false, refusal: 'waitcast_close_done', pending } ) } ) ), reply( 200, state( { close: close() } ) ) ] );
+	it( 'shows the location\'s day closed with Undo while it lasts, counting down, and posts the undo', async () => {
+		start( [ reply( 200, state( { close: close( { queues: [], pending: [ pend() ] } ) } ) ), reply( 200, state( { close: close() } ) ) ] );
 		await app.refresh();
 		expect( el( '[data-wc-console="close-pending"]' ).hidden ).toBe( false );
+		expect( el( '[data-wc-field="close-pending-text"]' ).textContent ).toBe( 'Location\'s day closed' );
 		expect( el( '[data-wc-field="close-left"]' ).textContent ).toBe( '15 s left to undo' );
 		expect( el( '[data-wc-action="close-undo"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-action="issue-open"]' ).hidden ).toBe( true );
-		expect( el( '[data-wc-field="close-why"]' ).textContent ).toBe( 'The day is already closed' );
 
 		clock += 6000;
 		app.tick();
@@ -1449,17 +1554,60 @@ describe( 'closing the day (#349)', () => {
 
 		el( '[data-wc-action="close-undo"]' ).click();
 		await vi.waitFor( () => expect( el( '[data-wc-console="close-pending"]' ).hidden ).toBe( true ) );
-		const { url, options } = lastCall();
+		const { url, options, body } = lastCall();
 		expect( url ).toBe( CONFIG.root + '/close/undo' );
 		expect( options.method ).toBe( 'POST' );
+		expect( body ).toEqual( { queue: 0 } );
 		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( true );
 		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-action="issue-open"]' ).hidden ).toBe( false );
 	} );
 
+	it( 'names a queue\'s close in Undo, which undoes that queue, and the desk still calls the rest', async () => {
+		start( [
+			reply( 200, state( { close: close( { queues: [], pending: [ pend( { queue: 4, name: 'Finance' } ) ], closed_queues: [ 'Finance' ], open_queues: [ 'Archive' ] } ) } ) ),
+			reply( 200, state( { close: close() } ) ),
+		] );
+		await app.refresh();
+		expect( el( '[data-wc-field="close-pending-text"]' ).textContent ).toBe( 'Day of the queue Finance closed' );
+		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( false );
+		const card = el( '[data-wc-state="queues-closed"]' );
+		expect( card.hidden ).toBe( false );
+		expect( card.querySelector( '[data-wc-field="queues-closed"]' ).textContent ).toBe( 'The day of the queue Finance is closed' );
+		expect( card.querySelector( '[data-wc-field="queues-open"]' ).textContent ).toBe( 'This desk still calls Archive.' );
+		el( '[data-wc-action="close-undo"]' ).click();
+		await vi.waitFor( () => expect( el( '[data-wc-console="close-pending"]' ).hidden ).toBe( true ) );
+		expect( lastCall().body ).toEqual( { queue: 4 } );
+		expect( card.hidden ).toBe( true );
+	} );
+
+	it( 'treats a desk whose every queue closed as a closed day, without the location\'s card', async () => {
+		start( [ reply( 200, state( { close: close( { queues: [], closed_queues: [ 'Finance', 'Archive' ], open_queues: [] } ) } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-state="free"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-action="issue-open"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( true );
+		const card = el( '[data-wc-state="queues-closed"]' );
+		expect( card.hidden ).toBe( false );
+		expect( card.querySelector( '[data-wc-field="queues-closed"]' ).textContent ).toBe( 'The day of the queue Finance, Archive is closed' );
+		expect( card.querySelector( '[data-wc-field="queues-open"]' ).textContent ).toBe( 'Every queue of this desk is closed for the day.' );
+	} );
+
+	it( 'hides the queues card while a ticket is served, and under the location\'s closed day', async () => {
+		start( [
+			reply( 200, state( { serving: ticket( { called_at: NOW - 30 } ), close: close( { closed_queues: [ 'Finance' ] } ) } ) ),
+			reply( 200, state( { close: close( { closed: true, closed_queues: [ 'Finance' ] } ) } ) ),
+		] );
+		await app.refresh();
+		expect( el( '[data-wc-state="queues-closed"]' ).hidden ).toBe( true );
+		await app.refresh();
+		expect( el( '[data-wc-state="queues-closed"]' ).hidden ).toBe( true );
+		expect( el( '[data-wc-state="closed"]' ).hidden ).toBe( false );
+	} );
+
 	it( 'offers no Undo to an operator who may not undo', async () => {
-		const pending = { mode: 'discard', seconds_left: 10, by_me: false, can_undo: false };
-		start( [ reply( 200, state( { close: close( { allowed: false, refusal: 'waitcast_close_done', pending } ) } ) ) ] );
+		start( [ reply( 200, state( { close: close( { pending: [ pend( { mode: 'discard', seconds_left: 10, by_me: false, can_undo: false } ) ] } ) } ) ) ] );
 		await app.refresh();
 		expect( el( '[data-wc-console="close-pending"]' ).hidden ).toBe( false );
 		expect( el( '[data-wc-action="close-undo"]' ).hidden ).toBe( true );
@@ -1467,10 +1615,9 @@ describe( 'closing the day (#349)', () => {
 	} );
 
 	it( 'asks for the settled state once the Undo window is spent, then shows the closed day', async () => {
-		const pending = { mode: 'carry', seconds_left: 2, by_me: true, can_undo: true };
 		start( [
-			reply( 200, state( { close: close( { allowed: false, refusal: 'waitcast_close_done', pending } ) } ) ),
-			reply( 200, state( { next: null, close: close( { allowed: false, refusal: 'waitcast_close_done', closed: true } ) } ) ),
+			reply( 200, state( { close: close( { queues: [], pending: [ pend( { seconds_left: 2 } ) ] } ) } ) ),
+			reply( 200, state( { next: null, close: close( { queues: [], closed: true } ) } ) ),
 		] );
 		await app.refresh();
 		const calls = fetch.mock.calls.length;
@@ -1484,6 +1631,14 @@ describe( 'closing the day (#349)', () => {
 		// Asked once: another tick at once asks nothing more.
 		app.tick();
 		expect( fetch.mock.calls.length ).toBe( calls + 1 );
+	} );
+
+	it( 'says on the desk list that a close released the desk', async () => {
+		start( [ reply( 200, state( { desk: null, close: null, released: true } ) ), reply( 200, state( { desk: null, close: null, released: false } ) ) ] );
+		await app.refresh();
+		expect( el( '[data-wc-console="released"]' ).hidden ).toBe( false );
+		await app.refresh();
+		expect( el( '[data-wc-console="released"]' ).hidden ).toBe( true );
 	} );
 } );
 

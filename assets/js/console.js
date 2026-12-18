@@ -64,6 +64,8 @@
 	var SETTLE_ASK = 2;
 	var MODE_CARRY = 'carry';
 	var MODE_DISCARD = 'discard';
+	var SCOPE_QUEUE = 'queue';
+	var SCOPE_LOCATION = 'location';
 	var WAKE_FOR = 10000;
 	// The panel's alert notes (panel-voice.js), at the chime's default level.
 	var WAKE_NOTES = [
@@ -71,24 +73,6 @@
 		{ at: 0.35, frequency: 783.99 },
 	];
 	var WAKE_PEAK = 0.6;
-
-	/**
-	 * Why Close the day is refused, by the refusal's code (#349).
-	 *
-	 * @param {?string} code    The state's `close.refusal`.
-	 * @param {Object}  strings The page's strings.
-	 * @return {string} The reason, empty for an unknown code.
-	 */
-	function closeRefusal( code, strings ) {
-		var reasons = {
-			waitcast_close_off: strings.closeOff,
-			waitcast_close_desks_open: strings.closeDesks,
-			waitcast_close_serving: strings.closeServing,
-			waitcast_close_done: strings.closeDone,
-			waitcast_close_no_desk: strings.closeNoDesk,
-		};
-		return reasons[ code ] || '';
-	}
 
 	/**
 	 * A level's colour slug as the server sends it (#504): anything else
@@ -212,6 +196,9 @@
 		var holdMs = Number( config.hold ) || HOLD_MS;
 		var closeMode = MODE_DISCARD;
 		var closeOpener = null;
+		// What the dialog closes (#579): a queue's day or the location's.
+		var closeScope = SCOPE_QUEUE;
+		var closeQueue = 0;
 		var holdTimer = null;
 		var holding = false;
 		var tab = TAB_NEXT;
@@ -666,7 +653,7 @@
 			card.hidden = ! serving;
 			var closedCard = rootEl.querySelector( '[data-wc-state="closed"]' );
 			if ( closedCard ) {
-				closedCard.hidden = ! dayClosed || !! serving;
+				closedCard.hidden = ! locationClosed() || !! serving;
 			}
 			// Issuing is refused on a closed day: the form goes with it.
 			rootEl.querySelector( '[data-wc-action="issue-open"]' ).hidden = dayClosed;
@@ -1027,14 +1014,30 @@
 		}
 
 		/**
-		 * Whether the desk's location has closed its day, in the Undo window
-		 * or for good (#349).
+		 * Whether the location's day is closed, in the Undo window or for
+		 * good (#349).
+		 *
+		 * @return {boolean} Whether it is closed.
+		 */
+		function locationClosed() {
+			var close = state && state.close;
+			return !! ( close && ( close.closed || ( close.pending || [] ).some( function ( item ) {
+				return 0 === item.queue;
+			} ) ) );
+		}
+
+		/**
+		 * Whether this desk has nothing left to call today: the location's
+		 * day is closed, or the day of every queue it serves (#579).
 		 *
 		 * @return {boolean} Whether it is closed.
 		 */
 		function isDayClosed() {
 			var close = state && state.close;
-			return !! ( close && ( close.closed || close.pending ) );
+			if ( locationClosed() ) {
+				return true;
+			}
+			return !! ( close && ! ( close.open_queues || [] ).length && ( close.closed_queues || [] ).length );
 		}
 
 		function dialog() {
@@ -1051,23 +1054,62 @@
 		}
 
 		/**
-		 * Draw Close the day's entry, its dialog while open and the notice
-		 * of a close that can still be undone.
+		 * The offer the dialog is drawn from: the location's, or the chosen
+		 * queue's, else the first queue that may close (#579).
+		 *
+		 * @return {?Object} The offer, null when there is none.
+		 */
+		function currentOffer() {
+			var close = state && state.close;
+			if ( ! close ) {
+				return null;
+			}
+			if ( SCOPE_LOCATION === closeScope ) {
+				return close.location || null;
+			}
+			var queues = close.queues || [];
+			var chosen = queues.filter( function ( offer ) {
+				return offer.queue === closeQueue;
+			} )[ 0 ];
+			return chosen || queues.filter( function ( offer ) {
+				return offer.allowed;
+			} )[ 0 ] || queues[ 0 ] || null;
+		}
+
+		/**
+		 * Draw one Close the day entry: hidden with nothing to offer,
+		 * disabled when nothing may close, with the first reason why.
+		 *
+		 * @param {string} scope  `queue` or `location`.
+		 * @param {Array}  offers The scope's offers.
+		 * @param {string} why    The field that says why.
+		 */
+		function renderEntry( scope, offers, why ) {
+			var entry = rootEl.querySelector( '[data-wc-console="close-entry"][data-wc-close-scope="' + scope + '"]' );
+			if ( ! entry ) {
+				return;
+			}
+			var allowed = offers.some( function ( offer ) {
+				return offer.allowed;
+			} );
+			var reason = ! allowed && offers.length ? offers[ 0 ].why || '' : '';
+			var line = field( rootEl, why );
+			entry.hidden = ! offers.length;
+			entry.querySelector( '[data-wc-action="close-open"]' ).disabled = ! allowed;
+			line.textContent = reason;
+			line.hidden = ! reason;
+		}
+
+		/**
+		 * Draw the Close the day entries, the dialog while open and the
+		 * notice of a close that can still be undone.
 		 */
 		function renderClose() {
 			var close = state.close || null;
-			var entry = part( 'close-entry' );
-			if ( entry ) {
-				var reason = close && ! close.allowed ? closeRefusal( close.refusal, strings ) : '';
-				var why = field( rootEl, 'close-why' );
-				// Not offered, the user has no Close the day at all (#355).
-				entry.hidden = ! close || ! close.offered;
-				rootEl.querySelector( '[data-wc-action="close-open"]' ).disabled = ! close || ! close.allowed;
-				why.textContent = reason;
-				why.hidden = ! reason;
-			}
+			renderEntry( SCOPE_QUEUE, close ? close.queues || [] : [], 'close-why' );
+			renderEntry( SCOPE_LOCATION, close && close.location ? [ close.location ] : [], 'close-location-why' );
 			if ( dialogOpen() ) {
-				if ( close && close.offered ) {
+				if ( currentOffer() ) {
 					renderDialog();
 				} else {
 					closeDialog();
@@ -1075,11 +1117,80 @@
 			}
 			var box = part( 'close-pending' );
 			if ( box ) {
-				var pending = close && close.pending;
+				var pending = firstPending();
 				box.hidden = ! pending;
+				setText( rootEl, 'close-pending-text', pending ? pendingText( pending ) : '' );
 				undoUntil = pending ? state.now + Math.max( 0, Number( pending.seconds_left ) || 0 ) : 0;
 				tickPending();
 			}
+			renderQueuesClosed();
+		}
+
+		/**
+		 * The close still in its Undo window the notice shows: the
+		 * location's first, as the server lists it.
+		 *
+		 * @return {?Object} The pending close.
+		 */
+		function firstPending() {
+			var pending = state && state.close && state.close.pending;
+			return pending && pending.length ? pending[ 0 ] : null;
+		}
+
+		function pendingText( pending ) {
+			return 0 === pending.queue ? strings.dayClosed : format( strings.queueClosed, [ pending.name ] );
+		}
+
+		/**
+		 * The card of a desk some of whose queues closed their day while
+		 * the location goes on (#579): which closed, and what it still calls.
+		 */
+		function renderQueuesClosed() {
+			var card = rootEl.querySelector( '[data-wc-state="queues-closed"]' );
+			if ( ! card ) {
+				return;
+			}
+			var close = state.close || {};
+			var closed = close.closed_queues || [];
+			var open = close.open_queues || [];
+			card.hidden = ! closed.length || locationClosed() || !! state.serving;
+			setText( card, 'queues-closed', closed.length ? format( strings.queuesClosed, [ closed.join( ', ' ) ] ) : '' );
+			setText( card, 'queues-open', open.length ? format( strings.queuesOpen, [ open.join( ', ' ) ] ) : strings.queuesNoneOpen );
+		}
+
+		/**
+		 * The queues a queue close may choose from, as radios, when there is
+		 * more than one; one that may not close says why.
+		 *
+		 * @param {Object} offer The chosen offer.
+		 */
+		function renderQueueChoice( offer ) {
+			var set = part( 'close-queues' );
+			if ( ! set ) {
+				return;
+			}
+			var queues = SCOPE_QUEUE === closeScope ? state.close.queues || [] : [];
+			set.hidden = queues.length < 2;
+			var list = part( 'close-queue-list' );
+			list.textContent = '';
+			if ( set.hidden ) {
+				return;
+			}
+			queues.forEach( function ( item ) {
+				var label = doc.createElement( 'label' );
+				var input = doc.createElement( 'input' );
+				input.type = 'radio';
+				input.name = 'wc-console-close-queue';
+				input.value = String( item.queue );
+				input.setAttribute( 'data-wc-close-queue', '' );
+				input.checked = item.queue === offer.queue;
+				input.disabled = ! item.allowed;
+				var text = doc.createElement( 'span' );
+				text.textContent = item.allowed || ! item.why ? item.name : item.name + ' · ' + item.why;
+				label.appendChild( input );
+				label.appendChild( text );
+				list.appendChild( label );
+			} );
 		}
 
 		/**
@@ -1087,24 +1198,41 @@
 		 * why it may no longer close when the state changed meanwhile.
 		 */
 		function renderDialog() {
-			var close = state.close;
+			var offer = currentOffer();
+			closeQueue = SCOPE_QUEUE === closeScope ? offer.queue : 0;
+			setText( rootEl, 'close-title', SCOPE_LOCATION === closeScope ? strings.closeLocationTitle : strings.closeQueueTitle );
+			dialog().querySelectorAll( '[data-wc-close-for]' ).forEach( function ( line ) {
+				line.hidden = line.getAttribute( 'data-wc-close-for' ) !== closeScope;
+			} );
+			renderQueueChoice( offer );
 			setText(
 				rootEl,
 				'close-counts',
 				[
-					counted( close.waiting, strings.waitingNone, strings.waitingOne, strings.waitingMany ),
-					counted( close.open_desks, strings.desksNone, strings.desksOne, strings.desksMany ),
+					counted( offer.waiting, strings.waitingNone, strings.waitingOne, strings.waitingMany ),
+					counted( offer.open_desks, strings.desksNone, strings.desksOne, strings.desksMany ),
 				].join( ' · ' )
 			);
-			var reason = close.allowed ? '' : closeRefusal( close.refusal, strings ) || strings.closeDone;
+			var reason = offer.allowed ? '' : offer.why || strings.closeDone;
 			var refused = field( rootEl, 'close-refused' );
 			refused.textContent = reason;
 			refused.hidden = ! reason;
 			var button = holdButton();
-			button.disabled = ! close.allowed;
-			if ( ! close.allowed ) {
+			button.disabled = ! offer.allowed;
+			if ( ! offer.allowed ) {
 				holdStop();
 			}
+		}
+
+		/**
+		 * Choose another queue in the dialog: its default mode and its counts.
+		 *
+		 * @param {number} queue The queue.
+		 */
+		function chooseQueue( queue ) {
+			closeQueue = queue;
+			chooseMode( currentOffer().default_mode );
+			renderDialog();
 		}
 
 		function chooseMode( mode ) {
@@ -1115,24 +1243,34 @@
 		}
 
 		/**
-		 * Open the dialog, with the location's default chosen. A browser
-		 * with `showModal()` keeps the rest of the page out of reach; Esc
-		 * closes it either way, and the focus goes back to the entry.
+		 * Open the dialog for a scope, with its default mode chosen. A
+		 * browser with `showModal()` keeps the rest of the page out of
+		 * reach; Esc closes it either way, and the focus goes back to the
+		 * entry.
+		 *
+		 * @param {string} scope `queue` or `location`.
 		 */
-		function openDialog() {
+		function openDialog( scope ) {
 			var box = dialog();
-			if ( ! box || dialogOpen() || ! state || ! state.close || ! state.close.allowed ) {
+			if ( ! box || dialogOpen() || ! state || ! state.close ) {
 				return;
 			}
-			closeOpener = rootEl.querySelector( '[data-wc-action="close-open"]' );
-			chooseMode( state.close.default_mode );
+			closeScope = SCOPE_LOCATION === scope ? SCOPE_LOCATION : SCOPE_QUEUE;
+			closeQueue = 0;
+			// The entry is disabled while its scope may not close.
+			var offer = currentOffer();
+			if ( ! offer ) {
+				return;
+			}
+			closeOpener = rootEl.querySelector( '[data-wc-action="close-open"][data-wc-close-scope="' + closeScope + '"]' );
+			chooseMode( offer.default_mode );
 			renderDialog();
 			if ( 'function' === typeof box.showModal ) {
 				box.showModal();
 			} else {
 				box.setAttribute( 'open', '' );
 			}
-			var first = box.querySelector( '[data-wc-close-mode]:checked' ) || holdButton();
+			var first = box.querySelector( '[data-wc-close-queue]:checked, [data-wc-close-mode]:checked' ) || holdButton();
 			first.focus();
 		}
 
@@ -1182,9 +1320,9 @@
 		}
 
 		function holdDone() {
-			var mode = closeMode;
+			var body = { mode: closeMode, queue: closeQueue };
 			holdStop();
-			return movedOn( act( 'POST', '/close', { mode: mode } ) ).then( function ( data ) {
+			return movedOn( act( 'POST', '/close', body ) ).then( function ( data ) {
 				// A refusal shows in the notice, which the dialog would cover.
 				closeDialog();
 				return data;
@@ -1196,7 +1334,7 @@
 		 * for the settled state once they are spent.
 		 */
 		function tickPending() {
-			var pending = state && state.close && state.close.pending;
+			var pending = firstPending();
 			var undo = rootEl.querySelector( '[data-wc-action="close-undo"]' );
 			if ( ! pending ) {
 				if ( undo ) {
@@ -1254,6 +1392,9 @@
 			if ( ! state.desk ) {
 				show( 'choose' );
 				renderDesks();
+				if ( part( 'released' ) ) {
+					part( 'released' ).hidden = ! state.released;
+				}
 				return;
 			}
 			show( 'work' );
@@ -1502,8 +1643,8 @@
 				toggle( 'issue', 'issue-open', false );
 				return Promise.resolve( null );
 			},
-			'close-open': function () {
-				openDialog();
+			'close-open': function ( target ) {
+				openDialog( target.getAttribute( 'data-wc-close-scope' ) );
 				return Promise.resolve( null );
 			},
 			'close-cancel': function () {
@@ -1511,7 +1652,8 @@
 				return Promise.resolve( null );
 			},
 			'close-undo': function () {
-				return act( 'POST', '/close/undo' );
+				var pending = firstPending();
+				return act( 'POST', '/close/undo', { queue: pending ? pending.queue : 0 } );
 			},
 			end: function () {
 				return movedOn( act( 'POST', '/release' ) ).then( function ( data ) {
@@ -1553,7 +1695,7 @@
 			}
 			var action = actions[ target.getAttribute( 'data-wc-action' ) ];
 			if ( action ) {
-				action();
+				action( target );
 			}
 		} );
 
@@ -1583,6 +1725,9 @@
 			box.addEventListener( 'change', function ( event ) {
 				if ( event.target.hasAttribute( 'data-wc-close-mode' ) ) {
 					chooseMode( event.target.value );
+				}
+				if ( event.target.hasAttribute( 'data-wc-close-queue' ) ) {
+					chooseQueue( Number( event.target.value ) );
 				}
 			} );
 			// The browser's own Esc on a modal dialog: close it our way.
@@ -1933,7 +2078,7 @@
 		return app;
 	}
 
-	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, format: format, rule: rule, duration: duration, timeOf: timeOf, closeRefusal: closeRefusal, counted: counted, createConsole: createConsole, boot: boot };
+	var api = { SIGNAL_EVERY: SIGNAL_EVERY, WAKE_FOR: WAKE_FOR, WAKE_NOTES: WAKE_NOTES, format: format, rule: rule, duration: duration, timeOf: timeOf, counted: counted, createConsole: createConsole, boot: boot };
 
 	if ( typeof module === 'object' && module.exports ) {
 		module.exports = api;

@@ -73,6 +73,14 @@ final class ConsoleController {
 				'required' => true,
 			),
 		);
+		// The queue whose day a close or an undo is about, 0 for the location's (#579).
+		$scope  = array(
+			'queue' => array(
+				'type'    => 'integer',
+				'minimum' => 0,
+				'default' => 0,
+			),
+		);
 		$routes = array(
 			''            => array( WP_REST_Server::READABLE, 'state', array() ),
 			'/desk'       => array(
@@ -138,7 +146,7 @@ final class ConsoleController {
 			'/close'      => array(
 				WP_REST_Server::CREATABLE,
 				'close',
-				array(
+				$scope + array(
 					'mode' => array(
 						'type'    => 'string',
 						'enum'    => array( '', Locations::LEFTOVER_DISCARD, Locations::LEFTOVER_CARRY ),
@@ -146,7 +154,7 @@ final class ConsoleController {
 					),
 				),
 			),
-			'/close/undo' => array( WP_REST_Server::CREATABLE, 'undoClose', array() ),
+			'/close/undo' => array( WP_REST_Server::CREATABLE, 'undoClose', $scope ),
 			'/tickets'    => array(
 				WP_REST_Server::CREATABLE,
 				'issue',
@@ -340,22 +348,27 @@ final class ConsoleController {
 	}
 
 	/**
-	 * Close the location's day from the operator's desk (#349): `mode` says
-	 * what becomes of the tickets still waiting, the location's default when
+	 * Close a day from the operator's desk (#349, #579): `queue` names the
+	 * queue whose day closes, 0 the location's, a manager's alone; `mode`
+	 * says what becomes of the tickets still waiting, the default when
 	 * empty. Nothing moves until the Undo window ends ({@see DayClose}).
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public static function close( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		return self::answer( DayClose::close( get_current_user_id(), (string) $request['mode'], time() ) );
+		return self::answer( DayClose::close( get_current_user_id(), (string) $request['mode'], time(), (int) $request['queue'] ) );
 	}
 
 	/**
-	 * Undo a close while its window lasts: its closer, or a manager (#349).
+	 * Undo a close while its window lasts: its closer, or a manager (#349);
+	 * `queue` names a queue's close, 0 the location's (#579).
+	 *
+	 * @param WP_REST_Request $request The request.
+	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
-	public static function undoClose(): WP_REST_Response|WP_Error {
-		return self::answer( DayClose::undo( get_current_user_id(), time() ) );
+	public static function undoClose( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+		return self::answer( DayClose::undo( get_current_user_id(), time(), (int) $request['queue'] ) );
 	}
 
 	/**
