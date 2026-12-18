@@ -150,12 +150,19 @@ DocMarkup::note( __( 'When Free Form Certificate is active, its global holidays 
 DocMarkup::heading( 'locations', 'queues', 'list', __( 'Queues, services and desks', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order.', 'waitcast' ),
-		__( 'Service', 'waitcast' ) => __( 'What a person comes for; its letter, one from A to Z and unique in the location, starts the ticket\'s code.', 'waitcast' ),
+		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name.', 'waitcast' ),
+		__( 'Service', 'waitcast' ) => __( 'What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket\'s code.', 'waitcast' ),
 		__( 'Desk', 'waitcast' )    => __( 'Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( '**Every service, one first**, on the **Desks and operators** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk\'s **Desk\'s service** block of the call order, in the block\'s place. The service must be one of the location\'s, and other desks are not affected.', 'waitcast' ) );
+DocMarkup::subheading( __( '**Ticket code**', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'Per sector (recommended)', 'waitcast' ) => __( 'The default for a new location. Each queue counts its tickets from 001, with no limit of services. The person reads 012 on their sector\'s screens; the sector code shows, as RH 012, only on a panel of several queues, at a desk serving several queues, on a ticket forwarded from another sector and on the staff\'s screens. The voice never says the sector code.', 'waitcast' ),
+		__( 'Per service', 'waitcast' )              => __( 'One letter per service opens every code on the location\'s count, up to 26 services: A012. Locations made before the choice existed stay on it.', 'waitcast' ),
+	)
+);
 DocMarkup::subheading( __( '**Ticket numbering**', 'waitcast' ) );
 DocMarkup::options(
 	array(
@@ -163,7 +170,7 @@ DocMarkup::options(
 		__( 'Separate', 'waitcast' ) => __( 'One count for general tickets and one for every priority level together: A001, PA001, A002.', 'waitcast' ),
 	)
 );
-DocMarkup::para( __( 'The choice is locked while a desk of the location is open or a ticket is pending there. Two services sharing a letter, as an update can leave them, are named at the top of the **Queues and services** tab until one changes.', 'waitcast' ) );
+DocMarkup::para( __( 'Per sector, each queue keeps its own counts: RH001, RHP001, RH002 under **Separate**. The ticket code, the numbering and the sector codes are locked while a desk of the location is open or a ticket is pending there. Under **Per service**, two services sharing a letter, as an update can leave them, are named at the top of the **Queues and services** tab until one changes.', 'waitcast' ) );
 DocMarkup::subheading( __( 'A service\'s settings', 'waitcast' ) );
 DocMarkup::options(
 	array(

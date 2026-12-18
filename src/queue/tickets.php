@@ -32,7 +32,7 @@ use WaitCast\Panel\Signal;
  * priority rule decides before any age (#361).
  *
  * @phpstan-type Waiting array{id: int, queue_id: int, service_id: int, type: string, tier?: string, issued_at: int, forwarded: bool, returned_at: int|null, absent_desk: int|null, behind: list<int>}
- * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, type: string, tier: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool, reclassified: bool}
+ * @phpstan-type Ticket array{id: int, location_id: int, queue_id: int, service_id: int, day: string, number: int, code: string, sector: string, type: string, tier: string, status: string, name_encrypted: string, name_hash: string, user_id: int|null, source: string, source_ref: string, device_id: int|null, token_hash: string, desk_id: int|null, called_by: int|null, issued_at: int, called_at: int|null, finished_at: int|null, recalled_at: int|null, forwarded_from: int|null, forwarded: bool, near_sent: bool, changed_at: int, absences: int, returns: int, absent_at: int|null, absent_desk: int|null, returned_at: int|null, return_behind: string|null, carried_from: string|null, carried_at: int|null, noshow_sent: bool, reclassified: bool}
  */
 final class Tickets {
 

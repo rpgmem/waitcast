@@ -17,6 +17,13 @@ use WaitCast\Database\Schema;
  * counter (kind ''): A023 and PA024, never A023 and PA023. Under separate
  * numbering (#502) priority tickets count on their own (kind `priority`)
  * and general ones on the '' counter: A023 and PA001.
+ *
+ * A ticket that opens with its queue's sector code (#569) counts on its
+ * sector's counter (kind `s` + the code, `sRH`), and under separate
+ * numbering its priority tickets on `sRHp`: each sector numbers from 001.
+ * The counter follows the ticket's sector, not its queue, so a ticket
+ * forwarded to another sector and carried to the next day stays on the
+ * count it was numbered on.
  */
 final class Sequences {
 
@@ -30,9 +37,14 @@ final class Sequences {
 	 *
 	 * @param array<string, mixed> $location The location row.
 	 * @param string               $type     `general` or `priority`.
+	 * @param string               $sector   The ticket's sector code, '' when its code opens with the service's letter.
 	 */
-	public static function kind( array $location, string $type ): string {
-		return Locations::NUMBERING_SEPARATE === ( $location['numbering'] ?? '' ) && 'priority' === $type ? self::KIND_PRIORITY : '';
+	public static function kind( array $location, string $type, string $sector = '' ): string {
+		$apart = Locations::NUMBERING_SEPARATE === ( $location['numbering'] ?? '' ) && 'priority' === $type;
+		if ( '' !== $sector ) {
+			return 's' . $sector . ( $apart ? 'p' : '' );
+		}
+		return $apart ? self::KIND_PRIORITY : '';
 	}
 
 	/**
@@ -44,7 +56,7 @@ final class Sequences {
 	 *
 	 * @param int    $location Location id.
 	 * @param string $day      The day, `Y-m-d` in the site's timezone.
-	 * @param string $kind     The counter: '' or {@see KIND_PRIORITY}.
+	 * @param string $kind     The counter, from {@see kind()}.
 	 */
 	public static function next( int $location, string $day, string $kind = '' ): int {
 		global $wpdb;
@@ -71,7 +83,7 @@ final class Sequences {
 	 * @param int    $location Location id.
 	 * @param string $day      The day, `Y-m-d`.
 	 * @param int    $number   The highest number taken.
-	 * @param string $kind     The counter: '' or {@see KIND_PRIORITY}.
+	 * @param string $kind     The counter, from {@see kind()}.
 	 */
 	public static function atLeast( int $location, string $day, int $number, string $kind = '' ): void {
 		global $wpdb;

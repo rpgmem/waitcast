@@ -21,6 +21,7 @@ use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Signal;
 use WaitCast\Privacy\Names;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\Tickets;
@@ -464,7 +465,8 @@ final class Issuer {
 		// the badge; the card stays the service's.
 		$level = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( (string) ( $ticket['tier'] ?? '' ) ) : null;
 		return array(
-			'code'        => $ticket['code'],
+			// A new ticket is in its own sector: the short code (#569).
+			'code'        => Codes::shown( $ticket, false ),
 			'type'        => $ticket['type'],
 			'service'     => (string) $row['name'],
 			'color'       => $color,

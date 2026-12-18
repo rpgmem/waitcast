@@ -17,6 +17,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\PriorityTiers;
@@ -157,7 +158,8 @@ final class View {
 		$color = self::color( $service );
 		$level = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] ) : null;
 		return array(
-			'code'         => $ticket['code'],
+			// Its sector shows only once it was forwarded to another (#569).
+			'code'         => Codes::shown( $ticket, false ),
 			'service'      => null === $service ? '' : (string) $service['name'],
 			'type'         => $ticket['type'],
 			'status'       => $state,
@@ -265,7 +267,7 @@ final class View {
 			$desk    = null === $last['desk_id'] ? null : Desks::find( $last['desk_id'] );
 			$calls[] = array(
 				'queue'   => (string) $queue['name'],
-				'code'    => $last['code'],
+				'code'    => Codes::shown( $last, false ),
 				'counter' => null === $desk ? '' : (string) $desk['label'],
 			);
 		}

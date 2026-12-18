@@ -15,6 +15,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
 use WaitCast\Privacy\Encryption;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
@@ -145,7 +146,7 @@ final class TicketsPage {
 		$operator = null === $ticket['called_by'] ? false : get_userdata( $ticket['called_by'] );
 		$name     = '' === $ticket['name_encrypted'] ? null : Encryption::decrypt( $ticket['name_encrypted'] );
 		return array(
-			'code'     => $ticket['code'],
+			'code'     => Codes::full( $ticket ),
 			'name'     => null === $name || '' === $name ? '—' : $name,
 			'service'  => null === $service ? '—' : (string) $service['name'],
 			'kind'     => TicketService::TYPE_PRIORITY === $ticket['type'] ? __( 'Priority', 'waitcast' ) : __( 'General', 'waitcast' ),

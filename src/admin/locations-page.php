@@ -388,7 +388,14 @@ final class LocationsPage {
 	 * @param array<string, mixed> $post The post.
 	 */
 	private static function addLocation( array $post ): ?string {
-		$id = Locations::insert( array( 'name' => self::text( $post['name'] ?? '' ) ) );
+		// A new location numbers by sector (#569); the column's default keeps
+		// the locations made before it on the service's letter.
+		$id = Locations::insert(
+			array(
+				'name'      => self::text( $post['name'] ?? '' ),
+				'code_mode' => Locations::CODE_SECTOR,
+			)
+		);
 		if ( $id instanceof WP_Error ) {
 			self::$errors['name'] = __( 'Give the location a name, up to 100 characters.', 'waitcast' );
 			return null;
@@ -710,7 +717,7 @@ final class LocationsPage {
 			'desk-added'      => __( 'Desk added. An operator can choose it on the console.', 'waitcast' ),
 			'desk-deleted'    => __( 'Desk deleted.', 'waitcast' ),
 			'operators'       => __( 'Operators saved.', 'waitcast' ),
-			'numbering'       => __( 'Numbering saved.', 'waitcast' ),
+			'numbering'       => __( 'Ticket code and numbering saved.', 'waitcast' ),
 			default           => CallOrderPage::locationNotice( $done ),
 		};
 	}

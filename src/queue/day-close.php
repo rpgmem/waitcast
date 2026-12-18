@@ -372,7 +372,7 @@ final class DayClose {
 		// The wait starts again when the day it is served on opens.
 		$at       = OpeningHours::opensAt( $ticket['location_id'], $target ) ?? LocationDay::start( $ticket['location_id'], $target );
 		$location = Locations::find( $ticket['location_id'] );
-		$kind     = Sequences::kind( $location ?? array(), $ticket['type'] );
+		$kind     = Sequences::kind( $location ?? array(), $ticket['type'], $ticket['sector'] );
 		Sequences::atLeast( $ticket['location_id'], $target, $ticket['number'], $kind );
 		$done = Tickets::carry( $ticket['id'], $ticket['day'], $target, $at, $ticket['number'], $ticket['code'] );
 		if ( null === $done ) {

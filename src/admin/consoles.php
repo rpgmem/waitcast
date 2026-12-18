@@ -12,6 +12,7 @@ namespace WaitCast\Admin;
 use WaitCast\Console\Pauses;
 use WaitCast\Console\Shift;
 use WaitCast\Model\Desks;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\Tickets;
 
 /**
@@ -97,7 +98,7 @@ final class Consoles {
 			'state'    => $state,
 			'since'    => $held ? (int) $desk['opened_at'] : (int) ( $pause['started_at'] ?? 0 ),
 			'reason'   => $held ? '' : (string) ( $pause['reason_label'] ?? '' ),
-			'serving'  => null !== $serving ? (string) $serving['code'] : '',
+			'serving'  => null !== $serving ? Codes::full( $serving ) : '',
 			'online'   => null !== $seen && $seen >= $now - Desks::ONLINE_WITHIN,
 			'seen_at'  => $seen,
 		);

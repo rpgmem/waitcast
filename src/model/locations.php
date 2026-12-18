@@ -63,6 +63,17 @@ final class Locations extends TableRepository {
 	public const NUMBERING_SINGLE   = 'single';
 	public const NUMBERING_SEPARATE = 'separate';
 
+	/**
+	 * What opens a ticket's code (#569): the queue's sector code, each queue
+	 * counting on its own (`RH012`), or the service's one letter on the
+	 * location's count, as before (`A012`). The column's default is the
+	 * service, so every location made before it keeps its codes; a location
+	 * added on the admin screen starts on the sector
+	 * ({@see \WaitCast\Admin\LocationsPage}).
+	 */
+	public const CODE_SECTOR  = 'sector';
+	public const CODE_SERVICE = 'service';
+
 	protected const COLUMNS = array(
 		'name'               => array(
 			'type'    => 'string',
@@ -139,7 +150,22 @@ final class Locations extends TableRepository {
 			'values'  => array( self::NUMBERING_SINGLE, self::NUMBERING_SEPARATE ),
 			'default' => self::NUMBERING_SINGLE,
 		),
+		// Locked like the numbering, for the same reason (#569).
+		'code_mode'          => array(
+			'type'    => 'enum',
+			'values'  => array( self::CODE_SECTOR, self::CODE_SERVICE ),
+			'default' => self::CODE_SERVICE,
+		),
 	);
+
+	/**
+	 * Whether a location's tickets open with their queue's sector code.
+	 *
+	 * @param array<string, mixed>|null $location The location row.
+	 */
+	public static function bySector( ?array $location ): bool {
+		return self::CODE_SECTOR === ( $location['code_mode'] ?? self::CODE_SERVICE );
+	}
 
 	/**
 	 * A coordinate in decimal degrees, up to six decimals, or empty for none.

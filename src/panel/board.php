@@ -17,6 +17,7 @@ use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallSequence;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\Estimate;
 use WaitCast\Queue\TicketService;
 use WaitCast\Queue\PriorityTiers;
@@ -61,7 +62,7 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type NoticeView from Emergency
  * @phpstan-import-type WakeView from Wake
  * @phpstan-import-type View from Weather as WeatherView
- * @phpstan-type CallView array{key: string, code: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, name: string|null}
+ * @phpstan-type CallView array{key: string, code: string, voiced: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, name: string|null}
  * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string, level_mark: string}
  * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
@@ -135,10 +136,13 @@ final class Board {
 			return $view;
 		}
 
-		$names         = Config::showsName( $config );
-		$badge         = $config['priority_badge'];
-		$latest        = Tickets::latestCalls( $queues, $day, self::CALLS_MAX );
-		$view['calls'] = self::recent( $latest, time(), $names, $badge );
+		$names  = Config::showsName( $config );
+		$badge  = $config['priority_badge'];
+		$latest = Tickets::latestCalls( $queues, $day, self::CALLS_MAX );
+		// A ticket shows its sector only where tickets of several sectors
+		// meet (#569), or when it came from another one (Codes::shown()).
+		$sectors       = count( $queues ) > 1;
+		$view['calls'] = self::recent( $latest, time(), $names, $badge, $sectors );
 		$calls         = array_slice( $latest, 0, 2 );
 		if ( isset( $calls[0] ) && 0 === Tickets::serving( $queues, $day ) ) {
 			// Nobody is being served: the last call is over, so it moves to
@@ -146,10 +150,10 @@ final class Board {
 			array_unshift( $calls, null );
 		}
 		if ( isset( $calls[0] ) ) {
-			$view['current'] = self::call( $calls[0], $names, $badge );
+			$view['current'] = self::call( $calls[0], $names, $badge, $sectors );
 		}
 		if ( isset( $calls[1] ) ) {
-			$view['previous'] = self::call( $calls[1], $names, $badge );
+			$view['previous'] = self::call( $calls[1], $names, $badge, $sectors );
 		}
 		if ( $config['next_count'] > 0 ) {
 			foreach ( Tickets::inOrder( CallSequence::board( (int) $device['location_id'], $queues, $day )->first( $config['next_count'] ) ) as $ticket ) {
@@ -157,7 +161,7 @@ final class Board {
 				// service's colour, so the list names the service and marks
 				// a priority ticket, nothing more.
 				$view['next'][] = array(
-					'code'    => $ticket['code'],
+					'code'    => Codes::shown( $ticket, $sectors ),
 					'service' => self::service( $ticket['service_id'] )['service'],
 				) + self::level( $ticket, $badge );
 			}
@@ -175,14 +179,15 @@ final class Board {
 	 * @param int                        $now    The moment, Unix UTC seconds.
 	 * @param bool                       $names  Whether the name may show.
 	 * @param bool                       $badge  Whether a priority ticket carries the badge.
+	 * @param bool                       $sectors  Whether the panel shows several queues.
 	 * @phpstan-param list<Ticket> $latest
 	 * @return list<CallView>
 	 */
-	private static function recent( array $latest, int $now, bool $names, bool $badge ): array {
+	private static function recent( array $latest, int $now, bool $names, bool $badge, bool $sectors ): array {
 		$recent = array();
 		foreach ( $latest as $ticket ) {
 			if ( max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) >= $now - self::RECENT_CALLS ) {
-				$recent[] = self::call( $ticket, $names, $badge );
+				$recent[] = self::call( $ticket, $names, $badge, $sectors );
 			}
 		}
 		return array_reverse( $recent );
@@ -260,10 +265,11 @@ final class Board {
 	 * @param array<string, mixed> $ticket The ticket.
 	 * @param bool                 $names  Whether the name may show.
 	 * @param bool                 $badge  Whether a priority ticket carries the badge (#428).
+	 * @param bool                 $sectors  Whether the panel shows several queues.
 	 * @phpstan-param Ticket $ticket
 	 * @return CallView
 	 */
-	private static function call( array $ticket, bool $names, bool $badge ): array {
+	private static function call( array $ticket, bool $names, bool $badge, bool $sectors ): array {
 		$desk = null === $ticket['desk_id'] ? null : Desks::find( $ticket['desk_id'] );
 		$name = null;
 		if ( $names && '' !== $ticket['name_encrypted'] ) {
@@ -272,7 +278,9 @@ final class Board {
 		}
 		return array(
 			'key'     => $ticket['id'] . '-' . max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ),
-			'code'    => $ticket['code'],
+			'code'    => Codes::shown( $ticket, $sectors ),
+			// The voice never spells the sector code (#568).
+			'voiced'  => Codes::short( $ticket ),
 			'counter' => null === $desk ? '' : (string) $desk['label'],
 			'kind'    => self::kind( $ticket['type'] ),
 		) + self::level( $ticket, $badge ) + self::service( $ticket['service_id'] ) + array( 'name' => $name );

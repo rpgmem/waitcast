@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace WaitCast\Privacy;
 
 use WaitCast\Model\Services;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\DailyJob;
 use WaitCast\Queue\Tickets;
 use WaitCast\Queue\TicketService;
@@ -100,7 +101,7 @@ final class PersonalData {
 				'item_id'     => 'waitcast-ticket-' . $ticket['id'],
 				'data'        => self::fields(
 					array(
-						__( 'Ticket', 'waitcast' )   => $ticket['code'],
+						__( 'Ticket', 'waitcast' )   => Codes::full( $ticket ),
 						__( 'Day', 'waitcast' )      => $ticket['day'],
 						__( 'Service', 'waitcast' )  => null === $service ? '' : (string) $service['name'],
 						__( 'Kind', 'waitcast' )     => TicketService::TYPE_PRIORITY === $ticket['type'] ? __( 'Priority service', 'waitcast' ) : __( 'General service', 'waitcast' ),

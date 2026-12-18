@@ -18,6 +18,7 @@ use WaitCast\Issuer\Issuer;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Locations;
 use WaitCast\Model\Services;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\TicketService;
@@ -389,7 +390,7 @@ final class ConsoleController {
 		return new WP_REST_Response(
 			State::forUser( get_current_user_id(), $now, self::$pages ) + array(
 				'issued' => array(
-					'code'   => $issued['ticket']['code'],
+					'code'   => Codes::shown( $issued['ticket'], false ),
 					'follow' => FollowPage::url( $issued['token'] ),
 				),
 			),

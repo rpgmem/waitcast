@@ -83,6 +83,11 @@ describe( 'phrase and repeats', () => {
 		expect( phrase( {}, { code: 'A1' } ) ).toBe( 'A 1' );
 	} );
 
+	it( 'never says the sector code (#569)', () => {
+		expect( phrase( PHRASES, { code: 'RH 012', voiced: '012', counter: 'Guichê 2' } ) ).toBe( 'Senha 0 1 2, Guichê 2' );
+		expect( phrase( PHRASES, { code: 'RH 012', voiced: '', counter: '' } ) ).toBe( 'Senha R H 0 1 2' );
+	} );
+
 	it( 'spells a two-letter code one character at a time (#504)', () => {
 		expect( phrase( PHRASES, { code: 'SA001', counter: '' } ) ).toBe( 'Senha S A 0 0 1' );
 	} );

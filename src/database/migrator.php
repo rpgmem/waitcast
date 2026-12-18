@@ -57,6 +57,8 @@ final class Migrator {
 		VideoFitMigration::run( $from );
 		// Revision 41 (#502): one letter per service, waiting tickets on the last level.
 		PriorityTiersMigration::run( $from );
+		// Revision 44 (#569): every queue has a sector code.
+		SectorCodeMigration::run();
 		update_option( self::REVISION_OPTION, Schema::REVISION, true );
 	}
 }
