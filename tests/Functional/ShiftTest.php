@@ -218,7 +218,7 @@ final class ShiftTest extends WP_UnitTestCase {
 	public function test_the_waiting_count_follows_the_desks_narrowing(): void {
 		TicketService::issue( $this->service, TicketService::TYPE_GENERAL, 'Ana Souza', TicketService::SOURCE_ISSUER, array(), self::NOW );
 		TicketService::issue( $this->service, TicketService::TYPE_PRIORITY, 'Bia Lima', TicketService::SOURCE_ISSUER, array(), self::NOW );
-		Desks::update( $this->desk, array( 'serves' => Desks::SERVES_PRIORITY ) );
+		self::assertTrue( Desks::setModes( $this->desk, array( $this->service => Desks::MODE_PRIORITY ) ) );
 		Shift::choose( $this->ana, $this->desk, self::NOW );
 		self::assertSame( array( 'total' => 1, 'priority' => 1, 'tiers' => array( 't1' => 0, 't2' => 1 ) ), State::forUser( $this->ana, self::NOW )['waiting'] );
 		self::assertSame( array( 'total' => 0, 'priority' => 0, 'tiers' => array( 't1' => 0, 't2' => 0 ) ), \WaitCast\Queue\Tickets::waitingFor( array(), '2026-12-07', array() ) );

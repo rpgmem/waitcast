@@ -46,7 +46,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @phpstan-type QueueView array{id: int, name: string, code: string, services: list<ServiceView>, own_hours: bool, hours: array<int, array{open: bool, opens: string, last_issue: string, closes: string}>, leftover: string, accept_forwarded_late: bool}
  * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
- * @phpstan-type DeskView array{id: int, label: string, serves: string, service_id: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
+ * @phpstan-type DeskView array{id: int, label: string, modes: array<int, string>, first: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
  */
 final class LocationStructure {
 
@@ -150,13 +150,13 @@ final class LocationStructure {
 			$input   = is_array( $posted[ $id ] ?? null ) ? $posted[ $id ] : null;
 			$holder  = self::heldToday( $row, $now ) ? get_userdata( (int) $row['opened_by'] ) : false;
 			$desks[] = array(
-				'id'         => $id,
-				'label'      => null !== $input ? LocationsPage::text( $input['label'] ?? '' ) : (string) $row['label'],
-				'serves'     => null !== $input ? LocationsPage::text( $input['serves'] ?? '' ) : (string) $row['serves'],
-				'service_id' => null !== $input ? LocationsPage::int( $input['service_id'] ?? 0 ) : (int) $row['service_id'],
-				'queues'     => null !== $input ? self::ids( $input['queues'] ?? array() ) : Desks::queues( $id ),
-				'held_by'    => false !== $holder ? $holder->display_name : '',
-				'pause'      => false === $holder && isset( $pauses[ $id ] ) ? self::pause( $pauses[ $id ] ) : null,
+				'id'      => $id,
+				'label'   => null !== $input ? LocationsPage::text( $input['label'] ?? '' ) : (string) $row['label'],
+				'modes'   => null !== $input ? self::modes( $input['modes'] ?? array() ) : Desks::modes( $id ),
+				'first'   => null !== $input ? LocationsPage::int( $input['first'] ?? 0 ) : (int) $row['service_id'],
+				'queues'  => null !== $input ? self::ids( $input['queues'] ?? array() ) : Desks::queues( $id ),
+				'held_by' => false !== $holder ? $holder->display_name : '',
+				'pause'   => false === $holder && isset( $pauses[ $id ] ) ? self::pause( $pauses[ $id ] ) : null,
 			);
 		}
 		return $desks;
@@ -303,20 +303,6 @@ final class LocationStructure {
 			'label' => $pause['reason_label'],
 			'since' => $pause['started_at'],
 		);
-	}
-
-	/**
-	 * The location's services, id => name, for a desk narrowed to one.
-	 *
-	 * @param int $location The location.
-	 * @return array<int, string>
-	 */
-	public static function serviceNames( int $location ): array {
-		$names = array();
-		foreach ( self::ordered( Services::where( array( 'location_id' => $location ) ) ) as $row ) {
-			$names[ (int) $row['id'] ] = (string) $row['name'];
-		}
-		return $names;
 	}
 
 	/**
@@ -574,6 +560,25 @@ final class LocationStructure {
 	}
 
 	/**
+	 * A desk's posted modes by service id (#581), each one of
+	 * {@see Desks::MODES}; anything else is left out, so it is served in
+	 * full.
+	 *
+	 * @param mixed $posted The posted `modes`.
+	 * @return array<int, string>
+	 */
+	private static function modes( mixed $posted ): array {
+		$modes = array();
+		foreach ( is_array( $posted ) ? $posted : array() as $service => $mode ) {
+			$service = LocationsPage::int( $service );
+			if ( $service > 0 && is_string( $mode ) && in_array( $mode, Desks::MODES, true ) ) {
+				$modes[ $service ] = $mode;
+			}
+		}
+		return $modes;
+	}
+
+	/**
 	 * The rows a list added, by their key: only arrays with a name typed,
 	 * at most {@see NEW_ROWS_MAX}. A row left empty is dropped, the way an
 	 * empty "add" line is.
@@ -613,18 +618,21 @@ final class LocationStructure {
 			if ( ! is_array( $input ) || in_array( $id, $delete, true ) ) {
 				continue;
 			}
-			$serves = LocationsPage::text( $input['serves'] ?? '' );
-			$saved  = Desks::update(
+			$first = LocationsPage::int( $input['first'] ?? 0 );
+			$saved = Desks::update(
 				$id,
 				array(
 					'label'      => LocationsPage::text( $input['label'] ?? '' ),
-					'serves'     => $serves,
-					// Only a desk narrowed to one service, or taking one first (#367), names one.
-					'service_id' => Desks::namesService( $serves ) ? LocationsPage::text( $input['service_id'] ?? '' ) : null,
+					// The one service the desk takes first (#367), or none.
+					'service_id' => $first > 0 ? $first : null,
 				)
 			);
 			if ( true === $saved ) {
 				$saved = Desks::setQueues( $id, self::ids( $input['queues'] ?? array() ) );
+			}
+			// After the queues, which decide the services it must serve one of (#581).
+			if ( true === $saved && is_array( $input['modes'] ?? null ) ) {
+				$saved = Desks::setModes( $id, self::modes( $input['modes'] ) );
 			}
 			self::record( 'desk', $id, $saved, $errors );
 		}

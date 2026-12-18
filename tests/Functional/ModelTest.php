@@ -238,13 +238,12 @@ final class ModelTest extends WP_UnitTestCase {
 			'label'       => 'Desk 1',
 		);
 
-		self::assertInstanceOf( WP_Error::class, Desks::insert( $base + array( 'serves' => Desks::SERVES_SERVICE ) ), 'No service.' );
-		self::assertInstanceOf( WP_Error::class, Desks::insert( $base + array( 'serves' => Desks::SERVES_SERVICE, 'service_id' => $other['service'] ) ), 'Another location.' );
-		self::assertInstanceOf( WP_Error::class, Desks::insert( $base + array( 'service_id' => $r['service'] ) ), 'A service on a desk that serves all.' );
+		self::assertInstanceOf( WP_Error::class, Desks::insert( $base + array( 'service_id' => $other['service'] ) ), 'First names a service of another location.' );
 
-		$desk = Desks::insert( $base + array( 'serves' => Desks::SERVES_SERVICE, 'service_id' => $r['service'] ) );
+		$desk = Desks::insert( $base + array( 'service_id' => $r['service'] ) );
 		self::assertIsInt( $desk );
-		self::assertTrue( Desks::update( $desk, array( 'serves' => Desks::SERVES_PRIORITY, 'service_id' => null ) ) );
+		self::assertSame( $r['service'], Desks::preferred( Desks::find( $desk ) ) );
+		self::assertTrue( Desks::update( $desk, array( 'service_id' => null ) ) );
 		$found = Desks::find( $desk );
 		self::assertIsArray( $found );
 		self::assertArrayHasKey( 'service_id', $found );

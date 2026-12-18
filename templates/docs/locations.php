@@ -170,10 +170,25 @@ DocMarkup::options(
 	array(
 		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name.', 'waitcast' ),
 		__( 'Service', 'waitcast' ) => __( 'What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket\'s code.', 'waitcast' ),
-		__( 'Desk', 'waitcast' )    => __( 'Serves the queues it is given: all their tickets, priority ones only, one service, or every service with one first.', 'waitcast' ),
+		__( 'Desk', 'waitcast' )    => __( 'Calls from the queues it is given, and serves each of their services in its own way.', 'waitcast' ),
 	)
 );
-DocMarkup::para( __( '**Every service, one first**, on the **Desks and operators** tab, lets a desk call every ticket of its queues while taking the chosen service first: that service is the desk\'s **Desk\'s service** block of the call order, in the block\'s place. The service must be one of the location\'s, and other desks are not affected.', 'waitcast' ) );
+DocMarkup::para( __( 'On the **Desks and operators** tab, each desk is a card: its name, the queues it **Calls from**, and a table of the services of those queues, grouped by queue. A queue left unticked folds its services away; no queue ticked means every queue.', 'waitcast' ) );
+DocMarkup::options(
+	array(
+		__( 'All', 'waitcast' )           => __( 'The default, for every service, a service created later included: the desk calls its general and priority tickets.', 'waitcast' ),
+		__( 'Priority only', 'waitcast' ) => __( 'The desk calls only the priority tickets of the service.', 'waitcast' ),
+		__( 'Not served', 'waitcast' )    => __( 'The desk never calls the service, nor takes back its absent tickets.', 'waitcast' ),
+		__( 'First', 'waitcast' )         => __( 'One service per desk, or **No first**: the desk takes that service ahead of the others through the **Desk\'s service** block of the call order, in the block\'s place. It never passes a priority ticket, a service set to **Not served** cannot be First, and other desks are not affected.', 'waitcast' ),
+	)
+);
+DocMarkup::items(
+	array(
+		__( 'A desk serves at least one service of the queues it calls from; otherwise the save says **The desk must serve at least one service.**', 'waitcast' ),
+		__( 'Where the location\'s call order has no **Desk\'s service** block, a desk with a First shows a warning with a link to the call order, since First changes nothing there.', 'waitcast' ),
+		__( 'A service that is the only one some desk serves cannot be deleted until that desk serves another or the service is switched off.', 'waitcast' ),
+	)
+);
 DocMarkup::subheading( __( '**Ticket code**', 'waitcast' ) );
 DocMarkup::options(
 	array(

@@ -6,7 +6,8 @@
  * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
  * weekday as the form shows it), `$closures` (from today on), `$now`
  * (issuing, next opening), `$closing` (what the Now card may close, #579), `$queues` (each with its services), `$desks`,
- * `$services` (id => name), `$calendars` (the booking calendars a service
+ * `$desk_block` (on the Desks tab, whether the call order has the Desk's
+ * service block, #581), `$calendars` (the booking calendars a service
  * may link to), `$call_order` (on the Call order tab, the location's call
  * order as {@see WaitCast\Admin\CallOrderPage::locationView()} gives it,
  * #367), `$order_notes` (on the Hours and day and Call order tabs, what
@@ -44,7 +45,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var list<array{id: int, name: string, here: bool, elsewhere: bool, works: string, queues: list<int>, unlimited: bool}> $operators
  * @var list<string> $queue_notices
  * @var array<int, array{name: string, queues: list<int>}> $queue_operators
- * @var array<int, string> $services
+ * @var bool $desk_block
  * @var array<string, string> $calendars
  * @var list<string> $calendar_notices
  * @var array{inherit: bool, own: bool, order: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool, position?: string, nth?: int, max_returns?: int, window?: int, caller?: string, leftover?: string}>}, general: array{priority: string, ratio: int, blocks: list<array{id: string, enabled: bool}>}, warnings: array<string, string>, notes: array<string, list<string>>, rule_note: string, summary: string, strip: list<string>}|null $call_order

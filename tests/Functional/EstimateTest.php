@@ -213,8 +213,14 @@ final class EstimateTest extends WP_UnitTestCase {
 		$desk( array( 'location_id' => $this->location ) );
 		$desk( array( 'location_id' => $this->location, 'is_open' => false ) );
 		$desk( array( 'location_id' => $this->location, 'opened_at' => self::NOW - DAY_IN_SECONDS ) );
-		$desk( array( 'location_id' => $this->location, 'serves' => Desks::SERVES_PRIORITY ) );
-		$desk( array( 'location_id' => $this->location, 'serves' => Desks::SERVES_SERVICE, 'service_id' => $this->other ) );
+		Desks::setModes(
+			$desk( array( 'location_id' => $this->location ) ),
+			array(
+				$this->service => Desks::MODE_PRIORITY,
+				$this->other   => Desks::MODE_PRIORITY,
+			)
+		);
+		Desks::setModes( $desk( array( 'location_id' => $this->location ) ), array( $this->service => Desks::MODE_NONE ) );
 		$elsewhere = $desk( array( 'location_id' => $this->location ) );
 		Desks::setQueues( $elsewhere, array( $annex ) );
 

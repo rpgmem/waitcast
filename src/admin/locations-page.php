@@ -21,6 +21,7 @@ use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
+use WaitCast\Queue\CallOrder;
 use WaitCast\Queue\DayClose;
 use WaitCast\Rest\DevicesController;
 use WP_Error;
@@ -107,6 +108,7 @@ final class LocationsPage {
 		wp_enqueue_script( 'waitcast-admin-card-color', Plugin::asset( 'js/admin-card-color.js' ), array(), Plugin::assetVersion( 'js/admin-card-color.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-toggle', Plugin::asset( 'js/admin-toggle.js' ), array(), Plugin::assetVersion( 'js/admin-toggle.js' ), true );
 		wp_enqueue_script( 'waitcast-admin-rows', Plugin::asset( 'js/admin-rows.js' ), array(), Plugin::assetVersion( 'js/admin-rows.js' ), true );
+		wp_enqueue_script( 'waitcast-admin-desks', Plugin::asset( 'js/admin-desks.js' ), array(), Plugin::assetVersion( 'js/admin-desks.js' ), true );
 		wp_localize_script(
 			'waitcast-admin-order',
 			'waitcastOrder',
@@ -233,8 +235,9 @@ final class LocationsPage {
 				);
 			}
 		}
-		$services  = LocationStructure::serviceNames( $id );
-		$calendars = LocationStructure::calendars( $queues );
+		// Whether a desk's First changes anything here (#581), on the Desks tab only.
+		$desk_block = self::TAB_DESKS !== $tab || isset( CallOrder::forLocation( $id )[ CallOrder::DESK_SERVICE ] );
+		$calendars  = LocationStructure::calendars( $queues );
 		// Why a linked calendar does not show on the issuers (#436), on the Queues tab only.
 		$calendar_notices = self::TAB_QUEUES === $tab ? LocationStructure::calendarNotices( $id, $queues ) : array();
 		// A location's call order (#367), on its Call order tab only (#564).

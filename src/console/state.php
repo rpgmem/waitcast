@@ -200,7 +200,7 @@ final class State {
 			);
 		}
 		$queues   = Desks::servedQueues( $mine );
-		$filter   = Desks::filter( $mine );
+		$filter   = array( 'modes' => Desks::modes( (int) $mine['id'] ) );
 		$next     = TicketService::next( $mine, $day );
 		$last     = Tickets::lastClosedAt( (int) $mine['id'], $day );
 		$figures  = Tickets::dayFigures( (int) $mine['location_id'], $day );
@@ -292,12 +292,12 @@ final class State {
 	 * mark absent, listed where they may, and listed with Return where the
 	 * call order has a Returned block (#365).
 	 *
-	 * @param array<string, mixed>      $desk   The operator's desk.
-	 * @param int[]                     $queues The queues it serves.
-	 * @param array<string, int|string> $filter Its narrowing.
-	 * @param int                       $user   The operator.
-	 * @param int                       $now    The moment.
-	 * @param int                       $page   The page asked for.
+	 * @param array<string, mixed> $desk   The operator's desk.
+	 * @param int[]                $queues The queues it serves.
+	 * @param array<string, mixed> $filter Its narrowing, as {@see Tickets::waitingFor()} reads it.
+	 * @param int                  $user   The operator.
+	 * @param int                  $now    The moment.
+	 * @param int                  $page   The page asked for.
 	 * @phpstan-param list<int> $queues
 	 * @return AbsentView
 	 */

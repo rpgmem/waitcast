@@ -310,13 +310,7 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 		Locations::update( $this->location, array( 'absent_marking' => false ) );
 		self::assertArrayHasKey( CallOrder::RETURNED, CallOrderPage::warnings( CallOrder::own( $this->location ), $this->location ) );
 
-		Desks::update(
-			$this->desk,
-			array(
-				'serves'     => Desks::SERVES_PREFER,
-				'service_id' => $this->records,
-			)
-		);
+		Desks::update( $this->desk, array( 'service_id' => $this->records ) );
 		self::assertArrayNotHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::own( $this->location ), $this->location ) );
 		self::assertArrayHasKey( CallOrder::DESK_SERVICE, CallOrderPage::warnings( CallOrder::general() ), 'A desk of a location with its own order does not count for the general one.' );
 		self::assertStringContainsString( 'data-wc-call-warning="returned"', $this->render() );
@@ -337,16 +331,10 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 
 		self::assertSame( array( 'A001', 'A002', 'R003', 'A004', 'R005' ), $this->sequence( $this->desk ), 'Before any preference, the issue order.' );
 
-		$saved = Desks::update(
-			$this->desk,
-			array(
-				'serves'     => Desks::SERVES_PREFER,
-				'service_id' => $this->records,
-			)
-		);
+		$saved = Desks::update( $this->desk, array( 'service_id' => $this->records ) );
 		self::assertTrue( $saved );
 		self::assertSame( $this->records, Desks::preferred( Desks::find( $this->desk ) ) );
-		self::assertSame( array(), Desks::filter( Desks::find( $this->desk ) ), 'Every service, one first narrows nothing.' );
+		self::assertSame( array(), Desks::modes( $this->desk ), 'Taking one first narrows nothing.' );
 		self::assertSame( array( 'R003', 'R005', 'A001', 'A002', 'A004' ), $this->sequence( $this->desk ), 'Its service first, then every other ticket.' );
 		self::assertSame( array( 'A001', 'A002', 'R003', 'A004', 'R005' ), $this->sequence( $other ), 'Another desk calls that service in the normal order.' );
 
@@ -374,17 +362,10 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 				'name'        => 'Elsewhere',
 			)
 		);
-		$refused = Desks::update(
-			$this->desk,
-			array(
-				'serves'     => Desks::SERVES_PREFER,
-				'service_id' => $foreign,
-			)
-		);
+		$refused = Desks::update( $this->desk, array( 'service_id' => $foreign ) );
 		self::assertInstanceOf( WP_Error::class, $refused );
 		self::assertSame( 'service_id', $refused->get_error_data()['column'] );
-		self::assertInstanceOf( WP_Error::class, Desks::update( $this->desk, array( 'serves' => Desks::SERVES_PREFER ) ), 'A preference names its service.' );
-		self::assertSame( Desks::SERVES_ALL, Desks::find( $this->desk )['serves'] );
+		self::assertNull( Desks::find( $this->desk )['service_id'] );
 
 		// Through the Desks tab, the refusal is kept beside the field.
 		$_REQUEST['_wpnonce'] = wp_create_nonce( LocationsPage::NONCE );
@@ -393,20 +374,19 @@ final class LocationCallOrderTest extends WP_UnitTestCase {
 			'location'        => (string) $this->location,
 			'desks'           => array(
 				$this->desk => array(
-					'label'      => 'Desk 1',
-					'serves'     => Desks::SERVES_PREFER,
-					'service_id' => (string) $foreign,
+					'label' => 'Desk 1',
+					'first' => (string) $foreign,
 				),
 			),
 		);
 		self::assertNull( LocationsPage::process( $post ) );
 		$this->resetState();
-		$post['desks'][ $this->desk ]['service_id'] = (string) $this->records;
+		$post['desks'][ $this->desk ]['first'] = (string) $this->records;
 		self::assertNotNull( LocationsPage::process( $post ) );
 		self::assertSame( $this->records, Desks::find( $this->desk )['service_id'] );
-		self::assertSame( Desks::SERVES_PREFER, Desks::find( $this->desk )['serves'] );
 
-		// The service a desk prefers is not deleted from under it.
-		self::assertInstanceOf( WP_Error::class, Services::delete( $this->records ) );
+		// Deleting the service a desk takes first leaves it taking none first (#581).
+		self::assertTrue( Services::delete( $this->records ) );
+		self::assertNull( Desks::find( $this->desk )['service_id'] );
 	}
 }
