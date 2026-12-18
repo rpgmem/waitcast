@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Access;
 
+use WaitCast\Admin\TicketsPage;
 use WaitCast\Issuer\Issuer;
 use WaitCast\Issuer\Purpose;
 use WaitCast\Privacy\Encryption;
@@ -87,6 +88,7 @@ final class Capture {
 		$labels[ $prefix . Lookup::LOG_LOOKUP ]                                = __( 'Visitor Looked Up at an Issuer (WaitCast)', 'waitcast' );
 		$labels[ $prefix . EntryReport::LOG_EXPORTED ]                         = __( 'Access Report Downloaded (WaitCast)', 'waitcast' );
 		$labels[ $prefix . Lookup::LOG_REFUSED ]                               = __( 'Visitor Lookup Refused by the Hourly Limit (WaitCast)', 'waitcast' );
+		$labels[ $prefix . TicketsPage::LOG_EXPORTED ]                         = __( 'Tickets Downloaded (WaitCast)', 'waitcast' );
 		$labels[ $prefix . PersonalData::LOG_ERASED ]                          = __( 'Access Record Erased on a Privacy Request (WaitCast)', 'waitcast' );
 		return $labels;
 	}

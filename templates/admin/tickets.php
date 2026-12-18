@@ -5,7 +5,8 @@
  * Printed by Admin\TicketsPage::render(), which hands it the checked
  * `$filter`, the page's `$tickets` as rows to show, the `$total` that match
  * and the `$pages` they fill, the kept `$days`, and the `$locations` and
- * `$services` to filter by.
+ * `$services` to filter by, and the `$export` state of the download
+ * (TicketsPage::exportState()).
  *
  * @package WaitCast
  */
@@ -26,12 +27,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var array{day: string, location: int, service: int, status: string, name: string, name_hash: string, page: int} $filter
- * @var list<array{code: string, name: string, service: string, kind: string, status: string, issued: string, called: string, finished: string, desk: string, operator: string, source: string}> $tickets
+ * @var list<array{code: string, name: string, service: string, kind: string, status: string, issued: string, called: string, finished: string, wait: string, serving: string, desk: string, operator: string, source: string}> $tickets
  * @var int $total
  * @var int $pages
  * @var list<string> $days
  * @var list<array<string, mixed>> $locations
  * @var list<array<string, mixed>> $services
+ * @var string $export
  */
 $waitcast_icon     = static fn( string $name ): string => Icons::svg( $name );
 $waitcast_location = array();
@@ -99,11 +101,22 @@ foreach ( $locations as $waitcast_row ) {
 			</label>
 		</div>
 		<div class="wc-admin-actions">
-			<button type="submit" class="wc-btn wc-btn-primary" name="page" value="1">
+			<button type="submit" class="wc-btn wc-btn-primary wc-btn-inline" name="page" value="1">
 				<?php echo $waitcast_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'Show', 'waitcast' ); ?></span>
 			</button>
+			<?php if ( '' === $export ) : ?>
+				<button type="submit" class="wc-btn wc-btn-neutral" formaction="<?php echo esc_url( add_query_arg( 'action', TicketsPage::CSV_ACTION, admin_url( 'admin-post.php' ) ) ); ?>">
+					<?php echo $waitcast_icon( 'download' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+					<span><?php esc_html_e( 'Download CSV', 'waitcast' ); ?></span>
+				</button>
+			<?php endif; ?>
 		</div>
+		<?php if ( 'unavailable' === $export ) : ?>
+			<p class="description"><?php echo esc_html( TicketsPage::unavailable() ); ?></p>
+		<?php elseif ( '' === $export ) : ?>
+			<p class="description"><?php esc_html_e( 'The download holds every ticket of the filtered day with its full name, and is written to the activity log.', 'waitcast' ); ?></p>
+		<?php endif; ?>
 		<p class="description">
 			<?php
 			/* translators: %d: how many days a ticket is kept. */
@@ -136,6 +149,8 @@ foreach ( $locations as $waitcast_row ) {
 								<th scope="col"><?php esc_html_e( 'Issued', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Called', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Finished', 'waitcast' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Wait', 'waitcast' ); ?></th>
+								<th scope="col"><?php esc_html_e( 'Service time', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Desk', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Operator', 'waitcast' ); ?></th>
 								<th scope="col"><?php esc_html_e( 'Source', 'waitcast' ); ?></th>
@@ -145,7 +160,7 @@ foreach ( $locations as $waitcast_row ) {
 							<?php foreach ( $tickets as $waitcast_ticket ) : ?>
 								<tr>
 									<th scope="row" class="wc-tickets-code"><?php echo esc_html( $waitcast_ticket['code'] ); ?></th>
-									<?php foreach ( array( 'name', 'service', 'kind', 'status', 'issued', 'called', 'finished', 'desk', 'operator', 'source' ) as $waitcast_key ) : ?>
+									<?php foreach ( array( 'name', 'service', 'kind', 'status', 'issued', 'called', 'finished', 'wait', 'serving', 'desk', 'operator', 'source' ) as $waitcast_key ) : ?>
 										<td><?php echo esc_html( $waitcast_ticket[ $waitcast_key ] ); ?></td>
 									<?php endforeach; ?>
 								</tr>

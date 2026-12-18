@@ -110,7 +110,7 @@ $waitcast_cell   = static function ( array $cell ): void {
 			</label>
 		</div>
 		<div class="wc-admin-actions">
-			<button type="submit" class="wc-btn wc-btn-primary">
+			<button type="submit" class="wc-btn wc-btn-primary wc-btn-inline">
 				<?php echo $waitcast_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 				<span><?php esc_html_e( 'Show', 'waitcast' ); ?></span>
 			</button>

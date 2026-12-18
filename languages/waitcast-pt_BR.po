@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-18 01:16+0000\n"
+"POT-Creation-Date: 2026-12-18 01:33+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -85,86 +85,90 @@ msgstr "Escolha se cada campo é pedido."
 msgid "Write the notice in %d characters or fewer."
 msgstr "Escreva o aviso em até %d caracteres."
 
-#: src/access/capture.php:83
+#: src/access/capture.php:84
 msgid "Access Entry Recorded (WaitCast)"
 msgstr "Entrada registrada no controle de acesso (WaitCast)"
 
-#: src/access/capture.php:84
+#: src/access/capture.php:85
 msgid "Access Record Revealed (WaitCast)"
 msgstr "Registro de acesso revelado (WaitCast)"
 
-#: src/access/capture.php:85
+#: src/access/capture.php:86
 msgid "Account Created from an Access Record (WaitCast)"
 msgstr "Conta criada a partir de um registro de acesso (WaitCast)"
 
-#: src/access/capture.php:86
+#: src/access/capture.php:87
 msgid "Access Record Linked to an Account (WaitCast)"
 msgstr "Registro de acesso vinculado a uma conta (WaitCast)"
 
-#: src/access/capture.php:87
+#: src/access/capture.php:88
 msgid "Visitor Looked Up at an Issuer (WaitCast)"
 msgstr "Visitante consultado em um emissor (WaitCast)"
 
-#: src/access/capture.php:88
+#: src/access/capture.php:89
 msgid "Access Report Downloaded (WaitCast)"
 msgstr "Relatório de acesso baixado (WaitCast)"
 
-#: src/access/capture.php:89
+#: src/access/capture.php:90
 msgid "Visitor Lookup Refused by the Hourly Limit (WaitCast)"
 msgstr "Consulta de visitante recusada pelo limite por hora (WaitCast)"
 
-#: src/access/capture.php:90
+#: src/access/capture.php:91
+msgid "Tickets Downloaded (WaitCast)"
+msgstr "Senhas baixadas (WaitCast)"
+
+#: src/access/capture.php:92
 msgid "Access Record Erased on a Privacy Request (WaitCast)"
 msgstr "Registro de acesso apagado por uma solicitação de privacidade (WaitCast)"
 
-#: src/access/capture.php:136 src/issuer/issuer.php:267
+#: src/access/capture.php:138 src/issuer/issuer.php:267
 msgid "This issuer does not record access."
 msgstr "Este emissor não registra acesso."
 
-#: src/access/capture.php:149
+#: src/access/capture.php:151
 msgid "Type the CPF or the RF."
 msgstr "Digite o CPF ou o RF."
 
-#: src/access/capture.php:154 src/access/lookup.php:69
+#: src/access/capture.php:156 src/access/lookup.php:69
 msgid "This CPF or RF is not valid. Check the digits."
 msgstr "Este CPF ou RF não é válido. Confira os dígitos."
 
-#: src/access/capture.php:166
+#: src/access/capture.php:168
 msgid "Type the full name, with at least a first and a last name."
 msgstr "Digite o nome completo, com pelo menos nome e sobrenome."
 
-#: src/access/capture.php:174
+#: src/access/capture.php:176
 msgid "Type the e-mail address."
 msgstr "Digite o e-mail."
 
-#: src/access/capture.php:177 src/devices/page.php:410
+#: src/access/capture.php:179 src/devices/page.php:410
 #: src/issuer/booking.php:281
 msgid "Type a valid e-mail address."
 msgstr "Digite um e-mail válido."
 
-#: src/access/capture.php:192
+#: src/access/capture.php:194
 msgid "Take the photo."
 msgstr "Tire a foto."
 
-#: src/access/capture.php:197
+#: src/access/capture.php:199
 msgid "The photo could not be read. Take it again."
 msgstr "Não foi possível ler a foto. Tire de novo."
 
-#: src/access/capture.php:202
+#: src/access/capture.php:204
 msgid "Take the new photo."
 msgstr "Tire a nova foto."
 
-#: src/access/capture.php:232 src/access/capture.php:263
-#: src/access/capture.php:387 src/access/capture.php:423
+#: src/access/capture.php:234 src/access/capture.php:265
+#: src/access/capture.php:389 src/access/capture.php:425
 #: src/devices/page.php:428
 msgid "The entry could not be recorded. Try again."
 msgstr "Não foi possível registrar a entrada. Tente de novo."
 
 #: src/access/entry-report.php:127 src/admin/reports-page.php:198
-#: src/admin/reports-page.php:491 src/privacy/personal-data.php:105
-#: templates/admin/access.php:223 templates/admin/location.php:228
-#: templates/admin/reports.php:40 templates/admin/tickets.php:56
-#: templates/docs/tickets.php:32
+#: src/admin/reports-page.php:491 src/admin/tickets-page.php:164
+#: src/privacy/personal-data.php:105 templates/admin/access.php:223
+#: templates/admin/location.php:228 templates/admin/reports.php:40
+#: templates/admin/tickets.php:58 templates/docs/tickets.php:32
 msgid "Day"
 msgstr "Dia"
 
@@ -181,7 +185,7 @@ msgstr "Entradas"
 #: templates/admin/devices.php:148 templates/admin/devices.php:264
 #: templates/admin/devices.php:369 templates/admin/locations.php:69
 #: templates/admin/overview/today.php:38 templates/admin/reports.php:80
-#: templates/admin/tickets.php:64 templates/device.php:117
+#: templates/admin/tickets.php:66 templates/device.php:117
 #: templates/docs/tickets.php:33
 msgid "Location"
 msgstr "Local"
@@ -217,15 +221,15 @@ msgstr "Registros de acesso"
 msgid "Building entries"
 msgstr "Entradas no prédio"
 
-#: src/access/personal-data.php:182 src/privacy/personal-data.php:108
-#: templates/admin/access.php:114 templates/admin/content.php:846
-#: templates/admin/devices.php:378 templates/admin/location.php:134
-#: templates/admin/location/queues.php:142
+#: src/access/personal-data.php:182 src/admin/tickets-page.php:166
+#: src/privacy/personal-data.php:108 templates/admin/access.php:114
+#: templates/admin/content.php:846 templates/admin/devices.php:378
+#: templates/admin/location.php:134 templates/admin/location/queues.php:142
 #: templates/admin/location/queues.php:289
 #: templates/admin/location/queues.php:317 templates/admin/locations.php:183
 #: templates/admin/manual-sheet.php:48
 #: templates/admin/partials/priority-tiers.php:76
-#: templates/admin/tickets.php:132 templates/docs/call-order.php:67
+#: templates/admin/tickets.php:145 templates/docs/call-order.php:67
 msgid "Name"
 msgstr "Nome"
 
@@ -685,7 +689,7 @@ msgstr[1] "%d itens de tela não aparecem e são pulados: confira-os na tela Con
 #. translators: 1: the warning, 2: where the last item stopped, such as "it stopped while drawing the picture".
 #. translators: 1: a service's name, 2: its location's name.
 #: src/admin/devices-page.php:319 templates/admin/reports.php:97
-#: templates/admin/tickets.php:81
+#: templates/admin/tickets.php:83
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr "%1$s (%2$s)"
@@ -787,7 +791,7 @@ msgstr "aguarda o próximo item na tela ou o fechamento"
 msgid "It updates by itself once nothing holds it; now %s."
 msgstr "Atualiza sozinho quando nada o segurar; agora %s."
 
-#: src/admin/devices-page.php:395 src/admin/tickets-page.php:179
+#: src/admin/devices-page.php:395 src/admin/tickets-page.php:388
 #: templates/docs/how-it-works.php:21
 msgid "Issuer"
 msgstr "Emissor"
@@ -831,7 +835,7 @@ msgid "Overview"
 msgstr "Visão geral"
 
 #: src/admin/documentation.php:57 src/admin/menu.php:138 src/issuer/mode.php:56
-#: templates/admin/panel.php:158 templates/admin/tickets.php:45
+#: templates/admin/panel.php:158 templates/admin/tickets.php:47
 #: templates/console.php:285 templates/docs/devices.php:119
 #: templates/docs/privacy.php:32
 msgid "Tickets"
@@ -1289,10 +1293,11 @@ msgstr "Operação"
 
 #: src/admin/menu.php:113 src/admin/reports-page.php:200
 #: src/admin/reports-page.php:452 src/admin/reports-page.php:493
-#: src/privacy/personal-data.php:106 templates/admin/location/queues.php:166
+#: src/admin/tickets-page.php:167 src/privacy/personal-data.php:106
+#: templates/admin/location/queues.php:166
 #: templates/admin/location/queues.php:187 templates/admin/reports.php:41
-#: templates/admin/reports.php:89 templates/admin/tickets.php:73
-#: templates/admin/tickets.php:133 templates/console.php:259
+#: templates/admin/reports.php:89 templates/admin/tickets.php:75
+#: templates/admin/tickets.php:146 templates/console.php:259
 #: templates/docs/locations.php:154
 msgid "Service"
 msgstr "Serviço"
@@ -1325,7 +1330,7 @@ msgstr "Padrões dos painéis"
 msgid "Device rules"
 msgstr "Regras dos aparelhos"
 
-#: src/admin/menu.php:210 src/admin/tickets-page.php:152
+#: src/admin/menu.php:210 src/admin/tickets-page.php:348
 #: src/devices/page.php:372 templates/admin/location.php:80
 #: templates/admin/location.php:131 templates/console.php:263
 #: templates/docs/settings.php:20
@@ -1437,7 +1442,8 @@ msgid "Tick only queues of this panel's location."
 msgstr "Marque só filas do local deste painel."
 
 #: src/admin/reports-page.php:202 src/admin/reports-page.php:271
-#: src/privacy/personal-data.php:109 templates/admin/tickets.php:136
+#: src/admin/tickets-page.php:170 src/privacy/personal-data.php:109
+#: templates/admin/tickets.php:149
 msgid "Issued"
 msgstr "Emitidas"
 
@@ -1470,7 +1476,7 @@ msgctxt "tickets counted"
 msgid "Reclassified"
 msgstr "Reclassificadas"
 
-#: src/admin/reports-page.php:208 src/admin/tickets-page.php:132
+#: src/admin/reports-page.php:208 src/admin/tickets-page.php:327
 msgid "Unattended"
 msgstr "Não atendidas"
 
@@ -1520,9 +1526,9 @@ msgid "Hour of issue"
 msgstr "Hora da emissão"
 
 #: src/admin/reports-page.php:310 src/admin/reports-page.php:397
-#: src/admin/reports-page.php:454 templates/admin/devices.php:265
-#: templates/admin/location/desks.php:217 templates/admin/reports.php:44
-#: templates/admin/tickets.php:140
+#: src/admin/reports-page.php:454 src/admin/tickets-page.php:176
+#: templates/admin/devices.php:265 templates/admin/location/desks.php:217
+#: templates/admin/reports.php:44 templates/admin/tickets.php:155
 msgid "Operator"
 msgstr "Operador"
 
@@ -1549,10 +1555,11 @@ msgid "No desk"
 msgstr "Sem guichê"
 
 #: src/admin/reports-page.php:355 src/admin/reports-page.php:453
-#: src/admin/reports-page.php:494 templates/admin/devices.php:263
-#: templates/admin/location/desks.php:73 templates/admin/location/desks.php:89
-#: templates/admin/overview/today.php:172 templates/admin/reports.php:45
-#: templates/admin/tickets.php:139 templates/docs/locations.php:155
+#: src/admin/reports-page.php:494 src/admin/tickets-page.php:175
+#: templates/admin/devices.php:263 templates/admin/location/desks.php:73
+#: templates/admin/location/desks.php:89 templates/admin/overview/today.php:172
+#: templates/admin/reports.php:45 templates/admin/tickets.php:154
+#: templates/docs/locations.php:155
 msgid "Desk"
 msgstr "Guichê"
 
@@ -1680,41 +1687,78 @@ msgstr "Configurada"
 msgid "Not configured"
 msgstr "Não configurada"
 
-#: src/admin/tickets-page.php:56
+#: src/admin/tickets-page.php:91
 msgid "You do not have permission to view tickets."
 msgstr "Você não tem permissão para ver as senhas."
 
-#: src/admin/tickets-page.php:128 templates/admin/overview/today.php:40
+#: src/admin/tickets-page.php:121
+msgid "The download needs Free Form Certificate, active and in a version that offers access records, because every download is written to its activity log."
+msgstr "O download precisa do Free Form Certificate, ativo e em uma versão que ofereça registros de acesso, porque cada download fica gravado no registro de atividades dele."
+
+#: src/admin/tickets-page.php:130
+msgid "You do not have permission to download tickets."
+msgstr "Você não tem permissão para baixar senhas."
+
+#: src/admin/tickets-page.php:165 src/privacy/personal-data.php:104
+#: templates/admin/manual-sheet.php:47 templates/admin/tickets.php:144
+msgid "Ticket"
+msgstr "Senha"
+
+#: src/admin/tickets-page.php:168 src/privacy/personal-data.php:107
+#: templates/admin/alerts.php:125 templates/admin/devices.php:147
+#: templates/admin/devices.php:361 templates/admin/locations.php:151
+#: templates/admin/tickets.php:147
+msgid "Kind"
+msgstr "Tipo"
+
+#: src/admin/tickets-page.php:169 templates/admin/tickets.php:90
+#: templates/admin/tickets.php:148 templates/docs/tickets.php:34
+msgid "Status"
+msgstr "Situação"
+
+#: src/admin/tickets-page.php:171 src/admin/tickets-page.php:324
+#: src/privacy/personal-data.php:110 templates/admin/tickets.php:150
+msgid "Called"
+msgstr "Chamada"
+
+#: src/admin/tickets-page.php:172 src/admin/tickets-page.php:325
+#: src/privacy/personal-data.php:111 templates/admin/tickets.php:151
+msgid "Finished"
+msgstr "Finalizada"
+
+#: src/admin/tickets-page.php:173
+msgid "Wait (seconds)"
+msgstr "Espera (segundos)"
+
+#: src/admin/tickets-page.php:174
+msgid "Service time (seconds)"
+msgstr "Atendimento (segundos)"
+
+#: src/admin/tickets-page.php:177 templates/admin/tickets.php:156
+msgid "Source"
+msgstr "Origem"
+
+#: src/admin/tickets-page.php:323 templates/admin/overview/today.php:40
 #: templates/admin/overview/today.php:139
 msgid "Waiting"
 msgstr "Aguardando"
 
-#: src/admin/tickets-page.php:129 src/privacy/personal-data.php:110
-#: templates/admin/tickets.php:137
-msgid "Called"
-msgstr "Chamada"
-
-#: src/admin/tickets-page.php:130 src/privacy/personal-data.php:111
-#: templates/admin/tickets.php:138
-msgid "Finished"
-msgstr "Finalizada"
-
-#: src/admin/tickets-page.php:131 templates/admin/overview/today.php:43
+#: src/admin/tickets-page.php:326 templates/admin/overview/today.php:43
 #: templates/console.php:195 templates/console.php:247
 #: templates/docs/console.php:71
 msgid "Absent"
 msgstr "Ausente"
 
-#: src/admin/tickets-page.php:152 src/console/shortcode.php:169
+#: src/admin/tickets-page.php:348 src/console/shortcode.php:169
 #: src/devices/page.php:373
 msgid "Priority"
 msgstr "Prioritário"
 
-#: src/admin/tickets-page.php:180 templates/docs/how-it-works.php:23
+#: src/admin/tickets-page.php:389 templates/docs/how-it-works.php:23
 msgid "Console"
 msgstr "Controle"
 
-#: src/admin/tickets-page.php:181 templates/issuer.php:87
+#: src/admin/tickets-page.php:390 templates/issuer.php:87
 #: templates/issuer.php:103
 msgid "Booking"
 msgstr "Agendamento"
@@ -2938,17 +2982,6 @@ msgstr "Senhas do WaitCast"
 msgid "Service tickets"
 msgstr "Senhas de atendimento"
 
-#: src/privacy/personal-data.php:104 templates/admin/manual-sheet.php:47
-#: templates/admin/tickets.php:131
-msgid "Ticket"
-msgstr "Senha"
-
-#: src/privacy/personal-data.php:107 templates/admin/alerts.php:125
-#: templates/admin/devices.php:147 templates/admin/devices.php:361
-#: templates/admin/locations.php:151 templates/admin/tickets.php:134
-msgid "Kind"
-msgstr "Tipo"
-
 #: src/privacy/personal-data.php:107 src/queue/priority-tiers.php:143
 #: src/queue/priority-tiers.php:269
 msgid "Priority service"
@@ -3007,8 +3040,8 @@ msgstr "Para a nossa equipe: a conta que chamou cada senha e o guichê em que el
 #. translators: %d: how many days a ticket is kept.
 #: src/privacy/policy.php:72
 #, php-format
-msgid "Only the staff we authorise to look up tickets see the full name, on a screen of the site's administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets."
-msgstr "Somente a equipe que autorizamos a consultar senhas vê o nome completo, em uma tela da administração do site, para confirmar se e quando alguém foi atendido; essa lista não pode ser baixada e dura os mesmos %d dias que as senhas."
+msgid "Only the staff we authorise to look up tickets see the full name, on a screen of the site's administration, to confirm whether and when someone was served. Only the staff allowed to audit may download a day of that list, and every download is recorded; the list lasts the same %d days as the tickets."
+msgstr "Somente a equipe que autorizamos a consultar senhas vê o nome completo, em uma tela da administração do site, para confirmar se e quando alguém foi atendido. Só a equipe autorizada a auditar pode baixar um dia dessa lista, e cada download fica registrado; a lista dura os mesmos %d dias que as senhas."
 
 #: src/privacy/policy.php:91
 msgid "The paragraphs below describe access control, where a reception records who enters the building. Say how long your issuers keep the records (between the shortest and the longest period WaitCast allows) and who audits them."
@@ -3494,20 +3527,20 @@ msgid "Update package integrity check (SHA-256) failed. Installation aborted."
 msgstr "A verificação de integridade do pacote de atualização (SHA-256) falhou. Instalação cancelada."
 
 #: templates/admin/access.php:62 templates/admin/devices.php:134
-#: templates/admin/reports.php:68 templates/admin/tickets.php:52
+#: templates/admin/reports.php:68 templates/admin/tickets.php:54
 #: templates/docs/developers.php:22
 msgid "Filter"
 msgstr "Filtro"
 
 #: templates/admin/access.php:68 templates/admin/access.php:191
 #: templates/admin/location.php:107 templates/admin/locations.php:61
-#: templates/admin/reports.php:82 templates/admin/tickets.php:66
+#: templates/admin/reports.php:82 templates/admin/tickets.php:68
 msgid "All locations"
 msgstr "Todos os locais"
 
 #: templates/admin/access.php:82 templates/admin/access.php:201
 #: templates/admin/content.php:72 templates/admin/reports.php:115
-#: templates/admin/tickets.php:104
+#: templates/admin/tickets.php:106
 msgid "Show"
 msgstr "Mostrar"
 
@@ -3569,23 +3602,23 @@ msgstr "Revelar"
 msgid "Create user"
 msgstr "Criar usuário"
 
-#: templates/admin/access.php:151 templates/admin/tickets.php:157
+#: templates/admin/access.php:151 templates/admin/tickets.php:172
 #: templates/console.php:33
 msgid "Pages"
 msgstr "Páginas"
 
-#: templates/admin/access.php:154 templates/admin/tickets.php:160
+#: templates/admin/access.php:154 templates/admin/tickets.php:175
 #: templates/panel/part-previous.php:17
 msgid "Previous"
 msgstr "Anterior"
 
 #. translators: 1: the page shown, 2: how many pages there are.
-#: templates/admin/access.php:159 templates/admin/tickets.php:165
+#: templates/admin/access.php:159 templates/admin/tickets.php:180
 #, php-format
 msgid "Page %1$d of %2$d"
 msgstr "Página %1$d de %2$d"
 
-#: templates/admin/access.php:163 templates/admin/tickets.php:169
+#: templates/admin/access.php:163 templates/admin/tickets.php:184
 #: templates/console.php:167 templates/issuer.php:149 templates/issuer.php:243
 #: templates/issuer.php:280 templates/issuer.php:360
 msgid "Next"
@@ -3604,6 +3637,7 @@ msgid "To"
 msgstr "Até"
 
 #: templates/admin/access.php:206 templates/admin/reports.php:119
+#: templates/admin/tickets.php:111
 msgid "Download CSV"
 msgstr "Baixar CSV"
 
@@ -6604,7 +6638,7 @@ msgstr "Notas de satisfação"
 msgid "Satisfaction comments"
 msgstr "Comentários de satisfação"
 
-#: templates/admin/reports.php:91 templates/admin/tickets.php:75
+#: templates/admin/reports.php:91 templates/admin/tickets.php:77
 msgid "All services"
 msgstr "Todos os serviços"
 
@@ -6961,41 +6995,44 @@ msgstr "Nenhuma migração é necessária: uma senha dura 30 dias, e os nomes s�
 msgid "Save settings"
 msgstr "Salvar configurações"
 
-#: templates/admin/tickets.php:88 templates/admin/tickets.php:135
-#: templates/docs/tickets.php:34
-msgid "Status"
-msgstr "Situação"
-
-#: templates/admin/tickets.php:90
+#: templates/admin/tickets.php:92
 msgid "All"
 msgstr "Todas"
 
-#: templates/admin/tickets.php:97 templates/console.php:268
+#: templates/admin/tickets.php:99 templates/console.php:268
 #: templates/console.php:323 templates/docs/tickets.php:35
 msgid "Full name"
 msgstr "Nome completo"
 
+#: templates/admin/tickets.php:118
+msgid "The download holds every ticket of the filtered day with its full name, and is written to the activity log."
+msgstr "O download traz todas as senhas do dia filtrado com o nome completo e fica gravado no registro de atividades."
+
 #. translators: %d: how many days a ticket is kept.
-#: templates/admin/tickets.php:110
+#: templates/admin/tickets.php:123
 #, php-format
 msgid "Tickets are kept for %d days, then only the daily totals in Reports remain. The name search finds the full name as it was typed, in any case and with or without accents."
 msgstr "As senhas são mantidas por %d dias; depois restam só os totais diários em Relatórios. A busca por nome encontra o nome completo como foi digitado, com maiúsculas ou minúsculas e com ou sem acentos."
 
 #. translators: 1: a day, 2: how many tickets match.
-#: templates/admin/tickets.php:120
+#: templates/admin/tickets.php:133
 #, php-format
 msgid "%1$s: %2$s ticket"
 msgid_plural "%1$s: %2$s tickets"
 msgstr[0] "%1$s: %2$s senha"
 msgstr[1] "%1$s: %2$s senhas"
 
-#: templates/admin/tickets.php:125
+#: templates/admin/tickets.php:138
 msgid "No tickets match."
 msgstr "Nenhuma senha encontrada."
 
-#: templates/admin/tickets.php:141
-msgid "Source"
-msgstr "Origem"
+#: templates/admin/tickets.php:152
+msgid "Wait"
+msgstr "Espera"
+
+#: templates/admin/tickets.php:153
+msgid "Service time"
+msgstr "Atendimento"
 
 #: templates/console.php:34 templates/console.php:36
 msgctxt "the previous page of a list"
@@ -10863,8 +10900,8 @@ msgid "The follow page's address carries a random token after the # sign, which 
 msgstr "O endereço da página de acompanhamento leva um token aleatório depois do sinal #, que o navegador nunca envia ao servidor, por isso não chega a nenhum log. A página mostra essa senha e nada mais."
 
 #: templates/docs/privacy.php:53
-msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the **WaitCast - Manager** role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form's post, never in the address."
-msgstr "WaitCast → Senhas mostra o nome completo a quem tem a permissão \"ver senhas\", entre eles a função **WaitCast - Manager**, pelos dias em que a senha é mantida. Não há download, e o nome pesquisado vai no envio do formulário, nunca no endereço."
+msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the **WaitCast - Manager** role among them, for the days a ticket is kept, and a searched name travels in the form's post, never in the address. Only whoever may audit (the **WaitCast - Administrator** role and the site's administrators) can download a day as CSV, and every download is written to Free Form Certificate's activity log, without the name."
+msgstr "WaitCast → Senhas mostra o nome completo a quem tem a permissão \"ver senhas\", entre eles a função **WaitCast - Manager**, pelos dias em que a senha é mantida, e o nome pesquisado vai no envio do formulário, nunca no endereço. Só quem pode auditar (a função **WaitCast - Administrator** e os administradores do site) baixa um dia em CSV, e cada download fica gravado no registro de atividades do Free Form Certificate, sem o nome."
 
 #: templates/docs/privacy.php:58
 msgid "With the Site PWA plugin, a ticket tied to an account, such as one issued from a booking, gets notices on that person's app: that their turn is near (two tickets or fewer ahead), that the ticket was called, with the desk, and that a ticket marked absent is back in the queue."
@@ -11101,8 +11138,8 @@ msgid "Lists the tickets of one day, for the %d days a ticket is kept; after tha
 msgstr "Lista as senhas de um dia, pelos %d dias em que uma senha é mantida; depois disso só ficam os totais diários em Relatórios."
 
 #: templates/docs/tickets.php:27
-msgid "Each ticket shows its code, the full name, the service, the kind (general or priority), the status, the times it was issued, called and finished, the desk, the operator, and where it came from: Issuer, Console or Booking. A name removed by an erasure shows as a dash."
-msgstr "Cada senha mostra o seu código, o nome completo, o serviço, o tipo (geral ou prioritário), o status, os horários em que foi emitida, chamada e finalizada, o guichê, o operador e de onde veio: Emissor, Controle ou Agendamento. Um nome removido por uma exclusão aparece como um traço."
+msgid "Each ticket shows its code, the full name, the service, the kind (general or priority), the status, the times it was issued, called and finished, how long it waited and how long it was served, the desk, the operator, and where it came from: Issuer, Console or Booking. A name removed by an erasure shows as a dash."
+msgstr "Cada senha mostra o seu código, o nome completo, o serviço, o tipo (geral ou prioritário), o status, os horários em que foi emitida, chamada e finalizada, quanto tempo esperou e quanto tempo durou o atendimento, o guichê, o operador e de onde veio: Emissor, Controle ou Agendamento. Um nome removido por uma exclusão aparece como um traço."
 
 #: templates/docs/tickets.php:29
 msgid "Finding a ticket"
@@ -11125,24 +11162,40 @@ msgid "Finds the name as it was typed, in any case and with or without accents. 
 msgstr "Encontra o nome como foi digitado, em qualquer caixa e com ou sem acentos. Depois clique em **Mostrar**."
 
 #: templates/docs/tickets.php:38
+msgid "Downloading a day"
+msgstr "Baixar um dia"
+
+#: templates/docs/tickets.php:39
+msgid "**Download CSV** takes every ticket of the filtered day, all pages, with the full name and the wait and service times in seconds. It is for auditing and for recovering what happened at a reception while the tickets are kept."
+msgstr "**Baixar CSV** leva todas as senhas do dia filtrado, de todas as páginas, com o nome completo e os tempos de espera e de atendimento em segundos. Serve para auditar e para recuperar o que aconteceu em uma recepção enquanto as senhas são mantidas."
+
+#: templates/docs/tickets.php:42
+msgid "Only whoever may audit sees it: the **WaitCast - Administrator** role and the site's administrators. A Manager reads the screen but does not download it."
+msgstr "Só quem pode auditar o vê: a função **WaitCast - Administrator** e os administradores do site. Um Gestor lê a tela, mas não a baixa."
+
+#: templates/docs/tickets.php:43
+msgid "Every download is written to Free Form Certificate's activity log with the day, the filters, whether a name was searched and how many tickets, never the name. Without Free Form Certificate the download is not offered."
+msgstr "Cada download fica gravado no registro de atividades do Free Form Certificate com o dia, os filtros, se um nome foi pesquisado e quantas senhas, nunca o nome. Sem o Free Form Certificate o download não é oferecido."
+
+#: templates/docs/tickets.php:44
+msgid "A cell that opens like a spreadsheet formula is neutralised."
+msgstr "Uma célula que começa como uma fórmula de planilha é neutralizada."
+
+#: templates/docs/tickets.php:47
 msgid "A part of a name finds nothing, because the stored name is encrypted and only compared whole."
 msgstr "Uma parte do nome não encontra nada, porque o nome guardado é criptografado e só é comparado inteiro."
 
 #. translators: %d: how many tickets a page shows.
-#: templates/docs/tickets.php:43
+#: templates/docs/tickets.php:52
 #, php-format
 msgid "A page shows %d tickets, in the order they were issued."
 msgstr "Uma página mostra %d senhas, na ordem em que foram emitidas."
 
-#: templates/docs/tickets.php:46
-msgid "The screen has no download: it looks a person up, it does not hand out the list."
-msgstr "A tela não tem download: ela procura uma pessoa, não entrega a lista."
-
-#: templates/docs/tickets.php:47
+#: templates/docs/tickets.php:55
 msgid "The form posts what was searched, so a name never lands in an address or the browser history."
 msgstr "O formulário envia o que foi pesquisado no corpo, então um nome nunca vai parar num endereço nem no histórico do navegador."
 
-#: templates/docs/tickets.php:48
+#: templates/docs/tickets.php:56
 msgid "It needs the \"view tickets\" capability, which the **WaitCast - Manager** and **WaitCast - Administrator** roles hold; the Operator role does not."
 msgstr "Ela exige a permissão \"ver senhas\", que as funções **WaitCast - Manager** e **WaitCast - Administrator** têm; a função Operador não."
 
@@ -11659,6 +11712,19 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#, php-format
+#~ msgid "Only the staff we authorise to look up tickets see the full name, on a screen of the site's administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets."
+#~ msgstr "Somente a equipe que autorizamos a consultar senhas vê o nome completo, em uma tela da administração do site, para confirmar se e quando alguém foi atendido; essa lista não pode ser baixada e dura os mesmos %d dias que as senhas."
+
+#~ msgid "WaitCast → Tickets shows the full name to whoever holds the \"view tickets\" capability, the **WaitCast - Manager** role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form's post, never in the address."
+#~ msgstr "WaitCast → Senhas mostra o nome completo a quem tem a permissão \"ver senhas\", entre eles a função **WaitCast - Manager**, pelos dias em que a senha é mantida. Não há download, e o nome pesquisado vai no envio do formulário, nunca no endereço."
+
+#~ msgid "Each ticket shows its code, the full name, the service, the kind (general or priority), the status, the times it was issued, called and finished, the desk, the operator, and where it came from: Issuer, Console or Booking. A name removed by an erasure shows as a dash."
+#~ msgstr "Cada senha mostra o seu código, o nome completo, o serviço, o tipo (geral ou prioritário), o status, os horários em que foi emitida, chamada e finalizada, o guichê, o operador e de onde veio: Emissor, Controle ou Agendamento. Um nome removido por uma exclusão aparece como um traço."
+
+#~ msgid "The screen has no download: it looks a person up, it does not hand out the list."
+#~ msgstr "A tela não tem download: ela procura uma pessoa, não entrega a lista."
 
 #~ msgid "Give an account the role \"WaitCast - Operator\" to call tickets, or \"WaitCast - Manager\" to also run the screens. Administrators already hold every WaitCast permission."
 #~ msgstr "Dê a uma conta o papel \"WaitCast - Operator\" para chamar senhas, ou \"WaitCast - Manager\" para também cuidar das telas. Administradores já têm todas as permissões do WaitCast."
