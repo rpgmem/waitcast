@@ -155,15 +155,31 @@ final class OperatorQueuesTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Post the Desks tab's operators form.
+	 * Post a tab's one form (#575).
 	 *
+	 * @param string               $action `save_queues` or `save_desks`.
 	 * @param array<string, mixed> $fields The fields.
 	 */
-	private function saveOperators( array $fields ): ?string {
+	private function save( string $action, array $fields ): ?string {
 		return LocationsPage::process(
 			$fields + array(
-				'waitcast_action' => 'save_operators',
+				'waitcast_action' => $action,
 				'location'        => (string) $this->location,
+			)
+		);
+	}
+
+	/**
+	 * Post who serves each queue from the Queues tab.
+	 *
+	 * @param array<int, list<int>> $served Queue => the operators ticked on it.
+	 */
+	private function saveServed( array $served ): ?string {
+		return $this->save(
+			'save_queues',
+			array(
+				'queue_operators_posted' => '1',
+				'queue_operators'        => array_map( static fn( array $users ): array => array_map( 'strval', $users ), $served ),
 			)
 		);
 	}
@@ -172,11 +188,20 @@ final class OperatorQueuesTest extends WP_UnitTestCase {
 	 * Print the location's Desks tab.
 	 */
 	private function renderDesks(): string {
+		return $this->renderTab( LocationsPage::TAB_DESKS );
+	}
+
+	/**
+	 * Print a tab of the location.
+	 *
+	 * @param string $tab The tab.
+	 */
+	private function renderTab( string $tab ): string {
 		$_GET = array(
 			'page'     => Menu::SLUG,
 			'section'  => Menu::LOCATIONS,
 			'location' => (string) $this->location,
-			'tab'      => LocationsPage::TAB_DESKS,
+			'tab'      => $tab,
 		);
 		ob_start();
 		LocationsPage::render();
@@ -317,43 +342,98 @@ final class OperatorQueuesTest extends WP_UnitTestCase {
 		self::assertStringContainsString( 'Works at another location', $html );
 		self::assertStringContainsString( 'No location set: may serve at any location', $html );
 		self::assertStringContainsString( 'also at other locations', $html, 'Ana works here and at the branch.' );
-		self::assertStringContainsString( 'name="queues_served[' . $this->ana . '][]" value="' . $this->secretaria . '"', $html );
-		self::assertStringContainsString( 'Every queue: a manager is not limited', $html, 'The manager on the screen holds the call capability too.' );
+		self::assertStringNotContainsString( 'queues_served', $html, 'Who serves which queue is set on the Queues tab (#575).' );
 		self::assertStringNotContainsString( 'data-wc-queue-notice', $html, 'Nobody is limited to queues: no notice.' );
 	}
 
-	public function test_the_desks_tab_saves_the_queues_served_and_drops_them_where_the_operator_stops_working(): void {
-		$branch  = (int) Locations::insert( array( 'name' => 'Branch' ) );
+	public function test_each_queue_card_ticks_who_serves_it_and_lists_no_manager(): void {
 		$manager = $this->asManager();
-		$saved   = $this->saveOperators(
+		OperatorQueues::set( $this->ana, $this->location, array( $this->library ) );
+		$html = $this->renderTab( LocationsPage::TAB_QUEUES );
+		self::assertMatchesRegularExpression( '/name="queue_operators\[' . $this->library . '\]\[\]" value="' . $this->ana . '"\s+checked/', $html );
+		self::assertDoesNotMatchRegularExpression( '/name="queue_operators\[' . $this->secretaria . '\]\[\]" value="' . $this->ana . '"\s+checked/', $html );
+		self::assertMatchesRegularExpression( '/name="queue_operators\[' . $this->secretaria . '\]\[\]" value="' . $this->bia . '"\s+checked/', $html, 'Nothing stored is every queue.' );
+		self::assertStringNotContainsString( 'value="' . $manager . '"', $html, 'A manager serves every queue and is not listed.' );
+		self::assertSame( array( $this->ana => 'Ana', $this->bia => 'Bia' ), LocationStructure::limitable( $this->location ) );
+
+		update_user_meta( $this->bia, OperatorLocations::META, array( (int) Locations::insert( array( 'name' => 'Branch' ) ) ) );
+		self::assertSame( array( $this->ana => 'Ana' ), LocationStructure::limitable( $this->location ), 'An operator who works elsewhere is not listed here.' );
+	}
+
+	public function test_the_queues_tab_saves_who_serves_each_queue(): void {
+		$this->asManager();
+		$saved = $this->saveServed(
 			array(
-				'operators'     => array( (string) $this->ana ),
-				'queues_served' => array(
-					(string) $this->ana => array( (string) $this->library, 'x' ),
-					(string) $this->bia => array( (string) $this->secretaria ),
-					(string) $manager   => array( (string) $this->secretaria ),
-				),
+				$this->library    => array( $this->ana, $this->bia ),
+				$this->secretaria => array( $this->bia ),
 			)
 		);
-		self::assertStringContainsString( 'done=operators', (string) $saved );
+		self::assertStringContainsString( 'done=queues', (string) $saved );
+		self::assertSame( array( $this->library ), OperatorQueues::of( $this->ana, $this->location ) );
+		self::assertSame( '', get_user_meta( $this->bia, OperatorQueues::META, true ), 'Ticked on every queue: nothing stored, so a queue added later is hers too.' );
+
+		// A queue added in the same save does not limit anyone ticked on every other queue.
+		$this->resetState();
+		$this->save(
+			'save_queues',
+			array(
+				'queue_operators_posted' => '1',
+				'queue_operators'        => array(
+					$this->library    => array( (string) $this->ana, (string) $this->bia ),
+					$this->secretaria => array( (string) $this->ana, (string) $this->bia ),
+				),
+				'new_queues'             => array( 1 => array( 'name' => 'Annex' ) ),
+			)
+		);
+		self::assertSame( '', get_user_meta( $this->ana, OperatorQueues::META, true ) );
+		self::assertCount( 1, Queues::where( array( 'name' => 'Annex' ) ) );
+
+		// A queue being deleted counts for nobody.
+		$annex = (int) Queues::where( array( 'name' => 'Annex' ) )[0]['id'];
+		$this->resetState();
+		$this->save(
+			'save_queues',
+			array(
+				'queue_operators_posted' => '1',
+				'queue_operators'        => array(
+					$this->library    => array( (string) $this->ana ),
+					$this->secretaria => array( (string) $this->ana, (string) $this->bia ),
+				),
+				'delete_queues'          => array( (string) $annex ),
+			)
+		);
+		self::assertNull( Queues::find( $annex ) );
+		self::assertSame( '', get_user_meta( $this->ana, OperatorQueues::META, true ), 'Ticked on every queue that stays.' );
+		self::assertSame( array( $this->secretaria ), OperatorQueues::of( $this->bia, $this->location ) );
+	}
+
+	public function test_an_operator_ticked_on_no_queue_is_refused(): void {
+		$this->asManager();
+		OperatorQueues::set( $this->ana, $this->location, array( $this->library ) );
+		self::assertNull( $this->saveServed( array( $this->library => array( $this->bia ) ) ) );
+		self::assertSame( array( $this->library ), OperatorQueues::of( $this->ana, $this->location ), 'Her queues are kept.' );
+		self::assertSame( array( $this->library ), OperatorQueues::of( $this->bia, $this->location ), 'The others are saved.' );
+		$html = $this->renderTab( LocationsPage::TAB_QUEUES );
+		self::assertStringContainsString( 'Ana is ticked on no queue.', $html );
+		self::assertMatchesRegularExpression( '/name="queue_operators\[' . $this->library . '\]\[\]" value="' . $this->ana . '"\s+>/', $html, 'The form comes back as it was posted.' );
+	}
+
+	public function test_saving_the_desks_tab_keeps_the_queues_and_prunes_who_stops_working_here(): void {
+		$branch  = (int) Locations::insert( array( 'name' => 'Branch' ) );
+		$manager = $this->asManager();
+		OperatorQueues::set( $this->ana, $this->location, array( $this->library ) );
+		OperatorQueues::set( $this->bia, $this->location, array( $this->secretaria ) );
+		self::assertStringContainsString( 'done=desks', (string) $this->save( 'save_desks', array( 'operators_posted' => '1', 'operators' => array( (string) $this->ana ) ) ) );
 		self::assertSame( array( $this->library ), OperatorQueues::of( $this->ana, $this->location ) );
 		self::assertSame( array( $this->secretaria ), OperatorQueues::of( $this->bia, $this->location ), 'Bia has no location, so she may serve here, and her queues are kept.' );
 		self::assertSame( '', get_user_meta( $manager, OperatorQueues::META, true ), 'A manager is left alone.' );
-		self::assertMatchesRegularExpression( '/name="queues_served\[' . $this->ana . '\]\[\]" value="' . $this->library . '"\s+checked/', $this->renderDesks() );
 
 		// Ana now works at the branch only: unticked here, her queues here go.
 		update_user_meta( $this->ana, OperatorLocations::META, array( $this->location, $branch ) );
-		$this->saveOperators(
-			array(
-				'queues_served' => array(
-					(string) $this->ana => array( (string) $this->library ),
-					(string) $this->bia => array(),
-				),
-			)
-		);
+		$this->save( 'save_desks', array( 'operators_posted' => '1' ) );
 		self::assertSame( array( $branch ), OperatorLocations::of( $this->ana ) );
 		self::assertSame( '', get_user_meta( $this->ana, OperatorQueues::META, true ) );
-		self::assertSame( '', get_user_meta( $this->bia, OperatorQueues::META, true ), 'None ticked: every queue, nothing stored.' );
+		self::assertSame( array( $this->secretaria ), OperatorQueues::of( $this->bia, $this->location ) );
 	}
 
 	public function test_the_desks_tab_warns_about_queues_a_limit_leaves_uncovered(): void {

@@ -1006,8 +1006,7 @@
 
 /* A location's queues, services and desks (#46). */
 
-.wc-structure,
-.wc-structure-add {
+.wc-structure {
 	display: flex;
 	flex-direction: column;
 	gap: 20px;
@@ -1123,6 +1122,23 @@
 .wc-card-swatch.is-card-yellow { --wc-card-swatch: #facc15; }
 .wc-card-swatch.is-card-slate { --wc-card-swatch: #475569; }
 
+/* A priority level's colour on the issuer (#575), PriorityTiers::COLORS. */
+.wc-card-swatch.is-tier-gold { --wc-card-swatch: #b7791f; }
+.wc-card-swatch.is-tier-red { --wc-card-swatch: #b42318; }
+.wc-card-swatch.is-tier-orange { --wc-card-swatch: #c2410c; }
+.wc-card-swatch.is-tier-purple { --wc-card-swatch: #7e22ce; }
+.wc-card-swatch.is-tier-blue { --wc-card-swatch: #1d4ed8; }
+.wc-card-swatch.is-tier-teal { --wc-card-swatch: #0f766e; }
+.wc-card-swatch.is-tier-green { --wc-card-swatch: #15803d; }
+.wc-card-swatch.is-tier-pink { --wc-card-swatch: #be185d; }
+
+/* Beats `.wc-admin-field label`, which made a level's swatch a block 2px wide (#575). */
+.wc-admin-field .wc-card-swatch {
+	display: inline-flex;
+	margin: 0;
+	font-weight: 400;
+}
+
 .wc-card-swatch input[type="color"] {
 	width: 30px;
 	height: 24px;
@@ -1181,8 +1197,90 @@
 	color: var(--wc-admin-muted);
 }
 
-.wc-hidden-form {
+/*
+ * Adding and deleting rows on a location's tabs (#575): Save changes
+ * creates the rows added in the list and deletes the rows marked, and the
+ * Delete checkbox reads as Undo delete while ticked.
+ */
+.wc-structure-adder {
+	margin: 12px 0 0;
+}
+
+.wc-structure-none td {
+	color: var(--wc-admin-muted);
+}
+
+.wc-new-row > td,
+.wc-structure section.wc-new-row {
+	background: var(--wc-admin-success-bg);
+}
+
+.wc-structure .is-removing > td,
+.wc-structure section.is-removing {
+	background: var(--wc-admin-danger-bg);
+	color: var(--wc-admin-danger);
+}
+
+/*
+ * A row's Delete, Undo or Remove stays in view at the right edge of a
+ * table wider than its card (#575); the cell keeps the row's ground.
+ */
+.wc-structure-scroll .wc-structure-table > * > tr > :last-child:not([colspan]) {
+	position: sticky;
+	right: 0;
+	padding-left: 8px;
+	background: var(--wc-admin-surface);
+}
+
+.wc-structure-scroll .wc-structure-table > * > tr.wc-new-row > :last-child:not([colspan]) {
+	background: var(--wc-admin-success-bg);
+}
+
+.wc-structure-scroll .wc-structure-table > * > tr.is-removing > :last-child:not([colspan]) {
+	background: var(--wc-admin-danger-bg);
+}
+
+.wc-structure .is-removing > td input[type="text"],
+.wc-structure section.is-removing > .wc-structure-fields input[type="text"] {
+	text-decoration: line-through;
+}
+
+.wc-remove,
+.wc-structure-fields label.wc-remove {
+	position: relative;
+	flex-direction: row;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.wc-structure-fields label.wc-remove > span {
+	font-weight: inherit;
+}
+
+.wc-remove input[type="checkbox"] {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+}
+
+.wc-remove:focus-within {
+	outline: 2px solid var(--wc-admin-accent);
+	outline-offset: 2px;
+}
+
+.wc-remove-undo,
+.wc-remove input:checked ~ .wc-remove-do {
 	display: none;
+}
+
+.wc-remove input:checked ~ .wc-remove-undo {
+	display: inline;
+}
+
+.wc-queue-operators {
+	margin-top: 16px;
 }
 
 .wc-desk-serves {

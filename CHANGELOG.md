@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Panel defaults and Device rules are tabs of Devices** (#562). The two settings screens leave the Settings group and open beside the device list, for administrators; their addresses and values stay. Call order is now Priorities and order, and every path in the screens and the documentation follows.
 - **A location's end of day and absent tickets each have one place** (#564). Hours and day gains an End of the day card (Day turnover, Close the day, and the leftovers of the order in force); a new Call order tab holds the order with Absent and returned. Desks is now Desks and operators.
 - **Console settings, the issuer's display and the default post image sit where they act** (#566). Pause reasons join New-ticket alert under Operator console → Console settings; the issuer's two display cards are one grid, What the person sees; the default post image is on Content; diagnostics leave the device list.
+- **A location's Queues and Desks tabs are one form each** (#575). Add a queue, a service or a desk in its list and delete with undo; all of it applies with the side column's Save. Who serves a queue is ticked on that queue, and a priority level's colour is picked from swatches.
 
 ### Fixed
 
