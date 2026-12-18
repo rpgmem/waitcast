@@ -25,6 +25,7 @@ use WaitCast\Settings;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * Following a ticket (#38): the route the token opens, what it tells and
@@ -252,10 +253,7 @@ final class FollowTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_document_holds_no_ticket_and_asks_site_pwa_when_it_speaks(): void {
-		wp_scripts()->queue = array();
-		wp_styles()->queue  = array();
-		wp_scripts()->done  = array();
-		wp_styles()->done   = array();
+		AssetQueues::reset();
 		$asked              = 0;
 		add_action(
 			'site_pwa_device',
@@ -338,8 +336,7 @@ final class FollowTest extends WP_UnitTestCase {
 		}
 
 		update_option( Settings::OPTION, array( 'follow_accent' => '#ffeeaa' ) );
-		wp_scripts()->queue = array();
-		wp_scripts()->done  = array();
+		AssetQueues::reset();
 		$html = Page::document();
 		self::assertStringContainsString( '"accent":"#ffeeaa"', $html );
 		self::assertStringContainsString( '"accent_ink":"' . Config::ink( '#ffeeaa' ) . '"', $html );

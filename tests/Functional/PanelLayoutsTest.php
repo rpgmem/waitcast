@@ -16,6 +16,7 @@ use WaitCast\Admin\SettingsPage;
 use WaitCast\Settings;
 use WP_Error;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * The panel's layouts: the built-in templates, the filter that adds more,
@@ -31,12 +32,7 @@ final class PanelLayoutsTest extends WP_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
-		wp_scripts()->registered = array();
-		wp_scripts()->queue      = array();
-		wp_scripts()->done       = array();
-		wp_styles()->registered  = array();
-		wp_styles()->queue       = array();
-		wp_styles()->done        = array();
+		AssetQueues::reset( false );
 	}
 
 	public function tear_down(): void {

@@ -13,6 +13,7 @@ use WaitCast\Model\ContentItems;
 use WaitCast\Model\Devices;
 use WaitCast\Model\Locations;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * WaitCast → Content (#36): who reaches it, what the script starts from, and
@@ -25,8 +26,7 @@ final class ContentPageTest extends WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 		Roles::sync();
-		wp_styles()->queue  = array();
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 	}
 
 	private function manager(): int {

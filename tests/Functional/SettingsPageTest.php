@@ -15,6 +15,7 @@ use WaitCast\Content\Posts;
 use WaitCast\Devices\Page as DevicePage;
 use WaitCast\Settings;
 use WP_UnitTestCase;
+use WaitCast\Tests\Support\AssetQueues;
 
 /**
  * WaitCast → Settings: who reaches it, what it saves, and what the key card
@@ -31,8 +32,7 @@ final class SettingsPageTest extends WP_UnitTestCase {
 		// The Settings API keeps its notices in a global that outlives a test,
 		// so a refusal one test provokes would be read by the next one.
 		$GLOBALS['wp_settings_errors'] = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- each test starts with no notice.
-		wp_styles()->queue  = array();
-		wp_scripts()->queue = array();
+		AssetQueues::reset();
 	}
 
 	public function tear_down(): void {
