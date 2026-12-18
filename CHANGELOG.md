@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A queue may keep hours of its own** (#577). Each queue card gains Hours and end of day: own weekly hours, what becomes of its leftovers, and whether it takes tickets forwarded after closing, for its next day. A location is open while any queue is; the issuer hides a closed queue's services.
 - **A queue's day can close on its own** (#579). Close the queue's day ends one queue's issuing and calling early, with Undo for 15 seconds; managers also close it, and the location's day, from the location's Now card. A desk left with no open queue is released, and its operator is told why.
 - **A location may call its queues Sector, Department or Area** (#583). What this location calls its queues, on the Queues and services tab, renames that location's tabs, its panels' and issuers' settings and the console's close the day; the waiting line, reports and shared screens keep Queue.
+- **The issuer asks for the sector first** (#585). A location coded per sector with more than one queue offering services starts at its sectors, each with where it is, its services and the shortest wait; a closed one is greyed with its next opening, and a one-service sector skips the service step. Queues gain **Where it is**.
 
 ### Changed
 

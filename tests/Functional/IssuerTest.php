@@ -318,7 +318,7 @@ final class IssuerTest extends WP_UnitTestCase {
 		$token = $this->token();
 		Locations::update( $this->location, array( 'active' => false ) );
 		$data = $this->call( 'GET', '/issuer', $token )->get_data();
-		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'purpose' => 'queue', 'access' => null, 'mode' => 'tickets', 'display' => array( 'ahead' => true, 'estimate' => true ), 'camera' => 'environment', 'camera_switch' => false, 'closed_title' => '', 'signal' => null, 'changes_at' => null ), $data );
+		self::assertSame( array( 'location' => null, 'issuing' => false, 'next_opening' => null, 'services' => array(), 'bookings' => false, 'purpose' => 'queue', 'access' => null, 'mode' => 'tickets', 'display' => array( 'ahead' => true, 'estimate' => true ), 'camera' => 'environment', 'camera_switch' => false, 'closed_title' => '', 'signal' => null, 'changes_at' => null, 'sectors' => null, 'terms' => null ), $data );
 	}
 
 	public function test_the_state_names_the_signal_and_when_issuing_turns(): void {

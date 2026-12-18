@@ -313,6 +313,39 @@
 	font-size: 0.9rem;
 }
 
+/* Step 1 with sectors (#585): the sector, where it is, its services */
+
+.wc-issuer-sector {
+	justify-content: flex-start;
+	gap: 6px;
+}
+
+.wc-issuer-sector-place {
+	font-size: 1.05rem;
+}
+
+.wc-issuer-sector-note {
+	margin-top: auto;
+	padding-top: 10px;
+	font-size: 0.9rem;
+}
+
+.wc-issuer-sector:disabled {
+	border-style: dashed;
+	background: transparent;
+	color: var(--wc-muted);
+	cursor: default;
+}
+
+.wc-issuer-sector:disabled:active {
+	transform: none;
+	filter: none;
+}
+
+.wc-issuer-sectors ~ .wc-issuer-schedule-card {
+	margin-top: 24px;
+}
+
 .wc-issuer-note {
 	margin: auto 0 0;
 	font-size: 0.85rem;

@@ -37,6 +37,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<p class="wc-muted"><?php esc_html_e( 'Loading', 'waitcast' ); ?></p>
 	</div>
 
+	<?php // The start where the location groups its services by sector (#585); the bookings' card moves here then. ?>
+	<div class="wc-issuer-screen" data-wc-screen="sector" hidden>
+		<h1 data-wc-issuer="sector-title"><?php esc_html_e( 'Which queue will serve you?', 'waitcast' ); ?></h1>
+		<div class="wc-issuer-services wc-issuer-sectors" data-wc-issuer="sectors"></div>
+		<template data-wc-issuer="sector-template">
+			<button type="button" class="wc-issuer-service wc-issuer-sector"><span class="wc-issuer-service-name" data-wc-field="name"></span><span class="wc-issuer-sector-place wc-muted" data-wc-field="place"></span><span class="wc-issuer-sector-note wc-muted" data-wc-field="note"></span></button>
+		</template>
+	</div>
+
 	<div class="wc-issuer-screen" data-wc-screen="type" hidden>
 		<h1 data-wc-issuer="type-title"><?php esc_html_e( 'How will you be served?', 'waitcast' ); ?></h1>
 		<h1 data-wc-issuer="book-title" hidden><?php esc_html_e( 'Book a service', 'waitcast' ); ?></h1>

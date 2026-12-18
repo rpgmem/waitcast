@@ -17,6 +17,8 @@ use WaitCast\Model\Devices;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
+use WaitCast\Model\Queues;
+use WaitCast\Model\QueueTerm;
 use WaitCast\Model\Services;
 use WaitCast\Panel\Config;
 use WaitCast\Panel\Signal;
@@ -73,7 +75,7 @@ final class Issuer {
 	 * @param array<string, mixed> $device The issuer's row.
 	 * @phpstan-param Device $device
 	 * @param int                  $now    The moment, Unix UTC seconds.
-	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string, signal: array{url: string, heartbeat: int}|null, changes_at: int|null}
+	 * @return array{location: array{id: int, name: string}|null, issuing: bool, next_opening: int|null, services: list<array{id: int, name: string, queue: int, waits: array{general: array{ahead: int|null, minutes: int|null}, priority: array{ahead: int|null, minutes: int|null}, tiers: array<string, array{ahead: int|null, minutes: int|null}>}|null}>, tiers?: list<array{id: string, name: string, color: string, groups: list<string>, text: string}>, bookings: bool, purpose: string, access: array{fields: array<string, string>, notice: string}|null, mode: string, display: array{ahead: bool, estimate: bool}, camera: string, camera_switch: bool, closed_title: string, signal: array{url: string, heartbeat: int}|null, changes_at: int|null, sectors: list<array{id: int, name: string, place: string, services: int, open: bool, opens: string}>|null, terms: array<string, string>|null}
 	 */
 	public static function state( array $device, int $now ): array {
 		$location = Locations::find( $device['location_id'] );
@@ -93,6 +95,8 @@ final class Issuer {
 				'closed_title'  => Display::closedTitle( $device ),
 				'signal'        => null,
 				'changes_at'    => null,
+				'sectors'       => null,
+				'terms'         => null,
 			);
 		}
 		$id       = (int) $location['id'];
@@ -103,6 +107,7 @@ final class Issuer {
 		$services = array();
 		$changes  = $issuing ? OpeningHours::issuingUntil( $id, $now ) : $next;
 		$open     = array();
+		$counts   = array();
 		foreach ( Services::where(
 			array(
 				'location_id' => $id,
@@ -114,6 +119,8 @@ final class Issuer {
 			// issues (#577): its services leave the screen until it opens,
 			// which is a moment the screen must ask again at.
 			$queue = (int) $row['queue_id'];
+			// Every active service counts for its sector (#585), open or not.
+			$counts[ $queue ] = ( $counts[ $queue ] ?? 0 ) + 1;
 			if ( $issuing && ! isset( $open[ $queue ] ) ) {
 				$open[ $queue ] = OpeningHours::issuing( $id, $now, $queue );
 				$turn           = $open[ $queue ] ? OpeningHours::issuingUntil( $id, $now, $queue ) : OpeningHours::nextOpening( $id, $now, $queue );
@@ -126,6 +133,7 @@ final class Issuer {
 			$services[] = array(
 				'id'    => $service['id'],
 				'name'  => (string) $row['name'],
+				'queue' => $queue,
 				// Left out with the issuer's estimate off (#332): the server
 				// never sends what the screen may not show.
 				'waits' => $display['estimate'] ? self::waits( $service, $tiers, $display['ahead'], $now ) : null,
@@ -163,7 +171,48 @@ final class Issuer {
 			// `changes_at`, the clock's next turn, which no write marks.
 			'signal'        => self::signal( $id ),
 			'changes_at'    => $changes,
+			// The sector step (#585): null where the issuer lists the
+			// services in one step.
+			'sectors'       => $issuing ? self::sectors( $location, $counts, $open, $now ) : null,
+			// What the location calls its queues, for the sector step (#583).
+			'terms'         => QueueTerm::issuer( QueueTerm::of( $location ) ),
 		);
+	}
+
+	/**
+	 * The sectors the issuer asks for first (#585), or null: a location
+	 * coded per sector groups its services by queue once more than one
+	 * queue has an active service. A closed queue stays, greyed, with when
+	 * it opens again, so the person knows it exists and is not open now.
+	 *
+	 * @param array<string, mixed> $location The location row.
+	 * @param array<int, int>      $counts   Active services per queue.
+	 * @param array<int, bool>     $open     Whether each queue issues now.
+	 * @param int                  $now      The moment, Unix UTC seconds.
+	 * @return list<array{id: int, name: string, place: string, services: int, open: bool, opens: string}>|null
+	 */
+	private static function sectors( array $location, array $counts, array $open, int $now ): ?array {
+		if ( ! Locations::bySector( $location ) || count( $counts ) < 2 ) {
+			return null;
+		}
+		$id      = (int) $location['id'];
+		$sectors = array();
+		foreach ( Queues::where( array( 'location_id' => $id ), 'position' ) as $queue ) {
+			$qid = (int) $queue['id'];
+			if ( ! isset( $counts[ $qid ] ) ) {
+				continue;
+			}
+			$opens     = $open[ $qid ] ? null : OpeningHours::nextOpening( $id, $now, $qid );
+			$sectors[] = array(
+				'id'       => $qid,
+				'name'     => (string) $queue['name'],
+				'place'    => (string) $queue['place'],
+				'services' => $counts[ $qid ],
+				'open'     => $open[ $qid ],
+				'opens'    => null === $opens ? '' : OpeningHours::inWords( $opens, $now ),
+			);
+		}
+		return $sectors;
 	}
 
 	/**

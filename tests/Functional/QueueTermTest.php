@@ -111,6 +111,7 @@ final class QueueTermTest extends WP_UnitTestCase {
 		foreach ( QueueTerm::VALUES as $term ) {
 			self::assertSame( $keys, array_keys( QueueTerm::labels( $term ) ), $term . ' names every label' );
 			self::assertSame( QueueTerm::CONSOLE, array_keys( QueueTerm::console( $term ) ), $term . ' gives the console its labels' );
+			self::assertSame( QueueTerm::ISSUER, array_keys( QueueTerm::issuer( $term ) ), $term . ' gives the issuer its labels' );
 		}
 		self::assertSame( QueueTerm::QUEUE, QueueTerm::of( null ) );
 		self::assertSame( QueueTerm::QUEUE, QueueTerm::of( array( 'queue_term' => 'room' ) ) );

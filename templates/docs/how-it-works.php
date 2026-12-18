@@ -35,6 +35,7 @@ DocMarkup::steps(
 DocMarkup::items(
 	array(
 		__( 'The issuer shows the logo set in Settings → General (the site\'s logo unless another is chosen) beside the location.', 'waitcast' ),
+		__( 'At a location whose **Ticket code** is **Per sector**, once more than one queue has a service on, the issuer first asks for the sector, in the term the location gives its queues: each card shows its name, where it is, how many services it has and the shortest estimated wait. A sector closed now is greyed, with when it opens again. A sector with one service skips the service step.', 'waitcast' ),
 		__( 'Where a booking source is set up, the first step also offers to read the booking\'s QR code, which fills in the person\'s details, unless the issuer\'s **What the person sees** card turns off **Reading a booking\'s QR code**.', 'waitcast' ),
 		__( 'The follow link is valid on the ticket\'s day only, or, for a ticket carried to the next service day when its day closed, until that day; meanwhile the page shows the day and no estimate.', 'waitcast' ),
 		__( 'The follow page updates by itself: it asks the site as soon as the location\'s queue moves, and at least every 5 minutes. Once the ticket is finished it stops asking; a ticket marked absent keeps being followed, because it can be returned to the queue.', 'waitcast' ),

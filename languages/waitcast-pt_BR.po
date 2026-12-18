@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-18 15:25+0000\n"
+"POT-Creation-Date: 2026-12-18 15:42+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -121,7 +121,7 @@ msgstr "Senhas baixadas (WaitCast)"
 msgid "Access Record Erased on a Privacy Request (WaitCast)"
 msgstr "Registro de acesso apagado por uma solicitação de privacidade (WaitCast)"
 
-#: src/access/capture.php:138 src/issuer/issuer.php:281
+#: src/access/capture.php:138 src/issuer/issuer.php:330
 msgid "This issuer does not record access."
 msgstr "Este emissor não registra acesso."
 
@@ -141,7 +141,7 @@ msgstr "Digite o nome completo, com pelo menos nome e sobrenome."
 msgid "Type the e-mail address."
 msgstr "Digite o e-mail."
 
-#: src/access/capture.php:179 src/devices/page.php:410
+#: src/access/capture.php:179 src/devices/page.php:418
 #: src/issuer/booking.php:281
 msgid "Type a valid e-mail address."
 msgstr "Digite um e-mail válido."
@@ -160,14 +160,14 @@ msgstr "Tire a nova foto."
 
 #: src/access/capture.php:234 src/access/capture.php:265
 #: src/access/capture.php:389 src/access/capture.php:425
-#: src/devices/page.php:428
+#: src/devices/page.php:436
 msgid "The entry could not be recorded. Try again."
 msgstr "Não foi possível registrar a entrada. Tente de novo."
 
 #: src/access/entry-report.php:127 src/admin/reports-page.php:198
 #: src/admin/reports-page.php:491 src/admin/tickets-page.php:165
 #: src/privacy/personal-data.php:105 templates/admin/access.php:223
-#: templates/admin/location.php:235 templates/admin/location/queues.php:381
+#: templates/admin/location.php:235 templates/admin/location/queues.php:385
 #: templates/admin/reports.php:40 templates/admin/tickets.php:58
 #: templates/docs/tickets.php:32
 msgid "Day"
@@ -482,11 +482,11 @@ msgstr "Nenhum guichê de um local que segue esta ordem atende um serviço prime
 msgid "No desk of this location takes a service first, so this block never offers a ticket. Choose Every service, one first for a desk on the Desks and operators tab, or remove the block."
 msgstr "Nenhum guichê deste local atende um serviço primeiro, então este bloco nunca oferece uma senha. Escolha Todos os serviços, um primeiro para um guichê na aba Guichês e operadores, ou remova o bloco."
 
-#: src/admin/call-order-page.php:651 templates/admin/location/queues.php:362
+#: src/admin/call-order-page.php:651 templates/admin/location/queues.php:366
 msgid "Carried to the next day"
 msgstr "Passam para o dia seguinte"
 
-#: src/admin/call-order-page.php:652 templates/admin/location/queues.php:362
+#: src/admin/call-order-page.php:652 templates/admin/location/queues.php:366
 msgid "Marked unattended"
 msgstr "Marcadas como não atendidas"
 
@@ -809,7 +809,7 @@ msgstr "Escolha um emissor ou um painel."
 msgid "Choose one of the locations."
 msgstr "Escolha um dos locais."
 
-#: src/admin/devices-page.php:415 src/admin/location-structure.php:357
+#: src/admin/devices-page.php:415 src/admin/location-structure.php:358
 msgid "Give it a name, up to 50 characters."
 msgstr "Dê um nome, com até 50 caracteres."
 
@@ -1003,97 +1003,97 @@ msgid "Reading a booking's QR code (\"I have a booking\"), which turns it into a
 msgstr "Leitura do QR code de um agendamento (\"Tenho agendamento\"), que o transforma em senha"
 
 #. translators: 1: an operator's display name, 2: a queue's name.
-#: src/admin/location-structure.php:211
+#: src/admin/location-structure.php:212
 #, php-format
 msgid "%1$s serves %2$s, but no desk they may open calls from it: every desk that calls from it also calls from a queue that is not theirs, or there is none."
 msgstr "%1$s atende %2$s, mas nenhum guichê que essa pessoa pode abrir chama dessa fila: todo guichê que chama dela também chama de uma fila que não é sua, ou não há nenhum."
 
 #. translators: %s: a queue's name.
-#: src/admin/location-structure.php:219
+#: src/admin/location-structure.php:220
 #, php-format
 msgid "Nobody can serve %s: no operator who may serve here can open a desk that calls from it."
 msgstr "Ninguém pode atender %s: nenhum operador que pode atender aqui consegue abrir um guichê que chame dessa fila."
 
 #. translators: 1: a queue's name, 2: an operator's display name.
-#: src/admin/location-structure.php:222
+#: src/admin/location-structure.php:223
 #, php-format
 msgid "Only %2$s can serve %1$s. Without them, nobody calls from it."
 msgstr "Só %2$s pode atender %1$s. Sem essa pessoa, ninguém chama dessa fila."
 
 #. translators: 1: a booking calendar, 2: a service's name.
-#: src/admin/location-structure.php:256
+#: src/admin/location-structure.php:257
 #, php-format
 msgid "%1$s, linked to %2$s, is no longer offered by its source. Choose another calendar for the service, or none."
 msgstr "%1$s, vinculado a %2$s, não é mais oferecido pela sua origem. Escolha outro calendário para o serviço, ou nenhum."
 
 #. translators: 1: a booking calendar, 2: a service's name.
-#: src/admin/location-structure.php:259
+#: src/admin/location-structure.php:260
 #, php-format
 msgid "%1$s, linked to %2$s: its source reads booking codes but does not book, so the issuers offer \"I have a booking\" for it and never \"Book another day\"."
 msgstr "%1$s, vinculado a %2$s: a sua origem lê códigos de agendamento, mas não agenda, por isso os emissores oferecem \"Tenho agendamento\" para ele e nunca \"Agendar outro dia\"."
 
 #. translators: 1: a booking calendar, 2: a service's name.
-#: src/admin/location-structure.php:262
+#: src/admin/location-structure.php:263
 #, php-format
 msgid "%1$s, linked to %2$s: its source does not let an issuer book it now, so the issuers leave it out of \"Book another day\". The calendar may be inactive or private, or open to signed-in people only; change that where the calendar is set up."
 msgstr "%1$s, vinculado a %2$s: a sua origem não deixa um emissor agendá-lo agora, por isso os emissores o deixam fora de \"Agendar outro dia\". O calendário pode estar inativo ou privado, ou aberto só a quem entrou com sua conta; altere isso onde o calendário é configurado."
 
-#: src/admin/location-structure.php:269
+#: src/admin/location-structure.php:270
 msgid "A calendar here can be booked, but no issuer of this location offers bookings. On Devices, open an issuer's Configure and set What this issuer offers to Bookings or Tickets and bookings."
 msgstr "Um calendário daqui pode ser agendado, mas nenhum emissor deste local oferece agendamentos. Em Aparelhos, abra Configurar de um emissor e defina O que este emissor oferece como Agendamentos ou Senhas e agendamentos."
 
 #. translators: %s: a stored link to a booking calendar, such as "ffc:12".
-#: src/admin/location-structure.php:338
+#: src/admin/location-structure.php:339
 #, php-format
 msgid "No longer offered (%s)"
 msgstr "Não oferecido mais (%s)"
 
-#: src/admin/location-structure.php:356
+#: src/admin/location-structure.php:357
 msgid "Give it a name, up to 100 characters."
 msgstr "Dê um nome, com até 100 caracteres."
 
-#: src/admin/location-structure.php:358
+#: src/admin/location-structure.php:359
 msgid "Use a whole number from 0 to 65535."
 msgstr "Use um número inteiro de 0 a 65535."
 
-#: src/admin/location-structure.php:359
+#: src/admin/location-structure.php:360
 msgid "Use one letter, A to Z."
 msgstr "Use uma letra, de A a Z."
 
-#: src/admin/location-structure.php:360
+#: src/admin/location-structure.php:361
 msgid "Choose one of this location's queues."
 msgstr "Escolha uma das filas deste local."
 
-#: src/admin/location-structure.php:361
+#: src/admin/location-structure.php:362
 msgid "Choose one of this location's services."
 msgstr "Escolha um dos serviços deste local."
 
-#: src/admin/location-structure.php:362 src/admin/location-structure.php:511
+#: src/admin/location-structure.php:363 src/admin/location-structure.php:516
 msgid "Choose one of the listed calendars."
 msgstr "Escolha um dos calendários da lista."
 
-#: src/admin/location-structure.php:363
+#: src/admin/location-structure.php:364
 msgid "Choose a card colour, or the panel colour."
 msgstr "Escolha uma cor do cartão, ou a cor do painel."
 
-#: src/admin/location-structure.php:364 src/admin/panel-settings.php:325
+#: src/admin/location-structure.php:365 src/admin/panel-settings.php:325
 msgid "Choose one of the options."
 msgstr "Escolha uma das opções."
 
-#: src/admin/location-structure.php:474
+#: src/admin/location-structure.php:479
 msgid "Give the queue a code of 2 to 4 letters."
 msgstr "Dê à fila um código de 2 a 4 letras."
 
-#: src/admin/location-structure.php:662
+#: src/admin/location-structure.php:667
 msgid "An operator holds this desk today. Delete it once the shift ends."
 msgstr "Um operador está com este guichê hoje. Exclua-o quando o turno terminar."
 
-#: src/admin/location-structure.php:690
+#: src/admin/location-structure.php:695
 msgid "The numbering cannot change while a desk is open or a ticket is pending here."
 msgstr "A numeração não pode mudar enquanto houver guichê aberto ou senha pendente neste local."
 
 #. translators: %s: an operator's display name.
-#: src/admin/location-structure.php:734
+#: src/admin/location-structure.php:739
 #, php-format
 msgid "%s is ticked on no queue. Tick the queues they serve, or untick them under Operators of this location on the Desks tab so they stop working here."
 msgstr "%s não está marcado em nenhuma fila. Marque as filas que atende, ou desmarque-o em Operadores deste local, na aba Guichês, para que deixe de trabalhar aqui."
@@ -1274,8 +1274,8 @@ msgstr "Operação"
 #: src/admin/tickets-page.php:168 src/privacy/personal-data.php:106
 #: templates/admin/location/desks.php:132
 #: templates/admin/location/new-service.php:39
-#: templates/admin/location/queues.php:218
-#: templates/admin/location/queues.php:239 templates/admin/reports.php:41
+#: templates/admin/location/queues.php:222
+#: templates/admin/location/queues.php:243 templates/admin/reports.php:41
 #: templates/admin/reports.php:89 templates/admin/tickets.php:75
 #: templates/admin/tickets.php:146 templates/console.php:276
 #: templates/docs/locations.php:172
@@ -1738,8 +1738,8 @@ msgstr "Prioritário"
 msgid "Console"
 msgstr "Controle"
 
-#: src/admin/tickets-page.php:392 templates/issuer.php:87
-#: templates/issuer.php:103
+#: src/admin/tickets-page.php:392 templates/issuer.php:96
+#: templates/issuer.php:112
 msgid "Booking"
 msgstr "Agendamento"
 
@@ -1917,7 +1917,7 @@ msgid "Forwarded"
 msgstr "Encaminhada"
 
 #: src/console/shortcode.php:171 src/privacy/personal-data.php:107
-#: templates/follow.php:65 templates/issuer.php:58
+#: templates/follow.php:65 templates/issuer.php:67
 msgid "General service"
 msgstr "Atendimento geral"
 
@@ -1943,7 +1943,7 @@ msgstr "%1$s voltou à fila como %2$s, no lugar das %3$s."
 msgid "In use"
 msgstr "Em uso"
 
-#: src/console/shortcode.php:179
+#: src/console/shortcode.php:179 src/devices/page.php:395
 msgid "Closed now"
 msgstr "Fechado agora"
 
@@ -2077,7 +2077,7 @@ msgstr "%dº"
 msgid "The day is already closed"
 msgstr "O dia já foi encerrado"
 
-#: src/console/shortcode.php:221 src/model/queue-term.php:189
+#: src/console/shortcode.php:221 src/model/queue-term.php:207
 #: templates/console.php:104
 msgid "Close the queue's day"
 msgstr "Encerrar dia da fila"
@@ -2091,13 +2091,13 @@ msgid "Location's day closed"
 msgstr "Dia do local encerrado"
 
 #. translators: %s: the queue's name.
-#: src/console/shortcode.php:225 src/model/queue-term.php:191
+#: src/console/shortcode.php:225 src/model/queue-term.php:209
 #, php-format
 msgid "Day of the queue %s closed"
 msgstr "Dia da fila %s encerrado"
 
 #. translators: %s: the names of the queues, separated by commas.
-#: src/console/shortcode.php:227 src/model/queue-term.php:193
+#: src/console/shortcode.php:227 src/model/queue-term.php:211
 #, php-format
 msgid "The day of the queue %s is closed"
 msgstr "O dia da fila %s está encerrado"
@@ -2108,7 +2108,7 @@ msgstr "O dia da fila %s está encerrado"
 msgid "This desk still calls %s."
 msgstr "Este guichê ainda chama %s."
 
-#: src/console/shortcode.php:230 src/model/queue-term.php:194
+#: src/console/shortcode.php:230 src/model/queue-term.php:212
 msgid "Every queue of this desk is closed for the day."
 msgstr "Todas as filas deste guichê estão encerradas no dia."
 
@@ -2171,7 +2171,7 @@ msgstr "dia todo"
 
 #. translators: 1: when an event starts, 2: when it ends, both times such as 14:00.
 #. translators: 1: start time, 2: end time.
-#: src/content/agenda.php:332 src/devices/page.php:405
+#: src/content/agenda.php:332 src/devices/page.php:413
 #, php-format
 msgid "%1$s to %2$s"
 msgstr "%1$s às %2$s"
@@ -2472,146 +2472,168 @@ msgstr "Este emissor não tem local. Peça a um gestor que defina um."
 msgid "No service is taking tickets now."
 msgstr "Nenhum serviço está emitindo senhas agora."
 
-#: src/devices/page.php:388 src/issuer/booking.php:278
-#: src/issuer/issuer.php:240
+#: src/devices/page.php:388
+msgid "1 service"
+msgstr "1 serviço"
+
+#. translators: %d: services, two or more.
+#: src/devices/page.php:390
+#, php-format
+msgid "%d services"
+msgstr "%d serviços"
+
+#. translators: %d: minutes.
+#: src/devices/page.php:392
+#, php-format
+msgid "wait about %d min"
+msgstr "espera cerca de %d min"
+
+#. translators: %s: when it opens again, such as "at 14:00" or "tomorrow at 08:00".
+#: src/devices/page.php:394
+#, php-format
+msgid "Closed now · opens %s"
+msgstr "Fechado agora · abre %s"
+
+#: src/devices/page.php:396 src/issuer/booking.php:278
+#: src/issuer/issuer.php:289
 msgid "Type your full name, with at least a first and a last name."
 msgstr "Digite seu nome completo, com pelo menos nome e sobrenome."
 
-#: src/devices/page.php:389
+#: src/devices/page.php:397
 msgid "Issuing…"
 msgstr "Emitindo…"
 
-#: src/devices/page.php:390 src/issuer/issuer.php:233 src/issuer/issuer.php:437
+#: src/devices/page.php:398 src/issuer/issuer.php:282 src/issuer/issuer.php:486
 msgid "Wait a moment before issuing another ticket."
 msgstr "Aguarde um instante antes de emitir outra senha."
 
-#: src/devices/page.php:391
+#: src/devices/page.php:399
 msgid "The ticket could not be issued. Try again."
 msgstr "Não foi possível emitir a senha. Tente de novo."
 
 #. translators: %d: seconds.
-#: src/devices/page.php:393
+#: src/devices/page.php:401
 #, php-format
 msgid "This screen returns to the start in %d s."
 msgstr "Esta tela volta ao início em %d s."
 
-#: src/devices/page.php:394
+#: src/devices/page.php:402
 msgid "Reading the booking…"
 msgstr "Lendo o agendamento…"
 
-#: src/devices/page.php:395
+#: src/devices/page.php:403
 msgid "The booking could not be read. Try again."
 msgstr "Não foi possível ler o agendamento. Tente de novo."
 
-#: src/devices/page.php:396
+#: src/devices/page.php:404
 msgid "Point the camera at the QR code on your booking."
 msgstr "Aponte a câmera para o QR code do seu agendamento."
 
-#: src/devices/page.php:397
+#: src/devices/page.php:405
 msgid "The camera could not be opened. Hold the code to the reader."
 msgstr "Não foi possível abrir a câmera. Aproxime o código do leitor."
 
 #. translators: %s: the booked name, shortened.
-#: src/devices/page.php:399
+#: src/devices/page.php:407
 #, php-format
 msgid "Booking: %s"
 msgstr "Agendamento: %s"
 
-#: src/devices/page.php:400
+#: src/devices/page.php:408
 msgid "No booking can be made here now."
 msgstr "Nenhum agendamento pode ser feito aqui agora."
 
-#: src/devices/page.php:401
+#: src/devices/page.php:409
 msgid "1 place free"
 msgstr "1 vaga livre"
 
 #. translators: %d: free places, two or more.
-#: src/devices/page.php:403
+#: src/devices/page.php:411
 #, php-format
 msgid "%d places free"
 msgstr "%d vagas livres"
 
-#: src/devices/page.php:406
+#: src/devices/page.php:414
 msgid "Loading…"
 msgstr "Carregando…"
 
-#: src/devices/page.php:407
+#: src/devices/page.php:415
 msgid "This list could not be loaded. Try again."
 msgstr "Não foi possível carregar esta lista. Tente de novo."
 
-#: src/devices/page.php:408
+#: src/devices/page.php:416
 msgid "No day has a free place now."
 msgstr "Nenhum dia tem vaga agora."
 
-#: src/devices/page.php:409
+#: src/devices/page.php:417
 msgid "No time has a free place on this day. Go back and choose another day."
 msgstr "Nenhum horário tem vaga neste dia. Volte e escolha outro dia."
 
-#: src/devices/page.php:411
+#: src/devices/page.php:419
 msgid "Type the CPF (11 digits) or the RF (7 digits)."
 msgstr "Digite o CPF (11 dígitos) ou o RF (7 dígitos)."
 
-#: src/devices/page.php:412
+#: src/devices/page.php:420
 msgid "Looking for this CPF or RF…"
 msgstr "Procurando este CPF ou RF…"
 
-#: src/devices/page.php:413
+#: src/devices/page.php:421
 msgid "Tick the box to agree before booking."
 msgstr "Marque a caixa para concordar antes de agendar."
 
-#: src/devices/page.php:414
+#: src/devices/page.php:422
 msgid "Booking…"
 msgstr "Agendando…"
 
-#: src/devices/page.php:415 src/issuer/booking.php:211
+#: src/devices/page.php:423 src/issuer/booking.php:211
 msgid "Too many bookings from this issuer. Try again later."
 msgstr "Agendamentos demais neste emissor. Tente novamente mais tarde."
 
-#: src/devices/page.php:416
+#: src/devices/page.php:424
 msgid "The booking could not be made. Try again."
 msgstr "Não foi possível fazer o agendamento. Tente de novo."
 
-#: src/devices/page.php:417
+#: src/devices/page.php:425
 msgid "Booking confirmed"
 msgstr "Agendamento confirmado"
 
-#: src/devices/page.php:418
+#: src/devices/page.php:426
 msgid "Booking awaiting approval"
 msgstr "Agendamento aguardando aprovação"
 
-#: src/devices/page.php:419
+#: src/devices/page.php:427
 msgid "On the waiting list"
 msgstr "Na lista de espera"
 
-#: src/devices/page.php:420
+#: src/devices/page.php:428
 msgid "The booking was sent to your e-mail."
 msgstr "O agendamento foi enviado para o seu e-mail."
 
-#: src/devices/page.php:421
+#: src/devices/page.php:429
 msgid "You receive the answer by e-mail."
 msgstr "Você recebe a resposta por e-mail."
 
-#: src/devices/page.php:422
+#: src/devices/page.php:430
 msgid "You are told by e-mail if a place opens."
 msgstr "Você é avisado por e-mail se abrir uma vaga."
 
-#: src/devices/page.php:423
+#: src/devices/page.php:431
 msgid "Entry"
 msgstr "Entrada"
 
-#: src/devices/page.php:424
+#: src/devices/page.php:432
 msgid "The camera could not be opened. Ask at the reception."
 msgstr "Não foi possível abrir a câmera. Peça ajuda na recepção."
 
-#: src/devices/page.php:425
+#: src/devices/page.php:433
 msgid "The photo could not be taken. Try again."
 msgstr "Não foi possível tirar a foto. Tente de novo."
 
-#: src/devices/page.php:426
+#: src/devices/page.php:434
 msgid "Take the photo to go on."
 msgstr "Tire a foto para continuar."
 
-#: src/devices/page.php:427
+#: src/devices/page.php:435
 msgid "Recording…"
 msgstr "Registrando…"
 
@@ -2685,20 +2707,20 @@ msgstr "Esta agenda não pode ser agendada aqui."
 msgid "Choose a day from tomorrow on."
 msgstr "Escolha um dia a partir de amanhã."
 
-#: src/issuer/issuer.php:237 src/issuer/issuer.php:392
+#: src/issuer/issuer.php:286 src/issuer/issuer.php:441
 #: src/queue/ticket-service.php:722 src/rest/console-controller.php:390
 msgid "This service is not available."
 msgstr "Este serviço não está disponível."
 
-#: src/issuer/issuer.php:284
+#: src/issuer/issuer.php:333
 msgid "Wait a moment before trying again."
 msgstr "Aguarde um momento antes de tentar de novo."
 
-#: src/issuer/issuer.php:447
+#: src/issuer/issuer.php:496
 msgid "This booking is for another day."
 msgstr "Este agendamento é para outro dia."
 
-#: src/issuer/issuer.php:450
+#: src/issuer/issuer.php:499
 msgid "This booking already has a ticket today."
 msgstr "Este agendamento já tem uma senha hoje."
 
@@ -2716,7 +2738,7 @@ msgstr "Senhas e agendamentos"
 msgid "This issuer does not offer this."
 msgstr "Este emissor não oferece isto."
 
-#: src/issuer/purpose.php:60 src/model/queue-term.php:173
+#: src/issuer/purpose.php:60 src/model/queue-term.php:191
 #: templates/admin/overview/today.php:138 templates/docs/devices.php:171
 #: templates/docs/locations.php:171
 msgid "Queue"
@@ -2762,361 +2784,377 @@ msgstr "amanhã às %s"
 msgid "%1$s at %2$s"
 msgstr "%1$s às %2$s"
 
-#: src/model/queue-term.php:89
+#: src/model/queue-term.php:104
 msgid "Sector"
 msgstr "Setor"
 
-#: src/model/queue-term.php:90
+#: src/model/queue-term.php:105
 msgid "Sectors and services"
 msgstr "Setores e serviços"
 
-#: src/model/queue-term.php:91
+#: src/model/queue-term.php:106
 msgid "Sectors and services saved."
 msgstr "Setores e serviços salvos."
 
-#: src/model/queue-term.php:92
+#: src/model/queue-term.php:107
 msgid "Add a sector"
 msgstr "Adicionar um setor"
 
-#: src/model/queue-term.php:93
+#: src/model/queue-term.php:108
 msgid "New sector"
 msgstr "Novo setor"
 
-#: src/model/queue-term.php:94
+#: src/model/queue-term.php:109
 msgid "Delete sector"
 msgstr "Excluir setor"
 
 #. translators: %s: the sector's name.
-#: src/model/queue-term.php:96
+#: src/model/queue-term.php:111
 #, php-format
 msgid "Sector: %s"
 msgstr "Setor: %s"
 
-#: src/model/queue-term.php:97
+#: src/model/queue-term.php:112
 msgid "Who serves this sector"
 msgstr "Quem atende este setor"
 
-#: src/model/queue-term.php:98
+#: src/model/queue-term.php:113
 msgid "This location has no sector. Add one below; a service waits in a sector."
 msgstr "Este local não tem setor. Adicione um abaixo; um serviço aguarda num setor."
 
-#: src/model/queue-term.php:99
+#: src/model/queue-term.php:114
 msgid "No service waits in this sector yet."
 msgstr "Nenhum serviço aguarda neste setor ainda."
 
-#: src/model/queue-term.php:100
+#: src/model/queue-term.php:115
 msgid "Some sectors are thinly covered"
 msgstr "Alguns setores estão com pouca cobertura"
 
-#: src/model/queue-term.php:101
+#: src/model/queue-term.php:116
 msgid "Open Sectors and services"
 msgstr "Abrir Setores e serviços"
 
-#: src/model/queue-term.php:102
+#: src/model/queue-term.php:117
 msgid "Sectors shown"
 msgstr "Setores exibidos"
 
-#: src/model/queue-term.php:103
+#: src/model/queue-term.php:118
 msgid "This location has no sector yet."
 msgstr "Este local ainda não tem setor."
 
-#: src/model/queue-term.php:104
+#: src/model/queue-term.php:119
 msgid "With none ticked, the panel shows every sector of its location."
 msgstr "Sem nenhum marcado, o painel mostra todos os setores do local."
 
-#: src/model/queue-term.php:105
+#: src/model/queue-term.php:120
 msgid "Close the sector's day"
 msgstr "Encerrar o dia do setor"
 
 #. translators: %s: the sector's name.
-#: src/model/queue-term.php:107
+#: src/model/queue-term.php:122
 #, php-format
 msgid "Day of the sector %s closed"
 msgstr "Dia do setor %s encerrado"
 
 #. translators: %s: the names of the sectors, separated by commas.
-#: src/model/queue-term.php:109
+#: src/model/queue-term.php:124
 #, php-format
 msgid "The day of the sector %s is closed"
 msgstr "O dia do setor %s está encerrado"
 
-#: src/model/queue-term.php:110
+#: src/model/queue-term.php:125
 msgid "Every sector of this desk is closed for the day."
 msgstr "Todos os setores deste guichê estão encerrados no dia."
 
-#: src/model/queue-term.php:111
+#: src/model/queue-term.php:126
 msgid "Which sector"
 msgstr "Qual setor"
 
+#: src/model/queue-term.php:127
+msgid "Which sector will serve you?"
+msgstr "Qual setor vai atender você?"
+
 #. translators: %d: seconds.
-#: src/model/queue-term.php:113
+#: src/model/queue-term.php:129
 #, php-format
 msgid "Issuing and calling stop at once for this sector. For %d seconds you can undo it."
 msgstr "A emissão e as chamadas param na hora para este setor. Por %d segundos você pode desfazer."
 
-#: src/model/queue-term.php:117
+#: src/model/queue-term.php:133
 msgid "Department"
 msgstr "Departamento"
 
-#: src/model/queue-term.php:118
+#: src/model/queue-term.php:134
 msgid "Departments and services"
 msgstr "Departamentos e serviços"
 
-#: src/model/queue-term.php:119
+#: src/model/queue-term.php:135
 msgid "Departments and services saved."
 msgstr "Departamentos e serviços salvos."
 
-#: src/model/queue-term.php:120
+#: src/model/queue-term.php:136
 msgid "Add a department"
 msgstr "Adicionar um departamento"
 
-#: src/model/queue-term.php:121
+#: src/model/queue-term.php:137
 msgid "New department"
 msgstr "Novo departamento"
 
-#: src/model/queue-term.php:122
+#: src/model/queue-term.php:138
 msgid "Delete department"
 msgstr "Excluir departamento"
 
 #. translators: %s: the department's name.
-#: src/model/queue-term.php:124
+#: src/model/queue-term.php:140
 #, php-format
 msgid "Department: %s"
 msgstr "Departamento: %s"
 
-#: src/model/queue-term.php:125
+#: src/model/queue-term.php:141
 msgid "Who serves this department"
 msgstr "Quem atende este departamento"
 
-#: src/model/queue-term.php:126
+#: src/model/queue-term.php:142
 msgid "This location has no department. Add one below; a service waits in a department."
 msgstr "Este local não tem departamento. Adicione um abaixo; um serviço aguarda num departamento."
 
-#: src/model/queue-term.php:127
+#: src/model/queue-term.php:143
 msgid "No service waits in this department yet."
 msgstr "Nenhum serviço aguarda neste departamento ainda."
 
-#: src/model/queue-term.php:128
+#: src/model/queue-term.php:144
 msgid "Some departments are thinly covered"
 msgstr "Alguns departamentos estão com pouca cobertura"
 
-#: src/model/queue-term.php:129
+#: src/model/queue-term.php:145
 msgid "Open Departments and services"
 msgstr "Abrir Departamentos e serviços"
 
-#: src/model/queue-term.php:130
+#: src/model/queue-term.php:146
 msgid "Departments shown"
 msgstr "Departamentos exibidos"
 
-#: src/model/queue-term.php:131
+#: src/model/queue-term.php:147
 msgid "This location has no department yet."
 msgstr "Este local ainda não tem departamento."
 
-#: src/model/queue-term.php:132
+#: src/model/queue-term.php:148
 msgid "With none ticked, the panel shows every department of its location."
 msgstr "Sem nenhum marcado, o painel mostra todos os departamentos do local."
 
-#: src/model/queue-term.php:133
+#: src/model/queue-term.php:149
 msgid "Close the department's day"
 msgstr "Encerrar o dia do departamento"
 
 #. translators: %s: the department's name.
-#: src/model/queue-term.php:135
+#: src/model/queue-term.php:151
 #, php-format
 msgid "Day of the department %s closed"
 msgstr "Dia do departamento %s encerrado"
 
 #. translators: %s: the names of the departments, separated by commas.
-#: src/model/queue-term.php:137
+#: src/model/queue-term.php:153
 #, php-format
 msgid "The day of the department %s is closed"
 msgstr "O dia do departamento %s está encerrado"
 
-#: src/model/queue-term.php:138
+#: src/model/queue-term.php:154
 msgid "Every department of this desk is closed for the day."
 msgstr "Todos os departamentos deste guichê estão encerrados no dia."
 
-#: src/model/queue-term.php:139
+#: src/model/queue-term.php:155
 msgid "Which department"
 msgstr "Qual departamento"
 
+#: src/model/queue-term.php:156
+msgid "Which department will serve you?"
+msgstr "Qual departamento vai atender você?"
+
 #. translators: %d: seconds.
-#: src/model/queue-term.php:141
+#: src/model/queue-term.php:158
 #, php-format
 msgid "Issuing and calling stop at once for this department. For %d seconds you can undo it."
 msgstr "A emissão e as chamadas param na hora para este departamento. Por %d segundos você pode desfazer."
 
-#: src/model/queue-term.php:145
+#: src/model/queue-term.php:162
 msgid "Area"
 msgstr "Área"
 
-#: src/model/queue-term.php:146
+#: src/model/queue-term.php:163
 msgid "Areas and services"
 msgstr "Áreas e serviços"
 
-#: src/model/queue-term.php:147
+#: src/model/queue-term.php:164
 msgid "Areas and services saved."
 msgstr "Áreas e serviços salvos."
 
-#: src/model/queue-term.php:148
+#: src/model/queue-term.php:165
 msgid "Add an area"
 msgstr "Adicionar uma área"
 
-#: src/model/queue-term.php:149
+#: src/model/queue-term.php:166
 msgid "New area"
 msgstr "Nova área"
 
-#: src/model/queue-term.php:150
+#: src/model/queue-term.php:167
 msgid "Delete area"
 msgstr "Excluir área"
 
 #. translators: %s: the area's name.
-#: src/model/queue-term.php:152
+#: src/model/queue-term.php:169
 #, php-format
 msgid "Area: %s"
 msgstr "Área: %s"
 
-#: src/model/queue-term.php:153
+#: src/model/queue-term.php:170
 msgid "Who serves this area"
 msgstr "Quem atende esta área"
 
-#: src/model/queue-term.php:154
+#: src/model/queue-term.php:171
 msgid "This location has no area. Add one below; a service waits in an area."
 msgstr "Este local não tem área. Adicione uma abaixo; um serviço aguarda numa área."
 
-#: src/model/queue-term.php:155
+#: src/model/queue-term.php:172
 msgid "No service waits in this area yet."
 msgstr "Nenhum serviço aguarda nesta área ainda."
 
-#: src/model/queue-term.php:156
+#: src/model/queue-term.php:173
 msgid "Some areas are thinly covered"
 msgstr "Algumas áreas estão com pouca cobertura"
 
-#: src/model/queue-term.php:157
+#: src/model/queue-term.php:174
 msgid "Open Areas and services"
 msgstr "Abrir Áreas e serviços"
 
-#: src/model/queue-term.php:158
+#: src/model/queue-term.php:175
 msgid "Areas shown"
 msgstr "Áreas exibidas"
 
-#: src/model/queue-term.php:159
+#: src/model/queue-term.php:176
 msgid "This location has no area yet."
 msgstr "Este local ainda não tem área."
 
-#: src/model/queue-term.php:160
+#: src/model/queue-term.php:177
 msgid "With none ticked, the panel shows every area of its location."
 msgstr "Sem nenhuma marcada, o painel mostra todas as áreas do local."
 
-#: src/model/queue-term.php:161
+#: src/model/queue-term.php:178
 msgid "Close the area's day"
 msgstr "Encerrar o dia da área"
 
 #. translators: %s: the area's name.
-#: src/model/queue-term.php:163
+#: src/model/queue-term.php:180
 #, php-format
 msgid "Day of the area %s closed"
 msgstr "Dia da área %s encerrado"
 
 #. translators: %s: the names of the areas, separated by commas.
-#: src/model/queue-term.php:165
+#: src/model/queue-term.php:182
 #, php-format
 msgid "The day of the area %s is closed"
 msgstr "O dia da área %s está encerrado"
 
-#: src/model/queue-term.php:166
+#: src/model/queue-term.php:183
 msgid "Every area of this desk is closed for the day."
 msgstr "Todas as áreas deste guichê estão encerradas no dia."
 
-#: src/model/queue-term.php:167
+#: src/model/queue-term.php:184
 msgid "Which area"
 msgstr "Qual área"
 
+#: src/model/queue-term.php:185
+msgid "Which area will serve you?"
+msgstr "Qual área vai atender você?"
+
 #. translators: %d: seconds.
-#: src/model/queue-term.php:169
+#: src/model/queue-term.php:187
 #, php-format
 msgid "Issuing and calling stop at once for this area. For %d seconds you can undo it."
 msgstr "A emissão e as chamadas param na hora para esta área. Por %d segundos você pode desfazer."
 
-#: src/model/queue-term.php:174
+#: src/model/queue-term.php:192
 msgid "Queues and services"
 msgstr "Filas e serviços"
 
-#: src/model/queue-term.php:175
+#: src/model/queue-term.php:193
 msgid "Queues and services saved."
 msgstr "Filas e serviços salvos."
 
-#: src/model/queue-term.php:176
+#: src/model/queue-term.php:194
 msgid "Add a queue"
 msgstr "Adicionar uma fila"
 
-#: src/model/queue-term.php:177
+#: src/model/queue-term.php:195
 msgid "New queue"
 msgstr "Nova fila"
 
-#: src/model/queue-term.php:178
+#: src/model/queue-term.php:196
 msgid "Delete queue"
 msgstr "Excluir fila"
 
 #. translators: %s: the queue's name.
-#: src/model/queue-term.php:180
+#: src/model/queue-term.php:198
 #, php-format
 msgid "Queue: %s"
 msgstr "Fila: %s"
 
-#: src/model/queue-term.php:181
+#: src/model/queue-term.php:199
 msgid "Who serves this queue"
 msgstr "Quem atende esta fila"
 
-#: src/model/queue-term.php:182
+#: src/model/queue-term.php:200
 msgid "This location has no queue. Add one below; a service waits in a queue."
 msgstr "Este local não tem fila. Adicione uma abaixo; um serviço aguarda numa fila."
 
-#: src/model/queue-term.php:183
+#: src/model/queue-term.php:201
 msgid "No service waits in this queue yet."
 msgstr "Nenhum serviço aguarda nesta fila ainda."
 
-#: src/model/queue-term.php:184
+#: src/model/queue-term.php:202
 msgid "Some queues are thinly covered"
 msgstr "Algumas filas estão com pouca cobertura"
 
-#: src/model/queue-term.php:185
+#: src/model/queue-term.php:203
 msgid "Open Queues and services"
 msgstr "Abrir Filas e serviços"
 
-#: src/model/queue-term.php:186
+#: src/model/queue-term.php:204
 msgid "Queues shown"
 msgstr "Filas exibidas"
 
-#: src/model/queue-term.php:187
+#: src/model/queue-term.php:205
 msgid "This location has no queue yet."
 msgstr "Este local ainda não tem fila."
 
-#: src/model/queue-term.php:188
+#: src/model/queue-term.php:206
 msgid "With none ticked, the panel shows every queue of its location."
 msgstr "Sem nenhuma marcada, o painel mostra todas as filas do local."
 
-#: src/model/queue-term.php:195 templates/console.php:377
+#: src/model/queue-term.php:213 templates/console.php:377
 msgid "Which queue"
 msgstr "Qual fila"
 
+#: src/model/queue-term.php:214 templates/issuer.php:42
+msgid "Which queue will serve you?"
+msgstr "Qual fila vai atender você?"
+
 #. translators: %d: seconds.
-#: src/model/queue-term.php:197 templates/console.php:394
+#: src/model/queue-term.php:216 templates/console.php:394
 #, php-format
 msgid "Issuing and calling stop at once for this queue. For %d seconds you can undo it."
 msgstr "A emissão e as chamadas param na hora para esta fila. Por %d segundos você pode desfazer."
 
 #. translators: %s: the other queue's name.
-#: src/model/queues.php:99
+#: src/model/queues.php:106
 #, php-format
 msgid "The queue %s of this location already uses this code."
 msgstr "A fila %s deste local já usa este código."
 
-#: src/model/queues.php:188
+#: src/model/queues.php:195
 msgid "Move the services of this queue to another queue before deleting it."
 msgstr "Mova os serviços desta fila para outra fila antes de excluí-la."
 
-#: src/model/queues.php:193
+#: src/model/queues.php:200
 msgid "Tickets still wait in this queue today. Delete it once they are called."
 msgstr "Ainda há senhas aguardando nesta fila hoje. Exclua-a depois que forem chamadas."
 
@@ -3170,7 +3208,7 @@ msgstr "Ainda há senhas deste serviço aguardando hoje. Desligue-o agora e excl
 msgid "The service %s of this location already uses this letter."
 msgstr "O serviço %s deste local já usa esta letra."
 
-#: src/panel/board.php:327 templates/follow.php:66 templates/issuer.php:185
+#: src/panel/board.php:327 templates/follow.php:66 templates/issuer.php:194
 #: templates/panel/part-call.php:24 templates/panel/part-next.php:21
 #: templates/panel/part-previous.php:22
 msgctxt "a ticket's kind on a panel"
@@ -3993,8 +4031,8 @@ msgid "Page %1$d of %2$d"
 msgstr "Página %1$d de %2$d"
 
 #: templates/admin/access.php:163 templates/admin/tickets.php:184
-#: templates/console.php:184 templates/issuer.php:149 templates/issuer.php:243
-#: templates/issuer.php:280 templates/issuer.php:360
+#: templates/console.php:184 templates/issuer.php:158 templates/issuer.php:252
+#: templates/issuer.php:289 templates/issuer.php:369
 msgid "Next"
 msgstr "Próxima"
 
@@ -4157,8 +4195,8 @@ msgid "Use again"
 msgstr "Usar de novo"
 
 #: templates/admin/alerts.php:330 templates/admin/location/desks.php:112
-#: templates/admin/location/queues.php:297 templates/device.php:57
-#: templates/issuer.php:167 templates/issuer.php:264 templates/issuer.php:311
+#: templates/admin/location/queues.php:301 templates/device.php:57
+#: templates/issuer.php:176 templates/issuer.php:273 templates/issuer.php:320
 msgid "Delete"
 msgstr "Apagar"
 
@@ -4455,7 +4493,7 @@ msgstr "Um público inclui os que estão abaixo dele. Nenhum marcado: todos os p
 msgid "Each event shows"
 msgstr "Cada evento mostra"
 
-#: templates/admin/content.php:166 templates/issuer.php:164
+#: templates/admin/content.php:166 templates/issuer.php:173
 msgid "Space"
 msgstr "Espaço"
 
@@ -4903,7 +4941,7 @@ msgstr "Tornar só para painéis"
 
 #: templates/admin/content.php:826 templates/admin/location.php:292
 #: templates/admin/location/new-desk.php:39
-#: templates/admin/location/new-queue.php:54
+#: templates/admin/location/new-queue.php:58
 #: templates/admin/location/new-service.php:62
 #: templates/admin/locations.php:134
 #: templates/admin/partials/call-order-blocks.php:152
@@ -5650,7 +5688,7 @@ msgstr "Não aparece aqui"
 msgid "Closed screen title"
 msgstr "Título da tela de encerramento"
 
-#: templates/admin/issuer.php:215 templates/issuer.php:441
+#: templates/admin/issuer.php:215 templates/issuer.php:450
 msgid "Ticket issuing is closed"
 msgstr "Emissão encerrada"
 
@@ -5802,17 +5840,17 @@ msgstr "Horário de funcionamento"
 msgid "Tickets are issued from opening until the last issue; the time up to closing lets the queue empty. With no day open, the location issues at any time."
 msgstr "As senhas são emitidas da abertura até a última emissão; o tempo até o fechamento permite esvaziar a fila. Sem nenhum dia aberto, o local emite a qualquer hora."
 
-#: templates/admin/location.php:236 templates/admin/location/queues.php:382
+#: templates/admin/location.php:236 templates/admin/location/queues.php:386
 #: templates/docs/locations.php:138
 msgid "Opens"
 msgstr "Abre"
 
-#: templates/admin/location.php:237 templates/admin/location/queues.php:383
+#: templates/admin/location.php:237 templates/admin/location/queues.php:387
 #: templates/docs/locations.php:139
 msgid "Last issue"
 msgstr "Última emissão"
 
-#: templates/admin/location.php:238 templates/admin/location/queues.php:384
+#: templates/admin/location.php:238 templates/admin/location/queues.php:388
 #: templates/docs/locations.php:140
 msgid "Closes"
 msgstr "Fecha"
@@ -6171,7 +6209,17 @@ msgstr "Código do setor"
 msgid "auto"
 msgstr "auto"
 
-#: templates/admin/location/new-queue.php:62
+#: templates/admin/location/new-queue.php:53
+#: templates/admin/location/queues.php:201
+msgid "Where it is"
+msgstr "Onde fica"
+
+#: templates/admin/location/new-queue.php:54
+#: templates/admin/location/queues.php:202
+msgid "2nd floor, room 204"
+msgstr "2º andar, sala 204"
+
+#: templates/admin/location/new-queue.php:66
 msgid "Save changes to create it; then add its services and choose who serves it."
 msgstr "Salve as alterações para criá-la; depois adicione seus serviços e escolha quem a atende."
 
@@ -6184,19 +6232,19 @@ msgid "Letter (left empty, a free one)"
 msgstr "Letra (em branco, uma livre)"
 
 #: templates/admin/location/new-service.php:47
-#: templates/admin/location/queues.php:222
-#: templates/admin/location/queues.php:250
+#: templates/admin/location/queues.php:226
+#: templates/admin/location/queues.php:254
 msgid "Booking calendar"
 msgstr "Calendário de agendamento"
 
 #: templates/admin/location/new-service.php:48
-#: templates/admin/location/queues.php:251
+#: templates/admin/location/queues.php:255
 msgid "None"
 msgstr "Nenhum"
 
 #: templates/admin/location/new-service.php:55
-#: templates/admin/location/queues.php:224
-#: templates/admin/location/queues.php:258 templates/admin/settings.php:176
+#: templates/admin/location/queues.php:228
+#: templates/admin/location/queues.php:262 templates/admin/settings.php:176
 #: templates/docs/locations.php:213
 msgid "Wait target (minutes)"
 msgstr "Meta de espera (minutos)"
@@ -6206,8 +6254,8 @@ msgid "Panel colour, until saved"
 msgstr "Cor do painel, até salvar"
 
 #: templates/admin/location/new-service.php:58
-#: templates/admin/location/queues.php:227
-#: templates/admin/location/queues.php:292 templates/admin/settings.php:78
+#: templates/admin/location/queues.php:231
+#: templates/admin/location/queues.php:296 templates/admin/settings.php:78
 #: templates/docs/locations.php:212
 msgid "On"
 msgstr "Ligado"
@@ -6266,134 +6314,134 @@ msgstr "Configurações → Prioridades e ordem"
 msgid "Who serves this queue: the operators who may work at this location, ticked on the queues they serve. Ticked on every queue, an operator also serves the queues added later. A limited operator opens only a desk whose queues are all theirs; forwarding a ticket stays open to any queue. Managers and administrators serve every queue and are not listed."
 msgstr "Quem atende esta fila: os operadores que podem trabalhar neste local, marcados nas filas que atendem. Marcado em todas as filas, o operador também atende as filas adicionadas depois. Um operador limitado abre só um guichê cujas filas são todas suas; encaminhar uma senha continua aberto a qualquer fila. Gestores e administradores atendem todas as filas e não aparecem aqui."
 
-#: templates/admin/location/queues.php:200
-#: templates/admin/location/queues.php:226
+#: templates/admin/location/queues.php:204
+#: templates/admin/location/queues.php:230
 msgid "Order"
 msgstr "Ordem"
 
-#: templates/admin/location/queues.php:219
-#: templates/admin/location/queues.php:240
+#: templates/admin/location/queues.php:223
+#: templates/admin/location/queues.php:244
 #: templates/admin/partials/priority-tiers.php:80
 #: templates/docs/call-order.php:68
 msgid "Letter"
 msgstr "Letra"
 
-#: templates/admin/location/queues.php:225 templates/docs/locations.php:214
+#: templates/admin/location/queues.php:229 templates/docs/locations.php:214
 msgid "Card colour"
 msgstr "Cor do cartão"
 
 #. translators: %s: the service's name.
-#: templates/admin/location/queues.php:268
+#: templates/admin/location/queues.php:272
 #, php-format
 msgid "Card colour of %s"
 msgstr "Cor do cartão de %s"
 
-#: templates/admin/location/queues.php:271
-#: templates/admin/location/queues.php:274
+#: templates/admin/location/queues.php:275
+#: templates/admin/location/queues.php:278
 msgid "Panel colour (default)"
 msgstr "Cor do painel (padrão)"
 
-#: templates/admin/location/queues.php:283
-#: templates/admin/location/queues.php:285
-#: templates/admin/location/queues.php:286
+#: templates/admin/location/queues.php:287
+#: templates/admin/location/queues.php:289
+#: templates/admin/location/queues.php:290
 msgid "Another colour"
 msgstr "Outra cor"
 
-#: templates/admin/location/queues.php:337
+#: templates/admin/location/queues.php:341
 msgid "Add a service"
 msgstr "Adicionar um serviço"
 
 #. translators: %s: what the location does with leftovers, as "Marked unattended".
-#: templates/admin/location/queues.php:361
+#: templates/admin/location/queues.php:365
 #, php-format
 msgid "Follow the location (%s)"
 msgstr "Seguir o local (%s)"
 
-#: templates/admin/location/queues.php:364
+#: templates/admin/location/queues.php:368
 msgid "Mark as unattended"
 msgstr "Marcar como não atendidas"
 
-#: templates/admin/location/queues.php:365
+#: templates/admin/location/queues.php:369
 msgid "Carry to the queue's next day"
 msgstr "Levar ao próximo dia da fila"
 
-#: templates/admin/location/queues.php:369
+#: templates/admin/location/queues.php:373
 msgid "Hours and end of day"
 msgstr "Horário e fim do dia"
 
-#: templates/admin/location/queues.php:374
+#: templates/admin/location/queues.php:378
 msgid "Own hours"
 msgstr "Horário próprio"
 
-#: templates/admin/location/queues.php:376
+#: templates/admin/location/queues.php:380
 msgid "Turn it off to follow the location's hours."
 msgstr "Desligue para seguir o horário do local."
 
-#: templates/admin/location/queues.php:415
+#: templates/admin/location/queues.php:419
 msgid "Closed days and holidays stay the location's."
 msgstr "Feriados e dias fechados continuam sendo os do local."
 
-#: templates/admin/location/queues.php:418
+#: templates/admin/location/queues.php:422
 #: templates/admin/partials/call-order-blocks.php:203
 #: templates/docs/locations.php:161
 msgid "Tickets left at the end of the day"
 msgstr "Senhas restantes no fim do dia"
 
-#: templates/admin/location/queues.php:428 templates/docs/locations.php:162
+#: templates/admin/location/queues.php:432 templates/docs/locations.php:162
 msgid "Accept forwarded tickets after closing, for the next day"
 msgstr "Aceitar encaminhadas depois de fechar, para o próximo dia"
 
-#: templates/admin/location/queues.php:430
+#: templates/admin/location/queues.php:434
 msgid "A ticket forwarded to this queue after it closed goes to the queue's next day, keeping its code and its follow page. That is the one time a ticket is carried: a ticket carried before cannot be forwarded here after closing."
 msgstr "Uma senha encaminhada a esta fila já fechada vai para o próximo dia dela, mantendo o código e o acompanhamento. Conta como a única vez que a senha é levada: uma senha já levada não pode ser encaminhada para cá depois de fechar."
 
-#: templates/admin/location/queues.php:467
+#: templates/admin/location/queues.php:471
 msgid "Ticket code and numbering"
 msgstr "Código e numeração da senha"
 
-#: templates/admin/location/queues.php:476
+#: templates/admin/location/queues.php:480
 msgid "Ticket code"
 msgstr "Código da senha"
 
-#: templates/admin/location/queues.php:480 templates/docs/locations.php:195
+#: templates/admin/location/queues.php:484 templates/docs/locations.php:195
 msgid "Per sector (recommended)"
 msgstr "Por setor (recomendado)"
 
-#: templates/admin/location/queues.php:484 templates/docs/locations.php:196
+#: templates/admin/location/queues.php:488 templates/docs/locations.php:196
 msgid "Per service"
 msgstr "Por serviço"
 
 #. translators: 1: a ticket's code as its own sector shows it, 2: the same code where several sectors meet, 3 and 4: codes of two services.
-#: templates/admin/location/queues.php:493
+#: templates/admin/location/queues.php:497
 #, php-format
 msgid "Per sector: each queue counts its tickets from 001 and its sector code tells them apart where several sectors meet (%1$s on its own sector's screens, %2$s on a reception panel or once forwarded), with no limit of letters. Per service: one letter per service opens every code (%3$s, %4$s), up to 26 services."
 msgstr "Por setor: cada fila conta suas senhas a partir de 001 e o código do setor as diferencia onde vários setores se encontram (%1$s nas telas do próprio setor, %2$s num painel da recepção ou depois de encaminhada), sem limite de letras. Por serviço: uma letra por serviço abre cada código (%3$s, %4$s), até 26 serviços."
 
-#: templates/admin/location/queues.php:503
+#: templates/admin/location/queues.php:507
 msgid "Ticket numbering"
 msgstr "Numeração das senhas"
 
-#: templates/admin/location/queues.php:507 templates/docs/locations.php:202
+#: templates/admin/location/queues.php:511 templates/docs/locations.php:202
 msgid "Single"
 msgstr "Única"
 
-#: templates/admin/location/queues.php:511 templates/docs/locations.php:203
+#: templates/admin/location/queues.php:515 templates/docs/locations.php:203
 msgid "Separate"
 msgstr "Separada"
 
 #. translators: 1-3: codes under single numbering, 4-6: the same tickets under separate numbering.
-#: templates/admin/location/queues.php:520
+#: templates/admin/location/queues.php:524
 #, php-format
 msgid "Single: one count for every ticket of the day, the letters telling them apart (%1$s, %2$s, %3$s). Separate: one count for general tickets and one for priority ones (%4$s, %5$s, %6$s). Per sector, each queue keeps its own counts. Locked while a desk is open or a ticket is pending here."
 msgstr "Única: uma contagem para todas as senhas do dia, as letras diferenciando-as (%1$s, %2$s, %3$s). Separada: uma contagem para as senhas gerais e outra para as prioritárias (%4$s, %5$s, %6$s). Por setor, cada fila mantém as próprias contagens. Bloqueada enquanto houver um guichê aberto ou uma senha pendente aqui."
 
-#: templates/admin/location/queues.php:534
+#: templates/admin/location/queues.php:538
 msgid "What this location calls its queues"
 msgstr "Como este local chama suas filas"
 
-#: templates/admin/location/queues.php:541
-msgid "Renames the queues on this location's screens: these tabs, its panels' settings and the console. Reports and the screens of every location keep Queue."
-msgstr "Renomeia as filas nas telas deste local: estas abas, as configurações dos seus painéis e o controle. Os relatórios e as telas de todos os locais continuam com Fila."
+#: templates/admin/location/queues.php:545
+msgid "Renames the queues on this location's screens: these tabs, its panels' settings, its issuers and the console. Reports and the screens of every location keep Queue."
+msgstr "Renomeia as filas nas telas deste local: estas abas, as configurações dos seus painéis, os seus emissores e o controle. Os relatórios e as telas de todos os locais continuam com Fila."
 
 #: templates/admin/location/sheet.php:31
 msgid "Sheet to print"
@@ -7050,8 +7098,8 @@ msgstr "Remover nível"
 msgid "Add level"
 msgstr "Adicionar nível"
 
-#: templates/admin/partials/steps.php:33 templates/issuer.php:202
-#: templates/issuer.php:390 templates/issuer.php:429
+#: templates/admin/partials/steps.php:33 templates/issuer.php:211
+#: templates/issuer.php:399 templates/issuer.php:438
 msgid "Done"
 msgstr "Concluir"
 
@@ -7603,7 +7651,7 @@ msgstr "Marcar ausente"
 msgid "Served today"
 msgstr "Atendidos hoje"
 
-#: templates/console.php:273 templates/issuer.php:148
+#: templates/console.php:273 templates/issuer.php:157
 msgid "Issue ticket"
 msgstr "Emitir senha"
 
@@ -7650,7 +7698,7 @@ msgstr "A foto tirada"
 msgid "Confirming declares that the person is 18 or over."
 msgstr "Ao confirmar, você declara que a pessoa tem 18 anos ou mais."
 
-#: templates/console.php:363 templates/issuer.php:377
+#: templates/console.php:363 templates/issuer.php:386
 msgid "Confirm entry"
 msgstr "Confirmar entrada"
 
@@ -7710,8 +7758,8 @@ msgstr "Digite o código de pareamento que um gestor criou para este aparelho."
 msgid "Pairing code"
 msgstr "Código de pareamento"
 
-#: templates/device.php:61 templates/issuer.php:171 templates/issuer.php:268
-#: templates/issuer.php:306
+#: templates/device.php:61 templates/issuer.php:180 templates/issuer.php:277
+#: templates/issuer.php:315
 msgid "Clear"
 msgstr "Limpar"
 
@@ -10616,62 +10664,66 @@ msgid "The issuer shows the logo set in Settings → General (the site's logo un
 msgstr "O emissor mostra, ao lado do local, o logo definido em Configurações → Geral (o logo do site, a menos que outro seja escolhido)."
 
 #: templates/docs/how-it-works.php:38
+msgid "At a location whose **Ticket code** is **Per sector**, once more than one queue has a service on, the issuer first asks for the sector, in the term the location gives its queues: each card shows its name, where it is, how many services it has and the shortest estimated wait. A sector closed now is greyed, with when it opens again. A sector with one service skips the service step."
+msgstr "Num local cujo **Código da senha** é **Por setor**, assim que mais de uma fila tem um serviço ligado, o emissor pergunta primeiro o setor, no termo que o local dá às suas filas: cada cartão mostra o nome, onde fica, quantos serviços tem e a menor espera estimada. Um setor fechado agora aparece apagado, com quando abre de novo. Um setor com um só serviço pula a etapa do serviço."
+
+#: templates/docs/how-it-works.php:39
 msgid "Where a booking source is set up, the first step also offers to read the booking's QR code, which fills in the person's details, unless the issuer's **What the person sees** card turns off **Reading a booking's QR code**."
 msgstr "Onde há uma fonte de agendamentos, o primeiro passo também oferece ler o QR code do agendamento, que preenche os dados da pessoa, a menos que o cartão **O que a pessoa vê** do emissor desligue a **Leitura do QR code de um agendamento**."
 
-#: templates/docs/how-it-works.php:39
+#: templates/docs/how-it-works.php:40
 msgid "The follow link is valid on the ticket's day only, or, for a ticket carried to the next service day when its day closed, until that day; meanwhile the page shows the day and no estimate."
 msgstr "O link de acompanhamento vale só no dia da senha, ou, para uma senha transferida ao próximo dia de atendimento quando o seu dia foi encerrado, até esse dia; enquanto isso a página mostra o dia e nenhuma estimativa."
 
-#: templates/docs/how-it-works.php:40
+#: templates/docs/how-it-works.php:41
 msgid "The follow page updates by itself: it asks the site as soon as the location's queue moves, and at least every 5 minutes. Once the ticket is finished it stops asking; a ticket marked absent keeps being followed, because it can be returned to the queue."
 msgstr "A página Acompanhar se atualiza sozinha: consulta o site assim que a fila do local anda, e pelo menos a cada 5 minutos. Quando a senha é finalizada, ela para de consultar; uma senha marcada como ausente continua sendo acompanhada, porque pode voltar para a fila."
 
-#: templates/docs/how-it-works.php:41
+#: templates/docs/how-it-works.php:42
 msgid "When it cannot ask, the page keeps the last figures, greyed with **Information may be out of date.**, and says why at the top: **No connection** when the phone is offline, at once, or **Site unavailable** when the site has not answered three times in a row."
 msgstr "Quando não consegue consultar, a página mantém os últimos números, em cinza com **Informações podem estar desatualizadas.**, e diz o motivo no topo: **Sem conexão** quando o celular está sem conexão, na hora, ou **Site indisponível** quando o site não respondeu três vezes seguidas."
 
-#: templates/docs/how-it-works.php:42
+#: templates/docs/how-it-works.php:43
 msgid "When the ticket is called the phone vibrates; a ticket returned to the queue says so. Once the service is finished the page thanks the person and, with Settings → General → **Satisfaction survey** on, asks for a score from 1 to 5 and an optional comment."
 msgstr "Quando a senha é chamada o celular vibra; uma senha devolvida à fila diz isso. Terminado o atendimento a página agradece e, com Configurações → Geral → **Pesquisa de satisfação** ligada, pede uma nota de 1 a 5 e um comentário opcional."
 
-#: templates/docs/how-it-works.php:43
+#: templates/docs/how-it-works.php:44
 msgid "The ticket's card takes its service's colour, as on the issuer, or the accent set in Settings → General → Follow page; a priority ticket carries its level's mark, as on the console."
 msgstr "O cartão da senha leva a cor do seu serviço, como no Emissor, ou a cor de destaque definida em Configurações → Geral → Página Acompanhar; uma senha prioritária leva a marca do seu nível, como no Controle."
 
-#: templates/docs/how-it-works.php:47
+#: templates/docs/how-it-works.php:48
 msgid "Devices and people"
 msgstr "Aparelhos e pessoas"
 
-#: templates/docs/how-it-works.php:50
+#: templates/docs/how-it-works.php:51
 msgid "Devices have no WordPress account: each is paired once with a code and keeps a token of its own."
 msgstr "Os aparelhos não têm conta no WordPress: cada um é pareado uma vez com um código e guarda um token próprio."
 
-#: templates/docs/how-it-works.php:51
+#: templates/docs/how-it-works.php:52
 msgid "People sign in to WordPress with **WaitCast - Operator**, which calls tickets and registers entries on the console, or **WaitCast - Manager**, which also manages locations, devices, content, alerts, tickets and reports. **WaitCast - Administrator** also reads Access records, and **WaitCast - Auditor** reads them without managing anything. A site administrator can do everything. The two **Integration** roles are for other systems (see Developers)."
 msgstr "As pessoas entram no WordPress com **WaitCast - Operator**, que chama senhas e registra entradas no controle, ou **WaitCast - Manager**, que também administra locais, aparelhos, conteúdo, alertas, senhas e relatórios. **WaitCast - Administrator** também lê os registros de Acesso, e **WaitCast - Auditor** os lê sem administrar nada. Um administrador do site pode tudo. As duas funções de **Integração** são para outros sistemas (veja Desenvolvedores)."
 
-#: templates/docs/how-it-works.php:55 templates/docs/privacy.php:22
+#: templates/docs/how-it-works.php:56 templates/docs/privacy.php:22
 msgid "Notices on the phone"
 msgstr "Avisos no celular"
 
-#: templates/docs/how-it-works.php:56
+#: templates/docs/how-it-works.php:57
 msgid "A ticket that came from a booking belongs to an account. With Site PWA and push notifications on, that person gets these notices on the phone, each of which they can turn off in the app's Preferences:"
 msgstr "Uma senha que veio de um agendamento pertence a uma conta. Com o Site PWA e as notificações push ligados, essa pessoa recebe estes avisos no celular, cada um dos quais pode desligar nas Preferências do aplicativo:"
 
-#: templates/docs/how-it-works.php:59
+#: templates/docs/how-it-works.php:60
 msgid "their turn is near (two tickets or fewer ahead);"
 msgstr "a vez dela está perto (duas senhas ou menos na frente);"
 
-#: templates/docs/how-it-works.php:60
+#: templates/docs/how-it-works.php:61
 msgid "their ticket was called at a desk. It is sent at once, at the moment the operator calls; the panel and its voice stay the official call;"
 msgstr "a sua senha foi chamada num guichê. É enviado na hora, no momento em que o operador chama; o painel e a sua voz continuam sendo a chamada oficial;"
 
-#: templates/docs/how-it-works.php:61
+#: templates/docs/how-it-works.php:62
 msgid "their ticket, marked absent, went back to the queue."
 msgstr "a sua senha, marcada como ausente, voltou à fila."
 
-#: templates/docs/how-it-works.php:64
+#: templates/docs/how-it-works.php:65
 msgid "A call still undelivered after 10 minutes, and a near or back-in-the-queue notice after 30, is dropped rather than arriving late. A walk-in ticket gets no notice."
 msgstr "Uma chamada ainda não entregue depois de 10 minutos, e um aviso de proximidade ou de volta à fila depois de 30, é descartado em vez de chegar atrasado. Uma senha sem agendamento não recebe aviso."
 
@@ -11020,8 +11072,8 @@ msgid "When Free Form Certificate is active, its global holidays are WaitCast's,
 msgstr "Quando o Free Form Certificate está ativo, os feriados globais dele são os da WaitCast, então o site mantém uma lista só. O cartão **Feriados** mostra esses feriados sem os botões de adicionar e remover e indica editá-los no Free Form Certificate em Agendamento → Configurações → Geral. A lista própria da WaitCast é mantida enquanto isso e volta a valer se o Free Form Certificate for desativado."
 
 #: templates/docs/locations.php:171
-msgid "Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name."
-msgstr "Agrupa serviços cujas senhas são chamadas numa só fila, pela ordem de chamada. Uma fila também é um setor: seu **Código do setor**, de 2 a 4 letras e único no local, é sugerido a partir do nome."
+msgid "Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name, and **Where it is**, up to 40 characters such as \"2nd floor, room 204\", tells people where to go: it is shown, never spoken, and the numbering lock leaves it free."
+msgstr "Agrupa serviços cujas senhas são chamadas numa só fila, pela ordem de chamada. Uma fila também é um setor: seu **Código do setor**, de 2 a 4 letras e único no local, é sugerido a partir do nome, e **Onde fica**, até 40 caracteres como \"2º andar, sala 204\", diz às pessoas aonde ir: é mostrado, nunca falado, e a trava da numeração não o bloqueia."
 
 #: templates/docs/locations.php:172
 msgid "What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket's code."
@@ -11096,8 +11148,8 @@ msgid "**What this location calls its queues**"
 msgstr "**Como este local chama suas filas**"
 
 #: templates/docs/locations.php:208
-msgid "Queue, Sector, Department or Area, below the numbering. It renames the queues on this location's screens only: the tabs, the settings of its panels and issuers, and the console's close the day. \"Queue\" as the waiting line (\"back in the queue\"), the documentation, the reports and the screens of every location keep Queue. It is never locked."
-msgstr "Fila, Setor, Departamento ou Área, abaixo da numeração. Renomeia as filas só nas telas deste local: as abas, as configurações dos seus painéis e emissores e o encerrar o dia do controle. \"Fila\" como a espera (\"voltou para a fila\"), a documentação, os relatórios e as telas de todos os locais continuam com Fila. Nunca fica travado."
+msgid "Queue, Sector, Department or Area, below the numbering. It renames the queues on this location's screens only: the tabs, the settings of its panels and issuers, the issuer's sector step and the console's close the day. \"Queue\" as the waiting line (\"back in the queue\"), the documentation, the reports and the screens of every location keep Queue. It is never locked."
+msgstr "Fila, Setor, Departamento ou Área, abaixo da numeração. Renomeia as filas só nas telas deste local: as abas, as configurações dos seus painéis e emissores, a etapa de setor do emissor e o encerrar o dia do controle. \"Fila\" como a espera (\"voltou para a fila\"), a documentação, os relatórios e as telas de todos os locais continuam com Fila. Nunca fica travado."
 
 #: templates/docs/locations.php:209
 msgid "A service's settings"
@@ -11731,7 +11783,7 @@ msgstr "O formulário envia o que foi pesquisado no corpo, então um nome nunca 
 msgid "It needs the \"view tickets\" capability, which the **WaitCast - Manager** and **WaitCast - Administrator** roles hold; the Operator role does not."
 msgstr "Ela exige a permissão \"ver senhas\", que as funções **WaitCast - Manager** e **WaitCast - Administrator** têm; a função Operador não."
 
-#: templates/follow.php:28 templates/follow.php:62 templates/issuer.php:187
+#: templates/follow.php:28 templates/follow.php:62 templates/issuer.php:196
 msgid "Your ticket"
 msgstr "Sua senha"
 
@@ -11857,263 +11909,263 @@ msgstr "Esta senha foi encerrada. Se ainda precisar de atendimento, retire uma n
 msgid "Now calling"
 msgstr "Chamando agora"
 
-#: templates/issuer.php:41
+#: templates/issuer.php:50
 msgid "How will you be served?"
 msgstr "Como você será atendido?"
 
-#: templates/issuer.php:42
+#: templates/issuer.php:51
 msgid "Book a service"
 msgstr "Agende um atendimento"
 
-#: templates/issuer.php:43
+#: templates/issuer.php:52
 msgid "Register your entry"
 msgstr "Registre sua entrada"
 
-#: templates/issuer.php:47
+#: templates/issuer.php:56
 msgid "Going in?"
 msgstr "Vai entrar?"
 
-#: templates/issuer.php:48
+#: templates/issuer.php:57
 msgid "Type your name and what this entrance asks for. It takes a minute."
 msgstr "Digite seu nome e o que esta entrada pede. Leva um minuto."
 
-#: templates/issuer.php:52
+#: templates/issuer.php:61
 msgid "Start"
 msgstr "Começar"
 
-#: templates/issuer.php:59
+#: templates/issuer.php:68
 msgid "For everyone."
 msgstr "Para todas as pessoas."
 
-#: templates/issuer.php:88
+#: templates/issuer.php:97
 msgid "Have a booking, or want to book another day?"
 msgstr "Tem agendamento ou quer agendar outro dia?"
 
-#: templates/issuer.php:91
+#: templates/issuer.php:100
 msgid "Have a booking?"
 msgstr "Tem agendamento?"
 
-#: templates/issuer.php:92 templates/issuer.php:108
+#: templates/issuer.php:101 templates/issuer.php:117
 msgid "Show the QR code of your booking. Your details come filled in."
 msgstr "Mostre o QR Code do seu agendamento. Seus dados já vêm preenchidos."
 
-#: templates/issuer.php:95 templates/issuer.php:112
+#: templates/issuer.php:104 templates/issuer.php:121
 msgid "Book another day"
 msgstr "Agendar outro dia"
 
-#: templates/issuer.php:96 templates/issuer.php:113
+#: templates/issuer.php:105 templates/issuer.php:122
 msgid "Choose a day and a time from tomorrow on. You receive the booking by e-mail."
 msgstr "Escolha um dia e um horário a partir de amanhã. Você recebe o agendamento por e-mail."
 
-#: templates/issuer.php:107
+#: templates/issuer.php:116
 msgid "I have a booking"
 msgstr "Tenho agendamento"
 
-#: templates/issuer.php:120
+#: templates/issuer.php:129
 msgid "Show your booking"
 msgstr "Mostre seu agendamento"
 
-#: templates/issuer.php:121
+#: templates/issuer.php:130
 msgid "Hold the QR code on your booking to the reader."
 msgstr "Aproxime do leitor o QR code do seu agendamento."
 
-#: templates/issuer.php:123
+#: templates/issuer.php:132
 msgid "Booking code"
 msgstr "Código do agendamento"
 
-#: templates/issuer.php:128
+#: templates/issuer.php:137
 msgid "Use the camera"
 msgstr "Usar a câmera"
 
-#: templates/issuer.php:134
+#: templates/issuer.php:143
 msgid "Which service do you need?"
 msgstr "Qual serviço você precisa?"
 
-#: templates/issuer.php:139
+#: templates/issuer.php:148
 msgid "Waits are estimates: the service may move faster or slower."
 msgstr "As esperas são estimativas: o atendimento pode andar mais rápido ou mais devagar."
 
-#: templates/issuer.php:144
+#: templates/issuer.php:153
 msgid "Type your full name"
 msgstr "Digite seu nome completo"
 
-#: templates/issuer.php:156
+#: templates/issuer.php:165
 msgid "Your name is used only for your service and is deleted after 30 days. On the panel it appears abbreviated (e.g. Maria S. O.), and only if the panels here show names."
 msgstr "Seu nome serve só para o seu atendimento e é apagado em 30 dias. No painel, aparece abreviado (ex.: Maria S. O.) e apenas se os painéis daqui mostrarem nomes."
 
-#: templates/issuer.php:160
+#: templates/issuer.php:169
 msgid "Your name is recorded with your entry. You see why before you confirm."
 msgstr "Seu nome é registrado com a sua entrada. Você vê o motivo antes de confirmar."
 
-#: templates/issuer.php:180
+#: templates/issuer.php:189
 msgid "Ticket issued"
 msgstr "Senha emitida"
 
-#: templates/issuer.php:191
+#: templates/issuer.php:200
 msgid "The service may move faster or slower. Watch the panel and listen for the call."
 msgstr "O atendimento pode andar mais rápido ou mais devagar. Fique atento ao painel e à chamada por voz."
 
-#: templates/issuer.php:196
+#: templates/issuer.php:205
 msgid "Follow on your phone"
 msgstr "Acompanhe pelo celular"
 
-#: templates/issuer.php:197
+#: templates/issuer.php:206
 msgid "Point the camera. The link shows your place and the estimated wait, and is valid today only."
 msgstr "Aponte a câmera. O link mostra sua posição e o tempo estimado, e vale só hoje."
 
-#: templates/issuer.php:207
+#: templates/issuer.php:216
 msgid "Which service is the booking for?"
 msgstr "Para qual serviço é o agendamento?"
 
-#: templates/issuer.php:212
+#: templates/issuer.php:221
 msgid "Choose the day"
 msgstr "Escolha o dia"
 
-#: templates/issuer.php:217
+#: templates/issuer.php:226
 msgid "Previous month"
 msgstr "Mês anterior"
 
-#: templates/issuer.php:221
+#: templates/issuer.php:230
 msgid "Next month"
 msgstr "Próximo mês"
 
-#: templates/issuer.php:226
+#: templates/issuer.php:235
 msgid "Days with a free place"
 msgstr "Dias com vaga"
 
-#: templates/issuer.php:226
+#: templates/issuer.php:235
 msgid "Today, not booked here"
 msgstr "Hoje, sem agendamento aqui"
 
-#: templates/issuer.php:231
+#: templates/issuer.php:240
 msgid "Choose the time"
 msgstr "Escolha o horário"
 
-#: templates/issuer.php:239
+#: templates/issuer.php:248
 msgid "Type your e-mail"
 msgstr "Digite seu e-mail"
 
-#: templates/issuer.php:248 templates/issuer.php:285
+#: templates/issuer.php:257 templates/issuer.php:294
 msgid "Optional: leave it empty and touch Next to go on."
 msgstr "Opcional: deixe em branco e toque em Próxima para continuar."
 
-#: templates/issuer.php:251
+#: templates/issuer.php:260
 msgid "The booking and its QR code are sent to this address."
 msgstr "O agendamento e seu QR code são enviados para este endereço."
 
-#: templates/issuer.php:255
+#: templates/issuer.php:264
 msgid "It is kept with your entry and is not shown on any screen."
 msgstr "Ele fica guardado com a sua entrada e não aparece em nenhuma tela."
 
-#: templates/issuer.php:276
+#: templates/issuer.php:285
 msgid "Type your CPF or RF, digits only"
 msgstr "Digite seu CPF ou RF, só números"
 
-#: templates/issuer.php:288
+#: templates/issuer.php:297
 msgid "It is never shown on this screen and is not kept here: it goes only to the booking."
 msgstr "Ele nunca aparece nesta tela e não fica guardado aqui: vai apenas para o agendamento."
 
-#: templates/issuer.php:292
+#: templates/issuer.php:301
 msgid "It is never shown on this screen. It is kept encrypted with your entry, so your next visit finds you."
 msgstr "Ele nunca aparece nesta tela. Fica guardado criptografado com a sua entrada, para que sua próxima visita encontre seu cadastro."
 
-#: templates/issuer.php:318
+#: templates/issuer.php:327
 msgid "Visitor found"
 msgstr "Visitante encontrado"
 
-#: templates/issuer.php:321
+#: templates/issuer.php:330
 msgid "The photo on record"
 msgstr "A foto registrada"
 
-#: templates/issuer.php:323
+#: templates/issuer.php:332
 msgid "Check that the photo is of this person before going on."
 msgstr "Confira se a foto é desta pessoa antes de continuar."
 
-#: templates/issuer.php:324
+#: templates/issuer.php:333
 msgid "The photo is more than a year old: a new one will be taken."
 msgstr "A foto tem mais de um ano: uma nova será tirada."
 
-#: templates/issuer.php:328
+#: templates/issuer.php:337
 msgid "Not this person: take a new photo"
 msgstr "Não é esta pessoa: tirar nova foto"
 
-#: templates/issuer.php:331
+#: templates/issuer.php:340
 msgid "Continue"
 msgstr "Continuar"
 
-#: templates/issuer.php:337
+#: templates/issuer.php:346
 msgid "Only the first name and the photo are shown here, and the lookup is recorded."
 msgstr "Aqui aparecem só o primeiro nome e a foto, e a consulta é registrada."
 
-#: templates/issuer.php:342
+#: templates/issuer.php:351
 msgid "Take your photo"
 msgstr "Tire sua foto"
 
-#: templates/issuer.php:343
+#: templates/issuer.php:352
 msgid "Look at the camera, then touch Take photo."
 msgstr "Olhe para a câmera e toque em Tirar foto."
 
-#: templates/issuer.php:346
+#: templates/issuer.php:355
 msgid "Your photo"
 msgstr "Sua foto"
 
-#: templates/issuer.php:349
+#: templates/issuer.php:358
 msgid "Optional: touch Next to go on without a photo."
 msgstr "Opcional: toque em Próxima para continuar sem foto."
 
-#: templates/issuer.php:353
+#: templates/issuer.php:362
 msgid "Take photo"
 msgstr "Tirar foto"
 
-#: templates/issuer.php:357
+#: templates/issuer.php:366
 msgid "Take again"
 msgstr "Tirar de novo"
 
-#: templates/issuer.php:366
+#: templates/issuer.php:375
 msgid "The photo is kept encrypted with your entry and is seen only by whoever checks entries."
 msgstr "A foto fica guardada criptografada com a sua entrada e só é vista por quem confere as entradas."
 
-#: templates/issuer.php:371
+#: templates/issuer.php:380
 msgid "Before you confirm"
 msgstr "Antes de confirmar"
 
-#: templates/issuer.php:373
+#: templates/issuer.php:382
 msgid "By confirming, you declare that you are 18 or over. If you are under 18, ask at the reception."
 msgstr "Ao confirmar, você declara ter 18 anos ou mais. Se tiver menos de 18, procure a recepção."
 
-#: templates/issuer.php:378
+#: templates/issuer.php:387
 msgid "Confirm and issue ticket"
 msgstr "Confirmar e emitir senha"
 
-#: templates/issuer.php:385
+#: templates/issuer.php:394
 msgid "Entry recorded"
 msgstr "Entrada registrada"
 
-#: templates/issuer.php:387
+#: templates/issuer.php:396
 msgid "Welcome. You may go in."
 msgstr "Bem-vindo(a). Pode entrar."
 
-#: templates/issuer.php:395
+#: templates/issuer.php:404
 msgid "Confirm the booking"
 msgstr "Confirme o agendamento"
 
-#: templates/issuer.php:397
+#: templates/issuer.php:406
 msgid "This booking waits for approval. You receive the answer by e-mail."
 msgstr "Este agendamento aguarda aprovação. Você recebe a resposta por e-mail."
 
-#: templates/issuer.php:405
+#: templates/issuer.php:414
 msgid "Book"
 msgstr "Agendar"
 
-#: templates/issuer.php:423
+#: templates/issuer.php:432
 msgid "Your booking"
 msgstr "Seu agendamento"
 
-#: templates/issuer.php:424
+#: templates/issuer.php:433
 msgid "Take a picture of this code. It was also sent to your e-mail."
 msgstr "Fotografe este código. Ele também foi enviado para o seu e-mail."
 
-#: templates/issuer.php:436
+#: templates/issuer.php:445
 msgid "No connection. The page keeps trying."
 msgstr "Sem conexão. A página continua tentando."
 
@@ -12244,6 +12296,15 @@ msgstr "Tocando agora:"
 #. Plugin header: Description
 msgid "Service tickets and digital signage: a kiosk issues the ticket, a panel calls it between scheduled media, and an operator's console calls the next one."
 msgstr "Senhas de atendimento e sinalização digital: um totem emite a senha, um painel a chama entre as mídias programadas e um controle do operador chama a próxima."
+
+#~ msgid "Renames the queues on this location's screens: these tabs, its panels' settings and the console. Reports and the screens of every location keep Queue."
+#~ msgstr "Renomeia as filas nas telas deste local: estas abas, as configurações dos seus painéis e o controle. Os relatórios e as telas de todos os locais continuam com Fila."
+
+#~ msgid "Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name."
+#~ msgstr "Agrupa serviços cujas senhas são chamadas numa só fila, pela ordem de chamada. Uma fila também é um setor: seu **Código do setor**, de 2 a 4 letras e único no local, é sugerido a partir do nome."
+
+#~ msgid "Queue, Sector, Department or Area, below the numbering. It renames the queues on this location's screens only: the tabs, the settings of its panels and issuers, and the console's close the day. \"Queue\" as the waiting line (\"back in the queue\"), the documentation, the reports and the screens of every location keep Queue. It is never locked."
+#~ msgstr "Fila, Setor, Departamento ou Área, abaixo da numeração. Renomeia as filas só nas telas deste local: as abas, as configurações dos seus painéis e emissores e o encerrar o dia do controle. \"Fila\" como a espera (\"voltou para a fila\"), a documentação, os relatórios e as telas de todos os locais continuam com Fila. Nunca fica travado."
 
 #~ msgid "A desk serves only this service, or takes it first. Change that desk first, or switch the service off."
 #~ msgstr "Um guichê atende só este serviço, ou o atende primeiro. Altere esse guichê antes ou desligue o serviço."

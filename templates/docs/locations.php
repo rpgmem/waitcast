@@ -168,7 +168,7 @@ DocMarkup::note( __( 'When Free Form Certificate is active, its global holidays 
 DocMarkup::heading( 'locations', 'queues', 'list', __( 'Queues, services and desks', 'waitcast' ) );
 DocMarkup::options(
 	array(
-		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name.', 'waitcast' ),
+		__( 'Queue', 'waitcast' )   => __( 'Groups services whose tickets are called in one line, by the call order. A queue is also a sector: its **Sector code**, 2 to 4 letters unique in the location, is suggested from its name, and **Where it is**, up to 40 characters such as "2nd floor, room 204", tells people where to go: it is shown, never spoken, and the numbering lock leaves it free.', 'waitcast' ),
 		__( 'Service', 'waitcast' ) => __( 'What a person comes for; under **Per service**, its letter, one from A to Z and unique in the location, starts the ticket\'s code.', 'waitcast' ),
 		__( 'Desk', 'waitcast' )    => __( 'Calls from the queues it is given, and serves each of their services in its own way.', 'waitcast' ),
 	)
@@ -205,7 +205,7 @@ DocMarkup::options(
 );
 DocMarkup::para( __( 'Per sector, each queue keeps its own counts: RH001, RHP001, RH002 under **Separate**. The ticket code, the numbering and the sector codes are locked while a desk of the location is open or a ticket is pending there. Under **Per service**, two services sharing a letter, as an update can leave them, are named at the top of the **Queues and services** tab until one changes.', 'waitcast' ) );
 DocMarkup::subheading( __( '**What this location calls its queues**', 'waitcast' ) );
-DocMarkup::para( __( 'Queue, Sector, Department or Area, below the numbering. It renames the queues on this location\'s screens only: the tabs, the settings of its panels and issuers, and the console\'s close the day. "Queue" as the waiting line ("back in the queue"), the documentation, the reports and the screens of every location keep Queue. It is never locked.', 'waitcast' ) );
+DocMarkup::para( __( 'Queue, Sector, Department or Area, below the numbering. It renames the queues on this location\'s screens only: the tabs, the settings of its panels and issuers, the issuer\'s sector step and the console\'s close the day. "Queue" as the waiting line ("back in the queue"), the documentation, the reports and the screens of every location keep Queue. It is never locked.', 'waitcast' ) );
 DocMarkup::subheading( __( 'A service\'s settings', 'waitcast' ) );
 DocMarkup::options(
 	array(
