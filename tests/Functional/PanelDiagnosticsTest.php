@@ -178,6 +178,7 @@ final class PanelDiagnosticsTest extends WP_UnitTestCase {
 	}
 
 	public function test_the_screen_shows_and_hides_from_the_panel_page_only(): void {
+		$before   = time();
 		$redirect = (string) DevicesPage::process(
 			array(
 				'waitcast_action' => 'diagnostic',
@@ -187,7 +188,11 @@ final class PanelDiagnosticsTest extends WP_UnitTestCase {
 		);
 		self::assertStringContainsString( 'done=diagnostic_shown', $redirect );
 		self::assertStringNotContainsString( 'panel=', $redirect );
-		self::assertSame( 5 * MINUTE_IN_SECONDS, Diagnostics::current( $this->panel, time() )['seconds'] ?? 0 );
+		// The page reads the clock itself, so the card ends five minutes after a second within the call.
+		$after = time();
+		$until = $after + ( Diagnostics::current( $this->panel, $after )['seconds'] ?? 0 );
+		self::assertGreaterThanOrEqual( $before + 5 * MINUTE_IN_SECONDS, $until );
+		self::assertLessThanOrEqual( $after + 5 * MINUTE_IN_SECONDS, $until );
 
 		$html = $this->render( array( 'done' => 'diagnostic_shown' ) );
 		self::assertStringNotContainsString( 'Hide diagnostics', $html, 'The device list no longer carries it (#566).' );
