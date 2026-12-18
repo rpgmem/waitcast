@@ -58,6 +58,7 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 			<?php echo Icons::svg( 'monitor' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Choose your desk', 'waitcast' ); ?></span>
 		</h2>
+		<p class="wc-console-released" data-wc-console="released" role="status" hidden><?php esc_html_e( 'The day of your desk\'s queues was closed, so the desk was released.', 'waitcast' ); ?></p>
 		<p class="wc-console-muted"><?php esc_html_e( 'The desk is yours until the end of the day, or until you end the shift.', 'waitcast' ); ?></p>
 		<div class="wc-console-desks" data-wc-console="desks"></div>
 		<p class="wc-console-muted" data-wc-console="no-desks" hidden><?php esc_html_e( 'No desk is set up yet. Ask a manager to add one.', 'waitcast' ); ?></p>
@@ -78,7 +79,7 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 			</button>
 			<button type="button" class="wc-btn wc-btn-neutral wc-console-end" data-wc-action="end">
 				<?php echo Icons::svg( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'End shift', 'waitcast' ); ?></span>
+				<span><?php esc_html_e( 'End my shift', 'waitcast' ); ?></span>
 			</button>
 		</div>
 	</section>
@@ -96,23 +97,31 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 					<?php echo Icons::svg( 'user-clock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 					<span><?php esc_html_e( 'Pause', 'waitcast' ); ?></span>
 				</button>
-				<span class="wc-console-day-close" data-wc-console="close-entry" hidden>
-					<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-open" aria-haspopup="dialog" aria-describedby="wc-console-close-why">
+				<?php // A queue's day (#579), and the location's for a manager. ?>
+				<span class="wc-console-day-close" data-wc-console="close-entry" data-wc-close-scope="queue" hidden>
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-open" data-wc-close-scope="queue" aria-haspopup="dialog" aria-describedby="wc-console-close-why">
 						<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-						<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+						<span><?php esc_html_e( 'Close the queue\'s day', 'waitcast' ); ?></span>
 					</button>
 					<span class="wc-console-muted wc-console-close-why" id="wc-console-close-why" data-wc-field="close-why" hidden></span>
 				</span>
+				<span class="wc-console-day-close" data-wc-console="close-entry" data-wc-close-scope="location" hidden>
+					<button type="button" class="wc-btn wc-btn-neutral" data-wc-action="close-open" data-wc-close-scope="location" aria-haspopup="dialog" aria-describedby="wc-console-close-location-why">
+						<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span><?php esc_html_e( 'Close the location\'s day', 'waitcast' ); ?></span>
+					</button>
+					<span class="wc-console-muted wc-console-close-why" id="wc-console-close-location-why" data-wc-field="close-location-why" hidden></span>
+				</span>
 				<button type="button" class="wc-btn wc-btn-neutral wc-console-end" data-wc-action="end">
 					<?php echo Icons::svg( 'logout' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-					<span><?php esc_html_e( 'End shift', 'waitcast' ); ?></span>
+					<span><?php esc_html_e( 'End my shift', 'waitcast' ); ?></span>
 				</button>
 			</div>
 		</header>
 
 		<div class="wc-console-closing" data-wc-console="close-pending" role="status" hidden>
 			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<span class="wc-console-closing-text"><?php esc_html_e( 'Day closed', 'waitcast' ); ?></span>
+			<span class="wc-console-closing-text" data-wc-field="close-pending-text"></span>
 			<span data-wc-field="close-left"></span>
 			<button type="button" class="wc-btn wc-btn-caution" data-wc-action="close-undo" hidden>
 				<?php echo Icons::svg( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -138,6 +147,14 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 						<span><?php esc_html_e( 'The day is closed at this location', 'waitcast' ); ?></span>
 					</h3>
 					<p class="wc-console-muted"><?php esc_html_e( 'Calling and issuing start again on the location\'s next day.', 'waitcast' ); ?></p>
+				</div>
+
+				<div class="wc-console-card wc-console-day-closed" data-wc-state="queues-closed" hidden>
+					<h3>
+						<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+						<span data-wc-field="queues-closed"></span>
+					</h3>
+					<p class="wc-console-muted" data-wc-field="queues-open"></p>
 				</div>
 
 				<div class="wc-console-card" data-wc-state="free" hidden>
@@ -354,14 +371,27 @@ $waitcast_pager = static function ( string $waitcast_list ): void {
 	<dialog class="wc-console-dialog" data-wc-console="close-dialog" aria-labelledby="wc-console-close-title" aria-describedby="wc-console-close-counts">
 		<h2 id="wc-console-close-title">
 			<?php echo Icons::svg( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+			<span data-wc-field="close-title"></span>
 		</h2>
+		<fieldset class="wc-console-close-queues" data-wc-console="close-queues" hidden>
+			<legend><?php esc_html_e( 'Which queue', 'waitcast' ); ?></legend>
+			<div data-wc-console="close-queue-list"></div>
+		</fieldset>
 		<p class="wc-console-close-counts" id="wc-console-close-counts" data-wc-field="close-counts"></p>
-		<p class="wc-console-muted">
+		<p class="wc-console-muted" data-wc-close-for="location">
 			<?php
 			printf(
 				/* translators: %d: seconds. */
 				esc_html__( 'Issuing and calling stop at once at this location. For %d seconds you can undo it.', 'waitcast' ),
+				(int) DayClose::UNDO_SECONDS
+			);
+			?>
+		</p>
+		<p class="wc-console-muted" data-wc-close-for="queue">
+			<?php
+			printf(
+				/* translators: %d: seconds. */
+				esc_html__( 'Issuing and calling stop at once for this queue. For %d seconds you can undo it.', 'waitcast' ),
 				(int) DayClose::UNDO_SECONDS
 			);
 			?>

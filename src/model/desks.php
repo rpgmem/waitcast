@@ -130,6 +130,25 @@ final class Desks extends TableRepository {
 	}
 
 	/**
+	 * The queues a desk serves whose working day is still open (#579): a
+	 * queue closed early for the day is left out, and so is every queue once
+	 * the location's day is.
+	 *
+	 * @param array<string, mixed> $desk The desk.
+	 * @param string               $day  The working day, `Y-m-d`.
+	 * @return list<int>
+	 */
+	public static function openQueues( array $desk, string $day ): array {
+		$location = (int) $desk['location_id'];
+		return array_values(
+			array_filter(
+				self::servedQueues( $desk ),
+				static fn ( int $queue ): bool => ! LocationDay::queueClosedOn( $location, $queue, $day )
+			)
+		);
+	}
+
+	/**
 	 * The service a desk takes first (#367), or null when it prefers none.
 	 *
 	 * @param array<string, mixed> $desk The desk.

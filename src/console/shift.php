@@ -123,7 +123,8 @@ final class Shift {
 	 * from the console (#349) is closed to everyone but the desks already
 	 * held, from the close on. Given the queues a desk serves, it asks their
 	 * hours and their waiting tickets alone (#577), so a desk of a closed
-	 * queue is closed while another queue of the location is open.
+	 * queue is closed while another queue of the location is open, and a
+	 * desk whose every queue's day was closed early (#579) is closed.
 	 *
 	 * @param int        $location Location id.
 	 * @param int        $now      The moment.
@@ -134,8 +135,14 @@ final class Shift {
 	public static function closedUntil( int $location, int $now, ?array $queues = null ): ?string {
 		$next = OpeningHours::nextOpening( $location, $now, $queues );
 		$day  = LocationDay::day( $location, $now );
-		// A working day closed early (#349) is closed whatever still waits.
-		if ( ! LocationDay::closed( $location, $now ) && (
+		// A working day closed early (#349) is closed whatever still waits,
+		// and so is a desk whose every queue's day was (#579).
+		$shut = LocationDay::closed( $location, $now );
+		if ( ! $shut && null !== $queues && array() !== $queues ) {
+			$queues = array_values( array_filter( $queues, static fn ( int $queue ): bool => ! LocationDay::queueClosedOn( $location, $queue, $day ) ) );
+			$shut   = array() === $queues;
+		}
+		if ( ! $shut && (
 			OpeningHours::PHASE_CLOSED !== OpeningHours::phase( $location, $now, $next, $queues )
 			|| ( null === $queues || array() === $queues ? Tickets::waitingAtLocation( $location, $day ) : Tickets::waitingFor( array_values( $queues ), $day, array() )['total'] ) > 0
 		) ) {
@@ -232,6 +239,49 @@ final class Shift {
 			delete_user_meta( $user, self::META );
 		}
 		return true;
+	}
+
+	/**
+	 * Release a desk its queues' early close left with nothing to serve
+	 * (#579): close it and end its operator's pause, and remember on the
+	 * account that the close released it, so the console can say why.
+	 * Only while the operator still holds that desk.
+	 *
+	 * @param array<string, mixed> $desk The desk.
+	 * @param int                  $now  The moment.
+	 * @return bool Whether it was released.
+	 */
+	public static function releaseClosed( array $desk, int $now ): bool {
+		$user = (int) ( $desk['opened_by'] ?? 0 );
+		$mine = $user > 0 ? self::desk( $user, $now ) : null;
+		if ( null === $mine || $mine['id'] !== $desk['id'] ) {
+			return false;
+		}
+		$location = (int) $desk['location_id'];
+		Desks::release( (int) $desk['id'], $user );
+		Pauses::end( $user, $now );
+		update_user_meta(
+			$user,
+			self::META,
+			array(
+				'released' => LocationDay::day( $location, $now ),
+				'location' => $location,
+			)
+		);
+		return true;
+	}
+
+	/**
+	 * Whether an operator's desk was released today by the early close of
+	 * its queues' day (#579), and they have not chosen another since.
+	 *
+	 * @param int $user The operator.
+	 * @param int $now  The moment.
+	 */
+	public static function releasedByClose( int $user, int $now ): bool {
+		$choice = get_user_meta( $user, self::META, true );
+		return is_array( $choice ) && isset( $choice['released'], $choice['location'] )
+			&& LocationDay::day( (int) $choice['location'], $now ) === $choice['released'];
 	}
 
 	/**

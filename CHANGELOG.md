@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A WaitCast Administrator role manages and audits** (#571). WaitCast - Administrator holds every Manager capability plus reading Access records and creating accounts from them; site administrators now receive both too, through the same filter, so nothing is written onto WordPress's roles.
 - **WaitCast → Tickets downloads a day and shows its durations** (#573). Wait and service time join the list; Download CSV takes the whole filtered day with names, for whoever may audit, and each download is written to Free Form Certificate's activity log without the name.
 - **A queue may keep hours of its own** (#577). Each queue card gains Hours and end of day: own weekly hours, what becomes of its leftovers, and whether it takes tickets forwarded after closing, for its next day. A location is open while any queue is; the issuer hides a closed queue's services.
+- **A queue's day can close on its own** (#579). Close the queue's day ends one queue's issuing and calling early, with Undo for 15 seconds; managers also close it, and the location's day, from the location's Now card. A desk left with no open queue is released, and its operator is told why.
 
 ### Changed
 
@@ -19,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A location's end of day and absent tickets each have one place** (#564). Hours and day gains an End of the day card (Day turnover, Close the day, and the leftovers of the order in force); a new Call order tab holds the order with Absent and returned. Desks is now Desks and operators.
 - **Console settings, the issuer's display and the default post image sit where they act** (#566). Pause reasons join New-ticket alert under Operator console → Console settings; the issuer's two display cards are one grid, What the person sees; the default post image is on Content; diagnostics leave the device list.
 - **A location's Queues and Desks tabs are one form each** (#575). Add a queue, a service or a desk in its list and delete with undo; all of it applies with the side column's Save. Who serves a queue is ticked on that queue, and a priority level's colour is picked from swatches.
+- **⚠ Operators close a queue's day, never the location's** (#579). Under Operators may close a queue's day, an operator closes only a queue their desk serves, and only after its closing time; Close the location's day is for managers. End shift reads End my shift, and a day with no closing time offers no button.
 
 ### Fixed
 

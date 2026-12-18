@@ -583,6 +583,19 @@ final class Tickets {
 	}
 
 	/**
+	 * How many tickets of a queue are being served on a day (#579): what
+	 * keeps its day from closing.
+	 *
+	 * @param int    $queue Queue id.
+	 * @param string $day   The day, `Y-m-d`.
+	 */
+	public static function servingInQueue( int $queue, string $day ): int {
+		global $wpdb;
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the plugin's own table; a ticket's state is never read from a cache.
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE queue_id = %d AND day = %s AND status = 'called'", self::table(), $queue, $day ) );
+	}
+
+	/**
 	 * The tickets of a location still waiting on its days before a day, in
 	 * the order they were issued (#349): what closing a day, or the daily
 	 * job, discards or carries. With `$before` the day after a day, that day

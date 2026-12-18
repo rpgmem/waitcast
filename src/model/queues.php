@@ -29,6 +29,8 @@ use WP_Error;
  */
 final class Queues extends TableRepository {
 
+	use DayClosing;
+
 	/**
 	 * The error code of a sector code another queue of the location uses.
 	 */

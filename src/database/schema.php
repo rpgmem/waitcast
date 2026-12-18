@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 45;
+	public const REVISION = 46;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -134,6 +134,10 @@ position smallint(5) unsigned NOT NULL DEFAULT 0,
 own_hours tinyint(1) NOT NULL DEFAULT 0,
 leftover varchar(10) NOT NULL DEFAULT '',
 accept_forwarded_late tinyint(1) NOT NULL DEFAULT 0,
+closed_day date DEFAULT NULL,
+closing_at bigint(20) unsigned DEFAULT NULL,
+closing_mode varchar(10) NOT NULL DEFAULT '',
+closing_by bigint(20) unsigned DEFAULT NULL,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
 ) $collate;",

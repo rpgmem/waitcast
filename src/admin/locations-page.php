@@ -15,11 +15,13 @@ use WaitCast\Console\OperatorQueues;
 use WaitCast\Model\Closures;
 use WaitCast\Model\Desks;
 use WaitCast\Model\Holidays;
+use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Model\Services;
 use WaitCast\Plugin;
+use WaitCast\Queue\DayClose;
 use WaitCast\Rest\DevicesController;
 use WP_Error;
 
@@ -167,6 +169,8 @@ final class LocationsPage {
 			'delete_closure'  => self::deleteClosure( $location, $post ),
 			'add_holiday'     => self::addHoliday( $post ),
 			'delete_holiday'  => self::deleteHoliday( $post ),
+			'close_day'       => self::closeDay( $location, $post ),
+			'undo_close'      => self::undoClose( $location, $post ),
 			default           => null,
 		};
 	}
@@ -206,11 +210,14 @@ final class LocationsPage {
 			require Plugin::dir() . 'templates/admin/locations.php';
 			return;
 		}
-		$tab       = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
-		$weekdays  = self::weekdays();
-		$hours     = self::hours( $id, $old );
-		$closures  = self::upcomingClosures( $id );
+		$tab      = in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
+		$weekdays = self::weekdays();
+		$hours    = self::hours( $id, $old );
+		$closures = self::upcomingClosures( $id );
+		// A close whose Undo window passed settles before the card reads it.
+		DayClose::settleDue( time(), $id );
 		$now       = self::now( $id, time() );
+		$closing   = self::closing( $id, get_current_user_id(), time() );
 		$queues    = LocationStructure::queues( $id, $old );
 		$desks     = LocationStructure::desks( $id, $old, time() );
 		$operators = OperatorLocations::forLocation( $id );
@@ -430,6 +437,95 @@ final class LocationsPage {
 			'next'    => $issuing ? null : OpeningHours::nextOpening( $location, $now, $queue ),
 			'until'   => $issuing ? OpeningHours::issuingUntil( $location, $now, $queue ) : null,
 		);
+	}
+
+	/**
+	 * What the Now card offers to close (#579): the location's day, and each
+	 * queue's when it has more than one. A day with no closing time ends at
+	 * the turnover and offers nothing; a closed location lists no queue.
+	 *
+	 * @param int $location The location.
+	 * @param int $user     The manager.
+	 * @param int $now      The moment.
+	 * @return list<array{queue: int, name: string, allowed: bool, why: string, closed: bool, pending: array{mode: string, seconds_left: int}|null, mode: string}>
+	 */
+	public static function closing( int $location, int $user, int $now ): array {
+		$row = Locations::find( $location );
+		if ( null === $row || ! (bool) $row['active'] ) {
+			return array();
+		}
+		$rows   = array();
+		$shut   = LocationDay::closed( $location, $now );
+		$queues = Queues::where( array( 'location_id' => $location ), 'position' );
+		$scopes = array( 0 => (string) $row['name'] );
+		if ( ! $shut && count( $queues ) > 1 ) {
+			foreach ( $queues as $queue ) {
+				$scopes[ (int) $queue['id'] ] = (string) $queue['name'];
+			}
+		}
+		$day = LocationDay::day( $location, $now );
+		foreach ( $scopes as $queue => $name ) {
+			if ( OpeningHours::endless( $location, $queue ) ) {
+				continue;
+			}
+			$pending = DayClose::pending( $location, $queue );
+			$closed  = 0 === $queue ? $shut : LocationDay::queueClosedDay( $queue ) === $day;
+			$refused = DayClose::refusalAt( $user, $location, $queue, $now );
+			$rows[]  = array(
+				'queue'   => $queue,
+				'name'    => $name,
+				'allowed' => null === $refused,
+				'why'     => null === $refused ? '' : $refused->get_error_message(),
+				'closed'  => $closed && null === $pending,
+				'pending' => null === $pending ? null : array(
+					'mode'         => $pending['mode'],
+					'seconds_left' => max( 0, $pending['at'] + DayClose::UNDO_SECONDS - $now ),
+				),
+				'mode'    => DayClose::defaultMode( $location, $queue ),
+			);
+		}
+		return $rows;
+	}
+
+	/**
+	 * Close the location's day, or one queue's, from the Now card (#579).
+	 * Only a manager reaches this page, so the close needs no desk.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function closeDay( int $location, array $post ): ?string {
+		$closed = DayClose::closeAt( get_current_user_id(), $location, self::int( $post['queue'] ?? 0 ), self::text( $post['mode'] ?? '' ), time() );
+		if ( $closed instanceof WP_Error ) {
+			self::$errors['close'] = $closed->get_error_message();
+			return null;
+		}
+		return self::url( $location, self::tab( $post ), array( 'done' => 'day-closing' ) );
+	}
+
+	/**
+	 * Undo a close from the Now card while its window lasts.
+	 *
+	 * @param int                  $location The location.
+	 * @param array<string, mixed> $post     The post.
+	 */
+	private static function undoClose( int $location, array $post ): ?string {
+		$undone = DayClose::undoAt( get_current_user_id(), $location, self::int( $post['queue'] ?? 0 ), time() );
+		if ( $undone instanceof WP_Error ) {
+			self::$errors['close'] = $undone->get_error_message();
+			return null;
+		}
+		return self::url( $location, self::tab( $post ), array( 'done' => 'day-undone' ) );
+	}
+
+	/**
+	 * The tab a form of the side column was posted from, to return to it.
+	 *
+	 * @param array<string, mixed> $post The post.
+	 */
+	private static function tab( array $post ): string {
+		$tab = self::text( $post['tab'] ?? '' );
+		return in_array( $tab, self::TABS, true ) ? $tab : self::TAB_GENERAL;
 	}
 
 	/**
@@ -778,6 +874,8 @@ final class LocationsPage {
 			'holiday-deleted' => __( 'Holiday removed.', 'waitcast' ),
 			'queues'          => __( 'Queues and services saved.', 'waitcast' ),
 			'desks'           => __( 'Desks saved.', 'waitcast' ),
+			'day-closing'     => __( 'Day closed. Issuing and calling stopped; you can still undo it for a few seconds.', 'waitcast' ),
+			'day-undone'      => __( 'Close undone. The day goes on.', 'waitcast' ),
 			default           => CallOrderPage::locationNotice( $done ),
 		};
 	}

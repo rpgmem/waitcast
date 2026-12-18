@@ -115,7 +115,8 @@ final class CallSequence {
 	 * @param string               $day  The day, `Y-m-d`.
 	 */
 	public static function forDesk( array $desk, string $day ): self {
-		$queues = Desks::servedQueues( $desk );
+		// A queue whose day was closed early is called no more (#579).
+		$queues = Desks::openQueues( $desk, $day );
 		$closed = array();
 		foreach ( Desks::where( array( 'location_id' => (int) $desk['location_id'] ) ) as $other ) {
 			if ( empty( $other['is_open'] ) ) {

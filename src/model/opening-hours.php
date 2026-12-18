@@ -30,7 +30,7 @@ use WP_Error;
  * hours (#568 decision 10): open while any queue is, next opening the
  * earliest of theirs.
  *
- * @phpstan-type Scope array{always: bool, rows: list<array<string, mixed>>}
+ * @phpstan-type Scope array{always: bool, rows: list<array<string, mixed>>, shut: string|null}
  */
 final class OpeningHours extends TableRepository {
 
@@ -111,6 +111,9 @@ final class OpeningHours extends TableRepository {
 		$weekday = (int) wp_date( 'w', $now );
 		$time    = (string) wp_date( 'H:i:s', $now );
 		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			if ( self::shutAt( $location, $scope, $now ) ) {
+				continue;
+			}
 			if ( $scope['always'] ) {
 				return true;
 			}
@@ -139,6 +142,9 @@ final class OpeningHours extends TableRepository {
 		}
 		$until = null;
 		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			if ( self::shutAt( $location, $scope, $now ) ) {
+				continue;
+			}
 			if ( $scope['always'] ) {
 				return null;
 			}
@@ -221,11 +227,11 @@ final class OpeningHours extends TableRepository {
 		if ( null !== $next && $next - $now <= self::WINDOW ) {
 			return self::PHASE_BEFORE;
 		}
-		// A working day closed early (#349) has no after phase: it is closed.
-		if ( LocationDay::closed( $location, $now ) ) {
-			return self::PHASE_CLOSED;
-		}
+		// A working day closed early (#349, #579) has no after phase: it is closed.
 		foreach ( self::scopes( $location, $queue ) as $scope ) {
+			if ( self::shutAt( $location, $scope, $now ) ) {
+				continue;
+			}
 			$day = self::today( $location, $scope, $now );
 			if ( null !== $day && $day['last_issue'] <= $now && $now < $day['closes'] + self::WINDOW ) {
 				return self::PHASE_AFTER;
@@ -245,15 +251,46 @@ final class OpeningHours extends TableRepository {
 	 * @param int $queue    The queue.
 	 */
 	public static function dayOver( int $location, int $now, int $queue ): bool {
-		if ( LocationDay::closed( $location, $now ) || self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
+		$scope = self::scope( $location, $queue );
+		if ( self::shutAt( $location, $scope, $now ) || self::closed( $location, (string) wp_date( 'Y-m-d', $now ) ) ) {
 			return true;
 		}
-		$scope = self::scope( $location, $queue );
 		if ( $scope['always'] ) {
 			return false;
 		}
 		$day = self::today( $location, $scope, $now );
 		return null === $day || $now >= $day['closes'];
+	}
+
+	/**
+	 * Whether a location's day, or a queue's, only ends at the turnover
+	 * (#579): it follows hours that never stop (a location with none), so
+	 * nobody closes it early. For the location, any of its queues doing so.
+	 *
+	 * @param int $location Location id.
+	 * @param int $queue    The queue, or 0 for the location.
+	 */
+	public static function endless( int $location, int $queue = 0 ): bool {
+		foreach ( self::scopes( $location, $queue > 0 ? $queue : null ) as $scope ) {
+			if ( $scope['always'] ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * When a queue closes on the working day of a moment (#579), by its
+	 * hours, or null on a day they give no time.
+	 *
+	 * @param int $location Location id.
+	 * @param int $now      The moment, Unix UTC seconds.
+	 * @param int $queue    The queue.
+	 * @return int|null Unix UTC seconds.
+	 */
+	public static function closesAt( int $location, int $now, int $queue ): ?int {
+		$day = self::today( $location, self::scope( $location, $queue ), $now );
+		return null === $day ? null : $day['closes'];
 	}
 
 	/**
@@ -356,23 +393,66 @@ final class OpeningHours extends TableRepository {
 	 * is on, else its location's. `always` marks a location with no hours,
 	 * which is always open; a queue's own hours never are.
 	 *
-	 * @param int $location Location id.
-	 * @param int $queue    Queue id, 0 for the location's own.
+	 * @param int            $location Location id.
+	 * @param int            $queue    Queue id, 0 for the location's own.
+	 * @param list<int>|null $queues   The queues that follow these hours, for
+	 *                                 whether all of them closed (#579);
+	 *                                 null for the queue alone.
 	 * @phpstan-return Scope
 	 */
-	private static function scope( int $location, int $queue ): array {
-		$row = $queue > 0 ? Queues::find( $queue ) : null;
+	private static function scope( int $location, int $queue, ?array $queues = null ): array {
+		$queues ??= $queue > 0 ? array( $queue ) : array();
+		$row      = $queue > 0 ? Queues::find( $queue ) : null;
 		if ( null !== $row && $row['own_hours'] && (int) $row['location_id'] === $location ) {
 			return array(
 				'always' => false,
 				'rows'   => self::rows( $location, $queue ),
+				'shut'   => self::shut( $location, $queues ),
 			);
 		}
 		$rows = self::rows( $location );
 		return array(
 			'always' => array() === $rows,
 			'rows'   => $rows,
+			'shut'   => self::shut( $location, $queues ),
 		);
+	}
+
+	/**
+	 * The working day some hours were closed on early (#349, #579): the
+	 * location's, or the one every queue following them was closed on;
+	 * null while any of those queues is open. Hours no queue follows (a
+	 * location with none) close only with the location.
+	 *
+	 * @param int   $location Location id.
+	 * @param int[] $queues   The queues that follow the hours.
+	 */
+	private static function shut( int $location, array $queues ): ?string {
+		$day = LocationDay::closedDay( $location );
+		if ( null !== $day || array() === $queues ) {
+			return $day;
+		}
+		$days = array();
+		foreach ( $queues as $queue ) {
+			$closed = LocationDay::queueClosedDay( $queue );
+			if ( null === $closed ) {
+				return null;
+			}
+			$days[ $closed ] = true;
+		}
+		return 1 === count( $days ) ? (string) array_key_first( $days ) : null;
+	}
+
+	/**
+	 * Whether some hours were closed early for the working day of a moment.
+	 *
+	 * @param int   $location Location id.
+	 * @param array $scope    The hours.
+	 * @param int   $now      The moment, Unix UTC seconds.
+	 * @phpstan-param Scope $scope
+	 */
+	private static function shutAt( int $location, array $scope, int $now ): bool {
+		return null !== $scope['shut'] && LocationDay::day( $location, $now ) === $scope['shut'];
 	}
 
 	/**
@@ -388,17 +468,18 @@ final class OpeningHours extends TableRepository {
 		if ( is_int( $queue ) ) {
 			return array( self::scope( $location, $queue ) );
 		}
-		$scopes = array();
+		$keys = array();
 		foreach ( Queues::where( array( 'location_id' => $location ) ) as $row ) {
 			if ( is_array( $queue ) && array() !== $queue && ! in_array( (int) $row['id'], $queue, true ) ) {
 				continue;
 			}
-			$key = $row['own_hours'] ? (int) $row['id'] : 0;
-			if ( ! isset( $scopes[ $key ] ) ) {
-				$scopes[ $key ] = self::scope( $location, $key );
-			}
+			$keys[ $row['own_hours'] ? (int) $row['id'] : 0 ][] = (int) $row['id'];
 		}
-		return array() === $scopes ? array( self::scope( $location, 0 ) ) : array_values( $scopes );
+		$scopes = array();
+		foreach ( $keys as $key => $ids ) {
+			$scopes[] = self::scope( $location, $key, $ids );
+		}
+		return array() === $scopes ? array( self::scope( $location, 0 ) ) : $scopes;
 	}
 
 	/**
@@ -442,7 +523,7 @@ final class OpeningHours extends TableRepository {
 				array_column( Holidays::from( $today->format( 'Y-m-d' ) ), 'day' )
 			)
 		);
-		$shut   = LocationDay::closedDay( $location );
+		$shut   = $scope['shut'];
 		for ( $offset = 0; $offset < self::LOOKAHEAD_DAYS; $offset++ ) {
 			$date    = $today->add( new DateInterval( 'P' . $offset . 'D' ) );
 			$weekday = (int) $date->format( 'w' );

@@ -5,7 +5,7 @@
  * Printed by Admin\LocationsPage::render(), which hands it `$location`, the
  * open `$tab`, `$weekdays` (in the site's week order), `$hours` (each
  * weekday as the form shows it), `$closures` (from today on), `$now`
- * (issuing, next opening), `$queues` (each with its services), `$desks`,
+ * (issuing, next opening), `$closing` (what the Now card may close, #579), `$queues` (each with its services), `$desks`,
  * `$services` (id => name), `$calendars` (the booking calendars a service
  * may link to), `$call_order` (on the Call order tab, the location's call
  * order as {@see WaitCast\Admin\CallOrderPage::locationView()} gives it,
@@ -38,6 +38,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var array<int, array{open: bool, opens: string, last_issue: string, closes: string}> $hours
  * @var list<array{id: int, day: string, label: string}> $closures
  * @var array{issuing: bool, next: int|null} $now
+ * @var list<array{queue: int, name: string, allowed: bool, why: string, closed: bool, pending: array{mode: string, seconds_left: int}|null, mode: string}> $closing
  * @var list<array<string, mixed>> $queues
  * @var list<array<string, mixed>> $desks
  * @var list<array{id: int, name: string, here: bool, elsewhere: bool, works: string, queues: list<int>, unlimited: bool}> $operators
@@ -328,9 +329,9 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 						<label class="wc-toggle" for="waitcast-location-close-operators">
 							<input id="waitcast-location-close-operators" type="checkbox" name="close_by_operators" value="1" form="waitcast-location-hours" <?php checked( '1' === $waitcast_close['close_by_operators'] ); ?>>
 							<span class="wc-toggle-track" aria-hidden="true"></span>
-							<span class="wc-toggle-label"><?php esc_html_e( 'Operators may close the day', 'waitcast' ); ?></span>
+							<span class="wc-toggle-label"><?php esc_html_e( 'Operators may close a queue\'s day', 'waitcast' ); ?></span>
 						</label>
-						<p class="description"><?php esc_html_e( 'Closing the day on the console stops issuing and calling at this location until its next day. Managers and administrators may always close it; off, operators do not see Close the day.', 'waitcast' ); ?></p>
+						<p class="description"><?php esc_html_e( 'An operator closes the day of a queue their desk serves once its closing time has passed, which stops issuing and calling for that queue until its next day. Only managers and administrators close the location\'s day, at any time; off, operators do not see Close the queue\'s day.', 'waitcast' ); ?></p>
 					</div>
 					<fieldset class="wc-admin-field" data-wc-shown-by="waitcast-location-close-operators" <?php echo '1' === $waitcast_close['close_by_operators'] ? '' : 'hidden'; ?>>
 						<legend><?php esc_html_e( 'An operator closes the day', 'waitcast' ); ?></legend>
@@ -343,7 +344,7 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 							<?php endforeach; ?>
 						</div>
 						<?php $waitcast_error( 'close_desk_rule', 'waitcast-location-close-rule-error' ); ?>
-						<p class="description"><?php esc_html_e( 'Only from the last open desk waits until every other desk of the location has closed. Nobody may close the day while a ticket is being served.', 'waitcast' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Only from the last open desk waits until no other desk serving the queue is open. Nobody may close a day while a ticket of it is being served.', 'waitcast' ); ?></p>
 					</fieldset>
 					<?php if ( null !== $order_notes ) : ?>
 						<div class="wc-admin-field">
@@ -426,6 +427,83 @@ $waitcast_error       = static function ( string $key, string $id ) use ( $error
 							</li>
 						<?php endforeach; ?>
 					</ul>
+				<?php endif; ?>
+				<?php if ( array() !== $closing ) : ?>
+					<div class="wc-admin-now-close">
+						<h3><?php esc_html_e( 'Close the day', 'waitcast' ); ?></h3>
+						<?php $waitcast_error( 'close', 'waitcast-close-error' ); ?>
+						<ul>
+							<?php foreach ( $closing as $waitcast_close_row ) : ?>
+								<?php $waitcast_close_label = 0 === $waitcast_close_row['queue'] ? __( 'Whole location', 'waitcast' ) : $waitcast_close_row['name']; ?>
+								<li>
+									<strong><?php echo esc_html( $waitcast_close_label ); ?></strong>
+									<?php if ( null !== $waitcast_close_row['pending'] ) : ?>
+										<span class="wc-admin-note">
+											<?php
+											echo esc_html(
+												$waitcast_close_row['pending']['seconds_left'] > 0
+													/* translators: %d: seconds left to undo. */
+													? sprintf( __( 'Closing: %d s left to undo.', 'waitcast' ), $waitcast_close_row['pending']['seconds_left'] )
+													: __( 'Closed for the day.', 'waitcast' )
+											);
+											?>
+										</span>
+										<?php if ( $waitcast_close_row['pending']['seconds_left'] > 0 ) : ?>
+											<form method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, $tab ) ); ?>">
+												<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+												<input type="hidden" name="waitcast_action" value="undo_close">
+												<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+												<input type="hidden" name="queue" value="<?php echo esc_attr( (string) $waitcast_close_row['queue'] ); ?>">
+												<input type="hidden" name="tab" value="<?php echo esc_attr( $tab ); ?>">
+												<button type="submit" class="wc-btn wc-btn-caution">
+													<?php echo $waitcast_icon( 'restore' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+													<span><?php esc_html_e( 'Undo', 'waitcast' ); ?></span>
+												</button>
+											</form>
+										<?php endif; ?>
+									<?php elseif ( $waitcast_close_row['closed'] ) : ?>
+										<span class="wc-admin-note"><?php esc_html_e( 'Closed for the day.', 'waitcast' ); ?></span>
+									<?php else : ?>
+										<form class="wc-admin-now-close-form" method="post" action="<?php echo esc_url( LocationsPage::url( $waitcast_id, $tab ) ); ?>">
+											<?php wp_nonce_field( LocationsPage::NONCE ); ?>
+											<input type="hidden" name="waitcast_action" value="close_day">
+											<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
+											<input type="hidden" name="queue" value="<?php echo esc_attr( (string) $waitcast_close_row['queue'] ); ?>">
+											<input type="hidden" name="tab" value="<?php echo esc_attr( $tab ); ?>">
+											<label>
+												<span class="screen-reader-text">
+													<?php
+													/* translators: %s: the queue or the whole location. */
+													echo esc_html( sprintf( __( 'Tickets still waiting in %s', 'waitcast' ), $waitcast_close_label ) );
+													?>
+												</span>
+												<select name="mode" <?php disabled( ! $waitcast_close_row['allowed'] ); ?>>
+													<option value="<?php echo esc_attr( WaitCast\Model\Locations::LEFTOVER_DISCARD ); ?>" <?php selected( $waitcast_close_row['mode'], WaitCast\Model\Locations::LEFTOVER_DISCARD ); ?>><?php esc_html_e( 'Discard', 'waitcast' ); ?></option>
+													<option value="<?php echo esc_attr( WaitCast\Model\Locations::LEFTOVER_CARRY ); ?>" <?php selected( $waitcast_close_row['mode'], WaitCast\Model\Locations::LEFTOVER_CARRY ); ?>><?php esc_html_e( 'Carry to the next open day', 'waitcast' ); ?></option>
+												</select>
+											</label>
+											<button type="submit" class="wc-btn wc-btn-caution" <?php disabled( ! $waitcast_close_row['allowed'] ); ?>>
+												<?php echo $waitcast_icon( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
+												<span><?php esc_html_e( 'Close the day', 'waitcast' ); ?></span>
+											</button>
+										</form>
+										<?php if ( ! $waitcast_close_row['allowed'] && '' !== $waitcast_close_row['why'] ) : ?>
+											<span class="wc-admin-note"><?php echo esc_html( $waitcast_close_row['why'] ); ?></span>
+										<?php endif; ?>
+									<?php endif; ?>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+						<p class="description">
+							<?php
+							printf(
+								/* translators: %d: seconds. */
+								esc_html__( 'Issuing and calling stop at once; for %d seconds the close can be undone. A day with no closing time ends at the turnover by itself.', 'waitcast' ),
+								(int) WaitCast\Queue\DayClose::UNDO_SECONDS
+							);
+							?>
+						</p>
+					</div>
 				<?php endif; ?>
 			</div>
 		</aside>
