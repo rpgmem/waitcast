@@ -38,6 +38,11 @@ final class QueueTerm {
 	public const CONSOLE = array( 'closeTitle', 'closed', 'isClosed', 'noneOpen', 'which', 'closeNote' );
 
 	/**
+	 * The keys the issuer reads from its state (#585).
+	 */
+	public const ISSUER = array( 'ask' );
+
+	/**
 	 * The location's term, Queue when it has none or an unknown one.
 	 *
 	 * @param array<string, mixed>|null $location The location row.
@@ -77,6 +82,16 @@ final class QueueTerm {
 	}
 
 	/**
+	 * The labels the issuer reads (#585).
+	 *
+	 * @param string $term The term.
+	 * @return array<string, string>
+	 */
+	public static function issuer( string $term ): array {
+		return array_intersect_key( self::labels( $term ), array_flip( self::ISSUER ) );
+	}
+
+	/**
 	 * Every label of a term, each the same set of keys.
 	 *
 	 * @param string $term The term.
@@ -109,6 +124,7 @@ final class QueueTerm {
 					'isClosed'   => __( 'The day of the sector %s is closed', 'waitcast' ),
 					'noneOpen'   => __( 'Every sector of this desk is closed for the day.', 'waitcast' ),
 					'which'      => __( 'Which sector', 'waitcast' ),
+					'ask'        => __( 'Which sector will serve you?', 'waitcast' ),
 					/* translators: %d: seconds. */
 					'closeNote'  => __( 'Issuing and calling stop at once for this sector. For %d seconds you can undo it.', 'waitcast' ),
 				);
@@ -137,6 +153,7 @@ final class QueueTerm {
 					'isClosed'   => __( 'The day of the department %s is closed', 'waitcast' ),
 					'noneOpen'   => __( 'Every department of this desk is closed for the day.', 'waitcast' ),
 					'which'      => __( 'Which department', 'waitcast' ),
+					'ask'        => __( 'Which department will serve you?', 'waitcast' ),
 					/* translators: %d: seconds. */
 					'closeNote'  => __( 'Issuing and calling stop at once for this department. For %d seconds you can undo it.', 'waitcast' ),
 				);
@@ -165,6 +182,7 @@ final class QueueTerm {
 					'isClosed'   => __( 'The day of the area %s is closed', 'waitcast' ),
 					'noneOpen'   => __( 'Every area of this desk is closed for the day.', 'waitcast' ),
 					'which'      => __( 'Which area', 'waitcast' ),
+					'ask'        => __( 'Which area will serve you?', 'waitcast' ),
 					/* translators: %d: seconds. */
 					'closeNote'  => __( 'Issuing and calling stop at once for this area. For %d seconds you can undo it.', 'waitcast' ),
 				);
@@ -193,6 +211,7 @@ final class QueueTerm {
 					'isClosed'   => __( 'The day of the queue %s is closed', 'waitcast' ),
 					'noneOpen'   => __( 'Every queue of this desk is closed for the day.', 'waitcast' ),
 					'which'      => __( 'Which queue', 'waitcast' ),
+					'ask'        => __( 'Which queue will serve you?', 'waitcast' ),
 					/* translators: %d: seconds. */
 					'closeNote'  => __( 'Issuing and calling stop at once for this queue. For %d seconds you can undo it.', 'waitcast' ),
 				);

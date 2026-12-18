@@ -361,6 +361,10 @@
 		// ticket and for a priority one that names none (the last level).
 		var tier = null;
 		var service = null;
+		// The sector chosen (#585), and whether the location asks for one:
+		// coded per sector with more than one queue offering a service.
+		var sector = null;
+		var grouping = false;
 		var name = '';
 		var dead = null;
 		var busy = false;
@@ -483,9 +487,13 @@
 				return;
 			}
 			// The bookings' choice (#430) is still the first step.
-			var numbers = { type: 1, schedule: 1, service: 2, name: 3 };
+			// With sectors (#585) the sector comes first, and a sector with a
+			// single service skips the service step.
+			var skip = !! sector && 1 === sectorServices().length;
+			var numbers = grouping ? { sector: 1, schedule: 1, type: 2, service: 3, name: skip ? 3 : 4 } : { type: 1, schedule: 1, service: 2, name: 3 };
+			var total = grouping && ! skip ? 4 : 3;
 			// A booking skips the name, and maybe the service: no count.
-			text( 'step', ! booking && numbers[ step ] ? format( strings.step, numbers[ step ], 3 ) : '' );
+			text( 'step', ! booking && numbers[ step ] ? format( strings.step, numbers[ step ], total ) : '' );
 			var back = part( 'back' );
 			if ( back ) {
 				back.hidden = ! midway();
@@ -495,6 +503,9 @@
 				var label = kind && 'type' !== step ? kindLabel() : '';
 				if ( 'name' === step && service ) {
 					label += ' · ' + service.name;
+				}
+				if ( sector && ( 'type' === step || 'service' === step ) ) {
+					label = ( label ? label + ' · ' : '' ) + where( sector );
 				}
 				if ( booking && ( 'type' === step || 'service' === step ) ) {
 					label = ( label ? label + ' · ' : '' ) + format( strings.bookingFor, booking.name );
@@ -594,7 +605,7 @@
 			if ( 'access' === flow && capture && -1 !== capture.steps.indexOf( step ) ) {
 				return true;
 			}
-			return 'schedule' === step || 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && !! booking );
+			return 'schedule' === step || 'service' === step || 'name' === step || 'booking' === step || ( 'type' === step && ( !! booking || !! sector ) );
 		}
 
 		function armIdle() {
@@ -609,16 +620,28 @@
 		/**
 		 * Show a step.
 		 *
-		 * @param {string}  next          loading, offline, type, schedule, booking, service, name, issued or closed.
+		 * @param {string}  next          loading, offline, sector, type, schedule, booking, service, name, issued or closed.
 		 * @param {boolean} [keepBooking] Keep the booking read (the kind step after it).
+		 * @param {boolean} [keepSector]  Keep the sector chosen (the kind step after it, #585).
 		 */
-		function go( next, keepBooking ) {
+		function go( next, keepBooking, keepSector ) {
+			// The start is the sector step where the location asks for one;
+			// the kind step is then reached with a sector, or a booking read.
+			if ( 'type' === next && ! keepSector ) {
+				sector = null;
+				if ( grouping && ! keepBooking ) {
+					next = 'sector';
+				}
+			}
 			step = next;
 			// The name leaves the screen as soon as the ticket is out.
-			if ( 'loading' === next || 'offline' === next || 'type' === next || 'schedule' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
+			if ( 'loading' === next || 'offline' === next || 'sector' === next || 'type' === next || 'schedule' === next || 'closed' === next || 'issued' === next || 'booking' === next || 'receipt' === next || 'entered' === next ) {
 				kind = null;
 				tier = null;
 				service = null;
+				if ( 'type' !== next ) {
+					sector = null;
+				}
 				typeName( 'clear' );
 				if ( ! keepBooking ) {
 					booking = null;
@@ -646,6 +669,9 @@
 			} );
 			if ( 'service' === next ) {
 				renderServices();
+			}
+			if ( 'sector' === next ) {
+				renderSectors();
 			}
 			if ( 'type' === next ) {
 				bookingTiers();
@@ -1970,7 +1996,7 @@
 				return;
 			}
 			list.textContent = '';
-			var services = data && data.services ? data.services : [];
+			var services = sectorServices();
 			if ( ! services.length ) {
 				var empty = doc.createElement( 'p' );
 				empty.className = 'wc-muted';
@@ -1988,6 +2014,104 @@
 				line.hidden = '' === wait;
 				list.appendChild( button );
 			} );
+		}
+
+		/**
+		 * The services offered now, only the chosen sector's where there is
+		 * one (#585).
+		 *
+		 * @return {Array} The services.
+		 */
+		function sectorServices() {
+			var services = data && data.services ? data.services : [];
+			return sector ? services.filter( function ( item ) {
+				return item.queue === sector.id;
+			} ) : services;
+		}
+
+		/**
+		 * A sector's name with where it is, when it says.
+		 *
+		 * @param {Object} item The sector.
+		 * @return {string} The text.
+		 */
+		function where( item ) {
+			return item.place ? item.name + ' · ' + item.place : item.name;
+		}
+
+		/**
+		 * A sector of the state by its id, or null.
+		 *
+		 * @param {number} id Queue id.
+		 * @return {?Object} The sector.
+		 */
+		function sectorById( id ) {
+			var found = null;
+			( data && data.sectors ? data.sectors : [] ).forEach( function ( item ) {
+				if ( item.id === id ) {
+					found = item;
+				}
+			} );
+			return found;
+		}
+
+		/**
+		 * Draw the sector step (#585): each sector with where it is, how many
+		 * services it has and the shortest general wait among them, where
+		 * the issuer shows the estimate; a closed one is greyed, with when it
+		 * opens again, and cannot be chosen.
+		 */
+		function renderSectors() {
+			var list = part( 'sectors' );
+			var template = part( 'sector-template' );
+			if ( ! list || ! template ) {
+				return;
+			}
+			var title = part( 'sector-title' );
+			if ( title && data && data.terms && data.terms.ask ) {
+				title.textContent = data.terms.ask;
+			}
+			list.textContent = '';
+			( data && data.sectors ? data.sectors : [] ).forEach( function ( item ) {
+				var button = template.content.firstElementChild.cloneNode( true );
+				button.setAttribute( 'data-wc-sector', String( item.id ) );
+				button.querySelector( '[data-wc-field="name"]' ).textContent = item.name;
+				var place = button.querySelector( '[data-wc-field="place"]' );
+				place.textContent = item.place || '';
+				place.hidden = ! item.place;
+				var note = [];
+				if ( item.open ) {
+					note.push( 1 === item.services ? strings.servicesOne : format( strings.servicesMany, item.services ) );
+					var shortest = null;
+					( data.services || [] ).forEach( function ( service ) {
+						var minutes = service.queue === item.id && service.waits && service.waits.general ? service.waits.general.minutes : null;
+						if ( 'number' === typeof minutes && ( null === shortest || minutes < shortest ) ) {
+							shortest = minutes;
+						}
+					} );
+					if ( shortest ) {
+						note.push( format( strings.sectorWait, shortest ) );
+					}
+				} else {
+					note.push( item.opens ? format( strings.sectorOpens, item.opens ) : strings.sectorClosed );
+					button.disabled = true;
+					button.classList.add( 'is-closed' );
+				}
+				button.querySelector( '[data-wc-field="note"]' ).textContent = note.join( ' · ' );
+				list.appendChild( button );
+			} );
+		}
+
+		/**
+		 * Put the bookings' card on the start screen: the sector step where
+		 * there is one (#585), the kind step otherwise.
+		 */
+		function placeSchedule() {
+			var card = part( 'schedule-card' );
+			var home = doc.querySelector( '[data-wc-screen="' + ( grouping ? 'sector' : 'type' ) + '"]' );
+			if ( card && home && card.parentNode !== home ) {
+				home.appendChild( card );
+			}
 		}
 
 		/**
@@ -2043,6 +2167,12 @@
 			var queue = ! entries;
 			var tickets = !! ( queue && state.location && state.issuing && 'bookings' !== mode );
 			var books = !! ( queue && state.location && 'tickets' !== mode && calendars.length );
+			grouping = tickets && !! ( state.sectors && state.sectors.length );
+			if ( sector ) {
+				// The chosen sector as the new state sees it, or none.
+				sector = grouping ? sectorById( sector.id ) : null;
+			}
+			placeSchedule();
 			renderTiers();
 			// A booking's priority ticket goes to the last level (#503), so
 			// only that level's card stays while a booking is read.
@@ -2065,12 +2195,21 @@
 			if ( 'loading' === step || 'offline' === step ) {
 				clear( 'offline' );
 				go( open ? 'type' : 'closed' );
-			} else if ( ! open && ( 'type' === step || 'schedule' === step || 'closed' === step ) ) {
+			} else if ( ! open && ( 'sector' === step || 'type' === step || 'schedule' === step || 'closed' === step ) ) {
 				go( 'closed' );
 			} else if ( 'schedule' === step && ! ( offers.qr && offers.book ) ) {
 				// The choice left with one of its options.
 				go( 'type' );
 			} else if ( open && 'closed' === step ) {
+				go( 'type' );
+			} else if ( 'sector' === step ) {
+				if ( grouping ) {
+					renderSectors();
+				} else {
+					go( 'type' );
+				}
+			} else if ( 'type' === step && grouping && ! sector && ! booking ) {
+				// Sectors appeared while the start showed the kinds.
 				go( 'type' );
 			} else if ( 'service' === step ) {
 				renderServices();
@@ -2268,7 +2407,7 @@
 			}
 			failures++;
 			failingSince = failingSince || Date.now();
-			if ( 'type' === step && Date.now() - failingSince >= OFFLINE_AFTER ) {
+			if ( ( 'type' === step || 'sector' === step ) && Date.now() - failingSince >= OFFLINE_AFTER ) {
 				go( 'offline' );
 			}
 			timers.retry = win.setTimeout( refresh, Math.min( failures * RETRY_STEP, RETRY_MAX ) );
@@ -2289,7 +2428,7 @@
 			if ( ! device || 'function' !== typeof device.outdated || ! device.outdated() ) {
 				return false;
 			}
-			var busy = 'loading' !== step && 'offline' !== step && 'type' !== step && 'closed' !== step;
+			var busy = ( 'loading' !== step && 'offline' !== step && 'type' !== step && 'sector' !== step && 'closed' !== step ) || ( 'type' === step && !! sector );
 			return device.update( { waiting: busy ? [ 'busy' ] : [] } );
 		}
 
@@ -2481,10 +2620,22 @@
 				if ( target.hasAttribute( 'data-wc-type' ) ) {
 					kind = target.getAttribute( 'data-wc-type' );
 					tier = 'priority' === kind ? target.getAttribute( 'data-wc-tier' ) : null;
+					var offered = sectorServices();
 					if ( booking && booking.service ) {
 						bookedTicket( booking.service, 'type' );
+					} else if ( sector && 1 === offered.length ) {
+						// A sector with one service skips the service step (#585).
+						service = offered[ 0 ];
+						go( 'name' );
 					} else {
 						go( 'service', true );
+					}
+				} else if ( target.hasAttribute( 'data-wc-sector' ) ) {
+					sector = sectorById( Number( target.getAttribute( 'data-wc-sector' ) ) );
+					if ( sector && sector.open ) {
+						go( 'type', false, true );
+					} else {
+						sector = null;
 					}
 				} else if ( target.hasAttribute( 'data-wc-service' ) ) {
 					service = serviceById( Number( target.getAttribute( 'data-wc-service' ) ) );
@@ -2520,10 +2671,14 @@
 						backCapture();
 					} else if ( 'book' === flow ) {
 						backBook();
+					} else if ( 'name' === step && sector && 1 === sectorServices().length ) {
+						go( 'type', false, true );
 					} else if ( 'name' === step ) {
 						go( 'service' );
 					} else if ( 'service' === step && booking ) {
 						go( 'type', true );
+					} else if ( 'service' === step && sector ) {
+						go( 'type', false, true );
 					} else if ( 'booking' === step ) {
 						go( bookingsHome() );
 					} else {

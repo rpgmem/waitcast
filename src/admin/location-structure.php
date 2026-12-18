@@ -44,7 +44,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * saved, a deletion the model refuses (#46) under `<kind>.<id>.form`. Rows
  * are taken only from the location the form names, whatever ids it posts.
  *
- * @phpstan-type QueueView array{id: int, name: string, code: string, services: list<ServiceView>, own_hours: bool, hours: array<int, array{open: bool, opens: string, last_issue: string, closes: string}>, leftover: string, accept_forwarded_late: bool}
+ * @phpstan-type QueueView array{id: int, name: string, code: string, place: string, services: list<ServiceView>, own_hours: bool, hours: array<int, array{open: bool, opens: string, last_issue: string, closes: string}>, leftover: string, accept_forwarded_late: bool}
  * @phpstan-type ServiceView array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}
  * @phpstan-import-type Pause from Pauses as PauseRow
  * @phpstan-type DeskView array{id: int, label: string, modes: array<int, string>, first: int, queues: list<int>, held_by: string, pause: array{name: string, label: string, since: int}|null}
@@ -119,6 +119,7 @@ final class LocationStructure {
 				'id'                    => $id,
 				'name'                  => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
 				'code'                  => null !== $input && isset( $input['code'] ) ? strtoupper( LocationsPage::text( $input['code'] ) ) : (string) $row['code'],
+				'place'                 => null !== $input && isset( $input['place'] ) ? LocationsPage::text( $input['place'] ) : (string) $row['place'],
 				'services'              => $services[ $id ] ?? array(),
 				// Its hours and end of day (#577), as a refused save posted them.
 				'own_hours'             => $day ? ! empty( $input['own_hours'] ) : (bool) $row['own_hours'],
@@ -467,6 +468,10 @@ final class LocationStructure {
 	 */
 	private static function queueData( array $input, bool $locked, string $key, array &$errors ): ?array {
 		$data = array( 'name' => LocationsPage::text( $input['name'] ?? '' ) );
+		// Where it is (#585) is not part of the code, so the lock leaves it free.
+		if ( isset( $input['place'] ) ) {
+			$data['place'] = LocationsPage::text( $input['place'] );
+		}
 		if ( isset( $input['code'] ) && ! $locked ) {
 			$code = strtoupper( LocationsPage::text( $input['code'] ) );
 			// A queue added with no code takes one suggested from its name.

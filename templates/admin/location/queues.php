@@ -197,6 +197,10 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 					<span><?php esc_html_e( 'Sector code', 'waitcast' ); ?></span>
 					<input class="wc-sector-code" type="text" name="<?php echo esc_attr( $waitcast_base ); ?>[code]" required minlength="2" maxlength="4" pattern="[A-Za-z]{2,4}" value="<?php echo esc_attr( $waitcast_queue['code'] ); ?>" aria-describedby="waitcast-sector-code-help" <?php disabled( $waitcast_frozen ); ?> <?php echo $waitcast_invalid( $waitcast_key . 'code' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
 				</label>
+				<label>
+					<span><?php esc_html_e( 'Where it is', 'waitcast' ); ?></span>
+					<input type="text" name="<?php echo esc_attr( $waitcast_base ); ?>[place]" maxlength="40" value="<?php echo esc_attr( $waitcast_queue['place'] ); ?>" placeholder="<?php esc_attr_e( '2nd floor, room 204', 'waitcast' ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'place' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+				</label>
 				<span class="wc-structure-move" role="group" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>">
 					<?php require dirname( __DIR__ ) . '/partials/move.php'; ?>
 				</span>
@@ -538,7 +542,7 @@ $waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 					<option value="<?php echo esc_attr( $waitcast_term_value ); ?>" <?php selected( $waitcast_term_now, $waitcast_term_value ); ?>><?php echo esc_html( QueueTerm::text( $waitcast_term_value, 'name' ) ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<p class="description"><?php esc_html_e( 'Renames the queues on this location\'s screens: these tabs, its panels\' settings and the console. Reports and the screens of every location keep Queue.', 'waitcast' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Renames the queues on this location\'s screens: these tabs, its panels\' settings, its issuers and the console. Reports and the screens of every location keep Queue.', 'waitcast' ); ?></p>
 			<?php $waitcast_reasons( 'queue_term' ); ?>
 		</div>
 	</section>

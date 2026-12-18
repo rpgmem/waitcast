@@ -49,6 +49,10 @@ $waitcast_nbad   = static fn( string $field ): string => isset( $errors[ $waitca
 				<input class="wc-sector-code" type="text" name="<?php echo esc_attr( $waitcast_nbase ); ?>[code]" minlength="2" maxlength="4" pattern="[A-Za-z]{2,4}" value="<?php echo esc_attr( $waitcast_nvalue( 'code' ) ); ?>" placeholder="<?php esc_attr_e( 'auto', 'waitcast' ); ?>" aria-describedby="waitcast-sector-code-help" <?php echo $waitcast_nbad( 'code' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
 			</label>
 		<?php endif; ?>
+		<label>
+			<span><?php esc_html_e( 'Where it is', 'waitcast' ); ?></span>
+			<input type="text" name="<?php echo esc_attr( $waitcast_nbase ); ?>[place]" maxlength="40" value="<?php echo esc_attr( $waitcast_nvalue( 'place' ) ); ?>" placeholder="<?php esc_attr_e( '2nd floor, room 204', 'waitcast' ); ?>" <?php echo $waitcast_nbad( 'place' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+		</label>
 		<button type="button" class="wc-btn wc-btn-caution" data-wc-drop>
 			<?php echo $waitcast_icon( 'x' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 			<span><?php esc_html_e( 'Remove', 'waitcast' ); ?></span>

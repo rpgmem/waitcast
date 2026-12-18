@@ -64,6 +64,13 @@ final class Queues extends TableRepository {
 			'pattern' => '/^(?:[A-Z]{2,4})?$/',
 			'default' => '',
 		),
+		// Where the queue is (#585): free text a person reads, "2nd floor,
+		// room 204"; never spoken.
+		'place'                 => array(
+			'type'    => 'string',
+			'max'     => 40,
+			'default' => '',
+		),
 		'position'              => array(
 			'type'    => 'int',
 			'range'   => array( 0, 65535 ),

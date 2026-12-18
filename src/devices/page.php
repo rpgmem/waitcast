@@ -385,6 +385,14 @@ final class Page {
 					'closedUnknown'    => __( 'Tickets are not being issued now.', 'waitcast' ),
 					'noLocation'       => __( 'This issuer has no location. Ask a manager to set one.', 'waitcast' ),
 					'noServices'       => __( 'No service is taking tickets now.', 'waitcast' ),
+					'servicesOne'      => __( '1 service', 'waitcast' ),
+					/* translators: %d: services, two or more. */
+					'servicesMany'     => __( '%d services', 'waitcast' ),
+					/* translators: %d: minutes. */
+					'sectorWait'       => __( 'wait about %d min', 'waitcast' ),
+					/* translators: %s: when it opens again, such as "at 14:00" or "tomorrow at 08:00". */
+					'sectorOpens'      => __( 'Closed now · opens %s', 'waitcast' ),
+					'sectorClosed'     => __( 'Closed now', 'waitcast' ),
 					'nameShort'        => __( 'Type your full name, with at least a first and a last name.', 'waitcast' ),
 					'issuing'          => __( 'Issuing…', 'waitcast' ),
 					'rate'             => __( 'Wait a moment before issuing another ticket.', 'waitcast' ),
