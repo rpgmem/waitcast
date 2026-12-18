@@ -114,6 +114,7 @@ final class LocationStructure {
 			$queues[] = array(
 				'id'       => $id,
 				'name'     => null !== $input ? LocationsPage::text( $input['name'] ?? '' ) : (string) $row['name'],
+				'code'     => null !== $input && isset( $input['code'] ) ? strtoupper( LocationsPage::text( $input['code'] ) ) : (string) $row['code'],
 				'services' => $services[ $id ] ?? array(),
 			);
 		}
@@ -378,12 +379,24 @@ final class LocationStructure {
 	 */
 	private static function saveQueues( int $location, array $post, array &$errors ): ?string {
 		$queues = is_array( $post['queues'] ?? null ) ? $post['queues'] : array();
+		$locked = PriorityTiers::locked( PriorityTiers::lock( $location ) );
 		foreach ( Queues::where( array( 'location_id' => $location ) ) as $row ) {
 			$input = $queues[ (int) $row['id'] ] ?? null;
 			if ( ! is_array( $input ) ) {
 				continue;
 			}
 			$data = array( 'name' => LocationsPage::text( $input['name'] ?? '' ) );
+			// The sector code (#569) changes only while nothing is pending
+			// here, like the numbering; the field is disabled then, so it
+			// posts nothing and the stored code stays.
+			if ( isset( $input['code'] ) && ! $locked ) {
+				$code = strtoupper( LocationsPage::text( $input['code'] ) );
+				if ( 1 !== preg_match( '/^[A-Z]{2,4}$/', $code ) ) {
+					$errors[ 'queue.' . (int) $row['id'] . '.code' ] = __( 'Give the queue a code of 2 to 4 letters.', 'waitcast' );
+					continue;
+				}
+				$data['code'] = $code;
+			}
 			self::record( 'queue', (int) $row['id'], Queues::update( (int) $row['id'], $data ), $errors );
 		}
 		$services = is_array( $post['services'] ?? null ) ? $post['services'] : array();
@@ -525,9 +538,9 @@ final class LocationStructure {
 	}
 
 	/**
-	 * Save how the location numbers its tickets, refused while a desk is open
-	 * or a ticket is pending there: a change of count mid-day would repeat or
-	 * skip codes.
+	 * Save how the location numbers its tickets and what opens their code
+	 * (#569), refused while a desk is open or a ticket is pending there: a
+	 * change of count mid-day would repeat or skip codes.
 	 *
 	 * @param int                   $location The location.
 	 * @param array<string, mixed>  $post     The unslashed post.
@@ -539,7 +552,12 @@ final class LocationStructure {
 			return null;
 		}
 		$numbering = Locations::NUMBERING_SEPARATE === ( $post['numbering'] ?? '' ) ? Locations::NUMBERING_SEPARATE : Locations::NUMBERING_SINGLE;
-		$saved     = Locations::update( $location, array( 'numbering' => $numbering ) );
+		$data      = array( 'numbering' => $numbering );
+		// A form printed before the setting existed keeps the stored mode.
+		if ( isset( $post['code_mode'] ) ) {
+			$data['code_mode'] = Locations::CODE_SECTOR === $post['code_mode'] ? Locations::CODE_SECTOR : Locations::CODE_SERVICE;
+		}
+		$saved = Locations::update( $location, $data );
 		if ( $saved instanceof WP_Error ) {
 			$errors['numbering'] = $saved->get_error_message();
 			return null;

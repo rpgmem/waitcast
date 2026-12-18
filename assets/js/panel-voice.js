@@ -94,12 +94,12 @@
 	 * The words a call is spoken with.
 	 *
 	 * @param {Object} phrases `{ desk, alone }`, with `{{ticket}}`, `{{counter}}` and `{{service}}`.
-	 * @param {Object} call    The call: `code`, `counter`, `service`.
+	 * @param {Object} call    The call: `code`, `voiced` (the code without its sector, #569), `counter`, `service`.
 	 * @return {string} The words.
 	 */
 	function phrase( phrases, call ) {
 		var values = {
-			ticket: spell( call.code || '' ),
+			ticket: spell( call.voiced || call.code || '' ),
 			counter: call.counter || '',
 			service: call.service || '',
 		};

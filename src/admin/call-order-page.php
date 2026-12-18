@@ -15,6 +15,7 @@ use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Plugin;
 use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\PriorityTiers;
 use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\Tickets;
@@ -585,7 +586,7 @@ final class CallOrderPage {
 			}
 			$ticket = Tickets::find( $pick['ticket']['id'] );
 			$out[]  = array(
-				'code'  => null === $ticket ? '' : (string) $ticket['code'],
+				'code'  => null === $ticket ? '' : Codes::full( $ticket ),
 				'block' => $pick['block'],
 			);
 			$sequence->take( $pick );

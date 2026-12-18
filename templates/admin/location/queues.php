@@ -28,7 +28,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * Template variables.
  *
  * @var array<string, mixed> $location
- * @var list<array{id: int, name: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}>}> $queues
+ * @var list<array{id: int, name: string, code: string, services: list<array{id: int, name: string, queue_id: int, prefix_general: string, active: bool, booking_calendar: string, wait_target: string, card_color: string}>}> $queues
  * @var array<string, string> $calendars
  * @var list<string> $calendar_notices
  * @var int $waitcast_id
@@ -50,6 +50,8 @@ $waitcast_new     = static fn( string $action, string $field, string $fallback =
 $waitcast_lock    = PriorityTiers::lock( $waitcast_id );
 $waitcast_level   = PriorityTiers::last()['letter'];
 $waitcast_clashes = Services::letterClashes( $waitcast_id );
+$waitcast_sector  = Locations::bySector( $location );
+$waitcast_frozen  = PriorityTiers::locked( $waitcast_lock );
 ?>
 <div class="wc-admin-state is-info wc-admin-notice">
 	<?php echo $waitcast_icon( 'priority' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
@@ -74,7 +76,7 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 		</div>
 	</div>
 <?php endif; ?>
-<?php if ( array() !== $waitcast_clashes ) : ?>
+<?php if ( ! $waitcast_sector && array() !== $waitcast_clashes ) : ?>
 	<div class="wc-admin-state is-warning wc-admin-notice" data-wc-letter-clash>
 		<?php echo $waitcast_icon( 'warning' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
 		<div>
@@ -100,6 +102,17 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 		<p class="wc-admin-card"><?php esc_html_e( 'This location has no queue. Add one below; a service waits in a queue.', 'waitcast' ); ?></p>
 	<?php endif; ?>
 	<?php if ( array() !== $queues ) : ?>
+		<p class="description" id="waitcast-sector-code-help">
+			<?php
+			if ( $waitcast_frozen ) {
+				esc_html_e( 'A sector code has 2 to 4 letters, unique in this location. It cannot change while a desk is open or a ticket is pending here.', 'waitcast' );
+			} elseif ( $waitcast_sector ) {
+				esc_html_e( 'A sector code has 2 to 4 letters, unique in this location. It opens the code of the queue\'s tickets, and shows only where tickets of several sectors meet and on a ticket forwarded from another sector.', 'waitcast' );
+			} else {
+				esc_html_e( 'A sector code has 2 to 4 letters, unique in this location. It is used once Ticket code is set to Per sector, below.', 'waitcast' );
+			}
+			?>
+		</p>
 		<p class="description">
 			<?php
 			/* translators: %d: the global wait target, in minutes. */
@@ -128,6 +141,10 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 				<label>
 					<span><?php esc_html_e( 'Name', 'waitcast' ); ?></span>
 					<input type="text" name="<?php echo esc_attr( $waitcast_base ); ?>[name]" required maxlength="100" value="<?php echo esc_attr( $waitcast_queue['name'] ); ?>" <?php echo $waitcast_invalid( $waitcast_key . 'name' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
+				</label>
+				<label>
+					<span><?php esc_html_e( 'Sector code', 'waitcast' ); ?></span>
+					<input class="wc-sector-code" type="text" name="<?php echo esc_attr( $waitcast_base ); ?>[code]" required minlength="2" maxlength="4" pattern="[A-Za-z]{2,4}" value="<?php echo esc_attr( $waitcast_queue['code'] ); ?>" aria-describedby="waitcast-sector-code-help" <?php disabled( $waitcast_frozen ); ?> <?php echo $waitcast_invalid( $waitcast_key . 'code' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute or nothing. ?>>
 				</label>
 				<span class="wc-structure-move" role="group" aria-label="<?php esc_attr_e( 'Order', 'waitcast' ); ?>">
 					<?php require dirname( __DIR__ ) . '/partials/move.php'; ?>
@@ -323,7 +340,9 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 
 	<?php
 	$waitcast_numbering = (string) ( $location['numbering'] ?? Locations::NUMBERING_SINGLE );
-	$waitcast_locked    = PriorityTiers::locked( $waitcast_lock );
+	$waitcast_locked    = $waitcast_frozen;
+	$waitcast_mode      = $waitcast_sector ? Locations::CODE_SECTOR : Locations::CODE_SERVICE;
+	$waitcast_unit      = array() === $queues || '' === $queues[0]['code'] ? 'RH' : $queues[0]['code'];
 	$waitcast_sample    = array() === $queues || array() === $queues[0]['services'] ? 'A' : $queues[0]['services'][0]['prefix_general'];
 	?>
 	<form id="waitcast-numbering" class="wc-admin-card" method="post" action="<?php echo esc_url( $waitcast_url ); ?>">
@@ -332,7 +351,7 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 		<input type="hidden" name="location" value="<?php echo esc_attr( (string) $waitcast_id ); ?>">
 		<h2>
 			<?php echo $waitcast_icon( 'list' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-			<span><?php esc_html_e( 'Ticket numbering', 'waitcast' ); ?></span>
+			<span><?php esc_html_e( 'Ticket code and numbering', 'waitcast' ); ?></span>
 		</h2>
 		<?php if ( $waitcast_locked ) : ?>
 			<div class="wc-admin-state is-warning" data-wc-numbering-lock>
@@ -341,7 +360,34 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 			</div>
 		<?php endif; ?>
 		<fieldset class="wc-admin-field" <?php disabled( $waitcast_locked ); ?>>
-			<legend class="screen-reader-text"><?php esc_html_e( 'Ticket numbering', 'waitcast' ); ?></legend>
+			<legend><?php esc_html_e( 'Ticket code', 'waitcast' ); ?></legend>
+			<div class="wc-segmented">
+				<label class="wc-segmented-option">
+					<input type="radio" name="code_mode" value="<?php echo esc_attr( Locations::CODE_SECTOR ); ?>" <?php checked( $waitcast_mode, Locations::CODE_SECTOR ); ?>>
+					<span class="wc-segmented-label"><?php esc_html_e( 'Per sector (recommended)', 'waitcast' ); ?></span>
+				</label>
+				<label class="wc-segmented-option">
+					<input type="radio" name="code_mode" value="<?php echo esc_attr( Locations::CODE_SERVICE ); ?>" <?php checked( $waitcast_mode, Locations::CODE_SERVICE ); ?>>
+					<span class="wc-segmented-label"><?php esc_html_e( 'Per service', 'waitcast' ); ?></span>
+				</label>
+			</div>
+		</fieldset>
+		<p class="description">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: 1: a ticket's code as its own sector shows it, 2: the same code where several sectors meet, 3 and 4: codes of two services. */
+					__( 'Per sector: each queue counts its tickets from 001 and its sector code tells them apart where several sectors meet (%1$s on its own sector\'s screens, %2$s on a reception panel or once forwarded), with no limit of letters. Per service: one letter per service opens every code (%3$s, %4$s), up to 26 services.', 'waitcast' ),
+					'012',
+					$waitcast_unit . ' 012',
+					'A012',
+					'B003'
+				)
+			);
+			?>
+		</p>
+		<fieldset class="wc-admin-field" <?php disabled( $waitcast_locked ); ?>>
+			<legend><?php esc_html_e( 'Ticket numbering', 'waitcast' ); ?></legend>
 			<div class="wc-segmented">
 				<label class="wc-segmented-option">
 					<input type="radio" name="numbering" value="<?php echo esc_attr( Locations::NUMBERING_SINGLE ); ?>" <?php checked( $waitcast_numbering, Locations::NUMBERING_SINGLE ); ?>>
@@ -358,7 +404,7 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 			echo esc_html(
 				sprintf(
 					/* translators: 1-3: codes under single numbering, 4-6: the same tickets under separate numbering. */
-					__( 'Single: one count for every ticket of the day, the letters telling them apart (%1$s, %2$s, %3$s). Separate: one count for general tickets and one for priority ones (%4$s, %5$s, %6$s). Locked while a desk is open or a ticket is pending here.', 'waitcast' ),
+					__( 'Single: one count for every ticket of the day, the letters telling them apart (%1$s, %2$s, %3$s). Separate: one count for general tickets and one for priority ones (%4$s, %5$s, %6$s). Per sector, each queue keeps its own counts. Locked while a desk is open or a ticket is pending here.', 'waitcast' ),
 					$waitcast_sample . '001',
 					$waitcast_level . $waitcast_sample . '002',
 					$waitcast_sample . '003',
@@ -373,7 +419,7 @@ $waitcast_clashes = Services::letterClashes( $waitcast_id );
 		<div class="wc-admin-actions">
 			<button type="submit" class="wc-btn wc-btn-primary" <?php disabled( $waitcast_locked ); ?>>
 				<?php echo $waitcast_icon( 'check' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?>
-				<span><?php esc_html_e( 'Save numbering', 'waitcast' ); ?></span>
+				<span><?php esc_html_e( 'Save code and numbering', 'waitcast' ); ?></span>
 			</button>
 		</div>
 	</form>

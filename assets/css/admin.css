@@ -1059,6 +1059,12 @@
 	text-transform: uppercase;
 }
 
+/* A queue's sector code (#569): up to 4 letters. */
+.wc-structure-fields .wc-sector-code {
+	width: 6em;
+	text-transform: uppercase;
+}
+
 .wc-structure-table .wc-order {
 	width: 6em;
 }

@@ -14,6 +14,7 @@ use WaitCast\Model\Desks;
 use WaitCast\Model\LocationDay;
 use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
+use WaitCast\Model\Queues;
 use WaitCast\Model\Sequences;
 use WaitCast\Model\Services;
 use WaitCast\Privacy\Encryption;
@@ -118,9 +119,15 @@ final class TicketService {
 			return new WP_Error( 'waitcast_duplicate', __( 'A ticket under this name was just issued. If it is yours, ask the staff.', 'waitcast' ) );
 		}
 
-		$tier   = self::TYPE_PRIORITY === $type ? PriorityTiers::resolve( (string) ( $extra['tier'] ?? '' ) ) : null;
-		$number = Sequences::next( (int) $location['id'], $day, Sequences::kind( $location, $type ) );
-		$prefix = ( null === $tier ? '' : $tier['letter'] ) . $row['prefix_general'];
+		$tier = self::TYPE_PRIORITY === $type ? PriorityTiers::resolve( (string) ( $extra['tier'] ?? '' ) ) : null;
+		// By sector (#569) the queue's code opens the code and the level's
+		// letter follows it (RHP004); by service the level's letter opens it
+		// and the service's follows (PA004), as before.
+		$queue  = Locations::bySector( $location ) ? Queues::find( (int) $row['queue_id'] ) : null;
+		$sector = null === $queue ? '' : $queue['code'];
+		$number = Sequences::next( (int) $location['id'], $day, Sequences::kind( $location, $type, $sector ) );
+		$letter = null === $tier ? '' : $tier['letter'];
+		$prefix = '' === $sector ? $letter . $row['prefix_general'] : $sector . $letter;
 		$token  = rtrim( strtr( base64_encode( random_bytes( 32 ) ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- a URL-safe token, not obfuscation.
 		$id     = Tickets::insert(
 			array(
@@ -130,6 +137,7 @@ final class TicketService {
 				'day'            => $day,
 				'number'         => $number,
 				'code'           => $prefix . sprintf( '%03d', $number ),
+				'sector'         => $sector,
 				'type'           => $type,
 				'tier'           => null === $tier ? '' : $tier['id'],
 				'status'         => self::STATUS_ISSUED,

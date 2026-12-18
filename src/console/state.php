@@ -18,6 +18,7 @@ use WaitCast\Panel\Wake;
 use WaitCast\Privacy\Encryption;
 use WaitCast\Privacy\Names;
 use WaitCast\Queue\CallOrder;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\CallSequence;
 use WaitCast\Queue\DayClose;
 use WaitCast\Queue\Estimate;
@@ -202,17 +203,19 @@ final class State {
 			)
 		);
 		$sequence = self::nextPage( $mine, $day, (int) ( $pages['next'] ?? 1 ) );
+		// A desk of several queues sees the sector of each ticket (#569).
+		$sectors = count( $queues ) > 1;
 		return array(
 			'now'           => $now,
 			'day'           => $day,
 			'desk'          => self::desk( $mine, $locations, $user, $since ),
 			'desks'         => $desks,
-			'serving'       => null === $serving ? null : self::serving( $serving ),
-			'next'          => null === $next ? null : self::ticket( $next ),
-			'queue'         => self::queue( Tickets::inOrder( $sequence['ids'] ), (int) $mine['location_id'] ),
+			'serving'       => null === $serving ? null : self::serving( $serving, $sectors ),
+			'next'          => null === $next ? null : self::ticket( $next, false, $sectors ),
+			'queue'         => self::queue( Tickets::inOrder( $sequence['ids'] ), (int) $mine['location_id'], $sectors ),
 			'queue_page'    => $sequence['page'],
 			'last'          => null === $last ? null : array(
-				'code'        => $last['code'],
+				'code'        => Codes::shown( $last, $sectors ),
 				'absent'      => TicketService::STATUS_ABSENT === $last['status'],
 				'called_at'   => $last['called_at'],
 				'finished_at' => $last['finished_at'],
@@ -257,14 +260,15 @@ final class State {
 	 * whether it may be reclassified.
 	 *
 	 * @param array<string, mixed> $ticket The ticket.
+	 * @param bool                 $sectors  Whether the desk serves several queues.
 	 * @phpstan-param Ticket $ticket
 	 * @return ServingView
 	 */
-	private static function serving( array $ticket ): array {
+	private static function serving( array $ticket, bool $sectors ): array {
 		$block   = CallOrder::returned( $ticket['location_id'] );
 		$returns = null === $block ? 0 : (int) ( $block['max_returns'] ?? 1 );
 		$left    = max( 0, $returns - $ticket['returns'] );
-		return self::ticket( $ticket, true ) + array(
+		return self::ticket( $ticket, true, $sectors ) + array(
 			'returns_left'  => $left,
 			'final_absence' => $returns > 0 && $ticket['returns'] > 0 && 0 === $left,
 			// Whether Reclassify is offered (#514): once, never a booking's.
@@ -308,7 +312,7 @@ final class State {
 			if ( $waiting && ! isset( $places[ $ticket['queue_id'] ] ) ) {
 				$places[ $ticket['queue_id'] ] = Estimate::places( $ticket['location_id'], $ticket['queue_id'], $ticket['day'] );
 			}
-			$view   = self::ticket( $ticket, $full );
+			$view   = self::ticket( $ticket, $full, count( $queues ) > 1 );
 			$list[] = array(
 				'id'           => $view['id'],
 				'code'         => $view['code'],
@@ -395,14 +399,15 @@ final class State {
 	 *
 	 * @param array $tickets  The tickets.
 	 * @param int   $location The desk's location.
+	 * @param bool  $sectors    Whether the desk serves several queues.
 	 * @phpstan-param list<Ticket> $tickets
 	 * @return list<TicketView>
 	 */
-	private static function queue( array $tickets, int $location ): array {
+	private static function queue( array $tickets, int $location, bool $sectors ): array {
 		$returns = null !== CallOrder::returned( $location );
 		$list    = array();
 		foreach ( $tickets as $ticket ) {
-			$view = self::ticket( $ticket );
+			$view = self::ticket( $ticket, false, $sectors );
 			if ( ! $returns ) {
 				$view['back'] = null;
 			}
@@ -494,16 +499,19 @@ final class State {
 	 * @param array<string, mixed> $ticket The ticket.
 	 * @param bool                 $full   Whether to show the whole name: the
 	 *                                     ticket being served only.
+	 * @param bool                 $sectors  Whether the desk serves several
+	 *                                     queues, so the code shows its sector
+	 *                                     ({@see Codes::shown()}, #569).
 	 * @phpstan-param Ticket $ticket
 	 * @return TicketView
 	 */
-	public static function ticket( array $ticket, bool $full = false ): array {
+	public static function ticket( array $ticket, bool $full = false, bool $sectors = false ): array {
 		$service = Services::find( $ticket['service_id'] );
 		$name    = '' === $ticket['name_encrypted'] ? null : Encryption::decrypt( $ticket['name_encrypted'] );
 		$level   = TicketService::TYPE_PRIORITY === $ticket['type'] ? PriorityTiers::resolve( $ticket['tier'] ) : null;
 		return array(
 			'id'           => $ticket['id'],
-			'code'         => $ticket['code'],
+			'code'         => Codes::shown( $ticket, $sectors ),
 			'priority'     => null !== $level,
 			// The level's name and colour (#504), '' for a general ticket.
 			'level'        => null === $level ? '' : $level['name'],

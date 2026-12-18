@@ -29,7 +29,7 @@ final class Schema {
 	 * install updated from GitHub runs no activation hook, so the migrator
 	 * applies the schema when the stored revision is behind this one.
 	 */
-	public const REVISION = 43;
+	public const REVISION = 44;
 
 	public const LOCATIONS      = 'waitcast_locations';
 	public const HOURS          = 'waitcast_location_hours';
@@ -99,6 +99,7 @@ day_turnover time NOT NULL DEFAULT '00:00:00',
 close_by_operators tinyint(1) NOT NULL DEFAULT 0,
 close_desk_rule varchar(10) NOT NULL DEFAULT 'last',
 numbering varchar(10) NOT NULL DEFAULT 'single',
+code_mode varchar(10) NOT NULL DEFAULT 'service',
 closed_day date DEFAULT NULL,
 closing_at bigint(20) unsigned DEFAULT NULL,
 closing_mode varchar(10) NOT NULL DEFAULT '',
@@ -127,6 +128,7 @@ UNIQUE KEY location_day (location_id,day)
 id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 location_id bigint(20) unsigned NOT NULL,
 name varchar(100) NOT NULL DEFAULT '',
+code varchar(4) NOT NULL DEFAULT '',
 position smallint(5) unsigned NOT NULL DEFAULT 0,
 PRIMARY KEY  (id),
 KEY location_id (location_id)
@@ -181,6 +183,7 @@ service_id bigint(20) unsigned NOT NULL,
 day date NOT NULL,
 number int(10) unsigned NOT NULL,
 code varchar(10) NOT NULL DEFAULT '',
+sector varchar(4) NOT NULL DEFAULT '',
 type varchar(10) NOT NULL DEFAULT 'general',
 tier varchar(10) NOT NULL DEFAULT '',
 status varchar(12) NOT NULL DEFAULT 'issued',

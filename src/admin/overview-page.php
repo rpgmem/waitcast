@@ -20,6 +20,7 @@ use WaitCast\Model\Locations;
 use WaitCast\Model\OpeningHours;
 use WaitCast\Model\Queues;
 use WaitCast\Plugin;
+use WaitCast\Queue\Codes;
 use WaitCast\Queue\Tickets;
 use WaitCast\Rest\OverviewController;
 
@@ -242,7 +243,7 @@ final class OverviewPage {
 				'operator'      => '' !== $desk['held_by'] ? $desk['held_by'] : ( $desk['pause']['name'] ?? '' ),
 				'reason'        => $desk['pause']['label'] ?? '',
 				'since'         => $desk['pause']['since'] ?? null,
-				'serving'       => null === $serving ? '' : $serving['code'],
+				'serving'       => null === $serving ? '' : Codes::full( $serving ),
 				'serving_since' => null === $serving ? null : $serving['called_at'],
 			);
 		}
