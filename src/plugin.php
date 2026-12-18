@@ -131,6 +131,7 @@ final class Plugin {
 			Admin\ReportsPage::register();
 			Admin\ManualSheet::register();
 			Admin\AccessPage::register();
+			Admin\TicketsPage::register();
 			Admin\MediaModal::register();
 		}
 

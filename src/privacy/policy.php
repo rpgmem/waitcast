@@ -69,7 +69,7 @@ final class Policy {
 			'<p>' . esc_html(
 				sprintf(
 					/* translators: %d: how many days a ticket is kept. */
-					__( 'Only the staff we authorise to look up tickets see the full name, on a screen of the site\'s administration, to confirm whether and when someone was served; that list cannot be downloaded and lasts the same %d days as the tickets.', 'waitcast' ),
+					__( 'Only the staff we authorise to look up tickets see the full name, on a screen of the site\'s administration, to confirm whether and when someone was served. Only the staff allowed to audit may download a day of that list, and every download is recorded; the list lasts the same %d days as the tickets.', 'waitcast' ),
 					DailyJob::RETENTION_DAYS
 				)
 			) . '</p>',

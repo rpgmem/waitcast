@@ -50,7 +50,7 @@ DocMarkup::items(
 		__( 'The console shows the full name of the ticket being served, so the operator can confirm whom they called, and the others abbreviated, unless the location shows whole names in the Absent tab, so the operator can call them out loud.', 'waitcast' ),
 		__( 'An access issuer shows a returning visitor only the first name and the photo. Only the **WaitCast - Auditor** and **WaitCast - Administrator** roles and the site\'s administrators see the full access records, and each Reveal is logged.', 'waitcast' ),
 		__( 'The follow page\'s address carries a random token after the # sign, which the browser never sends to the server, so it reaches no log. The page shows that ticket and nothing else.', 'waitcast' ),
-		__( 'WaitCast → Tickets shows the full name to whoever holds the "view tickets" capability, the **WaitCast - Manager** role among them, for the days a ticket is kept. It has no download, and a searched name travels in the form\'s post, never in the address.', 'waitcast' ),
+		__( 'WaitCast → Tickets shows the full name to whoever holds the "view tickets" capability, the **WaitCast - Manager** role among them, for the days a ticket is kept, and a searched name travels in the form\'s post, never in the address. Only whoever may audit (the **WaitCast - Administrator** role and the site\'s administrators) can download a day as CSV, and every download is written to Free Form Certificate\'s activity log, without the name.', 'waitcast' ),
 	)
 );
 
