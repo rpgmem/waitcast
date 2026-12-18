@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **A queue's day can close on its own** (#579). Close the queue's day ends one queue's issuing and calling early, with Undo for 15 seconds; managers also close it, and the location's day, from the location's Now card. A desk left with no open queue is released, and its operator is told why.
 - **A location may call its queues Sector, Department or Area** (#583). What this location calls its queues, on the Queues and services tab, renames that location's tabs, its panels' and issuers' settings and the console's close the day; the waiting line, reports and shared screens keep Queue.
 - **The issuer asks for the sector first** (#585). A location coded per sector with more than one queue offering services starts at its sectors, each with where it is, its services and the shortest wait; a closed one is greyed with its next opening, and a one-service sector skips the service step. Queues gain **Where it is**.
+- **A panel of several queues says where each sector is, and the voice names it** (#589). The call shows the queue's Where it is beside a pin (Where it is, on by default), never spoken; the voice says the sector's name first, or where `{{sector}}` stands. Service name is a new switch: off for a new panel, kept on for the panels that existed.
 
 ### Changed
 

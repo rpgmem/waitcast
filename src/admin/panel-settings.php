@@ -222,7 +222,7 @@ final class PanelSettings {
 	 *
 	 * @param array<string, mixed> $device The panel's row.
 	 * @param array<string, mixed> $old    What a refused form posted.
-	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, wake: bool, wake_first: bool, wake_idle: string, idle_title: string, idle_text: string, queues: list<int>}
+	 * @return array{layout: string, orientation: string, accent: string, background: string, next_count: string, repeat: string, highlight: string, names: string, logo: bool, clock: bool, weather: bool, track_title: bool, track_artist: bool, track_album: bool, now_playing: bool, dots_media: bool, dots_posts: bool, dark_closed: bool, priority_badge: bool, show_service: bool, show_place: bool, wake: bool, wake_first: bool, wake_idle: string, idle_title: string, idle_text: string, queues: list<int>}
 	 */
 	public static function values( array $device, array $old ): array {
 		$values = Config::of( $device );
@@ -246,6 +246,8 @@ final class PanelSettings {
 			'dots_posts'     => $values['dots_posts'],
 			'dark_closed'    => $values['dark_closed'],
 			'priority_badge' => $values['priority_badge'],
+			'show_service'   => $values['show_service'],
+			'show_place'     => $values['show_place'],
 			'wake'           => $values['wake'],
 			'wake_first'     => $values['wake_first'],
 			'wake_idle'      => (string) $values['wake_idle'],
@@ -322,7 +324,7 @@ final class PanelSettings {
 			/* translators: %d: the most characters. */
 			'idle_title', 'idle_text' => sprintf( __( 'Use at most %d characters.', 'waitcast' ), Config::TEXTS[ $key ] ),
 			'queues'      => __( 'Tick only queues of this panel\'s location.', 'waitcast' ),
-			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'wake', 'wake_first' => __( 'Choose one of the options.', 'waitcast' ),
+			'layout', 'orientation', 'names', 'logo', 'clock', 'weather', 'track_title', 'track_artist', 'track_album', 'now_playing', 'dots_media', 'dots_posts', 'dark_closed', 'priority_badge', 'show_service', 'show_place', 'wake', 'wake_first' => __( 'Choose one of the options.', 'waitcast' ),
 			default       => $error->get_error_message(),
 		};
 	}

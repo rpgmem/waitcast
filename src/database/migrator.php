@@ -63,6 +63,8 @@ final class Migrator {
 		SectorCodeMigration::run();
 		// Revision 47 (#581): a desk serves each service in its own way.
 		DeskServicesMigration::run();
+		// Revision 50 (#589): the panels that existed keep the service.
+		ShowServiceMigration::run( $from );
 		update_option( self::REVISION_OPTION, Schema::REVISION, true );
 	}
 }

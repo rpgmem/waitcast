@@ -1,6 +1,7 @@
 <?php
 /**
- * The call: the ticket called last, its desk, its kind and service and,
+ * The call: the ticket called last, its desk, where its queue is on a
+ * panel of several queues (#589), its kind and service and,
  * where the panel allows it, the abbreviated name. Layout B shows the
  * return bar while a call holds the content's area. While no desk serves
  * a ticket there is no call, and the place asks people to wait, or to
@@ -28,6 +29,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	<span class="wc-panel-ticket" data-waitcast-if="ticket">{{ticket}}</span>
 	<span class="wc-panel-name" data-waitcast-if="name">{{name}}</span>
 	<span class="wc-panel-counter" data-waitcast-if="counter">{{counter}}</span>
+	<span class="wc-panel-place" data-waitcast-if="place"><?php echo WaitCast\Icons::svg( 'map-pin' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed markup from the icon registry. ?><span>{{place}}</span></span>
 	<span class="wc-panel-service" data-waitcast-if="kind">{{kind}}<span data-waitcast-if="service"> · {{service}}</span></span>
 	<span class="wc-panel-return" data-waitcast-if="ticket">
 		<span><?php esc_html_e( 'Back to the content in a moment', 'waitcast' ); ?></span>

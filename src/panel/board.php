@@ -62,7 +62,7 @@ use WaitCast\Queue\Tickets;
  * @phpstan-import-type NoticeView from Emergency
  * @phpstan-import-type WakeView from Wake
  * @phpstan-import-type View from Weather as WeatherView
- * @phpstan-type CallView array{key: string, code: string, voiced: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, name: string|null}
+ * @phpstan-type CallView array{key: string, code: string, voiced: string, counter: string, kind: string, priority: bool, level: string, level_color: string, level_mark: string, service: string, color: string, ink: string, place: string, sector: string, name: string|null}
  * @phpstan-type NextView array{code: string, service: string, priority: bool, level: string, level_color: string, level_mark: string}
  * @phpstan-type View array{day: string, location: string, config: array<string, mixed>, current: CallView|null, previous: CallView|null, calls: list<CallView>, next: list<NextView>, more: int, waiting: array{total: int, general: int, priority: int, tiers: array<string, int>}, message: MessageView|null, wake: WakeView|null, emergency: NoticeView|null, weather: WeatherView|null, diagnostic: CardView|null, sound_test: CommandView|null, issuing: bool, opens: string, phase: string, figures: array{served: int, wait: int|null}}
  */
@@ -138,11 +138,15 @@ final class Board {
 
 		$names  = Config::showsName( $config );
 		$badge  = $config['priority_badge'];
+		$shows  = array(
+			'service' => $config['show_service'],
+			'place'   => $config['show_place'],
+		);
 		$latest = Tickets::latestCalls( $queues, $day, self::CALLS_MAX );
 		// A ticket shows its sector only where tickets of several sectors
 		// meet (#569), or when it came from another one (Codes::shown()).
 		$sectors       = count( $queues ) > 1;
-		$view['calls'] = self::recent( $latest, time(), $names, $badge, $sectors );
+		$view['calls'] = self::recent( $latest, time(), $names, $badge, $sectors, $shows );
 		$calls         = array_slice( $latest, 0, 2 );
 		if ( isset( $calls[0] ) && 0 === Tickets::serving( $queues, $day ) ) {
 			// Nobody is being served: the last call is over, so it moves to
@@ -150,19 +154,19 @@ final class Board {
 			array_unshift( $calls, null );
 		}
 		if ( isset( $calls[0] ) ) {
-			$view['current'] = self::call( $calls[0], $names, $badge, $sectors );
+			$view['current'] = self::call( $calls[0], $names, $badge, $sectors, $shows );
 		}
 		if ( isset( $calls[1] ) ) {
-			$view['previous'] = self::call( $calls[1], $names, $badge, $sectors );
+			$view['previous'] = self::call( $calls[1], $names, $badge, $sectors, $shows );
 		}
 		if ( $config['next_count'] > 0 ) {
 			foreach ( Tickets::inOrder( CallSequence::board( (int) $device['location_id'], $queues, $day )->first( $config['next_count'] ) ) as $ticket ) {
 				// The next tickets stay neutral (#428): only a call wears its
-				// service's colour, so the list names the service and marks
-				// a priority ticket, nothing more.
+				// service's colour, so the list names the service where the
+				// panel shows it (#589) and marks a priority ticket, nothing more.
 				$view['next'][] = array(
 					'code'    => Codes::shown( $ticket, $sectors ),
-					'service' => self::service( $ticket['service_id'] )['service'],
+					'service' => $shows['service'] ? self::service( $ticket['service_id'] )['service'] : '',
 				) + self::level( $ticket, $badge );
 			}
 		}
@@ -175,19 +179,20 @@ final class Board {
 	 * panel announces in turn the calls made within one poll instead of the
 	 * newest alone. A call again counts at its new time.
 	 *
-	 * @param list<array<string, mixed>> $latest The latest calls, newest first.
-	 * @param int                        $now    The moment, Unix UTC seconds.
-	 * @param bool                       $names  Whether the name may show.
-	 * @param bool                       $badge  Whether a priority ticket carries the badge.
-	 * @param bool                       $sectors  Whether the panel shows several queues.
+	 * @param list<array<string, mixed>>        $latest The latest calls, newest first.
+	 * @param int                               $now    The moment, Unix UTC seconds.
+	 * @param bool                              $names  Whether the name may show.
+	 * @param bool                              $badge  Whether a priority ticket carries the badge.
+	 * @param bool                              $sectors  Whether the panel shows several queues.
+	 * @param array{service: bool, place: bool} $shows What else the panel shows of a call.
 	 * @phpstan-param list<Ticket> $latest
 	 * @return list<CallView>
 	 */
-	private static function recent( array $latest, int $now, bool $names, bool $badge, bool $sectors ): array {
+	private static function recent( array $latest, int $now, bool $names, bool $badge, bool $sectors, array $shows ): array {
 		$recent = array();
 		foreach ( $latest as $ticket ) {
 			if ( max( (int) $ticket['called_at'], (int) $ticket['recalled_at'] ) >= $now - self::RECENT_CALLS ) {
-				$recent[] = self::call( $ticket, $names, $badge, $sectors );
+				$recent[] = self::call( $ticket, $names, $badge, $sectors, $shows );
 			}
 		}
 		return array_reverse( $recent );
@@ -265,15 +270,21 @@ final class Board {
 	/**
 	 * A call as the panel shows it.
 	 *
-	 * @param array<string, mixed> $ticket The ticket.
-	 * @param bool                 $names  Whether the name may show.
-	 * @param bool                 $badge  Whether a priority ticket carries the badge (#428).
-	 * @param bool                 $sectors  Whether the panel shows several queues.
+	 * @param array<string, mixed>              $ticket The ticket.
+	 * @param bool                              $names  Whether the name may show.
+	 * @param bool                              $badge  Whether a priority ticket carries the badge (#428).
+	 * @param bool                              $sectors  Whether the panel shows several queues.
+	 * @param array{service: bool, place: bool} $shows What else the panel shows: the service's name, and where the queue is.
 	 * @phpstan-param Ticket $ticket
 	 * @return CallView
 	 */
-	private static function call( array $ticket, bool $names, bool $badge, bool $sectors ): array {
-		$desk = null === $ticket['desk_id'] ? null : Desks::find( $ticket['desk_id'] );
+	private static function call( array $ticket, bool $names, bool $badge, bool $sectors, array $shows ): array {
+		$desk    = null === $ticket['desk_id'] ? null : Desks::find( $ticket['desk_id'] );
+		$service = self::service( $ticket['service_id'] );
+		if ( ! $shows['service'] ) {
+			// Its colour stays on the card; only the name leaves (#589).
+			$service['service'] = '';
+		}
 		$name = null;
 		if ( $names && '' !== $ticket['name_encrypted'] ) {
 			$plain = Encryption::decrypt( $ticket['name_encrypted'] );
@@ -286,7 +297,32 @@ final class Board {
 			'voiced'  => Codes::short( $ticket ),
 			'counter' => null === $desk ? '' : (string) $desk['label'],
 			'kind'    => self::kind( $ticket['type'] ),
-		) + self::level( $ticket, $badge ) + self::service( $ticket['service_id'] ) + array( 'name' => $name );
+		) + self::level( $ticket, $badge ) + $service + array(
+			// Where the ticket's queue is, where tickets of several queues
+			// meet; never spoken (#589).
+			'place'  => $sectors && $shows['place'] ? (string) ( Queues::find( $ticket['queue_id'] )['place'] ?? '' ) : '',
+			// The sector the code names, spoken in its place (#589): where
+			// the code shows it.
+			'sector' => $sectors || Codes::forwarded( $ticket ) ? self::sector( $ticket ) : '',
+			'name'   => $name,
+		);
+	}
+
+	/**
+	 * The name of the sector a ticket's code carries: the location's queue
+	 * with that code, or '' for a ticket numbered by service or a sector
+	 * that is gone.
+	 *
+	 * @param array $ticket The ticket.
+	 * @phpstan-param array{location_id: int, sector: string} $ticket
+	 */
+	private static function sector( array $ticket ): string {
+		foreach ( Queues::where( array( 'location_id' => $ticket['location_id'] ) ) as $queue ) {
+			if ( $queue['code'] === $ticket['sector'] ) {
+				return (string) $queue['name'];
+			}
+		}
+		return '';
 	}
 
 	/**
@@ -347,16 +383,20 @@ final class Board {
 	}
 
 	/**
-	 * What the location's services look like on a card, for the panel's
-	 * ETag: a renamed or recoloured service reaches the panels at their next
-	 * poll, not at the next ticket.
+	 * What the location's services and queues look like on a call, for the
+	 * panel's ETag: a renamed or recoloured service, and a queue renamed or
+	 * moved (#589), reach the panels at their next poll, not at the next
+	 * ticket.
 	 *
 	 * @param int $location The location.
 	 */
-	public static function servicesVersion( int $location ): string {
+	public static function namesVersion( int $location ): string {
 		$parts = array();
 		foreach ( Services::where( array( 'location_id' => $location ) ) as $row ) {
 			$parts[] = $row['id'] . ':' . $row['name'] . ':' . $row['card_color'];
+		}
+		foreach ( Queues::where( array( 'location_id' => $location ) ) as $row ) {
+			$parts[] = 'q' . $row['id'] . ':' . $row['name'] . ':' . $row['code'] . ':' . $row['place'];
 		}
 		return md5( implode( '|', $parts ) );
 	}

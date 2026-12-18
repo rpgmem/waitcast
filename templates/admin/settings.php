@@ -381,8 +381,8 @@ $waitcast_form  = SettingsPage::tabs()[ $tab ];
 				<h3><?php esc_html_e( 'Phrases and chime', 'waitcast' ); ?></h3>
 				<p class="description">
 					<?php
-					/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
-					echo esc_html( sprintf( __( 'What a panel says when it calls a ticket. %1$s is the ticket\'s code and must stay; %2$s is the desk and %3$s the service. Leave a field empty for the default. A panel reads these when it loads its page.', 'waitcast' ), '{{ticket}}', '{{counter}}', '{{service}}' ) );
+					/* translators: 1: the ticket token, 2: the desk token, 3: the service token, 4: the sector token. */
+					echo esc_html( sprintf( __( 'What a panel says when it calls a ticket. %1$s is the ticket\'s code and must stay; %2$s is the desk, %3$s the service and %4$s the sector\'s name, which comes first where the phrase leaves it out and the panel says it. Leave a field empty for the default. A panel reads these when it loads its page.', 'waitcast' ), '{{ticket}}', '{{counter}}', '{{service}}', '{{sector}}' ) );
 					?>
 				</p>
 				<div class="wc-admin-field">

@@ -1432,10 +1432,13 @@
 	text-align: center;
 }
 
+/* A code with its sector (`FD 001`) stays on one line (#589). */
+
 .wc-panel-ticket {
 	font-family: var(--wc-font-display);
 	font-size: calc(var(--wc-p-unit) * 11);
 	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
 	font-weight: 800;
 	line-height: 1;
 	letter-spacing: -0.02em;
@@ -1454,6 +1457,22 @@
 .wc-panel-service {
 	font-size: calc(var(--wc-p-unit) * 2.2);
 	font-weight: 600;
+}
+
+/* Where the called ticket's queue is, on a panel of several queues (#589). */
+
+.wc-panel-place {
+	display: inline-flex;
+	align-items: center;
+	gap: calc(var(--wc-p-unit) * 0.6);
+	font-size: calc(var(--wc-p-unit) * 2.6);
+	font-weight: 700;
+}
+
+.wc-panel-place svg {
+	flex: none;
+	width: calc(var(--wc-p-unit) * 2.6);
+	height: calc(var(--wc-p-unit) * 2.6);
 }
 
 /* No desk serves a ticket: wait to be called, or take a ticket (#144). */
@@ -1949,7 +1968,7 @@
 }
 
 .is-landscape .wc-panel-a .wc-panel-ticket {
-	font-size: min(calc(var(--wc-p-unit) * 11), 34cqh);
+	font-size: min(calc(var(--wc-p-unit) * 11), 34cqh, 24cqw);
 }
 
 .is-landscape .wc-panel-a .wc-panel-name {
@@ -1962,6 +1981,15 @@
 
 .is-landscape .wc-panel-a .wc-panel-service {
 	font-size: min(calc(var(--wc-p-unit) * 2.2), 7cqh);
+}
+
+.is-landscape .wc-panel-a .wc-panel-place {
+	font-size: min(calc(var(--wc-p-unit) * 2.6), 8cqh);
+}
+
+.is-landscape .wc-panel-a .wc-panel-place svg {
+	width: min(calc(var(--wc-p-unit) * 2.6), 8cqh);
+	height: min(calc(var(--wc-p-unit) * 2.6), 8cqh);
 }
 
 .is-landscape .wc-panel-a .wc-panel-idle-title {

@@ -229,6 +229,28 @@ final class PanelSettingsTest extends WP_UnitTestCase {
 		self::assertSame( 'priority_badge', $refused->get_error_data()['key'] ?? null );
 	}
 
+	public function test_the_service_starts_off_where_it_is_starts_on_and_both_save_both_ways(): void {
+		self::assertFalse( Config::defaults()['show_service'], 'A new panel leaves the service out (#589).' );
+		self::assertTrue( Config::defaults()['show_place'], 'Where it is shows by default (#589).' );
+		$html = $this->render( array( 'panel' => (string) $this->panel ) );
+		self::assertMatchesRegularExpression( '/name="show_service" value="1" aria-describedby="waitcast-panel-show-service-help"\s+>/', $html, 'Unticked for a panel that never chose.' );
+		self::assertMatchesRegularExpression( '/name="show_place" value="1" aria-describedby="waitcast-panel-show-place-help"\s+checked/', $html );
+
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'show_service' => '1' ) ) ) );
+		self::assertTrue( $this->stored()['show_service'] );
+		self::assertFalse( $this->stored()['show_place'], 'Unticked, it saves off.' );
+		self::assertNotNull( DevicesPage::process( $this->post( array( 'show_place' => '1' ) ) ) );
+		self::assertFalse( $this->stored()['show_service'] );
+		self::assertTrue( $this->stored()['show_place'] );
+
+		foreach ( array( 'show_service', 'show_place' ) as $key ) {
+			$refused = Config::save( $this->panel, array( $key => 'yes' ) );
+			self::assertInstanceOf( \WP_Error::class, $refused );
+			self::assertSame( $key, $refused->get_error_data()['key'] ?? null );
+			self::assertSame( 'Choose one of the options.', PanelSettings::reason( $key, $refused ) );
+		}
+	}
+
 	public function test_the_highlight_time_saves_and_says_its_range(): void {
 		$html = $this->render( array( 'panel' => (string) $this->panel ) );
 		self::assertMatchesRegularExpression( '/name="highlight" min="10" max="120" required value="20"/', $html, 'A new panel highlights a call for 20 seconds (#239).' );

@@ -179,7 +179,7 @@ final class PanelController {
 			Diagnostics::current( $device['id'], time() )['id'] ?? '',
 			SoundTest::current( $device['id'], time() )['id'] ?? '',
 			Wake::current( $device['id'], time() )['id'] ?? '',
-			Board::servicesVersion( $device['location_id'] ),
+			Board::namesVersion( $device['location_id'] ),
 		);
 		return '"' . md5( implode( '|', $parts ) ) . '"';
 	}

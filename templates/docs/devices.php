@@ -251,6 +251,8 @@ DocMarkup::items(
 		__( 'which of the playing track\'s name, artist and album show (name and artist by default), and **"Now playing" before the track**, beside its note (off by default);', 'waitcast' ),
 		__( 'the position dots, on images, videos and web pages and on posts. They count everything that plays now, media and posts together; turning one off hides them only while that kind shows;', 'waitcast' ),
 		__( '**Priority badge**, on by default: one mark on a priority call and beside a priority ticket in the next and previous lists, white on the level\'s colour: **80+** for the level of people aged 80 or over alone, the priority icon for the others. A screen reader says the level\'s name.', 'waitcast' ),
+		__( '**Service name**: the service on the call and in the next tickets. A new panel starts without it, and a panel that existed before the option keeps it on. The call keeps its service\'s colour, and the general or priority kind always shows;', 'waitcast' ),
+		__( '**Where it is**, on by default: on a panel that shows several queues, the call says where the ticket\'s queue is, as written in the queue\'s **Where it is** (Locations → **Queues and services**), beside a pin. It is never spoken, and a panel of one queue never shows it.', 'waitcast' ),
 	)
 );
 DocMarkup::para( __( '**Apply to other panels**, at the end of **Configure**, copies the saved configuration to the panels ticked there, grouped by location: layout, orientation, what shows on the screen, colours, tickets and screen protection. Names, locations and pairing are never copied, and the queues shown reach only panels of the same location. The screen then names the panels updated and any left as they were.', 'waitcast' ) );
@@ -259,7 +261,7 @@ DocMarkup::subheading( __( 'What a panel shows on its own', 'waitcast' ) );
 DocMarkup::items(
 	array(
 		__( 'The weather of its location beside the clock: an icon, the temperature and today\'s highest and lowest, in degrees Celsius. Layout A puts the logo on a line of its own and the weather with the clock on the next. It needs the location\'s coordinates (Locations → General → **Weather**); **The weather, where the location has its coordinates**, in **Configure**, turns it off on one panel, and **Keep the weather for (minutes)**, in **Panel defaults**, says how often the site asks for a forecast.', 'waitcast' ),
-		__( 'The kind of each call (priority or general) beside its service, and under the next tickets how many wait, general and priority apart.', 'waitcast' ),
+		__( 'The kind of each call (priority or general), with its service where **Service name** is on, and under the next tickets how many wait, general and priority apart.', 'waitcast' ),
 		__( 'The next tickets in the order the location\'s call order will call them across the queues the panel shows, priority rule included. Where desks serve priority only or prefer a service, which desk calls next is not known, so the list is the best guess of the next calls, not a promise.', 'waitcast' ),
 		__( 'When no desk is serving a ticket of its queues, the ticket moves to **Previous** and the call\'s place asks people to wait to be called, or, when nobody waits, to take a ticket at the issuer. The next call brings it back.', 'waitcast' ),
 		__( 'Calls made close together, even within the same second, are announced one after another in the order they were made: each stays on screen until two seconds after its voice ends, and **Previous** shows the call before it. A ticket called again while it still waits there is announced once.', 'waitcast' ),
@@ -365,16 +367,18 @@ DocMarkup::items(
 DocMarkup::subheading( __( 'Phrases and chime', 'waitcast' ) );
 DocMarkup::para(
 	sprintf(
-		/* translators: 1: the ticket token, 2: the desk token, 3: the service token. */
-		__( 'The phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk and %3$s the service; empty uses the built-in phrase. A phrase without %1$s is refused and the stored one kept.', 'waitcast' ),
+		/* translators: 1: the ticket token, 2: the desk token, 3: the service token, 4: the sector token. */
+		__( 'The phrase a panel speaks for a call with a desk and for one without, where %1$s is the ticket, %2$s the desk, %3$s the service and %4$s the sector\'s name; empty uses the built-in phrase. A phrase without %1$s is refused and the stored one kept.', 'waitcast' ),
 		'`{{ticket}}`',
 		'`{{counter}}`',
-		'`{{service}}`'
+		'`{{service}}`',
+		'`{{sector}}`'
 	)
 );
 DocMarkup::items(
 	array(
 		__( 'The ticket is spoken one character at a time (S A 0 0 1), so a priority level\'s letter and the service\'s are never read as a word.', 'waitcast' ),
+		__( 'The sector is spoken by its name, never by its code: on a panel of several queues, and for a ticket forwarded from another sector on a panel of one queue. A phrase without the sector\'s token says the name first ("Human Resources, ticket 1 2, desk 3"); a phrase with it says the name where the token is.', 'waitcast' ),
 		__( 'The chime is an MP3 or OGG on this site, such as one uploaded to the Media Library; empty plays the built-in chime. A panel reads the phrases and the chime when it loads, so reload it after a change.', 'waitcast' ),
 		__( 'A chime file is brought to the same loudness as the music and videos before the call volume applies, so a file recorded loud or quiet plays at the same level, also on an iPhone or iPad.', 'waitcast' ),
 		__( 'The voice is the device\'s own and cannot be measured: it follows the call volume over the volume of the device\'s voice.', 'waitcast' ),
