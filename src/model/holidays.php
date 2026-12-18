@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WaitCast\Model;
 
+use WaitCast\Plugin;
 use WP_Error;
 
 /**
@@ -59,7 +60,7 @@ final class Holidays {
 	 * its global holidays.
 	 */
 	public static function fromFfc(): bool {
-		return defined( 'FFC_VERSION' ) && is_callable( array( self::FFC_SERVICE, 'get_global_holidays' ) );
+		return Plugin::ffcActive() && is_callable( array( self::FFC_SERVICE, 'get_global_holidays' ) );
 	}
 
 	/**
@@ -70,7 +71,7 @@ final class Holidays {
 	 */
 	public static function all(): array {
 		$source = array( self::FFC_SERVICE, 'get_global_holidays' );
-		if ( defined( 'FFC_VERSION' ) && is_callable( $source ) ) {
+		if ( Plugin::ffcActive() && is_callable( $source ) ) {
 			$ffc = $source();
 			return self::read( is_array( $ffc ) ? $ffc : array(), 'date', 'description' );
 		}

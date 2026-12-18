@@ -26,6 +26,9 @@ final class HolidaysTest extends WP_UnitTestCase {
 		update_option( 'timezone_string', 'America/Sao_Paulo' );
 		delete_option( Holidays::OPTION );
 		delete_option( 'ffc_global_holidays' );
+		// Free Form Certificate is absent unless a test says otherwise.
+		remove_all_filters( 'waitcast_ffc_active' );
+		add_filter( 'waitcast_ffc_active', '__return_false' );
 		$this->location = (int) Locations::insert( array( 'name' => 'Reception' ) );
 		// Monday to Friday, 08:00 to 17:00, the last issue at 16:30.
 		for ( $day = 1; $day <= 5; $day++ ) {
@@ -169,18 +172,11 @@ final class HolidaysTest extends WP_UnitTestCase {
 		self::assertTrue( OpeningHours::issuing( $other, $this->local( '2027-12-23 10:00:00' ) ) );
 	}
 
-	/**
-	 * Free Form Certificate's constant cannot be undefined, so the run with it
-	 * active is a process of its own.
-	 *
-	 * @runInSeparateProcess
-	 * @preserveGlobalState disabled
-	 */
 	public function test_with_free_form_certificate_its_global_holidays_are_the_list(): void {
 		Holidays::add( '2027-12-25', Holidays::KIND_HOLIDAY, 'Own Christmas' );
 		require_once dirname( __DIR__ ) . '/fixtures/ffc/date-blocking-service.php';
 		self::assertFalse( Holidays::fromFfc(), 'The class alone is not FFC being active.' );
-		define( 'FFC_VERSION', '7.0.0' );
+		add_filter( 'waitcast_ffc_active', '__return_true', 20 );
 		self::assertTrue( Holidays::fromFfc() );
 
 		update_option(

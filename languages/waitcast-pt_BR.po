@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: WaitCast 0.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/rpgmem/waitcast/issues\n"
-"POT-Creation-Date: 2026-12-18 21:48+0000\n"
+"POT-Creation-Date: 2026-12-18 22:29+0000\n"
 "PO-Revision-Date: 2026-12-06 00:00+0000\n"
 "Last-Translator: Alex Meusburger\n"
 "Language-Team: Português do Brasil\n"
@@ -4010,7 +4010,7 @@ msgstr "Nenhuma entrada encontrada."
 msgid "Account"
 msgstr "Conta"
 
-#: templates/admin/access.php:119 templates/docs/developers.php:34
+#: templates/admin/access.php:119 templates/docs/developers.php:35
 msgid "Actions"
 msgstr "Ações"
 
@@ -9661,7 +9661,7 @@ msgstr "Os hooks que outro plugin pode usar e como cada tipo de cliente chega à
 msgid "Filters"
 msgstr "Filtros"
 
-#: templates/docs/developers.php:22 templates/docs/developers.php:36
+#: templates/docs/developers.php:22 templates/docs/developers.php:37
 msgid "What it does"
 msgstr "O que faz"
 
@@ -9686,62 +9686,66 @@ msgid "Turns off the HTTPS requirement for devices; it is on unless the environm
 msgstr "Desliga a exigência de HTTPS para os aparelhos; ela vale a menos que o tipo de ambiente seja local."
 
 #: templates/docs/developers.php:29
+msgid "Decides whether Free Form Certificate counts as active, which hands it the admin's dark mode and the location's holidays. It follows whether that plugin is loaded."
+msgstr "Decide se o Free Form Certificate conta como ativo, o que entrega a ele o modo escuro da administração e os feriados do local. Segue se aquele plugin está carregado."
+
+#: templates/docs/developers.php:30
 msgid "Switch off or redirect the updates from GitHub."
 msgstr "Desligam ou redirecionam as atualizações pelo GitHub."
 
-#: templates/docs/developers.php:32
+#: templates/docs/developers.php:33
 msgid "Without HTTPS, anyone on the network can read a device's key and change what a panel shows."
 msgstr "Sem HTTPS, qualquer um na rede pode ler a chave de um aparelho e mudar o que um painel mostra."
 
-#: templates/docs/developers.php:36
+#: templates/docs/developers.php:37
 msgid "Action"
 msgstr "Ação"
 
-#: templates/docs/developers.php:38
+#: templates/docs/developers.php:39
 msgid "Runs after a ticket moves: issued, called, called again, absent, returned, forwarded, reclassified, finished, carried or left unattended. It receives the ticket without the name or the follow token, what happened and the status it left. The contract is in `docs/hooks.md`, in the plugin's repository."
 msgstr "Executa depois que uma senha muda: emitida, chamada, chamada de novo, ausente, devolvida, encaminhada, reclassificada, finalizada, transferida ou deixada sem atendimento. Recebe a senha sem o nome nem o token de acompanhamento, o que aconteceu e o status que ela deixou. O contrato está em `docs/hooks.md`, no repositório do plugin."
 
-#: templates/docs/developers.php:39
+#: templates/docs/developers.php:40
 msgid "Registers a plugin's bookings as a source of tickets: its calendars, how a scanned code names a booking, and what to do when that person is served. A booking that names the person's account gives the ticket its notices on the app. The contract is in `docs/bookings.md`, in the plugin's repository."
 msgstr "Registra os agendamentos de um plugin como fonte de senhas: as agendas dele, como um código lido identifica um agendamento e o que fazer quando essa pessoa é atendida. Um agendamento que indica a conta da pessoa dá à senha os avisos no aplicativo. O contrato está em `docs/bookings.md`, no repositório do plugin."
 
-#: templates/docs/developers.php:43
+#: templates/docs/developers.php:44
 msgid "REST routes"
 msgstr "Rotas REST"
 
-#: templates/docs/developers.php:44
+#: templates/docs/developers.php:45
 msgid "The routes are under `waitcast/v1`. Each kind of client signs in its own way:"
 msgstr "As rotas ficam em `waitcast/v1`. Cada tipo de cliente entra do seu jeito:"
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "A device"
 msgstr "Um aparelho"
 
-#: templates/docs/developers.php:47
+#: templates/docs/developers.php:48
 msgid "Its token, in the `X-WaitCast-Device` header, over HTTPS only."
 msgstr "Seu token, no cabeçalho `X-WaitCast-Device`, só por HTTPS."
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "The WordPress sign-in and the REST nonce."
 msgstr "O login do WordPress e o nonce REST."
 
-#: templates/docs/developers.php:48
+#: templates/docs/developers.php:49
 msgid "The console and the admin screens"
 msgstr "O Controle e as telas da Administração"
 
-#: templates/docs/developers.php:49
+#: templates/docs/developers.php:50
 msgid "The follow page"
 msgstr "A página Acompanhar"
 
-#: templates/docs/developers.php:49
+#: templates/docs/developers.php:50
 msgid "The ticket's token, in the `X-WaitCast-Ticket` header, never in an address."
 msgstr "O token da senha, no cabeçalho `X-WaitCast-Ticket`, nunca num endereço."
 
-#: templates/docs/developers.php:50
+#: templates/docs/developers.php:51
 msgid "An Application Password, as Integrations explains."
 msgstr "Uma senha de aplicativo, como explica Integrações."
 
-#: templates/docs/developers.php:50
+#: templates/docs/developers.php:51
 msgid "An external service"
 msgstr "Um serviço externo"
 

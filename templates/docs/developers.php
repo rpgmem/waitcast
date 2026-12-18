@@ -26,6 +26,7 @@ DocMarkup::table(
 		array( '`waitcast_panel_chime`', __( 'Changes the chime\'s address, which must be on this site.', 'waitcast' ) ),
 		array( '`waitcast_panel_message_panels`, `waitcast_send_panel_message`', __( 'Let another plugin list the panels and send them a message, for a user who may manage content. The contract is in `docs/panel-messages.md`, in the plugin\'s repository.', 'waitcast' ) ),
 		array( '`waitcast_devices_require_https`', __( 'Turns off the HTTPS requirement for devices; it is on unless the environment type is local.', 'waitcast' ) ),
+		array( '`waitcast_ffc_active`', __( 'Decides whether Free Form Certificate counts as active, which hands it the admin\'s dark mode and the location\'s holidays. It follows whether that plugin is loaded.', 'waitcast' ) ),
 		array( '`waitcast_github_updater_enabled`, `waitcast_github_updater_repo`', __( 'Switch off or redirect the updates from GitHub.', 'waitcast' ) ),
 	)
 );
